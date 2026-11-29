@@ -66,7 +66,7 @@ class ExternalUrlTest {
 
         val store = websites.toStoreTypes().single()
 
-        assertEquals("Nintendo Store", store.name)
+        assertEquals("Nintendo", store.name)
         assertEquals(Res.drawable.ic_platform_logo_switch, store.image)
         assertEquals(url, store.url)
     }

@@ -17,7 +17,7 @@ import org.jetbrains.compose.resources.DrawableResource
 
 data class StoreTypeModel(
     val name: String,
-    val image: DrawableResource?,
+    val image: DrawableResource,
     val url: String,
 )
 
@@ -27,33 +27,32 @@ fun List<Websites>.toStoreTypes(): List<StoreTypeModel> =
         .mapNotNull { it.storeType() }
 
 private fun Websites.storeType(): StoreTypeModel? {
-    // A store link that is not a safe HTTPS link gets no button.
-    val url = url.toSafeExternalUrl() ?: return null
     val storeType =
         StoreType.entries.firstOrNull { type ->
             type.websiteType == this.type
-        }
-    return storeType?.toStoreModel(url)
+        } ?: return null
+    val url = url.toSafeExternalUrl() ?: return null
+    return storeType.toStoreModel(url)
 }
 
 private enum class StoreType(
     val websiteType: WebsiteType,
     val storeName: String,
-    val image: DrawableResource?,
+    val image: DrawableResource,
 ) {
     PlayStationStore(
         websiteType = WebsiteType.PLAYSTATION,
-        storeName = "PlayStation Store",
+        storeName = "PlayStation",
         image = Res.drawable.ic_platform_logo_playstation,
     ),
     XboxStore(
         websiteType = WebsiteType.XBOX,
-        storeName = "Xbox Store",
+        storeName = "Xbox",
         image = Res.drawable.ic_platform_logo_xbox,
     ),
     NintendoStore(
         websiteType = WebsiteType.NINTENDO,
-        storeName = "Nintendo Store",
+        storeName = "Nintendo",
         image = Res.drawable.ic_platform_logo_switch,
     ),
     AppStore(

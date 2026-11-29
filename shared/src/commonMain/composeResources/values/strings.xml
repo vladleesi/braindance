@@ -154,6 +154,19 @@
 
     <!-- Game details screen -->
     <string name="game_details_screen_where_to_buy">Where to buy</string>
+    <string name="game_details_screen_links">Links</string>
+    <string name="game_details_screen_socials">Community and social</string>
+    <string name="game_website_official">Official site</string>
+    <string name="game_website_fan_wiki">Fan wiki</string>
+    <string name="game_website_wikipedia">Wikipedia</string>
+    <string name="game_website_facebook">Facebook</string>
+    <string name="game_website_x">X</string>
+    <string name="game_website_twitch">Twitch</string>
+    <string name="game_website_instagram">Instagram</string>
+    <string name="game_website_youtube">YouTube</string>
+    <string name="game_website_reddit">Reddit</string>
+    <string name="game_website_discord">Discord</string>
+    <string name="game_website_bluesky">Bluesky</string>
     <string name="game_details_screen_similar_games">Similar games</string>
     <string name="game_details_add_to_collection">Add to collection</string>
     <string name="game_details_in_collection">In collection</string>

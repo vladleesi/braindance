@@ -10,15 +10,15 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.unit.dp
 
-val X: ImageVector
+val Close: ImageVector
     get() {
-        if (x != null) {
-            return x!!
+        if (close != null) {
+            return close!!
         }
-        x =
+        close =
             ImageVector
                 .Builder(
-                    name = "X",
+                    name = "Close",
                     defaultWidth = 24.dp,
                     defaultHeight = 24.dp,
                     viewportWidth = 24f,
@@ -53,7 +53,7 @@ val X: ImageVector
                         lineToRelative(12f, 12f)
                     }
                 }.build()
-        return x!!
+        return close!!
     }
 
-private var x: ImageVector? = null
+private var close: ImageVector? = null

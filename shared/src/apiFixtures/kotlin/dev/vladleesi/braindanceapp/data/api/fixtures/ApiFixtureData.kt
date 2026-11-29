@@ -378,6 +378,8 @@ private val storeTypes =
         WebsiteType.OFFICIAL,
     )
 
+private val sampleWebsiteTypes = listOf(WebsiteType.OFFICIAL, WebsiteType.DISCORD, WebsiteType.REDDIT)
+
 private val giveawayTitles =
     listOf(
         "Sample Giveaway: Game Key",
@@ -400,6 +402,30 @@ private fun sampleGame(
 ): GameItem {
     val id = FIRST_GAME_ID + index
     val releaseSeconds = FIRST_RELEASE_SECONDS + index * RELEASE_STEP_SECONDS
+    val websites =
+        buildList {
+            repeat(index % storeTypes.size + 1) { offset ->
+                val type = storeTypes[(index + offset) % storeTypes.size]
+                add(
+                    Websites(
+                        id = id * 10 + offset,
+                        url = "$EXAMPLE_URL/stores/${type.name.lowercase()}/$id",
+                        type = type,
+                    ),
+                )
+            }
+            if (id == FIRST_GAME_ID) {
+                sampleWebsiteTypes.forEachIndexed { offset, type ->
+                    add(
+                        Websites(
+                            id = id * 10 + storeTypes.size + offset,
+                            url = "$EXAMPLE_URL/websites/${type.name.lowercase()}/$id",
+                            type = type,
+                        ),
+                    )
+                }
+            }
+        }
     return GameItem(
         cover = if (index == NO_COVER_INDEX) null else sampleCover(id),
         firstReleaseDate = releaseSeconds,
@@ -410,11 +436,7 @@ private fun sampleGame(
         // Some games have no human-readable date, so the app formats first_release_date instead.
         releaseDates = if (index % 3 == 0) null else listOf(ReleaseDate(id = id, human = "Q${index % 4 + 1} 2027")),
         screenshots = sampleScreenshots(id, index),
-        websites =
-            List(index % storeTypes.size + 1) { offset ->
-                val type = storeTypes[(index + offset) % storeTypes.size]
-                Websites(id = id * 10 + offset, url = "$EXAMPLE_URL/stores/${type.name.lowercase()}/$id", type = type)
-            },
+        websites = websites,
         summary = "Sample data for developer builds; this game does not exist. " + SUMMARY_FILLER.repeat(index + 1),
         storyline = if (index % 2 == 0) "A sample storyline that exists only to fill this section." else null,
         videos = sampleVideos(id, index),

@@ -14,10 +14,13 @@ ICON_DIR = Path("shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/sty
 LUCIDE_ICONS = {
     "IconBell.kt", "IconCalendarDays.kt", "IconChevronLeft.kt", "IconCompass.kt",
     "IconGithub.kt", "IconHouse.kt", "IconLibrary.kt", "IconNewspaper.kt", "IconPlus.kt", "IconRss.kt",
-    "IconSearch.kt", "IconSlidersHorizontal.kt", "IconUsers.kt", "IconX.kt", "IconHeart.kt", "IconCheck.kt",
-    "IconPanelLeft.kt",
+    "IconSearch.kt", "IconSlidersHorizontal.kt", "IconUsers.kt", "IconClose.kt", "IconHeart.kt", "IconCheck.kt",
+    "IconPanelLeft.kt", "IconWebsiteLinks.kt",
 }
-SIMPLE_ICONS = {"IconBlueskyLogo.kt", "IconDiscordLogo.kt", "IconRedditLogo.kt", "IconThreadsLogo.kt", "IconXLogo.kt"}
+SIMPLE_ICONS = {
+    "IconBlueskyLogo.kt", "IconDiscordLogo.kt", "IconRedditLogo.kt", "IconSocialLogos.kt",
+    "IconThreadsLogo.kt",
+}
 SOURCE_SUFFIXES = {".kt", ".kts", ".swift", ".py", ".sh"}
 # Official Mozilla plain text and the upstream copies linked in THIRD_PARTY_NOTICES.md.
 LICENSE_HASHES = {

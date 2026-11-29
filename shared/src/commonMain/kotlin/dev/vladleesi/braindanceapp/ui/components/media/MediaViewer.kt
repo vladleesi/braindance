@@ -3,7 +3,7 @@
 package dev.vladleesi.braindanceapp.ui.components.media
 
 import ChevronLeft
-import X
+import Close
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
@@ -226,7 +226,7 @@ private fun ViewerTopBar(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Dimens.small),
     ) {
-        MediaIconButton(icon = X, description = stringResource(Res.string.game_media_close), onClick = onClose)
+        MediaIconButton(icon = Close, description = stringResource(Res.string.game_media_close), onClick = onClose)
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = stringResource(Res.string.game_media_position, index + 1, state.gallery.screenshots.size),

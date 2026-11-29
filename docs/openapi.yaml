@@ -495,7 +495,7 @@ components:
           description: Clients open only HTTPS links.
         type:
           type: integer
-          description: IGDB website type, such as 13 for Steam.
+          description: IGDB website type, such as 1 for the official site, 13 for Steam, and 18 for Discord.
     Screenshot:
       type: object
       properties:

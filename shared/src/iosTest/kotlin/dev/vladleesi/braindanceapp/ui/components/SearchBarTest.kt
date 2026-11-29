@@ -2,7 +2,7 @@
 
 package dev.vladleesi.braindanceapp.ui.components
 
-import X
+import Close
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -64,7 +64,7 @@ class SearchBarTest {
                         placeholder = PLACEHOLDER,
                         trailingIcon = {
                             if (query.isNotEmpty()) {
-                                SearchFieldIcon(imageVector = X, label = CLEAR, onClick = { query = "" })
+                                SearchFieldIcon(imageVector = Close, label = CLEAR, onClick = { query = "" })
                             }
                         },
                     )

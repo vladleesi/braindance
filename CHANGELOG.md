@@ -5,6 +5,15 @@ what changed.
 History begins with the introduction of shared version tracking in `version.xcconfig`.
 The Braindance API is versioned and released separately.
 
+## 0.36.0 — 2026-11-29
+
+### Android, iOS, and Web
+
+- Show a game's websites and social pages on its page, next to where to buy it. Stores, the official site, Wikipedia,
+  and fan wikis are labeled links with icons, and community pages such as YouTube, Discord, and Reddit are icon tiles.
+  Stores are named without "Store", such as PlayStation and Nintendo.
+- Follow the device's appearance by default until a theme is chosen in Profile.
+
 ## 0.35.0 — 2026-11-28
 
 ### Android, iOS, and Web

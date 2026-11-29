@@ -75,6 +75,7 @@ import dev.vladleesi.braindanceapp.ui.components.TopAppBar
 import dev.vladleesi.braindanceapp.ui.components.desktop.DesktopHeaderHeight
 import dev.vladleesi.braindanceapp.ui.components.details.GameDetailsHero
 import dev.vladleesi.braindanceapp.ui.components.details.GameFacts
+import dev.vladleesi.braindanceapp.ui.components.details.GameLinks
 import dev.vladleesi.braindanceapp.ui.components.details.GameOverview
 import dev.vladleesi.braindanceapp.ui.components.details.GameStoryline
 import dev.vladleesi.braindanceapp.ui.components.details.GameVersionSelector
@@ -82,7 +83,6 @@ import dev.vladleesi.braindanceapp.ui.components.details.LibraryActionsState
 import dev.vladleesi.braindanceapp.ui.components.details.OriginLine
 import dev.vladleesi.braindanceapp.ui.components.details.RelatedGameRow
 import dev.vladleesi.braindanceapp.ui.components.details.RelatedHeader
-import dev.vladleesi.braindanceapp.ui.components.details.StoresBlock
 import dev.vladleesi.braindanceapp.ui.components.details.TimeToBeatCard
 import dev.vladleesi.braindanceapp.ui.components.home.GameCard
 import dev.vladleesi.braindanceapp.ui.components.home.GameCardModel
@@ -111,6 +111,9 @@ import dev.vladleesi.braindanceapp.ui.viewmodels.GameFact
 import dev.vladleesi.braindanceapp.ui.viewmodels.GameFactsModel
 import dev.vladleesi.braindanceapp.ui.viewmodels.GamePlayTimes
 import dev.vladleesi.braindanceapp.ui.viewmodels.GameRelations
+import dev.vladleesi.braindanceapp.ui.viewmodels.GameWebsite
+import dev.vladleesi.braindanceapp.ui.viewmodels.GameWebsiteLinks
+import dev.vladleesi.braindanceapp.ui.viewmodels.GameWebsiteType
 import dev.vladleesi.braindanceapp.ui.viewmodels.GenreTag
 import dev.vladleesi.braindanceapp.ui.viewmodels.PlayTime
 import dev.vladleesi.braindanceapp.ui.viewmodels.RecommendationsState
@@ -297,6 +300,7 @@ private fun GameDetailsPage(
                     desktop,
                     loadingRelease,
                     watchOnYouTube,
+                    onOpenLink = { uriHandler.openExternalUrl(it) },
                     scrollState = scrollState,
                 )
             }
@@ -380,6 +384,7 @@ private fun DetailsBody(
     desktop: Boolean,
     placeholder: Boolean,
     onWatchOnYouTube: (GameMedia.YouTubeVideo) -> Unit = {},
+    onOpenLink: (String) -> Unit = {},
     scrollState: ScrollState? = null,
 ) {
     val onCollapse = if (desktop && scrollState != null) anchorOnCollapse(scrollState) else null
@@ -394,7 +399,9 @@ private fun DetailsBody(
     }
     val storyline = @Composable { GameStoryline(details.storyline, placeholder = placeholder, onCollapse = onCollapse) }
     val about = @Composable { GameFacts(details.facts, placeholder = placeholder) }
-    val stores = @Composable { StoresBlock(stores = details.stores, placeholder = placeholder) }
+    val links = @Composable { GameLinks(details.stores, details.websiteLinks, onOpenLink, placeholder = placeholder) }
+    val hasLinks = details.stores.isNotEmpty() || !details.websiteLinks.isEmpty
+    val hasAside = !details.facts.isEmpty || details.playTimes != null || hasLinks
     val hasOverview = details.summary.isNotBlank() || details.overview.isNotEmpty() || details.isAdult
     if (desktop) {
         SupportingPaneLayout(
@@ -416,11 +423,11 @@ private fun DetailsBody(
                 }
             },
             pane = {
-                if (!details.facts.isEmpty || details.playTimes != null || details.stores.isNotEmpty()) {
+                if (hasAside) {
                     Column(verticalArrangement = Arrangement.spacedBy(Dimens.medium)) {
                         if (!details.facts.isEmpty) about()
                         details.playTimes?.let { TimeToBeatCard(it, placeholder = placeholder) }
-                        if (details.stores.isNotEmpty()) stores()
+                        if (hasLinks) links()
                     }
                 }
             },
@@ -443,17 +450,15 @@ private fun DetailsBody(
                     scrollState = scrollState,
                 )
             }
-            if (!details.facts.isEmpty || details.playTimes != null) {
+            if (hasAside) {
                 Column(readingColumn, verticalArrangement = Arrangement.spacedBy(Dimens.medium)) {
                     if (!details.facts.isEmpty) about()
                     details.playTimes?.let { TimeToBeatCard(it, placeholder = placeholder) }
+                    if (hasLinks) links()
                 }
             }
             if (details.storyline.isNotEmpty()) {
                 Column(readingColumn) { storyline() }
-            }
-            if (details.stores.isNotEmpty()) {
-                Column(readingColumn) { stores() }
             }
         }
     }
@@ -691,6 +696,11 @@ private val PreviewDetails =
         releaseDate = "October 8, 2026",
         platforms = listOf(ParentPlatformType.PC, ParentPlatformType.PlayStation, ParentPlatformType.Xbox),
         stores = emptyList(),
+        websiteLinks =
+            GameWebsiteLinks(
+                websites = listOf(GameWebsite(GameWebsiteType.Official, "https://example.com/game")),
+                socials = listOf(GameWebsite(GameWebsiteType.Reddit, "https://example.com/community")),
+            ),
         genres = listOf(GenreTag(1, "Adventure"), GenreTag(2, "Puzzle")),
         badges = listOf(GameBadge.Score(Res.string.about_critic, PREVIEW_CRITIC_SCORE)),
         facts = GameFactsModel(rows = listOf(GameFact(Res.string.about_developer, "Sample Studio"))),
@@ -765,6 +775,7 @@ internal fun GameDetailsAdultPreview() {
             badges = listOf(GameBadge.Adult),
             relations = GameRelations(),
             isAdult = true,
+            websiteLinks = GameWebsiteLinks(),
         )
     PreviewGameDetailsContent(GameDetailsState.Success(details))
 }

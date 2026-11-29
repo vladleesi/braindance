@@ -11,6 +11,8 @@ import dev.vladleesi.braindanceapp.data.models.games.GameRating
 import dev.vladleesi.braindanceapp.data.models.games.NamedItem
 import dev.vladleesi.braindanceapp.data.models.games.SimilarGame
 import dev.vladleesi.braindanceapp.data.models.games.TimeToBeat
+import dev.vladleesi.braindanceapp.data.models.games.WebsiteType
+import dev.vladleesi.braindanceapp.data.models.games.Websites
 import dev.vladleesi.braindanceapp.data.repository.GameDetailsRepo
 import dev.vladleesi.braindanceapp.domain.games.OverviewHighlight
 import dev.vladleesi.braindanceapp.domain.games.overviewHighlights
@@ -26,6 +28,17 @@ import dev.vladleesi.braindanceapp.resources.about_main
 import dev.vladleesi.braindanceapp.resources.about_publisher
 import dev.vladleesi.braindanceapp.resources.about_series
 import dev.vladleesi.braindanceapp.resources.about_user
+import dev.vladleesi.braindanceapp.resources.game_website_bluesky
+import dev.vladleesi.braindanceapp.resources.game_website_discord
+import dev.vladleesi.braindanceapp.resources.game_website_facebook
+import dev.vladleesi.braindanceapp.resources.game_website_fan_wiki
+import dev.vladleesi.braindanceapp.resources.game_website_instagram
+import dev.vladleesi.braindanceapp.resources.game_website_official
+import dev.vladleesi.braindanceapp.resources.game_website_reddit
+import dev.vladleesi.braindanceapp.resources.game_website_twitch
+import dev.vladleesi.braindanceapp.resources.game_website_wikipedia
+import dev.vladleesi.braindanceapp.resources.game_website_x
+import dev.vladleesi.braindanceapp.resources.game_website_youtube
 import dev.vladleesi.braindanceapp.resources.status_alpha
 import dev.vladleesi.braindanceapp.resources.status_beta
 import dev.vladleesi.braindanceapp.resources.status_cancelled
@@ -43,6 +56,7 @@ import dev.vladleesi.braindanceapp.utils.formatDate
 import dev.vladleesi.braindanceapp.utils.orZero
 import dev.vladleesi.braindanceapp.utils.parentPlatformTypes
 import dev.vladleesi.braindanceapp.utils.toCoverUrl
+import dev.vladleesi.braindanceapp.utils.toSafeExternalUrl
 import dev.vladleesi.braindanceapp.utils.toStoreTypes
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -162,7 +176,7 @@ private fun GameItem.toGameDetails(): GameDetails {
     // Like store links, media falls back as a whole: a release without any shows its game's videos and screenshots.
     val ownMedia = mediaGallery(videos, screenshots)
     return shown.toPageDetails(
-        id = game.id.orZero(),
+        game = game,
         selectedVariant = selected,
         relations = gameRelations(game, selected),
         media = if (ownMedia.isEmpty && game !== this) mediaGallery(game.videos, game.screenshots) else ownMedia,
@@ -171,10 +185,7 @@ private fun GameItem.toGameDetails(): GameDetails {
     )
 }
 
-/**
- * This release's own data, field by field, with [game]'s where this release has none. Store links fall back as a
- * whole: a release no store sells, such as a boxed collector's edition or a free update, is obtained through its game.
- */
+/** This release's own data, field by field, with [game]'s where this release has none. */
 private fun GameItem.withFallbackTo(game: GameItem): GameItem {
     val hasDate = !releaseDates.isNullOrEmpty() || firstReleaseDate != null
     return copy(
@@ -184,7 +195,6 @@ private fun GameItem.withFallbackTo(game: GameItem): GameItem {
         releaseDates = if (hasDate) releaseDates else game.releaseDates,
         genres = genres?.takeIf { it.isNotEmpty() } ?: game.genres,
         platforms = platforms?.takeIf { it.isNotEmpty() } ?: game.platforms,
-        websites = websites?.takeIf { it.toStoreTypes().isNotEmpty() } ?: game.websites,
         summary = summary?.takeIf(String::isNotBlank) ?: game.summary,
         developers = developers?.takeIf { it.isNotEmpty() } ?: game.developers,
         publishers = publishers?.takeIf { it.isNotEmpty() } ?: game.publishers,
@@ -198,6 +208,50 @@ private fun GameItem.withFallbackTo(game: GameItem): GameItem {
         status = status ?: game.status,
         storyline = storyline?.takeIf(String::isNotBlank) ?: game.storyline,
     )
+}
+
+internal enum class GameWebsiteType(
+    val apiType: WebsiteType,
+    val label: StringResource,
+    val isSocial: Boolean = false,
+) {
+    Official(WebsiteType.OFFICIAL, Res.string.game_website_official),
+    FanWiki(WebsiteType.WIKIA, Res.string.game_website_fan_wiki),
+    Wikipedia(WebsiteType.WIKIPEDIA, Res.string.game_website_wikipedia),
+    Facebook(WebsiteType.FACEBOOK, Res.string.game_website_facebook, isSocial = true),
+    X(WebsiteType.TWITTER, Res.string.game_website_x, isSocial = true),
+    Twitch(WebsiteType.TWITCH, Res.string.game_website_twitch, isSocial = true),
+    Instagram(WebsiteType.INSTAGRAM, Res.string.game_website_instagram, isSocial = true),
+    YouTube(WebsiteType.YOUTUBE, Res.string.game_website_youtube, isSocial = true),
+    Reddit(WebsiteType.REDDIT, Res.string.game_website_reddit, isSocial = true),
+    Discord(WebsiteType.DISCORD, Res.string.game_website_discord, isSocial = true),
+    Bluesky(WebsiteType.BLUESKY, Res.string.game_website_bluesky, isSocial = true),
+}
+
+private val gameWebsiteTypes = GameWebsiteType.entries.associateBy(GameWebsiteType::apiType)
+
+private fun List<Websites>?.toWebsiteLinks(): List<GameWebsite> =
+    orEmpty().mapNotNull { website ->
+        val type = gameWebsiteTypes[website.type] ?: return@mapNotNull null
+        val url = website.url.toSafeExternalUrl() ?: return@mapNotNull null
+        GameWebsite(type, url)
+    }
+
+/** A release's links take precedence for each website type, with the game's links filling in the rest. */
+private fun GameItem.websiteLinks(game: GameItem): GameWebsiteLinks {
+    val own = websites.toWebsiteLinks()
+    val links =
+        if (game === this) {
+            own
+        } else {
+            own + game.websites.toWebsiteLinks().filterNot { shared -> own.any { it.type == shared.type } }
+        }
+    val (websites, socials) =
+        links
+            .sortedBy { it.type != GameWebsiteType.Official }
+            .distinctBy(GameWebsite::url)
+            .partition { !it.type.isSocial }
+    return GameWebsiteLinks(websites, socials)
 }
 
 /** This page with [id] selected among its versions, while that version's details load. */
@@ -214,13 +268,13 @@ private fun GameItem.toSelectedVariant(): SelectedVariant? {
 }
 
 private fun GameItem.toPageDetails(
-    id: Int,
+    game: GameItem,
     selectedVariant: SelectedVariant?,
     relations: GameRelations,
     media: MediaGallery,
     adult: Boolean,
 ) = GameDetails(
-    id = id,
+    id = game.id.orZero(),
     isAdult = adult,
     name = name.orEmpty(),
     summary = summary.orEmpty(),
@@ -252,7 +306,13 @@ private fun GameItem.toPageDetails(
     backdrop = backdrop?.url?.takeIf(String::isNotBlank)?.toBackdropImage(),
     releaseDate = releaseDates?.firstOrNull()?.human ?: firstReleaseDate?.formatDate(),
     platforms = platforms.orEmpty().parentPlatformTypes(),
-    stores = websites.orEmpty().toStoreTypes(),
+    // A release no store sells, such as a boxed edition or a free update, is obtained through its game.
+    stores =
+        websites
+            .orEmpty()
+            .toStoreTypes()
+            .ifEmpty { if (game === this) emptyList() else game.websites.orEmpty().toStoreTypes() },
+    websiteLinks = if (adult) GameWebsiteLinks() else websiteLinks(game),
     genres =
         genres.orEmpty().map { genre ->
             GenreTag(
@@ -456,9 +516,22 @@ internal data class GameDetails(
     val overview: List<OverviewHighlight> = emptyList(),
     /** An adult game, whose images and description the API withholds. */
     val isAdult: Boolean = false,
+    val websiteLinks: GameWebsiteLinks = GameWebsiteLinks(),
 ) {
     /** The shown release: the selected edition or update, otherwise the game. A share points to it. */
     val releaseId: Int get() = selectedVariant?.id ?: id
+}
+
+internal data class GameWebsite(
+    val type: GameWebsiteType,
+    val url: String,
+)
+
+internal data class GameWebsiteLinks(
+    val websites: List<GameWebsite> = emptyList(),
+    val socials: List<GameWebsite> = emptyList(),
+) {
+    val isEmpty: Boolean get() = websites.isEmpty() && socials.isEmpty()
 }
 
 /**

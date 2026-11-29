@@ -110,6 +110,7 @@ class GameFamilyDetailsTest : ViewModelTest() {
             assertNull(details.backdrop)
             assertTrue(details.summary.isBlank() && details.storyline.isBlank())
             assertTrue(details.media.isEmpty)
+            assertTrue(details.websiteLinks.isEmpty)
             assertTrue(details.relations.related.isEmpty())
         }
 
@@ -232,7 +233,9 @@ class GameFamilyDetailsTest : ViewModelTest() {
                     """"critic_rating":{"score":90},"time_to_beat":{"hastily":133200,"count":42},""" +
                     """"genres":[{"id":12,"name":"Role-playing (RPG)"}],""" +
                     """"screenshots":[{"id":1,"url":"//images.igdb.com/igdb/image/upload/t_thumb/game.jpg"}],""" +
-                    """"websites":[{"id":1,"url":"https://store.steampowered.com/app/1238020","type":13}]}"""
+                    """"websites":[{"id":1,"url":"https://store.steampowered.com/app/1238020","type":13},""" +
+                    """{"id":3,"url":"https://example.com/game","type":1},""" +
+                    """{"id":4,"url":"https://example.com/discord","type":18}]}"""
             val family =
                 """"family":{"variants":[{"id":45180,"name":"Mass Effect 3: N7 Collector's Edition",""" +
                     """"kind":"edition","label":"N7 Collector's Edition"}]}"""
@@ -246,7 +249,11 @@ class GameFamilyDetailsTest : ViewModelTest() {
                             """"first_release_date":1330992000,""" +
                             """"platforms":[{"id":49,"name":"Xbox One"},{"id":9,"name":"PlayStation 3"}],""" +
                             """"genres":[{"id":5,"name":"Shooter"}],""" +
-                            """"websites":[{"id":2,"url":"https://masseffect.fandom.com/wiki/N7","type":2}],""" +
+                            """"websites":[{"id":2,"url":"https://example.com/wiki/N7","type":2},""" +
+                            """{"id":5,"url":"https://example.com/n7","type":1},""" +
+                            """{"id":6,"url":"http://example.com/insecure-discord","type":18},""" +
+                            """{"id":7,"url":"https://example.com/wiki/N7","type":2},""" +
+                            """{"id":8,"url":"https://example.com/unknown","type":999}],""" +
                             // The API sends the game's backdrop for an edition without one of its own.
                             """"backdrop":{"url":"//images.igdb.com/igdb/image/upload/t_thumb/game.jpg"},""" +
                             """"canonical_id":75,"canonical":$game,$family}]""",
@@ -268,6 +275,17 @@ class GameFamilyDetailsTest : ViewModelTest() {
             // What IGDB lacks for the edition is its game's: no store sells it, so the game's stores are shown.
             assertEquals(listOf("The game.", "The story."), listOf(edition.summary, edition.storyline))
             assertEquals(listOf("https://store.steampowered.com/app/1238020"), edition.stores.map { it.url })
+            assertEquals(
+                GameWebsiteLinks(
+                    websites =
+                        listOf(
+                            GameWebsite(GameWebsiteType.Official, "https://example.com/n7"),
+                            GameWebsite(GameWebsiteType.FanWiki, "https://example.com/wiki/N7"),
+                        ),
+                    socials = listOf(GameWebsite(GameWebsiteType.Discord, "https://example.com/discord")),
+                ),
+                edition.websiteLinks,
+            )
             assertTrue(
                 edition.backdrop
                     ?.compactUrl

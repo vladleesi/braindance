@@ -90,8 +90,8 @@ default content color.
 - Fixed colors are for two cases only: brand artwork (the logo, its trail, the score rings, the avatar), and what sits
   on photos and video, which stay dark in any theme (`onMedia`, `black`, the overlay scrims).
 - Do not add color literals in components. A new color is a new role in `AppColors`, with a value in every palette.
-- Profile's Appearance controls and the Web desktop sidebar share a choice of Light, System, and Dark. Dark is the
-  default. System follows changes to device or browser appearance. The app stores the choice locally and the platform
+- Profile's Appearance controls and the Web desktop sidebar share a choice of Light, System, and Dark. System is the
+  default and follows changes to device or browser appearance. The app stores the choice locally and the platform
   hosts apply it to browser chrome and native system bars.
   Keep the Web loading colors and storage key in `index.html` and `theme.js` in sync with the Compose palette and
   preference.
@@ -107,8 +107,10 @@ default content color.
 | `SidebarHelpPopup` | `components/desktop/SidebarHelpPopup.kt` | Legal links, support, and data credits in the sidebar's help menu |
 | `DataCredits` | `components/DataCredits.kt` | Linked data credits in Profile |
 | `PrimaryButton`, `TonalButton`, `OutlineButton` | `components/Buttons.kt` | The main action, secondary actions, and links inside cards |
+| `TonalLabelButton`, `TonalIconButton`, `ButtonSize` | `components/Buttons.kt` | A tonal pill with an icon and a label, and an icon-only tile, in the wishlist toggle's proportions. `ButtonSize.Regular` is 48 dp tall with 20 dp side padding and icon. `Compact` is 40 dp with 16 dp and an 18 dp icon, for dense groups of links such as a game's; keep 8 dp between compact buttons, as they are under the touch-target guideline |
 | `SurfaceCard`, `SurfaceTile` | `components/Surfaces.kt` | Containers: cards and panels, and compact tiles |
-| `LinkRow`, `LinkDivider` | `components/LinkRow.kt` | Rows of links on a card, such as Profile's links and a game's stores |
+| `LinkRow`, `LinkDivider` | `components/LinkRow.kt` | Rows of links on a card, such as Profile's links |
+| `GameLinks` | `components/details/GameLinks.kt` | A compact panel for a game's stores, websites, and social links |
 | `Tag`, `ComingSoonLabel`, `ComingSoonCard` | `components/Tag.kt`, `ComingSoon.kt` | Status labels and placeholders for planned features |
 | `CardCover`, `CarouselSection` | `components/` | Game covers and horizontal rows of them |
 | `MediaGallery`, `MediaViewer`, `MediaGalleryState` | `components/media/` | A game's videos and screenshots: a preview, thumbnails, and the full-screen viewer |

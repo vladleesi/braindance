@@ -10,7 +10,7 @@ import io.ktor.http.parseUrl
 private const val HTTPS_PREFIX = "https://"
 
 /**
- * Returns this link when it is safe to open outside the app, otherwise null. Store and giveaway links come from
+ * Returns this link when it is safe to open outside the app, otherwise null. Game and giveaway links come from
  * third-party data, so only absolute `https` links with a host and no credentials are allowed; `javascript:`, `data:`,
  * plain `http`, and empty values are rejected.
  */

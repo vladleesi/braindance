@@ -3,9 +3,9 @@
 package dev.vladleesi.braindanceapp.ui.screens
 
 import ChevronLeft
+import Close
 import Search
 import SlidersHorizontal
-import X
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.expandVertically
@@ -267,7 +267,11 @@ private fun SearchClearIcon(
     onClear: () -> Unit,
 ) {
     if (visible) {
-        SearchFieldIcon(imageVector = X, label = stringResource(Res.string.discover_search_clear), onClick = onClear)
+        SearchFieldIcon(
+            imageVector = Close,
+            label = stringResource(Res.string.discover_search_clear),
+            onClick = onClear,
+        )
     }
 }
 

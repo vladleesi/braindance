@@ -7,11 +7,12 @@ import kotlin.test.assertEquals
 
 class ThemeModeTest {
     @Test
-    fun darkIsTheDefaultAndLegacyChoicesAreRestored() {
-        assertEquals(ThemeMode.Dark, ThemeMode.restore(null, null))
+    fun systemIsTheDefaultAndLegacyChoicesAreRestored() {
+        assertEquals(ThemeMode.System, ThemeMode.restore(null, null))
         assertEquals(ThemeMode.Dark, ThemeMode.restore(null, false))
         assertEquals(ThemeMode.Light, ThemeMode.restore(null, true))
-        assertEquals(ThemeMode.Dark, ThemeMode.restore("unknown", null))
+        assertEquals(ThemeMode.System, ThemeMode.restore("unknown", null))
+        assertEquals(ThemeMode.Dark, ThemeMode.restore("unknown", false))
     }
 
     @Test

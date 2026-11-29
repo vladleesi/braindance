@@ -2,8 +2,8 @@
 
 package dev.vladleesi.braindanceapp.ui.components
 
+import Close
 import Search
-import X
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -220,7 +220,7 @@ internal fun SearchBarPreview() {
                 onSearch = {},
                 placeholder = "Search games",
                 modifier = Modifier.padding(top = Dimens.medium),
-                trailingIcon = { SearchFieldIcon(imageVector = X, label = "Clear search", onClick = {}) },
+                trailingIcon = { SearchFieldIcon(imageVector = Close, label = "Clear search", onClick = {}) },
             )
             SearchAction(onClick = {})
         }

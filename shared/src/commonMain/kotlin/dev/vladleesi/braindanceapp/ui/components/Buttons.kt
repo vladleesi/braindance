@@ -12,6 +12,7 @@ import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.heightIn
@@ -22,6 +23,7 @@ import androidx.compose.material.Button
 import androidx.compose.material.ButtonDefaults
 import androidx.compose.material.CircularProgressIndicator
 import androidx.compose.material.Icon
+import androidx.compose.material.LocalContentColor
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.OutlinedButton
 import androidx.compose.material.Text
@@ -33,11 +35,14 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.CornerShapes
@@ -47,7 +52,9 @@ import dev.vladleesi.braindanceapp.ui.style.disabledFill
 import dev.vladleesi.braindanceapp.ui.style.disabledText
 import dev.vladleesi.braindanceapp.ui.style.foreground
 import dev.vladleesi.braindanceapp.ui.style.hotMagenta
+import dev.vladleesi.braindanceapp.ui.style.icons.Globe
 import dev.vladleesi.braindanceapp.ui.style.icons.OpenInNew
+import dev.vladleesi.braindanceapp.ui.style.icons.XLogo
 import dev.vladleesi.braindanceapp.ui.style.neonCyan
 import dev.vladleesi.braindanceapp.ui.style.secondaryVariant
 import dev.vladleesi.braindanceapp.ui.style.signalYellow
@@ -56,6 +63,24 @@ import dev.vladleesi.braindanceapp.ui.style.signalYellow
 internal val ButtonMinHeight = 48.dp
 private val ButtonContentPadding = PaddingValues(horizontal = 24.dp, vertical = Dimens.compact)
 private val TrailingIconSize = 18.dp
+
+/**
+ * The size of a tonal button, as proportions that scale together: the minimum height, the side padding of a labeled
+ * button, and the icon. [Regular] is the height of every other button and the wishlist toggle. [Compact] is a step
+ * smaller, for dense groups of repeated links, where regular pills would crowd the card. A button grows past its
+ * height when the system font scale needs it.
+ *
+ * Compact is below the 48 dp touch-target guideline, so keep at least [Dimens.small] between compact buttons.
+ */
+enum class ButtonSize(
+    internal val minHeight: Dp,
+    internal val sidePadding: Dp,
+    internal val iconSize: Dp,
+) {
+    Regular(minHeight = ButtonMinHeight, sidePadding = 20.dp, iconSize = 20.dp),
+    Compact(minHeight = 40.dp, sidePadding = 16.dp, iconSize = 18.dp),
+}
+
 private val ProgressStrokeWidth = 2.dp
 
 // The Echo trail, as on the landing site's primary button: the button lifts by one step, and flat cyan, magenta, and
@@ -171,15 +196,19 @@ fun TonalButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    shape: Shape = CornerShapes.pill,
+    size: ButtonSize = ButtonSize.Regular,
+    contentPadding: PaddingValues = ButtonContentPadding,
     content: @Composable RowScope.() -> Unit,
 ) {
     Button(
         onClick = onClick,
         modifier =
             modifier
-                .heightIn(min = ButtonMinHeight)
+                .heightIn(min = size.minHeight)
                 .pointerHoverIcon(if (enabled) PointerIcon.Hand else PointerIcon.Default),
         enabled = enabled,
+        shape = shape,
         elevation = null,
         colors =
             ButtonDefaults.buttonColors(
@@ -188,9 +217,79 @@ fun TonalButton(
                 disabledBackgroundColor = if (MaterialTheme.colors.isLight) disabledFill else secondaryVariant,
                 disabledContentColor = disabledText,
             ),
-        contentPadding = ButtonContentPadding,
+        contentPadding = contentPadding,
         content = content,
     )
+}
+
+/**
+ * A [TonalButton] with an icon and a [text] label, centered together as one group, in the proportions of the
+ * wishlist toggle. The button keeps its natural width unless [modifier] sets one, and the label ellipsizes when the
+ * button is too narrow for it. A disabled button dims both.
+ */
+@Composable
+fun TonalLabelButton(
+    text: String,
+    icon: ImageVector,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    size: ButtonSize = ButtonSize.Regular,
+) {
+    TonalButton(
+        onClick = onClick,
+        modifier = modifier,
+        enabled = enabled,
+        size = size,
+        contentPadding = PaddingValues(horizontal = size.sidePadding, vertical = Dimens.tiny),
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = LocalContentColor.current,
+            modifier = Modifier.size(size.iconSize),
+        )
+        Spacer(Modifier.width(Dimens.small))
+        Text(
+            text = text,
+            style = MaterialTheme.typography.button,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false),
+        )
+    }
+}
+
+/**
+ * A [TonalButton] that shows only an [icon], for repeated actions that are known by their logo, such as a game's
+ * social pages. [contentDescription] names it for screen readers and is required. Give it a size through
+ * [modifier]; it is as tall as [size] says. Its [shape] is the small tile corner, or [CornerShapes.pill].
+ */
+@Composable
+fun TonalIconButton(
+    icon: ImageVector,
+    contentDescription: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    shape: Shape = CornerShapes.small,
+    size: ButtonSize = ButtonSize.Regular,
+) {
+    TonalButton(
+        onClick = onClick,
+        modifier = modifier,
+        enabled = enabled,
+        shape = shape,
+        size = size,
+        contentPadding = PaddingValues(Dimens.tiny),
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = contentDescription,
+            tint = LocalContentColor.current,
+            modifier = Modifier.size(size.iconSize),
+        )
+    }
 }
 
 /**
@@ -234,6 +333,13 @@ internal fun ButtonsPreview() {
             PrimaryButton(text = "Add to collection", onClick = {}, loading = true)
             PrimaryButton(text = "Add to collection", onClick = {}, enabled = false)
             TonalButton(onClick = {}) { Text(text = "Retry", style = MaterialTheme.typography.button) }
+            ButtonSize.entries.forEach { size ->
+                Row(horizontalArrangement = Arrangement.spacedBy(Dimens.small)) {
+                    TonalLabelButton(text = "Official site", icon = Globe, onClick = {}, size = size)
+                    TonalLabelButton(text = "Disabled", icon = Globe, onClick = {}, enabled = false, size = size)
+                    TonalIconButton(icon = XLogo, contentDescription = "X", onClick = {}, size = size)
+                }
+            }
             OutlineButton(text = "Open Releases", onClick = {})
         }
     }

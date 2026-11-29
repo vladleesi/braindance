@@ -3,7 +3,7 @@
 package dev.vladleesi.braindanceapp.ui.components.desktop
 
 import Bell
-import X
+import Close
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -141,7 +141,7 @@ fun DesktopHeader(
                         when {
                             searchText.isNotEmpty() ->
                                 SearchFieldIcon(
-                                    imageVector = X,
+                                    imageVector = Close,
                                     label = stringResource(Res.string.discover_search_clear),
                                     onClick = onClearSearch,
                                 )

@@ -30,7 +30,7 @@ enum class ThemeMode(
                 ?: when (legacyLight) {
                     true -> Light
                     false -> Dark
-                    null -> Dark
+                    null -> System
                 }
     }
 }
