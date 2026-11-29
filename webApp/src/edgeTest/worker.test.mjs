@@ -67,6 +67,7 @@ function env(shell = SHELL) {
             fetch: async (input) => {
                 const url = new URL(input instanceof Request ? input.url : input);
                 if (input instanceof Request && input.method === "POST") return new Response(null, { status: 405 });
+                if (url.pathname === "/events") return new Response("<title>Events list</title>");
                 assert.ok(url.pathname === "/" || url.pathname === "/404", "the worker serves a bundled HTML asset");
                 const html = url.pathname === "/404" ? notFound : shell;
                 return new Response(html, {
@@ -231,6 +232,16 @@ describe("game pages", () => {
 
         assert.ok(description.length <= 200);
         assert.ok(description.endsWith("word…"));
+    });
+});
+
+describe("fixed pages", () => {
+    it("leave the events list to the static page without asking the API", async () => {
+        const { response, html } = await open("/events");
+
+        assert.equal(response.status, 200);
+        assert.equal(title(html), "Events list");
+        assert.equal(apiRequests.length, 0);
     });
 });
 

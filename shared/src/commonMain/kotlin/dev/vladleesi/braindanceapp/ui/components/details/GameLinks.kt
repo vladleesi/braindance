@@ -31,6 +31,7 @@ import dev.vladleesi.braindanceapp.resources.game_details_screen_socials
 import dev.vladleesi.braindanceapp.resources.game_details_screen_where_to_buy
 import dev.vladleesi.braindanceapp.resources.ic_platform_logo_playstation
 import dev.vladleesi.braindanceapp.resources.ic_store_logo_steam
+import dev.vladleesi.braindanceapp.ui.components.ButtonMinHeight
 import dev.vladleesi.braindanceapp.ui.components.ButtonSize
 import dev.vladleesi.braindanceapp.ui.components.LinkDivider
 import dev.vladleesi.braindanceapp.ui.components.SurfaceCard
@@ -60,6 +61,11 @@ import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
 
 private val TileMinWidth = 60.dp
+
+// Labeled compact buttons are shorter than the 48 dp touch target Material keeps around them, and the spare height
+// lands between rows. Take it out of their row spacing, so rows are [Dimens.small] apart, like the buttons within a
+// row. The tiles fill that height, so they need no such correction.
+private val RowGap = (Dimens.small - (ButtonMinHeight - ButtonSize.Compact.minHeight)).coerceAtLeast(0.dp)
 
 /**
  * A game's links on one card: where to buy it, then its websites, then icon-only tiles for its community and social
@@ -175,12 +181,11 @@ private fun LinkGroup(
 }
 
 /** Labeled links at their natural width, wrapping to the next row when the card is narrow. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun LinkPills(content: @Composable () -> Unit) {
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(Dimens.small),
-        verticalArrangement = Arrangement.spacedBy(Dimens.small),
+        verticalArrangement = Arrangement.spacedBy(RowGap),
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         content()

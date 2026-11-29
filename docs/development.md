@@ -338,6 +338,7 @@ therefore gets its own title, description, canonical link, and preview image:
   static file. It serves the same app page with the item's title, description, and image, read from
   the API through its edge cache and kept per data center for a day (games) or an hour (events, giveaways, and unknown IDs).
   Events outside the current feed keep a generic preview so older links can still open their games.
+  `/events` itself matches `/events/*`, so the worker hands it to the static file instead of answering 404.
   An edition's or update's page keeps its own preview but names its game's address as canonical, since the app shows
   it as a version of that game, selected among the game's versions. It never caches the page itself, which names the current deployment's
   bundle. When the API fails, the page keeps a

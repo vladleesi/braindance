@@ -39,6 +39,9 @@ const ROUTES = [
     { pattern: /^\/giveaway\/([1-9][0-9]{0,9})$/, kind: "giveaway", prefix: "giveaway" },
 ];
 
+// Fixed pages that _routes.json also sends here, because "/events/*" matches "/events" itself. They are static files.
+const STATIC_PAGES = new Set(["/events", "/events/"]);
+
 const API_TIMEOUT_MS = 3000;
 const DESCRIPTION_MAX_LENGTH = 200;
 const TITLE_MAX_LENGTH = 120;
@@ -67,6 +70,8 @@ export default {
 };
 
 async function previewPage(request, url, env, context) {
+    if (STATIC_PAGES.has(url.pathname)) return env.ASSETS.fetch(request);
+
     const target = matchRoute(url.pathname);
     if (target === null) return missingPage(request, url, env, "Page not found");
 

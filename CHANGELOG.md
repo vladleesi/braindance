@@ -5,6 +5,17 @@ what changed.
 History begins with the introduction of shared version tracking in `version.xcconfig`.
 The Braindance API is versioned and released separately.
 
+## 0.36.1 — 2026-11-29
+
+### Android, iOS, and Web
+
+- Space the rows of store and link buttons on a game's page as far apart as the buttons within a row.
+
+### Web
+
+- Fix the Events list at `/events` answering "Page not found" when opened directly or from search results. Opening it
+  from inside the app was not affected.
+
 ## 0.36.0 — 2026-11-29
 
 ### Android, iOS, and Web
