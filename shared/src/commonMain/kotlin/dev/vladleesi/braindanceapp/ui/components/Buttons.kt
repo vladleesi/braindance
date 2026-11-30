@@ -56,8 +56,8 @@ import dev.vladleesi.braindanceapp.ui.style.icons.Globe
 import dev.vladleesi.braindanceapp.ui.style.icons.OpenInNew
 import dev.vladleesi.braindanceapp.ui.style.icons.XLogo
 import dev.vladleesi.braindanceapp.ui.style.neonCyan
-import dev.vladleesi.braindanceapp.ui.style.secondaryVariant
 import dev.vladleesi.braindanceapp.ui.style.signalYellow
+import dev.vladleesi.braindanceapp.ui.style.tonal
 
 // Comfortable for touch, and the same height for every text button so rows of them align.
 internal val ButtonMinHeight = 48.dp
@@ -212,9 +212,9 @@ fun TonalButton(
         elevation = null,
         colors =
             ButtonDefaults.buttonColors(
-                backgroundColor = secondaryVariant,
+                backgroundColor = tonal,
                 contentColor = foreground,
-                disabledBackgroundColor = if (MaterialTheme.colors.isLight) disabledFill else secondaryVariant,
+                disabledBackgroundColor = tonal,
                 disabledContentColor = disabledText,
             ),
         contentPadding = contentPadding,

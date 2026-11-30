@@ -28,6 +28,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
@@ -55,6 +59,7 @@ import dev.vladleesi.braindanceapp.ui.style.CornerShapes
 import dev.vladleesi.braindanceapp.ui.style.Dimens
 import dev.vladleesi.braindanceapp.ui.style.background
 import dev.vladleesi.braindanceapp.ui.style.secondaryVariant
+import dev.vladleesi.braindanceapp.ui.style.surface
 import dev.vladleesi.braindanceapp.ui.viewmodels.BackdropImage
 import dev.vladleesi.braindanceapp.ui.viewmodels.GameBadge
 import dev.vladleesi.braindanceapp.ui.viewmodels.GameDetails
@@ -136,69 +141,92 @@ internal fun GameDetailsHero(
             SpacerTopBarWithStatusBarInsets()
             // A band of artwork between the bar and the cover, wider on large screens, where there is room for it.
             Spacer(Modifier.height(if (expanded) Dimens.large else Dimens.medium))
-            Row(verticalAlignment = Alignment.Bottom) {
-                // A game without a cover leaves the title the whole width rather than beside an empty tile.
-                if (details.coverImageUrl.isNotBlank()) {
-                    HeroCover(
-                        details = details,
-                        modifier =
-                            Modifier
-                                .width(metrics.coverWidth)
-                                .placeholder(visible = loadingRelease, shape = CornerShapes.small),
-                    )
-                    Spacer(Modifier.width(if (expanded) Dimens.large else Dimens.medium))
-                }
-                Column(
-                    modifier = Modifier.weight(1f, fill = false).widthIn(max = Dimens.readableTextWidth),
-                    verticalArrangement = Arrangement.spacedBy(Dimens.small),
-                ) {
-                    HeroTitle(name = details.name, metrics = metrics, placeholder = loadingRelease)
-                    if (details.badges.isNotEmpty()) GameRatings(details.badges, loadingRelease)
-                    relation?.invoke()
-                    HeroFacts(
-                        releaseDate = details.releaseDate,
-                        platforms = details.platforms,
-                        metrics = metrics,
-                        placeholder = loadingRelease,
-                    )
-                    if (expanded) {
-                        if (details.genres.isNotEmpty()) {
-                            GenreTags(
-                                genres = details.genres,
-                                onGenreClick = onGenreClick,
-                                modifier = Modifier.padding(top = Dimens.tiny),
-                                placeholder = loadingRelease,
+            Column(modifier = Modifier.heroPanel(fillWidth = !expanded)) {
+                Row(verticalAlignment = Alignment.Bottom) {
+                    // A game without a cover leaves the title the whole width rather than beside an empty tile.
+                    if (details.coverImageUrl.isNotBlank()) {
+                        HeroCover(
+                            details = details,
+                            modifier =
+                                Modifier
+                                    .width(metrics.coverWidth)
+                                    .placeholder(visible = loadingRelease, shape = CornerShapes.small),
+                        )
+                        Spacer(Modifier.width(if (expanded) Dimens.large else Dimens.medium))
+                    }
+                    Column(
+                        modifier = Modifier.weight(1f, fill = false).widthIn(max = Dimens.readableTextWidth),
+                        verticalArrangement = Arrangement.spacedBy(Dimens.small),
+                    ) {
+                        HeroTitle(name = details.name, metrics = metrics, placeholder = loadingRelease)
+                        if (details.badges.isNotEmpty()) GameRatings(details.badges, loadingRelease)
+                        relation?.invoke()
+                        HeroFacts(
+                            releaseDate = details.releaseDate,
+                            platforms = details.platforms,
+                            metrics = metrics,
+                            placeholder = loadingRelease,
+                        )
+                        if (expanded) {
+                            if (details.genres.isNotEmpty()) {
+                                GenreTags(
+                                    genres = details.genres,
+                                    onGenreClick = onGenreClick,
+                                    modifier = Modifier.padding(top = Dimens.tiny),
+                                    placeholder = loadingRelease,
+                                )
+                            }
+                            LibraryActions(
+                                state = libraryActions,
+                                fillWidth = false,
+                                onStatusChange = onLibraryStatusChange,
+                                modifier = Modifier.padding(top = Dimens.compact),
                             )
                         }
-                        LibraryActions(
-                            state = libraryActions,
-                            fillWidth = false,
-                            onStatusChange = onLibraryStatusChange,
-                            modifier = Modifier.padding(top = Dimens.compact),
-                        )
                     }
                 }
-            }
-            if (!expanded) {
-                // Genres first, so a "Coming soon" tag under the actions reads as theirs and not as another genre.
-                if (details.genres.isNotEmpty()) {
-                    GenreTags(
-                        genres = details.genres,
-                        onGenreClick = onGenreClick,
-                        modifier = Modifier.padding(top = Dimens.medium),
-                        placeholder = loadingRelease,
+                if (!expanded) {
+                    // Genres first, so a "Coming soon" tag under the actions reads as theirs and not as another genre.
+                    if (details.genres.isNotEmpty()) {
+                        GenreTags(
+                            genres = details.genres,
+                            onGenreClick = onGenreClick,
+                            modifier = Modifier.padding(top = Dimens.medium),
+                            placeholder = loadingRelease,
+                        )
+                    }
+                    LibraryActions(
+                        state = libraryActions,
+                        fillWidth = true,
+                        onStatusChange = onLibraryStatusChange,
+                        modifier = Modifier.fillMaxWidth().padding(top = Dimens.medium),
                     )
                 }
-                LibraryActions(
-                    state = libraryActions,
-                    fillWidth = true,
-                    onStatusChange = onLibraryStatusChange,
-                    modifier = Modifier.fillMaxWidth().padding(top = Dimens.medium),
-                )
             }
             Spacer(Modifier.height(Dimens.large))
         }
     }
+}
+
+// The hero's text sits on a translucent panel in the card color, which keeps it readable over any artwork while the
+// backdrop behind stays as it is. On wide layouts the panel wraps the cover and the text column; on phones, where the
+// text spans the width, it does too. The panel is drawn around the content, not laid out with padding, so the content
+// sits in the same place in both themes.
+private const val HERO_PANEL_ALPHA = 0.6f
+private val HeroPanelBleed = Dimens.medium
+
+@Composable
+private fun Modifier.heroPanel(fillWidth: Boolean): Modifier {
+    val fill = surface.copy(alpha = HERO_PANEL_ALPHA)
+    return this
+        .then(if (fillWidth) Modifier.fillMaxWidth() else Modifier)
+        .drawBehind {
+            val bleed = HeroPanelBleed.toPx()
+            val panel = Size(size.width + bleed * 2, size.height + bleed * 2)
+            translate(left = -bleed, top = -bleed) {
+                drawOutline(CornerShapes.large.createOutline(panel, layoutDirection, this), fill)
+            }
+        }
 }
 
 /**

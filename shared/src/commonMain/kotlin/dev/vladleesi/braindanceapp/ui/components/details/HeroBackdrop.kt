@@ -27,13 +27,14 @@ import dev.vladleesi.braindanceapp.ui.style.background
 import dev.vladleesi.braindanceapp.ui.style.surface
 import dev.vladleesi.braindanceapp.utils.rememberCachedImageRequest
 
-// The canvas color over the image. The top bar leaves the most artwork visible. Higher opacity in the light theme
-// keeps the text readable over dark art. At the bottom the scrim is opaque and fades seamlessly into the page.
+// The canvas color over the image. The top bar leaves the most artwork visible. The light theme's scrim is thin,
+// since the hero's text sits on its own panel there. At the bottom the scrim is opaque and fades seamlessly into the
+// page.
 private const val DARK_TOP_SCRIM_ALPHA = 0.55f
-private const val LIGHT_TOP_SCRIM_ALPHA = 0.48f
+private const val LIGHT_TOP_SCRIM_ALPHA = 0.3f
 private const val TITLE_SCRIM_STOP = 0.4f
 private const val DARK_TITLE_SCRIM_ALPHA = 0.78f
-private const val LIGHT_TITLE_SCRIM_ALPHA = 0.68f
+private const val LIGHT_TITLE_SCRIM_ALPHA = 0.5f
 
 private fun scrim(
     canvas: Color,

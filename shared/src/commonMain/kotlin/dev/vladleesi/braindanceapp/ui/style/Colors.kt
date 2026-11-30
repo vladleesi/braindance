@@ -30,17 +30,20 @@ private const val SELECTION_BACKGROUND_ALPHA = 0.45f
 private val DarkRaisedControl = Color(0xFF262C39)
 private val LightSecondaryText = Color(0xFF4A5361)
 
+// The brand cyan, deepened for the light theme, where the neon one is too pale against white and the canvas.
+private val LightCyan = Color(0xFF00B9D3)
+
 /**
  * A theme's color roles. Components read them through the role properties below, never as fixed colors, so a light
  * palette can replace the dark one without changes to any component. Only brand artwork and what sits on photos and
  * video use the fixed colors above.
  *
  * The low-chroma neutrals distinguish [navBar] (chrome), [background] (canvas), [surface] (cards and panels),
- * [secondary] (chips, inputs, selected rows), and [secondaryVariant] (tonal buttons). Navy (slate) stays a brand
- * color: tinting surfaces with it gave the
- * whole interface a blue cast that competed with cover art. [foreground] is text and icons on all of them, and
- * [secondaryText] the quieter text. [accent] is the one functional accent, for selection, focus, and links. The
- * status colors tint game status tags and badges.
+ * [secondary] (chips, inputs, selected rows), [secondaryVariant] (tracks, selected states), and [tonal] (tonal
+ * buttons, lighter than [secondaryVariant] in the light theme so buttons stay quiet on white cards). Navy (slate)
+ * stays a brand color: tinting surfaces with it gave the whole interface a blue cast that competed with cover art.
+ * [foreground] is text and icons on all of them, and [secondaryText] the quieter text. [accent] is the one
+ * functional accent, for selection, focus, and links.
  */
 @Immutable
 @Suppress("LongParameterList")
@@ -51,6 +54,7 @@ class AppColors(
     val surface: Color,
     val secondary: Color,
     val secondaryVariant: Color,
+    val tonal: Color,
     val shimmer: Color,
     val divider: Color,
     val foreground: Color,
@@ -60,9 +64,6 @@ class AppColors(
     val disabledFill: Color,
     val accent: Color,
     val error: Color,
-    val statusYellow: Color,
-    val statusCyan: Color,
-    val statusMagenta: Color,
     val pinkText: Color,
     val positive: Color,
 )
@@ -75,6 +76,7 @@ val DarkAppColors =
         surface = Color(0xFF12161F),
         secondary = Color(0xFF1B202B),
         secondaryVariant = DarkRaisedControl,
+        tonal = DarkRaisedControl,
         shimmer = Color(0xFF2C3342),
         divider = DarkRaisedControl,
         foreground = ghost,
@@ -84,10 +86,6 @@ val DarkAppColors =
         disabledFill = ghost.copy(alpha = 0.12f),
         accent = neonCyan,
         error = Color(0xFFEA5A4A),
-        statusYellow = signalYellow,
-        statusCyan = neonCyan,
-        // Hot magenta lightened for text on a hot magenta tint, as in the landing site's "Coming soon" tag.
-        statusMagenta = Color(0xFFFF6FA8),
         pinkText = Color(0xFFFF6FA8),
         positive = Color(0xFF4ADE80),
     )
@@ -100,6 +98,7 @@ val LightAppColors =
         surface = Color.White,
         secondary = Color(0xFFE7E8EC),
         secondaryVariant = Color(0xFFD9DBE0),
+        tonal = Color(0xFFECEDF0),
         shimmer = Color(0xFFE3E4E8),
         divider = Color(0xFFDEDEDF),
         foreground = void,
@@ -107,11 +106,8 @@ val LightAppColors =
         mutedText = Color(0xFF5F6876),
         disabledText = Color(0xFF8E9093),
         disabledFill = Color(0xFFE2E2E3),
-        accent = LightSecondaryText,
+        accent = LightCyan,
         error = Color(0xFFC4372C),
-        statusYellow = LightSecondaryText,
-        statusCyan = LightSecondaryText,
-        statusMagenta = LightSecondaryText,
         pinkText = Color(0xFFC81E67),
         positive = Color(0xFF157A43),
     )
@@ -139,6 +135,9 @@ val secondary: Color
 val secondaryVariant: Color
     @Composable @ReadOnlyComposable
     get() = LocalAppColors.current.secondaryVariant
+val tonal: Color
+    @Composable @ReadOnlyComposable
+    get() = LocalAppColors.current.tonal
 val shimmer: Color
     @Composable @ReadOnlyComposable
     get() = LocalAppColors.current.shimmer
@@ -166,15 +165,6 @@ val accent: Color
 val error: Color
     @Composable @ReadOnlyComposable
     get() = LocalAppColors.current.error
-val statusYellow: Color
-    @Composable @ReadOnlyComposable
-    get() = LocalAppColors.current.statusYellow
-val statusCyan: Color
-    @Composable @ReadOnlyComposable
-    get() = LocalAppColors.current.statusCyan
-val statusMagenta: Color
-    @Composable @ReadOnlyComposable
-    get() = LocalAppColors.current.statusMagenta
 val pinkText: Color
     @Composable @ReadOnlyComposable
     get() = LocalAppColors.current.pinkText

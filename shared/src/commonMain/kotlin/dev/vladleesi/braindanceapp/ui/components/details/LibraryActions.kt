@@ -47,17 +47,15 @@ import dev.vladleesi.braindanceapp.resources.game_details_wishlist
 import dev.vladleesi.braindanceapp.resources.game_details_wishlist_coming_soon
 import dev.vladleesi.braindanceapp.ui.components.ButtonProgress
 import dev.vladleesi.braindanceapp.ui.components.ComingSoonLabel
-import dev.vladleesi.braindanceapp.ui.components.PrimaryButton
 import dev.vladleesi.braindanceapp.ui.components.TonalButton
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.CornerShapes
 import dev.vladleesi.braindanceapp.ui.style.Dimens
 import dev.vladleesi.braindanceapp.ui.style.accent
 import dev.vladleesi.braindanceapp.ui.style.background
-import dev.vladleesi.braindanceapp.ui.style.disabledFill
 import dev.vladleesi.braindanceapp.ui.style.disabledText
 import dev.vladleesi.braindanceapp.ui.style.foreground
-import dev.vladleesi.braindanceapp.ui.style.secondaryVariant
+import dev.vladleesi.braindanceapp.ui.style.tonal
 import dev.vladleesi.braindanceapp.utils.focusRing
 import dev.vladleesi.braindanceapp.utils.isFocusVisible
 import org.jetbrains.compose.resources.stringResource
@@ -123,9 +121,9 @@ sealed interface LibraryActionsState {
 }
 
 /**
- * Add to collection, the hero's main action, and the wishlist toggle beside it. With [fillWidth], for compact
- * layouts, the collection button takes the row's free width and the toggle shows only its heart; otherwise both keep
- * their natural width and the toggle is labelled. [onStatusChange] receives the status the user chose.
+ * Add to collection and the wishlist toggle beside it, both tonal. With [fillWidth], for compact layouts, the
+ * collection button takes the row's free width and the toggle shows only its heart; otherwise both keep their natural
+ * width and the toggle is labelled. [onStatusChange] receives the status the user chose.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -204,8 +202,8 @@ private fun LibraryActionsState.Ready?.actionState(action: LibraryAction): Actio
     }
 
 /**
- * The primary pill while the game is outside the collection. Once it is in, there is a quiet tonal pill with a cyan
- * check that removes it again, so the selected state never competes with the next action.
+ * The collection action, a tonal pill like the wishlist toggle beside it. Once the game is in the collection, a cyan
+ * check marks it and pressing removes it again, so the selected state never competes with the next action.
  */
 @Composable
 private fun CollectionButton(
@@ -215,26 +213,19 @@ private fun CollectionButton(
     modifier: Modifier,
 ) {
     val saving = actionState == ActionState.Saving
-    if (!inCollection) {
-        PrimaryButton(
-            text = stringResource(Res.string.game_details_add_to_collection),
-            onClick = onClick,
-            enabled = actionState != ActionState.Disabled,
-            loading = saving,
-            modifier = modifier,
-        )
-        return
-    }
     val enabled = actionState == ActionState.Enabled
     TonalButton(onClick = onClick, enabled = enabled, modifier = modifier) {
         if (saving) {
             ButtonProgress(color = foreground)
-        } else {
+            Spacer(Modifier.width(Dimens.small))
+        } else if (inCollection) {
             Icon(imageVector = Check, contentDescription = null, tint = accent, modifier = Modifier.size(CheckIconSize))
+            Spacer(Modifier.width(Dimens.small))
         }
-        Spacer(Modifier.width(Dimens.small))
+        val label =
+            if (inCollection) Res.string.game_details_in_collection else Res.string.game_details_add_to_collection
         Text(
-            text = stringResource(Res.string.game_details_in_collection),
+            text = stringResource(label),
             style = MaterialTheme.typography.button,
             color = if (enabled || saving) foreground else disabledText,
         )
@@ -260,7 +251,7 @@ private fun WishlistToggle(
     // A saving toggle keeps full emphasis: its change is underway, not unavailable.
     val disabled = actionState == ActionState.Disabled
     val contentColor = if (disabled) disabledText else foreground
-    val fill = if (disabled && MaterialTheme.colors.isLight) disabledFill else secondaryVariant
+    val fill = tonal
     Row(
         modifier =
             Modifier

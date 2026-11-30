@@ -5,6 +5,25 @@ what changed.
 History begins with the introduction of shared version tracking in `version.xcconfig`.
 The Braindance API is versioned and released separately.
 
+## 0.36.2 — 2026-11-30
+
+### Android, iOS, and Web
+
+- Make buttons lighter in the light theme, such as the store and link buttons and the wishlist toggle on a game's page,
+  so they sit more quietly on white cards.
+- Put the cover, title, and buttons at the top of a game's page on a translucent panel, and show more of the artwork
+  behind it in the light theme.
+- Make tags you can press, such as a game's genres, as light as the buttons in the light theme.
+- Show status tags on a game's page, such as Early Access and Adult, in the same magenta tint as "In development" in
+  Profile, in both themes.
+- Use the same quiet button style for "Add to collection" as for the wishlist, in both themes.
+- Use a deeper cyan in the light theme for the accent and the score rings, replacing the gray and the neon cyan.
+
+### Web
+
+- Make YouTube's progress bar, fullscreen button, and other controls clickable while a video plays. The page's click
+  layer over the picture covered part of them in larger players.
+
 ## 0.36.1 — 2026-11-29
 
 ### Android, iOS, and Web

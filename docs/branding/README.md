@@ -66,8 +66,8 @@ marketing page and can be loud. The app is used every day and stays calm.
 
 The surface steps are low-chroma neutrals built from Ink. Navy stays a brand color for background symbols; as a
 surface tint it gave the interface a blue cast that competed with cover art. Score rings use a flat
-magenta-to-yellow-to-cyan gradient. Game status tags use magenta for development, yellow for unavailable games, and
-cyan for rumors. The app's development status uses magenta.
+magenta-to-yellow-to-cyan gradient. Status badges, such as a game's early access and adult tags and the app's development
+status, all use the same faint magenta tint.
 
 ### Shape
 

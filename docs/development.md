@@ -78,8 +78,8 @@ sidebar, and desktop header use the darker chrome color. Build new screens from 
 ### Theme colors
 
 Components read the active palette through the roles in `ui/style/Colors.kt`. The roles include `navBar` (chrome),
-`background` (canvas), `surface`, `secondary`, `secondaryVariant`, `shimmer`, `divider`, `foreground` (text and icons),
-`secondaryText`, `mutedText`, `disabledText`, `disabledFill`, `accent`, `error`, the status tag colors, and
+`background` (canvas), `surface`, `secondary`, `secondaryVariant`, `tonal` (tonal buttons), `shimmer`, `divider`,
+`foreground` (text and icons), `secondaryText`, `mutedText`, `disabledText`, `disabledFill`, `accent`, `error`, and
 `positive`. `BraindanceTheme` provides the palette
 (`AppColors`) as `LocalAppColors`, builds the typography and Material's colors from it, and sets `foreground` as the
 default content color.
@@ -112,6 +112,7 @@ default content color.
 | `LinkRow`, `LinkDivider` | `components/LinkRow.kt` | Rows of links on a card, such as Profile's links |
 | `GameLinks` | `components/details/GameLinks.kt` | A compact panel for a game's stores, websites, and social links |
 | `Tag`, `ComingSoonLabel`, `ComingSoonCard` | `components/Tag.kt`, `ComingSoon.kt` | Status labels and placeholders for planned features |
+| `StatusBadge` | `components/StatusBadge.kt` | A stage or restriction, such as "In development", "Early access", or "Adult", in one magenta tint |
 | `CardCover`, `CarouselSection` | `components/` | Game covers and horizontal rows of them |
 | `MediaGallery`, `MediaViewer`, `MediaGalleryState` | `components/media/` | A game's videos and screenshots: a preview, thumbnails, and the full-screen viewer |
 | `ShareButton` | `components/Share.kt` | Sharing a game, giveaway, event, or list; see [sharing](#sharing) |

@@ -100,8 +100,11 @@ internal actual fun YouTubePlayer(
     }
 }
 
-// The bottom of the player that its controls take: the progress bar and the buttons under it.
-private const val CONTROLS_HEIGHT_PX = 60
+// The bottom of the player that its controls take: the progress bar, the time, and the buttons around it. Large
+// players lay them out in about 125 px. The strip never takes more than CONTROLS_MAX_SHARE of a small player, so its
+// picture can still be clicked to pause.
+private const val CONTROLS_HEIGHT_PX = 136
+private const val CONTROLS_MAX_SHARE = "40%"
 private const val PAUSED_HEADER_HEIGHT_PX = 48
 private const val CONTROL_SCROLL_CENTER_PX = 16_384
 private const val CONTROL_SCROLL_RANGE_PX = CONTROL_SCROLL_CENTER_PX * 2
@@ -158,7 +161,7 @@ private class EmbeddedPlayer(
         (document.createElement("div") as HTMLDivElement).apply {
             setAttribute("aria-hidden", "true")
             style.position = "absolute"
-            style.setProperty("inset", "0 0 ${CONTROLS_HEIGHT_PX}px 0")
+            style.setProperty("inset", "0 0 min(${CONTROLS_HEIGHT_PX}px, $CONTROLS_MAX_SHARE) 0")
         }
 
     private val picture =

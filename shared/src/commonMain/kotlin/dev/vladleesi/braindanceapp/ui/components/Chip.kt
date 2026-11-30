@@ -36,8 +36,8 @@ import dev.vladleesi.braindanceapp.ui.style.Dimens
 import dev.vladleesi.braindanceapp.ui.style.accent
 import dev.vladleesi.braindanceapp.ui.style.background
 import dev.vladleesi.braindanceapp.ui.style.foreground
-import dev.vladleesi.braindanceapp.ui.style.secondaryVariant
 import dev.vladleesi.braindanceapp.ui.style.surface
+import dev.vladleesi.braindanceapp.ui.style.tonal
 import dev.vladleesi.braindanceapp.utils.focusRing
 import dev.vladleesi.braindanceapp.utils.isFocusVisible
 import dev.vladleesi.braindanceapp.utils.placeholder
@@ -94,7 +94,7 @@ fun Chip(
             modifier
                 .placeholder(visible = placeholder, shape = CornerShapes.pill)
                 .clip(CornerShapes.pill)
-                .background(if (isSelected) surface else secondaryVariant)
+                .background(if (isSelected) surface else tonal)
                 .then(if (isSelected) Modifier.border(Dimens.one, accent, CornerShapes.pill) else Modifier)
                 .focusRing(interactionSource.isFocusVisible(), CornerShapes.pill, Dimens.micro)
                 .then(interaction)

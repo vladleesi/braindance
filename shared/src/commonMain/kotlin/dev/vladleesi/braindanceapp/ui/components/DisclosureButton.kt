@@ -115,7 +115,7 @@ internal fun DisclosureButton(
         Text(
             text = label,
             style = style.copy(fontWeight = FontWeight.SemiBold),
-            // The light palette's accent is a gray, so hovering keeps the text's own ink.
+            // The light palette keeps the text's own ink on hover.
             color = if (hovered && !MaterialTheme.colors.isLight) accent else color,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,

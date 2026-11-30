@@ -15,7 +15,6 @@ import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
@@ -26,7 +25,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.text
@@ -39,21 +37,17 @@ import dev.vladleesi.braindanceapp.resources.about_user
 import dev.vladleesi.braindanceapp.resources.badge_adult
 import dev.vladleesi.braindanceapp.resources.game_score_accessibility
 import dev.vladleesi.braindanceapp.resources.game_score_percent
-import dev.vladleesi.braindanceapp.ui.components.Tag
+import dev.vladleesi.braindanceapp.ui.components.StatusBadge
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.CornerShapes
 import dev.vladleesi.braindanceapp.ui.style.Dimens
+import dev.vladleesi.braindanceapp.ui.style.accent
 import dev.vladleesi.braindanceapp.ui.style.background
 import dev.vladleesi.braindanceapp.ui.style.foreground
 import dev.vladleesi.braindanceapp.ui.style.hotMagenta
-import dev.vladleesi.braindanceapp.ui.style.neonCyan
-import dev.vladleesi.braindanceapp.ui.style.secondary
 import dev.vladleesi.braindanceapp.ui.style.secondaryText
 import dev.vladleesi.braindanceapp.ui.style.secondaryVariant
 import dev.vladleesi.braindanceapp.ui.style.signalYellow
-import dev.vladleesi.braindanceapp.ui.style.statusCyan
-import dev.vladleesi.braindanceapp.ui.style.statusMagenta
-import dev.vladleesi.braindanceapp.ui.style.statusYellow
 import dev.vladleesi.braindanceapp.ui.viewmodels.GameBadge
 import dev.vladleesi.braindanceapp.utils.placeholder
 import dev.vladleesi.braindanceapp.utils.placeholderSemantics
@@ -65,7 +59,6 @@ private const val MAX_SCORE = 100
 private const val SCORE_RING_TOP_ANGLE = -90f
 private const val FULL_CIRCLE_DEGREES = 360f
 private const val FULL_RING_BLEND_FRACTION = 0.025f
-private const val STATUS_TINT_FRACTION = 0.12f
 private val ScoreRingWidth = Dimens.tiny
 private val ScoreTextInset = ScoreRingWidth + Dimens.micro + Dimens.one
 private val MinimumScoreDiameter = Dimens.large + Dimens.compact
@@ -84,52 +77,19 @@ internal fun GameRatings(
             when (badge) {
                 is GameBadge.Score -> GameScore(stringResource(badge.label), badge.score, placeholder = placeholder)
                 is GameBadge.Status ->
-                    StatusTag(
+                    StatusBadge(
                         stringResource(badge.label),
-                        badge.tagColor(),
-                        placeholder,
-                        Modifier.align(Alignment.CenterVertically),
+                        Modifier.align(Alignment.CenterVertically).placeholder(placeholder, CornerShapes.pill),
                     )
                 GameBadge.Adult ->
-                    StatusTag(
+                    StatusBadge(
                         stringResource(Res.string.badge_adult),
-                        statusMagenta,
-                        placeholder,
-                        Modifier.align(Alignment.CenterVertically),
+                        Modifier.align(Alignment.CenterVertically).placeholder(placeholder, CornerShapes.pill),
                     )
             }
         }
     }
 }
-
-@Composable
-private fun StatusTag(
-    text: String,
-    color: Color,
-    placeholder: Boolean,
-    modifier: Modifier,
-) {
-    val fill = if (MaterialTheme.colors.isLight) secondary else lerp(secondary, color, STATUS_TINT_FRACTION)
-    Tag(
-        text,
-        modifier =
-            modifier
-                .placeholder(visible = placeholder, shape = CornerShapes.pill)
-                .background(fill, CornerShapes.pill),
-        color = color,
-    )
-}
-
-@Composable
-@ReadOnlyComposable
-private fun GameBadge.Status.tagColor() =
-    when (this) {
-        // Still being made: playable, but not finished.
-        GameBadge.Status.Alpha, GameBadge.Status.Beta, GameBadge.Status.EarlyAccess -> statusYellow
-        // No longer, or not yet, something to play or buy.
-        GameBadge.Status.Offline, GameBadge.Status.Cancelled, GameBadge.Status.Delisted -> statusCyan
-        GameBadge.Status.Rumored -> statusCyan
-    }
 
 @Composable
 private fun GameScore(
@@ -157,7 +117,7 @@ private fun GameScore(
                 Modifier
                     .size(maxOf(MinimumScoreDiameter, scaledDiameter))
                     .placeholder(visible = placeholder, shape = CircleShape)
-                    .scoreRing(score, centerColor = background, trackColor = secondaryVariant),
+                    .scoreRing(score, centerColor = background, trackColor = secondaryVariant, cyan = accent),
             contentAlignment = Alignment.Center,
         ) {
             BasicText(
@@ -183,11 +143,15 @@ private fun GameScore(
     }
 }
 
-/** The ring's [centerColor] and its unfilled [trackColor] come from the theme. The fill is the brand trail. */
+/**
+ * The ring's [centerColor] and its unfilled [trackColor] come from the theme. The fill is the brand trail, with the
+ * theme's [cyan] for the cyan stop, so the light theme gets its deeper cyan.
+ */
 private fun Modifier.scoreRing(
     score: Int,
     centerColor: Color,
     trackColor: Color,
+    cyan: Color,
 ): Modifier =
     drawWithCache {
         val radius = size.minDimension / 2
@@ -215,7 +179,7 @@ private fun Modifier.scoreRing(
                 // Sweep stops run clockwise, so the filled sector reads pink to yellow to cyan counterclockwise.
                 Brush.sweepGradient(
                     0f to hotMagenta,
-                    maxOf(unfilled, FULL_RING_BLEND_FRACTION) to neonCyan,
+                    maxOf(unfilled, FULL_RING_BLEND_FRACTION) to cyan,
                     (unfilled + 1f) / 2 to signalYellow,
                     1f to hotMagenta,
                     center = center,
