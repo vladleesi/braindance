@@ -8,6 +8,7 @@ import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -21,7 +22,8 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.MaterialTheme
+import androidx.compose.material.SnackbarHost
+import androidx.compose.material.SnackbarHostState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.ShortNavigationBarItemDefaults
@@ -39,11 +41,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -76,18 +82,17 @@ import dev.vladleesi.braindanceapp.ui.components.desktop.NavigationHeader
 import dev.vladleesi.braindanceapp.ui.components.search.LocalSearchQuery
 import dev.vladleesi.braindanceapp.ui.components.search.SearchQueryState
 import dev.vladleesi.braindanceapp.ui.style.Dimens
-import dev.vladleesi.braindanceapp.ui.style.accent
 import dev.vladleesi.braindanceapp.ui.style.background
+import dev.vladleesi.braindanceapp.ui.style.brandTrail
 import dev.vladleesi.braindanceapp.ui.style.foreground
 import dev.vladleesi.braindanceapp.ui.style.navBar
-import dev.vladleesi.braindanceapp.ui.style.secondary
+import dev.vladleesi.braindanceapp.ui.style.productType
 import dev.vladleesi.braindanceapp.ui.style.secondaryText
-import dev.vladleesi.braindanceapp.ui.style.secondaryVariant
 import org.jetbrains.compose.resources.stringResource
 
-private val SelectedLineWidth = Dimens.compact
-private val SelectedLineThickness = Dimens.micro
-private val SelectedLineGap = Dimens.micro
+private val NavStripeWidth = 7.dp
+private val NavStripeHeight = 3.dp
+private val NavStripeGap = Dimens.micro
 
 @Composable
 internal fun NavigationScaffold(
@@ -111,7 +116,8 @@ internal fun NavigationScaffold(
     val items: @Composable () -> Unit = { NavigationItems(navigator = navigator, type = navigationSuiteType) }
     // Discover's search, shared with the desktop header's field and kept across recreation.
     val search = rememberSaveable(saver = SearchQueryState.Saver) { SearchQueryState() }
-    CompositionLocalProvider(LocalSearchQuery provides search) {
+    val snackbar = remember { SnackbarHostState() }
+    CompositionLocalProvider(LocalSearchQuery provides search, LocalComingSoonSnackbar provides snackbar) {
         NavigationSuiteScaffold(
             modifier =
                 modifier
@@ -141,7 +147,7 @@ internal fun NavigationScaffold(
                         modifier =
                             Modifier
                                 .verticalScroll(rememberScrollState())
-                                .padding(bottom = SelectedLineGap + SelectedLineThickness),
+                                .padding(bottom = NavStripeGap + NavStripeHeight),
                         verticalArrangement = Arrangement.spacedBy(Dimens.small),
                     ) {
                         items()
@@ -169,6 +175,9 @@ internal fun NavigationScaffold(
                 search = search,
                 content = content,
             )
+            Box(Modifier.fillMaxSize().padding(Dimens.space4)) {
+                SnackbarHost(hostState = snackbar, modifier = Modifier.align(Alignment.BottomCenter))
+            }
         }
     }
 }
@@ -215,24 +224,27 @@ private fun NavigationItems(
         ShortNavigationBarItemDefaults.colors(
             selectedIconColor = foreground,
             selectedTextColor = foreground,
-            selectedIndicatorColor = if (MaterialTheme.colors.isLight) secondaryVariant else secondary,
+            selectedIndicatorColor = Color.Transparent,
             unselectedIconColor = secondaryText,
             unselectedTextColor = secondaryText,
         )
-    val labelStyle = MaterialTheme.typography.caption
+    val current = navigator.state.backStacks[navigator.state.topLevelRoute]?.lastOrNull()
     BottomBarRoute.routes.forEach { route ->
-        val selected = route == navigator.state.topLevelRoute
+        val selected = route == current
         NavigationSuiteItem(
             navigationSuiteType = type,
             icon = { Icon(imageVector = route.imageVector, contentDescription = null) },
             label = {
                 Text(
                     text = stringResource(route.label),
-                    style = labelStyle,
+                    style =
+                        productType.caption.copy(
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                        ),
                     color = LocalContentColor.current,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = if (selected) Modifier.selectedLine(accent) else Modifier,
+                    modifier = if (selected) Modifier.selectedLine() else Modifier,
                 )
             },
             selected = selected,
@@ -263,7 +275,7 @@ private class SidebarState(
 }
 
 // Material's emphasized easing over a short duration, for a change people asked for and watch.
-private const val SIDEBAR_ANIMATION_MILLIS = 250
+private const val SIDEBAR_ANIMATION_MILLIS = Dimens.MOTION_MILLIS
 
 /**
  * How far the sidebar insets the content: none outside the desktop layout. Collapsing and expanding it by choice
@@ -304,7 +316,7 @@ private fun NavigationSidebar(
     val theme = LocalThemeChoice.current
     DesktopSidebar(
         selectedRoute = navigator.state.topLevelRoute,
-        isProfileSelected = currentStack?.lastOrNull() == ProfileRoute,
+        isTopLevelSelected = currentStack?.lastOrNull() == navigator.state.topLevelRoute,
         onRouteClick = { route -> navigator.selectTab(route) },
         themeMode = theme.mode,
         onChooseTheme = theme::choose,
@@ -316,24 +328,32 @@ private fun NavigationSidebar(
     )
 }
 
-/**
- * A short line in the accent ([color]) centered under the selected destination's label, in the navigation rail and the
- * collapsed desktop sidebar. It is drawn just below the label in the item's bottom spacing, so the item's size and
- * layout stay as they are.
- */
-internal fun Modifier.selectedLine(color: Color): Modifier =
+/** The three stripes sit under a collapsed or mobile navigation label. */
+internal fun Modifier.selectedLine(): Modifier =
     drawWithContent {
         drawContent()
-        val halfWidth = SelectedLineWidth.toPx() / 2
-        val y = size.height + SelectedLineGap.toPx() + SelectedLineThickness.toPx() / 2
-        drawLine(
-            color = color,
-            start = Offset(center.x - halfWidth, y),
-            end = Offset(center.x + halfWidth, y),
-            strokeWidth = SelectedLineThickness.toPx(),
-            cap = StrokeCap.Round,
+        drawNavMarker(
+            Offset(
+                center.x - NavMarkerWidth.toPx() / 2,
+                size.height + NavStripeGap.toPx(),
+            ),
         )
     }
+
+internal fun Modifier.navMarker(): Modifier = drawBehind { drawNavMarker(Offset.Zero) }
+
+internal val NavMarkerWidth = NavStripeWidth * brandTrail.size + NavStripeGap * (brandTrail.size - 1)
+internal val NavMarkerHeight = NavStripeHeight
+
+private fun DrawScope.drawNavMarker(origin: Offset) {
+    brandTrail.forEachIndexed { index, color ->
+        drawRect(
+            color = color,
+            topLeft = origin + Offset(index * (NavStripeWidth + NavStripeGap).toPx(), 0f),
+            size = Size(NavStripeWidth.toPx(), NavStripeHeight.toPx()),
+        )
+    }
+}
 
 @Composable
 fun NavigationGraph(modifier: Modifier) {

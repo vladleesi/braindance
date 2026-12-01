@@ -3,12 +3,11 @@
 package dev.vladleesi.braindanceapp.ui.components
 
 import ChevronLeft
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -28,15 +27,12 @@ import androidx.compose.material.MaterialTheme
 import androidx.compose.material.OutlinedButton
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
@@ -44,6 +40,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.vladleesi.braindanceapp.system.desktopLayout
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.CornerShapes
 import dev.vladleesi.braindanceapp.ui.style.Dimens
@@ -51,17 +48,21 @@ import dev.vladleesi.braindanceapp.ui.style.background
 import dev.vladleesi.braindanceapp.ui.style.disabledFill
 import dev.vladleesi.braindanceapp.ui.style.disabledText
 import dev.vladleesi.braindanceapp.ui.style.foreground
-import dev.vladleesi.braindanceapp.ui.style.hotMagenta
+import dev.vladleesi.braindanceapp.ui.style.hero
+import dev.vladleesi.braindanceapp.ui.style.heroControl
+import dev.vladleesi.braindanceapp.ui.style.heroText
 import dev.vladleesi.braindanceapp.ui.style.icons.Globe
 import dev.vladleesi.braindanceapp.ui.style.icons.OpenInNew
 import dev.vladleesi.braindanceapp.ui.style.icons.XLogo
-import dev.vladleesi.braindanceapp.ui.style.neonCyan
-import dev.vladleesi.braindanceapp.ui.style.signalYellow
+import dev.vladleesi.braindanceapp.ui.style.inverse
+import dev.vladleesi.braindanceapp.ui.style.inverseText
 import dev.vladleesi.braindanceapp.ui.style.tonal
+import dev.vladleesi.braindanceapp.utils.focusRing
+import dev.vladleesi.braindanceapp.utils.isFocusVisible
 
 // Comfortable for touch, and the same height for every text button so rows of them align.
-internal val ButtonMinHeight = 48.dp
-private val ButtonContentPadding = PaddingValues(horizontal = 24.dp, vertical = Dimens.compact)
+internal val ButtonMinHeight = Dimens.controlLg
+private val ButtonContentPadding = PaddingValues(horizontal = Dimens.space6, vertical = Dimens.compact)
 private val TrailingIconSize = 18.dp
 
 /**
@@ -77,17 +78,11 @@ enum class ButtonSize(
     internal val sidePadding: Dp,
     internal val iconSize: Dp,
 ) {
-    Regular(minHeight = ButtonMinHeight, sidePadding = 20.dp, iconSize = 20.dp),
-    Compact(minHeight = 40.dp, sidePadding = 16.dp, iconSize = 18.dp),
+    Regular(minHeight = ButtonMinHeight, sidePadding = Dimens.space5, iconSize = 20.dp),
+    Compact(minHeight = Dimens.touchMin, sidePadding = Dimens.space4, iconSize = 18.dp),
 }
 
 private val ProgressStrokeWidth = 2.dp
-
-// The Echo trail, as on the landing site's primary button: the button lifts by one step, and flat cyan, magenta, and
-// yellow copies appear one, two, and three steps behind it.
-private val EchoStep = 3.dp
-private val EchoColors = listOf(neonCyan, hotMagenta, signalYellow)
-private const val ECHO_MILLIS = 120
 
 private const val OUTLINE_ALPHA = 0.4f
 private val OutlineArrowSize = 16.dp
@@ -96,13 +91,8 @@ private val OutlineArrowSize = 16.dp
 private const val OUTLINE_ARROW_ROTATION = 180f
 
 /**
- * The main action of a view: a pill in the foreground color with text in the canvas color, the logo in miniature. Under
- * a mouse pointer it lifts and the Echo trail appears behind it, the same effect as the landing site's primary button.
- * Touch screens have no hover, so there it stays flat. Use it once per view, for the action the view exists for.
- * [trailingIcon] marks what the action does, for example opening another site, and [trailingIconDescription] says so to
- * screen readers. A disabled button is dimmed, for an action that is unavailable. While [loading], a progress indicator
- * replaces the trailing icon and the button ignores presses but keeps its colors, because the action is underway, not
- * unavailable.
+ * The main action. The resting trail grows on pointer hover and disappears on press.
+ * Loading keeps the button's colors and replaces the leading or trailing icon with progress.
  */
 @Composable
 fun PrimaryButton(
@@ -113,50 +103,56 @@ fun PrimaryButton(
     loading: Boolean = false,
     trailingIcon: ImageVector? = null,
     trailingIconDescription: String? = null,
+    onHero: Boolean = false,
+    leadingIcon: ImageVector? = null,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
-    val hovered = interactionSource.collectIsHoveredAsState()
+    val hovered by interactionSource.collectIsHoveredAsState()
+    val pressed by interactionSource.collectIsPressedAsState()
     val interactive = enabled && !loading
-    // Read only while drawing, so hovering redraws the button without recomposing it.
-    val lift =
-        animateFloatAsState(
-            targetValue = if (hovered.value && interactive) 1f else 0f,
-            animationSpec = tween(ECHO_MILLIS),
-        )
-    // The pill inverts the theme: the foreground color as its fill, and the canvas color for its text.
-    val contentColor = if (enabled) background else disabledText
+    val shift =
+        when {
+            pressed -> Dimens.primaryPressShift
+            hovered && interactive -> -Dimens.primaryHoverLift
+            else -> 0.dp
+        }
+    val fill = if (onHero) heroText else inverse
+    val contentColor =
+        if (!enabled) {
+            disabledText
+        } else if (onHero) {
+            hero
+        } else {
+            inverseText
+        }
     Button(
         onClick = onClick,
         modifier =
             modifier
-                .heightIn(min = ButtonMinHeight)
-                .graphicsLayer {
-                    val shift = -EchoStep.toPx() * lift.value
-                    translationX = shift
-                    translationY = shift
-                }.drawBehind {
-                    val step = EchoStep.toPx() * lift.value
-                    if (step > 0f) {
-                        val corner = CornerRadius(size.height / 2)
-                        EchoColors.indices.reversed().forEach { index ->
-                            val offset = step * (index + 1)
-                            drawRoundRect(EchoColors[index], Offset(offset, offset), size, corner)
-                        }
-                    }
-                }.pointerHoverIcon(if (interactive) PointerIcon.Hand else PointerIcon.Default),
+                .heightIn(min = if (desktopLayout() == null) Dimens.controlXl else ButtonMinHeight)
+                .focusRing(interactionSource.isFocusVisible(), CornerShapes.pill)
+                .echoMovement(shift)
+                .echoTrail(
+                    step = if (hovered && interactive) Dimens.trailMd else Dimens.trailSm,
+                    radius = Dimens.radiusPill,
+                    visible = enabled && !pressed,
+                ).pointerHoverIcon(if (interactive) PointerIcon.Hand else PointerIcon.Default),
         enabled = interactive,
         interactionSource = interactionSource,
         elevation = null,
         colors =
             ButtonDefaults.buttonColors(
-                backgroundColor = foreground,
-                contentColor = background,
-                disabledBackgroundColor = if (enabled) foreground else disabledFill,
+                backgroundColor = fill,
+                contentColor = contentColor,
+                disabledBackgroundColor = if (enabled) fill else disabledFill,
                 disabledContentColor = contentColor,
             ),
         contentPadding = ButtonContentPadding,
     ) {
-        // The theme's text styles carry their own color, which would override the button's content color.
+        if (leadingIcon != null && !loading) {
+            Icon(leadingIcon, contentDescription = null, modifier = Modifier.size(TrailingIconSize))
+            Spacer(Modifier.width(Dimens.space2))
+        }
         Text(text = text, style = MaterialTheme.typography.button, color = contentColor)
         if (loading) {
             Spacer(Modifier.width(Dimens.small))
@@ -199,22 +195,27 @@ fun TonalButton(
     shape: Shape = CornerShapes.pill,
     size: ButtonSize = ButtonSize.Regular,
     contentPadding: PaddingValues = ButtonContentPadding,
+    onHero: Boolean = false,
     content: @Composable RowScope.() -> Unit,
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val fill = if (onHero) heroControl else tonal
     Button(
         onClick = onClick,
         modifier =
             modifier
                 .heightIn(min = size.minHeight)
+                .focusRing(interactionSource.isFocusVisible(), shape)
                 .pointerHoverIcon(if (enabled) PointerIcon.Hand else PointerIcon.Default),
         enabled = enabled,
         shape = shape,
+        interactionSource = interactionSource,
         elevation = null,
         colors =
             ButtonDefaults.buttonColors(
-                backgroundColor = tonal,
-                contentColor = foreground,
-                disabledBackgroundColor = tonal,
+                backgroundColor = fill,
+                contentColor = if (onHero) heroText else foreground,
+                disabledBackgroundColor = fill,
                 disabledContentColor = disabledText,
             ),
         contentPadding = contentPadding,

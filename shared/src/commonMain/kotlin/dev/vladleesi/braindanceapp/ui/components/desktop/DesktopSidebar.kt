@@ -59,6 +59,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -78,23 +79,27 @@ import dev.vladleesi.braindanceapp.system.ThemeMode
 import dev.vladleesi.braindanceapp.system.prefersReducedMotion
 import dev.vladleesi.braindanceapp.ui.components.BrandWordmark
 import dev.vladleesi.braindanceapp.ui.components.FullWindowOverlay
+import dev.vladleesi.braindanceapp.ui.components.NavMarkerHeight
+import dev.vladleesi.braindanceapp.ui.components.NavMarkerWidth
 import dev.vladleesi.braindanceapp.ui.components.PreviewProjectLinks
 import dev.vladleesi.braindanceapp.ui.components.ProjectLinks
 import dev.vladleesi.braindanceapp.ui.components.THEME_SELECTION_MILLIS
 import dev.vladleesi.braindanceapp.ui.components.ThemeSelector
 import dev.vladleesi.braindanceapp.ui.components.icon
 import dev.vladleesi.braindanceapp.ui.components.label
+import dev.vladleesi.braindanceapp.ui.components.navMarker
 import dev.vladleesi.braindanceapp.ui.components.selectedLine
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.CornerShapes
 import dev.vladleesi.braindanceapp.ui.style.Dimens
-import dev.vladleesi.braindanceapp.ui.style.accent
+import dev.vladleesi.braindanceapp.ui.style.chromeLine
 import dev.vladleesi.braindanceapp.ui.style.divider
 import dev.vladleesi.braindanceapp.ui.style.foreground
 import dev.vladleesi.braindanceapp.ui.style.hotMagenta
 import dev.vladleesi.braindanceapp.ui.style.icons.SidebarHelp
 import dev.vladleesi.braindanceapp.ui.style.navBar
 import dev.vladleesi.braindanceapp.ui.style.neonCyan
+import dev.vladleesi.braindanceapp.ui.style.productType
 import dev.vladleesi.braindanceapp.ui.style.secondary
 import dev.vladleesi.braindanceapp.ui.style.secondaryText
 import dev.vladleesi.braindanceapp.ui.style.secondaryVariant
@@ -107,17 +112,15 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /** The width of the expanded [DesktopSidebar]. The navigation scaffold insets its content by it. */
-val DesktopSidebarWidth = 232.dp
+val DesktopSidebarWidth = Dimens.sidebarExpandedWidth
 
 /** The width of the collapsed [DesktopSidebar]: Material's navigation rail width. */
-val DesktopSidebarCollapsedWidth = 80.dp
+val DesktopSidebarCollapsedWidth = Dimens.sidebarCollapsedWidth
 
-private val ItemMinHeight = 44.dp
+private val ItemMinHeight = Dimens.touchMin
 private val ItemIconSize = 20.dp
 
 private val SidebarThemeSelectorWidth = 104.dp
-private val IndicatorWidth = 3.dp
-private val IndicatorHeight = 20.dp
 private val AccentSegmentWidth = 10.dp
 private val StripPlatePadding = Dimens.tiny
 
@@ -137,7 +140,7 @@ private val BrandHeight = 26.dp
 private val MarkSize = 40.dp
 
 // How long the two layouts take to cross-fade while the scaffold animates the sidebar's width.
-private const val LAYOUT_FADE_MILLIS = 200
+private const val LAYOUT_FADE_MILLIS = Dimens.MOTION_MILLIS
 
 // The theme and help buttons, which the rail stacks above its toggle.
 private const val UTILITY_BUTTON_COUNT = 2
@@ -145,7 +148,7 @@ private const val UTILITY_BUTTON_COUNT = 2
 /**
  * The desktop navigation sidebar: the brand, the top-level destinations, and at the bottom a help button that opens
  * the [links] a site's footer would hold (legal pages, support, and the data credits). Profile is the header's account
- * button. While Profile is open, [isProfileSelected] leaves every destination unselected. It renders the existing
+ * button. [isTopLevelSelected] leaves every destination unselected on a detail page. It renders the existing
  * routes and navigation state, and [onRouteClick] performs the navigation.
  *
  * [collapsed] narrows it to a rail of icons with short labels under the small mark. [onToggleCollapsed], when given,
@@ -158,7 +161,7 @@ private const val UTILITY_BUTTON_COUNT = 2
 @Composable
 fun DesktopSidebar(
     selectedRoute: NavKey,
-    isProfileSelected: Boolean,
+    isTopLevelSelected: Boolean,
     onRouteClick: (BottomBarRoute) -> Unit,
     themeMode: ThemeMode,
     onChooseTheme: (ThemeMode) -> Unit,
@@ -171,7 +174,7 @@ fun DesktopSidebar(
     val destinations: @Composable (collapsed: Boolean) -> Unit = { compact ->
         BottomBarRoute.routes.forEach { route ->
             // The profile opens on top of the current tab, so only one destination is highlighted at a time.
-            val selected = route == selectedRoute && !isProfileSelected
+            val selected = route == selectedRoute && isTopLevelSelected
             val icon: @Composable (Color) -> Unit = { contentColor ->
                 Icon(
                     imageVector = route.imageVector,
@@ -189,7 +192,7 @@ fun DesktopSidebar(
             }
         }
     }
-    val edge = divider
+    val edge = chromeLine
     Box(
         modifier =
             modifier
@@ -519,7 +522,7 @@ private fun SidebarItem(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val contentColor = if (selected) foreground else secondaryText
-    val selectedFill = if (MaterialTheme.colors.isLight) secondaryVariant else secondary
+    val selectedFill = secondary
     Row(
         modifier =
             modifier
@@ -538,26 +541,16 @@ private fun SidebarItem(
                 ).padding(end = Dimens.compact),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            modifier =
-                Modifier
-                    .size(width = IndicatorWidth, height = IndicatorHeight)
-                    .background(if (selected) accent else Color.Transparent, CornerShapes.pill),
-        )
-        Box(
-            modifier = Modifier.padding(start = Dimens.small).size(ItemIconSize),
-            contentAlignment = Alignment.Center,
-        ) {
-            icon(contentColor)
-        }
+        Box(modifier = Modifier.padding(start = Dimens.space3).size(ItemIconSize)) { icon(contentColor) }
         Text(
             text = label,
-            style = MaterialTheme.typography.subtitle1,
+            style = productType.label.copy(fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium),
             color = contentColor,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(start = Dimens.compact),
+            modifier = Modifier.padding(horizontal = Dimens.space3).weight(1f),
         )
+        if (selected) Box(Modifier.size(NavMarkerWidth, NavMarkerHeight).navMarker())
     }
 }
 
@@ -575,7 +568,6 @@ private fun CollapsedSidebarItem(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val contentColor = if (selected) foreground else secondaryText
-    val selectedFill = if (MaterialTheme.colors.isLight) secondaryVariant else secondary
     Column(
         modifier =
             modifier
@@ -596,19 +588,18 @@ private fun CollapsedSidebarItem(
         Box(
             modifier =
                 Modifier
-                    .size(width = CollapsedIndicatorWidth, height = CollapsedIndicatorHeight)
-                    .background(if (selected) selectedFill else Color.Transparent, CornerShapes.pill),
+                    .size(width = CollapsedIndicatorWidth, height = CollapsedIndicatorHeight),
             contentAlignment = Alignment.Center,
         ) {
             icon(contentColor)
         }
         Text(
             text = label,
-            style = MaterialTheme.typography.caption,
+            style = productType.caption.copy(fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal),
             color = contentColor,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = if (selected) Modifier.selectedLine(accent) else Modifier,
+            modifier = if (selected) Modifier.selectedLine() else Modifier,
         )
     }
 }
@@ -619,7 +610,7 @@ internal fun DesktopSidebarPreview() {
     BraindanceTheme {
         DesktopSidebar(
             selectedRoute = BottomBarRoute.HomeRoute,
-            isProfileSelected = false,
+            isTopLevelSelected = true,
             onRouteClick = {},
             themeMode = ThemeMode.System,
             onChooseTheme = {},
@@ -635,7 +626,7 @@ internal fun CollapsedDesktopSidebarPreview() {
     BraindanceTheme {
         DesktopSidebar(
             selectedRoute = BottomBarRoute.DiscoverRoute,
-            isProfileSelected = false,
+            isTopLevelSelected = true,
             onRouteClick = {},
             themeMode = ThemeMode.System,
             onChooseTheme = {},

@@ -5,17 +5,22 @@ package dev.vladleesi.braindanceapp.ui.components.home
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import dev.vladleesi.braindanceapp.navigation.routes.GameDetailsRoute
 import dev.vladleesi.braindanceapp.resources.Res
 import dev.vladleesi.braindanceapp.resources.trending_reason_full_release
@@ -29,9 +34,15 @@ import dev.vladleesi.braindanceapp.ui.components.CardCoverSkeleton
 import dev.vladleesi.braindanceapp.ui.components.TextLineSkeleton
 import dev.vladleesi.braindanceapp.ui.components.cardClickable
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
+import dev.vladleesi.braindanceapp.ui.style.CornerShapes
 import dev.vladleesi.braindanceapp.ui.style.Dimens
 import dev.vladleesi.braindanceapp.ui.style.background
+import dev.vladleesi.braindanceapp.ui.style.hero
+import dev.vladleesi.braindanceapp.ui.style.heroText
+import dev.vladleesi.braindanceapp.ui.style.productType
 import org.jetbrains.compose.resources.stringResource
+
+private val RankTileSize = 28.dp
 
 private const val SKELETON_TITLE_FRACTION = 0.7f
 private const val SKELETON_CAPTION_FRACTION = 0.4f
@@ -50,6 +61,7 @@ fun GameCard(
     showTitle: Boolean,
     modifier: Modifier = Modifier,
     titleLines: Int = 1,
+    rank: Int? = null,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     Column(modifier = modifier.cardClickable(interactionSource, GameDetailsRoute(card.id)) { onClick(card.id) }) {
@@ -61,7 +73,26 @@ fun GameCard(
             contentDescription = card.title,
             aspectRatio = COVER_ASPECT_RATIO,
             interactionSource = interactionSource,
-        )
+            withEcho = true,
+        ) {
+            if (rank != null) {
+                Box(
+                    modifier =
+                        Modifier
+                            .padding(Dimens.space2)
+                            .sizeIn(minWidth = RankTileSize, minHeight = RankTileSize)
+                            .background(hero, CornerShapes.thumbnail)
+                            .padding(horizontal = Dimens.space1),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        rank.toString(),
+                        style = productType.caption.copy(fontWeight = FontWeight.SemiBold),
+                        color = heroText,
+                    )
+                }
+            }
+        }
         if (showTitle) {
             Text(
                 text = card.title,

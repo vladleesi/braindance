@@ -35,13 +35,16 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavKey
 import coil3.compose.AsyncImage
 import dev.vladleesi.braindanceapp.navigation.routeLink
+import dev.vladleesi.braindanceapp.system.desktopLayout
+import dev.vladleesi.braindanceapp.system.prefersReducedMotion
 import dev.vladleesi.braindanceapp.ui.style.CornerShapes
 import dev.vladleesi.braindanceapp.ui.style.Dimens
+import dev.vladleesi.braindanceapp.ui.style.secondary
 import dev.vladleesi.braindanceapp.ui.style.secondaryText
-import dev.vladleesi.braindanceapp.ui.style.secondaryVariant
 import dev.vladleesi.braindanceapp.utils.focusRing
 import dev.vladleesi.braindanceapp.utils.isFocusVisible
 import dev.vladleesi.braindanceapp.utils.rememberCachedImageRequest
@@ -78,13 +81,16 @@ fun CardCover(
     interactionSource: MutableInteractionSource,
     modifier: Modifier = Modifier,
     contentScale: ContentScale = ContentScale.Crop,
+    withEcho: Boolean = false,
     overlay: @Composable BoxScope.() -> Unit = {},
 ) {
     val hovered by interactionSource.collectIsHoveredAsState()
+    val focused = interactionSource.isFocusVisible()
+    val echo = withEcho && desktopLayout() != null && (hovered || focused)
     var failed by remember(imageUrl) { mutableStateOf(false) }
     // Idle unless a mouse hovers the card, so touch scrolling never animates it.
     val imageScale by animateFloatAsState(
-        targetValue = if (hovered) HOVER_IMAGE_SCALE else 1f,
+        targetValue = if (!withEcho && hovered && !prefersReducedMotion()) HOVER_IMAGE_SCALE else 1f,
         animationSpec = tween(HOVER_ANIMATION_MILLIS),
     )
     Box(
@@ -92,10 +98,12 @@ fun CardCover(
             modifier
                 .fillMaxWidth()
                 .aspectRatio(aspectRatio)
+                .focusRing(focused, CornerShapes.small)
+                .echoMovement(if (echo) -Dimens.coverLift else 0.dp)
+                .echoTrail(Dimens.trailMd, Dimens.radiusMd, visible = echo)
                 .clip(CornerShapes.small)
-                .background(secondaryVariant)
-                .indication(interactionSource, LocalIndication.current)
-                .focusRing(interactionSource.isFocusVisible(), CornerShapes.small, Dimens.micro),
+                .background(secondary)
+                .indication(interactionSource, LocalIndication.current),
     ) {
         if (imageUrl.isBlank() || failed) {
             MissingCoverTitle(title = contentDescription)

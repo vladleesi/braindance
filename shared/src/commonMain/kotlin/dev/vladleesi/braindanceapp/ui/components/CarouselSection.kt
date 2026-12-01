@@ -36,12 +36,14 @@ import dev.vladleesi.braindanceapp.navigation.routeLink
 import dev.vladleesi.braindanceapp.resources.Res
 import dev.vladleesi.braindanceapp.resources.home_see_all
 import dev.vladleesi.braindanceapp.resources.home_see_all_description
+import dev.vladleesi.braindanceapp.system.desktopLayout
 import dev.vladleesi.braindanceapp.ui.components.home.GameCard
 import dev.vladleesi.braindanceapp.ui.components.home.GameCardModel
 import dev.vladleesi.braindanceapp.ui.components.home.GameCardSkeleton
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.Dimens
 import dev.vladleesi.braindanceapp.ui.style.background
+import dev.vladleesi.braindanceapp.ui.style.productType
 import dev.vladleesi.braindanceapp.ui.style.secondaryText
 import dev.vladleesi.braindanceapp.ui.viewmodels.SectionState
 import org.jetbrains.compose.resources.stringResource
@@ -64,7 +66,7 @@ fun <T> CarouselSection(
     onRetry: () -> Unit,
     skeleton: @Composable () -> Unit,
     modifier: Modifier = Modifier,
-    titleStyle: TextStyle = MaterialTheme.typography.h2,
+    titleStyle: TextStyle = if (desktopLayout() == null) productType.h2Mobile else productType.h2,
     onSeeAll: (() -> Unit)? = null,
     seeAllRoute: NavKey? = null,
     horizontalPadding: Dp = Dimens.medium,
@@ -74,7 +76,7 @@ fun <T> CarouselSection(
         // Each state has its own list state, so the controls only scroll the row that is on screen; before success
         // it is attached to nothing, and the controls render disabled at their loaded size.
         val listState = rememberLazyListState()
-        Column(verticalArrangement = Arrangement.spacedBy(Dimens.small)) {
+        Column(verticalArrangement = Arrangement.spacedBy(Dimens.space4)) {
             CarouselHeader(
                 title = title,
                 titleStyle = titleStyle,
@@ -86,8 +88,14 @@ fun <T> CarouselSection(
             when (target) {
                 SectionState.Loading ->
                     LazyRow(
-                        horizontalArrangement = Arrangement.spacedBy(Dimens.small),
-                        contentPadding = PaddingValues(horizontal = horizontalPadding),
+                        horizontalArrangement = Arrangement.spacedBy(Dimens.space4),
+                        contentPadding =
+                            PaddingValues(
+                                start = horizontalPadding,
+                                end = horizontalPadding,
+                                top = Dimens.space1,
+                                bottom = Dimens.space3,
+                            ),
                         userScrollEnabled = false,
                     ) {
                         items(SKELETON_COUNT) { skeleton() }
@@ -99,8 +107,14 @@ fun <T> CarouselSection(
                     } else {
                         LazyRow(
                             state = listState,
-                            horizontalArrangement = Arrangement.spacedBy(Dimens.small),
-                            contentPadding = PaddingValues(horizontal = horizontalPadding),
+                            horizontalArrangement = Arrangement.spacedBy(Dimens.space4),
+                            contentPadding =
+                                PaddingValues(
+                                    start = horizontalPadding,
+                                    end = horizontalPadding,
+                                    top = Dimens.space1,
+                                    bottom = Dimens.space3,
+                                ),
                         ) {
                             content(target.items)
                         }

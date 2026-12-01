@@ -37,7 +37,6 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.vladleesi.braindanceapp.navigation.Navigator
 import dev.vladleesi.braindanceapp.navigation.routes.BottomBarRoute
@@ -57,17 +56,17 @@ import dev.vladleesi.braindanceapp.ui.components.search.SearchQueryState
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.CornerShapes
 import dev.vladleesi.braindanceapp.ui.style.Dimens
-import dev.vladleesi.braindanceapp.ui.style.divider
+import dev.vladleesi.braindanceapp.ui.style.chromeLine
 import dev.vladleesi.braindanceapp.ui.style.navBar
 import dev.vladleesi.braindanceapp.ui.style.secondary
 import dev.vladleesi.braindanceapp.ui.style.secondaryText
 import org.jetbrains.compose.resources.stringResource
 
 /** The height of [DesktopHeader], compact for a bar that is on every screen. The sidebar's brand row matches it. */
-internal val DesktopHeaderHeight = 52.dp
+internal val DesktopHeaderHeight = Dimens.desktopHeaderHeight
 
 // The search field of a compact header, a little lower than Discover's own field.
-private val HeaderSearchHeight = 40.dp
+private val HeaderSearchHeight = Dimens.controlMd
 
 // The key that focuses the search field, shown in the empty field as a hint.
 private const val SEARCH_SHORTCUT_HINT = "/"
@@ -96,7 +95,7 @@ fun DesktopHeader(
     searchFocusRequester: FocusRequester = remember { FocusRequester() },
 ) {
     val gutter = pageGutter()
-    val edge = divider
+    val edge = chromeLine
     var searchFocused by remember { mutableStateOf(false) }
     Box(
         modifier =

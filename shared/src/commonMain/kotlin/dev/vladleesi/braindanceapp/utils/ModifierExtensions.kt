@@ -28,12 +28,10 @@ import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.layout.findRootCoordinates
-import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
 import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.LayoutAwareModifierNode
 import androidx.compose.ui.node.LayoutModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
-import androidx.compose.ui.node.currentValueOf
 import androidx.compose.ui.node.invalidateDraw
 import androidx.compose.ui.node.invalidateMeasurement
 import androidx.compose.ui.platform.InspectorInfo
@@ -43,7 +41,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.offset
 import dev.vladleesi.braindanceapp.ui.style.Dimens
-import dev.vladleesi.braindanceapp.ui.style.LocalAppColors
+import dev.vladleesi.braindanceapp.ui.style.focus
 import kotlin.math.roundToInt
 import androidx.compose.foundation.clickable as foundationClickable
 
@@ -147,13 +145,12 @@ private class CoveredBottomPaddingNode(
 }
 
 /**
- * The Braindance keyboard-focus outline in the theme's accent, drawn only while [visible] (see [isFocusVisible]). Like
- * a border, it stays inside the element's bounds.
+ * Draws the cyan keyboard-focus outline outside the element when [visible] (see [isFocusVisible]).
  */
 fun Modifier.focusRing(
     visible: Boolean,
     shape: Shape,
-    width: Dp = Dimens.one,
+    width: Dp = Dimens.focusStroke,
 ): Modifier = if (visible) this then FocusRingElement(shape, width) else this
 
 private data class FocusRingElement(
@@ -175,19 +172,18 @@ private data class FocusRingElement(
     }
 }
 
-/** Reads the accent while drawing, so the ring follows the theme without anything recomposing. */
 private class FocusRingNode(
     var shape: Shape,
     var width: Dp,
 ) : Modifier.Node(),
-    DrawModifierNode,
-    CompositionLocalConsumerModifierNode {
+    DrawModifierNode {
     override fun ContentDrawScope.draw() {
         drawContent()
         val stroke = width.toPx()
-        val outline = shape.createOutline(Size(size.width - stroke, size.height - stroke), layoutDirection, this)
-        translate(left = stroke / 2, top = stroke / 2) {
-            drawOutline(outline, currentValueOf(LocalAppColors).accent, style = Stroke(stroke))
+        val inset = Dimens.focusOffset.toPx() + stroke / 2
+        val outline = shape.createOutline(Size(size.width + inset * 2, size.height + inset * 2), layoutDirection, this)
+        translate(left = -inset, top = -inset) {
+            drawOutline(outline, focus, style = Stroke(stroke))
         }
     }
 }
