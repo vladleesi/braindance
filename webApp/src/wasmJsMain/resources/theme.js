@@ -18,6 +18,6 @@
     }
     if (light ?? !matchMedia("(prefers-color-scheme: dark)").matches) {
         document.documentElement.dataset.theme = "light";
-        document.querySelector('meta[name="theme-color"]').content = "#EAEBEE";
+        document.querySelector('meta[name="theme-color"]').content = "#FFFFFF";
     }
 }

@@ -15,17 +15,17 @@ class PageColumnTest {
     }
 
     @Test
-    fun aDesktopWindowFillsTheSpaceBesideTheSidebar() {
-        // The content area beside the desktop sidebar in a 1920 dp window: no spare width, only the gutters.
-        assertEquals(1624.dp, pageContentWidth(availableWidth = 1688.dp, gutter = Dimens.large))
-        assertEquals(Dimens.large, pageSidePadding(availableWidth = 1688.dp, gutter = Dimens.large))
+    fun anExpandedSidebarKeepsFortyDpGuttersAt1440() {
+        // A 1440 dp window has 1200 dp left beside the expanded sidebar.
+        assertEquals(1120.dp, pageContentWidth(availableWidth = 1200.dp, gutter = Dimens.space10))
+        assertEquals(40.dp, pageSidePadding(availableWidth = 1200.dp, gutter = Dimens.space10))
     }
 
     @Test
     fun aWideWindowCentersTheColumnAtItsMaximumWidth() {
         // The content area beside the desktop sidebar in a 2560 dp window.
-        assertEquals(Dimens.pageMaxWidth, pageContentWidth(availableWidth = 2328.dp, gutter = Dimens.large))
-        assertEquals(204.dp, pageSidePadding(availableWidth = 2328.dp, gutter = Dimens.large))
+        assertEquals(1280.dp, pageContentWidth(availableWidth = 2320.dp, gutter = Dimens.space10))
+        assertEquals(520.dp, pageSidePadding(availableWidth = 2320.dp, gutter = Dimens.space10))
     }
 
     @Test

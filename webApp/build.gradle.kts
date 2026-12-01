@@ -83,6 +83,7 @@ val startupResourceSources =
     mapOf(
         "font/poppins_regular.ttf" to "font/poppins_regular.ttf",
         "font/poppins_medium.ttf" to "font/poppins_medium.ttf",
+        "font/poppins_bold.ttf" to "font/poppins_bold.ttf",
         "font/poppins_semibold.ttf" to "font/poppins_semibold.ttf",
         "values/strings.commonMain.cvr" to "values/strings.xml",
     )

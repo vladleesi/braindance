@@ -36,7 +36,7 @@ import dev.vladleesi.braindanceapp.ui.style.surface
  * standard margin at every size.
  */
 @Composable
-fun pageGutter(): Dp = if (desktopLayout() != null) Dimens.large else Dimens.medium
+fun pageGutter(): Dp = if (desktopLayout() != null) Dimens.space10 else Dimens.space4
 
 /** The width of the page column's content in [availableWidth]: all of it but the [gutter]s, up to [maxContentWidth]. */
 fun pageContentWidth(

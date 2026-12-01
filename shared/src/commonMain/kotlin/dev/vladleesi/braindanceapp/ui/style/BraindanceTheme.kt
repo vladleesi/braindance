@@ -15,12 +15,18 @@ import androidx.compose.material.ripple
 import androidx.compose.material.ripple.RippleAlpha
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import dev.vladleesi.braindanceapp.resources.Res
+import dev.vladleesi.braindanceapp.resources.poppins_bold
 import dev.vladleesi.braindanceapp.resources.poppins_medium
 import dev.vladleesi.braindanceapp.resources.poppins_regular
 import dev.vladleesi.braindanceapp.resources.poppins_semibold
@@ -53,6 +59,7 @@ fun BraindanceTheme(
             values =
                 arrayOf(
                     LocalAppColors provides colors,
+                    LocalProductType provides remember(fonts) { ProductType(fonts) },
                     // Text and icons without a color of their own take the theme's.
                     LocalContentColor provides colors.foreground,
                     LocalTextSelectionColors provides remember(colors) { colors.toTextSelectionColors() },
@@ -106,35 +113,75 @@ internal val AppFonts =
         AppFont(Res.font.poppins_regular, FontWeight.Normal),
         AppFont(Res.font.poppins_medium, FontWeight.Medium),
         AppFont(Res.font.poppins_semibold, FontWeight.SemiBold),
+        AppFont(Res.font.poppins_bold, FontWeight.Bold),
     )
 
-/**
- * Compact headings and readable body styles, using only the three bundled Poppins weights. Headings are set tight,
- * like the landing site's.
- */
+internal val LocalProductType = staticCompositionLocalOf { ProductType(FontFamily.Default) }
+
+internal val productType: ProductType
+    @Composable @ReadOnlyComposable
+    get() = LocalProductType.current
+
+private const val DISPLAY_TRACKING = -0.03
+private const val HEADING_TRACKING = -0.02
+private const val CARD_TRACKING = -0.01
+
+@Immutable
+internal class ProductType(
+    private val family: FontFamily,
+) {
+    val displayLg = style(48.sp, 1.05.em, FontWeight.Bold, DISPLAY_TRACKING.em)
+    val display = style(44.sp, 1.1.em, FontWeight.Bold, DISPLAY_TRACKING.em)
+    val title = style(32.sp, 1.15.em, FontWeight.Bold, DISPLAY_TRACKING.em)
+    val titleMobile = style(28.sp, 1.1.em, FontWeight.Bold, DISPLAY_TRACKING.em)
+    val longTitleMobile = style(26.sp, 1.12.em, FontWeight.Bold, DISPLAY_TRACKING.em)
+    val homeTitleMobile = style(30.sp, 1.12.em, FontWeight.Bold, DISPLAY_TRACKING.em)
+    val pageTitleMobile = style(22.sp, 1.15.em, FontWeight.Bold, HEADING_TRACKING.em)
+    val h2 = style(22.sp, 1.3.em, FontWeight.Bold, HEADING_TRACKING.em)
+    val h2Mobile = style(20.sp, 1.3.em, FontWeight.Bold, HEADING_TRACKING.em)
+    val h3 = style(17.sp, 1.4.em, FontWeight.SemiBold, CARD_TRACKING.em)
+    val h3Mobile = style(16.sp, 1.4.em, FontWeight.SemiBold, CARD_TRACKING.em)
+    val body = style(16.sp, 1.7.em, FontWeight.Normal)
+    val bodyMobile = style(15.sp, 1.65.em, FontWeight.Normal)
+    val label = style(14.sp, 1.4.em, FontWeight.Medium)
+    val meta = style(13.sp, 1.5.em, FontWeight.Medium)
+    val caption = style(12.sp, 1.4.em, FontWeight.Normal)
+    val score = style(28.sp, 1.1.em, FontWeight.Bold, DISPLAY_TRACKING.em)
+    val scoreMobile = style(24.sp, 1.1.em, FontWeight.Bold, DISPLAY_TRACKING.em)
+
+    private fun style(
+        size: TextUnit,
+        lineHeight: TextUnit,
+        weight: FontWeight,
+        spacing: TextUnit = 0.em,
+    ) = TextStyle(
+        fontFamily = family,
+        fontSize = size,
+        lineHeight = lineHeight,
+        fontWeight = weight,
+        letterSpacing = spacing,
+    )
+}
+
 private fun buildTypography(
     fonts: FontFamily,
     colors: AppColors,
 ): Typography {
-    val heading = TextStyle(color = colors.foreground, fontWeight = FontWeight.SemiBold, letterSpacing = 0.sp)
-    val body = TextStyle(color = colors.foreground, fontWeight = FontWeight.Normal, letterSpacing = 0.sp)
-    val label = TextStyle(color = colors.secondaryText, fontWeight = FontWeight.Medium, letterSpacing = 0.1.sp)
-
+    val type = ProductType(fonts)
     return Typography(
         defaultFontFamily = fonts,
-        h1 = heading.copy(fontSize = 32.sp, lineHeight = 38.sp, letterSpacing = (-1).sp),
-        h2 = heading.copy(fontSize = 24.sp, lineHeight = 30.sp, letterSpacing = (-0.7).sp),
-        h3 = heading.copy(fontSize = 20.sp, lineHeight = 26.sp, letterSpacing = (-0.5).sp),
-        h4 = heading.copy(fontSize = 18.sp, lineHeight = 24.sp, letterSpacing = (-0.4).sp),
-        h5 = heading.copy(fontSize = 16.sp, lineHeight = 24.sp),
-        h6 = heading.copy(fontSize = 14.sp, lineHeight = 20.sp, letterSpacing = 0.1.sp),
-        body1 = body.copy(fontSize = 18.sp, lineHeight = 28.sp),
-        body2 = body.copy(fontSize = 16.sp, lineHeight = 24.sp),
-        subtitle1 = heading.copy(fontSize = 14.sp, lineHeight = 20.sp, letterSpacing = 0.1.sp),
-        subtitle2 = label.copy(fontSize = 14.sp, lineHeight = 20.sp),
-        caption = label.copy(fontSize = 12.sp, lineHeight = 16.sp),
-        button = heading.copy(fontSize = 14.sp, lineHeight = 20.sp, letterSpacing = 0.1.sp),
-        // The smallest label, for footnotes such as the desktop sidebar's links.
-        overline = label.copy(fontSize = 11.sp, lineHeight = 14.sp, letterSpacing = 0.2.sp),
+        h1 = type.title,
+        h2 = type.h2,
+        h3 = type.h2Mobile,
+        h4 = type.h3,
+        h5 = type.h3Mobile,
+        h6 = type.label.copy(fontWeight = FontWeight.SemiBold),
+        body1 = type.body,
+        body2 = type.body,
+        subtitle1 = type.label.copy(fontWeight = FontWeight.SemiBold),
+        subtitle2 = type.label.copy(color = colors.textMuted),
+        caption = type.caption.copy(color = colors.textMuted),
+        button = type.label.copy(fontWeight = FontWeight.SemiBold),
+        overline = type.caption.copy(fontSize = 11.sp, color = colors.textMuted),
     )
 }
