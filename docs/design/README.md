@@ -26,13 +26,13 @@ step. No blur, glow, gradient, or gap. Draw it with `Modifier.echoTrail(step, ra
 
 | Token | Offsets | Used for |
 | --- | --- | --- |
-| `Dimens.trailSm` | 2 / 4 / 6 dp | Resting trail: primary button, selected chip or tab |
+| `Dimens.trailSm` | 2 / 4 / 6 dp | Primary button at rest |
 | `Dimens.trailMd` | 3 / 6 / 9 dp | Hover: primary button (lifts 1 dp), cover card (lifts 3 dp). Selected theme preview |
 
 **Where it lives**
 
 - The primary button, one per screen or hero. Pressed, it slides 2 dp into the trail and the trail disappears.
-- Selection: an Editions chip, a Related tab, the chosen theme. Static, with no hover change.
+- The chosen theme. Static, with no hover change.
 - Cover cards on hover and keyboard focus, desktop only. Never at rest, never on touch.
 - The active navigation item: a three-stripe mark (`NavMarker`, 7 × 3 dp bars). The parent tab stays selected when
   a child screen opens.
@@ -111,8 +111,8 @@ Headings use −2% to −3% letter spacing. Sentence case everywhere. Styles liv
 icon tiles), `row` 12 dp (`radiusLg`, hover rows, theme previews), `large` 16 dp (`radiusXl`, cards and panels), `pill`
 for everything pressable or labelling. Icon buttons and the avatar are circles.
 
-Cards are filled with `surface`, never outlined. Outlines are for static labels only: tags and badges have a 1 dp
-`line` border and no fill, so they cannot be mistaken for buttons. Everything pressable is filled.
+Cards use a `surface` fill. Tags and badges have a 1 dp `line` border and no fill. Unselected chips use a neutral fill.
+The current edition and selected Related tab use the inverse colors and a checkmark. The trail marks the primary action.
 
 ## Patterns
 
@@ -121,6 +121,8 @@ artwork or another surface that stays dark in both themes.
 
 **Game hero.** Order: status badge, title, "Remake of …" link, facts (Release, Developer, Platforms), genre tags,
 scores, actions, coming-soon note. The cover is 204 × 272 dp on desktop and 112 × 149 dp on phones, with no trail.
+On desktop Web, the hero reserves artwork height at a 3.5:1 ratio, up to 60% of the window height. The cover and
+details sit at the bottom and can take more room when their content needs it.
 
 **Long and missing content.** Titles wrap and are never cut. The developer is one line with an ellipsis at 280 dp on
 desktop and up to two lines on phones. Platforms show three, then a "+N" pill that expands the list in place. Missing
@@ -157,7 +159,7 @@ With reduced motion on (`prefersReducedMotion()`), keep every state and drop the
   (`LocalIndication`); keyboard focus draws the 2 dp cyan ring with a 3 dp offset (`focusRing`).
 - Use real semantics: radio roles for pickers, tab roles for Related, a selected state on the current navigation
   item, and a description on every icon-only button.
-- Never use color alone for state. Selection also changes fill, and radios show a dot.
+- Never use color alone for state. Edition and Related selections show a checkmark, and radios show a dot.
 
 ## Writing
 
@@ -189,7 +191,7 @@ Sentence case. Buttons start with a verb ("Add to collection", "Sign in"). Dates
 | Do | Don't |
 | --- | --- |
 | One trail-marked primary action per screen | A trail on headings, cards, or secondary buttons |
-| Outline static tags, fill pressable chips | A tag that looks like a button |
+| Outline static tags and mark current selections with a checkmark | A selection chip with a trail |
 | An Ink hero in both themes, art in color | Desaturate or wash out the art |
 | Keep shelves on one line | Let cover rows wrap into a grid |
 | A coming-soon note under an enabled control | A disabled grey button |

@@ -194,10 +194,9 @@ internal fun TextLayoutResult.hits(
 
 /**
  * The game's versions as one row of chips: the base game and its editions and updates. The selected chip is the
- * version the page shows, marked by a check, an accent outline, and the selected state for screen readers. The chips'
- * names say enough, so no line names the selected version's kind. Every other chip opens its version, which has its
- * own address: [versionRoute] of the version's ID. On the Web, a middle click or Ctrl-click opens that address in a
- * new tab.
+ * version the page shows, marked by a check, an inverse fill, and the selected state for screen readers. Every
+ * other chip opens its version at the address from [versionRoute]. On the Web, a middle click or Ctrl-click opens
+ * that address in a new tab.
  *
  * In a [compact] layout, more than two versions collapse to the selected one and a button that shows the rest, so the
  * row stays one line on a phone; wide layouts show up to [WIDE_SHOWN_CHOICES] before collapsing.
@@ -226,8 +225,8 @@ fun GameVersionSelector(
             Chip(
                 text = option.text(),
                 selected = selected,
-                onClick = { if (!selected) onSelect(option.id) },
-                modifier = Modifier.routeLink(versionRoute(option.id)),
+                onClick = if (selected) null else ({ onSelect(option.id) }),
+                modifier = if (selected) Modifier else Modifier.routeLink(versionRoute(option.id)),
             )
         }
     }
@@ -296,9 +295,9 @@ private fun VersionOption.text(): String = label ?: stringResource(Res.string.ga
 
 /**
  * The "Related" heading and, when there are several kinds, tabs that switch between them. Each tab names its kind
- * and how many there are ("DLC and expansions 8"); the selected tab is the filled one with the trail. A phone with more
- * than two tabs shows the selected one and a button that reveals the rest. With one kind there are no tabs: the heading
- * alone says what the rows are.
+ * and how many there are ("DLC and expansions 8"). A check and an inverse fill mark the selected tab. A phone with
+ * more than two tabs shows the selected one and a button that reveals the rest. With one kind the heading alone says
+ * what the rows are.
  */
 @Composable
 fun RelatedHeader(

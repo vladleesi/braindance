@@ -2,6 +2,7 @@
 
 package dev.vladleesi.braindanceapp.ui.components
 
+import Check
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -11,7 +12,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -22,10 +25,13 @@ import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import dev.vladleesi.braindanceapp.system.desktopLayout
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.CornerShapes
@@ -43,6 +49,7 @@ import dev.vladleesi.braindanceapp.utils.placeholder
 
 // Desktop chips pad 18 dp at the sides; phones 16 dp.
 private val ChipSidePadding = Dimens.space4 + Dimens.micro
+private val SelectionIconSize = 16.dp
 
 /** A selectable control, or a static outlined label when there is no action. */
 @Composable
@@ -56,16 +63,20 @@ fun Chip(
     placeholder: Boolean = false,
     count: Int? = null,
 ) {
-    if (onClick == null && !placeholder) {
+    val isSelected = selected == true
+    if (onClick == null && !isSelected && !placeholder) {
         Tag(text = text, modifier = modifier)
         return
     }
-    val isSelected = selected == true
-    val contentColor = if (isSelected) inverseText else foreground
     val interactionSource = remember { MutableInteractionSource() }
     val interaction =
         when {
-            onClick == null || placeholder -> Modifier
+            placeholder -> Modifier
+            onClick == null ->
+                Modifier.semantics(mergeDescendants = true) {
+                    this.role = role
+                    this.selected = true
+                }
             selected != null ->
                 Modifier.selectable(
                     selected = isSelected,
@@ -83,13 +94,13 @@ fun Chip(
                 )
         }
     val pressable = onClick != null && !placeholder && !isSelected
+    val contentColor = if (isSelected) inverseText else foreground
     Row(
         modifier =
             modifier
                 .placeholder(visible = placeholder, shape = CornerShapes.pill)
                 .heightIn(min = if (desktopLayout() == null) Dimens.touchMin else Dimens.controlMd)
                 .focusRing(interactionSource.isFocusVisible(), CornerShapes.pill)
-                .echoTrail(Dimens.trailSm, Dimens.radiusPill, visible = isSelected && !placeholder)
                 .clip(CornerShapes.pill)
                 .background(if (isSelected) inverse else tonal)
                 .then(interaction)
@@ -106,6 +117,9 @@ fun Chip(
         horizontalArrangement = Arrangement.spacedBy(Dimens.space2),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (isSelected) {
+            Icon(Check, contentDescription = null, tint = contentColor, modifier = Modifier.size(SelectionIconSize))
+        }
         Text(
             text = text,
             style = productType.label.copy(fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium),
@@ -117,7 +131,7 @@ fun Chip(
             Text(
                 text = count.toString(),
                 style = productType.label,
-                color = if (isSelected) contentColor.copy(alpha = 0.6f) else textMuted,
+                color = if (isSelected) contentColor else textMuted,
             )
         }
     }
@@ -133,7 +147,7 @@ internal fun ChipPreview() {
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(Dimens.space2)) {
                 Chip(text = "Adventure")
-                Chip(text = "Base game", selected = true, onClick = {})
+                Chip(text = "Base game", selected = true)
                 Chip(text = "Deluxe Edition", selected = false, onClick = {})
                 Chip(text = "+2 more", onClick = {})
             }

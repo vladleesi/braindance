@@ -5,6 +5,18 @@ what changed.
 History begins with the introduction of shared version tracking in `version.xcconfig`.
 The Braindance API is versioned and released separately.
 
+## 0.37.1 — 2026-12-02
+
+### Android, iOS, and Web
+
+- Give Watch on event pages the same colorful trail as Add to collection, with more room around the button.
+- Show shimmering event cards while the All Events list loads.
+- Mark the current edition and Related tab with a checkmark and a solid fill that follows the theme.
+
+### Web
+
+- Show more of a game's backdrop in wider browser windows.
+
 ## 0.37.0 — 2026-11-30
 
 ### Android, iOS, and Web

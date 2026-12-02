@@ -3,6 +3,7 @@
 package dev.vladleesi.braindanceapp.ui.components
 
 import androidx.compose.ui.unit.dp
+import dev.vladleesi.braindanceapp.ui.components.details.desktopGameHeroMinHeight
 import dev.vladleesi.braindanceapp.ui.style.Dimens
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -59,5 +60,16 @@ class DesktopLayoutRulesTest {
         assertFalse(supportingPaneFits(exact - 1.dp))
         assertTrue(supportingPaneFits(1624.dp))
         assertFalse(supportingPaneFits(904.dp, minMainWidth = 600.dp))
+    }
+
+    @Test
+    fun gameHeroArtworkHeightGrowsWithThePageWidth() {
+        assertEquals(400.dp, desktopGameHeroMinHeight(1400.dp, 900.dp))
+        assertEquals(700.dp, desktopGameHeroMinHeight(2450.dp, 1440.dp))
+    }
+
+    @Test
+    fun gameHeroArtworkHeightIsCappedInShortWindows() {
+        assertEquals(360.dp, desktopGameHeroMinHeight(2450.dp, 600.dp))
     }
 }

@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -21,7 +20,6 @@ import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.material.CircularProgressIndicator
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
@@ -46,6 +44,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.vladleesi.braindanceapp.navigation.LocalNavigator
 import dev.vladleesi.braindanceapp.navigation.PageTitle
 import dev.vladleesi.braindanceapp.navigation.ShareTarget
+import dev.vladleesi.braindanceapp.navigation.externalLink
 import dev.vladleesi.braindanceapp.navigation.routes.EventsRoute
 import dev.vladleesi.braindanceapp.navigation.routes.GameDetailsRoute
 import dev.vladleesi.braindanceapp.resources.Res
@@ -55,13 +54,14 @@ import dev.vladleesi.braindanceapp.resources.event_games_title
 import dev.vladleesi.braindanceapp.resources.event_loading
 import dev.vladleesi.braindanceapp.resources.event_unavailable
 import dev.vladleesi.braindanceapp.resources.event_watch
+import dev.vladleesi.braindanceapp.resources.events_loading
 import dev.vladleesi.braindanceapp.resources.home_events_title
 import dev.vladleesi.braindanceapp.system.desktopLayout
-import dev.vladleesi.braindanceapp.ui.components.ButtonMinHeight
 import dev.vladleesi.braindanceapp.ui.components.CardGrid
 import dev.vladleesi.braindanceapp.ui.components.LOADING_ROWS
 import dev.vladleesi.braindanceapp.ui.components.PageScrollbar
 import dev.vladleesi.braindanceapp.ui.components.PagedGridCardWidth
+import dev.vladleesi.braindanceapp.ui.components.PrimaryButton
 import dev.vladleesi.braindanceapp.ui.components.ScrollAwayBarLayout
 import dev.vladleesi.braindanceapp.ui.components.SectionEmpty
 import dev.vladleesi.braindanceapp.ui.components.SectionError
@@ -69,9 +69,9 @@ import dev.vladleesi.braindanceapp.ui.components.ShareButton
 import dev.vladleesi.braindanceapp.ui.components.SpacerStatusBarInsets
 import dev.vladleesi.braindanceapp.ui.components.StatusBarOverlay
 import dev.vladleesi.braindanceapp.ui.components.TextLineSkeleton
-import dev.vladleesi.braindanceapp.ui.components.TonalButton
 import dev.vladleesi.braindanceapp.ui.components.TopAppBar
 import dev.vladleesi.braindanceapp.ui.components.home.EventCard
+import dev.vladleesi.braindanceapp.ui.components.home.EventCardSkeleton
 import dev.vladleesi.braindanceapp.ui.components.home.EventLogo
 import dev.vladleesi.braindanceapp.ui.components.home.EventLogoSkeleton
 import dev.vladleesi.braindanceapp.ui.components.home.EventStatusTag
@@ -79,6 +79,7 @@ import dev.vladleesi.braindanceapp.ui.components.home.GameCard
 import dev.vladleesi.braindanceapp.ui.components.home.GameCardModel
 import dev.vladleesi.braindanceapp.ui.components.home.GameCardSkeleton
 import dev.vladleesi.braindanceapp.ui.components.home.PreviewEvent
+import dev.vladleesi.braindanceapp.ui.components.pageContentWidth
 import dev.vladleesi.braindanceapp.ui.components.pageGutter
 import dev.vladleesi.braindanceapp.ui.components.pageSidePadding
 import dev.vladleesi.braindanceapp.ui.components.rememberContentScrollPosition
@@ -88,6 +89,7 @@ import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.CornerShapes
 import dev.vladleesi.braindanceapp.ui.style.Dimens
 import dev.vladleesi.braindanceapp.ui.style.foreground
+import dev.vladleesi.braindanceapp.ui.style.icons.ArrowUpRight
 import dev.vladleesi.braindanceapp.ui.style.navBar
 import dev.vladleesi.braindanceapp.ui.style.secondaryText
 import dev.vladleesi.braindanceapp.ui.style.surface
@@ -99,6 +101,7 @@ import dev.vladleesi.braindanceapp.ui.viewmodels.SectionState
 import dev.vladleesi.braindanceapp.utils.calculateScrollTopBarColors
 import dev.vladleesi.braindanceapp.utils.formatEventDate
 import dev.vladleesi.braindanceapp.utils.openExternalUrl
+import dev.vladleesi.braindanceapp.utils.placeholder
 import dev.vladleesi.braindanceapp.utils.rememberCachedLazyGridState
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -110,7 +113,6 @@ private const val SECTION_TITLE_KEY = "event-games-title"
 private const val MESSAGE_KEY = "event-games-message"
 private const val SKELETON_STATUS_FRACTION = 0.23f
 private const val SKELETON_NAME_FRACTION = 0.76f
-private const val SKELETON_WATCH_FRACTION = 0.4f
 private const val SKELETON_SECTION_TITLE_FRACTION = 0.25f
 private val SkeletonSampleDate = Instant.parse("2026-11-21T20:20:00Z")
 
@@ -175,23 +177,42 @@ private fun EventsList(
     topInset: Dp,
 ) {
     val gutter = pageGutter()
+    val loading = state == SectionState.Loading
+    val loadingSemantics =
+        if (loading) {
+            val label = stringResource(Res.string.events_loading)
+            Modifier.semantics {
+                contentDescription = label
+                liveRegion = LiveRegionMode.Polite
+            }
+        } else {
+            Modifier
+        }
     BoxWithConstraints(Modifier.fillMaxSize()) {
+        val spacing = Dimens.space4
+        val pageWidth = pageContentWidth(maxWidth, gutter)
+        val sidePadding = pageSidePadding(maxWidth, gutter)
+        val columns = ((pageWidth + spacing) / (Dimens.giveAwayCardWidth + spacing)).toInt().coerceAtLeast(1)
         LazyVerticalGrid(
-            GridCells.Adaptive(Dimens.giveAwayCardWidth),
-            modifier = Modifier.fillMaxSize(),
+            columns = GridCells.Fixed(columns),
+            modifier = Modifier.fillMaxSize().then(loadingSemantics),
             state = grid,
             contentPadding =
                 PaddingValues(
-                    start = pageSidePadding(maxWidth, gutter),
+                    start = sidePadding,
                     top = topInset + Dimens.space4,
-                    end = pageSidePadding(maxWidth, gutter),
+                    end = sidePadding,
                     bottom = Dimens.space4,
                 ),
-            horizontalArrangement = Arrangement.spacedBy(Dimens.space4),
-            verticalArrangement = Arrangement.spacedBy(Dimens.space4),
+            horizontalArrangement = Arrangement.spacedBy(spacing),
+            verticalArrangement = Arrangement.spacedBy(spacing),
+            userScrollEnabled = !loading,
         ) {
             when (state) {
-                SectionState.Loading -> item { CircularProgressIndicator() }
+                SectionState.Loading ->
+                    items(columns * LOADING_ROWS, key = { "event-skeleton-$it" }, contentType = { "event-skeleton" }) {
+                        EventCardSkeleton()
+                    }
                 is SectionState.Error ->
                     item(span = { GridItemSpan(maxLineSpan) }) {
                         SectionError(state.error.userMessage(), onRetry)
@@ -204,7 +225,7 @@ private fun EventsList(
                 }
             }
         }
-        PageScrollbar(grid)
+        if (!loading) PageScrollbar(grid)
     }
 }
 
@@ -414,11 +435,7 @@ private fun EventHeaderTextSkeleton(
             MaterialTheme.typography.body2,
             sampleText = stringResource(Res.string.event_dates_range, sampleDate, sampleDate),
         )
-        TextLineSkeleton(
-            MaterialTheme.typography.button,
-            widthFraction = if (fullWidthWatch) 1f else SKELETON_WATCH_FRACTION,
-            modifier = Modifier.heightIn(min = ButtonMinHeight).clip(CornerShapes.pill),
-        )
+        EventWatchButton(fullWidthWatch, onClick = null)
     }
 }
 
@@ -434,12 +451,30 @@ private fun EventHeaderText(
         Text(event.name, style = MaterialTheme.typography.h2, modifier = Modifier.semantics { heading() })
         Text(eventDates(event.startDate, event.endDate), style = MaterialTheme.typography.body2, color = secondaryText)
         event.watchUrl?.let { url ->
-            TonalButton(
-                onClick = { onWatch(url) },
-                modifier = if (fullWidthWatch) Modifier.fillMaxWidth() else Modifier,
-            ) { Text(stringResource(Res.string.event_watch)) }
+            EventWatchButton(fullWidthWatch, onClick = { onWatch(url) })
         }
     }
+}
+
+@Composable
+private fun EventWatchButton(
+    fullWidth: Boolean,
+    onClick: (() -> Unit)?,
+) {
+    val link = if (onClick == null) Modifier else Modifier.externalLink(onClick)
+    PrimaryButton(
+        text = stringResource(Res.string.event_watch),
+        onClick = { onClick?.invoke() },
+        enabled = onClick != null,
+        trailingIcon = ArrowUpRight,
+        modifier =
+            Modifier
+                // Leave room around the button for its trail and keyboard focus ring.
+                .padding(top = Dimens.space1, end = Dimens.space2, bottom = Dimens.space2)
+                .then(if (fullWidth) Modifier.fillMaxWidth() else Modifier)
+                .placeholder(visible = onClick == null, shape = CornerShapes.pill)
+                .then(link),
+    )
 }
 
 @Composable
@@ -453,6 +488,14 @@ private fun eventDates(
 internal fun EventsListPreview() {
     BraindanceTheme {
         EventsList(SectionState.Success(listOf(PreviewEvent)), {}, {}, grid = rememberLazyGridState(), topInset = 0.dp)
+    }
+}
+
+@Preview
+@Composable
+internal fun EventsListLoadingPreview() {
+    BraindanceTheme {
+        EventsList(SectionState.Loading, {}, {}, grid = rememberLazyGridState(), topInset = 0.dp)
     }
 }
 
@@ -474,6 +517,12 @@ internal fun EventHeaderPreview() {
 @Composable
 internal fun EventHeaderTextPreview() {
     BraindanceTheme { EventHeaderText(PreviewEvent, {}) }
+}
+
+@Preview
+@Composable
+internal fun EventWatchButtonPreview() {
+    BraindanceTheme { EventWatchButton(fullWidth = false, onClick = {}) }
 }
 
 @Preview
