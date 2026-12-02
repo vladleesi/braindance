@@ -59,8 +59,9 @@ import dev.vladleesi.braindanceapp.ui.style.secondaryText
 import kotlinx.browser.window
 import kotlinx.coroutines.delay
 import org.w3c.dom.events.Event
+import kotlin.time.Duration.Companion.milliseconds
 
-private const val SCROLLBAR_HIDE_DELAY_MILLIS = 500L
+private val SCROLLBAR_HIDE_DELAY = 500.milliseconds
 private const val SCROLLBAR_FADE_OUT_MILLIS = 200
 
 // Inset the painted thumb while keeping its full layout available for mouse input.
@@ -73,28 +74,28 @@ private val PageScrollbarThumbShape =
         ): Outline =
             with(density) {
                 val insetX = minOf(Dimens.micro.toPx(), size.width / 2)
-                val insetY = minOf(Dimens.tiny.toPx(), size.height / 2)
+                val insetY = minOf(Dimens.space1.toPx(), size.height / 2)
                 val thumb = Rect(insetX, insetY, size.width - insetX, size.height - insetY)
                 val radius = CornerRadius(minOf(thumb.width, thumb.height) / 2)
                 Outline.Rounded(RoundRect(thumb, radius))
             }
     }
 
-/** The width of every scrollbar in the app, which a list's scrollbar gutter also reserves. */
-internal val PageScrollbarThickness = Dimens.small + Dimens.micro
+/** The width of vertical scrollbars and their reserved gutter. */
+internal val PageScrollbarThickness = Dimens.space2 + Dimens.micro
 
 // The thumb at rest: the theme's foreground, faint.
 private const val THUMB_RESTING_ALPHA = 0.45f
 
 /** The look of every scrollbar in the app, the page's and those of lists inside it, in the theme's colors. */
 @Composable
-internal fun rememberPageScrollbarStyle(): ScrollbarStyle {
+internal fun rememberPageScrollbarStyle(thickness: Dp = PageScrollbarThickness): ScrollbarStyle {
     val resting = foreground.copy(alpha = THUMB_RESTING_ALPHA)
     val hovered = secondaryText
-    return remember(resting, hovered) {
+    return remember(resting, hovered, thickness) {
         defaultScrollbarStyle().copy(
-            minimalHeight = Dimens.large,
-            thickness = PageScrollbarThickness,
+            minimalHeight = Dimens.space8,
+            thickness = thickness,
             shape = PageScrollbarThumbShape,
             unhoverColor = resting,
             hoverColor = hovered,
@@ -133,7 +134,7 @@ private fun BoxScope.AnimatedPageScrollbar(
     val reduceMotion = rememberMediaQueryMatches("(prefers-reduced-motion: reduce)")
     val active = scrolling || dragging
     val keepVisible by produceState(initialValue = active, key1 = active) {
-        if (!active && value) delay(SCROLLBAR_HIDE_DELAY_MILLIS)
+        if (!active && value) delay(SCROLLBAR_HIDE_DELAY)
         value = active
     }
     AnimatedVisibility(
@@ -162,7 +163,7 @@ private fun BoxScope.AnimatedPageScrollbar(
             modifier =
                 Modifier
                     .fillMaxHeight()
-                    .padding(top = topInset + Dimens.tiny, bottom = Dimens.tiny, end = Dimens.tiny)
+                    .padding(top = topInset + Dimens.space1, bottom = Dimens.space1, end = Dimens.space1)
                     .scrollable(state, Orientation.Vertical, reverseDirection = true),
             style = rememberPageScrollbarStyle(),
             interactionSource = interactionSource,
@@ -248,12 +249,12 @@ internal fun rememberMediaQueryMatches(query: String): Boolean =
 internal fun PageScrollbarPreview() {
     BraindanceTheme {
         val state = rememberScrollState()
-        Box(Modifier.fillMaxWidth().height(Dimens.extraLarge)) {
+        Box(Modifier.fillMaxWidth().height(Dimens.space16)) {
             Column(Modifier.verticalScroll(state)) {
-                Text("First row", modifier = Modifier.padding(Dimens.medium))
-                Text("Second row", modifier = Modifier.padding(Dimens.medium))
+                Text("First row", modifier = Modifier.padding(Dimens.space4))
+                Text("Second row", modifier = Modifier.padding(Dimens.space4))
             }
-            AnimatedPageScrollbar(state, topInset = Dimens.medium, scrolling = true)
+            AnimatedPageScrollbar(state, topInset = Dimens.space4, scrolling = true)
         }
     }
 }

@@ -24,6 +24,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 
 class GameSearchViewModelTest : ViewModelTest() {
     /** The search requests the mock backend received, as `query:page`. */
@@ -131,7 +132,7 @@ class GameSearchViewModelTest : ViewModelTest() {
         runTest(dispatcher) {
             val viewModel =
                 viewModel { query, page ->
-                    delay(1_000)
+                    delay(1.seconds)
                     respondJson(page(query, page, count = 3))
                 }
             viewModel.onQueryChange("doom")
@@ -149,7 +150,7 @@ class GameSearchViewModelTest : ViewModelTest() {
         runTest(dispatcher) {
             val viewModel =
                 viewModel { query, page ->
-                    if (query == "doom") delay(5_000)
+                    if (query == "doom") delay(5.seconds)
                     respondJson(page(query, page, count = 1))
                 }
             viewModel.onSearch("doom")
@@ -263,7 +264,7 @@ class GameSearchViewModelTest : ViewModelTest() {
         runTest(dispatcher) {
             val viewModel =
                 viewModel { query, page ->
-                    if (page == 2) delay(5_000)
+                    if (page == 2) delay(5.seconds)
                     respondJson(page(query, page, count = 20))
                 }
             typeAndWait(viewModel, "mario")

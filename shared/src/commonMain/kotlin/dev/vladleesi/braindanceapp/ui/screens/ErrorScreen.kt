@@ -38,7 +38,7 @@ fun ErrorScreen(
         modifier =
             modifier
                 .fillMaxSize()
-                .padding(Dimens.medium),
+                .padding(Dimens.space4),
         contentAlignment = Alignment.Center,
     ) {
         Column(
@@ -48,17 +48,17 @@ fun ErrorScreen(
             Text(
                 text = title,
                 style = MaterialTheme.typography.h1,
-                modifier = Modifier.padding(bottom = Dimens.small),
+                modifier = Modifier.padding(bottom = Dimens.space2),
             )
 
             Text(
                 text = errorMessage,
                 style = MaterialTheme.typography.caption,
                 maxLines = MAX_ERROR_MESSAGE_LINES,
-                modifier = Modifier.padding(horizontal = Dimens.medium, vertical = Dimens.small),
+                modifier = Modifier.padding(horizontal = Dimens.space4, vertical = Dimens.space2),
             )
 
-            Spacer(modifier = Modifier.height(Dimens.medium))
+            Spacer(modifier = Modifier.height(Dimens.space4))
 
             PrimaryButton(text = retryButtonText, onClick = onRetry)
         }

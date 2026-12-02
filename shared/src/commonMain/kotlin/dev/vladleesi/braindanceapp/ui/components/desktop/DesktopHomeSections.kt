@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -32,9 +31,10 @@ import dev.vladleesi.braindanceapp.ui.components.userMessage
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.Dimens
 import dev.vladleesi.braindanceapp.ui.style.background
+import dev.vladleesi.braindanceapp.ui.style.productType
 import dev.vladleesi.braindanceapp.ui.viewmodels.SectionState
 
-private val CardGap = Dimens.medium
+private val CardGap = Dimens.space4
 
 // Minimum card widths: the grids show as many cards as fit, between two and their maximum. The maximums keep cards
 // near their usual size in the widest page column, so wide windows show more of them instead of larger ones.
@@ -80,11 +80,11 @@ fun DesktopSection(
     seeAllRoute: NavKey? = null,
     content: @Composable () -> Unit,
 ) {
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Dimens.compact)) {
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Dimens.space4)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.h3,
+                style = productType.h2,
                 modifier = Modifier.weight(1f).semantics { heading() },
             )
             if (onSeeAll != null) {
@@ -104,7 +104,7 @@ fun <T> DesktopCardRow(
     state: SectionState<T>,
     columns: Int,
     onRetry: () -> Unit,
-    skeleton: @Composable (Modifier) -> Unit,
+    skeleton: @Composable (modifier: Modifier) -> Unit,
     itemContent: @Composable (item: T, modifier: Modifier) -> Unit,
 ) {
     when (state) {
@@ -144,9 +144,9 @@ internal fun DesktopSectionPreview() {
             modifier =
                 Modifier
                     .background(background)
-                    .padding(Dimens.large)
+                    .padding(Dimens.space8)
                     .width(PreviewSectionWidth),
-            verticalArrangement = Arrangement.spacedBy(Dimens.large),
+            verticalArrangement = Arrangement.spacedBy(Dimens.space8),
         ) {
             val game =
                 GameCardModel(

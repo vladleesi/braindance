@@ -62,15 +62,18 @@ or distribution.
 - Use explicit imports and short names instead of fully qualified ones; use import aliases for name conflicts.
 - Declare dependency and plugin versions only in `gradle/libs.versions.toml` and use its aliases in build files.
 - Pass business dependencies through constructors. In suspending code, rethrow `CancellationException`.
-- In Compose, use `Dimens` for spacing, `CornerShapes` for corners, and `PrimaryButton` or `TonalButton` for
-  buttons, following the [product design rules](branding/README.md#in-the-product). Give every new UI component a
-  `@Preview` in the same file: an `internal fun <Name>Preview()` in `BraindanceTheme`, with sample data and no-op
-  callbacks. Pass navigation and data in as parameters so it previews without a ViewModel.
+- Name a composable's root `Modifier` parameter `modifier`. Detekt's `ComposableParamOrder` rule checks that
+  required parameters come first, followed by `modifier: Modifier = Modifier` and other optional parameters.
+  A trailing lambda can come last.
+- Use `Dimens.space*` for general spacing, `CornerShapes` for corners, and shared buttons from `Buttons.kt`. Follow the
+  [product design guide](design/README.md). Give each new UI component an `internal fun <Name>Preview()` with
+  `@Preview` in the same file. Wrap sample data and no-op callbacks in `BraindanceTheme` so it previews without a
+  ViewModel.
 - Start new source files with `SPDX-License-Identifier: MPL-2.0`; see [licensing](../CONTRIBUTING.md#licensing).
 
 ## Design system
 
-The rules are in the [brand guide](branding/README.md#in-the-product). Every screen shows the canvas color, which
+The rules are in the [product design guide](design/README.md). Every screen shows the canvas color, which
 `NavigationScaffold` paints once, so screens add no background of their own. The bottom bar, rail, desktop
 sidebar, and desktop header use the darker chrome color. Build new screens from these shared pieces in
 `shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui` before adding new ones:
@@ -197,16 +200,15 @@ bar on every screen, and the sidebar's brand row has the same height, so the log
 - The header (`DesktopHeader`) holds only what applies on every screen: the game search field at the start of the
   page column, then notifications and the account button (`ProfileButton`) at its end. A screen's own title, back
   button, and actions stay in its top bar below the header, so the header looks the same everywhere.
-- A screen's own bar is 52 dp in the desktop layout, like the header, and 72 dp on phones and tablets for their
-  large titles. A bar with a back button is 72 dp on every layout (`Dimens.backTopBarHeight`, which `TopAppBar` uses by
-  default), as on game pages, so Back sits in the same place on every screen. `ScrollAwayBarLayout` takes the bar's
-  `barHeight` for it. On screens of titles and lists it scrolls away with the content, so reading takes the whole height
-  under the header: use `ScrollAwayBarLayout` for a bar above scrolling content, or put the bar inside the scrolling
-  column, as Home, Library, and Profile do. Content never scrolls under a title that stays.
-- Game, giveaway, and event pages keep their bar over the hero on screen, 72 dp tall on every layout
-  (`Dimens.heroTopBarHeight`), as are their loading and error states, so Back never moves. It starts clear over the
-  artwork and fills, with the page's name, as the page scrolls under it. Phones and tablets keep every screen's bar
-  on screen, as Material's top app bar does.
+- Top-level bars are 52 dp on desktop and 64 dp on phones and tablets. Use `TopAppBar(showBackButton = true)` for
+  screen navigation. Game Details sets the position for all Back buttons.
+  The 44 dp button starts at `pageGutter()` and sits 20 dp below the desktop header or 12 dp below the status bar on
+  phones and tablets. `Dimens.backTopBarHeight` reserves the full 84 dp or 68 dp bar. Use that token for
+  `ScrollAwayBarLayout` and `Dimens.backTopBarHeightWithInsets` for hero content and scrollbars.
+- On desktop, use `ScrollAwayBarLayout` on title and list screens or put the bar inside the scrolling column, as Home,
+  Library, and Profile do. Game, giveaway, and event pages keep their bar over the hero. It starts clear and fills
+  with the page title as the content scrolls under it. Loading and error states use the same Back position. On dark
+  backgrounds, Back uses a stronger light ripple clipped to the circle.
 - Heroes with artwork (game and giveaway pages) leave a band of it between the bar and their content: 16 dp on phones
   and 32 dp on large screens. On large screens the game backdrop is the smallest IGDB size that fills the window's pixel
   width, up to 1080p (`BackdropImage.wideUrlFor`), chosen by the window rather than the page, so the file stays the same
@@ -260,8 +262,14 @@ the full CI environment. See [security checks](security.md) for coverage and lim
 
 Android connected checks need a device/emulator; CI covers API 24 and 35, including packaged backup rules.
 iOS checks need macOS/Xcode and target the ARM64 Simulator. Some test tasks have no test sources, so success alone
-does not establish behavior coverage. Review autocorrections from formatting/Detekt and report unavailable checks.
+does not establish behavior coverage. Review ktlint formatting changes and report unavailable checks.
 Documentation-only changes need link and accuracy checks, not an app build.
+
+Detekt runs syntax rules from `config/detekt-config.yml`. The shared `detektAndroidMain` task adds deprecation and
+nullable-call checks for common and Android sources using `config/detekt-type-resolution.yml` and the Android
+classpath. Keep this pass focused while Detekt uses an older Kotlin compiler than the app. The Kotlin compiler
+rejects unsafe nullable calls and treats deprecation warnings as errors in app code on Android, iOS, and Web.
+Each Detekt task writes its HTML report under its project's `build/reports/detekt/` directory.
 
 When the client's API use changes, update [openapi.yaml](openapi.yaml), the models, and the fixtures in
 `shared/src/apiFixtures` together. `ApiContractTest`, in the shared unit tasks, fails when the contract and the
@@ -422,7 +430,8 @@ The Web app draws every screen into one canvas with Compose. `WebAppHost` (`shar
 - **List scrollbars:** a list of fixed size inside a page, such as the game gallery's thumbnails, takes
   `ListScrollbar(state)` after it in a row, or `ListScrollbar(state, orientation = Orientation.Horizontal)` under a
   horizontal one in a column. For mouse users it stays visible while the list can scroll, and it keeps its space when
-  the list fits, so the list never changes size.
+  the list fits, so the list never changes size. The horizontal gallery scrollbar reserves 12 dp and paints a
+  4 dp thumb. Vertical scrollbars keep their 10 dp gutter.
 
 Some browser behavior is out of reach while Compose draws into a canvas: a right click shows no browser menu, because
 the browser offers its link menu only over a real link element, and Compose has no link role for elements to place

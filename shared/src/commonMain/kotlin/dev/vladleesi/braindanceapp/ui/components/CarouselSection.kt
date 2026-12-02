@@ -2,6 +2,7 @@
 
 package dev.vladleesi.braindanceapp.ui.components
 
+import ChevronLeft
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -10,23 +11,22 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.MaterialTheme
-import androidx.compose.material.Text
-import androidx.compose.material.TextButton
+import androidx.compose.material.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.pointer.PointerIcon
-import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -44,9 +44,17 @@ import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.Dimens
 import dev.vladleesi.braindanceapp.ui.style.background
 import dev.vladleesi.braindanceapp.ui.style.productType
-import dev.vladleesi.braindanceapp.ui.style.secondaryText
+import dev.vladleesi.braindanceapp.ui.style.text
 import dev.vladleesi.braindanceapp.ui.viewmodels.SectionState
 import org.jetbrains.compose.resources.stringResource
+
+// The chevron icon points left; turned around it is the forward arrow.
+private const val SEE_ALL_CHEVRON_ROTATION = 180f
+
+// The heading is 16 dp (12 dp on phones) above the covers. The row keeps 4 dp above them so a lifted cover is not cut,
+// which the gap makes up for.
+private val HeaderToRowGap: Dp
+    @Composable get() = if (desktopLayout() == null) Dimens.space2 else Dimens.space3
 
 // A lazy row composes only the skeletons that fit, so one count fills phones and wide windows alike.
 private const val SKELETON_COUNT = 8
@@ -69,14 +77,14 @@ fun <T> CarouselSection(
     titleStyle: TextStyle = if (desktopLayout() == null) productType.h2Mobile else productType.h2,
     onSeeAll: (() -> Unit)? = null,
     seeAllRoute: NavKey? = null,
-    horizontalPadding: Dp = Dimens.medium,
+    horizontalPadding: Dp = Dimens.space4,
     content: LazyListScope.(items: List<T>) -> Unit,
 ) {
     Crossfade(targetState = state, modifier = modifier) { target ->
         // Each state has its own list state, so the controls only scroll the row that is on screen; before success
         // it is attached to nothing, and the controls render disabled at their loaded size.
         val listState = rememberLazyListState()
-        Column(verticalArrangement = Arrangement.spacedBy(Dimens.space4)) {
+        Column(verticalArrangement = Arrangement.spacedBy(HeaderToRowGap)) {
             CarouselHeader(
                 title = title,
                 titleStyle = titleStyle,
@@ -88,13 +96,22 @@ fun <T> CarouselSection(
             when (target) {
                 SectionState.Loading ->
                     LazyRow(
-                        horizontalArrangement = Arrangement.spacedBy(Dimens.space4),
+                        horizontalArrangement =
+                            Arrangement.spacedBy(
+                                if (desktopLayout() ==
+                                    null
+                                ) {
+                                    Dimens.space3
+                                } else {
+                                    Dimens.space4
+                                },
+                            ),
                         contentPadding =
                             PaddingValues(
                                 start = horizontalPadding,
                                 end = horizontalPadding,
                                 top = Dimens.space1,
-                                bottom = Dimens.space3,
+                                bottom = 0.dp,
                             ),
                         userScrollEnabled = false,
                     ) {
@@ -107,13 +124,22 @@ fun <T> CarouselSection(
                     } else {
                         LazyRow(
                             state = listState,
-                            horizontalArrangement = Arrangement.spacedBy(Dimens.space4),
+                            horizontalArrangement =
+                                Arrangement.spacedBy(
+                                    if (desktopLayout() ==
+                                        null
+                                    ) {
+                                        Dimens.space3
+                                    } else {
+                                        Dimens.space4
+                                    },
+                                ),
                             contentPadding =
                                 PaddingValues(
                                     start = horizontalPadding,
                                     end = horizontalPadding,
                                     top = Dimens.space1,
-                                    bottom = Dimens.space3,
+                                    bottom = 0.dp,
                                 ),
                         ) {
                             content(target.items)
@@ -142,8 +168,8 @@ private fun CarouselHeader(
     horizontalPadding: Dp,
 ) {
     // The trailing controls carry their own inset for the standard margin; a wider padding adds the difference.
-    val seeAllInset = if (onSeeAll == null) 0.dp else Dimens.tiny
-    val endPadding = seeAllInset + (horizontalPadding - Dimens.medium).coerceAtLeast(0.dp)
+    val seeAllInset = if (onSeeAll == null) 0.dp else Dimens.space1
+    val endPadding = seeAllInset + (horizontalPadding - Dimens.space4).coerceAtLeast(0.dp)
     Row(
         modifier = Modifier.fillMaxWidth().padding(end = endPadding),
         verticalAlignment = Alignment.CenterVertically,
@@ -154,7 +180,7 @@ private fun CarouselHeader(
             modifier =
                 Modifier
                     .weight(1f)
-                    .padding(start = horizontalPadding, end = Dimens.medium)
+                    .padding(start = horizontalPadding, end = Dimens.space4)
                     .semantics { heading() },
         )
         HorizontalListControls(listState = listState)
@@ -166,8 +192,7 @@ private fun CarouselHeader(
 
 /**
  * Opens the full list of the section titled [sectionTitle], at [route] when given, which also makes it a link on the
- * Web (see [routeLink]). It is set in the secondary text color, so the white section title stays the stronger
- * element; screen readers name the section it opens.
+ * Web (see [routeLink]). It shares the disclosure style, and screen readers name the section it opens.
  */
 @Composable
 fun SeeAllButton(
@@ -177,18 +202,19 @@ fun SeeAllButton(
     route: NavKey? = null,
 ) {
     val description = stringResource(Res.string.home_see_all_description, sectionTitle)
-    TextButton(
+    InlineAction(
+        label = AnnotatedString(stringResource(Res.string.home_see_all)),
         onClick = onClick,
         modifier =
             modifier
-                .pointerHoverIcon(PointerIcon.Hand)
                 .then(if (route != null) Modifier.routeLink(route) else Modifier)
                 .semantics { contentDescription = description },
     ) {
-        Text(
-            text = stringResource(Res.string.home_see_all),
-            style = MaterialTheme.typography.button,
-            color = secondaryText,
+        Icon(
+            imageVector = ChevronLeft,
+            contentDescription = null,
+            tint = text,
+            modifier = Modifier.size(Dimens.space4).rotate(SEE_ALL_CHEVRON_ROTATION),
         )
     }
 }
@@ -198,8 +224,8 @@ fun SeeAllButton(
 internal fun CarouselSectionPreview() {
     BraindanceTheme {
         Column(
-            modifier = Modifier.background(background).padding(vertical = Dimens.medium),
-            verticalArrangement = Arrangement.spacedBy(Dimens.large),
+            modifier = Modifier.background(background).padding(vertical = Dimens.space4),
+            verticalArrangement = Arrangement.spacedBy(Dimens.space8),
         ) {
             CarouselSection(
                 title = "Popular Right Now",

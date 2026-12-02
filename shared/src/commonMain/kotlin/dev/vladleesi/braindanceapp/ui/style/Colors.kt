@@ -25,6 +25,7 @@ val heroText = brandWhite
 val heroTextMuted = brandGrey
 val heroLine = Color(0xFF39414F)
 val heroControl = Color(0xFF1B202B)
+internal val heroDivider: Color get() = DarkAppColors.line
 
 // Fixed artwork and media colors; existing brand assets share these aliases.
 val void = brandInk
@@ -51,6 +52,8 @@ class AppColors(
     val surface: Color,
     val control: Color,
     val line: Color,
+    // Hairlines between rows and sections: a step stronger than [line], which also outlines tags and badges.
+    val divider: Color,
     val text: Color,
     val textMuted: Color,
     val inverse: Color,
@@ -64,7 +67,6 @@ class AppColors(
     val secondary: Color get() = control
     val secondaryVariant: Color get() = line
     val tonal: Color get() = control
-    val divider: Color get() = line
     val foreground: Color get() = text
     val secondaryText: Color get() = textMuted
     val mutedText: Color get() = textMuted
@@ -83,6 +85,7 @@ val DarkAppColors =
         surface = Color(0xFF12161F),
         control = heroControl,
         line = Color(0xFF262C39),
+        divider = Color(0xFF38404E),
         text = brandWhite,
         textMuted = brandGrey,
         inverse = brandWhite,
@@ -101,6 +104,7 @@ val LightAppColors =
         surface = Color.White,
         control = Color(0xFFE8EBF1),
         line = Color(0xFFD5DAE3),
+        divider = Color(0xFFC2C8D4),
         text = brandInk,
         textMuted = Color(0xFF586174),
         inverse = brandInk,

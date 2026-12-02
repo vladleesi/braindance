@@ -58,7 +58,7 @@ internal actual fun YouTubePlayer(
     video ?: return
     val density = LocalDensity.current
     val coveredTopPx = with(density) { coveredTop.roundToPx() }
-    val lineHeightPx = with(density) { Dimens.medium.toPx().toDouble() }
+    val lineHeightPx = with(density) { Dimens.space4.toPx().toDouble() }
     val onWheel by rememberUpdatedState<(Event) -> Unit>({ event ->
         scrollState?.let { scroll ->
             val delta = wheelDelta(event, density.density.toDouble(), lineHeightPx, scroll.viewportSize).toFloat()
@@ -178,7 +178,7 @@ private class EmbeddedPlayer(
             style.width = "100%"
             style.height = "100%"
             // Clip the frame and its wheel shield to the same corners as the Compose media preview.
-            style.borderRadius = "${Dimens.small.value}px"
+            style.borderRadius = "${Dimens.space2.value}px"
             style.overflowX = "hidden"
             style.overflowY = "auto"
             style.setProperty("scrollbar-width", "none")

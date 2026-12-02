@@ -37,6 +37,7 @@ import dev.vladleesi.braindanceapp.resources.giveaway_details_ended_action
 import dev.vladleesi.braindanceapp.resources.giveaway_details_free
 import dev.vladleesi.braindanceapp.resources.giveaway_details_screen_get_giveaway
 import dev.vladleesi.braindanceapp.resources.giveaway_details_worth
+import dev.vladleesi.braindanceapp.ui.components.ButtonPalette
 import dev.vladleesi.braindanceapp.ui.components.PlatformLogoList
 import dev.vladleesi.braindanceapp.ui.components.PrimaryButton
 import dev.vladleesi.braindanceapp.ui.components.SpacerTopBarWithStatusBarInsets
@@ -48,10 +49,11 @@ import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.CornerShapes
 import dev.vladleesi.braindanceapp.ui.style.Dimens
 import dev.vladleesi.braindanceapp.ui.style.background
-import dev.vladleesi.braindanceapp.ui.style.foreground
-import dev.vladleesi.braindanceapp.ui.style.icons.OpenInNew
-import dev.vladleesi.braindanceapp.ui.style.secondaryText
-import dev.vladleesi.braindanceapp.ui.style.secondaryVariant
+import dev.vladleesi.braindanceapp.ui.style.heroControl
+import dev.vladleesi.braindanceapp.ui.style.heroLine
+import dev.vladleesi.braindanceapp.ui.style.heroText
+import dev.vladleesi.braindanceapp.ui.style.heroTextMuted
+import dev.vladleesi.braindanceapp.ui.style.icons.ArrowUpRight
 import dev.vladleesi.braindanceapp.ui.viewmodels.GiveawayDetails
 import dev.vladleesi.braindanceapp.ui.viewmodels.GiveawayEnding
 import dev.vladleesi.braindanceapp.utils.ParentPlatformType
@@ -94,11 +96,11 @@ fun GiveawayHero(
         Column(modifier = Modifier.pageColumn(pageGutter()).fillMaxWidth()) {
             SpacerTopBarWithStatusBarInsets()
             // A band of artwork between the bar and the image, wider on large screens, where there is room for it.
-            Spacer(Modifier.height(if (expanded) Dimens.large else Dimens.medium))
+            Spacer(Modifier.height(if (expanded) Dimens.space8 else Dimens.space4))
             if (expanded) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     GiveawayImage(id = id, details = details, modifier = Modifier.width(ExpandedImageWidth))
-                    Spacer(Modifier.width(Dimens.large))
+                    Spacer(Modifier.width(Dimens.space8))
                     HeroText(
                         details = details,
                         expanded = true,
@@ -108,10 +110,10 @@ fun GiveawayHero(
                 }
             } else {
                 GiveawayImage(id = id, details = details, modifier = Modifier.fillMaxWidth())
-                Spacer(Modifier.height(Dimens.medium))
+                Spacer(Modifier.height(Dimens.space4))
                 HeroText(details = details, expanded = false, onGetGiveaway = onGetGiveaway)
             }
-            Spacer(Modifier.height(Dimens.large))
+            Spacer(Modifier.height(Dimens.space8))
         }
     }
 }
@@ -132,7 +134,7 @@ private fun GiveawayImage(
             modifier
                 .aspectRatio(GIVEAWAY_IMAGE_ASPECT_RATIO)
                 .clip(CornerShapes.small)
-                .background(secondaryVariant),
+                .background(heroControl),
     )
 }
 
@@ -143,12 +145,12 @@ private fun HeroText(
     onGetGiveaway: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Dimens.small)) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Dimens.space2)) {
         HeroTags(type = details.type, ending = details.ending)
         Text(
             text = details.title,
             style = if (expanded) MaterialTheme.typography.h1 else MaterialTheme.typography.h2,
-            color = foreground,
+            color = heroText,
             modifier = Modifier.semantics { heading() },
         )
         PriceAndPlatforms(worth = details.worth, platforms = details.platforms)
@@ -160,10 +162,11 @@ private fun HeroText(
                 text = stringResource(action),
                 onClick = { onGetGiveaway?.invoke() },
                 enabled = !ended,
-                trailingIcon = if (ended) null else OpenInNew,
+                palette = ButtonPalette.OnDarkBackground,
+                trailingIcon = if (ended) null else ArrowUpRight,
                 modifier =
                     Modifier
-                        .padding(top = Dimens.compact)
+                        .padding(top = Dimens.space3)
                         .then(if (expanded) Modifier else Modifier.fillMaxWidth())
                         .then(onGetGiveaway?.takeUnless { ended }?.let { Modifier.externalLink(it) } ?: Modifier),
             )
@@ -186,11 +189,11 @@ private fun HeroTags(
         }
     if (type.isEmpty() && endingTag == null) return
     FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(Dimens.small),
-        verticalArrangement = Arrangement.spacedBy(Dimens.small),
+        horizontalArrangement = Arrangement.spacedBy(Dimens.space2),
+        verticalArrangement = Arrangement.spacedBy(Dimens.space2),
     ) {
-        if (type.isNotEmpty()) Tag(text = type)
-        endingTag?.let { text -> Tag(text = text) }
+        if (type.isNotEmpty()) Tag(text = type, color = heroTextMuted, borderColor = heroLine)
+        endingTag?.let { text -> Tag(text = text, color = heroTextMuted, borderColor = heroLine) }
     }
 }
 
@@ -202,27 +205,32 @@ private fun PriceAndPlatforms(
     platforms: List<ParentPlatformType>,
 ) {
     FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(Dimens.compact),
-        verticalArrangement = Arrangement.spacedBy(Dimens.small),
+        horizontalArrangement = Arrangement.spacedBy(Dimens.space3),
+        verticalArrangement = Arrangement.spacedBy(Dimens.space2),
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = stringResource(Res.string.giveaway_details_free),
             style = MaterialTheme.typography.h3,
-            color = foreground,
+            color = heroText,
         )
         if (worth.isNotEmpty()) {
             val worthLabel = stringResource(Res.string.giveaway_details_worth, worth)
             Text(
                 text = worth,
                 style = MaterialTheme.typography.subtitle1,
-                color = secondaryText,
+                color = heroTextMuted,
                 textDecoration = TextDecoration.LineThrough,
                 modifier = Modifier.semantics { contentDescription = worthLabel },
             )
         }
         if (platforms.any { platform -> platform.iconRes != null }) {
-            PlatformLogoList(platforms = platforms, imageSize = LogoSize, horizontalSpacing = Dimens.small)
+            PlatformLogoList(
+                platforms = platforms,
+                imageSize = LogoSize,
+                horizontalSpacing = Dimens.space2,
+                color = heroText,
+            )
         }
     }
 }
@@ -247,7 +255,7 @@ private val PreviewDetails =
 @Preview
 @Composable
 internal fun GiveawayHeroCompactPreview() {
-    BraindanceTheme {
+    BraindanceTheme(darkTheme = false) {
         GiveawayHero(
             id = 1,
             details = PreviewDetails,

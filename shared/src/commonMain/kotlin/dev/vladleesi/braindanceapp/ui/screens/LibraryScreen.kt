@@ -86,7 +86,7 @@ fun LibraryScreen(modifier: Modifier) {
             )
             Column(
                 modifier = Modifier.pageColumn(gutter),
-                verticalArrangement = Arrangement.spacedBy(Dimens.large),
+                verticalArrangement = Arrangement.spacedBy(Dimens.space8),
             ) {
                 // The desktop layout fills the column: the four statuses in one row, and the lists' preview across
                 // it, as the lists will be. Elsewhere the statuses read as one group of two rows at a readable width.
@@ -101,7 +101,7 @@ fun LibraryScreen(modifier: Modifier) {
                 )
             }
             // Lets the last section scroll clear of the button.
-            Spacer(Modifier.height(fabSize + Dimens.large))
+            Spacer(Modifier.height(fabSize + Dimens.space8))
         }
         PageScrollbar(scrollState)
         // At the end of the page column rather than in a far corner of a wide window.
@@ -111,7 +111,7 @@ fun LibraryScreen(modifier: Modifier) {
                     .align(Alignment.BottomCenter)
                     .pageColumn(gutter)
                     .fillMaxWidth()
-                    .padding(bottom = Dimens.medium),
+                    .padding(bottom = Dimens.space4),
             contentAlignment = Alignment.BottomEnd,
         ) {
             CreateListButton()
@@ -125,7 +125,7 @@ private fun StatusSection(
     statusesPerRow: Int,
     modifier: Modifier,
 ) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Dimens.small)) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Dimens.space2)) {
         ComingSoonLabel()
         Text(
             text = stringResource(Res.string.library_statuses_title),
@@ -139,8 +139,8 @@ private fun StatusSection(
         FlowRow(
             modifier = Modifier.fillMaxWidth(),
             maxItemsInEachRow = statusesPerRow,
-            horizontalArrangement = Arrangement.spacedBy(Dimens.small),
-            verticalArrangement = Arrangement.spacedBy(Dimens.small),
+            horizontalArrangement = Arrangement.spacedBy(Dimens.space2),
+            verticalArrangement = Arrangement.spacedBy(Dimens.space2),
         ) {
             StatusCard(stringResource(Res.string.library_status_playing), Modifier.weight(1f))
             StatusCard(stringResource(Res.string.library_status_completed), Modifier.weight(1f))
@@ -158,7 +158,7 @@ private fun StatusCard(
     SurfaceTile(modifier = modifier) {
         Text(
             text = status,
-            modifier = Modifier.padding(Dimens.medium),
+            modifier = Modifier.padding(Dimens.space4),
             style = MaterialTheme.typography.subtitle1,
         )
     }
@@ -171,7 +171,7 @@ private fun CreateListButton(modifier: Modifier = Modifier) {
         modifier = modifier,
         shape = CircleShape,
         color = secondary,
-        elevation = Dimens.small,
+        elevation = Dimens.space2,
     ) {
         IconButton(onClick = {}, modifier = Modifier.size(fabSize), enabled = false) {
             Icon(

@@ -27,7 +27,6 @@ import androidx.compose.material.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -35,8 +34,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -67,15 +64,12 @@ import dev.vladleesi.braindanceapp.ui.components.CarouselSection
 import dev.vladleesi.braindanceapp.ui.components.DisclosureButton
 import dev.vladleesi.braindanceapp.ui.components.FullWindowOverlay
 import dev.vladleesi.braindanceapp.ui.components.GlobalLoading
+import dev.vladleesi.braindanceapp.ui.components.HeroTopAppBar
 import dev.vladleesi.braindanceapp.ui.components.PageScrollbar
-import dev.vladleesi.braindanceapp.ui.components.ShareButton
-import dev.vladleesi.braindanceapp.ui.components.StatusBarOverlay
 import dev.vladleesi.braindanceapp.ui.components.SupportingPaneLayout
-import dev.vladleesi.braindanceapp.ui.components.TopAppBar
 import dev.vladleesi.braindanceapp.ui.components.desktop.DesktopHeaderHeight
+import dev.vladleesi.braindanceapp.ui.components.details.GameAbout
 import dev.vladleesi.braindanceapp.ui.components.details.GameDetailsHero
-import dev.vladleesi.braindanceapp.ui.components.details.GameFacts
-import dev.vladleesi.braindanceapp.ui.components.details.GameLinks
 import dev.vladleesi.braindanceapp.ui.components.details.GameOverview
 import dev.vladleesi.braindanceapp.ui.components.details.GameStoryline
 import dev.vladleesi.braindanceapp.ui.components.details.GameVersionSelector
@@ -84,6 +78,7 @@ import dev.vladleesi.braindanceapp.ui.components.details.OriginLine
 import dev.vladleesi.braindanceapp.ui.components.details.RelatedGameRow
 import dev.vladleesi.braindanceapp.ui.components.details.RelatedHeader
 import dev.vladleesi.braindanceapp.ui.components.details.TimeToBeatCard
+import dev.vladleesi.braindanceapp.ui.components.details.WhereToBuyCard
 import dev.vladleesi.braindanceapp.ui.components.home.GameCard
 import dev.vladleesi.braindanceapp.ui.components.home.GameCardModel
 import dev.vladleesi.braindanceapp.ui.components.home.GameCardSkeleton
@@ -93,16 +88,13 @@ import dev.vladleesi.braindanceapp.ui.components.media.MediaGalleryState
 import dev.vladleesi.braindanceapp.ui.components.media.MediaViewer
 import dev.vladleesi.braindanceapp.ui.components.media.rememberMediaGalleryState
 import dev.vladleesi.braindanceapp.ui.components.pageColumn
-import dev.vladleesi.braindanceapp.ui.components.pageContentWidth
 import dev.vladleesi.braindanceapp.ui.components.pageGutter
+import dev.vladleesi.braindanceapp.ui.components.pageSidePadding
 import dev.vladleesi.braindanceapp.ui.components.pageWidth
-import dev.vladleesi.braindanceapp.ui.components.showsShareActions
 import dev.vladleesi.braindanceapp.ui.components.userMessage
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.Dimens
 import dev.vladleesi.braindanceapp.ui.style.background
-import dev.vladleesi.braindanceapp.ui.style.foreground
-import dev.vladleesi.braindanceapp.ui.style.navBar
 import dev.vladleesi.braindanceapp.ui.viewmodels.GameBadge
 import dev.vladleesi.braindanceapp.ui.viewmodels.GameDetails
 import dev.vladleesi.braindanceapp.ui.viewmodels.GameDetailsState
@@ -125,6 +117,7 @@ import dev.vladleesi.braindanceapp.ui.viewmodels.VersionOption
 import dev.vladleesi.braindanceapp.ui.viewmodels.VersionSelector
 import dev.vladleesi.braindanceapp.utils.ParentPlatformType
 import dev.vladleesi.braindanceapp.utils.openExternalUrl
+import dev.vladleesi.braindanceapp.utils.smoothResize
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -135,14 +128,12 @@ private const val SIMILAR_GAME_CONTENT_TYPE = "similar_game"
 private const val RELEASE_HEADER_RESIZE_MILLIS = 180
 
 /** Related releases shown before "Show all". */
-private const val RELATED_COLLAPSED = 3
+private const val RELATED_COLLAPSED = 4
 
-/** Related rows side by side in a wide layout. */
-private const val WIDE_RELATED_COLUMNS = 2
-
-// Wider pages fit more related releases side by side, each at least this wide.
-private val RelatedRowMinWidth = 360.dp
-private const val RELATED_COLUMNS_MAX = 4
+// Related rows side by side: as many as fit, each at least this wide, in a section at most this wide.
+private val RelatedRowMinWidth = 340.dp
+private val RelatedMaxWidth = 900.dp
+private val SimilarCardWidth = 128.dp
 
 @Composable
 fun GameDetailsScreen(
@@ -193,12 +184,12 @@ private fun GameDetailsContent(
 ) {
     when (state) {
         is GameDetailsState.Error ->
-            BackOnlyFrame(onBack = onBack, modifier = modifier) { content ->
+            BackOnlyFrame(onBack = onBack, modifier = modifier, onHero = true) { content ->
                 ErrorScreen(errorMessage = state.error.userMessage(), modifier = content, onRetry = onRetry)
             }
 
         GameDetailsState.NotFound ->
-            BackOnlyFrame(onBack = onBack, modifier = modifier) { content ->
+            BackOnlyFrame(onBack = onBack, modifier = modifier, onHero = true) { content ->
                 ErrorScreen(
                     errorMessage = stringResource(Res.string.game_details_not_found),
                     modifier = content,
@@ -207,7 +198,7 @@ private fun GameDetailsContent(
             }
 
         GameDetailsState.Loading ->
-            BackOnlyFrame(onBack = onBack, modifier = modifier) { content ->
+            BackOnlyFrame(onBack = onBack, modifier = modifier, onHero = true) { content ->
                 GlobalLoading(modifier = content)
             }
 
@@ -256,11 +247,7 @@ private fun GameDetailsPage(
     val media = rememberMediaGalleryState(state.gameDetails.media)
     val watchOnYouTube: (GameMedia.YouTubeVideo) -> Unit = { video -> uriHandler.openExternalUrl(video.watchUrl) }
 
-    Box(
-        modifier =
-            modifier
-                .fillMaxSize(),
-    ) {
+    Box(modifier.fillMaxSize()) {
         // The page has a bounded body with lazy horizontal galleries. ScrollState uses its measured height,
         // including expanded text and related rows, for both scrolling and the Web scrollbar.
         Column(Modifier.fillMaxSize().verticalScroll(scrollState)) {
@@ -284,47 +271,57 @@ private fun GameDetailsPage(
                         },
                     loadingRelease = loadingRelease,
                 )
-                VersionSelectorBlock(
-                    selector = state.gameDetails.relations.versions,
-                    compact = !isLargeWindow,
-                    gutter = gutter,
-                    onSelect = onSelectVersion,
-                    versionRoute = route::withVersion,
-                )
             }
             key(state.gameDetails.releaseId) {
                 DetailsBody(
-                    state.gameDetails,
-                    media,
-                    gutter,
-                    desktop,
-                    loadingRelease,
-                    watchOnYouTube,
+                    details = state.gameDetails,
+                    media = media,
+                    gutter = gutter,
+                    desktop = desktop,
+                    placeholder = loadingRelease,
+                    onWatchOnYouTube = watchOnYouTube,
                     onOpenLink = { uriHandler.openExternalUrl(it) },
                     scrollState = scrollState,
+                    versions = {
+                        VersionSelectorBlock(
+                            selector = state.gameDetails.relations.versions,
+                            compact = !isLargeWindow,
+                            onSelect = onSelectVersion,
+                            versionRoute = route::withVersion,
+                        )
+                    },
+                    hasRelated =
+                        state.gameDetails.relations.related
+                            .isNotEmpty(),
+                    related = {
+                        RelatedReleases(
+                            groups = state.gameDetails.relations.related,
+                            category = relatedCategory,
+                            expanded = relatedExpanded,
+                            compact = !desktop,
+                            onCategoryChange = { category ->
+                                relatedCategory = category.name
+                                relatedExpanded = false
+                            },
+                            onToggleExpanded = { relatedExpanded = !relatedExpanded },
+                            onGameClick = onOpenGame,
+                        )
+                    },
+                    similar = { shelfModifier ->
+                        SimilarGames(recommendations, gutter, shelfModifier, onOpenGame)
+                    },
                 )
             }
-            RelatedReleases(
-                groups = state.gameDetails.relations.related,
-                category = relatedCategory,
-                expanded = relatedExpanded,
-                compact = !isLargeWindow,
-                gutter = gutter,
-                onCategoryChange = { category ->
-                    relatedCategory = category.name
-                    relatedExpanded = false
-                },
-                onToggleExpanded = { relatedExpanded = !relatedExpanded },
-                onGameClick = onOpenGame,
-            )
-            SimilarGames(recommendations, gutter, onGameClick = onOpenGame)
-            Spacer(modifier = Modifier.size(Dimens.large))
+            Spacer(modifier = Modifier.height(Dimens.space18))
         }
-        PageScrollbar(scrollState, topInset = Dimens.heroTopBarHeightWithInsets)
-        GameDetailsTopBar(
-            gameDetails = state.gameDetails,
-            scrollState = scrollState,
-            onBackButtonPressed = onBackButtonPressed,
+        PageScrollbar(scrollState, topInset = Dimens.backTopBarHeightWithInsets)
+        HeroTopAppBar(
+            title = state.gameDetails.name,
+            shareTarget = ShareTarget.Game(id = state.gameDetails.releaseId, name = state.gameDetails.name),
+            onBack = onBackButtonPressed,
+            scrolledPx = { scrollState.value },
+            subtitle = state.gameDetails.releaseDate.orEmpty(),
+            titleStyle = MaterialTheme.typography.subtitle1.copy(fontWeight = FontWeight.SemiBold),
         )
     }
     if (media.isViewerOpen) {
@@ -335,47 +332,14 @@ private fun GameDetailsPage(
 }
 
 /**
- * The bar over the scrolling content: back, the game's name, and, in layouts that [showsShareActions], Share, which
- * links to the game's page. The title fades in as the bar fills, but Share is always visible: like the back button it
- * is an icon on a circular backdrop that is a dark chip over the artwork and blends into the bar once it fills.
+ * The page under the hero. Desktop sets the main column (editions, overview, media, related releases, similar games)
+ * beside a rail of cards (where to buy, time to beat, about); phones and tablets stack them, with the cards before the
+ * similar games. Sections are 48 dp apart on desktop and 40 dp on phones.
+ *
+ * [versions] selects the edition or update. [related] shows linked releases when [hasRelated] is true.
+ * [similar] draws the recommended games shelf with the modifier supplied by the layout.
  */
-@Composable
-private fun GameDetailsTopBar(
-    gameDetails: GameDetails,
-    scrollState: ScrollState,
-    onBackButtonPressed: () -> Unit,
-) {
-    val fadeDistance = with(LocalDensity.current) { Dimens.heroTopBarHeightWithInsets.toPx() }
-    val fraction by remember(scrollState, fadeDistance) {
-        derivedStateOf { (scrollState.value / fadeDistance).coerceIn(0f, 1f) }
-    }
-    // Fades through the color's own transparent form: Color.Transparent is black, and the blend would darken first.
-    val topBarColor = lerp(navBar.copy(alpha = 0f), navBar, fraction)
-    val backButtonColor = lerp(navBar, navBar.copy(alpha = 0f), fraction)
-    val titleColor = lerp(foreground.copy(alpha = 0f), foreground, fraction)
-    val shareTarget = ShareTarget.Game(id = gameDetails.releaseId, name = gameDetails.name)
-    Column {
-        StatusBarOverlay(backgroundColor = topBarColor)
-        TopAppBar(
-            height = Dimens.heroTopBarHeight,
-            tabBarColor = topBarColor,
-            titleColor = titleColor,
-            showBackButton = true,
-            backButtonBackgroundColor = backButtonColor,
-            onBackButtonPressed = onBackButtonPressed,
-            title = gameDetails.name,
-            titleStyle = MaterialTheme.typography.subtitle1.copy(fontWeight = FontWeight.SemiBold),
-            subtitle = gameDetails.releaseDate.orEmpty(),
-            actions =
-                if (showsShareActions()) {
-                    { ShareButton(target = shareTarget, backgroundColor = backButtonColor, visible = true) }
-                } else {
-                    null
-                },
-        )
-    }
-}
-
+@Suppress("LongParameterList")
 @Composable
 private fun DetailsBody(
     details: GameDetails,
@@ -386,59 +350,73 @@ private fun DetailsBody(
     onWatchOnYouTube: (GameMedia.YouTubeVideo) -> Unit = {},
     onOpenLink: (String) -> Unit = {},
     scrollState: ScrollState? = null,
+    versions: @Composable () -> Unit = {},
+    hasRelated: Boolean = false,
+    related: @Composable () -> Unit = {},
+    similar: @Composable (modifier: Modifier) -> Unit = {},
 ) {
     val onCollapse = if (desktop && scrollState != null) anchorOnCollapse(scrollState) else null
-    val overview = @Composable {
-        GameOverview(
-            details.summary,
-            details.overview,
-            placeholder = placeholder,
-            onCollapse = onCollapse,
-            adult = details.isAdult,
-        )
-    }
+    val overview =
+        @Composable {
+            GameOverview(
+                details.summary,
+                details.overview,
+                placeholder = placeholder,
+                onCollapse = onCollapse,
+                adult = details.isAdult,
+            )
+        }
     val storyline = @Composable { GameStoryline(details.storyline, placeholder = placeholder, onCollapse = onCollapse) }
-    val about = @Composable { GameFacts(details.facts, placeholder = placeholder) }
-    val links = @Composable { GameLinks(details.stores, details.websiteLinks, onOpenLink, placeholder = placeholder) }
-    val hasLinks = details.stores.isNotEmpty() || !details.websiteLinks.isEmpty
-    val hasAside = !details.facts.isEmpty || details.playTimes != null || hasLinks
-    val hasOverview = details.summary.isNotBlank() || details.overview.isNotEmpty() || details.isAdult
-    if (desktop) {
-        SupportingPaneLayout(
-            main = {
-                Column(verticalArrangement = Arrangement.spacedBy(Dimens.large)) {
-                    // Text keeps its line length, while the media take the column's full width.
-                    if (hasOverview) ReadableWidth(overview)
-                    if (!media.gallery.isEmpty) {
-                        DetailsMedia(
-                            details.name,
-                            media,
-                            0.dp,
-                            placeholder,
-                            onWatchOnYouTube,
-                            scrollState = scrollState,
-                        )
-                    }
-                    if (details.storyline.isNotEmpty()) ReadableWidth(storyline)
+    val rail =
+        @Composable {
+            Column(verticalArrangement = Arrangement.spacedBy(if (desktop) Dimens.space4 else Dimens.space3)) {
+                if (details.stores.isNotEmpty()) {
+                    WhereToBuyCard(details.stores, onOpenLink, placeholder = placeholder)
                 }
-            },
-            pane = {
-                if (hasAside) {
-                    Column(verticalArrangement = Arrangement.spacedBy(Dimens.medium)) {
-                        if (!details.facts.isEmpty) about()
-                        details.playTimes?.let { TimeToBeatCard(it, placeholder = placeholder) }
-                        if (hasLinks) links()
-                    }
+                details.playTimes?.let { TimeToBeatCard(it, placeholder = placeholder) }
+                if (!details.facts.isEmpty || !details.websiteLinks.isEmpty) {
+                    GameAbout(details.facts, details.websiteLinks, onOpenLink, placeholder = placeholder)
                 }
-            },
-            modifier = Modifier.pageColumn(gutter).fillMaxWidth(),
-        )
-    } else {
-        val readingColumn = Modifier.pageColumn(gutter).widthIn(max = Dimens.readableTextWidth)
-        Column(verticalArrangement = Arrangement.spacedBy(Dimens.large)) {
-            if (hasOverview) {
-                Column(readingColumn) { overview() }
             }
+        }
+    val hasRail =
+        details.stores.isNotEmpty() ||
+            details.playTimes != null ||
+            !details.facts.isEmpty ||
+            !details.websiteLinks.isEmpty
+    val hasOverview = details.summary.isNotBlank() || details.overview.isNotEmpty() || details.isAdult
+    val sectionGap = if (desktop) Dimens.space12 else Dimens.space10
+    Column(
+        modifier = Modifier.padding(top = if (desktop) Dimens.space10 else Dimens.space8 - Dimens.space1),
+        verticalArrangement = Arrangement.spacedBy(sectionGap),
+    ) {
+        if (desktop) {
+            SupportingPaneLayout(
+                main = {
+                    Column(verticalArrangement = Arrangement.spacedBy(sectionGap)) {
+                        versions()
+                        // Text keeps its line length, while the media take the column's full width.
+                        if (hasOverview) ReadableWidth(overview)
+                        if (!media.gallery.isEmpty) {
+                            DetailsMedia(
+                                details.name,
+                                media,
+                                0.dp,
+                                placeholder,
+                                onWatchOnYouTube,
+                                scrollState = scrollState,
+                            )
+                        }
+                        if (details.storyline.isNotEmpty()) ReadableWidth(storyline)
+                    }
+                },
+                pane = { if (hasRail) rail() },
+                modifier = Modifier.pageColumn(gutter).fillMaxWidth(),
+            )
+        } else {
+            val readingColumn = Modifier.pageColumn(gutter).widthIn(max = Dimens.readableTextWidth)
+            Column(readingColumn) { versions() }
+            if (hasOverview) Column(readingColumn) { overview() }
             if (!media.gallery.isEmpty) {
                 DetailsMedia(
                     details.name,
@@ -450,17 +428,12 @@ private fun DetailsBody(
                     scrollState = scrollState,
                 )
             }
-            if (hasAside) {
-                Column(readingColumn, verticalArrangement = Arrangement.spacedBy(Dimens.medium)) {
-                    if (!details.facts.isEmpty) about()
-                    details.playTimes?.let { TimeToBeatCard(it, placeholder = placeholder) }
-                    if (hasLinks) links()
-                }
-            }
-            if (details.storyline.isNotEmpty()) {
-                Column(readingColumn) { storyline() }
-            }
+            if (hasRail) Column(readingColumn) { rail() }
+            if (details.storyline.isNotEmpty()) Column(readingColumn) { storyline() }
         }
+        if (hasRelated) Column(Modifier.pageColumn(gutter)) { related() }
+        // The only sideways shelf on the page: edge to edge, scrolling through the gutter.
+        similar(Modifier)
     }
 }
 
@@ -482,22 +455,22 @@ private fun DetailsMedia(
         placeholder = placeholder,
         horizontalPadding = gutter,
         // Measured from the window's top: in the desktop layout the header is above the page's bar.
-        coveredTop = Dimens.heroTopBarHeightWithInsets + if (desktopLayout() != null) DesktopHeaderHeight else 0.dp,
+        coveredTop = Dimens.backTopBarHeightWithInsets + if (desktopLayout() != null) DesktopHeaderHeight else 0.dp,
         scrollState = scrollState,
     )
 }
 
 // How long a version switch may take before placeholders replace the shown release: below it, the new details
 // simply appear; above it, the wait is visible.
-private const val RELEASE_SKELETON_DELAY_MILLIS = 150L
+private val RELEASE_SKELETON_DELAY = 150.milliseconds
 
-/** True once [loading] has lasted [RELEASE_SKELETON_DELAY_MILLIS], and false as soon as it ends. */
+/** True once [loading] has lasted [RELEASE_SKELETON_DELAY], and false as soon as it ends. */
 @Composable
 private fun rememberDelayedLoading(loading: Boolean): Boolean {
     var shown by remember { mutableStateOf(false) }
     LaunchedEffect(loading) {
         if (loading) {
-            delay(RELEASE_SKELETON_DELAY_MILLIS.milliseconds)
+            delay(RELEASE_SKELETON_DELAY)
             shown = true
         } else {
             shown = false
@@ -511,7 +484,6 @@ private fun rememberDelayedLoading(loading: Boolean): Boolean {
 private fun VersionSelectorBlock(
     selector: VersionSelector?,
     compact: Boolean,
-    gutter: Dp,
     onSelect: (Int) -> Unit,
     versionRoute: (Int) -> NavKey,
 ) {
@@ -521,15 +493,14 @@ private fun VersionSelectorBlock(
         compact = compact,
         onSelect = onSelect,
         versionRoute = versionRoute,
-        modifier = Modifier.pageColumn(gutter).widthIn(max = Dimens.readableTextWidth),
+        modifier = Modifier.widthIn(max = Dimens.readableTextWidth),
     )
-    Spacer(modifier = Modifier.size(Dimens.large))
 }
 
 /**
- * One section for every related release: the heading or tabs, then the selected kind as compact rows, one to a line
- * in a [compact] layout and as many as fit otherwise, from [WIDE_RELATED_COLUMNS] to [RELATED_COLUMNS_MAX].
- * The API caps each group. A missing [category] opens the first kind.
+ * One section for every related release: the "Related" heading, tabs when there are several kinds, then the selected
+ * kind as rows. A phone shows one row per line; wider layouts show as many as fit at least [RelatedRowMinWidth] wide,
+ * within [RelatedMaxWidth]. The API caps each group. A missing [category] opens the first kind.
  */
 @Suppress("LongParameterList")
 @Composable
@@ -538,57 +509,55 @@ private fun RelatedReleases(
     category: String?,
     expanded: Boolean,
     compact: Boolean,
-    gutter: Dp,
     onCategoryChange: (RelatedCategory) -> Unit,
     onToggleExpanded: () -> Unit,
     onGameClick: (Int) -> Unit,
 ) {
     val group = groups.firstOrNull { it.category.name == category } ?: groups.firstOrNull() ?: return
-    Spacer(modifier = Modifier.size(Dimens.large))
-    RelatedHeader(
-        groups = groups,
-        selected = group.category,
-        compact = compact,
-        onSelect = onCategoryChange,
-        modifier = Modifier.pageColumn(gutter).padding(bottom = Dimens.small),
-    )
-    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-        val columns = if (compact) 1 else relatedColumnsFor(pageContentWidth(maxWidth, gutter))
-        RelatedGrid(
-            games = group.games,
-            columns = columns,
-            expanded = expanded,
-            gutter = gutter,
-            onToggleExpanded = onToggleExpanded,
-            onGameClick = onGameClick,
-        )
+    Column(
+        modifier = Modifier.widthIn(max = RelatedMaxWidth),
+        verticalArrangement = Arrangement.spacedBy(Dimens.space4),
+    ) {
+        RelatedHeader(groups = groups, selected = group.category, compact = compact, onSelect = onCategoryChange)
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            val columns = if (compact) 1 else relatedColumnsFor(maxWidth)
+            RelatedGrid(
+                games = group.games,
+                columns = columns,
+                expanded = expanded,
+                dividers = compact,
+                onToggleExpanded = onToggleExpanded,
+                onGameClick = onGameClick,
+            )
+        }
     }
 }
 
-/**
- * Related releases in [columns], and "Show all" while some are hidden. Collapsed, the list shows [RELATED_COLLAPSED]
- * releases, or its whole first line when that is longer.
- */
+/** Related releases in [columns], and "Show all N" while some are hidden: collapsed, the first [RELATED_COLLAPSED]. */
 @Suppress("LongParameterList")
 @Composable
 private fun RelatedGrid(
     games: List<RelatedGame>,
     columns: Int,
     expanded: Boolean,
-    gutter: Dp,
+    dividers: Boolean,
     onToggleExpanded: () -> Unit,
     onGameClick: (Int) -> Unit,
 ) {
     val collapsed = maxOf(RELATED_COLLAPSED, columns)
     val shown = if (expanded) games else games.take(collapsed)
-    Column {
-        for (line in shown.chunked(columns)) {
-            Row(
-                modifier = Modifier.pageColumn(gutter),
-                horizontalArrangement = Arrangement.spacedBy(Dimens.large),
-            ) {
+    Column(Modifier.smoothResize()) {
+        shown.chunked(columns).forEachIndexed { index, line ->
+            Row(horizontalArrangement = Arrangement.spacedBy(Dimens.space6)) {
                 line.forEach { game ->
-                    key(game.id) { RelatedGameRow(game = game, onClick = onGameClick, modifier = Modifier.weight(1f)) }
+                    key(game.id) {
+                        RelatedGameRow(
+                            game = game,
+                            onClick = onGameClick,
+                            divider = dividers && index > 0,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
                 }
                 repeat(columns - line.size) { Spacer(modifier = Modifier.weight(1f)) }
             }
@@ -603,30 +572,30 @@ private fun RelatedGrid(
                     },
                 expanded = expanded,
                 onClick = onToggleExpanded,
-                modifier = Modifier.pageColumn(gutter).padding(top = Dimens.small),
             )
         }
     }
 }
 
-/** How many related releases fit side by side in [width]: at least two, and at most [RELATED_COLUMNS_MAX]. */
+/** How many related releases fit side by side in [width], at least [RelatedRowMinWidth] wide each. */
 private fun relatedColumnsFor(width: Dp): Int =
-    ((width + Dimens.large) / (RelatedRowMinWidth + Dimens.large))
-        .toInt()
-        .coerceIn(WIDE_RELATED_COLUMNS, RELATED_COLUMNS_MAX)
+    ((width + Dimens.space6) / (RelatedRowMinWidth + Dimens.space6)).toInt().coerceAtLeast(1)
 
-/** Similar games while they load and once there are any; a failure hides the section instead. */
+/**
+ * Similar games on one line that scrolls sideways, while they load and once there are any; a failure hides the section
+ * instead. [gutter] insets the heading and the first cover from the shelf's edge.
+ */
 @Composable
 private fun SimilarGames(
     recommendations: RecommendationsState,
     gutter: Dp,
+    modifier: Modifier,
     onGameClick: (Int) -> Unit,
 ) {
     val showRecommendations =
         recommendations is RecommendationsState.Loading ||
             (recommendations is RecommendationsState.Success && recommendations.games.isNotEmpty())
     if (!showRecommendations) return
-    Spacer(modifier = Modifier.size(Dimens.large))
     val title = stringResource(Res.string.game_details_screen_similar_games)
     val sectionState =
         remember(recommendations) {
@@ -635,24 +604,28 @@ private fun SimilarGames(
                 else -> SectionState.Loading
             }
         }
-    val cardModifier = Modifier.width(Dimens.gameCardWidth)
-    CarouselSection(
-        title = title,
-        state = sectionState,
-        // Never shown: the section has no error state.
-        onRetry = {},
-        skeleton = { GameCardSkeleton(showTitle = true, modifier = cardModifier) },
-        modifier = Modifier.pageWidth(gutter),
-        titleStyle = MaterialTheme.typography.h3,
-        horizontalPadding = gutter,
-    ) { games ->
-        items(games, key = { game -> game.id }, contentType = { SIMILAR_GAME_CONTENT_TYPE }) { game ->
-            GameCard(
-                card = game,
-                onClick = onGameClick,
-                showTitle = true,
-                modifier = cardModifier,
-            )
+    val cardModifier = Modifier.width(SimilarCardWidth)
+    // Edge to edge: the shelf fills the window's width, and its heading and first cover sit on the page column's edge,
+    // so covers scroll out through both margins.
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+        CarouselSection(
+            title = title,
+            state = sectionState,
+            // Never shown: the section has no error state.
+            onRetry = {},
+            skeleton = { GameCardSkeleton(showTitle = true, showLabel = false, modifier = cardModifier) },
+            modifier = Modifier.fillMaxWidth(),
+            horizontalPadding = pageSidePadding(maxWidth, gutter),
+        ) { games ->
+            items(games, key = { game -> game.id }, contentType = { SIMILAR_GAME_CONTENT_TYPE }) { game ->
+                GameCard(
+                    card = game,
+                    onClick = onGameClick,
+                    showTitle = true,
+                    showLabel = false,
+                    modifier = cardModifier,
+                )
+            }
         }
     }
 }
@@ -827,7 +800,7 @@ internal fun DetailsBodyPreview() {
         DetailsBody(
             details = PreviewDetails,
             media = rememberMediaGalleryState(PreviewDetails.media),
-            gutter = Dimens.medium,
+            gutter = Dimens.space4,
             desktop = true,
             placeholder = false,
         )

@@ -171,7 +171,7 @@ fun DiscoverScreen(
 
     Column(modifier = modifier.fillMaxSize()) {
         SpacerStatusBarInsets()
-        val content: @Composable (topInset: Dp, contentModifier: Modifier) -> Unit = { topInset, contentModifier ->
+        val content: @Composable (topInset: Dp, modifier: Modifier) -> Unit = { topInset, modifier ->
             DiscoverContent(
                 searchState = searchState,
                 scrollState = scrollState,
@@ -182,7 +182,7 @@ fun DiscoverScreen(
                 // The keyboard covers half the results on a phone. Scrolling them puts it away, as searching does.
                 onResultsTouchScroll = hideKeyboard,
                 topInset = topInset,
-                modifier = contentModifier,
+                modifier = modifier,
             )
         }
         if (headerSearch) {
@@ -477,7 +477,7 @@ private fun DiscoverTitle(
         enter = expandVertically(expandFrom = Alignment.Top),
         exit = shrinkVertically(shrinkTowards = Alignment.Top),
     ) {
-        Spacer(Modifier.height(Dimens.small))
+        Spacer(Modifier.height(Dimens.space2))
     }
 }
 
@@ -506,7 +506,7 @@ private fun SearchHeader(
                     }
                 }.pageWidth(gutter)
                 // The trailing icon button's own inset completes the gutter, as in the top bar.
-                .padding(start = gutter, end = gutter - Dimens.compact, bottom = Dimens.compact),
+                .padding(start = gutter, end = gutter - Dimens.space3, bottom = Dimens.space3),
     ) {
         Row(
             modifier = Modifier.widthIn(max = Dimens.readableTextWidth),
@@ -530,8 +530,8 @@ private fun DiscoverPlaceholders(
                     .fillMaxSize()
                     .verticalScroll(scrollState)
                     .pageColumn(pageGutter())
-                    .padding(top = topInset + Dimens.tiny, bottom = Dimens.large),
-            verticalArrangement = Arrangement.spacedBy(Dimens.medium),
+                    .padding(top = topInset + Dimens.space1, bottom = Dimens.space8),
+            verticalArrangement = Arrangement.spacedBy(Dimens.space4),
         ) {
             PlaceholderChips(
                 labels =

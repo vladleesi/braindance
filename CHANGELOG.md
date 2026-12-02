@@ -5,6 +5,32 @@ what changed.
 History begins with the introduction of shared version tracking in `version.xcconfig`.
 The Braindance API is versioned and released separately.
 
+## 0.37.0 — 2026-11-30
+
+### Android, iOS, and Web
+
+- Redesign the app around plain type, neutral surfaces, and full-color covers. The cyan, magenta, and yellow trail
+  marks the main button and what you have selected.
+- Rebuild Home with an Ink hero, previews of planned features, and rows of popular and anticipated games. On a computer
+  each row fits the page and no longer scrolls; on a phone you swipe it.
+- Rebuild a game's page: an Ink header with release, developer, and platforms, plain score numbers, Editions as
+  chips, Related content in tabs, and cards for where to buy, time to beat, and about.
+- Show "Collections and wishlist are coming soon" under the buttons that are not ready, and a short message when you
+  press one. The buttons are no longer greyed out.
+- Rebuild Profile with a Guest card, three theme previews, community links, and About.
+- Give Read more, Show more, See all, and the data credits a compact ripple with a full touch target.
+- Align Back buttons across screens and increase their press feedback on dark backgrounds. Add space below the
+  giveaway banner.
+- Show short messages as a pill above the bottom bar instead of a dark box over it.
+- Keep the sidebar narrower than the design canvas: 232 dp expanded and 80 dp collapsed, the header 52 dp tall, and the
+  content scaling with the window up to 1920 dp as before.
+- Draw the lines between rows and sections a step stronger, and every heading in the full text color.
+
+### Web
+
+- Show a compact theme switch on one line at the bottom of the expanded sidebar, with a selection that glides.
+- Make the media gallery's horizontal scrollbar easier to grab.
+
 ## 0.36.2 — 2026-11-30
 
 ### Android, iOS, and Web

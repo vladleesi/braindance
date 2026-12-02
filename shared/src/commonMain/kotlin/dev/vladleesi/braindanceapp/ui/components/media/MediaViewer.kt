@@ -222,9 +222,9 @@ private fun ViewerTopBar(
 ) {
     val index = state.selectedScreenshotIndex ?: return
     Row(
-        modifier = Modifier.fillMaxWidth().height(TopBarHeight).padding(horizontal = Dimens.small),
+        modifier = Modifier.fillMaxWidth().height(TopBarHeight).padding(horizontal = Dimens.space2),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Dimens.small),
+        horizontalArrangement = Arrangement.spacedBy(Dimens.space2),
     ) {
         MediaIconButton(icon = Close, description = stringResource(Res.string.game_media_close), onClick = onClose)
         Column(modifier = Modifier.weight(1f)) {
@@ -311,7 +311,7 @@ private fun ViewerContent(
                 description = stringResource(Res.string.game_media_previous),
                 enabled = state.canSelectPrevious,
                 onClick = state::selectPrevious,
-                modifier = Modifier.align(Alignment.CenterStart).padding(Dimens.small),
+                modifier = Modifier.align(Alignment.CenterStart).padding(Dimens.space2),
             )
             MediaIconButton(
                 icon = ChevronLeft,
@@ -319,7 +319,7 @@ private fun ViewerContent(
                 enabled = state.canSelectNext,
                 onClick = state::selectNext,
                 mirrored = true,
-                modifier = Modifier.align(Alignment.CenterEnd).padding(Dimens.small),
+                modifier = Modifier.align(Alignment.CenterEnd).padding(Dimens.space2),
             )
         }
     }

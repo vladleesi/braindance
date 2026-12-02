@@ -36,7 +36,7 @@ class PageColumnLayoutTest {
                         TopAppBar(title = TITLE, maxContentWidth = COLUMN_WIDTH)
                         Box(
                             Modifier
-                                .pageColumn(Dimens.medium, COLUMN_WIDTH)
+                                .pageColumn(Dimens.space4, COLUMN_WIDTH)
                                 .fillMaxWidth()
                                 .height(BLOCK_HEIGHT)
                                 .testTag(CONTENT),
@@ -44,7 +44,7 @@ class PageColumnLayoutTest {
                         // A card that limits its own width keeps it, at the column's start.
                         Box(
                             Modifier
-                                .pageColumn(Dimens.medium, COLUMN_WIDTH)
+                                .pageColumn(Dimens.space4, COLUMN_WIDTH)
                                 .widthIn(max = NARROW_WIDTH)
                                 .fillMaxWidth()
                                 .height(BLOCK_HEIGHT)
@@ -77,7 +77,7 @@ class PageColumnLayoutTest {
                     Box(Modifier.requiredWidth(PHONE_WIDTH).testTag(CONTAINER)) {
                         Box(
                             Modifier
-                                .pageColumn(Dimens.medium)
+                                .pageColumn(Dimens.space4)
                                 .fillMaxWidth()
                                 .height(BLOCK_HEIGHT)
                                 .testTag(CONTENT),
@@ -89,8 +89,8 @@ class PageColumnLayoutTest {
 
             val container = onNodeWithTag(CONTAINER).getBoundsInRoot()
             val content = onNodeWithTag(CONTENT).boundsIn(container)
-            assertNear(Dimens.medium, content.left, "content start")
-            assertNear(PHONE_WIDTH - Dimens.medium * 2, content.right - content.left, "content width")
+            assertNear(Dimens.space4, content.left, "content start")
+            assertNear(PHONE_WIDTH - Dimens.space4 * 2, content.right - content.left, "content width")
         }
 
     private fun SemanticsNodeInteraction.boundsIn(container: DpRect): DpRect {

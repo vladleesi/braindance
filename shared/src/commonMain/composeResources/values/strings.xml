@@ -15,9 +15,8 @@
 
     <!-- Profile screen -->
     <string name="profile_screen_title">Profile</string>
-    <string name="profile_screen_version">v%1$s</string>
+    <string name="profile_version">Version %1$s</string>
     <string name="profile_development_status">In development</string>
-    <string name="profile_section_account">Account</string>
     <string name="profile_section_community">Community</string>
     <string name="profile_section_about">About</string>
     <string name="profile_link_github">Star on GitHub</string>
@@ -58,22 +57,24 @@
     <string name="profile_reviews">Reviews</string>
     <string name="profile_settings">Settings</string>
     <string name="profile_appearance">Appearance</string>
+    <string name="profile_appearance_description">Pick a theme, or let Braindance follow your device.</string>
+    <string name="profile_guest">Guest</string>
+    <string name="profile_guest_description">Sign in to keep your library, stats, and reviews in sync on every device.</string>
+    <string name="profile_accounts_coming_soon">Accounts are coming soon</string>
+    <string name="profile_account_toast">Accounts are coming soon</string>
+    <string name="profile_coming_with_accounts">Coming with accounts</string>
     <string name="theme_light">Light</string>
     <string name="theme_system">System</string>
     <string name="theme_dark">Dark</string>
 
     <!-- Home screen -->
-    <string name="home_screen_popular_right_now">Popular Right Now</string>
-    <string name="home_screen_popular_most_anticipated">Most Anticipated</string>
+    <string name="home_screen_popular_right_now">Popular right now</string>
+    <string name="home_screen_popular_most_anticipated">Most anticipated</string>
     <string name="home_screen_popular_latest_giveaways">Latest Giveaways</string>
     <string name="home_notifications_coming_soon">Notifications, coming soon</string>
-    <string name="home_recommendations_title">Find your next game</string>
+    <string name="home_recommendations_title">Recommended for you</string>
     <string name="home_recommendations_description">Recommendations based on the games you play and like.</string>
     <string name="home_upcoming_releases_description">A preview of your release calendar will appear here.</string>
-    <string name="home_open_releases">Open Releases</string>
-    <string name="home_latest_news_title">Latest news</string>
-    <string name="home_latest_news_description">Top stories from your news feed will appear here.</string>
-    <string name="home_open_news">Open News</string>
     <string name="home_events_title">Gaming events</string>
     <string name="home_section_empty">Nothing to show here right now.</string>
     <string name="home_see_all">See all</string>
@@ -82,11 +83,14 @@
 
     <!-- Desktop Web Home and navigation -->
     <string name="app_name">Braindance</string>
-    <string name="desktop_tagline">Find what to play next.</string>
     <string name="desktop_hero_title">Discover your next obsession.</string>
     <string name="desktop_hero_description">Popular and upcoming games, similar titles, and free giveaways in one place.</string>
     <string name="desktop_hero_action">Explore games</string>
-    <string name="desktop_recommended_title">Recommended for you</string>
+    <string name="home_hero_eyebrow">Find what to play next</string>
+    <string name="home_hero_giveaways">See giveaways</string>
+    <string name="home_upcoming_releases_short">Your release calendar</string>
+    <string name="home_recommendations_short">Based on what you play</string>
+    <string name="coming_soon_short">Soon</string>
 
     <!-- Discover screen -->
     <string name="discover_advanced_filters_coming_soon">Advanced filters, coming soon</string>
@@ -154,7 +158,6 @@
 
     <!-- Game details screen -->
     <string name="game_details_screen_where_to_buy">Where to buy</string>
-    <string name="game_details_screen_links">Links</string>
     <string name="game_details_screen_socials">Community and social</string>
     <string name="game_website_official">Official site</string>
     <string name="game_website_fan_wiki">Fan wiki</string>
@@ -172,8 +175,6 @@
     <string name="game_details_in_collection">In collection</string>
     <string name="game_details_wishlist">Wishlist</string>
     <string name="game_details_on_wishlist">On wishlist</string>
-    <string name="game_details_add_to_collection_coming_soon">Add to collection, coming soon</string>
-    <string name="game_details_wishlist_coming_soon">Wishlist, coming soon</string>
     <string name="game_details_versions">Editions and updates</string>
     <string name="game_details_version_base">Base game</string>
     <string name="game_details_related">Related</string>
@@ -240,7 +241,6 @@
     <string name="giveaway_details_worth">Worth %1$s</string>
     <string name="giveaway_details_ended_action">Giveaway ended</string>
     <string name="giveaway_details_view_on_gamerpower">View on GamerPower</string>
-    <string name="giveaway_details_section_details">Details</string>
     <string name="giveaway_details_ends">Ends</string>
     <string name="giveaway_details_ended">Ended</string>
     <string name="giveaway_details_no_end_date">No end date</string>
@@ -272,18 +272,27 @@
     <string name="expandable_text_read_more">Read more</string>
     <string name="expandable_text_show_less">Show less</string>
     <string name="game_score_accessibility">%1$s, %2$d out of 100</string>
-    <string name="game_score_percent">%1$d%</string>
     <string name="about_developer">Developer</string>
     <string name="about_publisher">Publisher</string>
-    <string name="about_developer_publisher">Developer &amp; publisher</string>
     <string name="about_series">Series</string>
+    <string name="about_modes">Modes</string>
+    <string name="about_perspective">Perspective</string>
+    <string name="hero_fact_release">Release</string>
+    <string name="hero_fact_developer">Developer</string>
+    <string name="hero_fact_platforms">Platforms</string>
+    <string name="hero_platforms_more">+%1$d</string>
+    <string name="hero_platforms_more_description">Show %1$d more platforms</string>
+    <string name="hero_platforms_less">Show less</string>
+    <string name="game_details_collections_coming_soon">Collections and wishlist are coming soon</string>
+    <string name="game_details_collection_toast">Collections are coming soon</string>
+    <string name="game_details_wishlist_toast">Wishlist is coming soon</string>
     <string name="about_duration">Time to beat</string>
     <string name="about_main">Main story</string>
     <string name="about_extra">Main + extras</string>
     <string name="about_complete">Completionist</string>
     <string name="about_storyline">Storyline</string>
-    <string name="about_critic">Critics</string>
-    <string name="about_user">Players</string>
+    <string name="about_critic">Critics score</string>
+    <string name="about_user">Players score</string>
     <string name="event_today">Today %1$s</string>
     <plurals name="event_in_days">
         <item quantity="one">In %1$d day</item>

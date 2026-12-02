@@ -18,7 +18,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.unit.dp
@@ -33,11 +32,9 @@ import dev.vladleesi.braindanceapp.resources.giveaway_details_screen_about
 import dev.vladleesi.braindanceapp.resources.giveaway_details_screen_instruction
 import dev.vladleesi.braindanceapp.ui.components.BackOnlyFrame
 import dev.vladleesi.braindanceapp.ui.components.GlobalLoading
+import dev.vladleesi.braindanceapp.ui.components.HeroTopAppBar
 import dev.vladleesi.braindanceapp.ui.components.PageScrollbar
-import dev.vladleesi.braindanceapp.ui.components.ShareButton
-import dev.vladleesi.braindanceapp.ui.components.StatusBarOverlay
 import dev.vladleesi.braindanceapp.ui.components.SupportingPaneLayout
-import dev.vladleesi.braindanceapp.ui.components.TopAppBar
 import dev.vladleesi.braindanceapp.ui.components.giveaways.ClaimSteps
 import dev.vladleesi.braindanceapp.ui.components.giveaways.GiveawayFactsCard
 import dev.vladleesi.braindanceapp.ui.components.giveaways.GiveawayHero
@@ -54,7 +51,6 @@ import dev.vladleesi.braindanceapp.ui.style.foreground
 import dev.vladleesi.braindanceapp.ui.viewmodels.GiveawayDetails
 import dev.vladleesi.braindanceapp.ui.viewmodels.GiveawayDetailsState
 import dev.vladleesi.braindanceapp.ui.viewmodels.GiveawayDetailsViewModel
-import dev.vladleesi.braindanceapp.utils.calculateScrollTopBarColors
 import dev.vladleesi.braindanceapp.utils.openExternalUrl
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -80,21 +76,21 @@ fun GiveawayDetailsScreen(
 
     when (val currentState = state) {
         is GiveawayDetailsState.Error ->
-            BackOnlyFrame(onBack = { navigator.goBack() }, modifier = modifier) { content ->
+            BackOnlyFrame(onBack = navigator::goBack, modifier = modifier, onHero = true) { content ->
                 ErrorScreen(errorMessage = currentState.error.userMessage(), modifier = content) {
                     viewModel.refresh()
                 }
             }
 
         GiveawayDetailsState.NotFound ->
-            BackOnlyFrame(onBack = { navigator.goBack() }, modifier = modifier) { content ->
+            BackOnlyFrame(onBack = navigator::goBack, modifier = modifier, onHero = true) { content ->
                 ErrorScreen(errorMessage = stringResource(Res.string.giveaway_details_not_found), modifier = content) {
                     viewModel.refresh()
                 }
             }
 
         GiveawayDetailsState.Loading ->
-            BackOnlyFrame(onBack = { navigator.goBack() }, modifier = modifier) { content ->
+            BackOnlyFrame(onBack = navigator::goBack, modifier = modifier, onHero = true) { content ->
                 GlobalLoading(modifier = content)
             }
 
@@ -129,8 +125,6 @@ fun GiveawayDetailsScreen(
                 .fillMaxSize(),
     ) {
         val lazyListState = rememberLazyListState()
-        val (topBarColor, backButtonColor, topBarTitleColor) =
-            lazyListState.calculateScrollTopBarColors()
         val contentWidth = pageContentWidth(maxWidth, gutter)
 
         LazyColumn(state = lazyListState, modifier = Modifier.fillMaxSize()) {
@@ -151,19 +145,23 @@ fun GiveawayDetailsScreen(
                     details = details,
                     withSidePanel = supportingPaneFits(contentWidth, minMainWidth = TextBesidePanelMinWidth),
                     onOpenSource = details.sourceUrl?.let { url -> { uriHandler.openExternalUrl(url) } },
-                    modifier = Modifier.pageColumn(gutter).padding(bottom = Dimens.large),
+                    modifier = Modifier.pageColumn(gutter).padding(top = Dimens.space6, bottom = Dimens.space8),
                 )
             }
         }
-        PageScrollbar(lazyListState)
+        PageScrollbar(lazyListState, topInset = Dimens.backTopBarHeightWithInsets)
         PageTitle(GiveawayDetailsRoute(id), details.title)
-        GiveawayDetailsTopBar(
+        HeroTopAppBar(
             title = details.title,
             shareTarget = ShareTarget.Giveaway(id = id, name = details.title),
-            topBarColor = topBarColor,
-            backButtonColor = backButtonColor,
-            titleColor = topBarTitleColor,
-            onBackButtonPressed = onBackButtonPressed,
+            onBack = onBackButtonPressed,
+            scrolledPx = {
+                if (lazyListState.firstVisibleItemIndex == 0) {
+                    lazyListState.firstVisibleItemScrollOffset
+                } else {
+                    Int.MAX_VALUE
+                }
+            },
         )
     }
 }
@@ -203,7 +201,7 @@ private fun GiveawayBody(
         SupportingPaneLayout(
             main = { GiveawayText(details = details, modifier = Modifier.widthIn(max = Dimens.readableTextWidth)) },
             pane = {
-                Column(verticalArrangement = Arrangement.spacedBy(Dimens.medium)) {
+                Column(verticalArrangement = Arrangement.spacedBy(Dimens.space4)) {
                     facts()
                     source()
                 }
@@ -212,7 +210,7 @@ private fun GiveawayBody(
             minMainWidth = TextBesidePanelMinWidth,
         )
     } else {
-        Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Dimens.large)) {
+        Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Dimens.space8)) {
             facts()
             GiveawayText(details = details, modifier = Modifier.widthIn(max = Dimens.readableTextWidth))
             source()
@@ -226,7 +224,7 @@ private fun GiveawayText(
     details: GiveawayDetails,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Dimens.large)) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Dimens.space8)) {
         if (details.description.isNotEmpty()) {
             GiveawaySection(title = stringResource(Res.string.giveaway_details_screen_about)) {
                 SelectionContainer {
@@ -239,40 +237,5 @@ private fun GiveawayText(
                 ClaimSteps(steps = details.claimSteps)
             }
         }
-    }
-}
-
-/**
- * The bar over the scrolling content: back, the giveaway's title, which fades in as the bar fills, and, in layouts
- * that [showsShareActions], Share, which links to the giveaway's page. Back and Share are foreground icons on circular
- * backdrops that blend into the bar once it fills.
- */
-@Suppress("LongParameterList")
-@Composable
-private fun GiveawayDetailsTopBar(
-    title: String,
-    shareTarget: ShareTarget,
-    topBarColor: Color,
-    backButtonColor: Color,
-    titleColor: Color,
-    onBackButtonPressed: () -> Unit,
-) {
-    Column {
-        StatusBarOverlay(backgroundColor = topBarColor)
-        TopAppBar(
-            height = Dimens.heroTopBarHeight,
-            tabBarColor = topBarColor,
-            title = title,
-            titleColor = titleColor,
-            showBackButton = true,
-            backButtonBackgroundColor = backButtonColor,
-            onBackButtonPressed = onBackButtonPressed,
-            actions =
-                if (showsShareActions()) {
-                    { ShareButton(target = shareTarget, backgroundColor = backButtonColor, visible = true) }
-                } else {
-                    null
-                },
-        )
     }
 }

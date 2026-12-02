@@ -39,8 +39,8 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 
-private val ColumnGap = Dimens.compact
-private val RowGap = Dimens.medium
+private val ColumnGap = Dimens.space3
+private val RowGap = Dimens.space4
 
 /** Placeholder rows while the first page loads; the grid shows only those that fit. */
 internal const val LOADING_ROWS = 6
@@ -52,8 +52,8 @@ private const val CARD_CONTENT_TYPE = "card"
 private const val SKELETON_CONTENT_TYPE = "card_skeleton"
 private const val FOOTER_CONTENT_TYPE = "footer"
 
-private val GridTopPadding = Dimens.tiny
-private val GridBottomPadding = Dimens.large
+private val GridTopPadding = Dimens.space1
+private val GridBottomPadding = Dimens.space8
 
 /**
  * Places a message shown in a [PagedGrid]'s place, such as an empty list or an error, where its first card would
@@ -131,7 +131,7 @@ fun <T> PagedGrid(
                     SectionError(
                         message = more.error.userMessage(),
                         onRetry = onRetry,
-                        modifier = Modifier.padding(top = Dimens.small),
+                        modifier = Modifier.padding(top = Dimens.space2),
                     )
                 }
             MoreResults.None -> Unit

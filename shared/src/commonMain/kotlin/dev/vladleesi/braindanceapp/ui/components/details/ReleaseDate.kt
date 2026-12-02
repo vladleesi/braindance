@@ -35,7 +35,7 @@ fun ReleaseDateLabel(
 ) {
     Row(
         modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(Dimens.small),
+        horizontalArrangement = Arrangement.spacedBy(Dimens.space2),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
@@ -59,7 +59,7 @@ internal fun ReleaseDateLabelPreview() {
     BraindanceTheme {
         ReleaseDateLabel(
             releaseDate = "Feb 3, 2026",
-            modifier = Modifier.background(background).padding(Dimens.medium),
+            modifier = Modifier.background(background).padding(Dimens.space4),
         )
     }
 }

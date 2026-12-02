@@ -262,5 +262,5 @@ if (providers.gradleProperty("composeCompilerReports").orNull == "true") {
 
 tasks.named<Detekt>("detektAndroidMain") {
     setSource(files("src/commonMain/kotlin", "src/androidMain/kotlin"))
-    config.setFrom(rootProject.files("config/detekt-nullability.yml"))
+    config.setFrom(rootProject.files("config/detekt-type-resolution.yml"))
 }

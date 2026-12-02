@@ -2,6 +2,10 @@
 
 package dev.vladleesi.braindanceapp.utils
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.animation.core.VectorConverter
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.WindowInsets
@@ -28,6 +32,7 @@ import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.layout.findRootCoordinates
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.LayoutAwareModifierNode
 import androidx.compose.ui.node.LayoutModifierNode
@@ -39,9 +44,12 @@ import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.constrainHeight
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
+import dev.vladleesi.braindanceapp.system.prefersReducedMotion
 import dev.vladleesi.braindanceapp.ui.style.Dimens
 import dev.vladleesi.braindanceapp.ui.style.focus
+import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 import androidx.compose.foundation.clickable as foundationClickable
 
@@ -187,3 +195,70 @@ private class FocusRingNode(
         }
     }
 }
+
+/**
+ * Eases this element's height when its content grows or shrinks, as when a list opens, so what is below it glides
+ * instead of jumping. Unlike `animateContentSize` it never clips: a selected chip's trail, a button's ripple, and a
+ * hover lift can reach past the bounds while it runs. With reduced motion the change is immediate.
+ */
+@Composable
+fun Modifier.smoothResize(): Modifier = if (prefersReducedMotion()) this else this.then(SmoothResizeElement)
+
+private object SmoothResizeElement : ModifierNodeElement<SmoothResizeNode>() {
+    override fun create() = SmoothResizeNode()
+
+    override fun update(node: SmoothResizeNode) = Unit
+
+    override fun hashCode() = SMOOTH_RESIZE_HASH
+
+    override fun equals(other: Any?) = other === this
+
+    override fun InspectorInfo.inspectableProperties() {
+        name = "smoothResize"
+    }
+}
+
+private const val SMOOTH_RESIZE_HASH = 31
+
+private class SmoothResizeNode :
+    Modifier.Node(),
+    LayoutModifierNode {
+    private var height: Animatable<Int, AnimationVector1D>? = null
+    private var target = 0
+
+    override fun MeasureScope.measure(
+        measurable: Measurable,
+        constraints: Constraints,
+    ): MeasureResult {
+        val placeable = measurable.measure(constraints)
+        val animation = height
+        val shown =
+            if (animation == null) {
+                height = Animatable(placeable.height, Int.VectorConverter)
+                placeable.height
+            } else {
+                if (placeable.height != target) {
+                    coroutineScope.launch { animation.animateTo(placeable.height, tween(Dimens.MOTION_MILLIS)) }
+                }
+                animation.value
+            }
+        target = placeable.height
+        return layout(placeable.width, shown) { placeable.place(0, 0) }
+    }
+}
+
+/**
+ * Takes [top] and [bottom] back from a large heading's box. Compose leaves more room above the first line and below the
+ * last of display-size text than a browser does for the same line height; the amounts are measured against the design
+ * canvas.
+ */
+fun Modifier.trimHeading(
+    top: Dp = 0.dp,
+    bottom: Dp = 0.dp,
+): Modifier =
+    layout { measurable, constraints ->
+        val placeable = measurable.measure(constraints)
+        val trimTop = top.roundToPx()
+        val height = (placeable.height - trimTop - bottom.roundToPx()).coerceAtLeast(0)
+        layout(placeable.width, height) { placeable.place(0, -trimTop) }
+    }

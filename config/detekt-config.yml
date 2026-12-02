@@ -1,3 +1,9 @@
+# Shared syntax rules. The Android task runs rules that need type resolution.
+Compose:
+  active: true
+  ComposableParamOrder:
+    active: true
+
 style:
   active: true
   MaxLineLength:
@@ -29,10 +35,6 @@ potential-bugs:
   active: true
   EqualsAlwaysReturnsTrueOrFalse:
     active: true
-  UnsafeCallOnNullableType:
-    active: true
-    excludes:
-      - '**/ui/style/icons/**'
 
 naming:
   active: true
@@ -69,8 +71,6 @@ naming:
   InvalidPackageDeclaration:
     active: true
     rootPackage: ''
-  #  MatchingDeclarationName:
-  #    active: true
   MemberNameEqualsClassName:
     active: true
   ObjectPropertyNaming:

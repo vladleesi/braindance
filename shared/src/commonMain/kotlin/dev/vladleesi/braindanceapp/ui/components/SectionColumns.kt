@@ -29,7 +29,7 @@ fun sectionColumnsFor(
     width: Dp,
     maxColumns: Int,
     minColumnWidth: Dp = SectionColumnMinWidth,
-): Int = ((width + Dimens.large) / (minColumnWidth + Dimens.large)).toInt().coerceIn(1, maxOf(1, maxColumns))
+): Int = ((width + Dimens.space8) / (minColumnWidth + Dimens.space8)).toInt().coerceIn(1, maxOf(1, maxColumns))
 
 /**
  * [items] split into at most [columns] runs in reading order, as evenly as possible, the first runs taking one more
@@ -60,7 +60,7 @@ fun SectionColumns(
     sections: List<@Composable () -> Unit>,
     modifier: Modifier = Modifier,
 ) {
-    val spacing = Arrangement.spacedBy(Dimens.large)
+    val spacing = Arrangement.spacedBy(Dimens.space8)
     val runs = splitIntoColumns(sections, columns)
     if (runs.size <= 1) {
         Column(modifier = modifier.widthIn(max = Dimens.readableTextWidth), verticalArrangement = spacing) {
@@ -89,7 +89,7 @@ internal fun SectionColumnsPreview() {
                 PreviewSectionHeights.map { height ->
                     { Box(modifier = Modifier.fillMaxWidth().height(height).background(surface)) }
                 },
-            modifier = Modifier.background(background).padding(Dimens.large),
+            modifier = Modifier.background(background).padding(Dimens.space8),
         )
     }
 }

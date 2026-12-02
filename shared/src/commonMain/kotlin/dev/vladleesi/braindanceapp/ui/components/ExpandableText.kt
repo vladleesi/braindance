@@ -59,8 +59,6 @@ fun ExpandableText(
     collapseText: String = stringResource(Res.string.expandable_text_show_less),
     textStyle: TextStyle = MaterialTheme.typography.body2,
     textColor: Color = foreground,
-    expandTextStyle: TextStyle = MaterialTheme.typography.caption,
-    expandTextColor: Color = foreground,
     placeholder: Boolean = false,
     onCollapse: (suspend (Int) -> Boolean)? = null,
 ) {
@@ -100,10 +98,9 @@ fun ExpandableText(
                     DisclosureButton(
                         label = if (isExpanded) collapseText else expandText,
                         expanded = isExpanded,
-                        modifier = Modifier.padding(top = Dimens.small),
+                        // 12 dp under the text, like every other gap between a block and the control after it.
+                        modifier = Modifier.padding(top = Dimens.space3),
                         placeholder = placeholder,
-                        style = expandTextStyle,
-                        color = expandTextColor,
                         onClick = {
                             val removedHeight =
                                 if (isExpanded && measurer != null) {

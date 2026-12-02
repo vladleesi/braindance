@@ -45,7 +45,7 @@ import dev.vladleesi.braindanceapp.ui.style.CornerShapes
 import dev.vladleesi.braindanceapp.ui.style.Dimens
 import dev.vladleesi.braindanceapp.ui.style.background
 import dev.vladleesi.braindanceapp.ui.style.foreground
-import dev.vladleesi.braindanceapp.ui.style.icons.OpenInNew
+import dev.vladleesi.braindanceapp.ui.style.icons.ArrowUpRight
 import dev.vladleesi.braindanceapp.ui.style.secondary
 import dev.vladleesi.braindanceapp.ui.style.secondaryText
 import dev.vladleesi.braindanceapp.ui.viewmodels.GiveawayEnding
@@ -147,7 +147,7 @@ private fun FactRow(
             Modifier
                 .fillMaxWidth()
                 .semantics(mergeDescendants = true) {}
-                .padding(horizontal = Dimens.medium, vertical = Dimens.compact),
+                .padding(horizontal = Dimens.space4, vertical = Dimens.space3),
     ) {
         // The label and the value share a baseline; the supporting text hangs under the value.
         Text(
@@ -156,7 +156,7 @@ private fun FactRow(
             color = secondaryText,
             modifier = Modifier.alignByBaseline(),
         )
-        Spacer(Modifier.width(Dimens.medium))
+        Spacer(Modifier.width(Dimens.space4))
         Column(modifier = Modifier.weight(1f).alignByBaseline(), horizontalAlignment = Alignment.End) {
             Text(
                 text = value,
@@ -183,7 +183,7 @@ fun GiveawaySection(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Dimens.compact)) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Dimens.space3)) {
         Text(
             text = title,
             style = MaterialTheme.typography.h3,
@@ -207,9 +207,9 @@ fun ClaimSteps(
         if (steps.size == 1) {
             Text(text = steps.single(), style = MaterialTheme.typography.body2, color = foreground)
         } else {
-            Column(verticalArrangement = Arrangement.spacedBy(Dimens.compact)) {
+            Column(verticalArrangement = Arrangement.spacedBy(Dimens.space3)) {
                 steps.forEachIndexed { index, step ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(Dimens.compact)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(Dimens.space3)) {
                         StepNumber(number = index + 1)
                         Text(
                             text = step,
@@ -245,9 +245,9 @@ fun GiveawaySourceButton(
             text = stringResource(Res.string.giveaway_details_view_on_gamerpower),
             style = MaterialTheme.typography.subtitle1,
         )
-        Spacer(Modifier.width(Dimens.small))
+        Spacer(Modifier.width(Dimens.space2))
         // The label already says where it goes; the icon only marks that it leaves the app.
-        Icon(imageVector = OpenInNew, contentDescription = null, modifier = Modifier.size(SourceIconSize))
+        Icon(imageVector = ArrowUpRight, contentDescription = null, modifier = Modifier.size(SourceIconSize))
     }
 }
 
@@ -255,7 +255,7 @@ fun GiveawaySourceButton(
 @Composable
 internal fun GiveawayFactsCardPreview() {
     BraindanceTheme {
-        Box(modifier = Modifier.background(background).padding(Dimens.medium)) {
+        Box(modifier = Modifier.background(background).padding(Dimens.space4)) {
             GiveawayFactsCard(
                 ending = GiveawayEnding.EndsOn(date = LocalDate.parse("2026-11-20"), daysLeft = 3),
                 claimedCount = 12_500,
@@ -271,8 +271,8 @@ internal fun GiveawayFactsCardPreview() {
 internal fun ClaimStepsPreview() {
     BraindanceTheme {
         Column(
-            modifier = Modifier.background(background).padding(Dimens.medium),
-            verticalArrangement = Arrangement.spacedBy(Dimens.large),
+            modifier = Modifier.background(background).padding(Dimens.space4),
+            verticalArrangement = Arrangement.spacedBy(Dimens.space8),
         ) {
             GiveawaySection(title = "How to claim") {
                 ClaimSteps(

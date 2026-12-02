@@ -4,7 +4,6 @@ package dev.vladleesi.braindanceapp.ui.components
 
 import ChevronLeft
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -14,25 +13,37 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.ExperimentalMaterialApi
 import androidx.compose.material.Icon
 import androidx.compose.material.IconButton
+import androidx.compose.material.LocalRippleConfiguration
 import androidx.compose.material.MaterialTheme
+import androidx.compose.material.RippleConfiguration
 import androidx.compose.material.Text
+import androidx.compose.material.ripple.RippleAlpha
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.vladleesi.braindanceapp.navigation.ShareTarget
 import dev.vladleesi.braindanceapp.navigation.routeLink
 import dev.vladleesi.braindanceapp.navigation.routes.ProfileRoute
 import dev.vladleesi.braindanceapp.resources.Res
@@ -41,11 +52,11 @@ import dev.vladleesi.braindanceapp.resources.profile_screen_title
 import dev.vladleesi.braindanceapp.system.desktopLayout
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.Dimens
-import dev.vladleesi.braindanceapp.ui.style.accent
 import dev.vladleesi.braindanceapp.ui.style.background
 import dev.vladleesi.braindanceapp.ui.style.foreground
+import dev.vladleesi.braindanceapp.ui.style.heroControl
+import dev.vladleesi.braindanceapp.ui.style.heroText
 import dev.vladleesi.braindanceapp.ui.style.navBar
-import dev.vladleesi.braindanceapp.utils.withCircleRippleEffect
 import org.jetbrains.compose.resources.stringResource
 
 // Without actions, the title keeps the same end margin as its start margin beside the back button.
@@ -53,8 +64,27 @@ private val titleEndPaddingWithoutActions = 64.dp
 
 // An icon button's 48 dp target insets its 24 dp icon by 12 dp; the end padding leaves that out of the page gutter, so
 // the last icon lines up with the content's edge.
-private val iconButtonInset = Dimens.compact
+private val iconButtonInset = Dimens.space3
+private val BackIconSize = 20.dp
 
+private const val LIGHT_ICON_LUMINANCE = 0.5f
+private const val BACK_DARK_HIGHLIGHT_ALPHA = 0.18f
+private const val BACK_DARK_PRESSED_RIPPLE_ALPHA = 0.30f
+
+@OptIn(ExperimentalMaterialApi::class)
+private val BackOnDarkRipple =
+    RippleConfiguration(
+        color = heroText,
+        rippleAlpha =
+            RippleAlpha(
+                draggedAlpha = BACK_DARK_PRESSED_RIPPLE_ALPHA,
+                focusedAlpha = BACK_DARK_HIGHLIGHT_ALPHA,
+                hoveredAlpha = BACK_DARK_HIGHLIGHT_ALPHA,
+                pressedAlpha = BACK_DARK_PRESSED_RIPPLE_ALPHA,
+            ),
+    )
+
+@OptIn(ExperimentalMaterialApi::class)
 @Composable
 fun TopAppBar(
     modifier: Modifier = Modifier,
@@ -71,7 +101,6 @@ fun TopAppBar(
     onBackButtonPressed: () -> Unit = {},
     actions: (@Composable RowScope.() -> Unit)? = null,
     maxContentWidth: Dp = Dimens.pageMaxWidth,
-    height: Dp = if (showBackButton) Dimens.backTopBarHeight else Dimens.topBarHeight,
 ) {
     val gutter = pageGutter()
     // The color spans the whole width; the back button, title, and actions line up with the page column below, which
@@ -80,23 +109,32 @@ fun TopAppBar(
         modifier =
             modifier
                 .fillMaxWidth()
-                .height(height)
+                .height(if (showBackButton) Dimens.backTopBarHeight else Dimens.topBarHeight)
                 .background(tabBarColor)
                 .pageWidth(gutter, maxContentWidth)
                 .padding(start = gutter, end = if (actions == null) gutter else gutter - iconButtonInset),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (showBackButton) {
-            IconButton(
-                modifier = Modifier.withCircleRippleEffect(backButtonBackgroundColor),
-                onClick = (onBackButtonPressed),
-            ) {
-                Icon(
-                    modifier = Modifier.size(26.dp),
-                    imageVector = backButtonIcon,
-                    tint = backButtonColor,
-                    contentDescription = stringResource(Res.string.back_button_content_description),
-                )
+            // A light icon signals a dark backdrop, including over artwork when the rest of the app uses Light.
+            val ripple =
+                if (backButtonColor.luminance() >= LIGHT_ICON_LUMINANCE) {
+                    BackOnDarkRipple
+                } else {
+                    LocalRippleConfiguration.current
+                }
+            CompositionLocalProvider(LocalRippleConfiguration provides ripple) {
+                IconButton(
+                    modifier = Modifier.size(Dimens.touchMin).clip(CircleShape).background(backButtonBackgroundColor),
+                    onClick = onBackButtonPressed,
+                ) {
+                    Icon(
+                        modifier = Modifier.size(BackIconSize),
+                        imageVector = backButtonIcon,
+                        tint = backButtonColor,
+                        contentDescription = stringResource(Res.string.back_button_content_description),
+                    )
+                }
             }
         }
         Column(
@@ -104,8 +142,8 @@ fun TopAppBar(
                 Modifier
                     .weight(1f)
                     .padding(
-                        start = if (showBackButton) Dimens.medium else 0.dp,
-                        end = if (actions == null) titleEndPaddingWithoutActions else Dimens.small,
+                        start = if (showBackButton) Dimens.space4 else 0.dp,
+                        end = if (actions == null) titleEndPaddingWithoutActions else Dimens.space2,
                     ),
         ) {
             if (title.isNotEmpty()) {
@@ -157,31 +195,63 @@ fun TopLevelTopAppBar(
     )
 }
 
-/**
- * The account button: the user's avatar, named "Profile", which opens Profile with [onClick]. While [selected], as
- * when Profile is open, a ring in the accent marks it. The ring's space is kept either way, so the avatar never moves.
- */
+private const val HERO_BUTTON_ALPHA = 0.85f
+private val HeroButtonBackground = heroControl.copy(alpha = HERO_BUTTON_ALPHA)
+
+/** The back and share controls over Ink artwork, with a title that appears as the page scrolls under the bar. */
+@Suppress("LongParameterList")
+@Composable
+internal fun HeroTopAppBar(
+    title: String,
+    shareTarget: ShareTarget,
+    onBack: () -> Unit,
+    scrolledPx: () -> Int,
+    subtitle: String = "",
+    titleStyle: TextStyle = MaterialTheme.typography.body2,
+) {
+    val fadeDistance = with(LocalDensity.current) { Dimens.backTopBarHeightWithInsets.toPx() }
+    val fraction by remember(scrolledPx, fadeDistance) {
+        derivedStateOf { (scrolledPx() / fadeDistance).coerceIn(0f, 1f) }
+    }
+    val barColor = navBar.copy(alpha = fraction)
+    val buttonColor = HeroButtonBackground.copy(alpha = HERO_BUTTON_ALPHA * (1f - fraction))
+    val iconColor = lerp(heroText, foreground, fraction)
+    Column {
+        StatusBarOverlay(backgroundColor = barColor)
+        TopAppBar(
+            tabBarColor = barColor,
+            title = title,
+            titleStyle = titleStyle,
+            titleColor = foreground.copy(alpha = fraction),
+            subtitle = subtitle,
+            showBackButton = true,
+            backButtonBackgroundColor = buttonColor,
+            backButtonColor = iconColor,
+            onBackButtonPressed = onBack,
+            actions =
+                if (showsShareActions()) {
+                    { ShareButton(target = shareTarget, backgroundColor = buttonColor, iconColor = iconColor) }
+                } else {
+                    null
+                },
+        )
+    }
+}
+
+/** The account button opens Profile with [onClick]. */
 @Composable
 fun ProfileButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    selected: Boolean = false,
 ) {
     IconButton(
         onClick = onClick,
         modifier =
             modifier
                 .pointerHoverIcon(PointerIcon.Hand)
-                .routeLink(ProfileRoute)
-                .semantics { this.selected = selected },
+                .routeLink(ProfileRoute),
     ) {
-        UserAvatar(
-            contentDescription = stringResource(Res.string.profile_screen_title),
-            modifier =
-                Modifier
-                    .border(Dimens.micro, if (selected) accent else Color.Transparent, CircleShape)
-                    .padding(Dimens.micro),
-        )
+        UserAvatar(contentDescription = stringResource(Res.string.profile_screen_title))
     }
 }
 
@@ -193,12 +263,17 @@ fun ProfileButton(
 fun BackOnlyFrame(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
-    content: @Composable (Modifier) -> Unit,
+    onHero: Boolean = false,
+    content: @Composable (modifier: Modifier) -> Unit,
 ) {
     Column(modifier = modifier.fillMaxSize()) {
         SpacerStatusBarInsets()
-        // As tall as the loaded page's bar, so Back does not move when the page arrives.
-        TopAppBar(showBackButton = true, onBackButtonPressed = onBack, height = Dimens.heroTopBarHeight)
+        TopAppBar(
+            showBackButton = true,
+            onBackButtonPressed = onBack,
+            backButtonBackgroundColor = if (onHero) HeroButtonBackground else navBar,
+            backButtonColor = if (onHero) heroText else foreground,
+        )
         content(Modifier.weight(1f))
     }
 }
@@ -228,10 +303,7 @@ internal fun TopLevelTopAppBarPreview() {
 @Composable
 internal fun ProfileButtonPreview() {
     BraindanceTheme {
-        Row {
-            ProfileButton(onClick = {})
-            ProfileButton(onClick = {}, selected = true)
-        }
+        ProfileButton(onClick = {})
     }
 }
 
@@ -240,7 +312,22 @@ internal fun ProfileButtonPreview() {
 internal fun BackOnlyFramePreview() {
     BraindanceTheme {
         BackOnlyFrame(onBack = {}) { modifier ->
-            Text(text = "Something went wrong", modifier = modifier.padding(Dimens.medium))
+            Text(text = "Something went wrong", modifier = modifier.padding(Dimens.space4))
+        }
+    }
+}
+
+@Preview
+@Composable
+internal fun HeroTopAppBarPreview() {
+    BraindanceTheme {
+        Column(Modifier.background(heroControl)) {
+            HeroTopAppBar(
+                title = "A sample giveaway",
+                shareTarget = ShareTarget.Giveaway(id = 1, name = "A sample giveaway"),
+                onBack = {},
+                scrolledPx = { 0 },
+            )
         }
     }
 }

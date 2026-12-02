@@ -87,7 +87,7 @@ class BackendClientTest {
             val client =
                 mockBackendClient(dispatcher) {
                     calls++
-                    delay(REQUEST_TIMEOUT_MILLIS * 2)
+                    delay(REQUEST_TIMEOUT * 2)
                     respondJson("[]")
                 }
 
@@ -103,12 +103,12 @@ class BackendClientTest {
             val client =
                 mockBackendClient(dispatcher) {
                     calls++
-                    delay(REQUEST_TIMEOUT_MILLIS / 2)
+                    delay(REQUEST_TIMEOUT / 2)
                     respondJson("[]")
                 }
 
             val request = launch { client.get("v1/games/trending") }
-            advanceTimeBy(REQUEST_TIMEOUT_MILLIS / 4)
+            advanceTimeBy(REQUEST_TIMEOUT / 4)
             request.cancel()
             advanceUntilIdle()
 

@@ -103,7 +103,6 @@ private fun Sidebar(
             OverlayHostLayout(host) {
                 DesktopSidebar(
                     selectedRoute = BottomBarRoute.DiscoverRoute,
-                    isProfileSelected = false,
                     onRouteClick = onRouteClick,
                     themeMode = mode,
                     onChooseTheme = { mode = it },

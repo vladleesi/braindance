@@ -50,11 +50,12 @@ import dev.vladleesi.kmpsharekit.ShareKit
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import kotlin.time.Duration.Companion.seconds
 
 private const val TAG = "Share"
 
 // How long a share button shows that it copied the link instead of sharing it.
-private const val COPIED_FEEDBACK_MILLIS = 2_000L
+private val COPIED_FEEDBACK_DURATION = 2.seconds
 
 /** What a [ShareAction] did. */
 enum class ShareResult {
@@ -159,6 +160,7 @@ fun ShareButton(
     modifier: Modifier = Modifier,
     backgroundColor: Color = Color.Transparent,
     visible: Boolean = showsShareActions(),
+    iconColor: Color = foreground,
 ) {
     if (!visible) return
     val url = remember(target) { target.shareUrl() } ?: return
@@ -167,7 +169,7 @@ fun ShareButton(
     var copied by remember(action) { mutableStateOf(false) }
     LaunchedEffect(copied) {
         if (copied) {
-            delay(COPIED_FEEDBACK_MILLIS)
+            delay(COPIED_FEEDBACK_DURATION)
             copied = false
         }
     }
@@ -192,7 +194,7 @@ fun ShareButton(
         Icon(
             imageVector = if (copied) Check else Share,
             contentDescription = description,
-            tint = foreground,
+            tint = iconColor,
             // Both icons at the share icon's size, so the button does not change when it shows the check mark.
             modifier = Modifier.size(Share.defaultWidth),
         )

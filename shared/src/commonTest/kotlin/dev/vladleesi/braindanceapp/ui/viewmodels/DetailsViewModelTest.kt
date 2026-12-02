@@ -10,9 +10,10 @@ import dev.vladleesi.braindanceapp.data.repository.GamerPowerRepo
 import dev.vladleesi.braindanceapp.resources.Res
 import dev.vladleesi.braindanceapp.resources.about_complete
 import dev.vladleesi.braindanceapp.resources.about_developer
-import dev.vladleesi.braindanceapp.resources.about_developer_publisher
 import dev.vladleesi.braindanceapp.resources.about_extra
 import dev.vladleesi.braindanceapp.resources.about_main
+import dev.vladleesi.braindanceapp.resources.about_modes
+import dev.vladleesi.braindanceapp.resources.about_perspective
 import dev.vladleesi.braindanceapp.resources.about_publisher
 import dev.vladleesi.braindanceapp.testing.ViewModelTest
 import dev.vladleesi.braindanceapp.testing.mockBackendClient
@@ -29,6 +30,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
 
 class DetailsViewModelTest : ViewModelTest() {
     @Test
@@ -104,7 +106,7 @@ class DetailsViewModelTest : ViewModelTest() {
         }
 
     @Test
-    fun aboutCombinesIdenticalCompanyCreditsAndKeepsTags() =
+    fun aboutListsDeveloperPublisherModesAndPerspectiveAsSeparateRows() =
         runTest(dispatcher) {
             val details =
                 loadDetails(
@@ -117,8 +119,16 @@ class DetailsViewModelTest : ViewModelTest() {
                     """.trimIndent(),
                 )
 
-            assertEquals(listOf(GameFact(Res.string.about_developer_publisher, "Studio, Partner")), details.facts.rows)
-            assertEquals(listOf("Single player", "Third person", "Fantasy"), details.facts.tags)
+            assertEquals(
+                listOf(
+                    GameFact(Res.string.about_developer, "Studio, Partner"),
+                    GameFact(Res.string.about_publisher, "Partner, Studio"),
+                    GameFact(Res.string.about_modes, "Single player"),
+                    GameFact(Res.string.about_perspective, "Third person"),
+                ),
+                details.facts.rows,
+            )
+            assertEquals("Studio, Partner", details.developer)
         }
 
     @Test
@@ -212,7 +222,7 @@ class DetailsViewModelTest : ViewModelTest() {
                     if (request.url.encodedPath != "/v1/games/details") return@mockBackendClient respondJson("[]")
                     detailCalls++
                     if (detailCalls == 1) {
-                        delay(3_000)
+                        delay(3.seconds)
                         respondJson("""[{"id":42,"name":"Old"}]""")
                     } else {
                         respondJson("""[{"id":42,"name":"New"}]""")
@@ -297,7 +307,7 @@ class DetailsViewModelTest : ViewModelTest() {
         runTest(dispatcher) {
             val client =
                 mockBackendClient(dispatcher) {
-                    delay(1_000)
+                    delay(1.seconds)
                     respondJson("""{"id":7}""")
                 }
             val viewModel =

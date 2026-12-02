@@ -36,7 +36,7 @@ import dev.vladleesi.braindanceapp.ui.style.surface
  * standard margin at every size.
  */
 @Composable
-fun pageGutter(): Dp = if (desktopLayout() != null) Dimens.space10 else Dimens.space4
+fun pageGutter(): Dp = if (desktopLayout() != null) Dimens.space8 else Dimens.space4
 
 /** The width of the page column's content in [availableWidth]: all of it but the [gutter]s, up to [maxContentWidth]. */
 fun pageContentWidth(
@@ -92,13 +92,13 @@ private val PreviewReadingWidth = 400.dp
 internal fun PageColumnPreview() {
     BraindanceTheme {
         Column(
-            modifier = Modifier.background(background).padding(vertical = Dimens.medium),
-            verticalArrangement = Arrangement.spacedBy(Dimens.medium),
+            modifier = Modifier.background(background).padding(vertical = Dimens.space4),
+            verticalArrangement = Arrangement.spacedBy(Dimens.space4),
         ) {
             // A wide page column, and a reading column, each with one block that keeps a readable width.
-            Column(modifier = Modifier.pageColumn(Dimens.medium, maxContentWidth = PreviewWideWidth)) {
+            Column(modifier = Modifier.pageColumn(Dimens.space4, maxContentWidth = PreviewWideWidth)) {
                 SurfaceCard(modifier = Modifier.fillMaxWidth().height(PreviewBlockHeight)) {}
-                Box(Modifier.height(Dimens.small))
+                Box(Modifier.height(Dimens.space2))
                 SurfaceCard(
                     modifier = Modifier.widthIn(max = PreviewReadingWidth).fillMaxWidth().height(PreviewBlockHeight),
                 ) {}
@@ -106,7 +106,7 @@ internal fun PageColumnPreview() {
             Box(
                 modifier =
                     Modifier
-                        .pageColumn(Dimens.medium, maxContentWidth = PreviewReadingWidth)
+                        .pageColumn(Dimens.space4, maxContentWidth = PreviewReadingWidth)
                         .fillMaxWidth()
                         .height(PreviewBlockHeight)
                         .background(surface),

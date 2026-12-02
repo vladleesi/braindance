@@ -71,7 +71,7 @@ actual fun HorizontalListControls(
             }
         }
     }
-    Row(modifier = modifier.padding(end = Dimens.small)) {
+    Row(modifier = modifier.padding(end = Dimens.space2)) {
         HorizontalListButton(
             contentDescription = stringResource(Res.string.horizontal_list_previous),
             enabled = listState.canScrollBackward,
@@ -130,7 +130,7 @@ private fun HorizontalListButton(
                     .background(
                         color = MaterialTheme.colors.secondary.copy(alpha = contentAlpha),
                         shape = CircleShape,
-                    ).padding(Dimens.tiny)
+                    ).padding(Dimens.space1)
                     .then(if (rotateIcon) Modifier.rotate(REVERSE_ICON_ROTATION_DEGREES) else Modifier),
         )
     }

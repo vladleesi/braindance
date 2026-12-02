@@ -69,6 +69,6 @@ fun UserAvatar(
 @Composable
 internal fun UserAvatarPreview() {
     BraindanceTheme {
-        UserAvatar(size = 96.dp, modifier = Modifier.background(background).padding(Dimens.medium))
+        UserAvatar(size = 96.dp, modifier = Modifier.background(background).padding(Dimens.space4))
     }
 }

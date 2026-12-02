@@ -48,7 +48,7 @@ fun NewsScreen(modifier: Modifier) {
         )
         Column(
             modifier = Modifier.pageColumn(pageGutter()),
-            verticalArrangement = Arrangement.spacedBy(Dimens.medium),
+            verticalArrangement = Arrangement.spacedBy(Dimens.space4),
         ) {
             PlaceholderChips(
                 labels =

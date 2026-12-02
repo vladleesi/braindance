@@ -30,7 +30,8 @@ or accessibility is welcome. A proposed solution is optional; you do not need a 
 
 ## Contribute code or documentation
 
-Follow neighboring code and the [code style](docs/development.md#code-style).
+Follow neighboring code and the [code style](docs/development.md#code-style). For any UI work, follow the
+[product design guide](docs/design/README.md).
 
 1. Fork the repository and create a branch from `develop`.
 2. Use the [development guide](docs/development.md) to build and run the clients; they run on built-in
@@ -49,7 +50,7 @@ Submit first-party contributions under [MPL-2.0](LICENSE), with permission from 
 including employers or clients. Copyright ownership stays with its holders.
 
 Add `SPDX-License-Identifier: MPL-2.0` in a comment to new first-party source files; use the
-[README notice](README.md#license) where inline comments are impractical. Preserve third-party terms, identify
+[README notice](README.md#-license) where inline comments are impractical. Preserve third-party terms, identify
 different licenses before submission, and record origins, modifications, permissions, and required notices in
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 

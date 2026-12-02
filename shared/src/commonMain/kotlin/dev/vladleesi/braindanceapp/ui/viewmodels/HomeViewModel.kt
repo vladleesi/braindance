@@ -39,13 +39,13 @@ class HomeViewModel(
     private val _giveaways = MutableStateFlow<SectionState<GiveawayItemModel>>(SectionState.Loading)
     val giveaways: StateFlow<SectionState<GiveawayItemModel>> = _giveaways.asStateFlow()
 
-    private val _trendingNow = MutableStateFlow<SectionState<GameCardModel>>(SectionState.Loading)
-    val trendingNow: StateFlow<SectionState<GameCardModel>> = _trendingNow.asStateFlow()
-
     private val eventFeed = MutableStateFlow<SectionState<GamingEvent>>(SectionState.Loading)
     internal val events =
         eventCards(eventFeed, clock)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), SectionState.Loading)
+
+    private val _trendingNow = MutableStateFlow<SectionState<GameCardModel>>(SectionState.Loading)
+    val trendingNow: StateFlow<SectionState<GameCardModel>> = _trendingNow.asStateFlow()
 
     private val _isRefreshing = MutableStateFlow(false)
 
@@ -93,16 +93,16 @@ class HomeViewModel(
             }
     }
 
+    fun loadEvents() {
+        eventsJob =
+            loadSection(eventsJob, eventFeed) { homeRepo.events().map { events -> events.distinctBy { it.id } } }
+    }
+
     fun loadTrendingNow() {
         trendingJob =
             loadSection(trendingJob, _trendingNow) {
                 homeRepo.trendingNow().map { items -> items.map { it.toGameCardModel() }.distinctBy { it.id } }
             }
-    }
-
-    fun loadEvents() {
-        eventsJob =
-            loadSection(eventsJob, eventFeed) { homeRepo.events().map { events -> events.distinctBy { it.id } } }
     }
 
     private fun <T> loadSection(
@@ -122,14 +122,14 @@ class HomeViewModel(
     }
 
     // Lazy lists need unique keys.
-    private fun List<GameItem>.toGameCardModels() = mapNotNull { it.toGameCardModel() }.distinctBy { it.id }
-
     private fun List<GiveawayResponse>.mapperGiveawayModel() =
         mapNotNull { it.toGiveawayItemModel() }.distinctBy { it.id }
 
     private companion object {
         private const val PAGE_SIZE = 20
     }
+
+    private fun List<GameItem>.toGameCardModels() = mapNotNull { it.toGameCardModel() }.distinctBy { it.id }
 }
 
 /** Maps a game to its card with an optional [label], or null without an ID, since such a card cannot be opened. */

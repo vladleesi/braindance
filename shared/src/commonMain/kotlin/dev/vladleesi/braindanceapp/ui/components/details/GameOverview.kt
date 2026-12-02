@@ -25,11 +25,13 @@ import dev.vladleesi.braindanceapp.resources.overview_solo
 import dev.vladleesi.braindanceapp.resources.overview_solo_multiplayer
 import dev.vladleesi.braindanceapp.resources.overview_split_screen
 import dev.vladleesi.braindanceapp.resources.overview_title
+import dev.vladleesi.braindanceapp.system.desktopLayout
 import dev.vladleesi.braindanceapp.ui.components.ExpandableText
 import dev.vladleesi.braindanceapp.ui.components.Tag
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.CornerShapes
 import dev.vladleesi.braindanceapp.ui.style.Dimens
+import dev.vladleesi.braindanceapp.ui.style.productType
 import dev.vladleesi.braindanceapp.ui.style.secondaryText
 import dev.vladleesi.braindanceapp.utils.placeholder
 import org.jetbrains.compose.resources.stringResource
@@ -46,10 +48,10 @@ internal fun GameOverview(
     adult: Boolean = false,
 ) {
     if (summary.isBlank() && highlights.isEmpty() && !adult) return
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(Dimens.compact)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(Dimens.space3)) {
         Text(
             stringResource(Res.string.overview_title),
-            style = MaterialTheme.typography.h3,
+            style = if (desktopLayout() != null) productType.h2 else productType.h2Mobile,
             modifier = Modifier.semantics { heading() },
         )
         if (adult) {
@@ -68,8 +70,8 @@ internal fun GameOverview(
         }
         if (highlights.isNotEmpty()) {
             FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(Dimens.small),
-                verticalArrangement = Arrangement.spacedBy(Dimens.tiny),
+                horizontalArrangement = Arrangement.spacedBy(Dimens.space2 - Dimens.micro),
+                verticalArrangement = Arrangement.spacedBy(Dimens.space2 - Dimens.micro),
             ) {
                 highlights.forEach { highlight ->
                     Tag(

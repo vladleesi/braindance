@@ -136,7 +136,7 @@ private fun BoxScope.MissingCoverTitle(title: String) {
         textAlign = TextAlign.Center,
         maxLines = MISSING_COVER_TITLE_LINES,
         overflow = TextOverflow.Ellipsis,
-        modifier = Modifier.align(Alignment.Center).padding(Dimens.small),
+        modifier = Modifier.align(Alignment.Center).padding(Dimens.space2),
     )
 }
 

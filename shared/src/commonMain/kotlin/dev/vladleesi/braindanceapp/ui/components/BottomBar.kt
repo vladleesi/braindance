@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.SnackbarHost
 import androidx.compose.material.SnackbarHostState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
@@ -92,12 +91,15 @@ import org.jetbrains.compose.resources.stringResource
 
 private val NavStripeWidth = 7.dp
 private val NavStripeHeight = 3.dp
+private val BottomBarStripeWidth = 6.dp
+
+private val BottomBarMarkGap = 3.dp
 private val NavStripeGap = Dimens.micro
 
 @Composable
 internal fun NavigationScaffold(
     modifier: Modifier = Modifier,
-    content: @Composable (Modifier) -> Unit,
+    content: @Composable (modifier: Modifier) -> Unit,
 ) {
     val useRail = isLargeWindow()
     // Only the Web host enables the desktop layout, and with it the sidebar. Elsewhere this is null.
@@ -148,7 +150,7 @@ internal fun NavigationScaffold(
                             Modifier
                                 .verticalScroll(rememberScrollState())
                                 .padding(bottom = NavStripeGap + NavStripeHeight),
-                        verticalArrangement = Arrangement.spacedBy(Dimens.small),
+                        verticalArrangement = Arrangement.spacedBy(Dimens.space2),
                     ) {
                         items()
                     }
@@ -175,8 +177,16 @@ internal fun NavigationScaffold(
                 search = search,
                 content = content,
             )
-            Box(Modifier.fillMaxSize().padding(Dimens.space4)) {
-                SnackbarHost(hostState = snackbar, modifier = Modifier.align(Alignment.BottomCenter))
+            // The scaffold measures the content above the bottom bar and consumes its insets.
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .padding(start = if (useSidebar) sidebarWidth else 0.dp)
+                    .windowInsetsPadding(
+                        WindowInsets.systemBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Bottom),
+                    ).padding(Dimens.space4),
+            ) {
+                ComingSoonToastHost(state = snackbar, modifier = Modifier.align(Alignment.BottomCenter))
             }
         }
     }
@@ -192,7 +202,7 @@ private fun NavigationContent(
     navigator: Navigator,
     sidebarWidth: Dp,
     search: SearchQueryState,
-    content: @Composable (Modifier) -> Unit,
+    content: @Composable (modifier: Modifier) -> Unit,
 ) {
     // System bars and cutouts only, not the keyboard: the keyboard covers the navigation bar, and a screen with
     // a text field makes room for it in its own scrolling content. Padding every screen by the keyboard would
@@ -228,9 +238,9 @@ private fun NavigationItems(
             unselectedIconColor = secondaryText,
             unselectedTextColor = secondaryText,
         )
-    val current = navigator.state.backStacks[navigator.state.topLevelRoute]?.lastOrNull()
+    val selectedRoute = navigator.state.topLevelRoute
     BottomBarRoute.routes.forEach { route ->
-        val selected = route == current
+        val selected = route == selectedRoute
         NavigationSuiteItem(
             navigationSuiteType = type,
             icon = { Icon(imageVector = route.imageVector, contentDescription = null) },
@@ -244,7 +254,15 @@ private fun NavigationItems(
                     color = LocalContentColor.current,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = if (selected) Modifier.selectedLine() else Modifier,
+                    modifier =
+                        if (selected) {
+                            Modifier.selectedLine(
+                                stripe = BottomBarStripeWidth,
+                                gap = BottomBarMarkGap,
+                            )
+                        } else {
+                            Modifier
+                        },
                 )
             },
             selected = selected,
@@ -312,11 +330,9 @@ private fun NavigationSidebar(
     width: Dp,
     modifier: Modifier = Modifier,
 ) {
-    val currentStack = navigator.state.backStacks[navigator.state.topLevelRoute]
     val theme = LocalThemeChoice.current
     DesktopSidebar(
         selectedRoute = navigator.state.topLevelRoute,
-        isTopLevelSelected = currentStack?.lastOrNull() == navigator.state.topLevelRoute,
         onRouteClick = { route -> navigator.selectTab(route) },
         themeMode = theme.mode,
         onChooseTheme = theme::choose,
@@ -328,29 +344,37 @@ private fun NavigationSidebar(
     )
 }
 
-/** The three stripes sit under a collapsed or mobile navigation label. */
-internal fun Modifier.selectedLine(): Modifier =
+/**
+ * The three stripes under a collapsed or mobile navigation label, [gap] below it. The collapsed sidebar's stripes are
+ * 7 dp wide ([NavStripeWidth]); the bottom bar's are 6 dp.
+ */
+internal fun Modifier.selectedLine(
+    stripe: Dp = NavStripeWidth,
+    gap: Dp = NavStripeGap,
+): Modifier =
     drawWithContent {
         drawContent()
-        drawNavMarker(
-            Offset(
-                center.x - NavMarkerWidth.toPx() / 2,
-                size.height + NavStripeGap.toPx(),
-            ),
-        )
+        drawNavMarker(Offset(center.x - navMarkerWidth(stripe).toPx() / 2, size.height + gap.toPx()), stripe)
     }
 
-internal fun Modifier.navMarker(): Modifier = drawBehind { drawNavMarker(Offset.Zero) }
+/** The stripes drawn into a box of [navMarkerWidth] by [NavMarkerHeight]. */
+internal fun Modifier.navMarker(stripe: Dp = NavStripeWidth): Modifier =
+    drawBehind { drawNavMarker(Offset.Zero, stripe) }
 
-internal val NavMarkerWidth = NavStripeWidth * brandTrail.size + NavStripeGap * (brandTrail.size - 1)
+internal fun navMarkerWidth(stripe: Dp = NavStripeWidth): Dp =
+    stripe * brandTrail.size + NavStripeGap * (brandTrail.size - 1)
+
 internal val NavMarkerHeight = NavStripeHeight
 
-private fun DrawScope.drawNavMarker(origin: Offset) {
+private fun DrawScope.drawNavMarker(
+    origin: Offset,
+    stripe: Dp,
+) {
     brandTrail.forEachIndexed { index, color ->
         drawRect(
             color = color,
-            topLeft = origin + Offset(index * (NavStripeWidth + NavStripeGap).toPx(), 0f),
-            size = Size(NavStripeWidth.toPx(), NavStripeHeight.toPx()),
+            topLeft = origin + Offset(index * (stripe + NavStripeGap).toPx(), 0f),
+            size = Size(stripe.toPx(), NavStripeHeight.toPx()),
         )
     }
 }

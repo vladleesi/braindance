@@ -28,6 +28,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
 
 class HomeViewModelTest : ViewModelTest() {
     private fun viewModel(
@@ -57,15 +58,11 @@ class HomeViewModelTest : ViewModelTest() {
 
             assertEquals(
                 "Show",
-                (
-                    viewModel.events.first {
-                        it is SectionState.Success
-                    } as SectionState.Success
-                ).items.single().name,
+                (viewModel.events.first { it is SectionState.Success } as SectionState.Success).items.single().name,
             )
             assertEquals(listOf("A"), viewModel.trendingNow.value.cardTitles())
-            assertEquals(listOf("A"), viewModel.mostAnticipated.value.cardTitles())
             assertIs<SectionState.Success<*>>(viewModel.giveaways.value)
+            assertEquals(listOf("A"), viewModel.mostAnticipated.value.cardTitles())
         }
 
     @Test
@@ -92,7 +89,7 @@ class HomeViewModelTest : ViewModelTest() {
         runTest(dispatcher) {
             val viewModel =
                 viewModel {
-                    delay(1_000)
+                    delay(1.seconds)
                     respondJson("[]")
                 }
 
@@ -115,7 +112,7 @@ class HomeViewModelTest : ViewModelTest() {
                     if (request.url.encodedPath != "/v1/games/trending") return@viewModel respondJson("[]")
                     trendingCalls++
                     if (trendingCalls == 1) {
-                        delay(3_000)
+                        delay(3.seconds)
                         respondJson("""[{"id":1,"name":"Old"}]""")
                     } else {
                         respondJson("""[{"id":2,"name":"New"}]""")
@@ -136,7 +133,7 @@ class HomeViewModelTest : ViewModelTest() {
         runTest(dispatcher) {
             val viewModel =
                 viewModel { request ->
-                    if (request.url.encodedPath == "/v1/events") delay(2_000)
+                    if (request.url.encodedPath == "/v1/games/anticipated") delay(2.seconds)
                     respondJson("[]")
                 }
 
@@ -144,8 +141,8 @@ class HomeViewModelTest : ViewModelTest() {
             runCurrent()
             assertTrue(viewModel.isRefreshing.value)
 
-            advanceTimeBy(1_000)
-            assertTrue(viewModel.isRefreshing.value, "events are still loading")
+            advanceTimeBy(1.seconds)
+            assertTrue(viewModel.isRefreshing.value, "anticipated games are still loading")
 
             advanceUntilIdle()
             assertFalse(viewModel.isRefreshing.value)

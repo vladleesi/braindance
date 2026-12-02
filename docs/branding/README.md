@@ -50,38 +50,9 @@ by 1/24 of the font size. No blur, glow, gradient, or gaps.
 ## In the product
 
 The kit sets the identity; the app and the landing site translate it, each for its job. The landing site is a
-marketing page and can be loud. The app is used every day and stays calm.
-
-### Color roles
-
-| Role | Color | Where |
-| --- | --- | --- |
-| Canvas | Ink `#0A0D14` | Page and screen backgrounds |
-| Chrome | `#070A10` | Sidebar, bottom bar, status bar |
-| Surface | `#12161F` | Cards, panels, tiles |
-| Control | `#1B202B` | Chips, inputs, selected rows; hairlines on the site |
-| Raised control | `#262C39` | Secondary buttons, outlines |
-| Text | White `#F4F6FA`, Grey `#A9B1C2` | Main and secondary text |
-| Accent | Cyan `#22E4FF` | Selection, focus, links: the one functional color |
-
-The surface steps are low-chroma neutrals built from Ink. Navy stays a brand color for background symbols; as a
-surface tint it gave the interface a blue cast that competed with cover art. Score rings use a flat
-magenta-to-yellow-to-cyan gradient. Status badges, such as a game's early access and adult tags and the app's development
-status, all use the same faint magenta tint.
-
-### Shape
-
-- **App:** soft geometry in three steps. Imagery and compact elements (covers, screenshots, tiles, rows) round by
-  8 dp; containers (cards, panels, banners) by 16 dp; everything pressable or labelling (buttons, chips, tags, the
-  search field) is a pill. Icon buttons and the avatar are circles. Cards are filled with the surface color, not
-  outlined.
-- **Landing site:** the hero groups square 3:4 covers into strips with 8 px corners. The reel and release target use
-  16 px corners and the app’s neutral surface fill. Hairlines divide sections. Buttons and tags are pills.
-
-### The trail in the interface
-
-The trail belongs to the logo first. In the interface it marks only the main action: the primary button (white on Ink in
-the dark theme, a pill) lifts and shows the trail under a pointer, on the landing site and in the app alike. The landing
-site also uses it on the hero’s final word and the release version numeral. Do not put it on cards, lists, or icons.
+marketing page and can be loud. The app is used every day and stays calm: neutral surfaces, plain Poppins, covers in
+full color, and the trail only on the main action and on what you picked. The rules, tokens, and components are in
+the [product design guide](../design/README.md). The landing site keeps square 3:4 cover strips with 8 px corners,
+hairlines between sections, and pill buttons and tags.
 
 Source and permissions are recorded in [artwork and branding notices](../../THIRD_PARTY_NOTICES.md#artwork-and-branding).

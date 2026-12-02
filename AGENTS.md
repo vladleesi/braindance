@@ -286,8 +286,12 @@ Read `docs/security.md` for existing security-check coverage or Android backup p
   Use import aliases when names conflict.
 - Declare external dependencies and plugin versions only in `gradle/libs.versions.toml`; use catalog aliases in
   build files. Keep the catalog's existing grouping and naming style. Do not remove unused dependencies.
-- Use existing `Dimens` values for Compose padding and spacing instead of raw `dp` values when an appropriate value
-  already exists. Add a new shared dimension only when it represents a reusable design-system value.
+- Use `Dimens.space*` for general Compose padding and spacing. Keep named dimensions for component sizes and other
+  specific roles. Add a shared dimension only when it represents a reusable design-system value.
+- Name `Modifier` parameters `modifier`. Put an optional `modifier` after required parameters and before other
+  optional parameters. A trailing lambda can come last. Use layout slots or data parameters for child elements.
+- Keep `BraindanceTheme` focused on applying the theme. Put typography and color definitions in their style files and
+  reusable calculations such as line-height conversion in `utils`.
 - Lay out screen content in the page column (`ui/components/PageColumn.kt`) with `pageGutter()` instead of fixed side
   padding, and give the top bar the same `maxContentWidth`. Follow `docs/development.md#page-layout` for widths.
 - In the Web desktop layout, every screen fills the page column with a feed, a supporting pane, section columns, or
@@ -298,17 +302,20 @@ Read `docs/security.md` for existing security-check coverage or Android backup p
   account button. A screen's title, back button, and own actions belong in its top bar below the header. Add no second
   search field or account button to desktop screens, and keep the header's field and Discover on the shared
   `SearchQueryState`. Start searches with `Navigator.openSearch`, and keep the "/" and Ctrl/⌘+K shortcuts working.
-- In the desktop layout a screen's own bar is compact. On screens of titles and lists, give it `ScrollAwayBarLayout`
-  or a place inside the scrolling column, so it scrolls away with the content, and never let content scroll under a
-  title that stays. Game, giveaway, and event pages keep their bar over the hero on screen, filling as the page
-  scrolls. Phones and tablets keep every bar on screen.
+- Use `TopAppBar(showBackButton = true)` for screen Back. Match Game Details with `pageGutter()` and
+  `Dimens.backTopBarHeight`. Use `Dimens.backTopBarHeightWithInsets` when reserving space under the bar and status
+  bar. See `docs/development.md#header-and-sidebar`.
+- Keep top-level screen bars compact on desktop. On screens of titles and lists, give the bar
+  `ScrollAwayBarLayout` or a place inside the scrolling column, so it scrolls away with the content, and never let
+  content scroll under a title that stays. Game, giveaway, and event pages keep their bar over the hero on screen,
+  filling as the page scrolls. `ScrollAwayBarLayout` keeps the bar on screen on phones and tablets.
 - Keep decorative motion, such as parallax and layout transitions, still when `prefersReducedMotion()` is true, and
   shift scroll-driven effects while drawing or placing, never through recomposition.
 - Keep legal links, support, and the data credits in the sidebar's help menu and in Profile's About. Do not add a
   footer bar to the app. A bar that stays on screen needs live state worth watching. The collapsed sidebar shows the
   small mark (`BraindanceMark`) and the expanded one the wordmark. See
   `docs/development.md#header-and-sidebar`.
-- Follow the product design rules in `docs/branding/README.md#in-the-product`. In the app, use `CornerShapes`
+- Follow the product design rules in `docs/design/README.md`. In the app, use `CornerShapes`
   (`ui/style/CornerShapes.kt`): `small` for imagery, tiles, and rows, `large` for cards and panels, `pill` for
   buttons, chips, and tags, and `CircleShape` for icon buttons. Do not create `RoundedCornerShape` in composables.
   Fill cards with `surface`; use the neutral roles in `Colors.kt` and cyan (`accent`) as the only functional accent.

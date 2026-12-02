@@ -29,7 +29,7 @@ fun GlobalLoading(modifier: Modifier = Modifier) {
                     .size(64.dp)
                     .align(Alignment.Center),
             color = foreground,
-            strokeWidth = Dimens.tiny,
+            strokeWidth = Dimens.space1,
         )
     }
 }

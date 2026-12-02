@@ -134,6 +134,7 @@ androidComponents {
 kotlin {
     compilerOptions {
         jvmTarget.set(JvmTarget.JVM_17)
+        freeCompilerArgs.add("-Xwarning-level=DEPRECATION:error")
     }
 }
 

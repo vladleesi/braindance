@@ -110,7 +110,7 @@ fun SearchBar(
             ) {
                 leadingIcon()
                 Box(
-                    modifier = Modifier.weight(1f).padding(end = Dimens.compact),
+                    modifier = Modifier.weight(1f).padding(end = Dimens.space3),
                     contentAlignment = Alignment.CenterStart,
                 ) {
                     if (query.isEmpty()) {
@@ -206,7 +206,7 @@ fun SearchFieldProgress(modifier: Modifier = Modifier) {
 internal fun SearchBarPreview() {
     BraindanceTheme {
         Column(
-            modifier = Modifier.background(background).padding(Dimens.medium),
+            modifier = Modifier.background(background).padding(Dimens.space4),
         ) {
             SearchBar(
                 query = "",
@@ -219,7 +219,7 @@ internal fun SearchBarPreview() {
                 onQueryChange = {},
                 onSearch = {},
                 placeholder = "Search games",
-                modifier = Modifier.padding(top = Dimens.medium),
+                modifier = Modifier.padding(top = Dimens.space4),
                 trailingIcon = { SearchFieldIcon(imageVector = Close, label = "Clear search", onClick = {}) },
             )
             SearchAction(onClick = {})

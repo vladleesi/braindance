@@ -4,229 +4,148 @@ package dev.vladleesi.braindanceapp.ui.components.details
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.material.MaterialTheme
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.rotate
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.dp
 import dev.vladleesi.braindanceapp.resources.Res
 import dev.vladleesi.braindanceapp.resources.about_critic
 import dev.vladleesi.braindanceapp.resources.about_user
 import dev.vladleesi.braindanceapp.resources.badge_adult
 import dev.vladleesi.braindanceapp.resources.game_score_accessibility
-import dev.vladleesi.braindanceapp.resources.game_score_percent
 import dev.vladleesi.braindanceapp.ui.components.StatusBadge
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.CornerShapes
 import dev.vladleesi.braindanceapp.ui.style.Dimens
-import dev.vladleesi.braindanceapp.ui.style.accent
-import dev.vladleesi.braindanceapp.ui.style.background
-import dev.vladleesi.braindanceapp.ui.style.foreground
-import dev.vladleesi.braindanceapp.ui.style.hotMagenta
-import dev.vladleesi.braindanceapp.ui.style.secondaryText
-import dev.vladleesi.braindanceapp.ui.style.secondaryVariant
-import dev.vladleesi.braindanceapp.ui.style.signalYellow
+import dev.vladleesi.braindanceapp.ui.style.hero
+import dev.vladleesi.braindanceapp.ui.style.heroDivider
+import dev.vladleesi.braindanceapp.ui.style.heroText
+import dev.vladleesi.braindanceapp.ui.style.heroTextMuted
+import dev.vladleesi.braindanceapp.ui.style.productType
 import dev.vladleesi.braindanceapp.ui.viewmodels.GameBadge
 import dev.vladleesi.braindanceapp.utils.placeholder
 import dev.vladleesi.braindanceapp.utils.placeholderSemantics
 import org.jetbrains.compose.resources.stringResource
-import kotlin.math.PI
-import kotlin.math.asin
 
-private const val MAX_SCORE = 100
-private const val SCORE_RING_TOP_ANGLE = -90f
-private const val FULL_CIRCLE_DEGREES = 360f
-private const val FULL_RING_BLEND_FRACTION = 0.025f
-private val ScoreRingWidth = Dimens.tiny
-private val ScoreTextInset = ScoreRingWidth + Dimens.micro + Dimens.one
-private val MinimumScoreDiameter = Dimens.large + Dimens.compact
-private val MinimumScoreFontSize = 11.sp
+private val DividerHeightDesktop = 36.dp
+private val DividerHeightCompact = 32.dp
 
+/**
+ * The game's status, such as Early access, and the Adult mark, as neutral outlined badges. They sit above the title.
+ */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun GameRatings(
+internal fun GameStatusBadges(
     badges: List<GameBadge>,
+    modifier: Modifier = Modifier,
     placeholder: Boolean = false,
 ) {
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(Dimens.compact),
-        verticalArrangement = Arrangement.spacedBy(Dimens.small),
-    ) {
-        badges.forEach { badge ->
+    val labels =
+        badges.mapNotNull { badge ->
             when (badge) {
-                is GameBadge.Score -> GameScore(stringResource(badge.label), badge.score, placeholder = placeholder)
-                is GameBadge.Status ->
-                    StatusBadge(
-                        stringResource(badge.label),
-                        Modifier.align(Alignment.CenterVertically).placeholder(placeholder, CornerShapes.pill),
-                    )
-                GameBadge.Adult ->
-                    StatusBadge(
-                        stringResource(Res.string.badge_adult),
-                        Modifier.align(Alignment.CenterVertically).placeholder(placeholder, CornerShapes.pill),
-                    )
+                is GameBadge.Status -> badge.label
+                GameBadge.Adult -> Res.string.badge_adult
+                is GameBadge.Score -> null
             }
         }
-    }
-}
-
-@Composable
-private fun GameScore(
-    label: String,
-    score: Int,
-    placeholder: Boolean = false,
-) {
-    val description = stringResource(Res.string.game_score_accessibility, label, score)
-    val scoreStyle = MaterialTheme.typography.h4
-    // Grow the ring with the font scale and fit the percentage within its inner edge.
-    val scaledDiameter = with(LocalDensity.current) { scoreStyle.fontSize.toDp() * 2 + Dimens.small }
-    val accessibility =
-        if (placeholder) {
-            Modifier.placeholderSemantics()
-        } else {
-            Modifier.clearAndSetSemantics { text = AnnotatedString(description) }
-        }
-    Column(
-        modifier = accessibility,
-        verticalArrangement = Arrangement.spacedBy(Dimens.tiny),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Box(
-            modifier =
-                Modifier
-                    .size(maxOf(MinimumScoreDiameter, scaledDiameter))
-                    .placeholder(visible = placeholder, shape = CircleShape)
-                    .scoreRing(score, centerColor = background, trackColor = secondaryVariant, cyan = accent),
-            contentAlignment = Alignment.Center,
-        ) {
-            BasicText(
-                text = stringResource(Res.string.game_score_percent, score),
-                modifier = Modifier.padding(horizontal = ScoreTextInset),
-                style = scoreStyle.copy(color = foreground),
-                softWrap = false,
-                maxLines = 1,
-                autoSize =
-                    TextAutoSize.StepBased(
-                        minFontSize = MinimumScoreFontSize,
-                        maxFontSize = scoreStyle.fontSize,
-                        stepSize = 1.sp,
-                    ),
+    if (labels.isEmpty()) return
+    FlowRow(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(Dimens.space2)) {
+        labels.forEach { label ->
+            StatusBadge(
+                text = stringResource(label),
+                onHero = true,
+                modifier = Modifier.placeholder(placeholder, CornerShapes.pill),
             )
         }
-        Text(
-            text = label,
-            style = MaterialTheme.typography.caption,
-            color = secondaryText,
-            modifier = Modifier.placeholder(visible = placeholder, shape = CornerShapes.small),
-        )
     }
 }
 
 /**
- * The ring's [centerColor] and its unfilled [trackColor] come from the theme. The fill is the brand trail, with the
- * theme's [cyan] for the cyan stop, so the light theme gets its deeper cyan.
+ * The critics' and players' scores as plain numbers with a caption under each ("83", "Critics score"), a hairline
+ * between two. A single score is shown alone. There are no rings and no color: the number is the data.
  */
-private fun Modifier.scoreRing(
-    score: Int,
-    centerColor: Color,
-    trackColor: Color,
-    cyan: Color,
-): Modifier =
-    drawWithCache {
-        val radius = size.minDimension / 2
-        val ringWidth = ScoreRingWidth.toPx().coerceAtMost(radius)
-        val ringRadius = radius - ringWidth / 2
-        val stroke = Stroke(ringWidth)
-        val center = Offset(size.width / 2, size.height / 2)
-        val arcTopLeft = center - Offset(ringRadius, ringRadius)
-        val arcSize = Size(ringRadius * 2, ringRadius * 2)
-        val fraction = score.toFloat() / MAX_SCORE
-        val sweepAngle = FULL_CIRCLE_DEGREES * fraction
-        val capAngle =
-            if (ringRadius > 0f) {
-                asin(ringWidth / (ringRadius * 2)) * FULL_CIRCLE_DEGREES / (PI.toFloat() * 2)
-            } else {
-                0f
-            }
-        // Inset rounded ends by their angular radius to keep the visible fill proportional to the score.
-        val roundEnds = score < MAX_SCORE && sweepAngle > capAngle * 2
-        val inset = if (roundEnds) capAngle else 0f
-        val fillStroke = if (roundEnds) Stroke(ringWidth, cap = StrokeCap.Round) else stroke
-        val unfilled = 1f - fraction
-        val gradient =
-            if (score > 0) {
-                // Sweep stops run clockwise, so the filled sector reads pink to yellow to cyan counterclockwise.
-                Brush.sweepGradient(
-                    0f to hotMagenta,
-                    maxOf(unfilled, FULL_RING_BLEND_FRACTION) to cyan,
-                    (unfilled + 1f) / 2 to signalYellow,
-                    1f to hotMagenta,
-                    center = center,
-                )
-            } else {
-                null
-            }
-        onDrawBehind {
-            drawCircle(centerColor, radius = radius)
-            if (score < MAX_SCORE) drawCircle(trackColor, radius = ringRadius, style = stroke)
-            if (gradient != null && ringRadius > 0f) {
-                rotate(SCORE_RING_TOP_ANGLE, pivot = center) {
-                    drawArc(
-                        brush = gradient,
-                        startAngle = -sweepAngle + inset,
-                        sweepAngle = sweepAngle - inset * 2,
-                        useCenter = false,
-                        topLeft = arcTopLeft,
-                        size = arcSize,
-                        style = fillStroke,
-                    )
-                }
-            }
-        }
-    }
-
-private const val PREVIEW_CRITIC_SCORE = 74
-private const val PREVIEW_PLAYER_SCORE = 53
-
-@Preview
 @Composable
-internal fun GameRatingsPreview() {
-    BraindanceTheme {
-        GameRatings(
-            listOf(
-                GameBadge.Score(Res.string.about_critic, PREVIEW_CRITIC_SCORE),
-                GameBadge.Score(Res.string.about_user, PREVIEW_PLAYER_SCORE),
-                GameBadge.Status.EarlyAccess,
-            ),
-        )
+internal fun GameScores(
+    scores: List<GameBadge.Score>,
+    compact: Boolean,
+    modifier: Modifier = Modifier,
+    placeholder: Boolean = false,
+) {
+    if (scores.isEmpty()) return
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(if (compact) Dimens.space5 else Dimens.space6),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        scores.forEachIndexed { index, score ->
+            if (index > 0) {
+                Spacer(
+                    Modifier
+                        .width(Dimens.one)
+                        .height(if (compact) DividerHeightCompact else DividerHeightDesktop)
+                        .background(heroDivider),
+                )
+            }
+            Score(score = score, compact = compact, placeholder = placeholder)
+        }
     }
 }
 
+@Composable
+private fun Score(
+    score: GameBadge.Score,
+    compact: Boolean,
+    placeholder: Boolean,
+) {
+    val label = stringResource(score.label)
+    val description = stringResource(Res.string.game_score_accessibility, label, score.score)
+    Column(
+        modifier =
+            if (placeholder) {
+                Modifier.placeholderSemantics()
+            } else {
+                Modifier.clearAndSetSemantics { text = AnnotatedString(description) }
+            },
+    ) {
+        Text(
+            text = score.score.toString(),
+            style = if (compact) productType.scoreMobile else productType.score,
+            color = heroText,
+            modifier = Modifier.placeholder(visible = placeholder, shape = CornerShapes.small),
+        )
+        Text(text = label, style = productType.caption, color = heroTextMuted)
+    }
+}
+
+private const val PREVIEW_CRITIC_SCORE = 83
+private const val PREVIEW_PLAYER_SCORE = 89
+
 @Preview
 @Composable
-internal fun GameScorePreview() {
+internal fun GameScoresPreview() {
     BraindanceTheme {
-        GameScore("Players", MAX_SCORE)
+        Column(Modifier.background(hero), verticalArrangement = Arrangement.spacedBy(Dimens.space4)) {
+            GameStatusBadges(listOf(GameBadge.Status.EarlyAccess))
+            GameScores(
+                scores =
+                    listOf(
+                        GameBadge.Score(Res.string.about_critic, PREVIEW_CRITIC_SCORE),
+                        GameBadge.Score(Res.string.about_user, PREVIEW_PLAYER_SCORE),
+                    ),
+                compact = false,
+            )
+        }
     }
 }

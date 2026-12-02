@@ -4,32 +4,49 @@ package dev.vladleesi.braindanceapp.ui.screens
 
 import Github
 import Share
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.MaterialTheme
-import androidx.compose.material.Surface
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dev.vladleesi.braindanceapp.BuildKonfig
 import dev.vladleesi.braindanceapp.navigation.PageTitle
 import dev.vladleesi.braindanceapp.navigation.routes.ProfileRoute
 import dev.vladleesi.braindanceapp.resources.Res
+import dev.vladleesi.braindanceapp.resources.profile_account_toast
+import dev.vladleesi.braindanceapp.resources.profile_accounts_coming_soon
 import dev.vladleesi.braindanceapp.resources.profile_activity
 import dev.vladleesi.braindanceapp.resources.profile_bluesky_handle
+import dev.vladleesi.braindanceapp.resources.profile_coming_with_accounts
 import dev.vladleesi.braindanceapp.resources.profile_development_status
+import dev.vladleesi.braindanceapp.resources.profile_guest
+import dev.vladleesi.braindanceapp.resources.profile_guest_description
 import dev.vladleesi.braindanceapp.resources.profile_link_bluesky
 import dev.vladleesi.braindanceapp.resources.profile_link_discord
 import dev.vladleesi.braindanceapp.resources.profile_link_discord_description
@@ -41,46 +58,60 @@ import dev.vladleesi.braindanceapp.resources.profile_link_x
 import dev.vladleesi.braindanceapp.resources.profile_reddit_handle
 import dev.vladleesi.braindanceapp.resources.profile_reviews
 import dev.vladleesi.braindanceapp.resources.profile_screen_title
-import dev.vladleesi.braindanceapp.resources.profile_screen_version
-import dev.vladleesi.braindanceapp.resources.profile_section_account
+import dev.vladleesi.braindanceapp.resources.profile_section_about
 import dev.vladleesi.braindanceapp.resources.profile_section_community
 import dev.vladleesi.braindanceapp.resources.profile_settings
 import dev.vladleesi.braindanceapp.resources.profile_sign_in
 import dev.vladleesi.braindanceapp.resources.profile_social_handle
 import dev.vladleesi.braindanceapp.resources.profile_statistics
+import dev.vladleesi.braindanceapp.resources.profile_version
 import dev.vladleesi.braindanceapp.system.LocalThemeChoice
 import dev.vladleesi.braindanceapp.system.ThemeChoice
 import dev.vladleesi.braindanceapp.system.ThemeMode
 import dev.vladleesi.braindanceapp.system.desktopLayout
-import dev.vladleesi.braindanceapp.ui.components.ComingSoonLabel
+import dev.vladleesi.braindanceapp.ui.components.ActionRow
+import dev.vladleesi.braindanceapp.ui.components.ComingSoonNote
 import dev.vladleesi.braindanceapp.ui.components.CommunityLinks
-import dev.vladleesi.braindanceapp.ui.components.LinkDivider
-import dev.vladleesi.braindanceapp.ui.components.LinkRow
-import dev.vladleesi.braindanceapp.ui.components.LinkRowTextInset
 import dev.vladleesi.braindanceapp.ui.components.PageScrollbar
 import dev.vladleesi.braindanceapp.ui.components.PreviewProjectLinks
+import dev.vladleesi.braindanceapp.ui.components.PrimaryButton
 import dev.vladleesi.braindanceapp.ui.components.ProjectLinks
-import dev.vladleesi.braindanceapp.ui.components.SectionColumns
 import dev.vladleesi.braindanceapp.ui.components.SpacerStatusBarInsets
+import dev.vladleesi.braindanceapp.ui.components.Tag
 import dev.vladleesi.braindanceapp.ui.components.TopAppBar
+import dev.vladleesi.braindanceapp.ui.components.UserAvatar
 import dev.vladleesi.braindanceapp.ui.components.pageColumn
 import dev.vladleesi.braindanceapp.ui.components.pageGutter
 import dev.vladleesi.braindanceapp.ui.components.profile.AboutCard
 import dev.vladleesi.braindanceapp.ui.components.profile.ProfileAppearance
-import dev.vladleesi.braindanceapp.ui.components.profile.ProfileSection
+import dev.vladleesi.braindanceapp.ui.components.rememberComingSoonAction
 import dev.vladleesi.braindanceapp.ui.components.rememberCommunityLinks
 import dev.vladleesi.braindanceapp.ui.components.rememberProjectLinks
-import dev.vladleesi.braindanceapp.ui.components.sectionColumnsFor
 import dev.vladleesi.braindanceapp.ui.components.showsShareActions
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
+import dev.vladleesi.braindanceapp.ui.style.CornerShapes
 import dev.vladleesi.braindanceapp.ui.style.Dimens
 import dev.vladleesi.braindanceapp.ui.style.background
+import dev.vladleesi.braindanceapp.ui.style.control
+import dev.vladleesi.braindanceapp.ui.style.divider
 import dev.vladleesi.braindanceapp.ui.style.icons.BlueskyLogo
 import dev.vladleesi.braindanceapp.ui.style.icons.DiscordLogo
 import dev.vladleesi.braindanceapp.ui.style.icons.RedditLogo
 import dev.vladleesi.braindanceapp.ui.style.icons.ThreadsLogo
 import dev.vladleesi.braindanceapp.ui.style.icons.XLogo
+import dev.vladleesi.braindanceapp.ui.style.line
+import dev.vladleesi.braindanceapp.ui.style.productType
+import dev.vladleesi.braindanceapp.ui.style.surface
+import dev.vladleesi.braindanceapp.ui.style.text
+import dev.vladleesi.braindanceapp.ui.style.textMuted
+import dev.vladleesi.braindanceapp.utils.designLineHeight
 import org.jetbrains.compose.resources.stringResource
+
+private const val DESCRIPTION_LINE_HEIGHT = 1.55f
+
+private val AvatarSize = 64.dp
+private val AvatarSizeCompact = 56.dp
+private val CommunityTileMinWidth = 240.dp
 
 @Composable
 fun ProfileScreen(
@@ -91,7 +122,7 @@ fun ProfileScreen(
     ProfileContent(
         links = rememberProjectLinks(),
         community = rememberCommunityLinks(),
-        versionLabel = stringResource(Res.string.profile_screen_version, BuildKonfig.APP_VERSION),
+        versionLabel = stringResource(Res.string.profile_version, BuildKonfig.APP_VERSION),
         onBackButtonPressed = onBackButtonPressed,
         theme = LocalThemeChoice.current,
         modifier = modifier,
@@ -99,11 +130,9 @@ fun ProfileScreen(
 }
 
 /**
- * Profile, grouped the way a settings list is: appearance, account features, community links, and
- * About with the app version, support, the legal pages, and the data credits. The page uses the same column as every
- * other screen, so its edges stay in place between tabs. Phones and tablets show the sections as one list at a
- * readable width. The desktop layout fills the column with them side by side in [SectionColumns], up to one column
- * per section.
+ * Profile: a settings page, so it uses the reading column. Everything is one column at most 720 dp wide, left-aligned
+ * to the same grid as the browse pages, so the title and the back button never jump between pages. In order: the Guest
+ * account card, Appearance, Community, About.
  */
 @Composable
 internal fun ProfileContent(
@@ -115,151 +144,244 @@ internal fun ProfileContent(
     modifier: Modifier = Modifier,
 ) {
     val gutter = pageGutter()
+    val desktop = desktopLayout() != null
+    val scrollState = rememberScrollState()
     Box(modifier = modifier.fillMaxSize()) {
-        val scrollState = rememberScrollState()
-        Column(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(scrollState)
-                    .padding(bottom = Dimens.medium),
-        ) {
+        Column(modifier = Modifier.fillMaxSize().verticalScroll(scrollState)) {
             SpacerStatusBarInsets()
             TopAppBar(
                 title = stringResource(Res.string.profile_screen_title),
-                titleStyle = MaterialTheme.typography.h2,
+                titleStyle = if (desktop) productType.title else productType.pageTitleMobile,
+                tabBarColor = Color.Transparent,
                 showBackButton = true,
+                backButtonBackgroundColor = control,
                 onBackButtonPressed = onBackButtonPressed,
             )
-            val desktop = desktopLayout() != null
-            val sections =
-                listOf<@Composable () -> Unit>(
-                    {
-                        Column(verticalArrangement = Arrangement.spacedBy(Dimens.medium)) {
-                            ProfileAppearance(
-                                mode = theme.mode,
-                                onChooseTheme = theme::choose,
-                            )
-                            AccountSection()
-                        }
-                    },
-                    { CommunitySection(links = links, community = community) },
-                    {
-                        AboutCard(
-                            links = links,
-                            onOpenReleases = community.openReleases,
-                            versionLabel = versionLabel,
-                            statusLabel = stringResource(Res.string.profile_development_status),
-                        )
-                    },
-                )
-            BoxWithConstraints(modifier = Modifier.pageColumn(gutter).padding(top = Dimens.small)) {
-                SectionColumns(
-                    columns = if (desktop) sectionColumnsFor(maxWidth, maxColumns = sections.size) else 1,
-                    sections = sections,
-                )
+            Column(
+                modifier =
+                    Modifier
+                        .pageColumn(gutter)
+                        .widthIn(max = Dimens.readableTextWidth)
+                        .padding(top = if (desktop) Dimens.space4 else Dimens.space8, bottom = Dimens.space18),
+                verticalArrangement = Arrangement.spacedBy(if (desktop) Dimens.space10 else Dimens.space8),
+            ) {
+                AccountCard(desktop = desktop)
+                ProfileAppearance(mode = theme.mode, onChooseTheme = theme::choose)
+                CommunitySection(links = links, community = community, desktop = desktop)
+                SectionHeading(stringResource(Res.string.profile_section_about), desktop) {
+                    AboutCard(
+                        links = links,
+                        onOpenReleases = community.openReleases,
+                        versionLabel = versionLabel,
+                        statusLabel = stringResource(Res.string.profile_development_status),
+                    )
+                }
             }
         }
         PageScrollbar(scrollState)
     }
 }
 
-/** Account features planned for Profile, listed as rows that are not interactive yet. */
-@Composable
-private fun AccountSection() {
-    ProfileSection(title = stringResource(Res.string.profile_section_account)) {
-        ComingSoonRow(stringResource(Res.string.profile_sign_in))
-        LinkDivider()
-        ComingSoonRow(stringResource(Res.string.profile_statistics))
-        LinkDivider()
-        ComingSoonRow(stringResource(Res.string.profile_activity))
-        LinkDivider()
-        ComingSoonRow(stringResource(Res.string.profile_reviews))
-        LinkDivider()
-        ComingSoonRow(stringResource(Res.string.profile_settings))
-    }
-}
-
 /**
- * Ways to support and follow the project; every row but sharing opens a page outside the app. Sharing is left out of
- * the Web desktop layout.
+ * The Guest card. Accounts do not exist yet, so Sign in stays enabled and shows a short message; one note under it says
+ * why, and the account features that will come with it are outlined tags, not a badge on every row.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun CommunitySection(
-    links: ProjectLinks,
-    community: CommunityLinks,
-) {
-    val handle = stringResource(Res.string.profile_social_handle)
-    ProfileSection(title = stringResource(Res.string.profile_section_community)) {
-        LinkRow(
-            title = stringResource(Res.string.profile_link_discord),
-            supportingText = stringResource(Res.string.profile_link_discord_description),
-            imageVector = DiscordLogo,
-            onClick = community.openDiscord,
+private fun AccountCard(desktop: Boolean) {
+    val signInToast = rememberComingSoonAction(stringResource(Res.string.profile_account_toast))
+    val upcoming =
+        listOf(
+            stringResource(Res.string.profile_statistics),
+            stringResource(Res.string.profile_activity),
+            stringResource(Res.string.profile_reviews),
+            stringResource(Res.string.profile_settings),
         )
-        LinkDivider(inset = LinkRowTextInset)
-        LinkRow(
-            title = stringResource(Res.string.profile_link_reddit),
-            supportingText = stringResource(Res.string.profile_reddit_handle),
-            imageVector = RedditLogo,
-            onClick = community.openReddit,
-        )
-        LinkDivider(inset = LinkRowTextInset)
-        LinkRow(
-            title = stringResource(Res.string.profile_link_x),
-            supportingText = handle,
-            imageVector = XLogo,
-            onClick = community.openX,
-        )
-        LinkDivider(inset = LinkRowTextInset)
-        LinkRow(
-            title = stringResource(Res.string.profile_link_bluesky),
-            supportingText = stringResource(Res.string.profile_bluesky_handle),
-            imageVector = BlueskyLogo,
-            onClick = community.openBluesky,
-        )
-        LinkDivider(inset = LinkRowTextInset)
-        LinkRow(
-            title = stringResource(Res.string.profile_link_threads),
-            supportingText = handle,
-            imageVector = ThreadsLogo,
-            onClick = community.openThreads,
-        )
-        LinkDivider(inset = LinkRowTextInset)
-        LinkRow(
-            title = stringResource(Res.string.profile_link_github),
-            supportingText = stringResource(Res.string.profile_link_github_description),
-            imageVector = Github,
-            onClick = links.openRepository,
-        )
-        // Like content's share buttons, sharing the app is left out of the Web desktop layout (see showsShareActions).
-        if (showsShareActions()) {
-            LinkDivider(inset = LinkRowTextInset)
-            LinkRow(
-                title = stringResource(links.shareLabel),
-                imageVector = Share,
-                onClick = links.share,
-                opensExternally = false,
-            )
+    Column(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .background(surface, CornerShapes.large)
+                .padding(if (desktop) Dimens.space6 else Dimens.space5),
+        verticalArrangement = Arrangement.spacedBy(if (desktop) Dimens.space5 else Dimens.space4),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(if (desktop) Dimens.space4 else Dimens.space3 + Dimens.micro),
+        ) {
+            UserAvatar(size = if (desktop) AvatarSize else AvatarSizeCompact)
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Dimens.space1)) {
+                Text(
+                    text = stringResource(Res.string.profile_guest),
+                    style = if (desktop) productType.h2Mobile else productType.h3.copy(fontSize = 18.sp),
+                    modifier = Modifier.semantics { heading() },
+                )
+                Text(
+                    text = stringResource(Res.string.profile_guest_description),
+                    style =
+                        productType.label.copy(
+                            fontWeight = FontWeight.Normal,
+                            lineHeight = designLineHeight(DESCRIPTION_LINE_HEIGHT),
+                        ),
+                    color = textMuted,
+                )
+            }
+        }
+        if (desktop) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(Dimens.space5),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                PrimaryButton(text = stringResource(Res.string.profile_sign_in), onClick = signInToast)
+                ComingSoonNote(text = stringResource(Res.string.profile_accounts_coming_soon))
+            }
+        } else {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(Dimens.space3),
+            ) {
+                PrimaryButton(
+                    text = stringResource(Res.string.profile_sign_in),
+                    onClick = signInToast,
+                    modifier = Modifier.fillMaxWidth().padding(end = Dimens.space2),
+                )
+                ComingSoonNote(text = stringResource(Res.string.profile_accounts_coming_soon))
+            }
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(Dimens.space2)) {
+            Box(Modifier.fillMaxWidth().height(Dimens.one).background(divider))
+            Spacer(Modifier.height(Dimens.space2))
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(Dimens.space2),
+                verticalArrangement = Arrangement.spacedBy(Dimens.space2),
+                itemVerticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(Res.string.profile_coming_with_accounts),
+                    style = productType.meta.copy(fontWeight = FontWeight.Normal),
+                    color = textMuted,
+                    modifier = Modifier.padding(end = Dimens.space1),
+                )
+                upcoming.forEach { label -> key(label) { Tag(text = label) } }
+            }
         }
     }
 }
 
 @Composable
-private fun ComingSoonRow(title: String) {
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .semantics(mergeDescendants = true) {}
-                .padding(horizontal = Dimens.medium, vertical = Dimens.compact),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Dimens.small),
-    ) {
-        Text(text = title, modifier = Modifier.weight(1f), style = MaterialTheme.typography.subtitle1)
-        ComingSoonLabel()
+private fun SectionHeading(
+    title: String,
+    desktop: Boolean,
+    content: @Composable () -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(if (desktop) Dimens.space4 else Dimens.space3 + Dimens.micro)) {
+        Text(
+            text = title,
+            style = if (desktop) productType.h2 else productType.h2Mobile,
+            modifier = Modifier.semantics { heading() },
+        )
+        content()
     }
 }
+
+/**
+ * Ways to support and follow the project; every row but sharing opens a page outside the app. A wide page shows them as
+ * tiles in as many columns as fit; a phone lists them as plain rows. Sharing is left out of the Web desktop layout.
+ */
+@Composable
+private fun CommunitySection(
+    links: ProjectLinks,
+    community: CommunityLinks,
+    desktop: Boolean,
+) {
+    val handle = stringResource(Res.string.profile_social_handle)
+    val entries =
+        listOf(
+            CommunityEntry(
+                stringResource(Res.string.profile_link_discord),
+                stringResource(Res.string.profile_link_discord_description),
+                DiscordLogo,
+                community.openDiscord,
+            ),
+            CommunityEntry(
+                stringResource(Res.string.profile_link_reddit),
+                stringResource(Res.string.profile_reddit_handle),
+                RedditLogo,
+                community.openReddit,
+            ),
+            CommunityEntry(stringResource(Res.string.profile_link_x), handle, XLogo, community.openX),
+            CommunityEntry(
+                stringResource(Res.string.profile_link_bluesky),
+                stringResource(Res.string.profile_bluesky_handle),
+                BlueskyLogo,
+                community.openBluesky,
+            ),
+            CommunityEntry(stringResource(Res.string.profile_link_threads), handle, ThreadsLogo, community.openThreads),
+            CommunityEntry(
+                stringResource(Res.string.profile_link_github),
+                stringResource(Res.string.profile_link_github_description),
+                Github,
+                links.openRepository,
+            ),
+        ) +
+            if (showsShareActions()) {
+                listOf(CommunityEntry(stringResource(links.shareLabel), null, Share, links.share, external = false))
+            } else {
+                emptyList()
+            }
+    SectionHeading(stringResource(Res.string.profile_section_community), desktop) {
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val columns =
+                if (desktop) {
+                    ((maxWidth + Dimens.space3) / (CommunityTileMinWidth + Dimens.space3))
+                        .toInt()
+                        .coerceAtLeast(
+                            1,
+                        )
+                } else {
+                    1
+                }
+            // Desktop tiles are cards of their own; on a phone the rows share one surface card, like About.
+            Column(
+                modifier =
+                    if (desktop) {
+                        Modifier
+                    } else {
+                        Modifier
+                            .fillMaxWidth()
+                            .background(surface, CornerShapes.large)
+                            .padding(vertical = Dimens.space2)
+                    },
+                verticalArrangement = Arrangement.spacedBy(if (desktop) Dimens.space3 else Dimens.micro),
+            ) {
+                entries.chunked(columns).forEach { line ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(Dimens.space3)) {
+                        line.forEach { entry ->
+                            ActionRow(
+                                title = entry.title,
+                                supportingText = entry.supportingText,
+                                icon = entry.icon,
+                                onClick = entry.onClick,
+                                external = entry.external,
+                                filled = desktop,
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                        repeat(columns - line.size) { Spacer(Modifier.weight(1f)) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private class CommunityEntry(
+    val title: String,
+    val supportingText: String?,
+    val icon: ImageVector,
+    val onClick: () -> Unit,
+    val external: Boolean = true,
+)
 
 private val PreviewCommunity =
     CommunityLinks(
@@ -271,50 +393,17 @@ private val PreviewCommunity =
         openReleases = {},
     )
 
-@Preview(name = "Profile sections, desktop", widthDp = 1200, heightDp = 640)
-@Composable
-internal fun ProfileSectionsPreview() {
-    BraindanceTheme {
-        Surface(color = MaterialTheme.colors.background) {
-            SectionColumns(
-                columns = 3,
-                sections =
-                    listOf(
-                        {
-                            Column(verticalArrangement = Arrangement.spacedBy(Dimens.medium)) {
-                                ProfileAppearance(mode = ThemeMode.System, onChooseTheme = {})
-                                AccountSection()
-                            }
-                        },
-                        { CommunitySection(links = PreviewProjectLinks, community = PreviewCommunity) },
-                        {
-                            AboutCard(
-                                links = PreviewProjectLinks,
-                                onOpenReleases = {},
-                                versionLabel = "v1.0.0",
-                                statusLabel = "In development",
-                            )
-                        },
-                    ),
-                modifier = Modifier.padding(Dimens.large),
-            )
-        }
-    }
-}
-
-@Preview(name = "Profile", widthDp = 360, heightDp = 800)
+@Preview(name = "Profile", widthDp = 390, heightDp = 1200)
 @Composable
 internal fun ProfileScreenPreview() {
     BraindanceTheme {
-        Surface(color = MaterialTheme.colors.background) {
-            ProfileContent(
-                links = PreviewProjectLinks,
-                community = PreviewCommunity,
-                versionLabel = "v1.0.0",
-                onBackButtonPressed = {},
-                theme = remember { ThemeChoice(ThemeMode.System) {} },
-                modifier = Modifier.fillMaxSize(),
-            )
-        }
+        ProfileContent(
+            links = PreviewProjectLinks,
+            community = PreviewCommunity,
+            versionLabel = "Version 1.0.0",
+            onBackButtonPressed = {},
+            theme = remember { ThemeChoice(ThemeMode.System) {} },
+            modifier = Modifier.background(background),
+        )
     }
 }

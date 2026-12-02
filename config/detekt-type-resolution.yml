@@ -1,0 +1,10 @@
+# Keep this pass focused while Detekt's Kotlin compiler is older than the app's.
+potential-bugs:
+  active: true
+  Deprecation:
+    active: true
+    severity: error
+  UnsafeCallOnNullableType:
+    active: true
+    excludes:
+      - '**/ui/style/icons/**'

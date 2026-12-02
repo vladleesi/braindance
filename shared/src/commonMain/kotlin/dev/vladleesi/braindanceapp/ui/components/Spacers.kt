@@ -16,8 +16,8 @@ fun SpacerStatusBarInsets() {
     Spacer(Modifier.windowInsetsTopHeight(WindowInsets.statusBars))
 }
 
-/** The space a hero leaves at its top for the bar over it ([Dimens.heroTopBarHeight]) and the status bar. */
+/** The space a hero leaves at its top for the bar over it ([Dimens.backTopBarHeight]) and the status bar. */
 @Composable
 fun SpacerTopBarWithStatusBarInsets() {
-    Spacer(Modifier.height(Dimens.heroTopBarHeightWithInsets))
+    Spacer(Modifier.height(Dimens.backTopBarHeightWithInsets))
 }

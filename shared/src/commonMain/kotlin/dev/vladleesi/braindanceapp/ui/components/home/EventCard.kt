@@ -101,8 +101,8 @@ internal fun EventCard(
                 .focusRing(interaction.isFocusVisible(), CornerShapes.large)
                 .semantics { contentDescription = "${event.name}, $date, $status" }
                 .cardClickable(interaction, EventsRoute(event.id), onClick)
-                .padding(Dimens.compact),
-        verticalArrangement = Arrangement.spacedBy(Dimens.small),
+                .padding(Dimens.space3),
+        verticalArrangement = Arrangement.spacedBy(Dimens.space2),
     ) {
         EventLogo(event.logoUrl, interactionSource = interaction)
         // The game cards' title style, so event and game titles read alike across Home.
@@ -116,7 +116,7 @@ internal fun EventCard(
         )
         Column(
             modifier = Modifier.clearAndSetSemantics {},
-            verticalArrangement = Arrangement.spacedBy(Dimens.tiny),
+            verticalArrangement = Arrangement.spacedBy(Dimens.space1),
         ) {
             Text(
                 date,
@@ -169,8 +169,8 @@ internal fun EventStatusTag(status: EventStatus) {
 @Composable
 internal fun EventCardSkeleton(modifier: Modifier = Modifier) {
     Column(
-        modifier.background(surface, CornerShapes.large).padding(Dimens.compact),
-        verticalArrangement = Arrangement.spacedBy(Dimens.small),
+        modifier.background(surface, CornerShapes.large).padding(Dimens.space3),
+        verticalArrangement = Arrangement.spacedBy(Dimens.space2),
     ) {
         EventLogoSkeleton()
         TextLineSkeleton(MaterialTheme.typography.subtitle1, widthFraction = NAME_SKELETON_FRACTION)

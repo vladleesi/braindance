@@ -90,8 +90,8 @@ fun ReleasesScreen(modifier: Modifier) {
                         .fillMaxSize()
                         .verticalScroll(scrollState)
                         .pageColumn(pageGutter())
-                        .padding(top = topInset, bottom = Dimens.medium),
-                verticalArrangement = Arrangement.spacedBy(Dimens.medium),
+                        .padding(top = topInset, bottom = Dimens.space4),
+                verticalArrangement = Arrangement.spacedBy(Dimens.space4),
             ) {
                 // The desktop layout spans the week across the column, as a calendar's week view does. Elsewhere the
                 // month's arrows and days stay together at a readable width.
@@ -144,10 +144,10 @@ private fun MonthHeader(modifier: Modifier) {
 private fun WeekStrip(modifier: Modifier) {
     Row(
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(Dimens.tiny),
+        horizontalArrangement = Arrangement.spacedBy(Dimens.space1),
     ) {
         repeat(DAYS_IN_WEEK) {
-            SurfaceTile(modifier = Modifier.weight(1f).height(Dimens.extraLarge))
+            SurfaceTile(modifier = Modifier.weight(1f).height(Dimens.space16))
         }
     }
 }

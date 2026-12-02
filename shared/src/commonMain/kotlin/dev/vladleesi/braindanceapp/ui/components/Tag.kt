@@ -20,6 +20,10 @@ import dev.vladleesi.braindanceapp.ui.style.productType
 import dev.vladleesi.braindanceapp.ui.style.surface
 import dev.vladleesi.braindanceapp.ui.style.textMuted
 
+// Phones pad tags 10 dp by 3 dp; desktop 12 dp by 4 dp.
+private val TagSideCompact = Dimens.space3 - Dimens.micro
+private val TagVerticalCompact = Dimens.space1 - Dimens.micro / 2
+
 /**
  * A small label for a status or category, such as "Coming soon": an outlined pill, like the landing site's tags. It
  * is information, not a control; use a chip or a button for anything that can be pressed.
@@ -36,7 +40,10 @@ fun Tag(
         modifier =
             modifier
                 .border(Dimens.one, borderColor, CornerShapes.pill)
-                .padding(horizontal = Dimens.space3, vertical = Dimens.space1),
+                .padding(
+                    horizontal = if (desktopLayout() == null) TagSideCompact else Dimens.space3,
+                    vertical = if (desktopLayout() == null) TagVerticalCompact else Dimens.space1,
+                ),
         style = if (desktopLayout() == null) productType.caption else productType.meta,
         color = color,
     )
@@ -46,7 +53,7 @@ fun Tag(
 @Composable
 internal fun TagPreview() {
     BraindanceTheme {
-        Box(modifier = Modifier.background(surface).padding(Dimens.medium)) {
+        Box(modifier = Modifier.background(surface).padding(Dimens.space4)) {
             Tag(text = "Coming soon")
         }
     }

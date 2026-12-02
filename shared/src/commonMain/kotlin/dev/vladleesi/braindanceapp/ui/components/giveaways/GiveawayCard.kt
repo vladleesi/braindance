@@ -76,9 +76,9 @@ fun GiveawayCard(
                     modifier =
                         Modifier
                             .align(Alignment.TopStart)
-                            .padding(Dimens.small)
+                            .padding(Dimens.space2)
                             .background(overlayBlackWith70Alpha, CornerShapes.pill)
-                            .padding(horizontal = Dimens.tiny, vertical = Dimens.micro),
+                            .padding(horizontal = Dimens.space1, vertical = Dimens.micro),
                 )
             }
             GiveawayPlatforms(platforms = item.platforms, modifier = Modifier.align(Alignment.TopEnd))
@@ -91,9 +91,9 @@ fun GiveawayCard(
                     modifier =
                         Modifier
                             .align(Alignment.BottomEnd)
-                            .padding(Dimens.small)
+                            .padding(Dimens.space2)
                             .background(overlayWhiteWith80Alpha, CornerShapes.pill)
-                            .padding(horizontal = Dimens.tiny),
+                            .padding(horizontal = Dimens.space1),
                 )
             }
         }
@@ -102,12 +102,12 @@ fun GiveawayCard(
             style = MaterialTheme.typography.subtitle1,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = Dimens.small),
+            modifier = Modifier.padding(top = Dimens.space2),
         )
         Row(
             modifier = Modifier.padding(top = Dimens.micro),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Dimens.tiny),
+            horizontalArrangement = Arrangement.spacedBy(Dimens.space1),
         ) {
             Text(
                 text = stringResource(Res.string.giveaway_details_screen_free),
@@ -133,7 +133,7 @@ fun GiveawayCardSkeleton(modifier: Modifier = Modifier) {
         TextLineSkeleton(
             style = MaterialTheme.typography.subtitle1,
             widthFraction = SKELETON_TITLE_FRACTION,
-            modifier = Modifier.padding(top = Dimens.small),
+            modifier = Modifier.padding(top = Dimens.space2),
         )
         TextLineSkeleton(
             style = MaterialTheme.typography.caption,
@@ -152,9 +152,9 @@ private fun GiveawayPlatforms(
     Row(
         modifier =
             modifier
-                .padding(Dimens.small)
+                .padding(Dimens.space2)
                 .background(overlayBlackWith70Alpha, CornerShapes.pill)
-                .padding(Dimens.tiny),
+                .padding(Dimens.space1),
         horizontalArrangement = Arrangement.spacedBy(Dimens.micro),
     ) {
         platforms.forEach { platform ->
@@ -163,7 +163,7 @@ private fun GiveawayPlatforms(
                 painter = painterResource(iconRes),
                 contentDescription = platform.name.toContentDescription(),
                 colorFilter = ColorFilter.tint(onMedia),
-                modifier = Modifier.size(Dimens.compact),
+                modifier = Modifier.size(Dimens.space3),
             )
         }
     }
@@ -184,8 +184,8 @@ data class GiveawayItemModel(
 internal fun GiveawayCardPreview() {
     BraindanceTheme {
         Row(
-            modifier = Modifier.background(background).padding(Dimens.medium),
-            horizontalArrangement = Arrangement.spacedBy(Dimens.small),
+            modifier = Modifier.background(background).padding(Dimens.space4),
+            horizontalArrangement = Arrangement.spacedBy(Dimens.space2),
         ) {
             GiveawayCard(
                 item =

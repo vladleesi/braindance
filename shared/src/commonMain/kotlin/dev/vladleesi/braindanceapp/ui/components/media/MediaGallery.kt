@@ -116,8 +116,8 @@ import dev.vladleesi.braindanceapp.ui.style.FocusVisibleIndication
 import dev.vladleesi.braindanceapp.ui.style.accent
 import dev.vladleesi.braindanceapp.ui.style.background
 import dev.vladleesi.braindanceapp.ui.style.black
+import dev.vladleesi.braindanceapp.ui.style.icons.ArrowUpRight
 import dev.vladleesi.braindanceapp.ui.style.icons.Expand
-import dev.vladleesi.braindanceapp.ui.style.icons.OpenInNew
 import dev.vladleesi.braindanceapp.ui.style.icons.Play
 import dev.vladleesi.braindanceapp.ui.style.onMedia
 import dev.vladleesi.braindanceapp.ui.style.overlayBlackWith70Alpha
@@ -214,7 +214,7 @@ fun MediaGallery(
         val sideRail = thumbnailRail && hasThumbnails && availableWidth >= SideRailMinWidth
         val previewWidth =
             if (sideRail) {
-                min(availableWidth - RailWidth - Dimens.small, maxPreviewWidth)
+                min(availableWidth - RailWidth - Dimens.space2, maxPreviewWidth)
             } else {
                 min(availableWidth, maxPreviewWidth)
             }
@@ -227,8 +227,8 @@ fun MediaGallery(
         val inset =
             Modifier
                 .padding(horizontal = horizontalPadding)
-                .width(if (sideRail) previewWidth + Dimens.small + RailWidth else previewWidth)
-        Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Dimens.small)) {
+                .width(if (sideRail) previewWidth + Dimens.space2 + RailWidth else previewWidth)
+        Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Dimens.space2)) {
             MediaHeader(state = state, modifier = inset, placeholder = placeholder)
             // One layout for both arrangements, so the preview, and a video playing in it, stay in place when the
             // thumbnails move between the rail and the strip, as when a phone turns.
@@ -283,7 +283,7 @@ private fun MediaBody(
 ) {
     Layout(contents = listOf(preview, thumbnails), modifier = Modifier.fillMaxWidth()) { measurables, constraints ->
         val padding = horizontalPadding.roundToPx()
-        val gap = Dimens.small.roundToPx()
+        val gap = Dimens.space2.roundToPx()
         val loose = constraints.copy(minWidth = 0, minHeight = 0)
         val previewPlaceable = measurables[0].firstOrNull()?.measure(loose)
         val thumbnailsPlaceable = measurables[1].firstOrNull()?.measure(loose)
@@ -474,7 +474,7 @@ private fun BoxScope.PreviewControls(
             description = stringResource(Res.string.game_media_previous),
             enabled = state.canSelectPrevious,
             onClick = state::selectPrevious,
-            modifier = Modifier.align(Alignment.CenterStart).padding(Dimens.small),
+            modifier = Modifier.align(Alignment.CenterStart).padding(Dimens.space2),
         )
         MediaIconButton(
             icon = ChevronLeft,
@@ -482,7 +482,7 @@ private fun BoxScope.PreviewControls(
             enabled = state.canSelectNext,
             onClick = state::selectNext,
             mirrored = true,
-            modifier = Modifier.align(Alignment.CenterEnd).padding(Dimens.small),
+            modifier = Modifier.align(Alignment.CenterEnd).padding(Dimens.space2),
         )
     }
     // A screenshot opens full screen with a button of its own, in the corner photo viewers use, so a tap or a
@@ -495,7 +495,7 @@ private fun BoxScope.PreviewControls(
             modifier =
                 Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(Dimens.small)
+                    .padding(Dimens.space2)
                     .focusRequester(viewerButtonFocus),
         )
     }
@@ -597,7 +597,7 @@ internal fun VideoPoster(
         PlayCircle(size = PlayButtonSize, iconSize = PlayIconSize)
         SourceLabel(
             text = stringResource(Res.string.game_media_youtube),
-            modifier = Modifier.align(Alignment.BottomStart).padding(Dimens.compact),
+            modifier = Modifier.align(Alignment.BottomStart).padding(Dimens.space3),
         )
     }
 }
@@ -609,17 +609,17 @@ internal fun VideoUnavailable(
     modifier: Modifier = Modifier,
 ) {
     Column(
-        modifier = modifier.fillMaxSize().padding(Dimens.medium),
-        verticalArrangement = Arrangement.spacedBy(Dimens.compact, Alignment.CenterVertically),
+        modifier = modifier.fillMaxSize().padding(Dimens.space4),
+        verticalArrangement = Arrangement.spacedBy(Dimens.space3, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         MediaMessage(text = stringResource(Res.string.game_media_video_unavailable))
         TonalButton(onClick = onWatchOnYouTube, modifier = Modifier.externalLink(onWatchOnYouTube)) {
             Text(text = stringResource(Res.string.game_media_watch_on_youtube))
             Icon(
-                imageVector = OpenInNew,
+                imageVector = ArrowUpRight,
                 contentDescription = null,
-                modifier = Modifier.padding(start = Dimens.tiny).size(SourceIconSize),
+                modifier = Modifier.padding(start = Dimens.space1).size(SourceIconSize),
             )
         }
     }
@@ -632,7 +632,7 @@ internal fun MediaMessage(text: String) {
         style = MaterialTheme.typography.body2,
         color = secondaryText,
         textAlign = TextAlign.Center,
-        modifier = Modifier.padding(Dimens.medium),
+        modifier = Modifier.padding(Dimens.space4),
     )
 }
 
@@ -663,7 +663,7 @@ private fun SourceLabel(
         modifier =
             modifier
                 .background(overlayBlackWith70Alpha, CornerShapes.pill)
-                .padding(horizontal = Dimens.compact, vertical = Dimens.tiny),
+                .padding(horizontal = Dimens.space3, vertical = Dimens.space1),
     )
 }
 
@@ -768,7 +768,7 @@ private fun MediaThumbnails(
                 state = listState,
                 modifier = Modifier.weight(1f).fillMaxHeight().selectableGroup(),
                 contentPadding = contentPadding,
-                verticalArrangement = Arrangement.spacedBy(Dimens.small),
+                verticalArrangement = Arrangement.spacedBy(Dimens.space2),
                 content = content,
             )
             // Mouse users see how far the rail goes and can drag through it.
@@ -780,7 +780,7 @@ private fun MediaThumbnails(
                 state = listState,
                 modifier = Modifier.fillMaxWidth().selectableGroup(),
                 contentPadding = contentPadding,
-                horizontalArrangement = Arrangement.spacedBy(Dimens.small),
+                horizontalArrangement = Arrangement.spacedBy(Dimens.space2),
                 content = content,
             )
             // Mouse users see how far the strip goes and can drag through it; it lines up with the thumbnails.
@@ -967,12 +967,12 @@ private val PreviewGallery =
 @Composable
 internal fun MediaGalleryPreview() {
     BraindanceTheme {
-        Box(modifier = Modifier.background(background).padding(vertical = Dimens.medium)) {
+        Box(modifier = Modifier.background(background).padding(vertical = Dimens.space4)) {
             MediaGallery(
                 state = rememberMediaGalleryState(PreviewGallery),
                 gameName = "Sample game",
                 onWatchOnYouTube = {},
-                horizontalPadding = Dimens.medium,
+                horizontalPadding = Dimens.space4,
             )
         }
     }
@@ -983,12 +983,12 @@ internal fun MediaGalleryPreview() {
 @Composable
 internal fun MediaGalleryRailPreview() {
     BraindanceTheme {
-        Box(modifier = Modifier.background(background).padding(vertical = Dimens.large)) {
+        Box(modifier = Modifier.background(background).padding(vertical = Dimens.space8)) {
             MediaGallery(
                 state = rememberMediaGalleryState(PreviewGallery),
                 gameName = "Sample game",
                 onWatchOnYouTube = {},
-                horizontalPadding = Dimens.large,
+                horizontalPadding = Dimens.space8,
                 thumbnailRail = true,
             )
         }

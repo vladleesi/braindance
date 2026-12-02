@@ -20,7 +20,7 @@ import dev.vladleesi.braindanceapp.ui.style.background
 import dev.vladleesi.braindanceapp.ui.style.surface
 
 /*
- * The app's containers (docs/branding/README.md#in-the-product). Both are filled with the surface color and never
+ * The app's containers (docs/design/README.md). Both are filled with the surface color and never
  * outlined; they differ only in size role. Padding belongs to the content, so lists and images can reach the edges.
  */
 
@@ -47,20 +47,20 @@ fun SurfaceTile(
 internal fun SurfacesPreview() {
     BraindanceTheme {
         Column(
-            modifier = Modifier.background(background).padding(Dimens.medium),
-            verticalArrangement = Arrangement.spacedBy(Dimens.medium),
+            modifier = Modifier.background(background).padding(Dimens.space4),
+            verticalArrangement = Arrangement.spacedBy(Dimens.space4),
         ) {
             SurfaceCard(modifier = Modifier.fillMaxWidth()) {
                 Text(
                     text = "Card",
-                    modifier = Modifier.padding(Dimens.medium),
+                    modifier = Modifier.padding(Dimens.space4),
                     style = MaterialTheme.typography.subtitle1,
                 )
             }
             SurfaceTile {
                 Text(
                     text = "Tile",
-                    modifier = Modifier.padding(Dimens.medium),
+                    modifier = Modifier.padding(Dimens.space4),
                     style = MaterialTheme.typography.subtitle1,
                 )
             }

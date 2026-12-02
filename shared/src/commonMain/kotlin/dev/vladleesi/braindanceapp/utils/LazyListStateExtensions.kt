@@ -68,30 +68,8 @@ fun rememberCachedLazyGridState(
 }
 
 @Composable
-fun LazyListState.calculateScrollTopBarColors(): Triple<Color, Color, Color> {
-    val maxScrollOffsetPx = with(LocalDensity.current) { Dimens.heroTopBarHeightWithInsets.toPx() }
-
-    // Derived so callers recompose only while the fraction changes, not on every scroll frame.
-    val fraction by remember(this, maxScrollOffsetPx) {
-        var firstItemOffset = 0f
-        derivedStateOf {
-            val scrollOffset = firstVisibleItemScrollOffset.toFloat()
-            val combinedOffset =
-                when (firstVisibleItemIndex) {
-                    0 -> scrollOffset.also { firstItemOffset = it }
-                    1 -> scrollOffset + firstItemOffset
-                    else -> maxScrollOffsetPx
-                }
-            (combinedOffset / maxScrollOffsetPx).coerceIn(0f, 1f)
-        }
-    }
-
-    return scrollTopBarColors(fraction)
-}
-
-@Composable
 internal fun LazyGridState.calculateScrollTopBarColors(): Triple<Color, Color, Color> {
-    val maxScrollOffsetPx = with(LocalDensity.current) { Dimens.heroTopBarHeightWithInsets.toPx() }
+    val maxScrollOffsetPx = with(LocalDensity.current) { Dimens.backTopBarHeightWithInsets.toPx() }
     val fraction by remember(this, maxScrollOffsetPx) {
         derivedStateOf {
             if (firstVisibleItemIndex == 0) {

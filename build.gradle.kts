@@ -2,6 +2,8 @@
 
 import io.gitlab.arturbosch.detekt.Detekt
 import io.gitlab.arturbosch.detekt.extensions.DetektExtension
+import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
+import org.jetbrains.kotlin.gradle.plugin.KotlinCompilation
 import org.jetbrains.kotlin.gradle.targets.wasm.yarn.WasmYarnPlugin
 import org.jetbrains.kotlin.gradle.targets.wasm.yarn.WasmYarnRootExtension
 
@@ -123,7 +125,21 @@ allprojects {
             dependencyConstraints.add(project.dependencies.constraints.create(floor))
         }
     }
+    pluginManager.withPlugin("org.jetbrains.kotlin.multiplatform") {
+        extensions.configure<KotlinMultiplatformExtension> {
+            targets.configureEach {
+                compilations.configureEach {
+                    if (name == KotlinCompilation.MAIN_COMPILATION_NAME) {
+                        compileTaskProvider.configure {
+                            compilerOptions.freeCompilerArgs.add("-Xwarning-level=DEPRECATION:error")
+                        }
+                    }
+                }
+            }
+        }
+    }
     pluginManager.withPlugin("io.gitlab.arturbosch.detekt") {
+        dependencies.add("detektPlugins", libs.detekt.compose.rules)
         extensions.configure<DetektExtension> {
             config.setFrom(rootProject.files("config/detekt-config.yml"))
         }
@@ -135,7 +151,7 @@ tasks.named<Delete>("clean") {
     delete(rootProject.layout.buildDirectory)
 }
 
-// The built-in nullable-call rules require the classpath supplied by these platform tasks.
+// The shared Android task supplies the classpath needed for type resolution.
 tasks.named(detektTaskName) {
     dependsOn(":shared:detektAndroidMain")
 }
@@ -144,7 +160,7 @@ fun configureDetektTasks(tasks: NamedDomainObjectContainer<Task>) {
     tasks.withType<Detekt>().configureEach {
         config.setFrom(rootProject.files("config/detekt-config.yml"))
         parallel = true
-        autoCorrect = true
+        val reportFile = project.layout.buildDirectory.file("reports/detekt/$name.html")
 
         reports {
             xml.required.set(false)
@@ -153,7 +169,7 @@ fun configureDetektTasks(tasks: NamedDomainObjectContainer<Task>) {
 
             html {
                 required = true
-                outputLocation = layout.buildDirectory.file("reports/detekt/${project.name}.html")
+                outputLocation = reportFile
             }
         }
     }

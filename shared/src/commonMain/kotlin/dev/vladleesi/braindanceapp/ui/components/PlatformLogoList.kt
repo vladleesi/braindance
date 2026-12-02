@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -23,10 +24,12 @@ import org.jetbrains.compose.resources.painterResource
 @Composable
 fun PlatformLogoList(
     platforms: List<ParentPlatformType>,
-    modifier: Modifier = Modifier,
     imageSize: Dp,
     horizontalSpacing: Dp,
+    modifier: Modifier = Modifier,
+    color: Color = foreground,
 ) {
+    val tint = ColorFilter.tint(color)
     FlowRow(
         modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(horizontalSpacing),
@@ -38,7 +41,7 @@ fun PlatformLogoList(
                 modifier = Modifier.size(imageSize),
                 painter = painterResource(platform.iconRes),
                 contentDescription = platform.name.toContentDescription(),
-                colorFilter = ColorFilter.tint(foreground),
+                colorFilter = tint,
             )
         }
     }
@@ -51,7 +54,7 @@ internal fun PlatformLogoListPreview() {
         PlatformLogoList(
             platforms = ParentPlatformType.entries,
             imageSize = 24.dp,
-            horizontalSpacing = Dimens.small,
+            horizontalSpacing = Dimens.space2,
         )
     }
 }

@@ -169,7 +169,7 @@ internal fun ScrollAwayBarLayoutPreview() {
                     Box(
                         modifier =
                             Modifier
-                                .padding(Dimens.medium)
+                                .padding(Dimens.space4)
                                 .fillMaxWidth()
                                 .height(PreviewBlockHeight)
                                 .background(surface),

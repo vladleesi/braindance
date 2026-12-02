@@ -1,0 +1,197 @@
+# Braindance product design
+
+**Plain type, one echo.** Braindance is a game tracker for Android, iOS, and Web. The covers carry the color. Plain
+Poppins, neutral surfaces, and spacing carry the hierarchy. The three-color trail marks the main action and the thing
+you picked, and nothing else. This guide covers the app. The brand kit (logo, palette, usage) is in
+[branding](../branding/README.md).
+
+Follow this guide for any UI work. Token names below are the names in code: change a value in
+`shared/.../ui/style` first, never in a screen.
+
+## Principles
+
+1. **The covers are the colour.** Game art is loud. The interface stays neutral so it never competes.
+2. **The trail is a signal.** It answers "what do I press?" or "what did I pick?". If it answers neither, remove it.
+3. **Type carries the structure.** Size, weight, and space make the hierarchy, not color, boxes, or effects.
+4. **One pattern per job.** One button family, one cover card, one list row, one way to say "coming soon". To add
+   another, change this guide first.
+5. **The same app everywhere.** Desktop, phone, dark, and light share components and rules. Only sizes change.
+6. **Be honest about the product.** An unfinished feature says so next to its control. It is never greyed out.
+
+## The trail
+
+Three flat copies behind an element: cyan, magenta, yellow, in that order, each shifted down and right by the same
+step. No blur, glow, gradient, or gap. Draw it with `Modifier.echoTrail(step, radius)` (`EchoTrail.kt`), which uses
+`drawBehind`. Never use `shadow()`.
+
+| Token | Offsets | Used for |
+| --- | --- | --- |
+| `Dimens.trailSm` | 2 / 4 / 6 dp | Resting trail: primary button, selected chip or tab |
+| `Dimens.trailMd` | 3 / 6 / 9 dp | Hover: primary button (lifts 1 dp), cover card (lifts 3 dp). Selected theme preview |
+
+**Where it lives**
+
+- The primary button, one per screen or hero. Pressed, it slides 2 dp into the trail and the trail disappears.
+- Selection: an Editions chip, a Related tab, the chosen theme. Static, with no hover change.
+- Cover cards on hover and keyboard focus, desktop only. Never at rest, never on touch.
+- The active navigation item: a three-stripe mark (`NavMarker`, 7 × 3 dp bars). The parent tab stays selected when
+  a child screen opens.
+- The logo.
+
+**Where it never goes:** headings and text, secondary buttons, cards, tags, badges, data (bars, scores), icons, a
+carousel's current item (use a 2 dp outline in the text color).
+
+## Color
+
+Neutrals do the work. Cyan alone is reserved for the keyboard focus ring (`focus`). Read colors through
+`ui/style/Colors.kt` and pass them into draw code; do not hard-code them.
+
+| Token | Dark | Light | Use |
+| --- | --- | --- | --- |
+| `canvas` | `#0A0D14` | `#F4F6FA` | Page background |
+| `chrome` | `#070A10` | `#FFFFFF` | Sidebar, bottom bar |
+| `chromeLine` | `#070A10` | `#E1E5EC` | The 1 dp edge of the chrome |
+| `surface` | `#12161F` | `#FFFFFF` | Cards, panels. Filled, never outlined |
+| `control` | `#1B202B` | `#E8EBF1` | Secondary buttons, chips, fields, tracks, hover rows |
+| `line` | `#262C39` | `#D5DAE3` | Outlines of tags and badges |
+| `divider` | `#38404E` | `#C2C8D4` | Hairlines between rows and sections, a step stronger than `line` |
+| `text` | `#F4F6FA` | `#0A0D14` | Text, icons, data bars |
+| `textMuted` | `#A9B1C2` | `#586174` | Labels, meta |
+| `inverse` / `inverseText` | `#F4F6FA` / `#0A0D14` | `#0A0D14` / `#F4F6FA` | Primary button, selected chip |
+
+**The hero is always Ink.** `hero` `#0A0D14`, `heroText` `#F4F6FA`, `heroTextMuted` `#A9B1C2`, `heroLine`
+`#39414F`, and `heroControl` `#1B202B` are the same in both themes. Cover art stays in full color under an Ink
+scrim: left to right on wide layouts, top to bottom on phones. For hairlines inside the hero, `heroDivider` uses the
+dark theme's `line`. In the light theme, the page below the hero uses the light palette.
+
+Trail colors: `trailCyan` `#22E4FF`, `trailMagenta` `#FF2E88`, `trailYellow` `#FFEE0A`. Never use one alone.
+Body text is at least 4.5:1 on its ground in both themes; large text, icons, outlines, and the focus ring at least 3:1.
+
+## Typography
+
+Poppins only: Bold for headings, SemiBold for primary buttons and card titles, Medium for labels, Regular for body.
+Headings use −2% to −3% letter spacing. Sentence case everywhere. Styles live in `ProductType` (`Typography.kt`) and are available as `productType`.
+
+| Style | Desktop | Phone | Use |
+| --- | --- | --- | --- |
+| `displayLg` | 48 / 1.05 Bold | `titleMobile` 28 (`longTitleMobile` 26) | Game title |
+| `display` | 44 / 1.1 Bold | `homeTitleMobile` 30 | Home headline |
+| `title` | 32 Bold | `pageTitleMobile` 22 | Page title without a hero |
+| `h2` | 22 / 1.3 Bold | `h2Mobile` 20 | Section heading |
+| `h3` | 17 / 1.4 SemiBold | `h3Mobile` 16 | Card title |
+| `body` | 16 / 1.7 | `bodyMobile` 15 / 1.65 | Overview text, at most 720 dp wide |
+| `label` | 14 Medium | 14 | Rows, fact values. Buttons use 15 (16 on phones) |
+| `meta` | 13 Medium | 13 | Field labels, notes |
+| `caption` | 12 | 12 | Fact labels, badges, cover meta |
+| `score` | 28 Bold | `scoreMobile` 24 | A score number, with a caption under it |
+
+## Layout
+
+- **Grid.** `Dimens.pageMaxWidth` is 1920 dp, so content keeps scaling with the window up to that width. Side margin
+  (`pageGutter()`) is 32 dp on desktop and 16 dp on phones.
+- **Two page widths.** Browse pages (Home, Discover, Game details) use the full page width. Reading and settings pages
+  (Profile, legal) use one `Dimens.readableTextWidth` (720 dp) column, left-aligned to the same grid, so the title and
+  back button never jump between pages. Use `Modifier.pageColumn(gutter)`.
+- **Spacing steps.** `space1` 4, `space2` 8, `space3` 12, `space4` 16, `space5` 20, `space6` 24, `space8` 32,
+  `space10` 40, `space12` 48, `space16` 64, `space18` 72 dp.
+- **Home.** The banner puts its text and covers beside each other when they fit. The two widgets use columns below
+  the banner on medium widths, stack on narrow widths, and sit beside the banner when the full desktop layout fits.
+  Tablet widgets use the compact card row. Desktop widgets size to their description.
+- **Rhythm.** 48 dp between sections on desktop, 40 dp on phones. 16 dp from a heading to its content. Cards pad 24 dp
+  (20 dp on phones).
+- **Chrome.** Sidebar `sidebarCollapsedWidth` 80 dp (icon over label) or `sidebarExpandedWidth` 232 dp. Desktop header
+  `desktopHeaderHeight` 52 dp, with a 40 dp search field at most `readableTextWidth` wide. Phone bar `mobileAppBarHeight` 64 dp and a 5-item bottom bar.
+- **Game details.** A main column and a `detailsRailWidth` 300 dp rail: Where to buy, Time to beat, About.
+- **Control heights.** `controlSm` 36, `controlMd` 40, `controlLg` 48 (desktop buttons), `controlXl` 52 (phone primary
+  button), `touchMin` 44 minimum for anything tappable.
+
+## Shape
+
+`CornerShapes` (`ui/style/CornerShapes.kt`): `thumbnail` 6 dp (`radiusSm`), `small` 8 dp for imagery (covers, media,
+icon tiles), `row` 12 dp (`radiusLg`, hover rows, theme previews), `large` 16 dp (`radiusXl`, cards and panels), `pill`
+for everything pressable or labelling. Icon buttons and the avatar are circles.
+
+Cards are filled with `surface`, never outlined. Outlines are for static labels only: tags and badges have a 1 dp
+`line` border and no fill, so they cannot be mistaken for buttons. Everything pressable is filled.
+
+## Patterns
+
+**Buttons.** Buttons follow the current theme by default. Use `ButtonPalette.OnDarkBackground` for buttons over
+artwork or another surface that stays dark in both themes.
+
+**Game hero.** Order: status badge, title, "Remake of …" link, facts (Release, Developer, Platforms), genre tags,
+scores, actions, coming-soon note. The cover is 204 × 272 dp on desktop and 112 × 149 dp on phones, with no trail.
+
+**Long and missing content.** Titles wrap and are never cut. The developer is one line with an ellipsis at 280 dp on
+desktop and up to two lines on phones. Platforms show three, then a "+N" pill that expands the list in place. Missing
+data is hidden, never "Unknown" or "—". With one score, show one.
+
+**Shelves.** A shelf is one line of cover cards. On Home's desktop layout the row fits as many cards as the page
+column holds and never scrolls. On phones, and for Similar games on Game details, a shelf scrolls sideways, edge to
+edge through the gutter, with previous and next buttons on desktop. A shelf never wraps into a grid.
+
+**Coming soon is about features, not games.** Keep the control enabled, put a `ComingSoonNote` under it, and show a
+short snackbar when it is pressed. Never grey it out and never write "Coming soon" in a game's own facts. List unbuilt
+features once, as a note plus tags (Profile).
+
+**Expanding content.** Opening a list or text eases its height (`Modifier.smoothResize()`), so what is below glides
+instead of jumping. `DisclosureButton` shows a label and chevron. It shares `InlineAction` with See all and the data
+credits. The ripple clips to the label and icon with 8 dp of horizontal padding and 2 dp of vertical padding.
+The action keeps a 44 dp minimum touch target and a keyboard focus ring.
+
+**Messages.** A short message, such as the coming-soon note a pressed control shows, is a pill in the inverse colors
+(`ComingSoonToastHost`), centered and clear of the bottom bar and the sidebar.
+
+**Links.** In running text, links use underlined `text`. Data credits use the `InlineAction` ripple for hover and press.
+External destinations carry an arrow.
+
+## Motion
+
+All transitions take `Dimens.MOTION_MILLIS` (120 ms). The primary button lifts 1 dp on hover and slides 2 dp when
+pressed. Cover cards lift 3 dp on hover. The theme switch's selected circle glides. Nothing flashes, pulses, or loops.
+With reduced motion on (`prefersReducedMotion()`), keep every state and drop the movement.
+
+## Accessibility
+
+- Touch targets are at least 44 dp. Every clickable shows hover, press, and keyboard feedback through the theme ripple
+  (`LocalIndication`); keyboard focus draws the 2 dp cyan ring with a 3 dp offset (`focusRing`).
+- Use real semantics: radio roles for pickers, tab roles for Related, a selected state on the current navigation
+  item, and a description on every icon-only button.
+- Never use color alone for state. Selection also changes fill, and radios show a dot.
+
+## Writing
+
+Sentence case. Buttons start with a verb ("Add to collection", "Sign in"). Dates as "Oct 29, 2026". Durations as
+"~18 h". Counts follow the label ("DLC and expansions 8"). No exclamation marks and no "please".
+
+## Components
+
+| Component | Source |
+| --- | --- |
+| Primary, secondary, text, and icon buttons | [`Buttons.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/Buttons.kt) |
+| Chip (selectable) | [`Chip.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/Chip.kt) |
+| Tag (static, outlined) | [`Tag.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/Tag.kt) |
+| Status badge | [`StatusBadge.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/StatusBadge.kt) |
+| Coming-soon note, card, and snackbar | [`ComingSoon.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/ComingSoon.kt) |
+| Cover card | [`GameCard.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/home/GameCard.kt), [`CardCover.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/CardCover.kt) |
+| Shelf and "See all" | [`CarouselSection.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/CarouselSection.kt), [`DesktopHomeSections.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/desktop/DesktopHomeSections.kt) |
+| Home hero | [`HomeHero.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/home/HomeHero.kt) |
+| Hero facts and scores | [`HeroFacts.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/details/HeroFacts.kt), [`GameRatings.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/details/GameRatings.kt) |
+| Info card and link pill | [`InfoCard.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/InfoCard.kt) |
+| Action row | [`ActionRow.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/ActionRow.kt), [`GameRelations.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/details/GameRelations.kt) |
+| Disclosure button | [`DisclosureButton.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/DisclosureButton.kt) |
+| Theme picker (Appearance) and compact switch | [`ThemePicker.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/ThemePicker.kt), [`ThemeSelector.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/ThemeSelector.kt) |
+| Navigation | [`DesktopSidebar.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/desktop/DesktopSidebar.kt), [`BottomBar.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/BottomBar.kt) |
+| The trail | [`EchoTrail.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/EchoTrail.kt) |
+
+## Do and don't
+
+| Do | Don't |
+| --- | --- |
+| One trail-marked primary action per screen | A trail on headings, cards, or secondary buttons |
+| Outline static tags, fill pressable chips | A tag that looks like a button |
+| An Ink hero in both themes, art in color | Desaturate or wash out the art |
+| Keep shelves on one line | Let cover rows wrap into a grid |
+| A coming-soon note under an enabled control | A disabled grey button |
+| Hide missing facts | "Unknown", "—", "N/A" |
+| Neutral bars and plain score numbers | Colored data or gradient rings |

@@ -29,6 +29,7 @@ import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.Dimens
 
 private const val PREVIEW_ROWS = 20
+private val HorizontalScrollbarThickness = Dimens.space3
 
 @Composable
 internal actual fun ListScrollbar(
@@ -42,7 +43,8 @@ internal actual fun ListScrollbar(
         derivedStateOf(structuralEqualityPolicy()) { state.canScrollForward || state.canScrollBackward }
     }
     val adapter = rememberScrollbarAdapter(state)
-    val style = rememberPageScrollbarStyle()
+    val thickness = if (orientation == Orientation.Vertical) PageScrollbarThickness else HorizontalScrollbarThickness
+    val style = rememberPageScrollbarStyle(thickness)
     // The gutter is always there, so the list keeps its size whether or not it overflows. The wheel over the
     // scrollbar scrolls the list, as over the list itself.
     if (orientation == Orientation.Vertical) {
@@ -50,8 +52,8 @@ internal actual fun ListScrollbar(
             modifier =
                 modifier
                     .fillMaxHeight()
-                    .padding(start = Dimens.tiny)
-                    .width(PageScrollbarThickness),
+                    .padding(start = Dimens.space1)
+                    .width(thickness),
         ) {
             if (canScroll) {
                 VerticalScrollbar(
@@ -66,8 +68,8 @@ internal actual fun ListScrollbar(
             modifier =
                 modifier
                     .fillMaxWidth()
-                    .padding(top = Dimens.tiny)
-                    .height(PageScrollbarThickness),
+                    .padding(top = Dimens.space1)
+                    .height(thickness),
         ) {
             if (canScroll) {
                 HorizontalScrollbar(
@@ -85,9 +87,9 @@ internal actual fun ListScrollbar(
 internal fun ListScrollbarPreview() {
     BraindanceTheme {
         val state = rememberLazyListState()
-        Row(modifier = Modifier.height(Dimens.extraLarge * 2)) {
+        Row(modifier = Modifier.height(Dimens.space16 * 2)) {
             LazyColumn(state = state, modifier = Modifier.weight(1f)) {
-                items(PREVIEW_ROWS) { row -> Text("Row ${row + 1}", modifier = Modifier.padding(Dimens.tiny)) }
+                items(PREVIEW_ROWS) { row -> Text("Row ${row + 1}", modifier = Modifier.padding(Dimens.space1)) }
             }
             ListScrollbar(state)
         }

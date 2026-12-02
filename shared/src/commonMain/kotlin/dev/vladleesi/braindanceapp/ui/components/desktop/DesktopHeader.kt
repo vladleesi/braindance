@@ -79,7 +79,7 @@ private const val SEARCH_SHORTCUT_HINT = "/"
  *
  * The field shows [searchText]. Typing calls [onSearchTextChange], Enter [onSearch], the clear button
  * [onClearSearch], and Escape [onLeaveSearch]. [searchFocusRequester] moves the focus into the field, as the "/"
- * shortcut, whose hint the empty field shows, does. [isProfileSelected] marks the account button while Profile is open.
+ * shortcut, whose hint the empty field shows, does.
  */
 @Suppress("LongParameterList")
 @Composable
@@ -90,7 +90,6 @@ fun DesktopHeader(
     onClearSearch: () -> Unit,
     onLeaveSearch: () -> Unit,
     onProfileClick: () -> Unit,
-    isProfileSelected: Boolean,
     modifier: Modifier = Modifier,
     searchFocusRequester: FocusRequester = remember { FocusRequester() },
 ) {
@@ -115,9 +114,9 @@ fun DesktopHeader(
                     .pageWidth(gutter)
                     .fillMaxHeight()
                     // The last icon button's own inset completes the gutter, as in the screens' top bars.
-                    .padding(start = gutter, end = gutter - Dimens.compact),
+                    .padding(start = gutter, end = gutter - Dimens.space3),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Dimens.small),
+            horizontalArrangement = Arrangement.spacedBy(Dimens.space2),
         ) {
             Box(modifier = Modifier.weight(1f)) {
                 SearchBar(
@@ -153,7 +152,7 @@ fun DesktopHeader(
                 imageVector = Bell,
                 label = stringResource(Res.string.home_notifications_coming_soon),
             )
-            ProfileButton(onClick = onProfileClick, selected = isProfileSelected)
+            ProfileButton(onClick = onProfileClick)
         }
     }
 }
@@ -173,9 +172,9 @@ private fun ShortcutHint() {
         color = secondaryText,
         modifier =
             Modifier
-                .padding(end = Dimens.compact)
+                .padding(end = Dimens.space3)
                 .then(outline)
-                .padding(horizontal = Dimens.small, vertical = Dimens.micro)
+                .padding(horizontal = Dimens.space2, vertical = Dimens.micro)
                 .clearAndSetSemantics {},
     )
 }
@@ -196,7 +195,6 @@ internal fun NavigationHeader(
     val discover = BottomBarRoute.DiscoverRoute
     val onDiscover =
         navigator.state.topLevelRoute == discover && navigator.state.backStacks[discover]?.singleOrNull() == discover
-    val currentStack = navigator.state.backStacks[navigator.state.topLevelRoute]
     val isSearchFocusRequested by navigator.isSearchFocusRequested.collectAsStateWithLifecycle()
     LaunchedEffect(isSearchFocusRequested) {
         if (isSearchFocusRequested) {
@@ -222,7 +220,6 @@ internal fun NavigationHeader(
             focusManager.clearFocus()
         },
         onProfileClick = { navigator.navigate(ProfileRoute) },
-        isProfileSelected = currentStack?.lastOrNull() == ProfileRoute,
         modifier = modifier,
         searchFocusRequester = focusRequester,
     )
@@ -239,7 +236,6 @@ internal fun DesktopHeaderPreview() {
             onClearSearch = {},
             onLeaveSearch = {},
             onProfileClick = {},
-            isProfileSelected = false,
         )
     }
 }

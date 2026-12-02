@@ -2,8 +2,6 @@
 
 package dev.vladleesi.braindanceapp.ui.components
 
-import ChevronLeft
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
@@ -23,26 +21,27 @@ import androidx.compose.material.ButtonDefaults
 import androidx.compose.material.CircularProgressIndicator
 import androidx.compose.material.Icon
 import androidx.compose.material.LocalContentColor
-import androidx.compose.material.MaterialTheme
-import androidx.compose.material.OutlinedButton
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dev.vladleesi.braindanceapp.system.desktopLayout
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.CornerShapes
+import dev.vladleesi.braindanceapp.ui.style.DarkAppColors
 import dev.vladleesi.braindanceapp.ui.style.Dimens
 import dev.vladleesi.braindanceapp.ui.style.background
 import dev.vladleesi.braindanceapp.ui.style.disabledFill
@@ -51,18 +50,35 @@ import dev.vladleesi.braindanceapp.ui.style.foreground
 import dev.vladleesi.braindanceapp.ui.style.hero
 import dev.vladleesi.braindanceapp.ui.style.heroControl
 import dev.vladleesi.braindanceapp.ui.style.heroText
+import dev.vladleesi.braindanceapp.ui.style.icons.ArrowUpRight
 import dev.vladleesi.braindanceapp.ui.style.icons.Globe
-import dev.vladleesi.braindanceapp.ui.style.icons.OpenInNew
 import dev.vladleesi.braindanceapp.ui.style.icons.XLogo
 import dev.vladleesi.braindanceapp.ui.style.inverse
 import dev.vladleesi.braindanceapp.ui.style.inverseText
+import dev.vladleesi.braindanceapp.ui.style.productType
 import dev.vladleesi.braindanceapp.ui.style.tonal
 import dev.vladleesi.braindanceapp.utils.focusRing
 import dev.vladleesi.braindanceapp.utils.isFocusVisible
 
 // Comfortable for touch, and the same height for every text button so rows of them align.
 internal val ButtonMinHeight = Dimens.controlLg
-private val ButtonContentPadding = PaddingValues(horizontal = Dimens.space6, vertical = Dimens.compact)
+private val ButtonContentPadding = PaddingValues(horizontal = Dimens.space6, vertical = Dimens.space3)
+
+// A secondary button pads 20 dp at the sides; the primary one 24 dp.
+private val SecondaryContentPadding = PaddingValues(horizontal = Dimens.space5, vertical = Dimens.space3)
+
+/**
+ * A button's label: 15 dp on desktop and 16 dp on phones, SemiBold on the primary button and Medium on the others.
+ */
+@Composable
+internal fun buttonTextStyle(weight: FontWeight): TextStyle =
+    productType.label.copy(
+        fontSize = if (desktopLayout() == null) ButtonTextCompact else ButtonTextDesktop,
+        fontWeight = weight,
+    )
+
+private val ButtonTextDesktop = 15.sp
+private val ButtonTextCompact = 16.sp
 private val TrailingIconSize = 18.dp
 
 /**
@@ -71,7 +87,7 @@ private val TrailingIconSize = 18.dp
  * smaller, for dense groups of repeated links, where regular pills would crowd the card. A button grows past its
  * height when the system font scale needs it.
  *
- * Compact is below the 48 dp touch-target guideline, so keep at least [Dimens.small] between compact buttons.
+ * Compact is below the 48 dp touch-target guideline, so keep at least [Dimens.space2] between compact buttons.
  */
 enum class ButtonSize(
     internal val minHeight: Dp,
@@ -82,17 +98,21 @@ enum class ButtonSize(
     Compact(minHeight = Dimens.touchMin, sidePadding = Dimens.space4, iconSize = 18.dp),
 }
 
+/** Selects the colors of the shared primary and tonal buttons. */
+enum class ButtonPalette {
+    /** Follow the app's current light or dark theme. */
+    Theme,
+
+    /** Use the Ink surface colors over dark artwork or another dark background in either app theme. */
+    OnDarkBackground,
+}
+
 private val ProgressStrokeWidth = 2.dp
-
-private const val OUTLINE_ALPHA = 0.4f
-private val OutlineArrowSize = 16.dp
-
-// The chevron icon points left; turned around, it is the forward arrow.
-private const val OUTLINE_ARROW_ROTATION = 180f
 
 /**
  * The main action. The resting trail grows on pointer hover and disappears on press.
  * Loading keeps the button's colors and replaces the leading or trailing icon with progress.
+ * Pass [ButtonPalette.OnDarkBackground] as [palette] when the background stays dark in both themes.
  */
 @Composable
 fun PrimaryButton(
@@ -103,7 +123,7 @@ fun PrimaryButton(
     loading: Boolean = false,
     trailingIcon: ImageVector? = null,
     trailingIconDescription: String? = null,
-    onHero: Boolean = false,
+    palette: ButtonPalette = ButtonPalette.Theme,
     leadingIcon: ImageVector? = null,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -116,14 +136,14 @@ fun PrimaryButton(
             hovered && interactive -> -Dimens.primaryHoverLift
             else -> 0.dp
         }
-    val fill = if (onHero) heroText else inverse
+    val onDarkBackground = palette == ButtonPalette.OnDarkBackground
+    val fill = if (onDarkBackground) heroText else inverse
     val contentColor =
-        if (!enabled) {
-            disabledText
-        } else if (onHero) {
-            hero
-        } else {
-            inverseText
+        when {
+            enabled && onDarkBackground -> hero
+            enabled -> inverseText
+            onDarkBackground -> DarkAppColors.disabledText
+            else -> disabledText
         }
     Button(
         onClick = onClick,
@@ -144,7 +164,12 @@ fun PrimaryButton(
             ButtonDefaults.buttonColors(
                 backgroundColor = fill,
                 contentColor = contentColor,
-                disabledBackgroundColor = if (enabled) fill else disabledFill,
+                disabledBackgroundColor =
+                    when {
+                        enabled -> fill
+                        onDarkBackground -> DarkAppColors.disabledFill
+                        else -> disabledFill
+                    },
                 disabledContentColor = contentColor,
             ),
         contentPadding = ButtonContentPadding,
@@ -153,12 +178,12 @@ fun PrimaryButton(
             Icon(leadingIcon, contentDescription = null, modifier = Modifier.size(TrailingIconSize))
             Spacer(Modifier.width(Dimens.space2))
         }
-        Text(text = text, style = MaterialTheme.typography.button, color = contentColor)
+        Text(text = text, style = buttonTextStyle(FontWeight.SemiBold), color = contentColor)
         if (loading) {
-            Spacer(Modifier.width(Dimens.small))
+            Spacer(Modifier.width(Dimens.space2))
             ButtonProgress(color = contentColor)
         } else if (trailingIcon != null) {
-            Spacer(Modifier.width(Dimens.small))
+            Spacer(Modifier.width(Dimens.space2))
             Icon(
                 imageVector = trailingIcon,
                 contentDescription = trailingIconDescription,
@@ -185,7 +210,8 @@ fun ButtonProgress(
 /**
  * A secondary action: a quiet pill on the raised neutral, for actions that sit beside content or repeat in a list,
  * such as store links and Retry. [content] is the button's row, usually a label and sometimes an icon. A disabled
- * button dims its content; content that sets its own color should follow [enabled] too.
+ * button dims its content; content that sets its own color should follow [enabled] too. [palette] selects the
+ * colors for the app theme or a dark backdrop.
  */
 @Composable
 fun TonalButton(
@@ -194,12 +220,13 @@ fun TonalButton(
     enabled: Boolean = true,
     shape: Shape = CornerShapes.pill,
     size: ButtonSize = ButtonSize.Regular,
-    contentPadding: PaddingValues = ButtonContentPadding,
-    onHero: Boolean = false,
+    contentPadding: PaddingValues = SecondaryContentPadding,
+    palette: ButtonPalette = ButtonPalette.Theme,
     content: @Composable RowScope.() -> Unit,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
-    val fill = if (onHero) heroControl else tonal
+    val onDarkBackground = palette == ButtonPalette.OnDarkBackground
+    val fill = if (onDarkBackground) heroControl else tonal
     Button(
         onClick = onClick,
         modifier =
@@ -214,7 +241,7 @@ fun TonalButton(
         colors =
             ButtonDefaults.buttonColors(
                 backgroundColor = fill,
-                contentColor = if (onHero) heroText else foreground,
+                contentColor = if (onDarkBackground) heroText else foreground,
                 disabledBackgroundColor = fill,
                 disabledContentColor = disabledText,
             ),
@@ -236,13 +263,15 @@ fun TonalLabelButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     size: ButtonSize = ButtonSize.Regular,
+    palette: ButtonPalette = ButtonPalette.Theme,
 ) {
     TonalButton(
         onClick = onClick,
         modifier = modifier,
         enabled = enabled,
         size = size,
-        contentPadding = PaddingValues(horizontal = size.sidePadding, vertical = Dimens.tiny),
+        palette = palette,
+        contentPadding = PaddingValues(horizontal = size.sidePadding, vertical = Dimens.space1),
     ) {
         Icon(
             imageVector = icon,
@@ -250,10 +279,10 @@ fun TonalLabelButton(
             tint = LocalContentColor.current,
             modifier = Modifier.size(size.iconSize),
         )
-        Spacer(Modifier.width(Dimens.small))
+        Spacer(Modifier.width(Dimens.space2))
         Text(
             text = text,
-            style = MaterialTheme.typography.button,
+            style = buttonTextStyle(FontWeight.Medium),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f, fill = false),
@@ -275,6 +304,7 @@ fun TonalIconButton(
     enabled: Boolean = true,
     shape: Shape = CornerShapes.small,
     size: ButtonSize = ButtonSize.Regular,
+    palette: ButtonPalette = ButtonPalette.Theme,
 ) {
     TonalButton(
         onClick = onClick,
@@ -282,7 +312,8 @@ fun TonalIconButton(
         enabled = enabled,
         shape = shape,
         size = size,
-        contentPadding = PaddingValues(Dimens.tiny),
+        palette = palette,
+        contentPadding = PaddingValues(Dimens.space1),
     ) {
         Icon(
             imageVector = icon,
@@ -293,55 +324,26 @@ fun TonalIconButton(
     }
 }
 
-/**
- * A link to another part of the app: an outlined pill with a trailing arrow, so it reads as navigation and neither as
- * the main action nor as a [Tag]. It is compact, for use inside cards.
- */
-@Composable
-fun OutlineButton(
-    text: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    OutlinedButton(
-        onClick = onClick,
-        shape = CornerShapes.pill,
-        border = BorderStroke(Dimens.one, foreground.copy(alpha = OUTLINE_ALPHA)),
-        colors = ButtonDefaults.outlinedButtonColors(backgroundColor = Color.Transparent, contentColor = foreground),
-        contentPadding = PaddingValues(horizontal = Dimens.compact, vertical = Dimens.small),
-        modifier = modifier.pointerHoverIcon(PointerIcon.Hand),
-    ) {
-        Text(text = text, color = foreground)
-        Spacer(Modifier.width(Dimens.small))
-        Icon(
-            imageVector = ChevronLeft,
-            contentDescription = null,
-            modifier = Modifier.size(OutlineArrowSize).rotate(OUTLINE_ARROW_ROTATION),
-        )
-    }
-}
-
 @Preview
 @Composable
 internal fun ButtonsPreview() {
     BraindanceTheme {
         Column(
-            modifier = Modifier.background(background).padding(Dimens.medium),
-            verticalArrangement = Arrangement.spacedBy(Dimens.medium),
+            modifier = Modifier.background(background).padding(Dimens.space4),
+            verticalArrangement = Arrangement.spacedBy(Dimens.space4),
         ) {
             PrimaryButton(text = "Explore games", onClick = {})
-            PrimaryButton(text = "Get giveaway", onClick = {}, trailingIcon = OpenInNew)
+            PrimaryButton(text = "Get giveaway", onClick = {}, trailingIcon = ArrowUpRight)
             PrimaryButton(text = "Add to collection", onClick = {}, loading = true)
             PrimaryButton(text = "Add to collection", onClick = {}, enabled = false)
-            TonalButton(onClick = {}) { Text(text = "Retry", style = MaterialTheme.typography.button) }
+            TonalButton(onClick = {}) { Text(text = "Retry", style = buttonTextStyle(FontWeight.Medium)) }
             ButtonSize.entries.forEach { size ->
-                Row(horizontalArrangement = Arrangement.spacedBy(Dimens.small)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(Dimens.space2)) {
                     TonalLabelButton(text = "Official site", icon = Globe, onClick = {}, size = size)
                     TonalLabelButton(text = "Disabled", icon = Globe, onClick = {}, enabled = false, size = size)
                     TonalIconButton(icon = XLogo, contentDescription = "X", onClick = {}, size = size)
                 }
             }
-            OutlineButton(text = "Open Releases", onClick = {})
         }
     }
 }

@@ -3,19 +3,24 @@
 package dev.vladleesi.braindanceapp.ui.components.details
 
 import ChevronLeft
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
+import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material.Icon
-import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -27,20 +32,28 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavKey
+import coil3.compose.AsyncImage
 import dev.vladleesi.braindanceapp.data.models.games.GameKind
 import dev.vladleesi.braindanceapp.navigation.routeLink
 import dev.vladleesi.braindanceapp.navigation.routeTextLink
@@ -59,18 +72,22 @@ import dev.vladleesi.braindanceapp.resources.game_details_versions
 import dev.vladleesi.braindanceapp.resources.game_relation_for
 import dev.vladleesi.braindanceapp.resources.game_relation_of
 import dev.vladleesi.braindanceapp.resources.game_relation_part_of
-import dev.vladleesi.braindanceapp.ui.components.CardCover
+import dev.vladleesi.braindanceapp.system.desktopLayout
 import dev.vladleesi.braindanceapp.ui.components.Chip
 import dev.vladleesi.braindanceapp.ui.components.DisclosureButton
 import dev.vladleesi.braindanceapp.ui.components.DisclosureLayout
 import dev.vladleesi.braindanceapp.ui.components.cardClickable
 import dev.vladleesi.braindanceapp.ui.components.text
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
+import dev.vladleesi.braindanceapp.ui.style.CornerShapes
 import dev.vladleesi.braindanceapp.ui.style.Dimens
-import dev.vladleesi.braindanceapp.ui.style.accent
 import dev.vladleesi.braindanceapp.ui.style.background
-import dev.vladleesi.braindanceapp.ui.style.foreground
-import dev.vladleesi.braindanceapp.ui.style.secondaryText
+import dev.vladleesi.braindanceapp.ui.style.control
+import dev.vladleesi.braindanceapp.ui.style.heroText
+import dev.vladleesi.braindanceapp.ui.style.heroTextMuted
+import dev.vladleesi.braindanceapp.ui.style.productType
+import dev.vladleesi.braindanceapp.ui.style.text
+import dev.vladleesi.braindanceapp.ui.style.textMuted
 import dev.vladleesi.braindanceapp.ui.viewmodels.GameOrigin
 import dev.vladleesi.braindanceapp.ui.viewmodels.OriginRelation
 import dev.vladleesi.braindanceapp.ui.viewmodels.RelatedCategory
@@ -78,8 +95,17 @@ import dev.vladleesi.braindanceapp.ui.viewmodels.RelatedGame
 import dev.vladleesi.braindanceapp.ui.viewmodels.RelatedGroup
 import dev.vladleesi.braindanceapp.ui.viewmodels.VersionOption
 import dev.vladleesi.braindanceapp.ui.viewmodels.VersionSelector
+import dev.vladleesi.braindanceapp.utils.designLineHeight
+import dev.vladleesi.braindanceapp.utils.focusRing
+import dev.vladleesi.braindanceapp.utils.isFocusVisible
+import dev.vladleesi.braindanceapp.utils.rememberCachedImageRequest
+import dev.vladleesi.braindanceapp.utils.smoothResize
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import dev.vladleesi.braindanceapp.ui.style.divider as dividerColor
+
+private const val ORIGIN_LINE_HEIGHT = 1.5f
+private const val ROW_TITLE_LINE_HEIGHT = 1.35f
 
 /** Choices a phone shows before "+N more": the selected one. */
 private const val COMPACT_SHOWN_CHOICES = 1
@@ -87,8 +113,9 @@ private const val COMPACT_SHOWN_CHOICES = 1
 /** Versions a wide layout shows before "+N more"; the selected one is always among them. */
 private const val WIDE_SHOWN_CHOICES = 6
 private const val COVER_ASPECT_RATIO = 3f / 4f
-private val ChevronSize = 14.dp
+private val ChevronSize = 18.dp
 private val RowCoverWidth = 48.dp
+private val RowCoverHeight = 64.dp
 
 /** Turns the left chevron to point into the row it opens. */
 private const val CHEVRON_RIGHT_DEGREES = 180f
@@ -112,14 +139,12 @@ fun OriginLine(
             OriginRelation.OF -> stringResource(Res.string.game_relation_of, kind, origin.gameName)
             OriginRelation.PART_OF -> stringResource(Res.string.game_relation_part_of, origin.gameName)
         }
-    val linkColor = accent
+    // The link is underlined text in the hero's text color, never colored, so it reads as a link on any art.
     val linkStyles =
-        remember(linkColor) {
-            TextLinkStyles(
-                style = SpanStyle(color = linkColor),
-                hoveredStyle = SpanStyle(color = linkColor, textDecoration = TextDecoration.Underline),
-                focusedStyle = SpanStyle(color = linkColor, textDecoration = TextDecoration.Underline),
-            )
+        remember {
+            val link =
+                SpanStyle(color = heroText, fontWeight = FontWeight.SemiBold, textDecoration = TextDecoration.Underline)
+            TextLinkStyles(style = link, hoveredStyle = link, focusedStyle = link)
         }
     // The name is found in the formatted sentence, so translations may place it anywhere.
     val nameStart = sentence.lastIndexOf(origin.gameName)
@@ -146,8 +171,12 @@ fun OriginLine(
         } ?: Modifier
     Text(
         text = text,
-        style = MaterialTheme.typography.subtitle1,
-        color = secondaryText,
+        style =
+            productType.label.copy(
+                fontWeight = FontWeight.Normal,
+                lineHeight = designLineHeight(ORIGIN_LINE_HEIGHT),
+            ),
+        color = heroTextMuted,
         onTextLayout = { layout = it },
         modifier = modifier.then(linkModifier),
     )
@@ -182,11 +211,11 @@ fun GameVersionSelector(
     versionRoute: (Int) -> NavKey,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Dimens.small)) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Dimens.space3)) {
         Text(
             text = stringResource(Res.string.game_details_versions),
-            style = MaterialTheme.typography.subtitle2,
-            color = secondaryText,
+            style = productType.meta,
+            color = textMuted,
         )
         CollapsibleChoices(
             choices = selector.options,
@@ -223,9 +252,9 @@ private fun <T> CollapsibleChoices(
     val collapsed = remember(choices, maxShown, selectedIndex) { collapsedChoices(choices, maxShown, selectedIndex) }
     val shown = if (expanded) choices else collapsed
     FlowRow(
-        modifier = Modifier.selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(Dimens.small),
-        verticalArrangement = Arrangement.spacedBy(Dimens.small),
+        modifier = Modifier.selectableGroup().smoothResize(),
+        horizontalArrangement = Arrangement.spacedBy(Dimens.space3),
+        verticalArrangement = Arrangement.spacedBy(Dimens.space3),
     ) {
         shown.forEach { choice ->
             key(key(choice)) { chip(choice, isSelected(choice)) }
@@ -266,9 +295,10 @@ internal fun <T> collapsedChoices(
 private fun VersionOption.text(): String = label ?: stringResource(Res.string.game_details_version_base)
 
 /**
- * The heading of a game's related releases and, when there are several kinds, tabs that switch between them. Each tab
- * names its kind and how many there are, so the whole section reads at a glance without opening every tab. In a
- * [compact] layout, more than two tabs collapse to the selected one and a button that shows the rest.
+ * The "Related" heading and, when there are several kinds, tabs that switch between them. Each tab names its kind
+ * and how many there are ("DLC and expansions 8"); the selected tab is the filled one with the trail. A phone with more
+ * than two tabs shows the selected one and a button that reveals the rest. With one kind there are no tabs: the heading
+ * alone says what the rows are.
  */
 @Composable
 fun RelatedHeader(
@@ -278,13 +308,13 @@ fun RelatedHeader(
     onSelect: (RelatedCategory) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Dimens.small)) {
-        val single = groups.singleOrNull()
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Dimens.space4)) {
         Text(
-            text = stringResource(single?.category?.title ?: Res.string.game_details_related),
-            style = MaterialTheme.typography.h3,
+            text = stringResource(Res.string.game_details_related),
+            style = if (compact) productType.h2Mobile else productType.h2,
+            modifier = Modifier.semantics { heading() },
         )
-        if (single == null) {
+        if (groups.size > 1) {
             CollapsibleChoices(
                 choices = groups,
                 isSelected = { group -> group.category == selected },
@@ -293,7 +323,8 @@ fun RelatedHeader(
             ) { group, isSelected ->
                 val title = stringResource(group.category.title)
                 Chip(
-                    text = "$title ${group.games.size}",
+                    text = title,
+                    count = group.games.size,
                     selected = isSelected,
                     accessibleText = stringResource(Res.string.game_details_related_tab, title, group.games.size),
                     onClick = { onSelect(group.category) },
@@ -313,53 +344,93 @@ private val RelatedCategory.title: StringResource
         }
 
 /**
- * A related release as a compact row: a small cover, its name, and what it is with its year. The whole row opens it;
- * the cover shows the press, hover, and focus feedback like the app's cards.
+ * A related release as a row: a 48×64 thumbnail, its name, what it is with its year ("DLC · 2015"), and a chevron. The
+ * whole row opens it. On hover or keyboard focus it takes the control color, and on a phone a [divider] separates it
+ * from the row above instead.
  */
 @Composable
 fun RelatedGameRow(
     game: RelatedGame,
     onClick: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    divider: Boolean = false,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
+    val hovered by interactionSource.collectIsHoveredAsState()
+    val focused = interactionSource.isFocusVisible()
     val kind = game.kind.takeIf { it != GameKind.GAME && it != GameKind.OTHER }?.text()
     val meta = listOfNotNull(kind, game.year?.toString()).joinToString(" · ")
+    val lineColor = dividerColor
     Row(
         modifier =
             modifier
-                .cardClickable(interactionSource, GameDetailsRoute(game.id)) {
-                    onClick(game.id)
-                }.padding(vertical = Dimens.tiny),
-        horizontalArrangement = Arrangement.spacedBy(Dimens.compact),
+                .then(
+                    if (divider) {
+                        Modifier.drawBehind {
+                            drawLine(
+                                lineColor,
+                                Offset.Zero,
+                                Offset(size.width, 0f),
+                                Dimens.one.toPx(),
+                            )
+                        }
+                    } else {
+                        Modifier
+                    },
+                ).focusRing(focused, CornerShapes.row)
+                .clip(CornerShapes.row)
+                .background(if (hovered || focused) control else Color.Transparent)
+                .indication(interactionSource, LocalIndication.current)
+                .cardClickable(interactionSource, GameDetailsRoute(game.id)) { onClick(game.id) }
+                .heightIn(min = Dimens.touchMin)
+                .padding(Dimens.space2),
+        horizontalArrangement = Arrangement.spacedBy(Dimens.space3 + Dimens.micro),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        CardCover(
-            imageUrl = game.coverUrl,
-            memoryCacheKey = game.coverUrl,
-            contentDescription = game.title,
-            aspectRatio = COVER_ASPECT_RATIO,
-            interactionSource = interactionSource,
-            modifier = Modifier.width(RowCoverWidth),
-        )
+        RowThumbnail(game)
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Dimens.micro)) {
             Text(
                 text = game.title,
-                style = MaterialTheme.typography.subtitle1,
-                color = foreground,
-                maxLines = 2,
+                style =
+                    productType.label.copy(
+                        fontWeight = FontWeight.SemiBold,
+                        lineHeight = designLineHeight(ROW_TITLE_LINE_HEIGHT),
+                    ),
+                color = text,
+                maxLines = if (desktopLayout() != null) 1 else Int.MAX_VALUE,
                 overflow = TextOverflow.Ellipsis,
             )
             if (meta.isNotEmpty()) {
-                Text(text = meta, style = MaterialTheme.typography.subtitle2, color = secondaryText, maxLines = 1)
+                Text(text = meta, style = productType.caption, color = textMuted, maxLines = 1)
             }
         }
         Icon(
             imageVector = ChevronLeft,
             contentDescription = null,
-            tint = secondaryText,
+            tint = textMuted,
             modifier = Modifier.size(ChevronSize).rotate(CHEVRON_RIGHT_DEGREES),
         )
+    }
+}
+
+@Composable
+private fun RowThumbnail(game: RelatedGame) {
+    Box(
+        modifier =
+            Modifier
+                .width(RowCoverWidth)
+                .height(RowCoverHeight)
+                .clip(CornerShapes.thumbnail)
+                .background(control),
+    ) {
+        if (game.coverUrl.isNotBlank()) {
+            AsyncImage(
+                model = rememberCachedImageRequest(data = game.coverUrl, memoryCacheKey = "rg-${game.coverUrl}"),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.matchParentSize(),
+            )
+        }
     }
 }
 
@@ -395,8 +466,8 @@ private val PreviewRelated =
 internal fun GameRelationsPreview() {
     BraindanceTheme {
         Column(
-            modifier = Modifier.background(background).padding(Dimens.medium),
-            verticalArrangement = Arrangement.spacedBy(Dimens.large),
+            modifier = Modifier.background(background).padding(Dimens.space4),
+            verticalArrangement = Arrangement.spacedBy(Dimens.space8),
         ) {
             OriginLine(
                 origin = GameOrigin(GameKind.EXPANSION, OriginRelation.FOR, gameId = 1, gameName = "Sample Game"),

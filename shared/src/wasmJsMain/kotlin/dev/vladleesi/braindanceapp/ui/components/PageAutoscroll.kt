@@ -307,9 +307,9 @@ private fun AutoscrollMarker(anchor: Offset) {
             Modifier
                 .wrapContentSize(Alignment.TopStart)
                 .offset {
-                    val radius = Dimens.large.toPx() / 2
+                    val radius = Dimens.space8.toPx() / 2
                     IntOffset((anchor.x - radius).roundToInt(), (anchor.y - radius).roundToInt())
-                }.size(Dimens.large),
+                }.size(Dimens.space8),
     ) {
         drawCircle(color = fill)
         drawCircle(color = outline, style = Stroke(width = Dimens.one.toPx()))
@@ -323,9 +323,9 @@ private fun DrawScope.drawArrow(
     pointsUp: Boolean,
     color: Color,
 ) {
-    val halfWidth = Dimens.tiny.toPx()
-    val height = Dimens.tiny.toPx()
-    val gap = Dimens.tiny.toPx()
+    val halfWidth = Dimens.space1.toPx()
+    val height = Dimens.space1.toPx()
+    val gap = Dimens.space1.toPx()
     val direction = if (pointsUp) -1f else 1f
     val baseY = center.y + direction * gap
     val tipY = baseY + direction * height
@@ -345,7 +345,7 @@ private fun isWindowsPlatform(): Boolean = js("/Win/.test(navigator.platform)")
 @Composable
 internal fun AutoscrollMarkerPreview() {
     BraindanceTheme {
-        Box(Modifier.size(Dimens.extraLarge)) {
+        Box(Modifier.size(Dimens.space16)) {
             AutoscrollMarker(Offset(x = 64f, y = 64f))
         }
     }

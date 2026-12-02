@@ -29,7 +29,7 @@ fun SectionError(
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Dimens.small)) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Dimens.space2)) {
         Text(
             text = message,
             style = MaterialTheme.typography.caption,
@@ -60,8 +60,8 @@ fun SectionEmpty(modifier: Modifier = Modifier) {
 internal fun SectionStatusPreview() {
     BraindanceTheme {
         Column(
-            modifier = Modifier.background(background).padding(Dimens.medium),
-            verticalArrangement = Arrangement.spacedBy(Dimens.medium),
+            modifier = Modifier.background(background).padding(Dimens.space4),
+            verticalArrangement = Arrangement.spacedBy(Dimens.space4),
         ) {
             SectionError(message = "Can't reach the server. Check your connection and try again.", onRetry = {})
             SectionEmpty()

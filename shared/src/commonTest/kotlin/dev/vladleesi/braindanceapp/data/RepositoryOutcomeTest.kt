@@ -2,7 +2,7 @@
 
 package dev.vladleesi.braindanceapp.data
 
-import dev.vladleesi.braindanceapp.data.api.REQUEST_TIMEOUT_MILLIS
+import dev.vladleesi.braindanceapp.data.api.REQUEST_TIMEOUT
 import dev.vladleesi.braindanceapp.data.api.remote.GamerPowerRemote
 import dev.vladleesi.braindanceapp.data.api.remote.GamesRemote
 import dev.vladleesi.braindanceapp.data.models.games.TrendingGameItem
@@ -58,7 +58,7 @@ class RepositoryOutcomeTest {
             assertEquals(
                 DataError.Timeout,
                 trendingError {
-                    delay(REQUEST_TIMEOUT_MILLIS * 2)
+                    delay(REQUEST_TIMEOUT * 2)
                     respondJson("[]")
                 },
             )

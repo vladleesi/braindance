@@ -17,9 +17,10 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.Json
+import kotlin.time.Duration.Companion.seconds
 
 /** The backend answers within its 4.5-second budget, so each attempt gives up after five seconds. */
-internal const val REQUEST_TIMEOUT_MILLIS = 5_000L
+internal val REQUEST_TIMEOUT = 5.seconds
 
 /** Retries after the first attempt; more would multiply backend load during an outage. */
 internal const val MAX_RETRIES = 2
@@ -42,7 +43,7 @@ fun HttpClientConfig<*>.defaultConfig(debugHttpLogging: Boolean) {
 // Only the request timeout: it bounds each attempt on every engine, and the browser engine supports no other.
 internal fun HttpClientConfig<*>.timeoutConfig() {
     install(HttpTimeout) {
-        requestTimeoutMillis = REQUEST_TIMEOUT_MILLIS
+        requestTimeoutMillis = REQUEST_TIMEOUT.inWholeMilliseconds
     }
 }
 

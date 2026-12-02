@@ -28,6 +28,7 @@ import dev.vladleesi.braindanceapp.resources.trending_reason_new_platform
 import dev.vladleesi.braindanceapp.resources.trending_reason_new_release
 import dev.vladleesi.braindanceapp.resources.trending_reason_now_on_platform
 import dev.vladleesi.braindanceapp.resources.trending_reason_showcased
+import dev.vladleesi.braindanceapp.system.desktopLayout
 import dev.vladleesi.braindanceapp.ui.components.COVER_ASPECT_RATIO
 import dev.vladleesi.braindanceapp.ui.components.CardCover
 import dev.vladleesi.braindanceapp.ui.components.CardCoverSkeleton
@@ -43,6 +44,10 @@ import dev.vladleesi.braindanceapp.ui.style.productType
 import org.jetbrains.compose.resources.stringResource
 
 private val RankTileSize = 28.dp
+
+// The art to its title: 10 dp on desktop, 8 dp on phones.
+private val CoverToTitleGapDesktop = Dimens.space2 + Dimens.micro
+private val CoverToTitleGapCompact = Dimens.space2
 
 private const val SKELETON_TITLE_FRACTION = 0.7f
 private const val SKELETON_CAPTION_FRACTION = 0.4f
@@ -62,6 +67,7 @@ fun GameCard(
     modifier: Modifier = Modifier,
     titleLines: Int = 1,
     rank: Int? = null,
+    showLabel: Boolean = true,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     Column(modifier = modifier.cardClickable(interactionSource, GameDetailsRoute(card.id)) { onClick(card.id) }) {
@@ -100,16 +106,18 @@ fun GameCard(
                 maxLines = titleLines,
                 minLines = titleLines,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = Dimens.small),
+                modifier = Modifier.padding(top = coverToTitleGap()),
             )
-            // Always present, so cards with and without a reason keep the same height.
-            Text(
-                text = card.label?.text().orEmpty(),
-                style = MaterialTheme.typography.caption,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = Dimens.micro),
-            )
+            // Always present when shown, so cards with and without a reason keep the same height.
+            if (showLabel) {
+                Text(
+                    text = card.label?.text().orEmpty(),
+                    style = MaterialTheme.typography.caption,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = Dimens.micro),
+                )
+            }
         }
     }
 }
@@ -120,6 +128,7 @@ fun GameCardSkeleton(
     showTitle: Boolean,
     modifier: Modifier = Modifier,
     titleLines: Int = 1,
+    showLabel: Boolean = true,
 ) {
     Column(modifier = modifier) {
         CardCoverSkeleton(aspectRatio = COVER_ASPECT_RATIO)
@@ -135,14 +144,16 @@ fun GameCardSkeleton(
                         } else {
                             SKELETON_FULL_LINE_FRACTION
                         },
-                    modifier = if (line == 0) Modifier.padding(top = Dimens.small) else Modifier,
+                    modifier = if (line == 0) Modifier.padding(top = coverToTitleGap()) else Modifier,
                 )
             }
-            TextLineSkeleton(
-                style = MaterialTheme.typography.caption,
-                widthFraction = SKELETON_CAPTION_FRACTION,
-                modifier = Modifier.padding(top = Dimens.micro),
-            )
+            if (showLabel) {
+                TextLineSkeleton(
+                    style = MaterialTheme.typography.caption,
+                    widthFraction = SKELETON_CAPTION_FRACTION,
+                    modifier = Modifier.padding(top = Dimens.micro),
+                )
+            }
         }
     }
 }
@@ -193,8 +204,8 @@ private val PreviewGame =
 internal fun GameCardPreview() {
     BraindanceTheme {
         Row(
-            modifier = Modifier.background(background).padding(Dimens.medium),
-            horizontalArrangement = Arrangement.spacedBy(Dimens.small),
+            modifier = Modifier.background(background).padding(Dimens.space4),
+            horizontalArrangement = Arrangement.spacedBy(Dimens.space2),
         ) {
             GameCard(
                 card = PreviewGame,
@@ -212,3 +223,6 @@ internal fun GameCardPreview() {
         }
     }
 }
+
+@Composable
+private fun coverToTitleGap() = if (desktopLayout() == null) CoverToTitleGapCompact else CoverToTitleGapDesktop

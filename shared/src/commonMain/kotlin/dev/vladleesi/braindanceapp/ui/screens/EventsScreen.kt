@@ -183,12 +183,12 @@ private fun EventsList(
             contentPadding =
                 PaddingValues(
                     start = pageSidePadding(maxWidth, gutter),
-                    top = topInset + Dimens.medium,
+                    top = topInset + Dimens.space4,
                     end = pageSidePadding(maxWidth, gutter),
-                    bottom = Dimens.medium,
+                    bottom = Dimens.space4,
                 ),
-            horizontalArrangement = Arrangement.spacedBy(Dimens.medium),
-            verticalArrangement = Arrangement.spacedBy(Dimens.medium),
+            horizontalArrangement = Arrangement.spacedBy(Dimens.space4),
+            verticalArrangement = Arrangement.spacedBy(Dimens.space4),
         ) {
             when (state) {
                 SectionState.Loading -> item { CircularProgressIndicator() }
@@ -229,7 +229,7 @@ private fun EventDetails(
         if (detail == EventDetail.Loading) {
             EventDetailsSkeleton()
         } else {
-            val topInset = Dimens.heroTopBarHeightWithInsets
+            val topInset = Dimens.backTopBarHeightWithInsets
             CardGrid(
                 modifier = Modifier,
                 cardWidth = PagedGridCardWidth.Games,
@@ -306,7 +306,6 @@ private fun EventDetailsTopBar(
     Column {
         StatusBarOverlay(backgroundColor = barColor)
         TopAppBar(
-            height = Dimens.heroTopBarHeight,
             tabBarColor = barColor,
             title = title,
             subtitle = event?.let { eventDates(it.startDate, it.endDate) }.orEmpty(),
@@ -336,7 +335,7 @@ private fun EventDetailsSkeleton() {
             },
         cardWidth = PagedGridCardWidth.Games,
         userScrollEnabled = false,
-        topPadding = Dimens.heroTopBarHeightWithInsets,
+        topPadding = Dimens.backTopBarHeightWithInsets,
     ) { columns ->
         item(key = HEADER_KEY, span = { GridItemSpan(maxLineSpan) }, contentType = "header-skeleton") {
             EventHeaderSkeleton()
@@ -369,7 +368,7 @@ private fun EventHeaderSkeleton() {
 
 @Composable
 private fun EventHeaderLayout(
-    logo: @Composable (Modifier) -> Unit,
+    logo: @Composable (modifier: Modifier) -> Unit,
     text: @Composable (Modifier, fullWidthWatch: Boolean) -> Unit,
 ) {
     val desktop = desktopLayout() != null
@@ -379,18 +378,18 @@ private fun EventHeaderLayout(
             .then(if (desktop) Modifier else Modifier.widthIn(max = Dimens.readableTextWidth))
             .fillMaxWidth()
             .background(surface, CornerShapes.large)
-            .padding(Dimens.medium),
+            .padding(Dimens.space4),
     ) {
-        if (desktop && maxWidth >= Dimens.giveAwayCardDetailsWidth + Dimens.giveAwayCardWidth + Dimens.medium) {
+        if (desktop && maxWidth >= Dimens.giveAwayCardDetailsWidth + Dimens.giveAwayCardWidth + Dimens.space4) {
             Row(
-                horizontalArrangement = Arrangement.spacedBy(Dimens.medium),
+                horizontalArrangement = Arrangement.spacedBy(Dimens.space4),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 logo(Modifier.width(Dimens.giveAwayCardDetailsWidth))
                 text(Modifier.weight(1f), false)
             }
         } else {
-            Column(verticalArrangement = Arrangement.spacedBy(Dimens.medium)) {
+            Column(verticalArrangement = Arrangement.spacedBy(Dimens.space4)) {
                 logo(Modifier.fillMaxWidth())
                 text(Modifier.fillMaxWidth(), !desktop)
             }
@@ -404,7 +403,7 @@ private fun EventHeaderTextSkeleton(
     fullWidthWatch: Boolean = false,
 ) {
     val sampleDate = remember { formatEventDate(SkeletonSampleDate.epochSeconds, timeOnly = false) }
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(Dimens.small)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(Dimens.space2)) {
         TextLineSkeleton(
             MaterialTheme.typography.caption,
             widthFraction = SKELETON_STATUS_FRACTION,
@@ -430,7 +429,7 @@ private fun EventHeaderText(
     modifier: Modifier = Modifier,
     fullWidthWatch: Boolean = false,
 ) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(Dimens.small)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(Dimens.space2)) {
         EventStatusTag(event.status)
         Text(event.name, style = MaterialTheme.typography.h2, modifier = Modifier.semantics { heading() })
         Text(eventDates(event.startDate, event.endDate), style = MaterialTheme.typography.body2, color = secondaryText)

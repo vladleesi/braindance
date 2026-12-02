@@ -5,11 +5,11 @@ package dev.vladleesi.braindanceapp.ui.components.details
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.MaterialTheme
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -17,79 +17,74 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import dev.vladleesi.braindanceapp.resources.Res
-import dev.vladleesi.braindanceapp.resources.about_developer_publisher
+import dev.vladleesi.braindanceapp.resources.about_developer
+import dev.vladleesi.braindanceapp.resources.about_perspective
 import dev.vladleesi.braindanceapp.resources.about_series
 import dev.vladleesi.braindanceapp.resources.about_storyline
 import dev.vladleesi.braindanceapp.resources.game_facts_title
+import dev.vladleesi.braindanceapp.system.desktopLayout
 import dev.vladleesi.braindanceapp.ui.components.ExpandableText
-import dev.vladleesi.braindanceapp.ui.components.Tag
+import dev.vladleesi.braindanceapp.ui.components.InfoCard
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.CornerShapes
 import dev.vladleesi.braindanceapp.ui.style.Dimens
-import dev.vladleesi.braindanceapp.ui.style.foreground
-import dev.vladleesi.braindanceapp.ui.style.secondaryText
-import dev.vladleesi.braindanceapp.ui.style.surface
+import dev.vladleesi.braindanceapp.ui.style.divider
+import dev.vladleesi.braindanceapp.ui.style.productType
+import dev.vladleesi.braindanceapp.ui.style.text
+import dev.vladleesi.braindanceapp.ui.style.textMuted
 import dev.vladleesi.braindanceapp.ui.viewmodels.GameFact
 import dev.vladleesi.braindanceapp.ui.viewmodels.GameFactsModel
+import dev.vladleesi.braindanceapp.ui.viewmodels.GameWebsiteLinks
 import dev.vladleesi.braindanceapp.utils.placeholder
 import org.jetbrains.compose.resources.stringResource
 
-private const val FACT_LABEL_WEIGHT = 2f
-private const val FACT_VALUE_WEIGHT = 3f
+private val LabelWidthDesktop = 112.dp
+private val LabelWidthCompact = 104.dp
 
+/**
+ * The About card: the game's credits and modes as a definition list, then its websites and community pages. A fact the
+ * API has no data for is left out. [onOpenLink] receives a link already checked as a safe HTTPS address.
+ */
 @Composable
-internal fun GameFacts(
+internal fun GameAbout(
     facts: GameFactsModel,
+    websiteLinks: GameWebsiteLinks,
+    onOpenLink: (String) -> Unit,
     modifier: Modifier = Modifier,
     placeholder: Boolean = false,
 ) {
-    Column(
-        modifier
-            .fillMaxWidth()
-            .background(surface, CornerShapes.large)
-            .padding(Dimens.medium),
-        verticalArrangement = Arrangement.spacedBy(Dimens.small),
+    InfoCard(
+        title = stringResource(Res.string.game_facts_title),
+        modifier = modifier.placeholder(visible = placeholder, shape = CornerShapes.large),
     ) {
-        Text(
-            stringResource(Res.string.game_facts_title),
-            style = MaterialTheme.typography.h3,
-            modifier = Modifier.semantics { heading() },
-        )
-        Column(
-            modifier = Modifier.placeholder(visible = placeholder, shape = CornerShapes.small),
-            verticalArrangement = Arrangement.spacedBy(Dimens.small),
-        ) {
-            facts.rows.forEach { fact -> FactCell(fact) }
-            if (facts.tags.isNotEmpty()) {
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(Dimens.tiny),
-                    verticalArrangement = Arrangement.spacedBy(Dimens.tiny),
-                ) {
-                    facts.tags.forEach { Tag(it) }
-                }
+        if (!facts.isEmpty) {
+            Column(verticalArrangement = Arrangement.spacedBy(Dimens.space3 - Dimens.micro)) {
+                facts.rows.forEach { fact -> FactRow(fact) }
             }
         }
+        if (!facts.isEmpty && !websiteLinks.isEmpty) {
+            Row(Modifier.fillMaxWidth().height(Dimens.one).background(divider)) {}
+        }
+        AboutLinks(websiteLinks = websiteLinks, onOpenLink = onOpenLink, placeholder = placeholder)
     }
 }
 
 @Composable
-private fun FactCell(fact: GameFact) {
-    Row(
-        Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
-        horizontalArrangement = Arrangement.spacedBy(Dimens.small),
-    ) {
+private fun FactRow(fact: GameFact) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Dimens.space3)) {
         Text(
-            stringResource(fact.label),
-            modifier = Modifier.weight(FACT_LABEL_WEIGHT).alignByBaseline(),
-            color = secondaryText,
-            style = MaterialTheme.typography.caption,
+            text = stringResource(fact.label),
+            style = productType.label.copy(fontWeight = FontWeight.Normal),
+            color = textMuted,
+            modifier = Modifier.width(if (desktopLayout() != null) LabelWidthDesktop else LabelWidthCompact),
         )
         Text(
-            fact.value,
-            modifier = Modifier.weight(FACT_VALUE_WEIGHT).alignByBaseline(),
-            style = MaterialTheme.typography.subtitle2.copy(fontWeight = FontWeight.SemiBold),
-            color = foreground,
+            text = fact.value,
+            style = productType.label,
+            color = text,
+            modifier = Modifier.weight(1f),
         )
     }
 }
@@ -101,38 +96,35 @@ internal fun GameStoryline(
     placeholder: Boolean = false,
     onCollapse: (suspend (Int) -> Boolean)? = null,
 ) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(Dimens.small)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(Dimens.space3)) {
         Text(
             stringResource(Res.string.about_storyline),
-            style = MaterialTheme.typography.h3,
+            style = if (desktopLayout() != null) productType.h2 else productType.h2Mobile,
             modifier = Modifier.semantics { heading() },
         )
         ExpandableText(text = storyline, placeholder = placeholder, onCollapse = onCollapse)
     }
 }
 
-@Preview(widthDp = 300)
+@Preview(widthDp = 320)
 @Composable
-internal fun GameFactsPreview() {
+internal fun GameAboutPreview() {
     BraindanceTheme {
-        GameFacts(
-            GameFactsModel(
-                rows =
-                    listOf(
-                        GameFact(Res.string.about_developer_publisher, "CD Projekt Red"),
-                        GameFact(Res.string.about_series, "The Witcher"),
-                    ),
-                tags = listOf("Single player", "Third person", "Fantasy"),
-            ),
-            Modifier.padding(Dimens.medium),
+        GameAbout(
+            facts =
+                GameFactsModel(
+                    rows =
+                        listOf(
+                            GameFact(Res.string.about_developer, "CD Projekt Red"),
+                            GameFact(Res.string.about_series, "The Witcher"),
+                            GameFact(Res.string.about_perspective, "Third person"),
+                        ),
+                ),
+            websiteLinks = GameWebsiteLinks(),
+            onOpenLink = {},
+            modifier = Modifier.padding(Dimens.space4),
         )
     }
-}
-
-@Preview
-@Composable
-internal fun FactCellPreview() {
-    BraindanceTheme { FactCell(GameFact(Res.string.about_developer_publisher, "CD Projekt Red")) }
 }
 
 @Preview

@@ -40,7 +40,6 @@ class DesktopHeaderTest {
                         onClearSearch = { text = "" },
                         onLeaveSearch = {},
                         onProfileClick = {},
-                        isProfileSelected = false,
                     )
                 }
             }
@@ -65,7 +64,6 @@ class DesktopHeaderTest {
                         onClearSearch = { text = "" },
                         onLeaveSearch = {},
                         onProfileClick = {},
-                        isProfileSelected = false,
                     )
                 }
             }
@@ -85,13 +83,13 @@ class DesktopHeaderTest {
         }
 
     @Test
-    fun theAccountButtonOpensProfileAndShowsWhenProfileIsOpen() =
+    fun theAccountButtonOpensProfileWithoutASelectionState() =
         runComposeUiTest {
             var opened = 0
-            setContent { BraindanceTheme { HeaderWithDefaults(onProfileClick = { opened++ }, profileSelected = true) } }
+            setContent { BraindanceTheme { HeaderWithDefaults(onProfileClick = { opened++ }) } }
 
             onNodeWithContentDescription(PROFILE)
-                .assert(SemanticsMatcher.expectValue(SemanticsProperties.Selected, true))
+                .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Selected))
                 .performClick()
             assertEquals(1, opened)
         }
@@ -115,10 +113,7 @@ class DesktopHeaderTest {
 }
 
 @Composable
-private fun HeaderWithDefaults(
-    onProfileClick: () -> Unit = {},
-    profileSelected: Boolean = false,
-) {
+private fun HeaderWithDefaults(onProfileClick: () -> Unit = {}) {
     DesktopHeader(
         searchText = "",
         onSearchTextChange = {},
@@ -126,6 +121,5 @@ private fun HeaderWithDefaults(
         onClearSearch = {},
         onLeaveSearch = {},
         onProfileClick = onProfileClick,
-        isProfileSelected = profileSelected,
     )
 }

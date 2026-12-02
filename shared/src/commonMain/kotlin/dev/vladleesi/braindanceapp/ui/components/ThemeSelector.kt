@@ -3,33 +3,22 @@
 package dev.vladleesi.braindanceapp.ui.components
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.Icon
-import androidx.compose.material.MaterialTheme
-import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -40,7 +29,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -53,29 +41,23 @@ import dev.vladleesi.braindanceapp.system.prefersReducedMotion
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.CornerShapes
 import dev.vladleesi.braindanceapp.ui.style.Dimens
-import dev.vladleesi.braindanceapp.ui.style.foreground
+import dev.vladleesi.braindanceapp.ui.style.control
 import dev.vladleesi.braindanceapp.ui.style.icons.SidebarMonitor
 import dev.vladleesi.braindanceapp.ui.style.icons.SidebarMoon
 import dev.vladleesi.braindanceapp.ui.style.icons.SidebarSun
-import dev.vladleesi.braindanceapp.ui.style.secondary
-import dev.vladleesi.braindanceapp.ui.style.secondaryText
-import dev.vladleesi.braindanceapp.ui.style.secondaryVariant
-import dev.vladleesi.braindanceapp.ui.style.surface
+import dev.vladleesi.braindanceapp.ui.style.inverse
+import dev.vladleesi.braindanceapp.ui.style.inverseText
+import dev.vladleesi.braindanceapp.ui.style.textMuted
 import dev.vladleesi.braindanceapp.utils.focusRing
 import dev.vladleesi.braindanceapp.utils.isFocusVisible
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
-private val CompactSegmentHeight = 32.dp
-private val LabeledSegmentHeight = 48.dp
+private val SegmentSize = 34.dp
+private val SegmentGap = 2.dp
+private val SegmentPadding = 3.dp
+private val SegmentIconSize = 16.dp
 internal const val THEME_SELECTION_MILLIS = 200
-
-// The selected segment sits inside the container's padding, so its corners are the container's radius less that
-// padding. Using the same radius would leave a wider gap at the corners than along the sides.
-private val SegmentShape = RoundedCornerShape(Dimens.medium - Dimens.tiny)
-
-// Settles without bouncing past the container's edge, so the pill glides and slows into place.
-private const val SELECTION_DAMPING = 0.9f
 
 internal val ThemeMode.label: StringResource
     get() =
@@ -93,49 +75,38 @@ internal val ThemeMode.icon: ImageVector
             ThemeMode.Dark -> SidebarMoon
         }
 
+/**
+ * The compact theme switch of the expanded sidebar: three equal icon buttons in a pill, a radio group. The selected one
+ * is an [inverse] circle that glides to the new choice and the icons change color with it; there is no trail. The
+ * change applies at once. For the Appearance setting use [ThemePicker].
+ */
 @Composable
 internal fun ThemeSelector(
     selectedMode: ThemeMode,
     onSelect: (ThemeMode) -> Unit,
     modifier: Modifier = Modifier,
-    showLabels: Boolean = false,
 ) {
-    BoxWithConstraints(
+    val reduceMotion = prefersReducedMotion()
+    val thumbOffset by animateDpAsState(
+        targetValue = (SegmentSize + SegmentGap) * selectedMode.ordinal,
+        animationSpec = if (reduceMotion) snap() else tween(THEME_SELECTION_MILLIS),
+        label = "Theme selection",
+    )
+    Box(
         modifier =
             modifier
-                .background(if (MaterialTheme.colors.isLight) secondary else surface, CornerShapes.large)
-                .border(Dimens.one, secondaryVariant, CornerShapes.large)
-                .padding(Dimens.tiny),
+                .background(control, CornerShapes.pill)
+                .padding(SegmentPadding),
     ) {
-        val segmentWidth = maxWidth / ThemeMode.entries.size
-        val selectedOffset by animateDpAsState(
-            targetValue = segmentWidth * selectedMode.ordinal,
-            animationSpec =
-                if (prefersReducedMotion()) {
-                    snap()
-                } else {
-                    spring(dampingRatio = SELECTION_DAMPING, stiffness = Spring.StiffnessMediumLow)
-                },
-            label = "Theme selection",
+        Box(
+            Modifier
+                .offset { IntOffset(thumbOffset.roundToPx(), 0) }
+                .size(SegmentSize)
+                .background(inverse, CircleShape),
         )
-        Box(Modifier.matchParentSize()) {
-            Box(
-                Modifier
-                    .offset { IntOffset(selectedOffset.roundToPx(), 0) }
-                    .width(segmentWidth)
-                    .fillMaxHeight()
-                    .background(if (MaterialTheme.colors.isLight) secondaryText else secondaryVariant, SegmentShape),
-            )
-        }
-        Row(Modifier.fillMaxWidth().selectableGroup()) {
+        Row(horizontalArrangement = Arrangement.spacedBy(SegmentGap), modifier = Modifier.selectableGroup()) {
             ThemeMode.entries.forEach { mode ->
-                ThemeSegment(
-                    mode = mode,
-                    selected = mode == selectedMode,
-                    onSelect = { onSelect(mode) },
-                    showLabel = showLabels,
-                    modifier = Modifier.weight(1f),
-                )
+                ThemeSegment(mode = mode, selected = mode == selectedMode, onSelect = { onSelect(mode) })
             }
         }
     }
@@ -146,25 +117,19 @@ private fun ThemeSegment(
     mode: ThemeMode,
     selected: Boolean,
     onSelect: () -> Unit,
-    showLabel: Boolean,
-    modifier: Modifier = Modifier,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
-    val label = stringResource(mode.label)
-    // The light theme's selection is a slate pill, the color of the app's other icons, so its icon and label are
-    // the light surface's color.
-    val selectedColor = if (MaterialTheme.colors.isLight) surface else foreground
-    val color by animateColorAsState(
-        targetValue = if (selected) selectedColor else secondaryText,
+    val iconColor by animateColorAsState(
+        targetValue = if (selected) inverseText else textMuted,
         animationSpec = if (prefersReducedMotion()) snap() else tween(THEME_SELECTION_MILLIS),
         label = "Theme segment color",
     )
-    Column(
+    Box(
         modifier =
-            modifier
-                .heightIn(min = if (showLabel) LabeledSegmentHeight else CompactSegmentHeight)
-                .clip(SegmentShape)
-                .focusRing(interactionSource.isFocusVisible(), SegmentShape)
+            Modifier
+                .size(SegmentSize)
+                .clip(CircleShape)
+                .focusRing(interactionSource.isFocusVisible(), CircleShape)
                 .pointerHoverIcon(PointerIcon.Hand)
                 .selectable(
                     selected = selected,
@@ -172,25 +137,15 @@ private fun ThemeSegment(
                     indication = LocalIndication.current,
                     role = Role.RadioButton,
                     onClick = onSelect,
-                ).padding(vertical = Dimens.tiny),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
+                ),
+        contentAlignment = Alignment.Center,
     ) {
         Icon(
             imageVector = mode.icon,
-            contentDescription = if (showLabel) null else label,
-            tint = color,
-            modifier = Modifier.size(Dimens.medium),
+            contentDescription = stringResource(mode.label),
+            tint = iconColor,
+            modifier = Modifier.size(SegmentIconSize),
         )
-        if (showLabel) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.caption,
-                color = color,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
     }
 }
 
@@ -198,14 +153,6 @@ private fun ThemeSegment(
 @Composable
 internal fun ThemeSelectorPreview() {
     BraindanceTheme {
-        ThemeSelector(ThemeMode.System, {}, Modifier.width(112.dp))
-    }
-}
-
-@Preview
-@Composable
-internal fun ThemeSegmentPreview() {
-    BraindanceTheme(darkTheme = false) {
-        ThemeSegment(ThemeMode.Light, selected = true, onSelect = {}, showLabel = true, Modifier.width(88.dp))
+        ThemeSelector(ThemeMode.System, {}, Modifier.padding(Dimens.space4))
     }
 }

@@ -14,7 +14,7 @@ ICON_DIR = Path("shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/sty
 LUCIDE_ICONS = {
     "IconBell.kt", "IconCalendarDays.kt", "IconChevronLeft.kt", "IconCompass.kt",
     "IconGithub.kt", "IconHouse.kt", "IconLibrary.kt", "IconNewspaper.kt", "IconPlus.kt", "IconRss.kt",
-    "IconSearch.kt", "IconSlidersHorizontal.kt", "IconUsers.kt", "IconClose.kt", "IconHeart.kt", "IconCheck.kt",
+    "IconSearch.kt", "IconSlidersHorizontal.kt", "IconClose.kt", "IconHeart.kt", "IconCheck.kt",
     "IconPanelLeft.kt", "IconWebsiteLinks.kt",
 }
 SIMPLE_ICONS = {
@@ -60,8 +60,6 @@ def main():
             identifier = "ISC AND MIT"
         elif path.parent == ICON_DIR and path.name in SIMPLE_ICONS:
             identifier = "CC0-1.0"
-        elif path == ICON_DIR / "IconOpenInNew.kt":
-            identifier = "Apache-2.0"
         prefix = "#" if path.suffix in {".py", ".sh"} else "//"
         lines = (ROOT / path).read_text().splitlines()
         index = 1 if lines and lines[0].startswith("#!") else 0

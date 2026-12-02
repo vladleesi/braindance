@@ -61,7 +61,7 @@ import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.CornerShapes
 import dev.vladleesi.braindanceapp.ui.style.Dimens
 import dev.vladleesi.braindanceapp.ui.style.foreground
-import dev.vladleesi.braindanceapp.ui.style.icons.OpenInNew
+import dev.vladleesi.braindanceapp.ui.style.icons.ArrowUpRight
 import dev.vladleesi.braindanceapp.ui.style.secondary
 import dev.vladleesi.braindanceapp.ui.style.secondaryText
 import dev.vladleesi.braindanceapp.ui.style.surface
@@ -102,7 +102,7 @@ internal fun SidebarPopup(
             modifier =
                 Modifier
                     .align(Alignment.BottomStart)
-                    .padding(start = start, top = Dimens.medium, end = Dimens.medium, bottom = bottom)
+                    .padding(start = start, top = Dimens.space4, end = Dimens.space4, bottom = bottom)
                     .width(width),
             color = surface,
             shape = CornerShapes.large,
@@ -134,7 +134,7 @@ private fun SidebarHelpLinks(
         modifier =
             Modifier
                 .sidebarMenuFocus(title, onClose)
-                .padding(Dimens.tiny)
+                .padding(Dimens.space1)
                 .verticalScroll(rememberScrollState()),
     ) {
         entries.forEachIndexed { index, (label, open) ->
@@ -150,20 +150,20 @@ private fun SidebarHelpLinks(
                         .heightIn(min = HelpRowHeight)
                         .externalLink(select)
                         .sidebarControl(select)
-                        .padding(horizontal = Dimens.small, vertical = Dimens.tiny),
+                        .padding(horizontal = Dimens.space2, vertical = Dimens.space1),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
                     text = label,
                     style = MaterialTheme.typography.caption,
                     color = foreground,
-                    modifier = Modifier.weight(1f).padding(end = Dimens.small),
+                    modifier = Modifier.weight(1f).padding(end = Dimens.space2),
                 )
                 Icon(
-                    imageVector = OpenInNew,
+                    imageVector = ArrowUpRight,
                     contentDescription = null,
                     tint = secondaryText,
-                    modifier = Modifier.size(Dimens.medium),
+                    modifier = Modifier.size(Dimens.space4),
                 )
             }
         }
@@ -202,8 +202,8 @@ private fun KeyEvent.handleMenuKey(
 @Composable
 internal fun SidebarPopupPreview() {
     BraindanceTheme {
-        SidebarPopup(start = Dimens.medium, bottom = Dimens.extraLarge, onClose = {}) {
-            Text("Appearance", Modifier.padding(Dimens.medium))
+        SidebarPopup(start = Dimens.space4, bottom = Dimens.space16, onClose = {}) {
+            Text("Appearance", Modifier.padding(Dimens.space4))
         }
     }
 }
@@ -212,7 +212,7 @@ internal fun SidebarPopupPreview() {
 @Composable
 internal fun SidebarHelpPopupPreview() {
     BraindanceTheme {
-        SidebarHelpPopup(links = PreviewProjectLinks, start = Dimens.medium, bottom = Dimens.large, onClose = {})
+        SidebarHelpPopup(links = PreviewProjectLinks, start = Dimens.space4, bottom = Dimens.space8, onClose = {})
     }
 }
 

@@ -22,9 +22,10 @@ import dev.vladleesi.braindanceapp.resources.Res
 import dev.vladleesi.braindanceapp.resources.about_complete
 import dev.vladleesi.braindanceapp.resources.about_critic
 import dev.vladleesi.braindanceapp.resources.about_developer
-import dev.vladleesi.braindanceapp.resources.about_developer_publisher
 import dev.vladleesi.braindanceapp.resources.about_extra
 import dev.vladleesi.braindanceapp.resources.about_main
+import dev.vladleesi.braindanceapp.resources.about_modes
+import dev.vladleesi.braindanceapp.resources.about_perspective
 import dev.vladleesi.braindanceapp.resources.about_publisher
 import dev.vladleesi.braindanceapp.resources.about_series
 import dev.vladleesi.braindanceapp.resources.about_user
@@ -306,6 +307,8 @@ private fun GameItem.toPageDetails(
     backdrop = backdrop?.url?.takeIf(String::isNotBlank)?.toBackdropImage(),
     releaseDate = releaseDates?.firstOrNull()?.human ?: firstReleaseDate?.formatDate(),
     platforms = platforms.orEmpty().parentPlatformTypes(),
+    platformNames = platforms.orEmpty().mapNotNull { it.name?.trim()?.takeIf(String::isNotEmpty) }.distinct(),
+    developer = developers.names().takeIf { it.isNotEmpty() }?.joinToString(", "),
     // A release no store sells, such as a boxed edition or a free update, is obtained through its game.
     stores =
         websites
@@ -325,27 +328,17 @@ private fun GameItem.toPageDetails(
     media = media,
 )
 
-private fun GameItem.toFacts(): GameFactsModel {
-    val developer = developers.fact(Res.string.about_developer)
-    val publisher = publishers.fact(Res.string.about_publisher)
-    val credits =
-        if (developer != null && publisher != null && developers.companyIds() == publishers.companyIds()) {
-            listOf(developer.copy(label = Res.string.about_developer_publisher))
-        } else {
-            listOfNotNull(developer, publisher)
-        }
-    return GameFactsModel(
-        rows = credits + listOfNotNull(series.fact(Res.string.about_series)),
-        tags = (gameModes.orEmpty() + playerPerspectives.orEmpty() + themes.orEmpty()).names(),
+private fun GameItem.toFacts(): GameFactsModel =
+    GameFactsModel(
+        rows =
+            listOfNotNull(
+                developers.fact(Res.string.about_developer),
+                publishers.fact(Res.string.about_publisher),
+                series.fact(Res.string.about_series),
+                gameModes.fact(Res.string.about_modes),
+                playerPerspectives.fact(Res.string.about_perspective),
+            ),
     )
-}
-
-private fun List<NamedItem>?.companyIds() =
-    orEmpty()
-        .asSequence()
-        .filter { it.name.isNotBlank() }
-        .map(NamedItem::id)
-        .toSet()
 
 private fun List<NamedItem>?.names() = orEmpty().map { it.name.trim() }.filter(String::isNotEmpty).distinct()
 
@@ -390,9 +383,8 @@ private const val MAX_RATING = 100
 
 internal data class GameFactsModel(
     val rows: List<GameFact> = emptyList(),
-    val tags: List<String> = emptyList(),
 ) {
-    val isEmpty: Boolean get() = rows.isEmpty() && tags.isEmpty()
+    val isEmpty: Boolean get() = rows.isEmpty()
 }
 
 internal data class GameFact(
@@ -502,6 +494,10 @@ internal data class GameDetails(
     val backdrop: BackdropImage?,
     val releaseDate: String?,
     val platforms: List<ParentPlatformType>,
+    /** The platforms' own names, such as "PlayStation 5", for the hero's facts; empty when the API has none. */
+    val platformNames: List<String> = emptyList(),
+    /** The developers, joined; null when the API names none, which hides the fact. */
+    val developer: String? = null,
     val stores: List<StoreTypeModel>,
     val genres: List<GenreTag>,
     /** The edition or update the page was opened for, or null on the game's own page. */

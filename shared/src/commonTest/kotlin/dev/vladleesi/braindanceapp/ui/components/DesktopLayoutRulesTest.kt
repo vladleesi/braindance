@@ -54,7 +54,7 @@ class DesktopLayoutRulesTest {
 
     @Test
     fun theSupportingPaneFitsOnlyBesideMainContentOfTheMinimumWidth() {
-        val exact = SupportingPaneMinMainWidth + Dimens.large + SupportingPaneWidth
+        val exact = SupportingPaneMinMainWidth + Dimens.space8 + SupportingPaneWidth
         assertTrue(supportingPaneFits(exact))
         assertFalse(supportingPaneFits(exact - 1.dp))
         assertTrue(supportingPaneFits(1624.dp))

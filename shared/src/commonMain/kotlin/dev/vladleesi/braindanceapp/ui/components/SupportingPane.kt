@@ -20,7 +20,7 @@ import dev.vladleesi.braindanceapp.ui.style.background
 import dev.vladleesi.braindanceapp.ui.style.foreground
 
 /** The width of a supporting pane: cards of facts and links, like Home's context column. */
-val SupportingPaneWidth = 320.dp
+val SupportingPaneWidth = 300.dp
 
 /** The narrowest the main content may get beside a supporting pane before the pane moves below it. */
 val SupportingPaneMinMainWidth = 360.dp
@@ -30,7 +30,7 @@ fun supportingPaneFits(
     width: Dp,
     paneWidth: Dp = SupportingPaneWidth,
     minMainWidth: Dp = SupportingPaneMinMainWidth,
-): Boolean = width >= minMainWidth + Dimens.large + paneWidth
+): Boolean = width >= minMainWidth + Dimens.space8 + paneWidth
 
 /**
  * Material's supporting pane layout in the page column: [main] takes all the width the [pane] leaves, and the pane,
@@ -52,7 +52,7 @@ fun SupportingPaneLayout(
         modifier = modifier,
     ) { (mainMeasurables, paneMeasurables), constraints ->
         val width = constraints.maxWidth
-        val gap = Dimens.large.roundToPx()
+        val gap = Dimens.space8.roundToPx()
         val paneWidthPx = paneWidth.roundToPx()
         val beside = paneMeasurables.isNotEmpty() && supportingPaneFits(width.toDp(), paneWidth, minMainWidth)
         val mainWidth = if (beside) width - gap - paneWidthPx else width

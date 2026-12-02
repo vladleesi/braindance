@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import dev.vladleesi.braindanceapp.system.desktopLayout
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.CornerShapes
 import dev.vladleesi.braindanceapp.ui.style.Dimens
@@ -39,6 +40,9 @@ import dev.vladleesi.braindanceapp.ui.style.tonal
 import dev.vladleesi.braindanceapp.utils.focusRing
 import dev.vladleesi.braindanceapp.utils.isFocusVisible
 import dev.vladleesi.braindanceapp.utils.placeholder
+
+// Desktop chips pad 18 dp at the sides; phones 16 dp.
+private val ChipSidePadding = Dimens.space4 + Dimens.micro
 
 /** A selectable control, or a static outlined label when there is no action. */
 @Composable
@@ -83,7 +87,7 @@ fun Chip(
         modifier =
             modifier
                 .placeholder(visible = placeholder, shape = CornerShapes.pill)
-                .heightIn(min = Dimens.touchMin)
+                .heightIn(min = if (desktopLayout() == null) Dimens.touchMin else Dimens.controlMd)
                 .focusRing(interactionSource.isFocusVisible(), CornerShapes.pill)
                 .echoTrail(Dimens.trailSm, Dimens.radiusPill, visible = isSelected && !placeholder)
                 .clip(CornerShapes.pill)
@@ -98,8 +102,8 @@ fun Chip(
                     } else {
                         Modifier.semantics { contentDescription = accessibleText }
                     },
-                ).padding(horizontal = Dimens.compact, vertical = Dimens.small),
-        horizontalArrangement = Arrangement.spacedBy(Dimens.tiny),
+                ).padding(horizontal = if (desktopLayout() == null) Dimens.space4 else ChipSidePadding),
+        horizontalArrangement = Arrangement.spacedBy(Dimens.space2),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -124,16 +128,16 @@ fun Chip(
 internal fun ChipPreview() {
     BraindanceTheme {
         Column(
-            modifier = Modifier.background(background).padding(Dimens.medium),
-            verticalArrangement = Arrangement.spacedBy(Dimens.small),
+            modifier = Modifier.background(background).padding(Dimens.space4),
+            verticalArrangement = Arrangement.spacedBy(Dimens.space2),
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(Dimens.small)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Dimens.space2)) {
                 Chip(text = "Adventure")
                 Chip(text = "Base game", selected = true, onClick = {})
                 Chip(text = "Deluxe Edition", selected = false, onClick = {})
                 Chip(text = "+2 more", onClick = {})
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(Dimens.small)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Dimens.space2)) {
                 Chip(text = "Adventure", placeholder = true)
                 Chip(text = "Shooter", placeholder = true)
             }
