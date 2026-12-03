@@ -6,11 +6,11 @@ converting, bundling, or distributing them. Include the full applicable license 
 ## Agent guidelines
 
 The imported rules in `AGENTS.md` and `docs/agent-guidance/*.md` come from
-[vladleesi/agent-guidelines v1.14.0](https://github.com/vladleesi/agent-guidelines/tree/v1.14.0),
-commit `01dd4eb1f7a6337dbf11617e9d7f4277bba264ad`.
-Selected modules: general, agent-workflow, product, testing, security, git, ci, release, deployment, kotlin, compose,
-python, and frontend. The imported rules are locally edited and routed by task. Project policy governs
-GitHub Action tags and frontend versioning. The copyright and permission notice is retained in the
+[vladleesi/agent-guidelines v2.0.0](https://github.com/vladleesi/agent-guidelines/tree/v2.0.0),
+commit `94565bb962bc167c7d94f3964e98faf55e370dbc`.
+Selected modules in order: agent-workflow, general, product, testing, security, git, ci, release, deployment,
+kotlin, compose, python and frontend. The imported rules are reproduced verbatim.
+The copyright and permission notice is retained in the
 [MIT license](LICENSES/Agent-guidelines-MIT.txt), separate from
 first-party MPL-2.0 instructions. This is a one-time import; fetching, comparing with, or updating the collection
 requires an explicit user request.

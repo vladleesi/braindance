@@ -1,7 +1,8 @@
 # Security and dependencies
 
-- For exposed secrets, recommend prompt revocation/rotation; deletion neither
-  invalidates credentials nor removes copies.
+- Match browser defenses to threats: safe DOM sinks, restricted content policy,
+  secure cookie attributes, CSRF protection, and deliberate authenticated-response
+  caching. Browser storage is not a secret vault.
 - Record provenance, licenses, and required notices for copied code, fonts, icons,
   assets, and data using existing project mechanisms. Verify intended use and
   redistribution permissions; the project license need not cover third-party work.
@@ -28,19 +29,3 @@
 - MPL permits commercial forks and paid services; publishing source does not require free hosting or API access.
   Verify API commercial permissions and attribution before monetizing third-party data. Add payment or
   authentication functionality only on request; future subscription access must validate store purchases.
-
-## Trust boundaries and dependencies
-
-- Validate untrusted config, paths, URLs, payload sizes, and external responses at
-  trust boundaries. Parse safely, parameterize queries, and escape for the output
-  destination; input filtering is insufficient.
-- Enforce authentication and resource-level authorization on the trusted server
-  across all transports for protected operations. Deny by default; client UI,
-  CORS, and hidden endpoints cannot authorize access.
-- Use maintained cryptography/authentication implementations; preserve secure
-  randomness, required constant-time verification, and certificate validation.
-  Never invent protocols or disable protections to fix integration failures.
-- Use supported dependencies and the ecosystem's lock or constraint workflow.
-  Review material resolved changes, advisories, install hooks, source identity,
-  platform support, and licenses before adoption or upgrades.
-- Distinguish scanner failure from clean results; never suppress findings to pass CI.
