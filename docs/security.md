@@ -16,6 +16,10 @@ To report a vulnerability, see the [security policy](../SECURITY.md).
   The gate also fails on WebView content access (`java/android/websettings-allow-content-access`) at any severity.
   CodeQL checks a WebView's settings on the instance where it is created, so set them there, not in a subclass's
   `init`, as the player does.
+  A release-branch push may skip Kotlin CodeQL when every changed path is Markdown under `docs/` or one of
+  `README.md`, `CONTRIBUTING.md`, `CHANGELOG.md`, `AGENTS.md`, and `CODE_OF_CONDUCT.md` at the root.
+  This requires successful push validation of the preceding revision on the same branch. Contributor PR validation, master
+  and hotfix pushes, weekly scans and manual runs still run CodeQL. Dependency review and the workflow audit run either way.
 - **Dependency Review:** blocks new high and critical vulnerabilities on pushes and pull requests; incomplete
   snapshots fail.
   - Both revisions resolve with read-only permissions; the privileged snapshot submission never runs pull request

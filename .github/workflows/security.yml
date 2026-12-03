@@ -2,6 +2,11 @@ name: Security Checks
 
 on:
   workflow_call:
+    inputs:
+      skip_codeql:
+        description: Release push changes only prose since a successful validation
+        type: boolean
+        default: false
   workflow_dispatch:
   schedule:
     - cron: '23 7 * * 1'
@@ -29,6 +34,7 @@ jobs:
 
   codeql:
     name: CodeQL Kotlin
+    if: github.event_name != 'push' || !startsWith(github.ref, 'refs/heads/release/') || !inputs.skip_codeql
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:

@@ -29,6 +29,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       clients: ${{ steps.scope.outputs.clients }}
+      skip_codeql: ${{ steps.scope.outputs.skip_codeql }}
       publish: ${{ steps.scope.outputs.publish }}
       landing: ${{ steps.scope.outputs.landing }}
       review: ${{ steps.scope.outputs.review }}
@@ -46,13 +47,16 @@ jobs:
           python3 .github/scripts/validation-scope.py
 
   security-checks:
-    if: github.event.deleted != true
+    needs: changes
+    if: ${{ !cancelled() && github.event.deleted != true }}
     name: Security Checks
     permissions:
       actions: read
       contents: write
       security-events: write
     uses: ./.github/workflows/security.yml
+    with:
+      skip_codeql: ${{ needs.changes.result == 'success' && needs.changes.outputs.skip_codeql == 'true' }}
 
   repository-license-notices:
     if: github.event.deleted != true
