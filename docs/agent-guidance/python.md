@@ -14,3 +14,11 @@
 - Specify persistent-format encodings; use filesystem path APIs.
 - Reuse project formatters, linters, type checkers, and test runners; justify and
   narrowly scope suppressions.
+
+## Process and startup boundaries
+
+- Validate external values at runtime; annotations do not validate data.
+- Invoke executables directly with argument lists by default and handle expected
+  exit codes explicitly. Keep untrusted inputs out of shell evaluation, including
+  through wrappers or batch files.
+- Test real imports and entry points for packaging or startup changes.

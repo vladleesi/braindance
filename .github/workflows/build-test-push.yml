@@ -1,19 +1,52 @@
-name: Validation and Promotion
+name: Client Validation
 
 on:
-  # Both branches run every check; only validated develop pushes promote to master.
   push:
-    branches: [develop, master]
-  # Pull requests run the same checks but never promote or deploy.
+    branches: [master, 'release/*', 'hotfix/*']
   pull_request:
-    branches: [develop, master]
+    branches: ['release/*', 'hotfix/*']
   workflow_dispatch:
+    inputs:
+      deploy_landing:
+        description: Redeploy the validated landing site (master only)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
+concurrency:
+  group: validation-${{ github.event_name }}-${{ github.ref == 'refs/heads/master' && github.run_id || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
+
 jobs:
+  changes:
+    name: Select validation
+    if: github.event.deleted != true
+    permissions:
+      contents: read
+      actions: read
+    runs-on: ubuntu-latest
+    outputs:
+      clients: ${{ steps.scope.outputs.clients }}
+      publish: ${{ steps.scope.outputs.publish }}
+      landing: ${{ steps.scope.outputs.landing }}
+      review: ${{ steps.scope.outputs.review }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: scope
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          GH_TOKEN: ${{ github.token }}
+          DEPLOY_LANDING: ${{ inputs.deploy_landing }}
+        run: |
+          python3 .github/scripts/validation-scope.py
+
   security-checks:
+    if: github.event.deleted != true
     name: Security Checks
     permissions:
       actions: read
@@ -22,6 +55,7 @@ jobs:
     uses: ./.github/workflows/security.yml
 
   repository-license-notices:
+    if: github.event.deleted != true
     name: Repository License Notices
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -32,10 +66,14 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Exercise weekly release tooling offline
+        run: python3 -B .github/scripts/test_weekly_release.py
+
       - name: Check Repository License Notices
         run: python3 .github/scripts/check-licenses.py
 
   landing-site-checks:
+    if: github.event.deleted != true
     name: Landing Site Checks
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -49,279 +87,59 @@ jobs:
       - name: Check Landing Site
         run: python3 .github/scripts/check-landing.py
 
-  android-build-and-unit-tests:
-    name: Android Build and Unit Tests
-    runs-on: ubuntu-latest
-    timeout-minutes: 40
-
-    steps:
-      - name: Checkout Code
-        uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-
-      - name: Set up JDK 21
-        uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: '21'
-
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v4
-        with:
-          packages: platform-tools
-
-      - name: Install Android SDK Platform 37
-        run: android sdk install platforms/android-37
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v6
-
-      - name: Build Android App
-        run: ./gradlew :androidApp:build --stacktrace
-
-      # The baseline profile generator runs only on a device, so CI compiles and lints it to keep it working.
-      - name: Build Baseline Profile Module
-        run: ./gradlew :baselineprofile:assemble :baselineprofile:ktlintCheck :baselineprofile:detekt --stacktrace
-
-      # The shared module holds most app code; :androidApp:build lints only its own module.
-      - name: Lint Shared Module
-        run: ./gradlew :shared:ktlintCheck :shared:detekt --stacktrace
-
-      - name: Run Android Unit Tests
-        run: ./gradlew :androidApp:testDebugUnitTest :shared:testAndroidHostTest --stacktrace
-
-  web-app-build:
-    name: Web App Build
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    env:
-      ORG_GRADLE_PROJECT_BACKEND_BASE_URL: ${{ secrets.BACKEND_BASE_URL }}
-
-    steps:
-      - name: Checkout Code
-        uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-
-      - name: Set up JDK 21
-        uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: '21'
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v6
-
-      - name: Validate Web Configuration
-        if: github.event_name == 'push'
-        run: |
-          if [ -z "$ORG_GRADLE_PROJECT_BACKEND_BASE_URL" ]; then
-            echo "Repository secret BACKEND_BASE_URL is required." >&2
-            exit 1
-          fi
-
-      # The link-preview worker runs on Cloudflare Pages; its tests need only the Node.js the runner provides.
-      - name: Test Link Preview Worker
-        run: node --test webApp/src/edgeTest/*.test.mjs
-
-      - name: Build Web App
-        run: ./gradlew :webApp:wasmJsBrowserDistribution --stacktrace
-
-      # Cloudflare Pages serves the fixed pages as files, game and giveaway pages through _worker.js, and 404.html with
-      # status 404 for every other address. Fail when the build leaves out one of them or a worker placeholder.
-      - name: Check Web Pages
-        working-directory: webApp/build/dist/wasmJs/productionExecutable
-        run: |
-          fail() { echo "$1" >&2; exit 1; }
-          for file in index.html 404.html popular.html anticipated.html giveaways.html sitemap.xml robots.txt \
-            _worker.js _routes.json _redirects og-image.png; do
-            [ -f "$file" ] || fail "$file is missing."
-          done
-          if grep -q '__[A-Z_]*__' _worker.js; then fail "_worker.js still has a build placeholder."; fi
-          for page in *.html; do
-            [ "$(grep -c '<title>' "$page")" -eq 1 ] || fail "$page must have exactly one title."
-          done
-          grep -q '<meta name="robots" content="noindex">' 404.html || fail "404.html must not be indexed."
-
-      # The page's content security policy and the Cloudflare Pages headers are the browser's main defenses. Fail when
-      # a change weakens them; a deliberate change updates this check together with the policy.
-      - name: Check Web Security Policy
-        working-directory: webApp/build/dist/wasmJs/productionExecutable
-        run: |
-          fail() { echo "$1" >&2; exit 1; }
-          policies="$(tr '\n' ' ' < index.html \
-            | grep -o 'http-equiv="Content-Security-Policy"[[:space:]]*content="[^"]*"' \
-            | sed 's/.*content="//; s/"$//')"
-          [ "$(printf '%s\n' "$policies" | grep -c .)" -eq 1 ] \
-            || fail "index.html must set exactly one content security policy."
-          directive() { printf '%s' "$policies" | tr ';' '\n' | sed -n "s/^ *$1 //p"; }
-          [ "$(directive script-src)" = "'self' 'wasm-unsafe-eval'" ] \
-            || fail "script-src must stay 'self' 'wasm-unsafe-eval'."
-          [ "$(directive default-src)" = "'self'" ] || fail "default-src must stay 'self'."
-          [ "$(directive object-src)" = "'none'" ] || fail "object-src must stay 'none'."
-          [ "$(directive base-uri)" = "'self'" ] || fail "base-uri must stay 'self'."
-          if printf '%s' "$policies" | grep -Eq "'unsafe-eval'|(^| )(\*|https?:|https?://\*[^ ;]*)( |;|$)"; then
-            fail "The content security policy must not allow eval or wildcard sources."
-          fi
-          for header in "Content-Security-Policy: frame-ancestors 'none'" "X-Frame-Options: DENY" \
-            "X-Content-Type-Options: nosniff" "Strict-Transport-Security: max-age=31536000"; do
-            grep -qxF "  $header" _headers || fail "_headers must send $header for every page."
-          done
-
-      # Runs the common tests in headless Chrome, which the Ubuntu runner provides.
-      - name: Run Shared Web Tests
-        run: ./gradlew :shared:wasmJsBrowserTest --stacktrace
-
-      - name: Store Validated Web App
-        if: github.event_name == 'push'
-        uses: actions/upload-artifact@v7
-        with:
-          name: web-app-production
-          path: webApp/build/dist/wasmJs/productionExecutable
-          # .well-known/assetlinks.json verifies Android App Links; artifacts leave out hidden files by default.
-          include-hidden-files: true
-          retention-days: 1
-
-  android-instrumented-tests:
-    name: Android Instrumented Tests (API ${{ matrix.api-level }})
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    strategy:
-      matrix:
-        # Cover the minimum supported version and a modern Android runtime.
-        api-level: [24, 35]
-
-    steps:
-      - name: Checkout Code
-        uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-
-      - name: Enable KVM
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-
-      - name: Set up JDK 21
-        uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: '21'
-
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v4
-        with:
-          packages: platform-tools
-
-      - name: Install Android SDK Platform 37
-        run: android sdk install platforms/android-37
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v6
-
-      - name: Run Android Instrumented Tests
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: ${{ matrix.api-level }}
-          target: default
-          arch: x86_64
-          profile: Nexus 6
-          script: ./gradlew :androidApp:connectedCheck --stacktrace
-
-  ios-framework-validation:
-    name: iOS Framework Validation
-    runs-on: macos-latest
-    timeout-minutes: 45
-
-    steps:
-      - name: Checkout Code
-        uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-
-      - name: Set up JDK 21
-        uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: '21'
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v6
-
-      - name: Build Shared iOS Framework
-        run: ./gradlew :shared:linkDebugFrameworkIosSimulatorArm64 --stacktrace
-
-      # Uses an iPhone simulator that exists on this runner's Xcode, rather than a fixed model name.
-      - name: Run Shared iOS Tests
-        run: |
-          # awk reads the whole list, so xcrun never sees a closed pipe.
-          simulator="$(xcrun simctl list devices available | awk '/iPhone/ && !found { sub(/^ +/, ""); sub(/ \(.*/, ""); print; found = 1 }')"
-          test -n "$simulator"
-          ./gradlew :shared:iosSimulatorArm64Test -PiosTestSimulator="$simulator" --stacktrace
-
-  promote-to-master:
-    name: Promote Develop to Master
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    needs:
-      - security-checks
-      - repository-license-notices
-      - landing-site-checks
-      - android-build-and-unit-tests
-      - android-instrumented-tests
-      - web-app-build
-      - ios-framework-validation
-    # Only develop pushes change master; direct master pushes validate in place.
-    if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
+  clients:
+    name: Client checks
+    needs: changes
+    if: needs.changes.outputs.clients == 'true'
     permissions:
-      contents: write
-    outputs:
-      before_sha: ${{ steps.promote.outputs.before_sha }}
+      contents: read
+    uses: ./.github/workflows/validate-clients.yml
+    with:
+      production: ${{ needs.changes.outputs.publish == 'true' }}
+      candidate: ${{ github.event_name == 'workflow_dispatch' && (startsWith(github.ref, 'refs/heads/release/') || startsWith(github.ref, 'refs/heads/hotfix/')) }}
+    secrets:
+      BACKEND_BASE_URL: ${{ github.event_name != 'pull_request' && secrets.BACKEND_BASE_URL || '' }}
 
+  validated:
+    name: Validation
+    if: always() && github.event.deleted != true
+    needs: [changes, security-checks, repository-license-notices, landing-site-checks, clients]
+    runs-on: ubuntu-latest
     steps:
-      # Git credentials are needed only in this trusted promotion job, which runs no project code.
-      - name: Checkout Code # zizmor: ignore[artipacked]
-        uses: actions/checkout@v7
+      - name: Require every selected check
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          jq -e '
+            .changes.outputs.clients as $clients |
+            all(to_entries[];
+              .value.result == "success" or
+              ($clients == "false" and .value.result == "skipped" and
+                .key == "clients"))
+          ' <<< "$RESULTS"
+
+  candidate:
+    # An unfinished draft emits no passing check under the name required to merge into master.
+    name: ${{ needs.changes.outputs.review == 'true' && 'Production candidate' || 'Draft release' }}
+    needs: [changes, validated]
+    if: >-
+      github.event_name == 'push' && (startsWith(github.ref, 'refs/heads/release/') || startsWith(github.ref, 'refs/heads/hotfix/')) &&
+      needs.changes.outputs.review == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-
-      - name: Push Changes to Master
-        id: promote
-        # Fast-forward master to the validated develop commit without rewriting history.
+          persist-credentials: false
+      - name: Check final notes, version, and production base
         run: |
-          before_sha="$(git rev-parse --verify refs/remotes/origin/master 2>/dev/null || true)"
-          if [ -n "$before_sha" ] && ! git merge-base --is-ancestor "$before_sha" HEAD; then
-            echo "::error::Master cannot fast-forward to this revision. Merge master into develop and rerun validation."
-            exit 1
-          fi
-          echo "before_sha=$before_sha" >> "$GITHUB_OUTPUT"
-          git push origin HEAD:refs/heads/master
+          git merge-base --is-ancestor origin/master HEAD
+          python3 .github/scripts/weekly_release.py candidate "${GITHUB_REF_NAME#*/}"
 
-  publish-promoted-frontend-release:
-    name: Publish Promoted Frontend Release
-    needs: promote-to-master
-    if: github.event_name == 'push'
-    permissions:
-      contents: write
-    uses: ./.github/workflows/release-frontend.yml
-    with:
-      source_sha: ${{ github.sha }}
-    secrets:
-      DISCORD_RELEASE_WEBHOOK_URL: ${{ secrets.DISCORD_RELEASE_WEBHOOK_URL }}
-
-  publish-master-frontend-release:
+  source-release:
     name: Publish Validated Master Frontend Release
-    needs:
-      - security-checks
-      - repository-license-notices
-      - landing-site-checks
-      - android-build-and-unit-tests
-      - android-instrumented-tests
-      - web-app-build
-      - ios-framework-validation
-    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    needs: [validated, changes]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master' && needs.changes.outputs.publish == 'true'
     permissions:
       contents: write
     uses: ./.github/workflows/release-frontend.yml
@@ -330,10 +148,10 @@ jobs:
     secrets:
       DISCORD_RELEASE_WEBHOOK_URL: ${{ secrets.DISCORD_RELEASE_WEBHOOK_URL }}
 
-  distribute-promoted-tester-build:
-    name: Send Promoted Release to Testers
-    needs: publish-promoted-frontend-release
-    if: needs.publish-promoted-frontend-release.outputs.created == 'true' && vars.FIREBASE_TESTER_GROUPS != ''
+  android-testers:
+    name: Android Testers
+    needs: [validated, changes]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master' && needs.changes.outputs.publish == 'true' && vars.FIREBASE_TESTER_GROUPS != ''
     permissions:
       contents: read
       id-token: write
@@ -350,96 +168,24 @@ jobs:
       FIREBASE_WORKLOAD_IDENTITY_PROVIDER: ${{ secrets.FIREBASE_WORKLOAD_IDENTITY_PROVIDER }}
       FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
 
-  distribute-master-tester-build:
-    name: Send Validated Master Release to Testers
-    needs: publish-master-frontend-release
-    if: needs.publish-master-frontend-release.outputs.created == 'true' && vars.FIREBASE_TESTER_GROUPS != ''
-    permissions:
-      contents: read
-      id-token: write
-    uses: ./.github/workflows/distribute-testers.yml
-    with:
-      source_sha: ${{ github.sha }}
-    secrets:
-      BACKEND_BASE_URL: ${{ secrets.BACKEND_BASE_URL }}
-      GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
-      STAGING_KEYSTORE_BASE64: ${{ secrets.STAGING_KEYSTORE_BASE64 }}
-      STAGING_STORE_PASSWORD: ${{ secrets.STAGING_STORE_PASSWORD }}
-      STAGING_KEY_ALIAS: ${{ secrets.STAGING_KEY_ALIAS }}
-      STAGING_KEY_PASSWORD: ${{ secrets.STAGING_KEY_PASSWORD }}
-      FIREBASE_WORKLOAD_IDENTITY_PROVIDER: ${{ secrets.FIREBASE_WORKLOAD_IDENTITY_PROVIDER }}
-      FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-
-  publish-promoted-web-app:
-    name: Publish Promoted Web App
-    needs:
-      - promote-to-master
-      - web-app-build
-    if: github.event_name == 'push'
-    permissions:
-      actions: read
-      contents: read
-    uses: ./.github/workflows/publish-web-app.yml
-    with:
-      promoted: true
-      artifact_name: web-app-production
-    secrets:
-      BACKEND_BASE_URL: ${{ secrets.BACKEND_BASE_URL }}
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-
-  publish-master-web-app:
+  production-web:
     name: Publish Validated Master Web App
-    needs:
-      - security-checks
-      - repository-license-notices
-      - landing-site-checks
-      - android-build-and-unit-tests
-      - android-instrumented-tests
-      - web-app-build
-      - ios-framework-validation
-    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    needs: [validated, changes, clients]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master' && needs.changes.outputs.publish == 'true'
     permissions:
       actions: read
       contents: read
     uses: ./.github/workflows/publish-web-app.yml
     with:
-      artifact_name: web-app-production
+      artifact_id: ${{ needs.clients.outputs.archive }}
     secrets:
-      BACKEND_BASE_URL: ${{ secrets.BACKEND_BASE_URL }}
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
-  publish-promoted-landing:
-    name: Publish Promoted Landing Site
-    needs:
-      - promote-to-master
-      - landing-site-checks
-    if: github.event_name == 'push'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      actions: write
-
-    steps:
-      # The promotion push starts no master run, but a dispatch does, so the site deploys from master.
-      - name: Dispatch Landing Deployment on Master
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: gh workflow run publish-landing.yml --ref master
-
-  publish-master-landing:
-    name: Publish Validated Master Landing Site
-    needs:
-      - security-checks
-      - repository-license-notices
-      - landing-site-checks
-      - android-build-and-unit-tests
-      - android-instrumented-tests
-      - web-app-build
-      - ios-framework-validation
-    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+  landing:
+    name: Publish Landing Site
+    needs: [validated, changes]
+    if: needs.changes.outputs.landing == 'true' && github.ref == 'refs/heads/master'
     permissions:
       contents: read
       pages: write

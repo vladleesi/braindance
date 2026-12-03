@@ -1,7 +1,7 @@
 # Security checks
 
 [Security checks](../.github/workflows/security.yml) run during validation, weekly, and manually. Scheduled scans
-never deploy. A failure blocks promotion and publication, including Web publication on direct `master` pushes.
+never deploy. A failed security check blocks the validation gate and production publication on `master`.
 To report a vulnerability, see the [security policy](../SECURITY.md).
 
 ## Checks

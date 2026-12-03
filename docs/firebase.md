@@ -65,15 +65,13 @@ firebase appdistribution:testers:add --project <project-id> --group-alias <group
 
 ### Android from CI
 
-Each new frontend release (`app-vMAJOR.MINOR.PATCH`) sends the Android staging build of that revision to the tester
-groups, with the version's changelog entry as release notes. The
-[tester distribution workflow](../.github/workflows/distribute-testers.yml) runs after the release workflow
-creates the release, so a version is sent once; reruns of the release workflow skip it. Run the workflow manually on
-`master` to send the current revision again.
+A validated version-changing push to master prepares the signed staging APK and distributes it to the configured
+tester groups. Android delivery and GitHub Release creation can retry independently. The signing job stores only a
+GnuPG-encrypted APK for one day using the protected staging store password. The distribution job restores it by
+immutable artifact ID. Rerun the failed distribution job in the original run to resend the exact binary.
 
-It runs only when the repository variable `FIREBASE_TESTER_GROUPS` (comma-separated group aliases) is set, and
-needs the `firebase-app-distribution` environment, limited to the `master` and `develop` branches, with these
-secrets:
+Set the repository variable `FIREBASE_TESTER_GROUPS` (comma-separated group aliases). Restrict the existing
+`firebase-app-distribution` environment to master and retain its secrets:
 
 | Secret | Value |
 | --- | --- |

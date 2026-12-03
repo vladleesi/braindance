@@ -95,10 +95,13 @@ jobs:
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           PUSH_BASE_SHA: ${{ github.event.before }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           head_sha="${PR_HEAD_SHA:-$GITHUB_SHA}"
           base_sha="${PR_BASE_SHA:-${PUSH_BASE_SHA:-$head_sha}}"
-          if [[ "$base_sha" =~ ^0+$ ]]; then base_sha="$head_sha"; fi
+          if [[ "$base_sha" =~ ^0+$ ]]; then
+            base_sha="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/master" --jq .object.sha)"
+          fi
           echo "base=$base_sha" >> "$GITHUB_OUTPUT"
           echo "head=$head_sha" >> "$GITHUB_OUTPUT"
 

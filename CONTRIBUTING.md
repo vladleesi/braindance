@@ -33,14 +33,16 @@ or accessibility is welcome. A proposed solution is optional; you do not need a 
 Follow neighboring code and the [code style](docs/development.md#code-style). For any UI work, follow the
 [product design guide](docs/design/README.md).
 
-1. Fork the repository and create a branch from `develop`.
+1. Find the open weekly draft release PR into `master`. Fork its `release/X.Y.Z` head and branch from it using
+   `feature/<topic>` or `fix/<topic>`. If there is no active weekly branch, ask which release should take the change.
 2. Use the [development guide](docs/development.md) to build and run the clients; they run on built-in
    sample data, with no API needed. Documentation changes need no app toolchain.
 3. Keep changes focused. For larger features or behavior changes, an issue helps agree on scope; small fixes need none.
 4. Run affected [validation checks](docs/development.md#validation), add focused behavior tests where
    appropriate, and review your diff. For Kotlin/Gradle changes, run `./gradlew ktlintFormat detekt` and review
    autocorrections. Docs-only changes need link and accuracy checks, not an app build.
-5. Open a pull request against `develop` and fill in its template.
+5. Add user-visible changes to `## Unreleased`. Open a PR against the active `release/X.Y.Z` and fill in its template.
+   The maintainer reviews the change and merges it after validation. Individual commits are preserved.
 
 Follow the [release conventions](docs/releases.md#version-changes) for version and changelog updates.
 

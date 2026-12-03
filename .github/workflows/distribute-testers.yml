@@ -1,7 +1,7 @@
 name: Tester Distribution
 
 on:
-  # Validation calls this after it creates a frontend release for the exact validated revision.
+  # Validation calls this after full master validation for the exact validated revision.
   workflow_call:
     inputs:
       source_sha:
@@ -27,9 +27,6 @@ on:
         required: false
       FIREBASE_SERVICE_ACCOUNT:
         required: false
-  # Re-sends the current master revision, for example after a failed upload or a tester group change.
-  workflow_dispatch:
-
 permissions: {}
 
 concurrency:
@@ -37,23 +34,22 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  distribute-android-staging:
-    name: Send Android Staging Build to Testers
-    if: github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/master'
+  sign:
+    name: Prepare Signed Android Artifact
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master' && inputs.source_sha == github.sha
     runs-on: ubuntu-latest
     timeout-minutes: 40
-    # Holds the Firebase configuration, staging signing key, and keyless Google Cloud identity. Only master and
-    # develop (whose promotion runs release master) can deploy to it.
     environment: firebase-app-distribution
     permissions:
       contents: read
-      id-token: write
+    outputs:
+      artifact: ${{ steps.archive.outputs.artifact-id }}
 
     steps:
       - name: Checkout Released Revision
         uses: actions/checkout@v7
         with:
-          ref: ${{ inputs.source_sha || github.sha }}
+          ref: ${{ inputs.source_sha }}
           persist-credentials: false
 
       - name: Set up JDK 21
@@ -106,6 +102,56 @@ jobs:
       - name: Remove Signing Key
         if: always()
         run: rm -f "$RUNNER_TEMP/staging.jks"
+
+      - name: Verify staging APK signature
+        run: |
+          signer="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)"
+          "$signer" verify androidApp/build/outputs/apk/staging/androidApp-staging.apk
+
+      - name: Wrap signed APK for temporary artifact storage
+        env:
+          WRAPPING_PASSWORD: ${{ secrets.STAGING_STORE_PASSWORD }}
+        run: |
+          test -n "$WRAPPING_PASSWORD"
+          printf '%s\n' "$WRAPPING_PASSWORD" | gpg --batch --pinentry-mode loopback --passphrase-fd 0 \
+            --symmetric --cipher-algo AES256 --output "$RUNNER_TEMP/staging.apk.gpg" \
+            androidApp/build/outputs/apk/staging/androidApp-staging.apk
+
+      - id: archive
+        uses: actions/upload-artifact@v7
+        with:
+          name: signed-android-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/staging.apk.gpg
+          retention-days: 1
+          if-no-files-found: error
+
+  distribute-android-staging:
+    name: Send Validated APK to Testers
+    needs: sign
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: firebase-app-distribution
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.source_sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          artifact-ids: ${{ needs.sign.outputs.artifact }}
+          path: ${{ runner.temp }}/signed
+          merge-multiple: true
+      - name: Restore validated APK and Firebase configuration
+        env:
+          WRAPPING_PASSWORD: ${{ secrets.STAGING_STORE_PASSWORD }}
+          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+        run: |
+          printf '%s\n' "$WRAPPING_PASSWORD" | gpg --batch --pinentry-mode loopback --passphrase-fd 0 \
+            --output "$RUNNER_TEMP/staging.apk" --decrypt "$RUNNER_TEMP/signed/staging.apk.gpg"
+          printf '%s' "$GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > androidApp/google-services.json
 
       - name: Prepare Release Notes
         id: notes
@@ -162,7 +208,7 @@ jobs:
             exit 1
           fi
           npx --yes firebase-tools@15.36.0 appdistribution:distribute \
-            androidApp/build/outputs/apk/staging/androidApp-staging.apk \
+            "$RUNNER_TEMP/staging.apk" \
             --app "$FIREBASE_APP_ID" \
             --groups "$TESTER_GROUPS" \
             --release-notes-file "$NOTES_FILE"

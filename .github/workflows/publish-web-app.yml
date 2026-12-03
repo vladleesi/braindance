@@ -1,22 +1,12 @@
 name: Master Web App Publication
 
 on:
-  # Validation gates both direct master pushes and GITHUB_TOKEN promotions.
   workflow_call:
     inputs:
-      promoted:
-        description: Publish the master revision promoted from develop
-        required: false
-        type: boolean
-        default: false
-      artifact_name:
-        description: Validated web app artifact to publish without rebuilding
-        required: false
+      artifact_id:
+        required: true
         type: string
-        default: ''
     secrets:
-      BACKEND_BASE_URL:
-        required: false
       CLOUDFLARE_API_TOKEN:
         required: false
       CLOUDFLARE_ACCOUNT_ID:
@@ -26,27 +16,25 @@ permissions: {}
 
 concurrency:
   group: web-app-publication
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   publish-web-app:
     name: Deploy Web App to Cloudflare Pages
-    # Validation calls this after a successful promotion or a validated master push.
-    if: inputs.promoted || github.ref == 'refs/heads/master'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
       actions: read
       contents: read
     env:
-      ORG_GRADLE_PROJECT_BACKEND_BASE_URL: ${{ secrets.BACKEND_BASE_URL }}
       DIST_DIR: webApp/build/dist/wasmJs/productionExecutable
 
     steps:
-      - name: Checkout Master
+      - name: Checkout Validated Revision
         uses: actions/checkout@v7
         with:
-          ref: master
+          ref: ${{ github.sha }}
           persist-credentials: false
 
       - name: Validate Web Configuration
@@ -56,7 +44,7 @@ jobs:
           CLOUDFLARE_PAGES_PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT }}
         run: |
           missing=0
-          for name in ORG_GRADLE_PROJECT_BACKEND_BASE_URL CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID; do
+          for name in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID; do
             if [ -z "${!name}" ]; then
               echo "Repository secret ${name#ORG_GRADLE_PROJECT_} is required." >&2
               missing=1
@@ -68,29 +56,11 @@ jobs:
           fi
           exit "$missing"
 
-      - name: Set up JDK 21
-        if: inputs.artifact_name == ''
-        uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: '21'
-
-      # A deploying job never restores caches that other runs could have written.
-      - name: Set up Gradle
-        if: inputs.artifact_name == ''
-        uses: gradle/actions/setup-gradle@v6
-        with:
-          cache-disabled: true
-
-      - name: Build Production Web App
-        if: inputs.artifact_name == ''
-        run: ./gradlew :webApp:wasmJsBrowserDistribution --stacktrace
-
       - name: Download Validated Web App
-        if: inputs.artifact_name != ''
         uses: actions/download-artifact@v8
         with:
-          name: ${{ inputs.artifact_name }}
+          artifact-ids: ${{ inputs.artifact_id }}
+          merge-multiple: true
           path: ${{ env.DIST_DIR }}
 
       # Pages serves the fixed pages as files, game and giveaway pages through _worker.js (only on the paths in
@@ -108,6 +78,11 @@ jobs:
             echo "index.html must load an existing content-hashed webApp bundle." >&2
             exit 1
           fi
+
+      - name: Refuse a superseded deployment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/master" --jq .object.sha)" = "$GITHUB_SHA"
 
       - name: Deploy to Cloudflare Pages
         uses: cloudflare/wrangler-action@v4

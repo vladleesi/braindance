@@ -247,7 +247,8 @@ bar on every screen, and the sidebar's brand row has the same height, so the log
 ## Validation
 
 Run checks relevant to the change. The [validation workflow](../.github/workflows/build-test-push.yml) defines
-the full CI environment. See [security checks](security.md) for coverage and limitations.
+the full CI environment. Shared code, Gradle, dependencies and unknown inputs select the whole KMP matrix.
+Only a narrow set of prose and landing changes can skip client builds. Hotfix and production pushes run the full matrix. See [security checks](security.md) for coverage and limitations.
 
 | Check | Command |
 | --- | --- |

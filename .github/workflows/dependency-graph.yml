@@ -3,8 +3,12 @@ name: Generate Dependency Graph
 on:
   workflow_call:
   pull_request:
-    branches: [develop, master]
+    branches: ['release/*', 'hotfix/*']
   workflow_dispatch:
+
+concurrency:
+  group: dependency-graph-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -30,10 +34,13 @@ jobs:
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           PR_BASE_BRANCH: ${{ github.base_ref }}
           PUSH_BASE_SHA: ${{ github.event.before }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           head_sha="${PR_HEAD_SHA:-$GITHUB_SHA}"
           base_sha="${PR_BASE_SHA:-${PUSH_BASE_SHA:-$head_sha}}"
-          if [[ "$base_sha" =~ ^0+$ ]]; then base_sha="$head_sha"; fi
+          if [[ "$base_sha" =~ ^0+$ ]]; then
+            base_sha="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/master" --jq .object.sha)"
+          fi
           source_sha="$head_sha"
           source_ref="$GITHUB_REF"
           if [ "$REVISION" = base ]; then
