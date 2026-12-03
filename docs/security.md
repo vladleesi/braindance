@@ -1,7 +1,7 @@
 # Security checks
 
 [Security checks](../.github/workflows/security.yml) run during validation, weekly, and manually. Scheduled scans
-never deploy. A failure blocks promotion and publication, including Web publication on direct `master` pushes.
+never deploy. A failed security check blocks the validation gate and production publication on `master`.
 To report a vulnerability, see the [security policy](../SECURITY.md).
 
 ## Checks
@@ -22,7 +22,7 @@ To report a vulnerability, see the [security policy](../SECURITY.md).
     code.
   - Push reviews wait for the submission. Submission for fork pull requests needs its workflow on the default branch.
   - Snapshots also refresh weekly.
-- **zizmor:** checks workflows against [the policy](../.github/zizmor.yml); Actions use readable release tags.
+- **zizmor:** checks workflows against [the policy](../.github/zizmor.yml); external Actions are pinned to full commit SHAs. Version comments identify the releases.
 
 ## Repository settings
 

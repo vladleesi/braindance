@@ -1,47 +1,45 @@
 # General engineering
 
-- Record lasting decisions in existing instructions/docs; create no files for
-  trivial preferences.
-- Name parameters/properties by content (`snapshotJson`, `gameId`); document
-  sources or formats the name does not convey. Use clear control flow; explain
-  non-obvious constraints rather than syntax.
-- Separate business decisions from independently changing presentation, transport,
-  and persistence. Pass dependencies explicitly; add layers/interfaces only for
-  required boundaries or substitutions.
+- When the user makes or rejects a project-level decision and the project keeps a
+  decision record, add it there with the reason, not only in chat. If none
+  exists, mention it once; create no record unasked. Keep agent instructions to
+  rules and pointers.
+- Separate independently changing concerns where it reduces coupling. Make
+  consequential dependencies explicit and add layers only for a real boundary
+  or substitution. Comment non-obvious constraints rather than syntax.
 - Reuse suitable code, standard libraries, and platform APIs. Add or suggest tools,
   dependencies, abstractions, services, or processes only when current needs or
   concrete risks justify them; choose the simplest adequate solution. Do not repeat
   unrelated suggestions.
-- Model meaningful states and failures; distinguish absent, empty, invalid, and
-  failed results where needed. Never silently replace failures with successful
-  defaults or discard error context.
+- Model meaningful states; distinguish absent, empty, invalid, and failed results
+  where callers need to.
 - Give resources an owner and cleanup on success, failure, and cancellation;
   define ordering for shared mutable state and overlapping work.
-- Optimize measured bottlenecks with representative workloads. Define cache
-  lifetime, keys, and invalidation; avoid speculative complexity.
-- Write docs and published-site copy for usage, integration, operation, maintenance,
-  and contribution. Explain each topic once and link to it; keep README to purpose,
-  quick start, and references, with detail in existing docs. Preserve useful links,
-  provenance, and rationale that prevents mistakes.
-- Replace stale or repetitive explanations within scope. Use short paragraphs
-  and minimal working examples. Use descriptive headings, lists, tables, and
-  emphasis where they help readers find or use information. Avoid arbitrary size
-  targets. Omit task histories, progress, abandoned approaches, speculation,
-  promotion, and private context without reader value.
-- When writing or editing docs or other project prose, including UI copy and
-  messages, match the audience and established voice. Lead with what the reader
-  needs. Replace buzzwords, hype, and vague benefits with supported details about
-  what changes or what the reader can do. State uncertainty when it affects the
-  reader's decision. Keep natural variation in tone and describe relevant technical
-  trade-offs. Avoid overly polished or uniformly positive language. Never invent
-  personal experiences or add unsupported claims to make writing sound authentic.
-- Cut stock openers, filler transitions, artificial contrasts, explanations of
-  the obvious, and summaries or conclusions that repeat the text. Let the content
-  guide sentence and paragraph length, list size, and section structure. Vary
-  repeated sentence openings and avoid forced groups of three or recurring
-  challenge-solution-impact templates. Use em dashes sparingly. In casual prose,
-  prefer a period or conjunction to a semicolon when it reads more clearly.
-  Use these patterns as editing cues. Authorship requires evidence beyond style.
-- Update affected docs and published content with changes to setup, usage,
-  contracts, limitations, descriptions, examples, versions, and compatibility.
-  Reuse site architecture, styling, generator, and validation; add no unrelated site.
+- For optimization, measure the affected path under representative conditions,
+  preserve behavior, and prefer the smallest coherent change. Define cache
+  lifetime, keys, and invalidation. Get approval before taking on material
+  architecture, dependency, or operational risk.
+- When asked to revert a change, restore the prior behavior, remove code used
+  only by the change, and validate the restored state.
+- When writing docs or other project prose, including UI copy and messages, match
+  the audience and established voice and lead with what the reader needs. Use
+  concrete, supported details instead of hype or vague benefits; never invent
+  claims or experiences. Cut stock openers, filler, summaries that repeat the
+  text, and forced patterns such as reflexive groups of three. Replace stale or
+  repetitive explanations within scope and keep prerequisites where readers need them.
+- Keep docs and published content accurate for changed setup, usage, contracts,
+  limitations, versions, and compatibility. Use examples you have run and state
+  uncertainty that affects decisions. Update generated specifications at their
+  source, reuse the existing site tooling, and check affected links, anchors, and
+  examples after restructuring.
+
+## Braindance
+
+- For Braindance optimizations, retain the design. Get explicit approval before introducing files, architecture,
+  configuration schemes, dependencies, surrounding component changes, profiling, tracing, or benchmarks. If correctness
+  needs broader scope, explain the smallest alternative first. Reuse approval already granted for that scope.
+- For routine prose or instruction edits, also check affected anchors and examples even without restructuring.
+- Keep the mock API in sync with the real API. When the client's API use or the API's behavior changes, update
+  `docs/openapi.yaml`, the client models and `ApiConfig`, and the fixtures in `shared/src/apiFixtures` in the
+  same change. Fixtures must match the contract's endpoints, fields, and status codes; `ApiContractTest` checks the
+  contract against the client.

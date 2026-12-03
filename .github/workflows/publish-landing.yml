@@ -1,9 +1,6 @@
 name: Landing Site Publication
 
 on:
-  # Deploys only from master. Promotion pushes master with GITHUB_TOKEN, which starts no new run, so validation
-  # dispatches this workflow on master after promoting; a direct master push calls it from its own validated run.
-  workflow_dispatch:
   workflow_call:
 
 permissions: {}
@@ -29,7 +26,7 @@ jobs:
 
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
 
@@ -40,15 +37,22 @@ jobs:
       # Artifacts from earlier attempts stay attached to the run, and deploy-pages rejects duplicate names, so each
       # attempt uploads under its own name to keep re-runs working.
       - name: Upload Site
-        uses: actions/upload-pages-artifact@v5
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
         with:
           path: landing
           name: github-pages-${{ github.run_attempt }}
           # Publishes .well-known/assetlinks.json, which passkeys on Android need.
           include-hidden-files: true
 
+      - name: Check master still has this landing tree
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tree="$(gh api "repos/$GITHUB_REPOSITORY/git/trees/master" --jq '.tree[] | select(.path=="landing").sha')"
+          test "$tree" = "$(git rev-parse HEAD:landing)"
+
       - name: Deploy to GitHub Pages
         id: deploy
-        uses: actions/deploy-pages@v5
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5
         with:
           artifact_name: github-pages-${{ github.run_attempt }}

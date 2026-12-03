@@ -1,6 +1,7 @@
 {
     "$schema": "https://docs.renovatebot.com/renovate-schema.json",
     "extends": ["github>vladleesi/renovate-config"],
+    "baseBranchPatterns": ["/^release\\/[0-9]+\\.[0-9]+\\.[0-9]+$/"],
     "packageRules": [
         {
             "description": "Use the current datetime API; the legacy Instant/Clock compatibility build is unnecessary.",

@@ -4,6 +4,11 @@
   MAJOR for incompatible changes, MINOR for compatible additions/deprecations,
   PATCH for compatible fixes. Reset lower components on MAJOR/MINOR increments;
   `0.y.z` offers no stable API guarantee. Document user-visible changes and migrations.
-- For SemVer pre-releases where used, `-alpha.1` precedes its normal release;
-  numeric identifiers have no leading zeroes; `+build` metadata does not affect
-  precedence. Do not introduce pre-release conventions where absent.
+
+## Weekly frontend releases
+
+- Follow `docs/releases.md` for branch preparation, changelog grouping, candidate checks, publication and recovery.
+  Add user-visible notes to `## Unreleased` throughout the week. Finalize at weekly review from actual changes.
+  Do not generate notes from Git history. Update the shared version, build number and README link once at preparation.
+- Android, iOS and Web share `version.xcconfig`. The private API releases separately. Preserve its public contract,
+  client base URLs and request compatibility.

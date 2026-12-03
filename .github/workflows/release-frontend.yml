@@ -1,6 +1,12 @@
 name: Frontend Release
 
 on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing app-vX.Y.Z release to announce after checking the channel
+        required: true
+        type: string
   # Validation calls this only after all checks pass for the exact source revision.
   workflow_call:
     inputs:
@@ -8,12 +14,10 @@ on:
         description: Validated master revision to release
         required: true
         type: string
-    outputs:
-      created:
-        description: Whether this run created the frontend release, so testers get each release once
-        value: ${{ jobs.publish-frontend-release.outputs.created }}
-    # A reusable workflow reads only declared secrets. Without it, releases are still published and just not announced.
+    # The webhook stays in the separate announcement job.
     secrets:
+      RELEASE_APP_PRIVATE_KEY:
+        required: false
       DISCORD_RELEASE_WEBHOOK_URL:
         required: false
 
@@ -25,6 +29,8 @@ concurrency:
 
 jobs:
   publish-frontend-release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master' && inputs.source_sha == github.sha
+    environment: release-tags
     name: Publish Android, iOS, and Web Release
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -35,32 +41,23 @@ jobs:
       tag: ${{ steps.version.outputs.tag }}
 
     steps:
-      # This trusted release job fetches Git refs and runs no project build code.
-      - name: Checkout Validated Revision # zizmor: ignore[artipacked]
-        uses: actions/checkout@v7
+      # Read metadata from the validated master commit.
+      - name: Checkout Validated Revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ inputs.source_sha }}
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Check Source Revision
-        id: source
         env:
           SOURCE_SHA: ${{ inputs.source_sha }}
         run: |
-          git fetch origin master --no-tags
-          if [ "$(git rev-parse HEAD)" != "$SOURCE_SHA" ]; then
-            echo "Checkout does not match the validated source revision." >&2
-            exit 1
-          fi
-          if [ "$(git rev-parse origin/master)" != "$SOURCE_SHA" ]; then
-            echo "::notice::Skipping release because master has advanced past the validated revision."
-            echo "current=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "current=true" >> "$GITHUB_OUTPUT"
-          fi
+          test "$GITHUB_REF" = refs/heads/master
+          test "$SOURCE_SHA" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
 
       - name: Read Frontend Version
-        if: steps.source.outputs.current == 'true'
         id: version
         shell: bash
         run: |
@@ -80,83 +77,50 @@ jobs:
           echo "build_number=$build_number" >> "$GITHUB_OUTPUT"
           echo "tag=app-v$version" >> "$GITHUB_OUTPUT"
 
-      - name: Check Frontend Release
-        # Each version is released once: the first time it reaches master with all checks passing, even when an earlier
-        # push of the same version failed validation. The full-history checkout includes every tag.
-        if: steps.source.outputs.current == 'true'
-        id: release-check
-        env:
-          FRONTEND_TAG: ${{ steps.version.outputs.tag }}
-        run: |
-          if git show-ref --verify --quiet "refs/tags/$FRONTEND_TAG"; then
-            echo "::notice::Skipping frontend release because $FRONTEND_TAG already exists."
-            echo "needed=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "needed=true" >> "$GITHUB_OUTPUT"
-          fi
+      - name: Authenticate protected tag publisher
+        if: vars.RELEASE_APP_CLIENT_ID != ''
+        id: publisher
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
 
       - name: Publish GitHub Release
         id: publish
-        if: steps.source.outputs.current == 'true' && steps.release-check.outputs.needed == 'true'
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ steps.publisher.outputs.token || github.token }}
           FRONTEND_VERSION: ${{ steps.version.outputs.name }}
           FRONTEND_BUILD_NUMBER: ${{ steps.version.outputs.build_number }}
           FRONTEND_TAG: ${{ steps.version.outputs.tag }}
           SOURCE_SHA: ${{ inputs.source_sha }}
         run: |
-          if gh release view "$FRONTEND_TAG" >/dev/null 2>&1; then
-            echo "GitHub Release $FRONTEND_TAG already exists."
-            exit 0
-          fi
-
           if git show-ref --verify --quiet "refs/tags/$FRONTEND_TAG"; then
-            if [ "$(git rev-parse "$FRONTEND_TAG^{commit}")" != "$SOURCE_SHA" ]; then
-              echo "Tag $FRONTEND_TAG points to another revision. Increment the frontend version." >&2
-              exit 1
-            fi
+            test "$(git rev-parse "$FRONTEND_TAG^{commit}")" = "$SOURCE_SHA"
+            if gh release view "$FRONTEND_TAG" >/dev/null; then exit 0; fi
           fi
-
           notes_file="$RUNNER_TEMP/frontend-release-notes.md"
-          changelog_entry="$RUNNER_TEMP/frontend-changelog-entry.md"
-          # Entry headings are "## MAJOR.MINOR.PATCH — YYYY-MM-DD"; the version field alone identifies the entry.
-          if ! awk -v version="$FRONTEND_VERSION" '
-            $1 == "##" && $2 == version { found = 1; next }
-            found && /^## / { exit }
-            found { print }
-            END { if (!found) exit 1 }
-          ' CHANGELOG.md > "$changelog_entry"; then
-            echo "CHANGELOG.md is missing the entry for $FRONTEND_VERSION." >&2
-            exit 1
-          fi
-          platform_heading='^### (Android|iOS|Web|Android and (iOS|Web)|iOS and Web|Android, iOS, and Web)$'
-          if ! grep -Eq "$platform_heading" "$changelog_entry" || \
-            ! grep -Eq '^- .+' "$changelog_entry"; then
-            echo "The changelog entry must include platform headings and change bullets." >&2
-            exit 1
-          fi
-          {
-            printf 'Android, iOS, and Web release %s. Build number: %s.\n\n' \
-              "$FRONTEND_VERSION" "$FRONTEND_BUILD_NUMBER"
-            cat "$changelog_entry"
-          } > "$notes_file"
+          printf 'Android, iOS, and Web release %s. Build number: %s.\n\n' "$FRONTEND_VERSION" "$FRONTEND_BUILD_NUMBER" > "$notes_file"
+          python3 .github/scripts/weekly_release.py verify "$FRONTEND_VERSION" >> "$notes_file"
 
           gh release create "$FRONTEND_TAG" \
             --target "$SOURCE_SHA" \
             --title "Braindance App $FRONTEND_VERSION" \
             --notes-file "$notes_file"
+          published="$(gh api "repos/$GITHUB_REPOSITORY/commits/$FRONTEND_TAG" --jq .sha)"
+          test "$published" = "$SOURCE_SHA"
           echo "created=true" >> "$GITHUB_OUTPUT"
 
   announce-release:
     name: Announce Release in Discord
     needs: publish-frontend-release
-    if: needs.publish-frontend-release.outputs.created == 'true'
+    if: >-
+      !cancelled() && github.ref == 'refs/heads/master' &&
+      (needs.publish-frontend-release.outputs.created == 'true' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    # The release already exists, and this workflow's result gates tester builds, so a failed post must not fail it.
-    continue-on-error: true
     # This job holds the webhook and a read-only token; the job that writes releases never sees the webhook. The
-    # environment is limited to the master and develop branches and stores DISCORD_RELEASE_WEBHOOK_URL.
+    # environment is restricted to production publication and stores DISCORD_RELEASE_WEBHOOK_URL.
     environment: discord-release
     permissions:
       contents: read
@@ -166,7 +130,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           DISCORD_RELEASE_WEBHOOK_URL: ${{ secrets.DISCORD_RELEASE_WEBHOOK_URL }}
-          FRONTEND_TAG: ${{ needs.publish-frontend-release.outputs.tag }}
+          FRONTEND_TAG: ${{ needs.publish-frontend-release.outputs.tag || inputs.tag }}
           REPOSITORY: ${{ github.repository }}
         run: |
           if [ -z "$DISCORD_RELEASE_WEBHOOK_URL" ]; then
@@ -218,5 +182,5 @@ jobs:
                     footer: {text: "Source release. Mobile store downloads may not be available yet."}
                   }]
                 }' > "$payload"
-          curl --fail-with-body --silent --show-error --max-time 30 \
+          curl --fail --silent --show-error --output /dev/null --max-time 30 \
             --header 'Content-Type: application/json' --data @"$payload" "$DISCORD_RELEASE_WEBHOOK_URL"
