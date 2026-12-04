@@ -42,6 +42,7 @@ fun configuredProperty(name: String): String =
 // Signing for staging tester builds (docs/firebase.md). Without these values, as in CI, staging APKs stay
 // unsigned; a partial set fails instead of silently producing an unsigned APK. Release builds stay unsigned.
 val stagingBuildType = "staging"
+val releaseBuildType = "release"
 val stagingSigning =
     listOf("STAGING_STORE_FILE", "STAGING_STORE_PASSWORD", "STAGING_KEY_ALIAS", "STAGING_KEY_PASSWORD")
         .associateWith(::configuredProperty)
@@ -82,6 +83,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
     testOptions {
         unitTests.isIncludeAndroidResources = true
@@ -106,7 +108,7 @@ android {
         // Tester builds sent through Firebase App Distribution: optimized like release, with their own application
         // ID so they install next to a store release signed with a different key.
         create(stagingBuildType) {
-            initWith(getByName("release"))
+            initWith(getByName(releaseBuildType))
             applicationIdSuffix = ".staging"
             versionNameSuffix = "-staging"
             signingConfig = if (hasStagingSigning) signingConfigs.getByName(stagingBuildType) else null
@@ -114,8 +116,14 @@ android {
         // Only builds that reach users upload R8 mappings, and only with the Firebase configuration. This also covers
         // the benchmark and non-minified types the baseline profile plugin adds, which would otherwise try to upload.
         configureEach {
-            val uploadsMapping = hasFirebaseConfig && name in setOf("release", stagingBuildType)
+            val uploadsMapping = hasFirebaseConfig && name in setOf(releaseBuildType, stagingBuildType)
             configure<CrashlyticsExtension> { mappingFileUploadEnabled = uploadsMapping }
+            // Only the store release talks to production and opens production links. Debug, staging, and the
+            // benchmark and non-minified types use the staging API and the staging web app's links.
+            val production = name == releaseBuildType
+            buildConfigField("boolean", "PRODUCTION_API", production.toString())
+            manifestPlaceholders["appLinkHost"] =
+                if (production) "app.braindancegg.com" else "app-stage.braindancegg.com"
         }
     }
     sourceSets {
@@ -127,8 +135,18 @@ android {
     }
 }
 
+// Each staging build sent to testers needs its own build number, or devices refuse the update. CI passes its run
+// number: build N of the shared build number B becomes B * 1000 + N % 1000, which only grows within a version.
+val stagingBuildNumber = providers.gradleProperty("STAGING_BUILD_NUMBER").orNull?.toIntOrNull()
+
 androidComponents {
     beforeVariants { variant -> enableComposePreviewUnitTests(variant) }
+    onVariants(selector().withBuildType(stagingBuildType)) { variant ->
+        val number = stagingBuildNumber ?: return@onVariants
+        val base = mobileVersionProperties.getProperty("CURRENT_PROJECT_VERSION").toInt()
+        val versionCode = base * stagingBuildsPerVersion + number % stagingBuildsPerVersion
+        variant.outputs.forEach { output -> output.versionCode.set(versionCode) }
+    }
 }
 
 kotlin {
@@ -171,3 +189,5 @@ fun enableComposePreviewUnitTests(variant: ApplicationVariantBuilder) {
 fun useReleaseBaselineProfile(sourceSet: AndroidSourceSet) {
     sourceSet.baselineProfiles.directories.add("src/release/generated/baselineProfiles")
 }
+
+private val stagingBuildsPerVersion = 1000

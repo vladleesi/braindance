@@ -12,6 +12,8 @@ on:
     secrets:
       BACKEND_BASE_URL:
         required: false
+      STAGING_BACKEND_BASE_URL:
+        required: false
     outputs:
       archive:
         description: Immutable production web artifact ID
@@ -25,6 +27,7 @@ jobs:
     name: Android Build and Unit Tests
     env:
       ORG_GRADLE_PROJECT_BACKEND_BASE_URL: ${{ inputs.candidate && secrets.BACKEND_BASE_URL || '' }}
+      ORG_GRADLE_PROJECT_STAGING_BACKEND_BASE_URL: ${{ inputs.candidate && secrets.STAGING_BACKEND_BASE_URL || '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
 
@@ -84,6 +87,9 @@ jobs:
     timeout-minutes: 30
     env:
       ORG_GRADLE_PROJECT_BACKEND_BASE_URL: ${{ github.event_name != 'pull_request' && secrets.BACKEND_BASE_URL || '' }}
+      # The build refuses a production API without the staging one, so debug builds never fall back to production.
+      ORG_GRADLE_PROJECT_STAGING_BACKEND_BASE_URL: >-
+        ${{ github.event_name != 'pull_request' && secrets.STAGING_BACKEND_BASE_URL || '' }}
 
     steps:
       - name: Checkout Code
@@ -105,10 +111,13 @@ jobs:
       - name: Validate Web Configuration
         if: github.event_name == 'push' || inputs.candidate
         run: |
-          if [ -z "$ORG_GRADLE_PROJECT_BACKEND_BASE_URL" ]; then
-            echo "Repository secret BACKEND_BASE_URL is required." >&2
-            exit 1
-          fi
+          for name in BACKEND_BASE_URL STAGING_BACKEND_BASE_URL; do
+            value="ORG_GRADLE_PROJECT_$name"
+            if [ -z "${!value}" ]; then
+              echo "Repository secret $name is required." >&2
+              exit 1
+            fi
+          done
 
       # The link-preview worker runs on Cloudflare Pages; its tests need only the Node.js the runner provides.
       - name: Test Link Preview Worker

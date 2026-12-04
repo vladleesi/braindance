@@ -6,4 +6,6 @@ CURRENT_PROJECT_VERSION = 86
 GOOGLE_IOS_CLIENT_ID =
 GOOGLE_IOS_REVERSED_CLIENT_ID = dev.vladleesi.braindanceapp.google-unset
 PASSKEY_DOMAIN = braindancegg.com
+// Debug builds talk to the staging API, whose passkeys belong to the staging web app.
+PASSKEY_DOMAIN[config=Debug] = app-stage.braindancegg.com
 #include? "iosApp/auth.xcconfig"

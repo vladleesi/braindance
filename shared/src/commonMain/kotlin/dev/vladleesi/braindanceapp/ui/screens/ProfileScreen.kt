@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.vladleesi.braindanceapp.BuildKonfig
+import dev.vladleesi.braindanceapp.data.config.AppEnvironment
 import dev.vladleesi.braindanceapp.navigation.PageTitle
 import dev.vladleesi.braindanceapp.navigation.routes.ProfileRoute
 import dev.vladleesi.braindanceapp.resources.Res
@@ -67,6 +68,7 @@ import dev.vladleesi.braindanceapp.resources.profile_signed_in
 import dev.vladleesi.braindanceapp.resources.profile_social_handle
 import dev.vladleesi.braindanceapp.resources.profile_statistics
 import dev.vladleesi.braindanceapp.resources.profile_version
+import dev.vladleesi.braindanceapp.resources.profile_version_staging
 import dev.vladleesi.braindanceapp.system.LocalThemeChoice
 import dev.vladleesi.braindanceapp.system.ThemeChoice
 import dev.vladleesi.braindanceapp.system.ThemeMode
@@ -108,6 +110,7 @@ import dev.vladleesi.braindanceapp.ui.viewmodels.ProfileAccount
 import dev.vladleesi.braindanceapp.ui.viewmodels.ProfileAccountViewModel
 import dev.vladleesi.braindanceapp.utils.designLineHeight
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
 private const val DESCRIPTION_LINE_HEIGHT = 1.55f
@@ -132,11 +135,22 @@ fun ProfileScreen(
         onManageAccount = onManageAccount,
         links = rememberProjectLinks(),
         community = rememberCommunityLinks(),
-        versionLabel = stringResource(Res.string.profile_version, BuildKonfig.APP_VERSION),
+        versionLabel = versionLabel(koinInject<AppEnvironment>()),
         onBackButtonPressed = onBackButtonPressed,
         theme = LocalThemeChoice.current,
         modifier = modifier,
     )
+}
+
+/** The version, and in staging builds the environment and commit, so testers can name the revision they test. */
+@Composable
+private fun versionLabel(environment: AppEnvironment): String {
+    val commit = environment.sourceCommit
+    return if (environment == AppEnvironment.Staging) {
+        stringResource(Res.string.profile_version_staging, BuildKonfig.APP_VERSION, commit ?: "local")
+    } else {
+        stringResource(Res.string.profile_version, BuildKonfig.APP_VERSION)
+    }
 }
 
 /**

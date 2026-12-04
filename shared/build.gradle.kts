@@ -49,6 +49,39 @@ fun configuredProperty(name: String): String =
 
 val configuredBackendUrl = configuredProperty(backendBaseUrlProperty)
 
+// The staging API, for every build that is not the production app or the production web app: Android debug,
+// staging, and benchmark builds, iOS Debug, and the staging web app. A build that knows the production API must also
+// know the staging one, so a development build can never fall back to production.
+val stagingBackendBaseUrlProperty = "STAGING_BACKEND_BASE_URL"
+val configuredStagingBackendUrl = configuredProperty(stagingBackendBaseUrlProperty)
+require(!configuredBackendUrl.startsWith("https://") || configuredStagingBackendUrl.startsWith("https://")) {
+    "Set $stagingBackendBaseUrlProperty to the HTTPS staging API: " +
+        "debug and staging builds never use the production API."
+}
+
+// The web app is built once per environment: `WEB_ENVIRONMENT=staging` makes the staging web app.
+val webStaging =
+    when (val value = configuredProperty("WEB_ENVIRONMENT")) {
+        "", "production" -> false
+        "staging" -> true
+        else -> error("WEB_ENVIRONMENT must be production or staging, not '$value'.")
+    }
+
+// The commit this build comes from, shown by staging builds next to the version. CI passes it; local builds read Git.
+val sourceCommit: String =
+    configuredProperty("SOURCE_COMMIT")
+        .ifEmpty {
+            providers
+                .exec {
+                    commandLine("git", "rev-parse", "HEAD")
+                    isIgnoreExitValue = true
+                }.standardOutput.asText
+                .get()
+                .trim()
+        }.take(12)
+        .takeIf { commit -> commit.all { it in '0'..'9' || it in 'a'..'f' } }
+        .orEmpty()
+
 // The Google web client ID: Credential Manager asks for ID tokens with this audience, which the backend accepts. A
 // public value, not a secret; without it Android hides Continue with Google.
 val googleWebClientIdProperty = "GOOGLE_WEB_CLIENT_ID"
@@ -240,6 +273,13 @@ buildkonfig {
             if (apiFixtures) apiFixturesBaseUrl else configuredBackendUrl,
         )
         buildConfigField(FieldSpec.Type.STRING, googleWebClientIdProperty, configuredGoogleWebClientId)
+        buildConfigField(
+            FieldSpec.Type.STRING,
+            stagingBackendBaseUrlProperty,
+            if (apiFixtures) apiFixturesBaseUrl else configuredStagingBackendUrl,
+        )
+        buildConfigField(FieldSpec.Type.BOOLEAN, "WEB_STAGING", webStaging.toString())
+        buildConfigField(FieldSpec.Type.STRING, "SOURCE_COMMIT", sourceCommit)
     }
 }
 

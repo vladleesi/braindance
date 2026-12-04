@@ -103,6 +103,26 @@ jobs:
       candidate: ${{ github.event_name == 'workflow_dispatch' && (startsWith(github.ref, 'refs/heads/release/') || startsWith(github.ref, 'refs/heads/hotfix/')) }}
     secrets:
       BACKEND_BASE_URL: ${{ github.event_name != 'pull_request' && secrets.BACKEND_BASE_URL || '' }}
+      STAGING_BACKEND_BASE_URL: ${{ github.event_name != 'pull_request' && secrets.STAGING_BACKEND_BASE_URL || '' }}
+
+  staging-web:
+    # Required on master next to Validation: a release (or hotfix) merges only after its tip deployed to staging.
+    name: Staging deployment
+    needs: validated
+    if: >-
+      github.event_name == 'push' && github.actor == github.repository_owner &&
+      (startsWith(github.ref, 'refs/heads/release/') || startsWith(github.ref, 'refs/heads/hotfix/'))
+    permissions:
+      contents: read
+    uses: ./.github/workflows/deploy-web-staging.yml
+    with:
+      alias: ${{ startsWith(github.ref, 'refs/heads/hotfix/') && 'hotfix' || 'staging' }}
+    secrets:
+      STAGING_BACKEND_BASE_URL: ${{ secrets.STAGING_BACKEND_BASE_URL }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_ACCESS_CLIENT_ID: ${{ secrets.CLOUDFLARE_ACCESS_CLIENT_ID }}
+      CLOUDFLARE_ACCESS_CLIENT_SECRET: ${{ secrets.CLOUDFLARE_ACCESS_CLIENT_SECRET }}
 
   validated:
     name: Validation
@@ -151,26 +171,6 @@ jobs:
       source_sha: ${{ github.sha }}
     secrets:
       DISCORD_RELEASE_WEBHOOK_URL: ${{ secrets.DISCORD_RELEASE_WEBHOOK_URL }}
-
-  android-testers:
-    name: Android Testers
-    needs: [validated, changes]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/master' && needs.changes.outputs.publish == 'true' && vars.FIREBASE_TESTER_GROUPS != ''
-    permissions:
-      contents: read
-      id-token: write
-    uses: ./.github/workflows/distribute-testers.yml
-    with:
-      source_sha: ${{ github.sha }}
-    secrets:
-      BACKEND_BASE_URL: ${{ secrets.BACKEND_BASE_URL }}
-      GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
-      STAGING_KEYSTORE_BASE64: ${{ secrets.STAGING_KEYSTORE_BASE64 }}
-      STAGING_STORE_PASSWORD: ${{ secrets.STAGING_STORE_PASSWORD }}
-      STAGING_KEY_ALIAS: ${{ secrets.STAGING_KEY_ALIAS }}
-      STAGING_KEY_PASSWORD: ${{ secrets.STAGING_KEY_PASSWORD }}
-      FIREBASE_WORKLOAD_IDENTITY_PROVIDER: ${{ secrets.FIREBASE_WORKLOAD_IDENTITY_PROVIDER }}
-      FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
 
   production-web:
     name: Publish Validated Master Web App

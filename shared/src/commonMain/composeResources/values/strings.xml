@@ -16,6 +16,7 @@
     <!-- Profile screen -->
     <string name="profile_screen_title">Profile</string>
     <string name="profile_version">Version %1$s</string>
+    <string name="profile_version_staging">Staging · version %1$s · %2$s</string>
     <string name="profile_development_status">In development</string>
     <string name="profile_section_community">Community</string>
     <string name="profile_section_about">About</string>

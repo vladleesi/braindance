@@ -12,6 +12,9 @@ import kotlinx.coroutines.flow.receiveAsFlow
 /** The Web app's address. Android App Links and iOS Universal Links open the mobile app for links to it. */
 const val APP_LINK_ORIGIN = "https://app.braindancegg.com"
 
+/** The staging web app, whose links open the staging and debug apps. */
+const val STAGING_APP_LINK_ORIGIN = "https://app-stage.braindancegg.com"
+
 // Links longer than this are not app addresses; the bound keeps parsing cheap for arbitrary input.
 private const val MAX_APP_LINK_LENGTH = 2048
 
@@ -24,8 +27,10 @@ private const val MAX_APP_LINK_LENGTH = 2048
 fun appLinkRoute(url: String?): NavKey? {
     if (url == null || url.length > MAX_APP_LINK_LENGTH) return null
     // Scheme and host are case-insensitive; the path is not.
-    if (!url.startsWith(APP_LINK_ORIGIN, ignoreCase = true)) return null
-    val rest = url.substring(APP_LINK_ORIGIN.length)
+    val origin =
+        listOf(APP_LINK_ORIGIN, STAGING_APP_LINK_ORIGIN).firstOrNull { url.startsWith(it, ignoreCase = true) }
+            ?: return null
+    val rest = url.substring(origin.length)
     // Anything but the end, a path, a query, or a fragment would make the origin's host part of a longer host name or
     // add a port.
     if (rest.isNotEmpty() && rest.first() !in "/?#") return null

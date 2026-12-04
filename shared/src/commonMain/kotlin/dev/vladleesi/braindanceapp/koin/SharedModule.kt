@@ -13,6 +13,7 @@ import dev.vladleesi.braindanceapp.data.auth.ClientAttestation
 import dev.vladleesi.braindanceapp.data.auth.CredentialPolicy
 import dev.vladleesi.braindanceapp.data.auth.SessionManager
 import dev.vladleesi.braindanceapp.data.auth.platformAuthModule
+import dev.vladleesi.braindanceapp.data.config.AppEnvironment
 import dev.vladleesi.braindanceapp.data.repository.GameDetailsRepo
 import dev.vladleesi.braindanceapp.data.repository.GameSearchRepo
 import dev.vladleesi.braindanceapp.data.repository.GamerPowerRepo
@@ -41,7 +42,9 @@ import org.koin.dsl.KoinAppDeclaration
 import org.koin.dsl.module
 import org.koin.mp.KoinPlatform
 
+/** Starts the graph for [environment], the backend this host talks to (see [AppEnvironment]). */
 fun initKoin(
+    environment: AppEnvironment,
     androidConfig: KoinAppDeclaration? = null,
     isDebugBuild: Boolean = false,
 ) {
@@ -52,20 +55,23 @@ fun initKoin(
     val application =
         startKoin {
             androidConfig?.invoke(this)
-            koinModules(isDebugBuild)
+            koinModules(isDebugBuild, environment)
         }
     warmUpBackend { application.koin.get<HttpClient>() }
 }
 
-private fun KoinApplication.koinModules(isDebugBuild: Boolean) =
-    modules(
-        remoteModule,
-        repositoryModule,
-        viewModelModule,
-        httpClientModule(isDebugBuild),
-        authModule,
-        platformAuthModule(),
-    )
+private fun KoinApplication.koinModules(
+    isDebugBuild: Boolean,
+    environment: AppEnvironment,
+) = modules(
+    module { single { environment } },
+    remoteModule,
+    repositoryModule,
+    viewModelModule,
+    httpClientModule(isDebugBuild),
+    authModule,
+    platformAuthModule(),
+)
 
 // The backend client is the only HttpClient in the graph, so remotes receive it by constructor injection.
 private fun httpClientModule(isDebugBuild: Boolean) =
@@ -75,7 +81,11 @@ private fun httpClientModule(isDebugBuild: Boolean) =
             val credentials = get<CredentialPolicy>()
             // A host with Firebase (Android, iOS) registers its App Check provider; others send no attestation.
             val attestation = getOrNull<ClientAttestation>() ?: ClientAttestation.None
-            BackendClient.build(debugHttpLogging = isDebugBuild, engine = apiFixtureEngine()) {
+            BackendClient.build(
+                debugHttpLogging = isDebugBuild,
+                baseUrl = get<AppEnvironment>().backendBaseUrl,
+                engine = apiFixtureEngine(),
+            ) {
                 // Resolved per request: the session manager needs this client for refreshes.
                 tokens = { koin.get<SessionManager>() }
                 this.attestation = attestation

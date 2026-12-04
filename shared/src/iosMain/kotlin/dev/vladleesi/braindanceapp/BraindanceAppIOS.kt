@@ -3,6 +3,7 @@
 package dev.vladleesi.braindanceapp
 
 import androidx.compose.ui.window.ComposeUIViewController
+import dev.vladleesi.braindanceapp.data.config.AppEnvironment
 import dev.vladleesi.braindanceapp.koin.initKoin
 import dev.vladleesi.braindanceapp.navigation.AppLinkInbox
 import platform.UIKit.UIViewController
@@ -14,7 +15,9 @@ private val appLinks = AppLinkInbox()
 
 @OptIn(ExperimentalNativeApi::class)
 fun mainViewController(onThemeOverrideChanged: (Boolean?) -> Unit): UIViewController =
-    ComposeUIViewController(configure = { initKoin(isDebugBuild = Platform.isDebugBinary) }) {
+    ComposeUIViewController(configure = {
+        initKoin(environment = iosEnvironment(), isDebugBuild = Platform.isDebugBinary)
+    }) {
         BraindanceApp(appLinks = appLinks, onThemeOverrideChanged = onThemeOverrideChanged)
     }
 
@@ -25,3 +28,8 @@ fun mainViewController(onThemeOverrideChanged: (Boolean?) -> Unit): UIViewContro
 fun openAppLink(url: String) {
     appLinks.open(url)
 }
+
+/** Debug builds (the Xcode Debug configuration links the debug framework) use staging; Release uses production. */
+@OptIn(ExperimentalNativeApi::class)
+private fun iosEnvironment(): AppEnvironment =
+    if (Platform.isDebugBinary) AppEnvironment.Staging else AppEnvironment.Production

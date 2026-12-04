@@ -26,7 +26,11 @@ API_FIXTURES=true
 
 - **`API_FIXTURES=true`** serves invented games, giveaways, and plain-color images from the app itself, on every
   platform, with no API or network. Builds without the flag contain no fixture code.
-- Release builds set `BACKEND_BASE_URL` in CI instead; setting both fails the build. The API is maintained privately
+- Release builds set `BACKEND_BASE_URL` (production) and `STAGING_BACKEND_BASE_URL` in CI instead; setting fixtures
+  and an API fails the build. A build with the production API must also have `STAGING_BACKEND_BASE_URL`: only
+  Android `release`, iOS Release, and the production web app use production; every other build (debug, staging,
+  benchmark, iOS Debug, and `WEB_ENVIRONMENT=staging` web builds) uses the staging API. Maintainers set both in
+  `local.properties`. The API is maintained privately
   and is not part of this repository; [openapi.yaml](openapi.yaml) describes what the clients use.
 - **A locally run API**, for maintainers with access to it, takes `BACKEND_BASE_URL=http://localhost:8081` (any
   port). Plain HTTP is accepted only for `localhost` and `127.0.0.1` in development builds; release, benchmark, and

@@ -34,13 +34,41 @@ Use actual changes as the source. Each candidate keeps one version and build num
    the version heading in UTC. Review, commit and push the result. The required **Production candidate** check
    appears on finalized candidate pushes; unfinished drafts can have green development CI without becoming mergeable. It requires the current master as an ancestor,
    a matching README link, and advancing version and build numbers. Review and test new fixes before merging.
-4. Mark the PR ready. When **Validation** and **Production candidate** pass on the current head, manually merge
+4. Mark the PR ready. When **Validation**, **Staging deployment**, and **Production candidate** pass on the current
+   head, manually merge
    using **Create a merge commit**. Confirm the master publication jobs. Delete the merged head through GitHub if
    repository auto-deletion did not remove it. Start the next branch from the updated master.
 
-An optional staging deployment can consume the web artifact from the successful candidate run by run and artifact ID.
-Enable an environment or a required deployment only after a staging host, its permissions, and its cost are approved.
-Today manual testing and the two checks above are sufficient.
+## Staging
+
+Every validated push to the release branch by the maintainer deploys the staging web app; contributor PRs into it are
+validated only and never deployed. Manual testing therefore always covers the latest release revision, and master
+requires the **Staging deployment** check next to **Validation** and **Production candidate**.
+
+| Environment | Web app | API | Built by |
+| --- | --- | --- | --- |
+| Production | `https://app.example.com` | `https://api.example.com` | Master merges: Android `release`, iOS Release, the production web app |
+| Staging | `https://app-stage.example.com` | `https://api-stage.example.com` | Release pushes (web), Android `debug`, `staging`, and benchmark types, iOS Debug |
+
+- **Web:** [Staging Web App](../.github/workflows/deploy-web-staging.yml) builds the web app with
+  `WEB_ENVIRONMENT=staging` and deploys it to the Cloudflare Pages branch alias `staging`, which the staging host
+  points to; no Git branch is involved. Hotfix branches deploy to the alias `hotfix` instead, so they never replace
+  the release's staging build. Only the branch tip deploys, a newer push cancels an older deployment, and the job
+  then checks the served `build-info.json` commit, the staging `noindex` header, and that Cloudflare Access refuses
+  requests without its service token. The production web app is built separately on master with production
+  settings, so its content security policy allows only the production API.
+- **Apps:** only the store builds use production. Every other build uses the staging API, and Profile → About shows
+  `Staging · version X.Y.Z · <commit>`. Staging and debug Android builds open staging web links and verify them
+  against the staging web app's association file.
+- **Testers:** run **Tester Distribution → Run workflow** on the release branch for a final candidate (or whenever
+  needed). It builds the signed `staging` APK for the staging API; each run gets build number
+  `CURRENT_PROJECT_VERSION × 1000 + run number`, so testers can always update.
+- **Access:** the staging web app and its `pages.dev` aliases are behind Cloudflare Access; the staging API is
+  public like production but holds only test accounts and data, never production users.
+- **Settings:** the `staging` GitHub environment accepts only `release/*` and `hotfix/*` and holds
+  `STAGING_BACKEND_BASE_URL`, `CLOUDFLARE_ACCESS_CLIENT_ID`, and `CLOUDFLARE_ACCESS_CLIENT_SECRET`; the repository
+  also needs `STAGING_BACKEND_BASE_URL` as a secret for validation builds. `firebase-app-distribution` accepts the
+  same branches.
 
 ## Production and recovery
 
