@@ -4,7 +4,7 @@ package dev.vladleesi.braindanceapp
 
 import android.app.Application
 import android.content.pm.ApplicationInfo
-import dev.vladleesi.braindanceapp.data.config.AppEnvironment
+import dev.vladleesi.braindanceapp.data.config.AppEndpoints
 import dev.vladleesi.braindanceapp.koin.initKoin
 import org.koin.android.ext.koin.androidContext
 import org.koin.android.ext.koin.androidLogger
@@ -16,7 +16,14 @@ class BraindanceApplication : Application() {
         super.onCreate()
         val isDebugBuild = (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
         initKoin(
-            environment = if (BuildConfig.PRODUCTION_API) AppEnvironment.Production else AppEnvironment.Staging,
+            // This build type's own values: only the store `release` build carries production's.
+            endpoints =
+                AppEndpoints(
+                    apiBaseUrl = BuildConfig.API_BASE_URL,
+                    webOrigin = BuildConfig.WEB_APP_ORIGIN,
+                    googleWebClientId = BuildConfig.GOOGLE_WEB_CLIENT_ID,
+                    staging = BuildConfig.STAGING,
+                ),
             androidConfig = {
                 // Koin's detailed logging is for debugging; release builds report only errors.
                 androidLogger(if (isDebugBuild) Level.DEBUG else Level.ERROR)

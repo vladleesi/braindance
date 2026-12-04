@@ -9,28 +9,24 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.receiveAsFlow
 
-/** The Web app's address. Android App Links and iOS Universal Links open the mobile app for links to it. */
-const val APP_LINK_ORIGIN = "https://app.braindancegg.com"
-
-/** The staging web app, whose links open the staging and debug apps. */
-const val STAGING_APP_LINK_ORIGIN = "https://app-stage.braindancegg.com"
-
 // Links longer than this are not app addresses; the bound keeps parsing cheap for arbitrary input.
 private const val MAX_APP_LINK_LENGTH = 2048
 
 /**
- * The screen a link to the Web app opens, or null for anything else. Only `https` links to [APP_LINK_ORIGIN] itself
- * count: no other scheme, host, port, or user information. The path is read like a browser address
+ * The screen a link to this environment's Web app ([webOrigin], from AppEndpoints) opens, or null for anything else.
+ * Only `https` links to that origin itself count, so the staging app ignores production links and the store app
+ * ignores staging links: no other scheme, host, port, or user information. The path is read like a browser address
  * ([webPathToRoute]), so a link opens the same screen in every app; a query or fragment is ignored. The link is only
  * ever turned into a route, never opened or followed.
  */
-fun appLinkRoute(url: String?): NavKey? {
-    if (url == null || url.length > MAX_APP_LINK_LENGTH) return null
+fun appLinkRoute(
+    url: String?,
+    webOrigin: String,
+): NavKey? {
+    if (url == null || url.length > MAX_APP_LINK_LENGTH || !webOrigin.startsWith("https://")) return null
     // Scheme and host are case-insensitive; the path is not.
-    val origin =
-        listOf(APP_LINK_ORIGIN, STAGING_APP_LINK_ORIGIN).firstOrNull { url.startsWith(it, ignoreCase = true) }
-            ?: return null
-    val rest = url.substring(origin.length)
+    if (!url.startsWith(webOrigin, ignoreCase = true)) return null
+    val rest = url.substring(webOrigin.length)
     // Anything but the end, a path, a query, or a fragment would make the origin's host part of a longer host name or
     // add a port.
     if (rest.isNotEmpty() && rest.first() !in "/?#") return null
@@ -62,11 +58,12 @@ class AppLinkInbox {
 internal fun AppLinkHandler(
     inbox: AppLinkInbox?,
     navigator: Navigator,
+    webOrigin: String,
 ) {
     inbox ?: return
-    LaunchedEffect(inbox, navigator) {
+    LaunchedEffect(inbox, navigator, webOrigin) {
         inbox.received.collect { url ->
-            appLinkRoute(url)?.let(navigator::openLink)
+            appLinkRoute(url, webOrigin)?.let(navigator::openLink)
         }
     }
 }

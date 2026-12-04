@@ -1,11 +1,9 @@
 MARKETING_VERSION = 0.38.0
 CURRENT_PROJECT_VERSION = 86
 
-// Sign-in settings. Public identifiers, but deployment-specific: set them in the ignored iosApp/auth.xcconfig (see
-// docs/development.md). Without a Google client ID the app hides Continue with Google.
+// Sign-in settings: deployment-specific, so they live in the ignored iosApp/auth.xcconfig (see docs/development.md),
+// with production values for Release and staging values for Debug. Without them the app hides Google and passkeys.
 GOOGLE_IOS_CLIENT_ID =
 GOOGLE_IOS_REVERSED_CLIENT_ID = dev.vladleesi.braindanceapp.google-unset
-PASSKEY_DOMAIN = braindancegg.com
-// Debug builds talk to the staging API, whose passkeys belong to the staging web app.
-PASSKEY_DOMAIN[config=Debug] = app-stage.braindancegg.com
+PASSKEY_DOMAIN =
 #include? "iosApp/auth.xcconfig"

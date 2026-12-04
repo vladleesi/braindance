@@ -42,17 +42,14 @@ fun webProperty(name: String): String =
         .orEmpty()
         .trim()
 
-// The web app is built once per environment. `WEB_ENVIRONMENT=staging` makes the staging web app: it talks to the
-// staging API, is served at the staging host, and asks every crawler not to index it.
-val webStaging = webProperty("WEB_ENVIRONMENT") == "staging"
+// The web app is built once per environment, and only `WEB_ENVIRONMENT=production` (set by CI for master) makes the
+// production web app. Every other build, including local development, is the staging web app: it talks to the staging
+// API, is served at the staging host, and asks every crawler not to index it.
+val webStaging = webProperty("WEB_ENVIRONMENT") != "production"
 
-// The page's content security policy may connect only to this backend: the shared module's BACKEND_BASE_URL, or
-// STAGING_BACKEND_BASE_URL for the staging web app. A Gradle property in CI, otherwise local.properties.
-val backendBaseUrl: String =
-    webProperty(if (webStaging) "STAGING_BACKEND_BASE_URL" else "BACKEND_BASE_URL").ifEmpty {
-        // Local staging builds without a staging API keep the configured local or fixture API.
-        if (webStaging) webProperty("BACKEND_BASE_URL") else ""
-    }
+// The page's content security policy may connect only to this environment's backend; staging never falls back to
+// production. Deployment settings, never code: CI secrets and variables, or the maintainer's local.properties.
+val backendBaseUrl: String = webProperty(if (webStaging) "STAGING_BACKEND_BASE_URL" else "BACKEND_BASE_URL")
 // Where the site is served: `/` at the root of a domain (the default), or a sub-path such as `/braindance/`.
 val webBasePath: String =
     providers
@@ -62,19 +59,19 @@ val webBasePath: String =
         ?.let { path -> "/" + path.trim('/') + "/" }
         ?.replace("//", "/")
         ?: "/"
-// The public address of the site, for canonical links, link previews, and the sitemap. It defaults to the Braindance
-// Web app, as the shared module's APP_LINK_ORIGIN does; independent hosts set WEB_PUBLIC_URL to their own origin.
+// The public address of the site, for canonical links, link previews, and the sitemap: this environment's web app
+// (WEB_APP_URL or STAGING_WEB_APP_URL), or WEB_PUBLIC_URL for an independent host. Builds without one, such as a
+// contributor's, use a local placeholder.
 val webPublicOrigin: String =
-    providers
-        .gradleProperty("WEB_PUBLIC_URL")
-        .orNull
-        ?.takeIf(String::isNotBlank)
-        .let { url ->
-            val default = if (webStaging) "https://app-stage.braindancegg.com" else "https://app.braindancegg.com"
-            val uri = URI((url ?: default).trim())
-            require(uri.scheme == "https" && !uri.host.isNullOrEmpty()) { "WEB_PUBLIC_URL must be an HTTPS URL" }
-            "https://${uri.host}${if (uri.port == -1) "" else ":${uri.port}"}"
-        }
+    (
+        webProperty("WEB_PUBLIC_URL")
+            .ifEmpty { webProperty(if (webStaging) "STAGING_WEB_APP_URL" else "WEB_APP_URL") }
+            .ifEmpty { "https://localhost" }
+    ).let { url ->
+        val uri = URI(url)
+        require(uri.scheme == "https" && !uri.host.isNullOrEmpty()) { "The web app URL must be an HTTPS URL" }
+        "https://${uri.host}${if (uri.port == -1) "" else ":${uri.port}"}"
+    }
 val webSiteUrl: String = webPublicOrigin + webBasePath.removeSuffix("/")
 
 // HTTPS, or plain HTTP to this computer for an API run locally, as BackendClient accepts: such traffic never leaves it.

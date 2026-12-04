@@ -50,12 +50,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           STAGING_BACKEND_BASE_URL: ${{ secrets.STAGING_BACKEND_BASE_URL }}
+          STAGING_WEB_APP_URL: ${{ vars.STAGING_WEB_APP_URL }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_ACCESS_CLIENT_ID: ${{ secrets.CLOUDFLARE_ACCESS_CLIENT_ID }}
           CLOUDFLARE_ACCESS_CLIENT_SECRET: ${{ secrets.CLOUDFLARE_ACCESS_CLIENT_SECRET }}
         run: |
-          for name in STAGING_BACKEND_BASE_URL CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID \
+          for name in STAGING_BACKEND_BASE_URL STAGING_WEB_APP_URL CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID \
             CLOUDFLARE_ACCESS_CLIENT_ID CLOUDFLARE_ACCESS_CLIENT_SECRET PROJECT; do
             if [ -z "${!name}" ]; then
               echo "$name is required for staging deployments." >&2
@@ -99,6 +100,7 @@ jobs:
           ORG_GRADLE_PROJECT_WEB_ENVIRONMENT: staging
           ORG_GRADLE_PROJECT_API_FIXTURES: 'false'
           ORG_GRADLE_PROJECT_STAGING_BACKEND_BASE_URL: ${{ secrets.STAGING_BACKEND_BASE_URL }}
+          ORG_GRADLE_PROJECT_STAGING_WEB_APP_URL: ${{ vars.STAGING_WEB_APP_URL }}
           ORG_GRADLE_PROJECT_SOURCE_COMMIT: ${{ github.sha }}
           ORG_GRADLE_PROJECT_APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
         run: |

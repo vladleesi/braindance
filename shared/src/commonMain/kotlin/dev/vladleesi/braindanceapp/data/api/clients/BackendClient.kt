@@ -2,7 +2,6 @@
 
 package dev.vladleesi.braindanceapp.data.api.clients
 
-import dev.vladleesi.braindanceapp.BuildKonfig
 import dev.vladleesi.braindanceapp.data.api.defaultConfig
 import dev.vladleesi.braindanceapp.data.auth.AuthPlugin
 import dev.vladleesi.braindanceapp.data.auth.AuthPluginConfig
@@ -18,7 +17,7 @@ object BackendClient {
      */
     fun build(
         debugHttpLogging: Boolean,
-        baseUrl: String = BuildKonfig.BACKEND_BASE_URL,
+        baseUrl: String,
         engine: HttpClientEngine? = null,
         auth: AuthPluginConfig.() -> Unit = {},
     ): HttpClient {

@@ -13,7 +13,7 @@ import dev.vladleesi.braindanceapp.data.auth.ClientAttestation
 import dev.vladleesi.braindanceapp.data.auth.CredentialPolicy
 import dev.vladleesi.braindanceapp.data.auth.SessionManager
 import dev.vladleesi.braindanceapp.data.auth.platformAuthModule
-import dev.vladleesi.braindanceapp.data.config.AppEnvironment
+import dev.vladleesi.braindanceapp.data.config.AppEndpoints
 import dev.vladleesi.braindanceapp.data.repository.GameDetailsRepo
 import dev.vladleesi.braindanceapp.data.repository.GameSearchRepo
 import dev.vladleesi.braindanceapp.data.repository.GamerPowerRepo
@@ -42,9 +42,9 @@ import org.koin.dsl.KoinAppDeclaration
 import org.koin.dsl.module
 import org.koin.mp.KoinPlatform
 
-/** Starts the graph for [environment], the backend this host talks to (see [AppEnvironment]). */
+/** Starts the graph for [endpoints], the backend and web app this host talks to (see [AppEndpoints]). */
 fun initKoin(
-    environment: AppEnvironment,
+    endpoints: AppEndpoints,
     androidConfig: KoinAppDeclaration? = null,
     isDebugBuild: Boolean = false,
 ) {
@@ -55,16 +55,16 @@ fun initKoin(
     val application =
         startKoin {
             androidConfig?.invoke(this)
-            koinModules(isDebugBuild, environment)
+            koinModules(isDebugBuild, endpoints)
         }
     warmUpBackend { application.koin.get<HttpClient>() }
 }
 
 private fun KoinApplication.koinModules(
     isDebugBuild: Boolean,
-    environment: AppEnvironment,
+    endpoints: AppEndpoints,
 ) = modules(
-    module { single { environment } },
+    module { single { endpoints } },
     remoteModule,
     repositoryModule,
     viewModelModule,
@@ -83,7 +83,7 @@ private fun httpClientModule(isDebugBuild: Boolean) =
             val attestation = getOrNull<ClientAttestation>() ?: ClientAttestation.None
             BackendClient.build(
                 debugHttpLogging = isDebugBuild,
-                baseUrl = get<AppEnvironment>().backendBaseUrl,
+                baseUrl = get<AppEndpoints>().apiBaseUrl,
                 engine = apiFixtureEngine(),
             ) {
                 // Resolved per request: the session manager needs this client for refreshes.

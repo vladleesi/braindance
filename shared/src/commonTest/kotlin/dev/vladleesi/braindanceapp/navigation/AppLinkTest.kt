@@ -25,60 +25,60 @@ class AppLinkTest {
 
     @Test
     fun linksToTheWebAppOpenTheSameScreenAsInABrowser() {
-        assertEquals(GameDetailsRoute(42), appLinkRoute("https://app.braindancegg.com/games/42"))
-        assertEquals(GameDetailsRoute(42), appLinkRoute("https://app.braindancegg.com/game/42"))
-        assertEquals(GiveawayDetailsRoute(7), appLinkRoute("https://app.braindancegg.com/giveaway/7"))
-        assertEquals(CompilationRoute(Compilation.Popular), appLinkRoute("https://app.braindancegg.com/popular"))
-        assertEquals(BottomBarRoute.DiscoverRoute, appLinkRoute("https://app.braindancegg.com/discover"))
-        assertEquals(home, appLinkRoute("https://app.braindancegg.com/"))
-        assertEquals(home, appLinkRoute("https://app.braindancegg.com"))
+        assertEquals(GameDetailsRoute(42), appLinkRoute("https://app.example.com/games/42", ORIGIN))
+        assertEquals(GameDetailsRoute(42), appLinkRoute("https://app.example.com/game/42", ORIGIN))
+        assertEquals(GiveawayDetailsRoute(7), appLinkRoute("https://app.example.com/giveaway/7", ORIGIN))
+        assertEquals(CompilationRoute(Compilation.Popular), appLinkRoute("https://app.example.com/popular", ORIGIN))
+        assertEquals(BottomBarRoute.DiscoverRoute, appLinkRoute("https://app.example.com/discover", ORIGIN))
+        assertEquals(home, appLinkRoute("https://app.example.com/", ORIGIN))
+        assertEquals(home, appLinkRoute("https://app.example.com", ORIGIN))
     }
 
     @Test
     fun queriesFragmentsAndLetterCaseOfTheOriginDoNotMatter() {
-        assertEquals(GameDetailsRoute(42), appLinkRoute("https://app.braindancegg.com/games/42?utm_source=share"))
-        assertEquals(GameDetailsRoute(42), appLinkRoute("https://app.braindancegg.com/games/42#media"))
-        assertEquals(GameDetailsRoute(42), appLinkRoute("HTTPS://App.BraindanceGG.com/games/42"))
-        assertEquals(home, appLinkRoute("https://app.braindancegg.com?ref=landing"))
+        assertEquals(GameDetailsRoute(42), appLinkRoute("https://app.example.com/games/42?utm_source=share", ORIGIN))
+        assertEquals(GameDetailsRoute(42), appLinkRoute("https://app.example.com/games/42#media", ORIGIN))
+        assertEquals(GameDetailsRoute(42), appLinkRoute("HTTPS://App.Example.com/games/42", ORIGIN))
+        assertEquals(home, appLinkRoute("https://app.example.com?ref=landing", ORIGIN))
     }
 
     @Test
     fun linksToOtherSitesOrInsecureOnesAreIgnored() {
         for (url in listOf(
-            "http://app.braindancegg.com/games/42",
+            "http://app.example.com/games/42",
             "braindance://games/42",
-            "https://braindancegg.com/games/42",
-            "https://app.braindancegg.com.example.com/games/42",
-            "https://app.braindancegg.com:8443/games/42",
-            "https://app.braindancegg.com@example.com/games/42",
-            "https://user@app.braindancegg.com/games/42",
-            "https://example.com/https://app.braindancegg.com/games/42",
+            "https://other.example.com/games/42",
+            "https://app.example.com.example.com/games/42",
+            "https://app.example.com:8443/games/42",
+            "https://app.example.com@example.com/games/42",
+            "https://user@app.example.com/games/42",
+            "https://example.com/https://app.example.com/games/42",
             "javascript:alert(1)",
             "",
         )) {
-            assertNull(appLinkRoute(url), url)
+            assertNull(appLinkRoute(url, ORIGIN), url)
         }
-        assertNull(appLinkRoute(null))
+        assertNull(appLinkRoute(null, ORIGIN))
     }
 
     @Test
     fun invalidOrOutdatedPathsOpenNothing() {
         for (path in listOf("/games/0", "/games/abc", "/games/%34%32", "/GAMES/42", "/games/42/", "/unknown")) {
-            assertNull(appLinkRoute("https://app.braindancegg.com$path"), path)
+            assertNull(appLinkRoute("https://app.example.com$path", ORIGIN), path)
         }
-        assertNull(appLinkRoute("https://app.braindancegg.com/games/" + "1".repeat(3000)))
+        assertNull(appLinkRoute("https://app.example.com/games/" + "1".repeat(3000), ORIGIN))
     }
 
     @Test
     fun aLaunchLinkOpensOnTopOfTheStartScreenSoBackReturnsHome() {
-        val snapshot = applyDeepLink(null, appLinkRoute("https://app.braindancegg.com/games/42"), home, tabs)
+        val snapshot = applyDeepLink(null, appLinkRoute("https://app.example.com/games/42", ORIGIN), home, tabs)
         assertEquals(home, snapshot?.topLevelRoute)
         assertEquals(listOf(home, GameDetailsRoute(42)), snapshot?.backStack(home))
     }
 
     @Test
     fun aLaunchWithoutAUsableLinkStartsNormally() {
-        assertNull(applyDeepLink(null, appLinkRoute("https://example.com/games/42"), home, tabs))
+        assertNull(applyDeepLink(null, appLinkRoute("https://example.com/games/42", ORIGIN), home, tabs))
     }
 
     @Test
@@ -112,18 +112,18 @@ class AppLinkTest {
     fun theInboxKeepsTheNewestLinkUntilTheAppReadsIt() =
         runTest(UnconfinedTestDispatcher()) {
             val inbox = AppLinkInbox()
-            inbox.open("https://app.braindancegg.com/games/1")
-            inbox.open("https://app.braindancegg.com/games/2")
+            inbox.open("https://app.example.com/games/1")
+            inbox.open("https://app.example.com/games/2")
 
-            assertEquals("https://app.braindancegg.com/games/2", inbox.received.first())
+            assertEquals("https://app.example.com/games/2", inbox.received.first())
 
             val received = mutableListOf<String>()
             val collecting = launch { inbox.received.collect(received::add) }
-            inbox.open("https://app.braindancegg.com/games/3")
-            inbox.open("https://app.braindancegg.com/games/4")
+            inbox.open("https://app.example.com/games/3")
+            inbox.open("https://app.example.com/games/4")
             collecting.cancel()
             assertEquals(
-                listOf("https://app.braindancegg.com/games/3", "https://app.braindancegg.com/games/4"),
+                listOf("https://app.example.com/games/3", "https://app.example.com/games/4"),
                 received,
             )
         }
@@ -136,4 +136,15 @@ class AppLinkTest {
                 backStacks = BottomBarRoute.routes.associateWith { NavBackStack<NavKey>(it) },
             ),
         )
+
+    @Test
+    fun linksToAnotherEnvironmentOrWithoutAWebAppOpenNothing() {
+        assertNull(
+            appLinkRoute("https://app-stage.example.com/games/42", ORIGIN),
+            "the store app ignores staging links",
+        )
+        assertNull(appLinkRoute("https://app.example.com/games/42", ""), "no web app configured")
+    }
 }
+
+private const val ORIGIN = "https://app.example.com"

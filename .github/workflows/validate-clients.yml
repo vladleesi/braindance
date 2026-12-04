@@ -26,8 +26,13 @@ jobs:
   android-build-and-unit-tests:
     name: Android Build and Unit Tests
     env:
+      # Candidate builds carry each build type's own settings: only `release` gets production's.
       ORG_GRADLE_PROJECT_BACKEND_BASE_URL: ${{ inputs.candidate && secrets.BACKEND_BASE_URL || '' }}
       ORG_GRADLE_PROJECT_STAGING_BACKEND_BASE_URL: ${{ inputs.candidate && secrets.STAGING_BACKEND_BASE_URL || '' }}
+      ORG_GRADLE_PROJECT_WEB_APP_URL: ${{ inputs.candidate && vars.WEB_APP_URL || '' }}
+      ORG_GRADLE_PROJECT_STAGING_WEB_APP_URL: ${{ inputs.candidate && vars.STAGING_WEB_APP_URL || '' }}
+      ORG_GRADLE_PROJECT_GOOGLE_WEB_CLIENT_ID: ${{ inputs.candidate && vars.GOOGLE_WEB_CLIENT_ID || '' }}
+      ORG_GRADLE_PROJECT_STAGING_GOOGLE_WEB_CLIENT_ID: ${{ inputs.candidate && vars.STAGING_GOOGLE_WEB_CLIENT_ID || '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
 
@@ -86,10 +91,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
+      # This job builds the production web app, the artifact master publishes; staging builds its own.
+      ORG_GRADLE_PROJECT_WEB_ENVIRONMENT: production
       ORG_GRADLE_PROJECT_BACKEND_BASE_URL: ${{ github.event_name != 'pull_request' && secrets.BACKEND_BASE_URL || '' }}
-      # The build refuses a production API without the staging one, so debug builds never fall back to production.
-      ORG_GRADLE_PROJECT_STAGING_BACKEND_BASE_URL: >-
-        ${{ github.event_name != 'pull_request' && secrets.STAGING_BACKEND_BASE_URL || '' }}
+      ORG_GRADLE_PROJECT_WEB_APP_URL: ${{ vars.WEB_APP_URL }}
 
     steps:
       - name: Checkout Code
@@ -111,10 +116,10 @@ jobs:
       - name: Validate Web Configuration
         if: github.event_name == 'push' || inputs.candidate
         run: |
-          for name in BACKEND_BASE_URL STAGING_BACKEND_BASE_URL; do
+          for name in BACKEND_BASE_URL WEB_APP_URL; do
             value="ORG_GRADLE_PROJECT_$name"
             if [ -z "${!value}" ]; then
-              echo "Repository secret $name is required." >&2
+              echo "Repository secret or variable $name is required." >&2
               exit 1
             fi
           done

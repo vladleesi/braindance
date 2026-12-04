@@ -38,7 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.vladleesi.braindanceapp.BuildKonfig
-import dev.vladleesi.braindanceapp.data.config.AppEnvironment
+import dev.vladleesi.braindanceapp.data.config.AppEndpoints
 import dev.vladleesi.braindanceapp.navigation.PageTitle
 import dev.vladleesi.braindanceapp.navigation.routes.ProfileRoute
 import dev.vladleesi.braindanceapp.resources.Res
@@ -135,7 +135,7 @@ fun ProfileScreen(
         onManageAccount = onManageAccount,
         links = rememberProjectLinks(),
         community = rememberCommunityLinks(),
-        versionLabel = versionLabel(koinInject<AppEnvironment>()),
+        versionLabel = versionLabel(koinInject<AppEndpoints>()),
         onBackButtonPressed = onBackButtonPressed,
         theme = LocalThemeChoice.current,
         modifier = modifier,
@@ -144,9 +144,9 @@ fun ProfileScreen(
 
 /** The version, and in staging builds the environment and commit, so testers can name the revision they test. */
 @Composable
-private fun versionLabel(environment: AppEnvironment): String {
-    val commit = environment.sourceCommit
-    return if (environment == AppEnvironment.Staging) {
+private fun versionLabel(endpoints: AppEndpoints): String {
+    val commit = endpoints.sourceCommit
+    return if (endpoints.staging) {
         stringResource(Res.string.profile_version_staging, BuildKonfig.APP_VERSION, commit ?: "local")
     } else {
         stringResource(Res.string.profile_version, BuildKonfig.APP_VERSION)

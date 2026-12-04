@@ -47,25 +47,47 @@ fun configuredProperty(name: String): String =
         .orEmpty()
         .trim()
 
-val configuredBackendUrl = configuredProperty(backendBaseUrlProperty)
+// Each environment's API, web app, and Google web client. All are deployment settings, never code: CI reads them from
+// repository secrets and variables, the maintainer from the ignored local.properties.
+// Keys of the per-environment settings below.
+val apiKey = "api"
+val webKey = "web"
+val googleKey = "google"
+val production =
+    mapOf(
+        apiKey to configuredProperty(backendBaseUrlProperty),
+        webKey to configuredProperty("WEB_APP_URL"),
+        googleKey to configuredProperty("GOOGLE_WEB_CLIENT_ID"),
+    )
+val staging =
+    mapOf(
+        apiKey to configuredProperty("STAGING_BACKEND_BASE_URL"),
+        webKey to configuredProperty("STAGING_WEB_APP_URL"),
+        googleKey to configuredProperty("STAGING_GOOGLE_WEB_CLIENT_ID"),
+    )
 
-// The staging API, for every build that is not the production app or the production web app: Android debug,
-// staging, and benchmark builds, iOS Debug, and the staging web app. A build that knows the production API must also
-// know the staging one, so a development build can never fall back to production.
-val stagingBackendBaseUrlProperty = "STAGING_BACKEND_BASE_URL"
-val configuredStagingBackendUrl = configuredProperty(stagingBackendBaseUrlProperty)
-require(!configuredBackendUrl.startsWith("https://") || configuredStagingBackendUrl.startsWith("https://")) {
-    "Set $stagingBackendBaseUrlProperty to the HTTPS staging API: " +
-        "debug and staging builds never use the production API."
+// Only two builds may use production: the production web app (`WEB_ENVIRONMENT=production`) and an Xcode Release
+// build (the App Store app). Every other build of this module, including every Android build, gets staging: Android
+// builds all their types in one invocation, so the store app's production values reach only its own `release`
+// BuildConfig (see androidApp), never the shared library.
+val webEnvironment = configuredProperty("WEB_ENVIRONMENT")
+require(webEnvironment in setOf("", "staging", "production")) {
+    "WEB_ENVIRONMENT must be production or staging, not '$webEnvironment'."
 }
+val xcodeConfiguration = providers.environmentVariable("CONFIGURATION").orNull.orEmpty()
+val productionBuild = webEnvironment == "production" || "Release" in xcodeConfiguration
+val environment = if (productionBuild) production else staging
 
-// The web app is built once per environment: `WEB_ENVIRONMENT=staging` makes the staging web app.
-val webStaging =
-    when (val value = configuredProperty("WEB_ENVIRONMENT")) {
-        "", "production" -> false
-        "staging" -> true
-        else -> error("WEB_ENVIRONMENT must be production or staging, not '$value'.")
-    }
+// Production values must be HTTPS. An API on this computer, over plain HTTP, is only for the staging slot of a
+// development build.
+val localApi = Regex("""^http://(localhost|127\.0\.0\.1)(:\d{1,5})?(/.*)?$""")
+listOf(apiKey, webKey).forEach { key ->
+    val value = production.getValue(key)
+    require(value.isEmpty() || value.startsWith("https://")) { "The production ${key.uppercase()} URL must be HTTPS." }
+}
+require(!productionBuild || !localApi.matches(environment.getValue(apiKey))) {
+    "A production build cannot use an API on this computer."
+}
 
 // The commit this build comes from, shown by staging builds next to the version. CI passes it; local builds read Git.
 val sourceCommit: String =
@@ -82,11 +104,6 @@ val sourceCommit: String =
         .takeIf { commit -> commit.all { it in '0'..'9' || it in 'a'..'f' } }
         .orEmpty()
 
-// The Google web client ID: Credential Manager asks for ID tokens with this audience, which the backend accepts. A
-// public value, not a secret; without it Android hides Continue with Google.
-val googleWebClientIdProperty = "GOOGLE_WEB_CLIENT_ID"
-val configuredGoogleWebClientId = configuredProperty(googleWebClientIdProperty)
-
 // Offline sample data for developer builds. Off unless explicitly enabled, and never combined with a real API, so a
 // build that talks to an API can never contain or serve fixtures. Disabled builds do not compile the fixture code.
 val apiFixtures =
@@ -95,30 +112,8 @@ val apiFixtures =
         "true" -> true
         else -> error("$apiFixturesProperty must be true or false, not '$value'.")
     }
-require(!apiFixtures || configuredBackendUrl.isEmpty()) {
-    "Set either $apiFixturesProperty=true or $backendBaseUrlProperty, not both."
-}
-
-// An API run on this computer, over plain HTTP, is for development only. Every build that makes something to ship (an
-// Android release, benchmark, or Baseline Profile build, an iOS release framework, or the Web production bundle)
-// refuses it, so a shipped app can only ever talk to an HTTPS API.
-val localBackend = Regex("""^http://(localhost|127\.0\.0\.1)(:\d{1,5})?(/.*)?$""").matches(configuredBackendUrl)
-if (localBackend) {
-    val xcodeConfiguration = providers.environmentVariable("CONFIGURATION").orNull.orEmpty()
-    gradle.taskGraph.whenReady {
-        val shipping =
-            allTasks.firstOrNull { task ->
-                val name = task.name
-                "Release" in name ||
-                    "Production" in name ||
-                    "Distribution" in name ||
-                    (name == "embedAndSignAppleFrameworkForXcode" && "Release" in xcodeConfiguration)
-            }
-        check(shipping == null) {
-            "$backendBaseUrlProperty points at an API on this computer, which only development builds may use, " +
-                "but ${shipping?.path} builds something to ship. Use the HTTPS API for it."
-        }
-    }
+require(!apiFixtures || (production.getValue(apiKey).isEmpty() && staging.getValue(apiKey).isEmpty())) {
+    "Set either $apiFixturesProperty=true or an API URL, not both."
 }
 
 kotlin {
@@ -267,18 +262,15 @@ buildkonfig {
             "WEB_RESOURCES_FINGERPRINT",
             rootProject.extra["webResourcesFingerprint"] as String,
         )
+        // This invocation's environment: production only for the production web app and Xcode Release builds.
         buildConfigField(
             FieldSpec.Type.STRING,
-            backendBaseUrlProperty,
-            if (apiFixtures) apiFixturesBaseUrl else configuredBackendUrl,
+            "API_BASE_URL",
+            if (apiFixtures) apiFixturesBaseUrl else environment.getValue(apiKey),
         )
-        buildConfigField(FieldSpec.Type.STRING, googleWebClientIdProperty, configuredGoogleWebClientId)
-        buildConfigField(
-            FieldSpec.Type.STRING,
-            stagingBackendBaseUrlProperty,
-            if (apiFixtures) apiFixturesBaseUrl else configuredStagingBackendUrl,
-        )
-        buildConfigField(FieldSpec.Type.BOOLEAN, "WEB_STAGING", webStaging.toString())
+        buildConfigField(FieldSpec.Type.STRING, "WEB_APP_ORIGIN", environment.getValue(webKey).trimEnd('/'))
+        buildConfigField(FieldSpec.Type.STRING, "GOOGLE_WEB_CLIENT_ID", environment.getValue(googleKey))
+        buildConfigField(FieldSpec.Type.BOOLEAN, "STAGING", (!productionBuild).toString())
         buildConfigField(FieldSpec.Type.STRING, "SOURCE_COMMIT", sourceCommit)
     }
 }

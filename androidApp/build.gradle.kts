@@ -7,6 +7,7 @@ import com.google.firebase.crashlytics.buildtools.gradle.CrashlyticsExtension
 import com.google.gms.googleservices.GoogleServicesPlugin.MissingGoogleServicesStrategy
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import java.io.StringReader
+import java.net.URI
 import java.util.Properties
 
 val mobileVersionProperties =
@@ -50,6 +51,19 @@ val hasStagingSigning = stagingSigning.values.all(String::isNotEmpty)
 require(hasStagingSigning || stagingSigning.values.all(String::isEmpty)) {
     "Set all of ${stagingSigning.keys.joinToString()} or none of them."
 }
+
+// Each environment's API, web app, and Google web client, from repository secrets and variables in CI or the
+// maintainer's ignored local.properties. Only the store build type (`release`) gets production's; every other type
+// (debug, staging, and the benchmark and non-minified types) gets staging's, so no development or tester APK contains
+// a production address. Fixture builds use the offline sample API everywhere.
+val apiFixtures = configuredProperty("API_FIXTURES") == "true"
+
+// Must match API_FIXTURES_BASE_URL in shared/src/apiFixtures; the reserved .invalid domain never resolves.
+val fixturesApiUrl = "https://fixtures.invalid"
+val productionEndpoints =
+    listOf("BACKEND_BASE_URL", "WEB_APP_URL", "GOOGLE_WEB_CLIENT_ID").map(::configuredProperty)
+val stagingEndpoints =
+    listOf("STAGING_BACKEND_BASE_URL", "STAGING_WEB_APP_URL", "STAGING_GOOGLE_WEB_CLIENT_ID").map(::configuredProperty)
 
 // Firebase reads androidApp/google-services.json, which stays out of Git. Builds without it, such as CI and
 // contributor builds, skip its resources and the mapping upload, so the app starts with Firebase off.
@@ -121,9 +135,14 @@ android {
             // Only the store release talks to production and opens production links. Debug, staging, and the
             // benchmark and non-minified types use the staging API and the staging web app's links.
             val production = name == releaseBuildType
-            buildConfigField("boolean", "PRODUCTION_API", production.toString())
-            manifestPlaceholders["appLinkHost"] =
-                if (production) "app.braindancegg.com" else "app-stage.braindancegg.com"
+            val (api, web, google) = if (production) productionEndpoints else stagingEndpoints
+            val text = "String"
+            buildConfigField(text, "API_BASE_URL", quoted(if (apiFixtures) fixturesApiUrl else api))
+            buildConfigField(text, "WEB_APP_ORIGIN", quoted(web.trimEnd('/')))
+            buildConfigField(text, "GOOGLE_WEB_CLIENT_ID", quoted(google))
+            buildConfigField("boolean", "STAGING", (!production).toString())
+            // App links open only this environment's web app; without one, the filter matches nothing.
+            manifestPlaceholders["appLinkHost"] = URI(web.ifEmpty { "https://app-links.invalid" }).host
         }
     }
     sourceSets {
@@ -191,3 +210,9 @@ fun useReleaseBaselineProfile(sourceSet: AndroidSourceSet) {
 }
 
 private val stagingBuildsPerVersion = 1000
+
+/** A Java string literal for a BuildConfig field; settings are URLs and IDs, which never need escaping. */
+fun quoted(value: String): String {
+    require(value.none { it == '"' || it == '\\' || it.isISOControl() }) { "Unexpected character in a build setting" }
+    return "\"$value\""
+}

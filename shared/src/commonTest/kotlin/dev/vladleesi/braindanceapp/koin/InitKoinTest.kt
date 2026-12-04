@@ -2,7 +2,7 @@
 
 package dev.vladleesi.braindanceapp.koin
 
-import dev.vladleesi.braindanceapp.data.config.AppEnvironment
+import dev.vladleesi.braindanceapp.data.config.AppEndpoints
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
 import org.koin.mp.KoinPlatform
@@ -21,7 +21,7 @@ class InitKoinTest {
         // Stands in for the first host's start, so this test makes no backend warm-up request.
         val running = startKoin {}.koin
 
-        initKoin(environment = AppEnvironment.Staging)
+        initKoin(endpoints = AppEndpoints("https://api.test", "https://app.test", "", staging = true))
 
         assertSame(running, KoinPlatform.getKoin())
     }

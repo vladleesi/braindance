@@ -26,6 +26,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import dev.vladleesi.braindanceapp.data.config.LocalAppEndpoints
 import dev.vladleesi.braindanceapp.utils.openExternalUrl
 import dev.vladleesi.braindanceapp.utils.toSafeExternalUrl
 
@@ -51,12 +52,14 @@ internal actual fun YouTubePlayer(
         url.toSafeExternalUrl()?.let(uriHandler::openExternalUrl)
     })
     val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val pageBaseUrl = playerPageBaseUrl(LocalAppEndpoints.current.webOrigin)
     AndroidView(
         factory = { context ->
             val view =
                 PlayerWebView(
                     context = context,
                     lifecycle = lifecycle,
+                    pageBaseUrl = pageBaseUrl,
                     onOpenLink = { url -> openLink(url) },
                     onFailed = { failed -> currentState.onPlaybackFailed(failed) },
                 )
@@ -94,6 +97,7 @@ internal actual fun YouTubePlayer(
 private class PlayerWebView(
     context: Context,
     private val lifecycle: Lifecycle,
+    private val pageBaseUrl: String,
     onOpenLink: (String) -> Unit,
     onFailed: (GameMedia.YouTubeVideo) -> Unit,
 ) : WebView(context) {
@@ -140,7 +144,7 @@ private class PlayerWebView(
         if (video == null) {
             loadUrl(BLANK_PAGE)
         } else {
-            loadDataWithBaseURL(PLAYER_PAGE_BASE_URL, video.playerPageHtml(), "text/html", "utf-8", null)
+            loadDataWithBaseURL(pageBaseUrl, video.playerPageHtml(), "text/html", "utf-8", null)
         }
     }
 

@@ -5,7 +5,7 @@ package dev.vladleesi.braindanceapp
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.window.ComposeViewport
-import dev.vladleesi.braindanceapp.data.config.AppEnvironment
+import dev.vladleesi.braindanceapp.data.config.AppEndpoints
 import dev.vladleesi.braindanceapp.koin.initKoin
 import dev.vladleesi.braindanceapp.ui.style.DarkAppColors
 import dev.vladleesi.braindanceapp.ui.style.LightAppColors
@@ -17,7 +17,7 @@ private const val RGB_HEX_DIGITS = 6
 @OptIn(ExperimentalComposeUiApi::class)
 fun main() {
     configureVersionedWebResources()
-    initKoin(environment = AppEnvironment.web)
+    initKoin(endpoints = AppEndpoints.fromBuild)
     ComposeViewport(viewportContainerId = "webApp") {
         WebAppHost {
             BraindanceApp(desktopLayoutEnabled = true, onLightThemeChanged = ::applyBrowserTheme)

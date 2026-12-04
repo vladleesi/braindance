@@ -14,16 +14,16 @@ import kotlin.test.assertNull
 class ShareTargetTest {
     @Test
     fun sharedContentLinksToItsCanonicalWebAppAddress() {
-        assertEquals("https://app.braindancegg.com/games/42", ShareTarget.Game(42, "Game").shareUrl())
-        assertEquals("https://app.braindancegg.com/giveaway/7", ShareTarget.Giveaway(7, "Giveaway").shareUrl())
-        assertEquals("https://app.braindancegg.com/events/19", ShareTarget.Event(19, "Showcase").shareUrl())
+        assertEquals("https://app.example.com/games/42", ShareTarget.Game(42, "Game").shareUrl(ORIGIN))
+        assertEquals("https://app.example.com/giveaway/7", ShareTarget.Giveaway(7, "Giveaway").shareUrl(ORIGIN))
+        assertEquals("https://app.example.com/events/19", ShareTarget.Event(19, "Showcase").shareUrl(ORIGIN))
         assertEquals(
             listOf(
-                "https://app.braindancegg.com/popular",
-                "https://app.braindancegg.com/anticipated",
-                "https://app.braindancegg.com/giveaways",
+                "https://app.example.com/popular",
+                "https://app.example.com/anticipated",
+                "https://app.example.com/giveaways",
             ),
-            Compilation.entries.map { ShareTarget.CompilationList(it, "List").shareUrl() },
+            Compilation.entries.map { ShareTarget.CompilationList(it, "List").shareUrl(ORIGIN) },
         )
     }
 
@@ -39,22 +39,24 @@ class ShareTargetTest {
         val expected =
             listOf(GameDetailsRoute(42), GiveawayDetailsRoute(7), EventsRoute(19)) +
                 Compilation.entries.map(::CompilationRoute)
-        assertEquals(expected, targets.map { appLinkRoute(it.shareUrl()) })
+        assertEquals(expected, targets.map { appLinkRoute(it.shareUrl(ORIGIN), ORIGIN) })
     }
 
     @Test
     fun contentWithoutAValidAddressHasNoLink() {
         // The apps reject these IDs, so the link would open nothing; no share button is offered for them.
-        assertNull(ShareTarget.Game(0, "Game").shareUrl())
-        assertNull(ShareTarget.Game(-1, "Game").shareUrl())
-        assertNull(ShareTarget.Giveaway(0, "Giveaway").shareUrl())
-        assertNull(ShareTarget.Event(-1, "Showcase").shareUrl())
+        assertNull(ShareTarget.Game(0, "Game").shareUrl(ORIGIN))
+        assertNull(ShareTarget.Game(-1, "Game").shareUrl(ORIGIN))
+        assertNull(ShareTarget.Giveaway(0, "Giveaway").shareUrl(ORIGIN))
+        assertNull(ShareTarget.Event(-1, "Showcase").shareUrl(ORIGIN))
     }
 
     @Test
     fun theNameNeverChangesTheLink() {
         // Names come from the API and go only into the message text, never into the address.
         val name = "Name/../../evil?x=1#y"
-        assertEquals("https://app.braindancegg.com/games/42", ShareTarget.Game(42, name).shareUrl())
+        assertEquals("https://app.example.com/games/42", ShareTarget.Game(42, name).shareUrl(ORIGIN))
     }
 }
+
+private const val ORIGIN = "https://app.example.com"

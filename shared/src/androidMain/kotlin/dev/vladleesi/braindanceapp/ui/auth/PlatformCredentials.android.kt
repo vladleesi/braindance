@@ -24,16 +24,17 @@ import androidx.credentials.exceptions.NoCredentialException
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.android.libraries.identity.googleid.GoogleIdTokenParsingException
-import dev.vladleesi.braindanceapp.BuildKonfig
 import dev.vladleesi.braindanceapp.data.auth.AuthException
 import dev.vladleesi.braindanceapp.data.auth.AuthProblem
 import dev.vladleesi.braindanceapp.data.auth.NativeProvider
 import dev.vladleesi.braindanceapp.data.auth.ProviderCredential
+import dev.vladleesi.braindanceapp.data.config.LocalAppEndpoints
 
 @Composable
 internal actual fun rememberPlatformCredentials(): PlatformCredentials {
     val context = LocalContext.current
-    return remember(context) { AndroidCredentials(context.findActivity()) }
+    val googleClientId = LocalAppEndpoints.current.googleWebClientId
+    return remember(context, googleClientId) { AndroidCredentials(context.findActivity(), googleClientId) }
 }
 
 /**
@@ -42,12 +43,14 @@ internal actual fun rememberPlatformCredentials(): PlatformCredentials {
  */
 private class AndroidCredentials(
     private val activity: Activity?,
+    /** This environment's Google web client: the audience the backend accepts. */
+    private val googleClientId: String,
 ) : PlatformCredentials {
     private val manager = activity?.let(CredentialManager::create)
 
     override val nativeProviders: Set<NativeProvider> =
         if (manager != null &&
-            BuildKonfig.GOOGLE_WEB_CLIENT_ID.isNotEmpty()
+            googleClientId.isNotEmpty()
         ) {
             setOf(NativeProvider.Google)
         } else {
@@ -69,7 +72,7 @@ private class AndroidCredentials(
         }
         val option =
             GetSignInWithGoogleOption
-                .Builder(serverClientId = BuildKonfig.GOOGLE_WEB_CLIENT_ID)
+                .Builder(serverClientId = googleClientId)
                 .setNonce(nonce)
                 .build()
         val credential = get(GetCredentialRequest.Builder().addCredentialOption(option).build())

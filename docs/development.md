@@ -26,17 +26,27 @@ API_FIXTURES=true
 
 - **`API_FIXTURES=true`** serves invented games, giveaways, and plain-color images from the app itself, on every
   platform, with no API or network. Builds without the flag contain no fixture code.
-- Release builds set `BACKEND_BASE_URL` (production) and `STAGING_BACKEND_BASE_URL` in CI instead; setting fixtures
-  and an API fails the build. A build with the production API must also have `STAGING_BACKEND_BASE_URL`: only
-  Android `release`, iOS Release, and the production web app use production; every other build (debug, staging,
-  benchmark, iOS Debug, and `WEB_ENVIRONMENT=staging` web builds) uses the staging API. Maintainers set both in
-  `local.properties`. The API is maintained privately
+- **Environments.** Only three builds use production: Android `release` (the store app), iOS Release (the App Store
+  app), and the production web app (`WEB_ENVIRONMENT=production`, set by CI on master). Every other build (Android
+  `debug`, `staging`, and benchmark types, iOS Debug, the staging web app, and every local web build) uses staging,
+  and no such build contains a production address: Android writes each build type's own values into its BuildConfig,
+  and the shared module receives production values only for the two production builds above. The settings are
+  deployment values, never code; maintainers keep them in `local.properties`, CI in repository secrets and variables:
+
+  | Setting | Production | Staging |
+  | --- | --- | --- |
+  | API | `BACKEND_BASE_URL` (secret) | `STAGING_BACKEND_BASE_URL` (secret) |
+  | Web app | `WEB_APP_URL` (variable) | `STAGING_WEB_APP_URL` (variable) |
+  | Google web client | `GOOGLE_WEB_CLIENT_ID` (variable) | `STAGING_GOOGLE_WEB_CLIENT_ID` (variable) |
+
+  A build without a web app opens no app links; one without an API (fixtures aside) makes no requests. Setting
+  fixtures and an API fails the build. The API is maintained privately
   and is not part of this repository; [openapi.yaml](openapi.yaml) describes what the clients use.
-- **A locally run API**, for maintainers with access to it, takes `BACKEND_BASE_URL=http://localhost:8081` (any
-  port). Plain HTTP is accepted only for `localhost` and `127.0.0.1` in development builds; release, benchmark, and
-  Baseline Profile builds, iOS release frameworks, and the Web production bundle fail with it. To try the Web app
-  against it, start the API on port 8081 with `CORS_ALLOWED_ORIGINS=http://localhost:8080`, then run
-  `./gradlew -PAPI_FIXTURES=false -PBACKEND_BASE_URL=http://localhost:8081 :webApp:wasmJsBrowserDevelopmentRun` and
+- **A locally run API**, for maintainers with access to it, takes `STAGING_BACKEND_BASE_URL=http://localhost:8081`
+  (any port): development builds use the staging slot. Plain HTTP is accepted only for `localhost` and `127.0.0.1`,
+  and never for a production build. To try the Web app against it, start the API on port 8081 with
+  `CORS_ALLOWED_ORIGINS=http://localhost:8080`, then run
+  `./gradlew -PAPI_FIXTURES=false -PSTAGING_BACKEND_BASE_URL=http://localhost:8081 :webApp:wasmJsBrowserDevelopmentRun` and
   open `http://localhost:8080/`. The development server handles direct app links and serves the static 404 for
   unmatched browser URLs. Restart it after a code change.
 
@@ -52,12 +62,13 @@ files; builds work without them. See [Firebase](firebase.md).
 Sign-in works without any setting: email and password, and passkeys where the platform supports them. The providers
 need their public client IDs from the API owner, which belong in ignored files:
 
-- **Android:** `GOOGLE_WEB_CLIENT_ID=<web client ID>` in `local.properties` (or a Gradle property). Credential
-  Manager asks Google for an ID token with that audience. Without it, Continue with Google is hidden.
-- **iOS:** an ignored `iosApp/auth.xcconfig` with `GOOGLE_IOS_CLIENT_ID = <iOS client ID>` and
-  `GOOGLE_IOS_REVERSED_CLIENT_ID = <the reversed ID>` (Google Sign-In's callback scheme). `PASSKEY_DOMAIN` defaults
-  to the API's passkey domain. Sign in with Apple and passkeys need the app's Apple capabilities and the domain's
-  `apple-app-site-association`.
+- **Android:** `GOOGLE_WEB_CLIENT_ID` and `STAGING_GOOGLE_WEB_CLIENT_ID` (above). Credential Manager asks Google for
+  an ID token with that audience. Without it, Continue with Google is hidden.
+- **iOS:** an ignored `iosApp/auth.xcconfig` with each configuration's values, for example
+  `GOOGLE_IOS_CLIENT_ID = <production iOS client>`, `GOOGLE_IOS_CLIENT_ID[config=Debug] = <staging iOS client>`, the
+  matching `GOOGLE_IOS_REVERSED_CLIENT_ID` (Google Sign-In's callback scheme), and `PASSKEY_DOMAIN` (the API's
+  `WEBAUTHN_RP_ID`, with the staging web host for Debug). Without them the app hides Google and passkeys. Sign in with
+  Apple and passkeys need the app's Apple capabilities and the domain's `apple-app-site-association`.
 - **Web:** nothing; Google and Apple run through the API's redirect flow and return to `/sign-in`.
 - **App Check:** release builds with the Firebase configuration attest with Play Integrity or App Attest. Android
   debug builds with it use the debug provider, whose token is registered in the Firebase console; iOS debug builds
