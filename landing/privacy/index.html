@@ -86,7 +86,7 @@
     </header>
 
     <h1>Privacy Policy</h1>
-    <p class="updated">Last updated: November 28, 2026</p>
+    <p class="updated">Last updated: December 3, 2026</p>
 
     <p class="lead">You can browse Braindance without an account. I’m Vladislav Kochetov, and I’m responsible
       for your information. I don’t sell it, use it for advertising, or track you across apps and websites.</p>
@@ -114,9 +114,27 @@
     <h2>Accounts</h2>
     <p>If you sign in, Google or Apple shares your account ID, email address, verification status and any name
       or profile picture it provides. With Apple’s Hide My Email, Braindance receives a relay address.</p>
-    <p>Braindance uses session records, device or browser details and part of your IP address to keep you signed
-      in and protect your account. Web sign-in uses a secure cookie. Sessions expire after 30 days of inactivity
-      or 60 days from sign-in, whichever comes first.</p>
+    <p>If you sign up with an email address and password, Braindance emails you a code to confirm the address and
+      keeps the address and a one-way Argon2id hash of your password, never the password itself. To catch passwords
+      that appeared in data breaches, Braindance sends Have I Been Pwned the first 5 characters of a SHA-1 hash of a
+      new password, which cannot be turned back into the password. Codes for confirming an address or resetting a
+      password are sent by email and expire after 10 minutes.</p>
+    <p>Braindance uses session records, device or browser details, part of your IP address and the country
+      that address suggests to keep you signed in and protect your account. The apps keep your sign-in on your
+      device, encrypted with a key from Android’s secure storage or in the iOS Keychain, never in backups. On the
+      web, sign-in uses a secure cookie that scripts cannot read, and the browser remembers only your account ID to
+      know that you signed in.
+      Sessions expire after 30 days of inactivity or 60 days from sign-in, whichever comes first, and their records
+      are deleted 90 days after they end.</p>
+    <p>If you sign in from a device or country your account hasn’t used in the last 90 days, Braindance emails
+      your account’s verified addresses with the browser or app, country and time of the sign-in.</p>
+    <p>To block fake apps and bots, the Android and iOS apps ask Google Play Integrity or Apple App Attest,
+      through Firebase App Check, to confirm that they are the genuine app on a genuine device, and send the
+      resulting token with requests.</p>
+    <p>If you track games, Braindance keeps your library: each game’s status, rating, hours played, platform,
+      start and finish dates, and notes, and, if you choose one, a handle and short bio. They are private unless you
+      make your profile public; a public library shows your games and ratings but never your notes, and your Google
+      or Apple name and picture never appear on it.</p>
     <p>If you set up an authenticator or passkey, Braindance keeps the encrypted authenticator key, hashed
       recovery codes or public passkey details until you remove the method or delete the account. Braindance
       may send a security email after repeated failed attempts. Your fingerprint, face or PIN stays on
@@ -125,10 +143,14 @@
     <h2 id="delete-account">Delete your account</h2>
     <p>Email <a href="mailto:support@braindancegg.com">support@braindancegg.com</a> with your request. Use a linked
       address if you can. If you can’t, tell me so I can verify the request another way.</p>
-    <p>Deletion signs you out and removes your profile, email addresses, linked sign-ins, sessions and verification
-      methods from the active database. Braindance keeps an internal account ID, creation and deletion dates, and
-      security events with their times and, where recorded, the provider or session reference. It clears device
-      and network details from those events. Support messages, logs and crash reports are handled separately.</p>
+    <p>A deletion request signs you out everywhere and hides your public profile at once, and Braindance emails your
+      account’s verified addresses. Your account is kept for 30 days in case you change your mind: signing in again
+      in that time cancels the deletion. After 30 days, Braindance removes your profile, library, email addresses,
+      linked sign-ins, sessions and verification methods from the active database. It keeps an internal account ID,
+      creation and deletion dates, and security events with their times and, where recorded, the provider or session
+      reference, and clears device, network and country details from those events. Security events, such as
+      sign-ins and changes to sign-in methods, are deleted one year after they happen. Support messages, logs and crash
+      reports are handled separately.</p>
 
     <h2>Mobile crashes and test invitations</h2>
     <p>In mobile builds with crash reporting enabled, Firebase Crashlytics receives crash details, device model,
@@ -158,10 +180,14 @@
         y tus solicitudes para mostrar contenido y proteger el servicio. IGDB puede recibir tus búsquedas.
         Al cargar imágenes o miniaturas de YouTube, el proveedor recibe tu IP. El servidor y la base de datos
         están en Estados Unidos.</p>
-      <p>Si inicias sesión, Braindance usa datos de perfil, sesiones y métodos de verificación para identificarte
-        y proteger tu cuenta. Algunas versiones móviles envían informes de fallos. Las pruebas por invitación
-        usan tu correo y datos del dispositivo. Si me escribes, uso tu mensaje
-        y tu correo para atenderte. No vendo tus datos ni los uso para publicidad.</p>
+      <p>Si inicias sesión, Braindance usa datos de perfil, sesiones con el país aproximado y métodos de
+        verificación para identificarte y proteger tu cuenta, y te avisa por correo si entras desde un dispositivo o
+        país nuevo. Tu biblioteca de juegos y tu perfil son privados salvo que los hagas públicos; tus notas nunca se
+        muestran. Si pides borrar tu cuenta, se conserva 30 días por si cambias de opinión y luego se elimina.
+        Las apps guardan tu sesión cifrada en el dispositivo y comprueban con Firebase App Check (Google Play
+        Integrity o Apple App Attest) que son la app auténtica. Algunas versiones móviles envían informes de fallos. Las pruebas por invitación usan tu correo y datos del
+        dispositivo. Si me escribes, uso tu mensaje y tu correo para atenderte. No vendo tus datos ni los uso para
+        publicidad.</p>
       <p>Para acceder a tus datos, rectificarlos, cancelarlos, oponerte a su uso, limitar su divulgación o revocar
         tu consentimiento, escribe a <a href="mailto:support@braindancegg.com">support@braindancegg.com</a>.
         Incluye tu nombre, un medio de respuesta y lo que solicitas. Te explicaré cómo acreditar tu identidad.

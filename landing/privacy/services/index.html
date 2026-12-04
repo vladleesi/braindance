@@ -84,7 +84,7 @@
     </header>
 
     <h1>Services I use</h1>
-    <p class="updated">Last updated: November 27, 2026</p>
+    <p class="updated">Last updated: December 3, 2026</p>
 
     <p class="lead">These services help run Braindance. The <a href="/privacy/">privacy policy</a> explains
       what information they receive and how to make a privacy request.</p>
@@ -92,8 +92,10 @@
     <h2>Hosting and security</h2>
     <ul>
       <li><strong>GitHub Pages</strong> hosts this website. <strong>Cloudflare</strong> delivers and protects the
-        web app and its server. Both receive IP addresses when you connect.</li>
-      <li><strong>Google Cloud</strong> hosts the server. <strong>Neon</strong> stores accounts and sessions.
+        web app and its server, and tells the server which country a request comes from. Both receive IP addresses
+        when you connect.</li>
+      <li><strong>Google Cloud</strong> hosts the server. <strong>Neon</strong> stores accounts, sessions and game
+        libraries.
         <strong>Upstash</strong> briefly stores sign-in checks and the data used to limit requests, including
         hashed IP addresses.</li>
     </ul>
@@ -110,7 +112,11 @@
     <h2>Accounts and mobile apps</h2>
     <ul>
       <li><strong>Google</strong> and <strong>Apple</strong> handle sign-in. <strong>Resend</strong> delivers
-        account security emails.</li>
+        account security emails and sign-up and password reset codes. <strong>Have I Been Pwned</strong> receives
+        the first 5 characters of a hash of a new password to check it against known breaches.</li>
+      <li><strong>Firebase App Check</strong>, with <strong>Google Play Integrity</strong> on Android and
+        <strong>Apple App Attest</strong> on iOS, checks that requests come from the genuine app on a genuine device.
+      </li>
       <li><strong>Firebase Crashlytics</strong> receives mobile crash reports and installation IDs.
         <strong>Firebase App Distribution</strong> uses tester names, emails and device IDs to deliver test builds and
         collect feedback. <strong>Apple</strong> handles iOS test device registration.</li>
