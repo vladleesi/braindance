@@ -1,12 +1,17 @@
 // SPDX-License-Identifier: MPL-2.0
 
+import FirebaseAppCheck
 import FirebaseCore
 import FirebaseCrashlytics
+import shared
 import SwiftUI
 
 @main
 struct iOSApp: App {
 	init() {
+		// Before Firebase starts: App Check's provider must be set first, and sign-in must exist before Koin does.
+		IosCredentials.shared.bridge = NativeAuth()
+		AppCheck.setAppCheckProviderFactory(BraindanceAppCheckFactory())
 		startCrashReporting()
 	}
 

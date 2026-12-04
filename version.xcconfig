@@ -1,2 +1,9 @@
 MARKETING_VERSION = 0.38.0
 CURRENT_PROJECT_VERSION = 86
+
+// Sign-in settings. Public identifiers, but deployment-specific: set them in the ignored iosApp/auth.xcconfig (see
+// docs/development.md). Without a Google client ID the app hides Continue with Google.
+GOOGLE_IOS_CLIENT_ID =
+GOOGLE_IOS_REVERSED_CLIENT_ID = dev.vladleesi.braindanceapp.google-unset
+PASSKEY_DOMAIN = braindancegg.com
+#include? "iosApp/auth.xcconfig"

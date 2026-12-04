@@ -1,0 +1,316 @@
+// SPDX-License-Identifier: MPL-2.0
+
+package dev.vladleesi.braindanceapp.ui.viewmodels
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import dev.vladleesi.braindanceapp.data.auth.AuthProblem
+import dev.vladleesi.braindanceapp.data.auth.AuthRepository
+import dev.vladleesi.braindanceapp.data.auth.AuthResult
+import dev.vladleesi.braindanceapp.data.auth.NativeProvider
+import dev.vladleesi.braindanceapp.data.auth.ProviderCredential
+import dev.vladleesi.braindanceapp.data.auth.SecondFactorMethod
+import dev.vladleesi.braindanceapp.data.auth.SignInStep
+import dev.vladleesi.braindanceapp.ui.auth.BrowserAuthReturn
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+/** The step of the sign-in flow on screen. */
+sealed interface SignInStage {
+    data object Options : SignInStage
+
+    /** Browsers back from a provider while the cookie becomes a session. */
+    data object Completing : SignInStage
+
+    data object EmailSignIn : SignInStage
+
+    data object EmailSignUp : SignInStage
+
+    /** The address got a 6-digit code to confirm a sign-up. */
+    data class ConfirmEmail(
+        val email: String,
+        val password: String,
+        val displayName: String?,
+    ) : SignInStage
+
+    data object ForgotPassword : SignInStage
+
+    data class ResetPassword(
+        val email: String,
+    ) : SignInStage
+
+    data class SecondFactor(
+        val mfaToken: String?,
+        val methods: Set<SecondFactorMethod>,
+        val method: SecondFactorMethod,
+    ) : SignInStage
+
+    data class Done(
+        val newUser: Boolean,
+    ) : SignInStage
+}
+
+/** A short confirmation shown on the current step, such as "Password changed. Sign in with it." */
+enum class SignInNotice {
+    CodeSent,
+    PasswordReset,
+}
+
+data class SignInUiState(
+    val stage: SignInStage = SignInStage.Options,
+    val busy: Boolean = false,
+    val problem: AuthProblem? = null,
+    val notice: SignInNotice? = null,
+    /** The address typed on any email step, kept when moving between them. */
+    val email: String = "",
+)
+
+/**
+ * The sign-in flow. One action runs at a time: a second tap while one is busy is ignored, so a code or nonce is never
+ * spent twice. Platform pieces (Credential Manager, Sign in with Apple, passkeys) come in as lambdas from the screen,
+ * since they need the current activity or window.
+ */
+@Suppress("TooManyFunctions")
+class SignInViewModel(
+    private val repository: AuthRepository,
+    /** How a browser came back from a provider, if it did: this screen finishes that sign-in. */
+    browserReturn: BrowserAuthReturn? = null,
+) : ViewModel() {
+    private val mutableState =
+        MutableStateFlow(
+            SignInUiState(
+                stage =
+                    when (browserReturn) {
+                        BrowserAuthReturn.Completed -> SignInStage.Completing
+                        // The redirect carries no list of methods; every one is offered, and the backend decides.
+                        BrowserAuthReturn.SecondFactor ->
+                            SignInStage.SecondFactor(
+                                mfaToken = null,
+                                methods = SecondFactorMethod.entries.toSet(),
+                                method = SecondFactorMethod.AuthenticatorApp,
+                            )
+                        null -> SignInStage.Options
+                    },
+            ),
+        )
+    val state: StateFlow<SignInUiState> = mutableState.asStateFlow()
+    private var job: Job? = null
+
+    init {
+        if (browserReturn == BrowserAuthReturn.Completed) completeBrowserSignIn()
+    }
+
+    fun show(stage: SignInStage) {
+        if (state.value.busy) return
+        mutableState.update { it.copy(stage = stage, problem = null, notice = null) }
+    }
+
+    fun onEmailChanged(email: String) {
+        mutableState.update { it.copy(email = email) }
+    }
+
+    fun back(): Boolean {
+        val stage = state.value.stage
+        val previous =
+            when (stage) {
+                SignInStage.Options, SignInStage.Completing, is SignInStage.Done -> return false
+                is SignInStage.ConfirmEmail -> SignInStage.EmailSignUp
+                SignInStage.ForgotPassword, is SignInStage.ResetPassword -> SignInStage.EmailSignIn
+                else -> SignInStage.Options
+            }
+        job?.cancel()
+        mutableState.update { it.copy(stage = previous, busy = false, problem = null, notice = null) }
+        return true
+    }
+
+    fun signInWith(
+        provider: NativeProvider,
+        credential: suspend (nonce: String) -> ProviderCredential,
+    ) = run { repository.signInWith(provider, credential).toStage() }
+
+    /** Browsers: sends the page to the provider, which returns to [returnTo] on the web app. */
+    fun signInInBrowser(
+        provider: NativeProvider,
+        returnTo: String,
+        redirect: (String) -> Unit,
+    ) = run {
+        when (val url = repository.webSignInUrl(provider, returnTo)) {
+            is AuthResult.Success -> {
+                redirect(url.value)
+                // The page is leaving; stay busy so nothing else starts.
+                Outcome.Stay(busy = true)
+            }
+            is AuthResult.Failure -> Outcome.Problem(url.problem)
+        }
+    }
+
+    fun signInWithPasskey(assert: suspend (String) -> String) = run { repository.passkeySignIn(assert).toStage() }
+
+    fun signInWithPassword(password: String) = run { repository.passwordSignIn(state.value.email, password).toStage() }
+
+    fun signUp(
+        password: String,
+        displayName: String?,
+    ) = run {
+        val email = state.value.email
+        when (val sent = repository.emailSignUp(email, password, displayName)) {
+            is AuthResult.Success ->
+                Outcome.Next(
+                    SignInStage.ConfirmEmail(email, password, displayName),
+                    SignInNotice.CodeSent,
+                )
+            is AuthResult.Failure -> Outcome.Problem(sent.problem)
+        }
+    }
+
+    fun confirmEmail(code: String) =
+        run {
+            val stage = state.value.stage as? SignInStage.ConfirmEmail ?: return@run Outcome.Stay()
+            repository.emailVerify(stage.email, code).toStage()
+        }
+
+    /** Sends a new code by starting the sign-up again; the backend limits how often. */
+    fun resendCode() =
+        run {
+            val stage = state.value.stage as? SignInStage.ConfirmEmail ?: return@run Outcome.Stay()
+            when (val sent = repository.emailSignUp(stage.email, stage.password, stage.displayName)) {
+                is AuthResult.Success -> Outcome.Next(stage, SignInNotice.CodeSent)
+                is AuthResult.Failure -> Outcome.Problem(sent.problem)
+            }
+        }
+
+    fun startPasswordReset() =
+        run {
+            val email = state.value.email
+            when (val sent = repository.passwordResetStart(email)) {
+                is AuthResult.Success -> Outcome.Next(SignInStage.ResetPassword(email), SignInNotice.CodeSent)
+                is AuthResult.Failure -> Outcome.Problem(sent.problem)
+            }
+        }
+
+    fun resetPassword(
+        code: String,
+        password: String,
+    ) = run {
+        val stage = state.value.stage as? SignInStage.ResetPassword ?: return@run Outcome.Stay()
+        when (val reset = repository.passwordReset(stage.email, code, password)) {
+            // Every session ended; sign in with the new password.
+            is AuthResult.Success -> Outcome.Next(SignInStage.EmailSignIn, SignInNotice.PasswordReset)
+            is AuthResult.Failure -> Outcome.Problem(reset.problem)
+        }
+    }
+
+    fun chooseSecondFactor(method: SecondFactorMethod) {
+        val stage = state.value.stage as? SignInStage.SecondFactor ?: return
+        show(stage.copy(method = method))
+    }
+
+    fun verifySecondFactor(code: String) =
+        run {
+            val stage = state.value.stage as? SignInStage.SecondFactor ?: return@run Outcome.Stay()
+            val result =
+                if (stage.method == SecondFactorMethod.RecoveryCode) {
+                    repository.verifyRecoveryCode(stage.mfaToken, code)
+                } else {
+                    repository.verifyAuthenticatorCode(stage.mfaToken, code)
+                }
+            result.toStage()
+        }
+
+    fun verifySecondFactorWithPasskey(assert: suspend (String) -> String) =
+        run {
+            val stage = state.value.stage as? SignInStage.SecondFactor ?: return@run Outcome.Stay()
+            repository.verifyPasskey(stage.mfaToken, assert).toStage()
+        }
+
+    /** Browsers back from a provider: turns the refresh cookie into a session. */
+    private fun completeBrowserSignIn() =
+        run {
+            when (val done = repository.completeBrowserSignIn()) {
+                is AuthResult.Success ->
+                    if (done.value) {
+                        Outcome.Next(
+                            SignInStage.Done(newUser = false),
+                        )
+                    } else {
+                        Outcome.Failed(AuthProblem.Expired)
+                    }
+                is AuthResult.Failure -> Outcome.Failed(done.problem)
+            }
+        }
+
+    private fun run(action: suspend () -> Outcome) {
+        if (state.value.busy) return
+        mutableState.update { it.copy(busy = true, problem = null, notice = null) }
+        job =
+            viewModelScope.launch {
+                val outcome = action()
+                mutableState.update { current ->
+                    when (outcome) {
+                        is Outcome.Next -> current.copy(stage = outcome.stage, busy = false, notice = outcome.notice)
+                        is Outcome.Problem ->
+                            current.copy(
+                                busy = false,
+                                problem = outcome.problem.inContext(current.stage),
+                            )
+                        is Outcome.Failed ->
+                            current.copy(
+                                stage = SignInStage.Options,
+                                busy = false,
+                                problem = outcome.problem,
+                            )
+                        is Outcome.Stay -> current.copy(busy = outcome.busy)
+                    }
+                }
+            }
+    }
+
+    private fun AuthResult<SignInStep>.toStage(): Outcome =
+        when (this) {
+            is AuthResult.Failure -> Outcome.Problem(problem)
+            is AuthResult.Success ->
+                when (val step = value) {
+                    is SignInStep.Done -> Outcome.Next(SignInStage.Done(step.newUser))
+                    is SignInStep.SecondFactor ->
+                        Outcome.Next(
+                            SignInStage.SecondFactor(
+                                mfaToken = step.mfaToken,
+                                methods = step.methods,
+                                method = step.methods.firstOrNull() ?: SecondFactorMethod.AuthenticatorApp,
+                            ),
+                        )
+                }
+        }
+
+    /** A 401 on the second step means the 5-minute pending sign-in ran out, not that a session ended. */
+    private fun AuthProblem.inContext(stage: SignInStage): AuthProblem? =
+        when {
+            this == AuthProblem.Cancelled -> null
+            this == AuthProblem.SessionEnded && stage is SignInStage.SecondFactor -> AuthProblem.Expired
+            else -> this
+        }
+
+    private sealed interface Outcome {
+        data class Next(
+            val stage: SignInStage,
+            val notice: SignInNotice? = null,
+        ) : Outcome
+
+        data class Problem(
+            val problem: AuthProblem,
+        ) : Outcome
+
+        /** The step itself failed; back to the options with [problem] shown. */
+        data class Failed(
+            val problem: AuthProblem,
+        ) : Outcome
+
+        data class Stay(
+            val busy: Boolean = false,
+        ) : Outcome
+    }
+}

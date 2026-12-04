@@ -4,6 +4,8 @@ package dev.vladleesi.braindanceapp.data.api.clients
 
 import dev.vladleesi.braindanceapp.BuildKonfig
 import dev.vladleesi.braindanceapp.data.api.defaultConfig
+import dev.vladleesi.braindanceapp.data.auth.AuthPlugin
+import dev.vladleesi.braindanceapp.data.auth.AuthPluginConfig
 import io.ktor.client.HttpClient
 import io.ktor.client.HttpClientConfig
 import io.ktor.client.engine.HttpClientEngine
@@ -12,16 +14,19 @@ import io.ktor.client.plugins.defaultRequest
 object BackendClient {
     /**
      * Builds the backend client. [engine] is null in the app, which selects the platform engine; tests pass a mock
-     * engine and a [baseUrl] of their own.
+     * engine and a [baseUrl] of their own. [auth] sets up access tokens, App Check, and browser cookies.
      */
     fun build(
         debugHttpLogging: Boolean,
         baseUrl: String = BuildKonfig.BACKEND_BASE_URL,
         engine: HttpClientEngine? = null,
+        auth: AuthPluginConfig.() -> Unit = {},
     ): HttpClient {
         val config: HttpClientConfig<*>.() -> Unit = {
             defaultConfig(debugHttpLogging)
             defaultRequestConfig(baseUrl)
+            // After the retry plugin, so a retried attempt carries the same token and App Check header.
+            install(AuthPlugin, auth)
         }
         return if (engine == null) HttpClient(config) else HttpClient(engine, config)
     }

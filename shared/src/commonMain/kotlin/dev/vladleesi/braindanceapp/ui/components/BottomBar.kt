@@ -59,12 +59,14 @@ import androidx.navigation3.ui.NavDisplay
 import dev.vladleesi.braindanceapp.navigation.LocalNavigator
 import dev.vladleesi.braindanceapp.navigation.Navigator
 import dev.vladleesi.braindanceapp.navigation.routeLink
+import dev.vladleesi.braindanceapp.navigation.routes.AccountRoute
 import dev.vladleesi.braindanceapp.navigation.routes.BottomBarRoute
 import dev.vladleesi.braindanceapp.navigation.routes.CompilationRoute
 import dev.vladleesi.braindanceapp.navigation.routes.EventsRoute
 import dev.vladleesi.braindanceapp.navigation.routes.GameDetailsRoute
 import dev.vladleesi.braindanceapp.navigation.routes.GiveawayDetailsRoute
 import dev.vladleesi.braindanceapp.navigation.routes.ProfileRoute
+import dev.vladleesi.braindanceapp.navigation.routes.SignInRoute
 import dev.vladleesi.braindanceapp.navigation.routes.registerNestedRoute
 import dev.vladleesi.braindanceapp.navigation.routes.registerTopLevelRoute
 import dev.vladleesi.braindanceapp.navigation.toEntries
@@ -395,6 +397,8 @@ fun NavigationGraph(modifier: Modifier) {
                         registerTopLevelRoute<BottomBarRoute.LibraryRoute>()
                         // Nested routes
                         registerNestedRoute<ProfileRoute>()
+                        registerNestedRoute<SignInRoute>()
+                        registerNestedRoute<AccountRoute>()
                         registerNestedRoute<GameDetailsRoute>()
                         registerNestedRoute<GiveawayDetailsRoute>()
                         registerNestedRoute<EventsRoute>()

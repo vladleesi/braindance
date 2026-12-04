@@ -2,6 +2,20 @@
 
 package dev.vladleesi.braindanceapp.data.api
 
+import dev.vladleesi.braindanceapp.data.auth.CeremonyResponse
+import dev.vladleesi.braindanceapp.data.auth.CodeSentResponse
+import dev.vladleesi.braindanceapp.data.auth.DeletionResponse
+import dev.vladleesi.braindanceapp.data.auth.IdentityResponse
+import dev.vladleesi.braindanceapp.data.auth.MeResponse
+import dev.vladleesi.braindanceapp.data.auth.MfaRequiredResponse
+import dev.vladleesi.braindanceapp.data.auth.NonceResponse
+import dev.vladleesi.braindanceapp.data.auth.PasskeyResponse
+import dev.vladleesi.braindanceapp.data.auth.RecoveryCodesResponse
+import dev.vladleesi.braindanceapp.data.auth.SecondFactorsResponse
+import dev.vladleesi.braindanceapp.data.auth.SessionResponse
+import dev.vladleesi.braindanceapp.data.auth.TokenResponse
+import dev.vladleesi.braindanceapp.data.auth.TotpSetupResponse
+import dev.vladleesi.braindanceapp.data.auth.WebStartResponse
 import dev.vladleesi.braindanceapp.data.config.ApiConfig
 import dev.vladleesi.braindanceapp.data.models.games.Cover
 import dev.vladleesi.braindanceapp.data.models.games.FamilyGame
@@ -36,8 +50,22 @@ class ApiContractTest {
             ApiConfig.Endpoints::class.java.declaredFields
                 .filter { field -> Modifier.isStatic(field.modifiers) && field.type == String::class.java }
                 .map { field -> "/${field.get(null)}" }
+        val auth =
+            ApiConfig.AuthEndpoints::class.java.declaredFields
+                .filter { field -> Modifier.isStatic(field.modifiers) && field.type == String::class.java }
+                .map { field -> "/${field.get(null)}" }
+        // Paths the client builds from a provider or an ID.
+        val templated =
+            listOf(
+                ApiConfig.AuthEndpoints.token("{provider}"),
+                ApiConfig.AuthEndpoints.webStart("{provider}"),
+                ApiConfig.AuthEndpoints.link("{provider}"),
+                "v1/me/identities/{id}",
+                "v1/me/sessions/{id}",
+                "v1/me/passkeys/{id}",
+            ).map { "/$it" }
         // GamerPowerRemote.giveaway appends the ID to the list path.
-        val expected = endpoints + "/${ApiConfig.Endpoints.GIVEAWAYS}/{id}"
+        val expected = endpoints + auth + templated + "/${ApiConfig.Endpoints.GIVEAWAYS}/{id}"
         assertEquals(expected.toSortedSet(), contract.paths.toSortedSet())
     }
 
@@ -62,6 +90,20 @@ class ApiContractTest {
                 "Screenshot" to Screenshot.serializer().descriptor,
                 "Video" to Video.serializer().descriptor,
                 "GiveawayResponse" to GiveawayResponse.serializer().descriptor,
+                "TokenResponse" to TokenResponse.serializer().descriptor,
+                "MfaRequiredResponse" to MfaRequiredResponse.serializer().descriptor,
+                "NonceResponse" to NonceResponse.serializer().descriptor,
+                "WebStartResponse" to WebStartResponse.serializer().descriptor,
+                "CodeSentResponse" to CodeSentResponse.serializer().descriptor,
+                "MeResponse" to MeResponse.serializer().descriptor,
+                "IdentityResponse" to IdentityResponse.serializer().descriptor,
+                "SecondFactorsResponse" to SecondFactorsResponse.serializer().descriptor,
+                "SessionResponse" to SessionResponse.serializer().descriptor,
+                "PasskeyResponse" to PasskeyResponse.serializer().descriptor,
+                "TotpSetupResponse" to TotpSetupResponse.serializer().descriptor,
+                "RecoveryCodesResponse" to RecoveryCodesResponse.serializer().descriptor,
+                "CeremonyResponse" to CeremonyResponse.serializer().descriptor,
+                "DeletionResponse" to DeletionResponse.serializer().descriptor,
             )
         assertEquals(models.keys.toSortedSet(), contract.schemas.keys.toSortedSet())
         models.forEach { (name, descriptor) ->

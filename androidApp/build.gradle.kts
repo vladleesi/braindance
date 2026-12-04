@@ -147,9 +147,13 @@ dependencies {
     implementation(libs.compose.ui)
     implementation(libs.compose.ui.tooling.preview)
     implementation(libs.koin.android)
+    implementation(libs.kotlinx.coroutines)
     implementation(libs.androidx.profileinstaller)
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.crashlytics)
+    implementation(libs.firebase.appcheck.playintegrity)
+    // Debug builds only: the debug provider must never ship.
+    debugImplementation(libs.firebase.appcheck.debug)
     baselineProfile(project(":baselineprofile"))
     debugImplementation(libs.compose.ui.tooling)
     androidTestImplementation(libs.androidx.tests.ext.junit)

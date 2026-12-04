@@ -43,6 +43,25 @@ Rebuild after changing either.
 Crash reporting and signed Android staging builds for testers need local Firebase configuration and signing
 files; builds work without them. See [Firebase](firebase.md).
 
+### Sign-in settings
+
+Sign-in works without any setting: email and password, and passkeys where the platform supports them. The providers
+need their public client IDs from the API owner, which belong in ignored files:
+
+- **Android:** `GOOGLE_WEB_CLIENT_ID=<web client ID>` in `local.properties` (or a Gradle property). Credential
+  Manager asks Google for an ID token with that audience. Without it, Continue with Google is hidden.
+- **iOS:** an ignored `iosApp/auth.xcconfig` with `GOOGLE_IOS_CLIENT_ID = <iOS client ID>` and
+  `GOOGLE_IOS_REVERSED_CLIENT_ID = <the reversed ID>` (Google Sign-In's callback scheme). `PASSKEY_DOMAIN` defaults
+  to the API's passkey domain. Sign in with Apple and passkeys need the app's Apple capabilities and the domain's
+  `apple-app-site-association`.
+- **Web:** nothing; Google and Apple run through the API's redirect flow and return to `/sign-in`.
+- **App Check:** release builds with the Firebase configuration attest with Play Integrity or App Attest. Android
+  debug builds with it use the debug provider, whose token is registered in the Firebase console; iOS debug builds
+  run without Firebase and send no token.
+
+Sessions stay on the device: Android encrypts them under an Android Keystore key, iOS keeps them in the Keychain
+(this device only), and the web app holds its access token in memory with the refresh token in an HttpOnly cookie.
+
 ## Run a client
 
 | Platform | Start |

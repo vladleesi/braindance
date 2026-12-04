@@ -195,6 +195,20 @@ val webPages =
             description = "Your Braindance profile, community links, and app information.",
             indexed = false,
         ),
+        WebPage(
+            path = "/sign-in",
+            file = "sign-in.html",
+            title = "Sign in | Braindance",
+            description = "Sign in to keep your Braindance library and ratings on every device.",
+            indexed = false,
+        ),
+        WebPage(
+            path = "/account",
+            file = "account.html",
+            title = "Account | Braindance",
+            description = "Your Braindance sign-in methods, security settings, and devices.",
+            indexed = false,
+        ),
     )
 
 fun canonicalUrl(

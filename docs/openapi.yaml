@@ -6,7 +6,8 @@ info:
   title: Braindance API (client contract)
   version: v1
   description: >-
-    Read-only JSON API that serves game data from IGDB and giveaways from GamerPower. Responses may contain fields
+    JSON API that serves game data from IGDB and giveaways from GamerPower, and the sign-in and account routes the
+    clients use. Sign-in requests are never retried. Responses may contain fields
     not listed here; clients ignore them. Clients retry 502, 503, and 504 and treat 429 as rate limiting.
 servers:
   - url: https://api.example.com
@@ -175,7 +176,576 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '404':
           description: No giveaway has this ID.
+  /v1/auth/nonce:
+    post:
+      summary: >-
+        A single-use nonce for the next native sign-in.
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NonceResponse'
+  /v1/auth/{provider}/token:
+    post:
+      summary: >-
+        Apps: exchanges a Google or Apple ID token for tokens. Answers MfaRequiredResponse when a second factor is needed.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: >-
+                id_token, nonce, display_name, device_name.
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
+        '401':
+          description: A code from the error body, such as invalid_credentials; mfa_required answers 200 with MfaRequiredResponse.
+        '429':
+          description: Too many attempts.
+  /v1/auth/{provider}/start:
+    post:
+      summary: >-
+        Browsers: where to send the page to sign in. Sets a binding cookie.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: >-
+                return_to: a path on the web app.
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebStartResponse'
+  /v1/auth/refresh:
+    post:
+      summary: >-
+        Rotates the refresh token. Apps send it in the body; browsers send the cookie and X-Requested-With. Never retried: a reused token ends the session.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: >-
+                refresh_token (apps).
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
+        '401':
+          description: The session ended; sign in again.
+  /v1/auth/logout:
+    post:
+      summary: >-
+        Ends this session.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: >-
+                refresh_token (apps).
+      responses:
+        '204':
+          description: Success, no body.
+  /v1/auth/logout-all:
+    post:
+      summary: >-
+        Ends every session of the account.
+      security:
+        - bearer: []
+      responses:
+        '204':
+          description: Success, no body.
+  /v1/auth/email/sign-up:
+    post:
+      summary: >-
+        Emails a 6-digit code to confirm the address. Always 202, whether or not it has an account.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: >-
+                email, password, display_name.
+      responses:
+        '202':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CodeSentResponse'
+  /v1/auth/email/verify:
+    post:
+      summary: >-
+        Confirms the code, creates the account, and signs in.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: >-
+                email, code, device_name.
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
+        '409':
+          description: email_in_use.
+  /v1/auth/password:
+    post:
+      summary: >-
+        Signs in with an email address and password.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: >-
+                email, password, device_name.
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
+        '401':
+          description: A code from the error body, such as invalid_credentials; mfa_required answers 200 with MfaRequiredResponse.
+        '429':
+          description: Too many attempts.
+  /v1/auth/password/reset/start:
+    post:
+      summary: >-
+        Emails a reset code when the address has an account. Always 202.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: >-
+                email.
+      responses:
+        '202':
+          description: Accepted.
+  /v1/auth/password/reset:
+    post:
+      summary: >-
+        Sets a new password with the code and ends every session.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: >-
+                email, code, password.
+      responses:
+        '204':
+          description: Success, no body.
+  /v1/auth/mfa/verify:
+    post:
+      summary: >-
+        Finishes a sign-in that needs a second factor.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: >-
+                mfa_token (apps; browsers use the cookie) and one of code, recovery_code, passkey.
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
+        '401':
+          description: A code from the error body, such as invalid_credentials; mfa_required answers 200 with MfaRequiredResponse.
+        '429':
+          description: Too many attempts.
+  /v1/auth/mfa/passkey/options:
+    post:
+      summary: >-
+        Passkey options for the second factor.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: >-
+                mfa_token (apps).
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CeremonyResponse'
+  /v1/auth/passkey/options:
+    post:
+      summary: >-
+        Passkey options for signing in with a passkey.
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CeremonyResponse'
+  /v1/auth/passkey/verify:
+    post:
+      summary: >-
+        Signs in with a passkey assertion.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: >-
+                request_id, credential, device_name.
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
+        '401':
+          description: A code from the error body, such as invalid_credentials; mfa_required answers 200 with MfaRequiredResponse.
+        '429':
+          description: Too many attempts.
+  /v1/me:
+    get:
+      summary: >-
+        The account, its sign-in methods, and second factors.
+      security:
+        - bearer: []
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeResponse'
+    delete:
+      summary: >-
+        Signs out everywhere and erases the account after 30 days unless its owner signs in. Needs a step-up.
+      security:
+        - bearer: []
+      responses:
+        '202':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeletionResponse'
+  /v1/me/sessions:
+    get:
+      summary: >-
+        Signed-in devices.
+      security:
+        - bearer: []
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SessionResponse'
+  /v1/me/sessions/{id}:
+    delete:
+      summary: >-
+        Signs one device out.
+      security:
+        - bearer: []
+      responses:
+        '204':
+          description: Success, no body.
+  /v1/me/identities/{provider}/link:
+    post:
+      summary: >-
+        Adds a Google or Apple sign-in method. Needs a step-up.
+      security:
+        - bearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: >-
+                id_token, nonce.
+      responses:
+        '201':
+          description: Accepted.
+        '409':
+          description: identity_in_use.
+  /v1/me/identities/{id}:
+    delete:
+      summary: >-
+        Removes a sign-in method. Needs a step-up.
+      security:
+        - bearer: []
+      responses:
+        '204':
+          description: Success, no body.
+        '409':
+          description: last_sign_in_method.
+  /v1/me/mfa/verify:
+    post:
+      summary: >-
+        Step-up: proves a second factor now, for sensitive changes.
+      security:
+        - bearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: >-
+                One of code, recovery_code, passkey.
+      responses:
+        '204':
+          description: Success, no body.
+  /v1/me/mfa/passkey/options:
+    post:
+      summary: >-
+        Passkey options for a step-up.
+      security:
+        - bearer: []
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CeremonyResponse'
+  /v1/me/mfa/totp:
+    post:
+      summary: >-
+        Starts authenticator app setup. Needs a step-up.
+      security:
+        - bearer: []
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TotpSetupResponse'
+    delete:
+      summary: >-
+        Turns the authenticator app off. Needs a step-up.
+      security:
+        - bearer: []
+      responses:
+        '204':
+          description: Success, no body.
+  /v1/me/mfa/totp/confirm:
+    post:
+      summary: >-
+        Confirms setup with a code and returns recovery codes, shown once.
+      security:
+        - bearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: >-
+                code.
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecoveryCodesResponse'
+  /v1/me/mfa/recovery-codes:
+    post:
+      summary: >-
+        Ten new recovery codes; the old ones stop working. Needs a step-up.
+      security:
+        - bearer: []
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecoveryCodesResponse'
+  /v1/me/passkeys:
+    get:
+      summary: >-
+        Passkeys of the account.
+      security:
+        - bearer: []
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PasskeyResponse'
+  /v1/me/passkeys/register/options:
+    post:
+      summary: >-
+        Options to create a passkey. Needs a step-up.
+      security:
+        - bearer: []
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CeremonyResponse'
+  /v1/me/passkeys/register/verify:
+    post:
+      summary: >-
+        Adds the created passkey.
+      security:
+        - bearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: >-
+                request_id, credential, name.
+      responses:
+        '201':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PasskeyResponse'
+  /v1/me/passkeys/{id}:
+    patch:
+      summary: >-
+        Renames a passkey.
+      security:
+        - bearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: >-
+                name.
+      responses:
+        '204':
+          description: Success, no body.
+    delete:
+      summary: >-
+        Removes a passkey. Needs a step-up.
+      security:
+        - bearer: []
+      responses:
+        '204':
+          description: Success, no body.
+  /v1/me/email/start:
+    post:
+      summary: >-
+        Emails a code to add an address to the account.
+      security:
+        - bearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: >-
+                email.
+      responses:
+        '202':
+          description: Accepted.
+  /v1/me/email/verify:
+    post:
+      summary: >-
+        Adds the address once its code is confirmed.
+      security:
+        - bearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: >-
+                email, code.
+      responses:
+        '204':
+          description: Success, no body.
+  /v1/me/password:
+    post:
+      summary: >-
+        Sets or changes the password and ends every other session.
+      security:
+        - bearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: >-
+                password.
+      responses:
+        '204':
+          description: Success, no body.
+    delete:
+      summary: >-
+        Removes the password.
+      security:
+        - bearer: []
+      responses:
+        '204':
+          description: Success, no body.
 components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
   parameters:
     GameId:
       name: id
@@ -222,6 +792,180 @@ components:
     BadRequest:
       description: The ID is missing or invalid.
   schemas:
+    TokenResponse:
+      type: object
+      description: >-
+        Tokens for a signed-in session. Browsers get no refresh_token; it is in an HttpOnly cookie.
+      properties:
+        access_token:
+          type: string
+        expires_in:
+          type: integer
+        refresh_token:
+          type: string
+        session_id:
+          type: string
+        user_id:
+          type: string
+        new_user:
+          type: boolean
+    MfaRequiredResponse:
+      type: object
+      description: >-
+        A sign-in that needs a second factor (methods otp, recovery, passkey).
+      properties:
+        mfa_required:
+          type: boolean
+        mfa_token:
+          type: string
+        expires_in:
+          type: integer
+        methods:
+          type: array
+          items:
+            type: string
+    NonceResponse:
+      type: object
+      description: >-
+        A single-use nonce.
+      properties:
+        nonce:
+          type: string
+        expires_in:
+          type: integer
+    WebStartResponse:
+      type: object
+      description: >-
+        The provider page for a browser sign-in.
+      properties:
+        authorization_url:
+          type: string
+    CodeSentResponse:
+      type: object
+      description: >-
+        A code was sent if the address can receive one.
+      properties:
+        status:
+          type: string
+        expires_in:
+          type: integer
+    MeResponse:
+      type: object
+      description: >-
+        The signed-in account.
+      properties:
+        id:
+          type: string
+        display_name:
+          type: string
+        avatar_url:
+          type: string
+        created_at:
+          type: string
+        identities:
+          type: array
+          items:
+            $ref: '#/components/schemas/IdentityResponse'
+        second_factors:
+          $ref: '#/components/schemas/SecondFactorsResponse'
+        has_password:
+          type: boolean
+    IdentityResponse:
+      type: object
+      description: >-
+        A sign-in method (provider google, apple, or email).
+      properties:
+        id:
+          type: string
+        provider:
+          type: string
+        email:
+          type: string
+        email_verified:
+          type: boolean
+        private_email:
+          type: boolean
+        linked_at:
+          type: string
+    SecondFactorsResponse:
+      type: object
+      description: >-
+        Second factors of the account.
+      properties:
+        authenticator_app:
+          type: boolean
+        recovery_codes_left:
+          type: integer
+        passkeys:
+          type: integer
+    SessionResponse:
+      type: object
+      description: >-
+        A signed-in device.
+      properties:
+        id:
+          type: string
+        sign_in_method:
+          type: string
+        created_at:
+          type: string
+        last_used_at:
+          type: string
+        user_agent:
+          type: string
+        device_name:
+          type: string
+        current:
+          type: boolean
+    PasskeyResponse:
+      type: object
+      description: >-
+        A passkey of the account.
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        created_at:
+          type: string
+        last_used_at:
+          type: string
+        backed_up:
+          type: boolean
+    TotpSetupResponse:
+      type: object
+      description: >-
+        The secret to add to an authenticator app.
+      properties:
+        secret:
+          type: string
+        otpauth_uri:
+          type: string
+    RecoveryCodesResponse:
+      type: object
+      description: >-
+        Recovery codes, shown once.
+      properties:
+        recovery_codes:
+          type: array
+          items:
+            type: string
+    CeremonyResponse:
+      type: object
+      description: >-
+        WebAuthn options (public_key) for Credential Manager, AuthenticationServices, or navigator.credentials.
+      properties:
+        request_id:
+          type: string
+        public_key:
+          type: object
+    DeletionResponse:
+      type: object
+      description: >-
+        When the account will be erased.
+      properties:
+        erase_after:
+          type: string
     TrendingGameItem:
       type: object
       required: [id]

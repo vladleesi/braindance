@@ -49,6 +49,11 @@ fun configuredProperty(name: String): String =
 
 val configuredBackendUrl = configuredProperty(backendBaseUrlProperty)
 
+// The Google web client ID: Credential Manager asks for ID tokens with this audience, which the backend accepts. A
+// public value, not a secret; without it Android hides Continue with Google.
+val googleWebClientIdProperty = "GOOGLE_WEB_CLIENT_ID"
+val configuredGoogleWebClientId = configuredProperty(googleWebClientIdProperty)
+
 // Offline sample data for developer builds. Off unless explicitly enabled, and never combined with a real API, so a
 // build that talks to an API can never contain or serve fixtures. Disabled builds do not compile the fixture code.
 val apiFixtures =
@@ -173,6 +178,11 @@ kotlin {
         androidMain.dependencies {
             // Network
             implementation(libs.ktor.client.okhttp)
+            // Sign-in: session storage, Google and passkeys through Credential Manager
+            implementation(libs.androidx.datastore)
+            implementation(libs.androidx.credentials)
+            implementation(libs.androidx.credentials.play.services)
+            implementation(libs.googleid)
         }
         getByName("androidHostTest") {
             dependencies {
@@ -229,6 +239,7 @@ buildkonfig {
             backendBaseUrlProperty,
             if (apiFixtures) apiFixturesBaseUrl else configuredBackendUrl,
         )
+        buildConfigField(FieldSpec.Type.STRING, googleWebClientIdProperty, configuredGoogleWebClientId)
     }
 }
 

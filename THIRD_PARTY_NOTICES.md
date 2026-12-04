@@ -38,6 +38,20 @@ Adaptive navigation uses JetBrains' Compose Multiplatform Material 3 and navigat
 with Material 3 Adaptive, WindowManager, Graphics Shapes, and annotation transitive components, under
 [Apache-2.0](LICENSES/Apache-2.0.txt).
 See the [Compose 1.12.2 component versions](https://kotlinlang.org/docs/multiplatform/whats-new-compose-112.html#dependencies).
+
+Sign-in on Android uses AndroidX Credential Manager (`androidx.credentials:credentials` and
+`credentials-play-services-auth` 1.6.0) and DataStore (`androidx.datastore:datastore` 1.3.0) under
+[Apache-2.0](LICENSES/Apache-2.0.txt), and Firebase App Check with Play Integrity (`firebase-appcheck-playintegrity`,
+from the Firebase BoM) under [Apache-2.0](LICENSES/Apache-2.0.txt). Google Identity Services
+(`com.google.android.libraries.identity.googleid:googleid` 1.2.1) and the Google Play services libraries it and App
+Check bring are distributed under the
+[Android Software Development Kit License](https://developer.android.com/studio/terms), not an open-source license;
+they are linked into the Android app only. The App Check debug provider (`firebase-appcheck-debug`) is a debug-build
+dependency and never ships.
+
+The iOS app uses Google Sign-In for iOS (`GoogleSignIn-iOS` 10.x, with AppAuth-iOS, GTMAppAuth, and
+GTMSessionFetcher) and Firebase App Check (`firebase-ios-sdk`) through Swift Package Manager, all under
+[Apache-2.0](LICENSES/Apache-2.0.txt).
 Retain the copyright, license, and any NOTICE material in the published artifacts when distributing them.
 
 Sharing uses [ShareKit 0.9.0](https://github.com/vladleesi/kmp-sharekit/tree/v0.9.0)

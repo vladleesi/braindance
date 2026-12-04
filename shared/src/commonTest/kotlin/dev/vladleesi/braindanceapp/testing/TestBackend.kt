@@ -3,6 +3,7 @@
 package dev.vladleesi.braindanceapp.testing
 
 import dev.vladleesi.braindanceapp.data.api.clients.BackendClient
+import dev.vladleesi.braindanceapp.data.auth.AuthPluginConfig
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockEngineConfig
@@ -21,6 +22,13 @@ const val TEST_BACKEND_URL = "https://backend.test"
 fun mockBackendClient(
     dispatcher: CoroutineDispatcher,
     handler: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData,
+): HttpClient = mockBackendClient(dispatcher, auth = {}, handler = handler)
+
+/** The same with the auth plugin set up by [auth], such as a token source. */
+fun mockBackendClient(
+    dispatcher: CoroutineDispatcher,
+    auth: AuthPluginConfig.() -> Unit,
+    handler: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData,
 ): HttpClient {
     val engine =
         MockEngine(
@@ -29,7 +37,7 @@ fun mockBackendClient(
                 addHandler(handler)
             },
         )
-    return BackendClient.build(debugHttpLogging = false, baseUrl = TEST_BACKEND_URL, engine = engine)
+    return BackendClient.build(debugHttpLogging = false, baseUrl = TEST_BACKEND_URL, engine = engine, auth = auth)
 }
 
 fun MockRequestHandleScope.respondJson(

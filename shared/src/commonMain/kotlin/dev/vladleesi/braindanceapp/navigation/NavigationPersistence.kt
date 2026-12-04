@@ -3,12 +3,14 @@
 package dev.vladleesi.braindanceapp.navigation
 
 import androidx.navigation3.runtime.NavKey
+import dev.vladleesi.braindanceapp.navigation.routes.AccountRoute
 import dev.vladleesi.braindanceapp.navigation.routes.BottomBarRoute
 import dev.vladleesi.braindanceapp.navigation.routes.CompilationRoute
 import dev.vladleesi.braindanceapp.navigation.routes.EventsRoute
 import dev.vladleesi.braindanceapp.navigation.routes.GameDetailsRoute
 import dev.vladleesi.braindanceapp.navigation.routes.GiveawayDetailsRoute
 import dev.vladleesi.braindanceapp.navigation.routes.ProfileRoute
+import dev.vladleesi.braindanceapp.navigation.routes.SignInRoute
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.modules.SerializersModule
@@ -40,6 +42,8 @@ internal val navSerializersModule =
 
             // Other routes
             subclass(ProfileRoute::class)
+            subclass(SignInRoute::class)
+            subclass(AccountRoute::class)
             subclass(GameDetailsRoute::class)
             subclass(GiveawayDetailsRoute::class)
             subclass(EventsRoute::class)

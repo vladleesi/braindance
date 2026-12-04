@@ -20,6 +20,7 @@ import dev.vladleesi.braindanceapp.navigation.routes.BottomBarRoute
 import dev.vladleesi.braindanceapp.system.LocalDesktopLayoutEnabled
 import dev.vladleesi.braindanceapp.system.LocalThemeChoice
 import dev.vladleesi.braindanceapp.system.rememberThemeChoice
+import dev.vladleesi.braindanceapp.ui.auth.BrowserAuthReturnHandler
 import dev.vladleesi.braindanceapp.ui.components.LocalOverlayHost
 import dev.vladleesi.braindanceapp.ui.components.NavigationGraph
 import dev.vladleesi.braindanceapp.ui.components.NavigationScaffold
@@ -54,6 +55,7 @@ fun BraindanceApp(
     val navigator = remember { Navigator(navigationState) }
     val overlayHistory = BrowserHistorySync(navigationState, navigator)
     AppLinkHandler(appLinks, navigator)
+    BrowserAuthReturnHandler(navigator)
     val overlayHost = remember { OverlayHost() }
     val theme = rememberThemeChoice()
     val lightOverride = theme.mode.lightOverride
