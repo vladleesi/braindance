@@ -186,6 +186,18 @@ jobs:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
+  production-android:
+    # The store build of each validated production release goes to the production Firebase app's testers.
+    name: Distribute Validated Master Android App
+    needs: [validated, changes]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master' && needs.changes.outputs.publish == 'true'
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/distribute-production.yml
+    secrets:
+      BACKEND_BASE_URL: ${{ secrets.BACKEND_BASE_URL }}
+
   landing:
     name: Publish Landing Site
     needs: [validated, changes]

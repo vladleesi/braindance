@@ -335,7 +335,7 @@ tasks.named<ProcessResources>("wasmJsProcessResources") {
     // The staging web app is for testers only: no crawler may index it, and its app links and passkeys belong to the
     // staging Android app. Production's association lists only the store app, once its certificate is configured.
     val staging = webStaging
-    val releaseCertificate = webProperty("ANDROID_RELEASE_CERT_SHA256")
+    val releaseCertificate = webProperty("ANDROID_RELEASE_CERT_SHA256").ifEmpty { defaultReleaseCertificate }
     val stagingCertificate = webProperty("ANDROID_STAGING_CERT_SHA256").ifEmpty { defaultStagingCertificate }
     val assetLinksJson =
         if (staging) {
@@ -422,6 +422,13 @@ tasks.named<Sync>("wasmJsBrowserDistribution") {
         destinationDir.resolve("sitemap.xml").writeText(sitemap)
     }
 }
+
+/**
+ * The store app's release signing certificate. It is public; the key itself stays with the maintainer and the
+ * master-only `android-release` environment.
+ */
+val defaultReleaseCertificate =
+    "17:B2:F8:DC:C7:63:7E:27:EE:E2:AC:66:BD:29:A4:81:AE:13:00:1B:01:55:D2:EE:54:48:F0:BF:20:45:54:E3"
 
 /** The staging app's signing certificate, as published in the staging web app's association before. */
 val defaultStagingCertificate =

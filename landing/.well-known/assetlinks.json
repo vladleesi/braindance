@@ -3,9 +3,9 @@
     "relation": ["delegate_permission/common.get_login_creds"],
     "target": {
       "namespace": "android_app",
-      "package_name": "dev.vladleesi.braindanceapp.staging",
+      "package_name": "dev.vladleesi.braindanceapp",
       "sha256_cert_fingerprints": [
-        "F7:D8:99:24:9F:39:E9:BC:D2:FF:BD:5B:80:4B:D7:BB:60:DA:A1:C7:B0:FC:48:A6:87:D8:41:87:3A:4F:73:A6"
+        "17:B2:F8:DC:C7:63:7E:27:EE:E2:AC:66:BD:29:A4:81:AE:13:00:1B:01:55:D2:EE:54:48:F0:BF:20:45:54:E3"
       ]
     }
   }

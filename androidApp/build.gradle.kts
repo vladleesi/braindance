@@ -40,17 +40,26 @@ fun configuredProperty(name: String): String =
         .orEmpty()
         .trim()
 
-// Signing for staging tester builds (docs/firebase.md). Without these values, as in CI, staging APKs stay
-// unsigned; a partial set fails instead of silently producing an unsigned APK. Release builds stay unsigned.
+// Signing for staging tester builds and the store release (docs/firebase.md). Without these values, as in
+// validation, those APKs stay unsigned; a partial set fails instead of silently producing an unsigned APK. Only the
+// master-only `android-release` environment holds the release key.
 val stagingBuildType = "staging"
 val releaseBuildType = "release"
-val stagingSigning =
-    listOf("STAGING_STORE_FILE", "STAGING_STORE_PASSWORD", "STAGING_KEY_ALIAS", "STAGING_KEY_PASSWORD")
-        .associateWith(::configuredProperty)
-val hasStagingSigning = stagingSigning.values.all(String::isNotEmpty)
-require(hasStagingSigning || stagingSigning.values.all(String::isEmpty)) {
-    "Set all of ${stagingSigning.keys.joinToString()} or none of them."
+
+fun signingProperties(prefix: String): Map<String, String> {
+    val values =
+        listOf("STORE_FILE", "STORE_PASSWORD", "KEY_ALIAS", "KEY_PASSWORD")
+            .associate { "${prefix}_$it" to configuredProperty("${prefix}_$it") }
+    require(values.values.all(String::isNotEmpty) || values.values.all(String::isEmpty)) {
+        "Set all of ${values.keys.joinToString()} or none of them."
+    }
+    return values.takeIf { it.values.all(String::isNotEmpty) }.orEmpty()
 }
+
+val stagingSigning = signingProperties("STAGING")
+val releaseSigning = signingProperties("RELEASE")
+val hasStagingSigning = stagingSigning.isNotEmpty()
+val hasReleaseSigning = releaseSigning.isNotEmpty()
 
 // Each environment's API, web app, and Google web client, from repository secrets and variables in CI or the
 // maintainer's ignored local.properties. Only the store build type (`release`) gets production's; every other type
@@ -86,14 +95,17 @@ android {
         manifestPlaceholders["crashlyticsCollectionEnabled"] = "true"
     }
     signingConfigs {
-        if (hasStagingSigning) {
-            create(stagingBuildType) {
-                storeFile = rootProject.file(stagingSigning.getValue("STAGING_STORE_FILE"))
-                storePassword = stagingSigning.getValue("STAGING_STORE_PASSWORD")
-                keyAlias = stagingSigning.getValue("STAGING_KEY_ALIAS")
-                keyPassword = stagingSigning.getValue("STAGING_KEY_PASSWORD")
+        mapOf(stagingBuildType to stagingSigning, releaseBuildType to releaseSigning)
+            .filterValues(Map<String, String>::isNotEmpty)
+            .forEach { (buildType, values) ->
+                val prefix = buildType.uppercase()
+                create(buildType) {
+                    storeFile = rootProject.file(values.getValue("${prefix}_STORE_FILE"))
+                    storePassword = values.getValue("${prefix}_STORE_PASSWORD")
+                    keyAlias = values.getValue("${prefix}_KEY_ALIAS")
+                    keyPassword = values.getValue("${prefix}_KEY_PASSWORD")
+                }
             }
-        }
     }
     buildFeatures {
         compose = true
@@ -118,6 +130,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfig = if (hasReleaseSigning) signingConfigs.getByName(releaseBuildType) else null
         }
         // Tester builds sent through Firebase App Distribution: optimized like release, with their own application
         // ID so they install next to a store release signed with a different key.

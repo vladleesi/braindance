@@ -333,9 +333,11 @@ Without the app, or before the platform has verified the domain, links open in t
 - **Android App Links:** the intent filter in `androidApp/src/main/AndroidManifest.xml` lists the paths above; keep
   it in step with the parser. Android verifies the domain against
   `webApp/src/wasmJsMain/resources/.well-known/assetlinks.json`, which names each package and the SHA-256 fingerprint
-  of its signing certificate (`apksigner verify --print-certs <apk>`). It covers the staging build; add the store
-  build's package and its signing (or Play App Signing) certificate when it ships. Debug builds are not verified: test
-  them with `adb shell am start -a android.intent.action.VIEW -d "https://app.braindancegg.com/games/1942"
+  of its signing certificate (`apksigner verify --print-certs <apk>`). The staging web app names the staging build;
+  production names the store build and its release certificate (`defaultReleaseCertificate` in
+  `webApp/build.gradle.kts`, also in `landing/.well-known/assetlinks.json` for passkeys). If Play App Signing ever
+  uses a different key, add that certificate too. Debug builds are not verified: test them with
+  `adb shell am start -a android.intent.action.VIEW -d "https://app-stage.braindancegg.com/games/1942"
   dev.vladleesi.braindanceapp`.
 - **iOS Universal Links:** `ContentView.swift` forwards links to the shared code, but iOS hands them to the app only
   once a paid Apple Developer team signs it with the Associated Domains entitlement
