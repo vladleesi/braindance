@@ -294,6 +294,7 @@ Only a narrow set of prose and landing changes can skip client builds. Hotfix an
 | iOS Simulator framework | `./gradlew :shared:linkDebugFrameworkIosSimulatorArm64` |
 | Formatting and static analysis | `./gradlew ktlintFormat detekt` |
 | License notices | `python3 .github/scripts/check-licenses.py` |
+| Landing site | `python3 .github/scripts/check-landing.py` (pages, tags, links, structured data, sitemap) |
 
 Android connected checks need a device/emulator; CI covers API 24 and 35, including packaged backup rules.
 iOS checks need macOS/Xcode and target the ARM64 Simulator. Some test tasks have no test sources, so success alone
