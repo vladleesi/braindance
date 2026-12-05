@@ -26,13 +26,27 @@ API_FIXTURES=true
 
 - **`API_FIXTURES=true`** serves invented games, giveaways, and plain-color images from the app itself, on every
   platform, with no API or network. Builds without the flag contain no fixture code.
-- Release builds set `BACKEND_BASE_URL` in CI instead; setting both fails the build. The API is maintained privately
+- **Environments.** Only three builds use production: Android `release` (the store app), iOS Release (the App Store
+  app), and the production web app (`WEB_ENVIRONMENT=production`, set by CI on master). Every other build (Android
+  `debug`, `staging`, and benchmark types, iOS Debug, the staging web app, and every local web build) uses staging,
+  and no such build contains a production address: Android writes each build type's own values into its BuildConfig,
+  and the shared module receives production values only for the two production builds above. The settings are
+  deployment values, never code; maintainers keep them in `local.properties`, CI in repository secrets and variables:
+
+  | Setting | Production | Staging |
+  | --- | --- | --- |
+  | API | `BACKEND_BASE_URL` (secret) | `STAGING_BACKEND_BASE_URL` (secret) |
+  | Web app | `WEB_APP_URL` (variable) | `STAGING_WEB_APP_URL` (variable) |
+  | Google web client | `GOOGLE_WEB_CLIENT_ID` (variable) | `STAGING_GOOGLE_WEB_CLIENT_ID` (variable) |
+
+  A build without a web app opens no app links; one without an API (fixtures aside) makes no requests. Setting
+  fixtures and an API fails the build. The API is maintained privately
   and is not part of this repository; [openapi.yaml](openapi.yaml) describes what the clients use.
-- **A locally run API**, for maintainers with access to it, takes `BACKEND_BASE_URL=http://localhost:8081` (any
-  port). Plain HTTP is accepted only for `localhost` and `127.0.0.1` in development builds; release, benchmark, and
-  Baseline Profile builds, iOS release frameworks, and the Web production bundle fail with it. To try the Web app
-  against it, start the API on port 8081 with `CORS_ALLOWED_ORIGINS=http://localhost:8080`, then run
-  `./gradlew -PAPI_FIXTURES=false -PBACKEND_BASE_URL=http://localhost:8081 :webApp:wasmJsBrowserDevelopmentRun` and
+- **A locally run API**, for maintainers with access to it, takes `STAGING_BACKEND_BASE_URL=http://localhost:8081`
+  (any port): development builds use the staging slot. Plain HTTP is accepted only for `localhost` and `127.0.0.1`,
+  and never for a production build. To try the Web app against it, start the API on port 8081 with
+  `CORS_ALLOWED_ORIGINS=http://localhost:8080`, then run
+  `./gradlew -PAPI_FIXTURES=false -PSTAGING_BACKEND_BASE_URL=http://localhost:8081 :webApp:wasmJsBrowserDevelopmentRun` and
   open `http://localhost:8080/`. The development server handles direct app links and serves the static 404 for
   unmatched browser URLs. Restart it after a code change.
 
@@ -42,6 +56,26 @@ Rebuild after changing either.
 
 Crash reporting and signed Android staging builds for testers need local Firebase configuration and signing
 files; builds work without them. See [Firebase](firebase.md).
+
+### Sign-in settings
+
+Sign-in works without any setting: email and password, and passkeys where the platform supports them. The providers
+need their public client IDs from the API owner, which belong in ignored files:
+
+- **Android:** `GOOGLE_WEB_CLIENT_ID` and `STAGING_GOOGLE_WEB_CLIENT_ID` (above). Credential Manager asks Google for
+  an ID token with that audience. Without it, Continue with Google is hidden.
+- **iOS:** an ignored `iosApp/auth.xcconfig` with each configuration's values, for example
+  `GOOGLE_IOS_CLIENT_ID = <production iOS client>`, `GOOGLE_IOS_CLIENT_ID[config=Debug] = <staging iOS client>`, the
+  matching `GOOGLE_IOS_REVERSED_CLIENT_ID` (Google Sign-In's callback scheme), and `PASSKEY_DOMAIN` (the API's
+  `WEBAUTHN_RP_ID`, with the staging web host for Debug). Without them the app hides Google and passkeys. Sign in with
+  Apple and passkeys need the app's Apple capabilities and the domain's `apple-app-site-association`.
+- **Web:** nothing; Google and Apple run through the API's redirect flow and return to `/sign-in`.
+- **App Check:** release builds with the Firebase configuration attest with Play Integrity or App Attest. Android
+  debug builds with it use the debug provider, whose token is registered in the Firebase console; iOS debug builds
+  run without Firebase and send no token.
+
+Sessions stay on the device: Android encrypts them under an Android Keystore key, iOS keeps them in the Keychain
+(this device only), and the web app holds its access token in memory with the refresh token in an HttpOnly cookie.
 
 ## Run a client
 
@@ -260,6 +294,7 @@ Only a narrow set of prose and landing changes can skip client builds. Hotfix an
 | iOS Simulator framework | `./gradlew :shared:linkDebugFrameworkIosSimulatorArm64` |
 | Formatting and static analysis | `./gradlew ktlintFormat detekt` |
 | License notices | `python3 .github/scripts/check-licenses.py` |
+| Landing site | `python3 .github/scripts/check-landing.py` (pages, tags, links, structured data, sitemap) |
 
 Android connected checks need a device/emulator; CI covers API 24 and 35, including packaged backup rules.
 iOS checks need macOS/Xcode and target the ARM64 Simulator. Some test tasks have no test sources, so success alone
@@ -299,9 +334,11 @@ Without the app, or before the platform has verified the domain, links open in t
 - **Android App Links:** the intent filter in `androidApp/src/main/AndroidManifest.xml` lists the paths above; keep
   it in step with the parser. Android verifies the domain against
   `webApp/src/wasmJsMain/resources/.well-known/assetlinks.json`, which names each package and the SHA-256 fingerprint
-  of its signing certificate (`apksigner verify --print-certs <apk>`). It covers the staging build; add the store
-  build's package and its signing (or Play App Signing) certificate when it ships. Debug builds are not verified: test
-  them with `adb shell am start -a android.intent.action.VIEW -d "https://app.braindancegg.com/games/1942"
+  of its signing certificate (`apksigner verify --print-certs <apk>`). The staging web app names the staging build;
+  production names the store build and its release certificate (`defaultReleaseCertificate` in
+  `webApp/build.gradle.kts`, also in `landing/.well-known/assetlinks.json` for passkeys). If Play App Signing ever
+  uses a different key, add that certificate too. Debug builds are not verified: test them with
+  `adb shell am start -a android.intent.action.VIEW -d "https://app-stage.braindancegg.com/games/1942"
   dev.vladleesi.braindanceapp`.
 - **iOS Universal Links:** `ContentView.swift` forwards links to the shared code, but iOS hands them to the app only
   once a paid Apple Developer team signs it with the Associated Domains entitlement

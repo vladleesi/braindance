@@ -65,26 +65,34 @@ firebase appdistribution:testers:add --project <project-id> --group-alias <group
 
 ### Android from CI
 
-A validated version-changing push to master prepares the signed staging APK and distributes it to the configured
-tester groups. Android delivery and GitHub Release creation can retry independently. The signing job stores only a
-GnuPG-encrypted APK for one day using the protected staging store password. The distribution job restores it by
-immutable artifact ID. Rerun the failed distribution job in the original run to resend the exact binary.
+Two Firebase Android apps, two channels. Both store only a GnuPG-encrypted APK between jobs, for one day, and delete
+the signing key before the job downloads the Firebase CLI. Rerun a failed distribution job in the original run to
+resend the exact binary.
 
-Set the repository variable `FIREBASE_TESTER_GROUPS` (comma-separated group aliases). Restrict the existing
-`firebase-app-distribution` environment to master and retain its secrets:
+| Firebase app | Build | When | API | Environment (branches) |
+| --- | --- | --- | --- | --- |
+| Braindance Android Staging (`….staging`) | `staging`, staging key | **Tester Distribution → Run workflow** on a release or hotfix branch | staging | `firebase-app-distribution` (`release/*`, `hotfix/*`) |
+| Braindance Android | `release`, release key: the store build | automatically after a validated production release on master | production | `android-release` (`master`) |
 
-| Secret | Value |
-| --- | --- |
-| `GOOGLE_SERVICES_JSON_BASE64` | Base64 of `androidApp/google-services.json` with both Android apps |
-| `STAGING_KEYSTORE_BASE64` | Base64 of the staging keystore |
-| `STAGING_STORE_PASSWORD`, `STAGING_KEY_ALIAS`, `STAGING_KEY_PASSWORD` | The staging signing values |
-| `FIREBASE_WORKLOAD_IDENTITY_PROVIDER` | Full resource name of the Workload Identity provider |
-| `FIREBASE_SERVICE_ACCOUNT` | Email of the service account that uploads builds |
+Set the repository variable `FIREBASE_TESTER_GROUPS` (comma-separated group aliases). Both environments hold
+`GOOGLE_SERVICES_JSON_BASE64` (base64 of `androidApp/google-services.json` with both Android apps),
+`FIREBASE_WORKLOAD_IDENTITY_PROVIDER`, and `FIREBASE_SERVICE_ACCOUNT`. Signing secrets:
 
-The build also uses the repository secret `BACKEND_BASE_URL`. CI signs in to Google Cloud without a stored key,
-through Workload Identity Federation: the provider accepts only tokens for this repository's ID in the
-`firebase-app-distribution` environment, and the service account has only the **Firebase App Distribution Admin**
-role. The signing key is deleted before the job downloads the Firebase CLI.
+| Environment | Secret | Value |
+| --- | --- | --- |
+| `firebase-app-distribution` | `STAGING_KEYSTORE_BASE64` | Base64 of the staging keystore |
+| `firebase-app-distribution` | `STAGING_STORE_PASSWORD`, `STAGING_KEY_ALIAS`, `STAGING_KEY_PASSWORD` | The staging signing values |
+| `android-release` | `RELEASE_KEYSTORE_BASE64` | Base64 of the release keystore (alias `braindance-release`) |
+| `android-release` | `RELEASE_KEYSTORE_PASSWORD` | Its store and key password |
+
+The release key is the app's permanent identity, also for Google Play later (upload it through Play App Signing so
+Firebase and Play builds update each other). The maintainer keeps it and an offline backup outside the repository;
+losing it means the app can never be updated. The production job refuses an APK signed by any other certificate.
+
+The builds also use the repository secrets `BACKEND_BASE_URL` and `STAGING_BACKEND_BASE_URL`. CI signs in to Google
+Cloud without a stored key, through Workload Identity Federation: the provider accepts only tokens for this
+repository's ID in those two environments, and the service account has only the **Firebase App Distribution Admin**
+role.
 
 ### Android from a configured machine
 
@@ -95,7 +103,7 @@ firebase appdistribution:distribute androidApp/build/outputs/apk/staging/android
 ```
 
 Use `--groups <group-alias>` instead of `--testers` for a group created in the console. Staging builds use
-`BACKEND_BASE_URL` from `local.properties`, like release builds.
+`STAGING_BACKEND_BASE_URL` from `local.properties`; release builds use `BACKEND_BASE_URL`.
 
 ### iOS
 

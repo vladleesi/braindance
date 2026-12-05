@@ -23,6 +23,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -35,12 +36,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.vladleesi.braindanceapp.BuildKonfig
+import dev.vladleesi.braindanceapp.data.config.AppEndpoints
 import dev.vladleesi.braindanceapp.navigation.PageTitle
 import dev.vladleesi.braindanceapp.navigation.routes.ProfileRoute
 import dev.vladleesi.braindanceapp.resources.Res
-import dev.vladleesi.braindanceapp.resources.profile_account_toast
-import dev.vladleesi.braindanceapp.resources.profile_accounts_coming_soon
+import dev.vladleesi.braindanceapp.resources.profile_account_manage
 import dev.vladleesi.braindanceapp.resources.profile_activity
 import dev.vladleesi.braindanceapp.resources.profile_bluesky_handle
 import dev.vladleesi.braindanceapp.resources.profile_coming_with_accounts
@@ -62,15 +64,16 @@ import dev.vladleesi.braindanceapp.resources.profile_section_about
 import dev.vladleesi.braindanceapp.resources.profile_section_community
 import dev.vladleesi.braindanceapp.resources.profile_settings
 import dev.vladleesi.braindanceapp.resources.profile_sign_in
+import dev.vladleesi.braindanceapp.resources.profile_signed_in
 import dev.vladleesi.braindanceapp.resources.profile_social_handle
 import dev.vladleesi.braindanceapp.resources.profile_statistics
 import dev.vladleesi.braindanceapp.resources.profile_version
+import dev.vladleesi.braindanceapp.resources.profile_version_staging
 import dev.vladleesi.braindanceapp.system.LocalThemeChoice
 import dev.vladleesi.braindanceapp.system.ThemeChoice
 import dev.vladleesi.braindanceapp.system.ThemeMode
 import dev.vladleesi.braindanceapp.system.desktopLayout
 import dev.vladleesi.braindanceapp.ui.components.ActionRow
-import dev.vladleesi.braindanceapp.ui.components.ComingSoonNote
 import dev.vladleesi.braindanceapp.ui.components.CommunityLinks
 import dev.vladleesi.braindanceapp.ui.components.PageScrollbar
 import dev.vladleesi.braindanceapp.ui.components.PreviewProjectLinks
@@ -84,7 +87,6 @@ import dev.vladleesi.braindanceapp.ui.components.pageColumn
 import dev.vladleesi.braindanceapp.ui.components.pageGutter
 import dev.vladleesi.braindanceapp.ui.components.profile.AboutCard
 import dev.vladleesi.braindanceapp.ui.components.profile.ProfileAppearance
-import dev.vladleesi.braindanceapp.ui.components.rememberComingSoonAction
 import dev.vladleesi.braindanceapp.ui.components.rememberCommunityLinks
 import dev.vladleesi.braindanceapp.ui.components.rememberProjectLinks
 import dev.vladleesi.braindanceapp.ui.components.showsShareActions
@@ -104,8 +106,12 @@ import dev.vladleesi.braindanceapp.ui.style.productType
 import dev.vladleesi.braindanceapp.ui.style.surface
 import dev.vladleesi.braindanceapp.ui.style.text
 import dev.vladleesi.braindanceapp.ui.style.textMuted
+import dev.vladleesi.braindanceapp.ui.viewmodels.ProfileAccount
+import dev.vladleesi.braindanceapp.ui.viewmodels.ProfileAccountViewModel
 import dev.vladleesi.braindanceapp.utils.designLineHeight
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
+import org.koin.compose.viewmodel.koinViewModel
 
 private const val DESCRIPTION_LINE_HEIGHT = 1.55f
 
@@ -116,17 +122,35 @@ private val CommunityTileMinWidth = 240.dp
 @Composable
 fun ProfileScreen(
     onBackButtonPressed: () -> Unit,
+    onSignIn: () -> Unit,
+    onManageAccount: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val accountViewModel = koinViewModel<ProfileAccountViewModel>()
+    val account by accountViewModel.account.collectAsStateWithLifecycle()
     PageTitle(ProfileRoute, stringResource(Res.string.profile_screen_title))
     ProfileContent(
+        account = account,
+        onSignIn = onSignIn,
+        onManageAccount = onManageAccount,
         links = rememberProjectLinks(),
         community = rememberCommunityLinks(),
-        versionLabel = stringResource(Res.string.profile_version, BuildKonfig.APP_VERSION),
+        versionLabel = versionLabel(koinInject<AppEndpoints>()),
         onBackButtonPressed = onBackButtonPressed,
         theme = LocalThemeChoice.current,
         modifier = modifier,
     )
+}
+
+/** The version, and in staging builds the environment and commit, so testers can name the revision they test. */
+@Composable
+private fun versionLabel(endpoints: AppEndpoints): String {
+    val commit = endpoints.sourceCommit
+    return if (endpoints.staging) {
+        stringResource(Res.string.profile_version_staging, BuildKonfig.APP_VERSION, commit ?: "local")
+    } else {
+        stringResource(Res.string.profile_version, BuildKonfig.APP_VERSION)
+    }
 }
 
 /**
@@ -142,6 +166,9 @@ internal fun ProfileContent(
     onBackButtonPressed: () -> Unit,
     theme: ThemeChoice,
     modifier: Modifier = Modifier,
+    account: ProfileAccount = ProfileAccount.Guest,
+    onSignIn: () -> Unit = {},
+    onManageAccount: () -> Unit = {},
 ) {
     val gutter = pageGutter()
     val desktop = desktopLayout() != null
@@ -165,7 +192,12 @@ internal fun ProfileContent(
                         .padding(top = if (desktop) Dimens.space4 else Dimens.space8, bottom = Dimens.space18),
                 verticalArrangement = Arrangement.spacedBy(if (desktop) Dimens.space10 else Dimens.space8),
             ) {
-                AccountCard(desktop = desktop)
+                AccountCard(
+                    desktop = desktop,
+                    account = account,
+                    onSignIn = onSignIn,
+                    onManageAccount = onManageAccount,
+                )
                 ProfileAppearance(mode = theme.mode, onChooseTheme = theme::choose)
                 CommunitySection(links = links, community = community, desktop = desktop)
                 SectionHeading(stringResource(Res.string.profile_section_about), desktop) {
@@ -183,13 +215,21 @@ internal fun ProfileContent(
 }
 
 /**
- * The Guest card. Accounts do not exist yet, so Sign in stays enabled and shows a short message; one note under it says
- * why, and the account features that will come with it are outlined tags, not a badge on every row.
+ * The account card: Guest with Sign in, or the signed-in name with Account and security. Features still to come are
+ * outlined tags under it, not a badge on every row.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun AccountCard(desktop: Boolean) {
-    val signInToast = rememberComingSoonAction(stringResource(Res.string.profile_account_toast))
+private fun AccountCard(
+    desktop: Boolean,
+    account: ProfileAccount,
+    onSignIn: () -> Unit,
+    onManageAccount: () -> Unit,
+) {
+    val signedIn = account as? ProfileAccount.SignedIn
+    val actionLabel =
+        stringResource(if (signedIn != null) Res.string.profile_account_manage else Res.string.profile_sign_in)
+    val action = if (signedIn != null) onManageAccount else onSignIn
     val upcoming =
         listOf(
             stringResource(Res.string.profile_statistics),
@@ -212,12 +252,27 @@ private fun AccountCard(desktop: Boolean) {
             UserAvatar(size = if (desktop) AvatarSize else AvatarSizeCompact)
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Dimens.space1)) {
                 Text(
-                    text = stringResource(Res.string.profile_guest),
+                    text =
+                        signedIn?.name
+                            ?: stringResource(
+                                if (signedIn !=
+                                    null
+                                ) {
+                                    Res.string.profile_signed_in
+                                } else {
+                                    Res.string.profile_guest
+                                },
+                            ),
                     style = if (desktop) productType.h2Mobile else productType.h3.copy(fontSize = 18.sp),
                     modifier = Modifier.semantics { heading() },
                 )
                 Text(
-                    text = stringResource(Res.string.profile_guest_description),
+                    text =
+                        if (signedIn != null) {
+                            stringResource(Res.string.profile_signed_in)
+                        } else {
+                            stringResource(Res.string.profile_guest_description)
+                        },
                     style =
                         productType.label.copy(
                             fontWeight = FontWeight.Normal,
@@ -227,27 +282,11 @@ private fun AccountCard(desktop: Boolean) {
                 )
             }
         }
-        if (desktop) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(Dimens.space5),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                PrimaryButton(text = stringResource(Res.string.profile_sign_in), onClick = signInToast)
-                ComingSoonNote(text = stringResource(Res.string.profile_accounts_coming_soon))
-            }
-        } else {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(Dimens.space3),
-            ) {
-                PrimaryButton(
-                    text = stringResource(Res.string.profile_sign_in),
-                    onClick = signInToast,
-                    modifier = Modifier.fillMaxWidth().padding(end = Dimens.space2),
-                )
-                ComingSoonNote(text = stringResource(Res.string.profile_accounts_coming_soon))
-            }
-        }
+        PrimaryButton(
+            text = actionLabel,
+            onClick = action,
+            modifier = if (desktop) Modifier else Modifier.fillMaxWidth().padding(end = Dimens.space2),
+        )
         Column(verticalArrangement = Arrangement.spacedBy(Dimens.space2)) {
             Box(Modifier.fillMaxWidth().height(Dimens.one).background(divider))
             Spacer(Modifier.height(Dimens.space2))

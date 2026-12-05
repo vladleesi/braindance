@@ -14,6 +14,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
+import dev.vladleesi.braindanceapp.data.config.AppEndpoints
+import dev.vladleesi.braindanceapp.data.config.LocalAppEndpoints
 import dev.vladleesi.braindanceapp.navigation.ShareTarget
 import dev.vladleesi.braindanceapp.navigation.routes.Compilation
 import dev.vladleesi.braindanceapp.ui.components.home.GameCardModel
@@ -52,7 +54,7 @@ class ShareButtonTest {
                 .performClick()
 
             assertEquals(
-                listOf("Popular Right Now on Braindance: https://app.braindancegg.com/popular"),
+                listOf("Popular Right Now on Braindance: https://app.example.com/popular"),
                 shareSheet.shared,
             )
         }
@@ -71,7 +73,7 @@ class ShareButtonTest {
 
             assertEquals(
                 listOf(
-                    "Free to claim: Sample giveaway. Details on Braindance: https://app.braindancegg.com/giveaway/7",
+                    "Free to claim: Sample giveaway. Details on Braindance: https://app.example.com/giveaway/7",
                 ),
                 shareSheet.shared,
             )
@@ -89,7 +91,7 @@ class ShareButtonTest {
 
             onNodeWithContentDescription("Copy link to Sample game").performClick()
 
-            assertEquals("Check out Sample game on Braindance: https://app.braindancegg.com/games/42", clipboard.text)
+            assertEquals("Check out Sample game on Braindance: https://app.example.com/games/42", clipboard.text)
             onNodeWithContentDescription("Link copied").assertExists()
         }
 
@@ -109,7 +111,7 @@ class ShareButtonTest {
 
             onNodeWithContentDescription("Share Latest Giveaways").performClick()
 
-            assertEquals("Latest Giveaways on Braindance: https://app.braindancegg.com/giveaways", clipboard.text)
+            assertEquals("Latest Giveaways on Braindance: https://app.example.com/giveaways", clipboard.text)
             onNodeWithContentDescription("Link copied").assertExists()
         }
 
@@ -144,7 +146,11 @@ class ShareButtonTest {
         clipboard: ClipboardManager = RecordingClipboard(),
         content: @Composable () -> Unit,
     ) {
-        CompositionLocalProvider(LocalShareSheet provides shareSheet, LocalClipboardManager provides clipboard) {
+        CompositionLocalProvider(
+            LocalShareSheet provides shareSheet,
+            LocalClipboardManager provides clipboard,
+            LocalAppEndpoints provides AppEndpoints("https://api.test", "https://app.example.com", "", staging = false),
+        ) {
             BraindanceTheme(content = content)
         }
     }

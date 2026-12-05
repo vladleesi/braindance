@@ -31,17 +31,25 @@ val webPageFile = "index.html"
 val hashedWebBundleName = "webApp.[contenthash].js"
 val hashedWebBundlePattern = Regex("""webApp\.[0-9a-f]+\.js""")
 
-// The page's content security policy may connect only to this backend. Read the same way as the shared module's
-// BACKEND_BASE_URL: a Gradle property in CI, otherwise local.properties.
-val backendBaseUrl: String =
+fun webProperty(name: String): String =
     providers
-        .gradleProperty("BACKEND_BASE_URL")
+        .gradleProperty(name)
         .orElse(
             providers.fileContents(rootProject.layout.projectDirectory.file("local.properties")).asText.map {
-                Properties().apply { load(StringReader(it)) }.getProperty("BACKEND_BASE_URL").orEmpty()
+                Properties().apply { load(StringReader(it)) }.getProperty(name).orEmpty()
             },
         ).orNull
         .orEmpty()
+        .trim()
+
+// The web app is built once per environment, and only `WEB_ENVIRONMENT=production` (set by CI for master) makes the
+// production web app. Every other build, including local development, is the staging web app: it talks to the staging
+// API, is served at the staging host, and asks every crawler not to index it.
+val webStaging = webProperty("WEB_ENVIRONMENT") != "production"
+
+// The page's content security policy may connect only to this environment's backend; staging never falls back to
+// production. Deployment settings, never code: CI secrets and variables, or the maintainer's local.properties.
+val backendBaseUrl: String = webProperty(if (webStaging) "STAGING_BACKEND_BASE_URL" else "BACKEND_BASE_URL")
 // Where the site is served: `/` at the root of a domain (the default), or a sub-path such as `/braindance/`.
 val webBasePath: String =
     providers
@@ -51,18 +59,19 @@ val webBasePath: String =
         ?.let { path -> "/" + path.trim('/') + "/" }
         ?.replace("//", "/")
         ?: "/"
-// The public address of the site, for canonical links, link previews, and the sitemap. It defaults to the Braindance
-// Web app, as the shared module's APP_LINK_ORIGIN does; independent hosts set WEB_PUBLIC_URL to their own origin.
+// The public address of the site, for canonical links, link previews, and the sitemap: this environment's web app
+// (WEB_APP_URL or STAGING_WEB_APP_URL), or WEB_PUBLIC_URL for an independent host. Builds without one, such as a
+// contributor's, use a local placeholder.
 val webPublicOrigin: String =
-    providers
-        .gradleProperty("WEB_PUBLIC_URL")
-        .orNull
-        ?.takeIf(String::isNotBlank)
-        .let { url ->
-            val uri = URI((url ?: "https://app.braindancegg.com").trim())
-            require(uri.scheme == "https" && !uri.host.isNullOrEmpty()) { "WEB_PUBLIC_URL must be an HTTPS URL" }
-            "https://${uri.host}${if (uri.port == -1) "" else ":${uri.port}"}"
-        }
+    (
+        webProperty("WEB_PUBLIC_URL")
+            .ifEmpty { webProperty(if (webStaging) "STAGING_WEB_APP_URL" else "WEB_APP_URL") }
+            .ifEmpty { "https://localhost" }
+    ).let { url ->
+        val uri = URI(url)
+        require(uri.scheme == "https" && !uri.host.isNullOrEmpty()) { "The web app URL must be an HTTPS URL" }
+        "https://${uri.host}${if (uri.port == -1) "" else ":${uri.port}"}"
+    }
 val webSiteUrl: String = webPublicOrigin + webBasePath.removeSuffix("/")
 
 // HTTPS, or plain HTTP to this computer for an API run locally, as BackendClient accepts: such traffic never leaves it.
@@ -195,6 +204,20 @@ val webPages =
             description = "Your Braindance profile, community links, and app information.",
             indexed = false,
         ),
+        WebPage(
+            path = "/sign-in",
+            file = "sign-in.html",
+            title = "Sign in | Braindance",
+            description = "Sign in to keep your Braindance library and ratings on every device.",
+            indexed = false,
+        ),
+        WebPage(
+            path = "/account",
+            file = "account.html",
+            title = "Account | Braindance",
+            description = "Your Braindance sign-in methods, security settings, and devices.",
+            indexed = false,
+        ),
     )
 
 fun canonicalUrl(
@@ -309,6 +332,49 @@ tasks.named<ProcessResources>("wasmJsProcessResources") {
     filesMatching("robots.txt") {
         expand("sitemapUrl" to "$siteUrl/sitemap.xml")
     }
+    // The staging web app is for testers only: no crawler may index it, and its app links and passkeys belong to the
+    // staging Android app. Production's association lists only the store app, once its certificate is configured.
+    val staging = webStaging
+    val releaseCertificate = webProperty("ANDROID_RELEASE_CERT_SHA256").ifEmpty { defaultReleaseCertificate }
+    val stagingCertificate = webProperty("ANDROID_STAGING_CERT_SHA256").ifEmpty { defaultStagingCertificate }
+    val assetLinksJson =
+        if (staging) {
+            assetLinks("dev.vladleesi.braindanceapp.staging", stagingCertificate, passkeys = true)
+        } else {
+            releaseCertificate
+                .takeIf(String::isNotEmpty)
+                ?.let { assetLinks("dev.vladleesi.braindanceapp", it, passkeys = false) } ?: "[]\n"
+        }
+    // iOS Debug builds use the staging passkey domain; Apple needs the team ID, so the file exists only when it is set.
+    val appleTeamId = webProperty("APPLE_TEAM_ID").takeIf { Regex("^[A-Z0-9]{10}$").matches(it) }
+    val appleAssociation =
+        appleTeamId?.takeIf { staging }?.let {
+            """{"webcredentials":{"apps":["$it.dev.vladleesi.braindanceapp"]}}""" +
+                "\n"
+        }
+    inputs.property("webStaging", staging)
+    inputs.property("assetLinks", assetLinksJson)
+    inputs.property("appleAssociation", appleAssociation.orEmpty())
+    doLast {
+        val out = destinationDir
+        if (staging) {
+            out
+                .resolve(
+                    "robots.txt",
+                ).writeText("# The staging web app is for testers only.\nUser-agent: *\nDisallow: /\n")
+            out.resolve("_headers").appendText(
+                "\n# Staging: never indexed, whatever the host.\n/*\n  X-Robots-Tag: noindex, nofollow\n",
+            )
+        }
+        out.resolve(".well-known/assetlinks.json").writeText(assetLinksJson)
+        appleAssociation?.let {
+            out.resolve(".well-known/apple-app-site-association").writeText(it)
+            out
+                .resolve(
+                    "_headers",
+                ).appendText("\n/.well-known/apple-app-site-association\n  Content-Type: application/json\n")
+        }
+    }
     // The edge worker's JavaScript uses ${...} itself, so its two placeholders are plain tokens.
     filesMatching("_worker.js") {
         filter { line ->
@@ -355,4 +421,45 @@ tasks.named<Sync>("wasmJsBrowserDistribution") {
         }
         destinationDir.resolve("sitemap.xml").writeText(sitemap)
     }
+}
+
+/**
+ * The store app's release signing certificate. It is public; the key itself stays with the maintainer and the
+ * master-only `android-release` environment.
+ */
+val defaultReleaseCertificate =
+    "17:B2:F8:DC:C7:63:7E:27:EE:E2:AC:66:BD:29:A4:81:AE:13:00:1B:01:55:D2:EE:54:48:F0:BF:20:45:54:E3"
+
+/** The staging app's signing certificate, as published in the staging web app's association before. */
+val defaultStagingCertificate =
+    "F7:D8:99:24:9F:39:E9:BC:D2:FF:BD:5B:80:4B:D7:BB:60:DA:A1:C7:B0:FC:48:A6:87:D8:41:87:3A:4F:73:A6"
+
+/** Digital Asset Links for one app: verified app links and, on the passkey domain, shared sign-in credentials. */
+fun assetLinks(
+    packageName: String,
+    certificate: String,
+    passkeys: Boolean,
+): String {
+    require(Regex("^([0-9A-F]{2}:){31}[0-9A-F]{2}$").matches(certificate)) { "Invalid SHA-256 certificate fingerprint" }
+    val relations =
+        listOfNotNull(
+            "\"delegate_permission/common.handle_all_urls\"",
+            "\"delegate_permission/common.get_login_creds\""
+                .takeIf {
+                    passkeys
+                },
+        )
+    return """
+        |[
+        |  {
+        |    "relation": [${relations.joinToString(", ")}],
+        |    "target": {
+        |      "namespace": "android_app",
+        |      "package_name": "$packageName",
+        |      "sha256_cert_fingerprints": ["$certificate"]
+        |    }
+        |  }
+        |]
+        |
+        """.trimMargin()
 }

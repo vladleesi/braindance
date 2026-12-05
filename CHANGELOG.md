@@ -5,6 +5,28 @@ what changed.
 History begins with the introduction of shared version tracking in `version.xcconfig`.
 The Braindance API is versioned and released separately.
 
+## Unreleased
+
+### Android, iOS, and Web
+
+- Sign in with an email address and password, or with a passkey, and create an account with a code sent by email.
+  Forgot password sends a reset code.
+- Accounts with an authenticator app ask for its code, a recovery code, or a passkey after the password.
+- Profile's account card signs in, then shows the account and opens Account and security: sign-in methods,
+  authenticator app and recovery codes, passkeys, password, signed-in devices with sign-out for each, sign out
+  everywhere, and account deletion. Sensitive changes ask to confirm with a second factor first.
+- Stay signed in between launches. Android encrypts the session with a key kept in the Android Keystore, iOS keeps it
+  in the Keychain on this device only, and the web app keeps its tokens out of browser storage.
+
+### Android and iOS
+
+- Continue with Google (Credential Manager on Android, Google Sign-In on iOS), and Sign in with Apple on iOS.
+- Release builds prove to the API that they are the genuine app with Firebase App Check (Play Integrity, App Attest).
+
+### Web
+
+- Continue with Google and Continue with Apple through the provider's page.
+
 ## 0.37.1 — 2026-12-02
 
 ### Android, iOS, and Web

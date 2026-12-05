@@ -7,7 +7,7 @@
         // Webpack's development server serves the app shell for the same browser routes as the Pages build.
         const screens = new Set([
             "/", "/popular", "/anticipated", "/events", "/giveaways", "/discover", "/releases", "/news",
-            "/library", "/profile",
+            "/library", "/profile", "/sign-in", "/account",
         ]);
         const detail = /^\/(?:games|game|events|giveaway)\/([1-9][0-9]{0,9})$/;
 

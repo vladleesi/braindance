@@ -1,0 +1,114 @@
+// SPDX-License-Identifier: MPL-2.0
+
+package dev.vladleesi.braindanceapp.data.auth
+
+/**
+ * Why an auth request failed, from the backend's error `code` (backend README). Screens map these to their own text;
+ * the backend's messages and request details never reach the UI.
+ */
+sealed interface AuthProblem {
+    /** Sign in again: the session ended or the access token was refused after a refresh. */
+    data object SessionEnded : AuthProblem
+
+    data object InvalidCredentials : AuthProblem
+
+    data object InvalidCode : AuthProblem
+
+    data object InvalidEmail : AuthProblem
+
+    data object PasskeyRejected : AuthProblem
+
+    /** The pending sign-in or code expired; start over. */
+    data object Expired : AuthProblem
+
+    data object PasswordTooShort : AuthProblem
+
+    data object PasswordTooLong : AuthProblem
+
+    data object PasswordTooCommon : AuthProblem
+
+    data object PasswordBreached : AuthProblem
+
+    data object EmailInUse : AuthProblem
+
+    data object IdentityInUse : AuthProblem
+
+    data object LastSignInMethod : AuthProblem
+
+    data object EmailRequired : AuthProblem
+
+    /** A sensitive action needs a fresh second factor ([withAuthenticator]) or a recent sign-in. */
+    data class StepUpRequired(
+        val withAuthenticator: Boolean,
+    ) : AuthProblem
+
+    /** Too many tries or requests; [retryAfterSeconds] when the backend said how long. */
+    data class TooManyAttempts(
+        val locked: Boolean,
+        val retryAfterSeconds: Long?,
+    ) : AuthProblem
+
+    /** The device or browser check failed (App Check or Turnstile). */
+    data object ClientCheckFailed : AuthProblem
+
+    data object Cancelled : AuthProblem
+
+    /** The platform cannot do this here, such as no passkey provider or no Google account. */
+    data object Unsupported : AuthProblem
+
+    data object Network : AuthProblem
+
+    data object Unavailable : AuthProblem
+
+    data object Unexpected : AuthProblem
+
+    companion object {
+        @Suppress("CyclomaticComplexMethod")
+        fun fromCode(
+            status: Int,
+            code: String?,
+            retryAfterSeconds: Long? = null,
+        ): AuthProblem =
+            when (code) {
+                "invalid_credentials" -> InvalidCredentials
+                "invalid_code", "invalid_email_code" -> InvalidCode
+                "invalid_email" -> InvalidEmail
+                "passkey_rejected" -> PasskeyRejected
+                "password_too_short" -> PasswordTooShort
+                "password_too_long" -> PasswordTooLong
+                "password_too_common" -> PasswordTooCommon
+                "password_breached" -> PasswordBreached
+                "email_in_use", "email_already_set" -> EmailInUse
+                "identity_in_use" -> IdentityInUse
+                "last_sign_in_method" -> LastSignInMethod
+                "email_required" -> EmailRequired
+                "second_factor_required" -> StepUpRequired(withAuthenticator = true)
+                "reauthentication_required" -> StepUpRequired(withAuthenticator = false)
+                "mfa_locked", "password_locked" -> TooManyAttempts(locked = true, retryAfterSeconds)
+                "mfa_backoff", "password_backoff", "rate_limited" -> TooManyAttempts(locked = false, retryAfterSeconds)
+                "app_check_failed", "turnstile_failed" -> ClientCheckFailed
+                else -> fromStatus(status, retryAfterSeconds)
+            }
+
+        private fun fromStatus(
+            status: Int,
+            retryAfterSeconds: Long?,
+        ): AuthProblem =
+            when (status) {
+                UNAUTHORIZED -> SessionEnded
+                TOO_MANY_REQUESTS -> TooManyAttempts(locked = false, retryAfterSeconds)
+                in SERVER_ERRORS -> Unavailable
+                else -> Unexpected
+            }
+
+        private const val UNAUTHORIZED = 401
+        private const val TOO_MANY_REQUESTS = 429
+        private val SERVER_ERRORS = 500..599
+    }
+}
+
+/** An auth call failed for [problem]. Carries no backend text, so it is safe to log by type. */
+class AuthException(
+    val problem: AuthProblem,
+    cause: Throwable? = null,
+) : Exception(problem.toString(), cause)
