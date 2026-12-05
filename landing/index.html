@@ -51,25 +51,25 @@
     @font-face {
       font-family: "Poppins";
       font-weight: 400;
-      font-display: block;
+      font-display: swap;
       src: url(/fonts/poppins-v24-400.woff2) format("woff2");
     }
     @font-face {
       font-family: "Poppins";
       font-weight: 500;
-      font-display: block;
+      font-display: swap;
       src: url(/fonts/poppins-v24-500.woff2) format("woff2");
     }
     @font-face {
       font-family: "Poppins";
       font-weight: 600;
-      font-display: block;
+      font-display: swap;
       src: url(/fonts/poppins-v24-600.woff2) format("woff2");
     }
     @font-face {
       font-family: "Poppins";
       font-weight: 700;
-      font-display: block;
+      font-display: swap;
       src: url(/fonts/poppins-v24-700.woff2) format("woff2");
     }
     :root {
@@ -98,14 +98,13 @@
       --echo: .0417em .0417em 0 var(--cyan), .0834em .0834em 0 var(--magenta), .125em .125em 0 var(--yellow);
       --gutter: 24px;
     }
-    /* Scale Arial to approximate Poppins' widths if the web fonts are unavailable. */
+    /* Text shows at once in Arial scaled to Poppins' widths, then swaps when the fonts arrive, so nothing jumps. */
     @font-face { font-family: "Poppins Fallback"; src: local("Arial"); font-weight: 400 500; size-adjust: 113%; ascent-override: 93%; descent-override: 31%; line-gap-override: 9%; }
     @font-face { font-family: "Poppins Fallback"; src: local("Arial Bold"), local("Arial-BoldMT"), local("Arial"); font-weight: 600 700; size-adjust: 106.8%; ascent-override: 98%; descent-override: 33%; line-gap-override: 9%; }
     *, *::before, *::after { box-sizing: border-box; }
     [hidden] { display: none !important; }
-    html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; background: var(--deep); }
-    html.fonts-loading body { visibility: hidden; }
-    html.fonts-unavailable { --page-font: "Poppins Fallback"; }
+    /* The sticky header is 69px tall. Anchors and keyboard focus scroll clear of it. */
+    html { scroll-behavior: smooth; scroll-padding-top: 88px; -webkit-text-size-adjust: 100%; background: var(--deep); }
     body {
       margin: 0; background: var(--bg); color: var(--ink);
       font-family: var(--page-font), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -121,11 +120,11 @@
     :focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
     .sprite { position: absolute; overflow: hidden; }
     .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
-    .skip { position: absolute; left: -999px; top: 8px; background: var(--ink); color: var(--void); padding: 10px 18px; border-radius: 999px; font-weight: 600; z-index: 50; }
-    .skip:focus { left: 8px; }
-    .wrap { width: min(1320px, 100% - var(--gutter) * 2); margin-inline: auto; }
+    .skip { position: absolute; left: var(--gutter); top: 8px; transform: translateY(-300%); background: var(--ink); color: var(--void); padding: 10px 18px; border-radius: 999px; font-weight: 600; z-index: 50; }
+    .skip:focus { transform: none; top: 45px; }
+    .wrap { width: min(1312px, 100% - var(--gutter) * 2); margin-inline: auto; }
     /* Small labels: section numbers, captions, tags, navigation. Poppins Medium, uppercase, widely spaced. */
-    .label { font-size: .72rem; font-weight: 500; line-height: 1.4; letter-spacing: .14em; text-transform: uppercase; }
+    .label { font-size: .78rem; font-weight: 500; line-height: 1.4; letter-spacing: .14em; text-transform: uppercase; }
     .echo { text-shadow: var(--echo); }
 
     /* Status bar */
@@ -133,11 +132,14 @@
     .statusbar .wrap { display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 36px; }
     .statusbar p { display: flex; align-items: center; gap: 10px; }
     .statusbar b { color: var(--ink); font-weight: 500; }
+    .statusbar a { color: var(--ink); text-decoration: none; }
+    .statusbar a:hover { text-decoration: underline; text-decoration-color: var(--cyan); text-underline-offset: 4px; }
     .dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--magenta); animation: pulse 2.4s ease-out infinite; }
     @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(255, 46, 136, .55); } 70%, 100% { box-shadow: 0 0 0 8px rgba(255, 46, 136, 0); } }
 
     /* Header */
-    header.top { position: sticky; top: 0; z-index: 30; background: var(--bg); border-bottom: 1px solid var(--line); padding-top: env(safe-area-inset-top, 0px); }
+    /* The header overlays the top of the hero, so the hero starts at the top of the page. */
+    header.top { position: sticky; top: calc(var(--status) * -1); margin-bottom: calc(var(--top) * -1); z-index: 30; background: var(--bg); border-bottom: 1px solid var(--line); padding-top: env(safe-area-inset-top, 0px); }
     .bar { display: flex; align-items: center; justify-content: space-between; gap: 24px; height: 68px; }
     .brand { display: inline-flex; align-items: center; flex: none; }
     .brand img { height: 44px; width: auto; }
@@ -145,11 +147,12 @@
     nav.links a { text-decoration: none; }
     nav.links a:not(.btn) { color: var(--muted); padding: 10px 12px; }
     nav.links a:not(.btn):hover { color: var(--ink); }
+    nav.links a[aria-current] { color: var(--ink); text-decoration: underline; text-decoration-color: var(--cyan); text-decoration-thickness: 2px; text-underline-offset: 8px; }
+    .mobile-menu li a[aria-current] { color: var(--cyan); }
     nav.links .btn { margin-left: 12px; letter-spacing: 0; text-transform: none; }
-    section[id] { scroll-margin-top: 84px; }
 
     /* Mobile menu */
-    .menu-btn { display: none; align-items: center; justify-content: center; width: 44px; height: 44px; margin-right: -8px; border: 0; border-radius: 50%; background: transparent; color: var(--ink); cursor: pointer; }
+    .menu-btn { display: none; align-items: center; justify-content: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: transparent; color: var(--ink); cursor: pointer; }
     .menu-btn:hover { background: var(--line); }
     .menu-btn svg { width: 24px; height: 24px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: square; }
     .menu-btn .i-close { display: none; }
@@ -183,10 +186,10 @@
     .hero::before { content: ""; position: absolute; inset: 0; z-index: -1; background-image: radial-gradient(var(--line-2) 1px, transparent 1.5px); background-size: 28px 28px; -webkit-mask-image: linear-gradient(115deg, transparent 38%, #000 100%); mask-image: linear-gradient(115deg, transparent 38%, #000 100%); opacity: .7; }
     .hero-grid {
       display: grid;
-      grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
-      gap: clamp(32px, 5vw, 72px);
-      align-items: center;
-      padding-block: clamp(40px, 5vw, 72px);
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 32px 24px;
+      align-items: start;
+      padding-block: calc(var(--top) + 56px) 72px;
     }
     .eyebrow { display: flex; align-items: center; gap: 14px; color: var(--muted); margin-bottom: clamp(20px, 2.2vw, 30px); }
     .eyebrow::before { content: ""; width: 40px; height: 1px; background: var(--line-2); }
@@ -197,6 +200,12 @@
     .lead { font-size: clamp(1.05rem, 1.5vw, 1.25rem); color: var(--soft); max-width: 33em; margin-bottom: 32px; }
     .lead b { color: var(--ink); font-weight: 600; }
     .fine { max-width: 56ch; margin-top: 20px; font-size: .85rem; color: var(--muted); }
+    .reel-wrap { position: relative; min-width: 0; }
+    .motion-btn { position: absolute; right: 18px; bottom: 18px; z-index: 2; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--line-2); border-radius: 50%; background: rgba(10, 13, 20, .86); color: var(--ink); cursor: pointer; transition: border-color .15s ease; }
+    .motion-btn:hover { border-color: var(--ink); }
+    .motion-btn svg { width: 18px; height: 18px; fill: currentColor; }
+    .motion-btn .i-play, .motion-btn[aria-pressed="true"] .i-pause { display: none; }
+    .motion-btn[aria-pressed="true"] .i-play { display: block; }
     /* Each row repeats a strip of sixteen 3:4 covers. The moving seams divide it into individual tiles. */
     .reel {
       --h: 168px;
@@ -227,12 +236,17 @@
     @keyframes reel-left { to { transform: translate3d(-33.3333%, 0, 0); } }
     @keyframes reel-right { from { transform: translate3d(-33.3333%, 0, 0); } to { transform: translate3d(0, 0, 0); } }
 
+    /* The app today, in the reel's panel style. Retake both screenshots when the app's look changes. */
+    .show { padding: var(--padt) 0 var(--padb); }
+    .show .eyebrow { margin-bottom: 16px; }
+    /* A hairline frame, no padding. The columns follow the two screenshots' proportions, so both end at the same height and neither is cropped. */
+    .show-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .2887fr); gap: 16px; align-items: stretch; }
+    .shot { position: relative; margin: 0; border: 1px solid var(--line-2); border-radius: 12px; background: var(--surface); overflow: hidden; }
+    .shot img { width: 100%; height: auto; }
+    .shot-phone img { position: absolute; inset: 0; height: 100%; object-fit: cover; object-position: top; }
+
     /* Sections */
-    .sec { position: relative; padding: clamp(72px, 9.5vw, 136px) 0; border-top: 1px solid var(--line); }
-    /* Registration marks where a section rule meets the page margins. */
-    .sec::before, .sec::after { content: "+"; position: absolute; top: 0; transform: translate(-50%, -50%); font-size: 1rem; font-weight: 400; line-height: 1; color: var(--line-2); }
-    .sec::before { left: max(var(--gutter), calc(50% - 660px)); }
-    .sec::after { left: min(calc(100% - var(--gutter)), calc(50% + 660px)); }
+    .sec { position: relative; padding: var(--padt) 0 var(--padb); }
     .num { display: flex; align-items: center; gap: 14px; color: var(--muted); margin-bottom: clamp(20px, 2.4vw, 32px); }
     .num span { color: var(--ink); }
     .num::after { content: ""; flex: none; width: 40px; height: 1px; background: var(--line-2); order: 1; }
@@ -240,11 +254,11 @@
     h2 { font-size: clamp(2.1rem, 4.6vw, 4.1rem); line-height: 1.02; letter-spacing: -.04em; font-weight: 700; text-wrap: balance; }
     h3 { font-size: 1.3rem; line-height: 1.2; letter-spacing: -.02em; font-weight: 600; }
     .sub { color: var(--muted); max-width: 34em; margin-top: 20px; }
-    .split { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 48px clamp(32px, 6vw, 104px); align-items: start; }
+    .split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 48px 24px; align-items: start; }
     .rail { position: sticky; top: 108px; }
 
     /* Section heads that span the page: number, then the title beside a short note. */
-    .sec-head { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); column-gap: clamp(32px, 6vw, 104px); row-gap: 20px; align-items: end; margin-bottom: clamp(40px, 5vw, 72px); }
+    .sec-head { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; row-gap: 20px; align-items: end; margin-bottom: 48px; }
     .sec-head .num { grid-column: 1 / -1; margin-bottom: 4px; }
     .sec-head .sub { margin-top: 0; }
     /* Every other section sits on the deeper ink, with the hero's dot grid fading in from the top right. */
@@ -269,7 +283,7 @@
        parts each milestone from the next, features sit in two aligned columns, and the release target sits apart in its
        own panel. */
     .road { --ms: clamp(1.35rem, 2.4vw, 2rem); --node: calc(var(--ms) * .55); --space: clamp(28px, 3.2vw, 40px); --rail: 44px; list-style: none; margin: 0; padding: 0; }
-    .road > li { --pt: var(--space); position: relative; display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); column-gap: 24px; row-gap: 14px; padding: var(--pt) 0 var(--space) var(--rail); background: linear-gradient(var(--line), var(--line)) var(--rail) 0 / calc(100% - var(--rail)) 1px no-repeat; }
+    .road > li { --pt: var(--space); position: relative; display: grid; grid-template-columns: calc(50% - var(--rail) / 2 - 12px) minmax(0, 1fr); column-gap: 24px; row-gap: 14px; padding: var(--pt) 0 var(--space) var(--rail); background: linear-gradient(var(--line), var(--line)) var(--rail) 0 / calc(100% - var(--rail)) 1px no-repeat; }
     .road > li:first-child { --pt: 0px; background: none; }
     .road > li:last-child { padding-bottom: 0; }
     .road > li::before { content: ""; position: absolute; z-index: 1; left: 0; top: calc(var(--pt) + var(--node) - 8px); width: 16px; height: 16px; border-radius: 50%; background: var(--deep); box-shadow: inset 0 0 0 1.5px var(--line-2); }
@@ -278,6 +292,11 @@
     .road h3 { font-size: var(--ms); line-height: 1.1; letter-spacing: -.035em; color: var(--soft); }
     .road .now h3 { color: var(--ink); }
     .road .state { margin-top: 10px; color: var(--muted); }
+    /* The step before the current one is out with testers: a cyan dot and label, the cyan that means available in the platform list. */
+    .road > .tested::before { background: var(--cyan); box-shadow: none; }
+    .road .tested h3 { color: var(--ink); }
+    .road .tested .state { color: var(--cyan); }
+    .road .tested ul { color: var(--soft); }
     .road .now .state { color: var(--magenta); }
     .road ul { list-style: none; margin: 0; padding: max(0px, calc(var(--node) - .8rem)) 0 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 32px; align-content: start; color: var(--muted); }
     .road .now ul { color: var(--soft); }
@@ -295,25 +314,26 @@
 
     /* 02 Updates: the latest few changelog highlights, the newest dated in cyan. */
     .log { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line-2); }
-    .log li { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 8fr); column-gap: 24px; row-gap: 8px; padding: 24px 0; border-bottom: 1px solid var(--line); }
+    .log li { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 8fr); column-gap: 24px; row-gap: 8px; padding: 32px 0; border-bottom: 1px solid var(--line); }
     .log .label { color: var(--muted); padding-top: .35em; }
     .log li:first-child .label { color: var(--cyan); }
     .log h3 { margin-bottom: 6px; }
     .log div p { color: var(--muted); }
 
     /* 03 Community: Discord and Reddit in two ruled columns; X, Bluesky and Threads as small outlined buttons below. */
-    .hubs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: 1px solid var(--line-2); }
-    .hubs article { display: flex; flex-direction: column; align-items: flex-start; padding: 28px 28px 32px 0; }
+    .hubs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; }
+    .hubs article { display: flex; flex-direction: column; align-items: flex-start; padding: 16px 28px 24px 0; }
     .hubs article + article { padding-left: 28px; border-left: 1px solid var(--line); }
     .hubs .icon { width: 32px; height: 32px; fill: currentColor; margin-top: 4px; }
-    .hubs h3 { font-size: clamp(2.3rem, 4.4vw, 4rem); line-height: 1; letter-spacing: -.05em; font-weight: 700; margin: 24px 0 16px; }
+    .hubs h3 { font-size: clamp(2.3rem, 4.4vw, 3.5rem); line-height: 1; letter-spacing: -.05em; font-weight: 700; margin: 20px 0 14px; }
     .hubs h3 small { display: block; margin-top: 12px; color: var(--muted); }
     .hubs p { flex: 1; color: var(--muted); max-width: 30em; margin-bottom: 24px; }
-    .follow { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; padding-top: clamp(24px, 3vw, 32px); border-top: 1px solid var(--line); }
+    .follow { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; padding-top: 24px; }
     .follow p { color: var(--muted); }
     .follow b { color: var(--ink); font-weight: 600; }
     .follow ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
     .btn-sm svg { width: 16px; height: 16px; }
+    .follow .btn-sm { min-height: 44px; }
     .brand-discord { color: var(--discord); }
     .brand-reddit { color: var(--reddit); }
     .brand-bluesky { color: var(--bluesky); }
@@ -323,7 +343,7 @@
     /* 04 FAQ */
     details { border-bottom: 1px solid var(--line); }
     details:first-of-type { border-top: 1px solid var(--line-2); }
-    summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; gap: 24px; align-items: baseline; padding: 22px 0; font-weight: 600; font-size: clamp(1.05rem, 1.6vw, 1.3rem); letter-spacing: -.02em; }
+    summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; gap: 24px; align-items: baseline; padding: 28px 0; font-weight: 600; font-size: clamp(1.05rem, 1.6vw, 1.3rem); letter-spacing: -.02em; }
     summary::-webkit-details-marker { display: none; }
     summary::after { content: "+"; flex: none; font-size: 1.4rem; font-weight: 400; line-height: 1; color: var(--muted); }
     summary:hover::after { color: var(--ink); }
@@ -331,15 +351,17 @@
     details p { margin: 0 0 26px; color: var(--muted); max-width: 44em; }
 
     /* Marquee: the app's section names, set large and outlined. */
-    .marquee { overflow: hidden; border-top: 1px solid var(--line); padding: clamp(20px, 3vw, 36px) 0; }
+    .marquee { overflow: hidden; padding: clamp(14px, 2vw, 24px) 0; }
     .marquee-track { display: flex; width: max-content; will-change: transform; animation: marquee 64s linear infinite; }
-    .marquee span { flex: none; font-size: clamp(3rem, 9vw, 8.25rem); line-height: 1; letter-spacing: -.05em; font-weight: 700; white-space: nowrap; color: transparent; -webkit-text-stroke: 1.5px #4a5263; }
+    .marquee span { flex: none; font-size: clamp(2.25rem, 6vw, 5.5rem); line-height: 1; letter-spacing: -.05em; font-weight: 700; white-space: nowrap; color: transparent; -webkit-text-stroke: 1.5px #4a5263; }
     .marquee span b { font-weight: 700; color: var(--ink); -webkit-text-stroke: 0; }
     @keyframes marquee { to { transform: translate3d(-50%, 0, 0); } }
 
     /* Footer */
-    footer { padding-bottom: calc(clamp(28px, 4vw, 56px) + env(safe-area-inset-bottom, 0px)); background: var(--deep); border-top: 1px solid var(--line-2); color: var(--muted); font-size: .9rem; }
-    .foot { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 40px clamp(32px, 6vw, 104px); padding: clamp(48px, 6vw, 80px) 0 40px; }
+    footer > .wrap { flex: 1; display: flex; flex-direction: column; }
+    footer .row2 { margin-top: auto; }
+    footer { display: flex; flex-direction: column; padding: var(--padt) 0 calc(clamp(28px, 4vw, 56px) + env(safe-area-inset-bottom, 0px)); background: var(--deep); color: var(--muted); font-size: .9rem; }
+    .foot { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px 24px; padding: 32px 0 40px; }
     .foot p { max-width: 34em; }
     .foot .about { font-size: 1.05rem; color: var(--soft); }
     .foot .powered, .foot .contact { margin-top: 10px; }
@@ -347,18 +369,23 @@
     .foot ul { list-style: none; margin: 0; padding: 0; }
     .foot nav[aria-label="Footer"] ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 24px; }
     .foot a { text-decoration: none; }
+    /* On phones and touch screens every footer link is a 44px target. */
+    @media (max-width: 900px), (pointer: coarse) {
+      .foot nav[aria-label="Footer"] ul { gap: 0 24px; }
+      .foot nav[aria-label="Footer"] a { display: flex; align-items: center; min-height: 44px; }
+    }
     .foot nav a:hover, .foot .powered a:hover, .foot .contact a:hover { color: var(--ink); text-decoration: underline var(--cyan); text-underline-offset: 4px; }
     .social { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-top: 28px; }
     .social .handle { color: var(--ink); font-weight: 600; }
     .social ul { display: flex; gap: 4px; }
-    .social a { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 50%; }
+    .social a { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 50%; }
     .social a:hover { color: var(--ink); background: var(--line); }
     .social svg { width: 18px; height: 18px; fill: currentColor; }
     .legal { padding: 24px 0 8px; border-top: 1px solid var(--line); font-size: .8rem; }
     .legal p { margin: 0 0 6px; max-width: 70em; }
     /* The wordmark at the full width of the page. The SVG has clear space around the letters (they occupy
        2116 x 344 of its 2480 x 720 canvas), so the image is enlarged and offset to crop to the letters. */
-    .signature { display: block; position: relative; aspect-ratio: 2116 / 344; overflow: hidden; margin: clamp(24px, 4vw, 56px) 0 0; }
+    .signature { display: block; position: relative; aspect-ratio: 2116 / 344; overflow: hidden; margin: 24px 0 0; }
     .signature img { position: absolute; left: -8.64%; top: -51.79%; width: 117.21%; max-width: none; height: auto; }
 
     @media (max-width: 900px) {
@@ -371,6 +398,9 @@
     }
     @media (max-width: 720px) {
       :root { --gutter: 20px; }
+      .show-grid { grid-template-columns: minmax(0, 1fr); }
+      .shot-wide { display: none; }
+      .shot-phone { width: 100%; max-width: 300px; margin-inline: auto; aspect-ratio: 585 / 1266; }
       .hero-grid { grid-template-columns: minmax(0, 1fr); gap: 32px; }
       .reel { --h: 132px; }
       .reel-row:nth-child(3) { display: none; }
@@ -388,34 +418,39 @@
     @media (max-width: 560px) {
       .road ul { grid-template-columns: minmax(0, 1fr); }
     }
+    /* Screen rhythm. On a wide screen the hero is exactly the first screen and every section is one or two screens tall,
+       so each screen shows one section. Content is top-aligned under the header. The status bar and the sticky header
+       above the hero are 106px tall: the status bar scrolls away and the header stays. */
+    :root { --status: 37px; --top: 106px; --padt: 96px; --padb: 56px; }
+    section[id] { scroll-margin-top: -88px; }
+    .hero { min-height: 100svh; }
+    .sec, .show { min-height: 100svh; }
+    footer { min-height: 100svh; }
+    @media (min-width: 721px) { :root { --gutter: 64px; } .sec, .show { min-height: calc(var(--h, 1) * 100svh); } }
+    @media (min-width: 1024px) {
+      :root { --padt: 120px; --padb: 72px; }
+      .g2 > .row1 { min-height: 100svh; }
+    }
+    @media (min-width: 901px) { .hero-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 47%); } }
+    @media (max-width: 1023px) {
+      /* Without the two-screen layout the second group starts like any other milestone, and the dashed line runs through. */
+      .row2 > .road > li:first-child { --pt: var(--space); background: linear-gradient(var(--line), var(--line)) var(--rail) 0 / calc(100% - var(--rail)) 1px no-repeat; }
+      .row1 > .road > li:last-child { padding-bottom: var(--space); }
+      .row1 > .road > li:last-child::after { content: ""; position: absolute; left: 7.5px; top: calc(var(--pt) + var(--node)); bottom: calc((var(--space) + var(--node)) * -1); width: 1px; background: repeating-linear-gradient(to bottom, var(--line-2) 0 4px, transparent 4px 9px); }
+    }
+    @media (min-width: 1100px) { .reel { --h: 190px; } }
     .paused .reel-track, .paused .marquee-track { animation-play-state: paused; }
+    /* The pause button stops the cover reel, the running line and the pulsing dots. */
+    .motion-off .reel-track, .motion-off .marquee-track, .motion-off .dot, .motion-off .road > .now::before { animation-play-state: paused; }
     @media (prefers-reduced-motion: reduce) {
       html { scroll-behavior: auto; }
-      .dot, .reel-track, .marquee-track, .road > .now::before { animation: none; }
+      .dot, .reel-track, .reel .a, .reel .b, .marquee-track, .road > .now::before { animation: none; }
+      .motion-btn { display: none; }
       .reel-row:nth-child(3) .reel-track { background-position-x: calc(var(--h) * -6); }
       .btn { transition: none; }
       .btn-primary:hover, .btn-primary:focus-visible { transform: none; }
     }
   </style>
-
-  <script>
-    /* Reveal the layout once all four weights are ready. Keep the fallback if loading fails or takes too long. */
-    (function () {
-      if (!document.fonts) return;
-      var root = document.documentElement;
-      root.classList.add("fonts-loading");
-      var fontsReady = Promise.all([400, 500, 600, 700].map(function (weight) {
-        return document.fonts.load(weight + " 1em Poppins");
-      })).then(function () { return true; }, function () { return false; });
-      var timer;
-      var deadline = new Promise(function (resolve) { timer = setTimeout(function () { resolve(false); }, 1000); });
-      Promise.race([fontsReady, deadline]).then(function (ready) {
-        clearTimeout(timer);
-        root.classList.toggle("fonts-unavailable", !ready);
-        root.classList.remove("fonts-loading");
-      });
-    })();
-  </script>
 
   <noscript><style>.menu-btn{display:none!important}.mobile-menu[hidden]{display:block!important;position:static}</style></noscript>
 
@@ -478,7 +513,7 @@
         "mainEntity": [
           { "@type": "Question", "name": "What is Braindance?", "acceptedAnswer": { "@type": "Answer", "text": "It's an app for finding your next game. You can see what's popular and what's coming out, look up games similar to ones you like, and keep an eye on free game giveaways." } },
           { "@type": "Question", "name": "When will Braindance be released?", "acceptedAnswer": { "@type": "Answer", "text": "Braindance is still in development. Version 1.0 is planned for Q2 2027, but that's a target, not a fixed date, and work continues after it. You can already use the web app at app.braindancegg.com as an experimental version." } },
-          { "@type": "Question", "name": "Can I use Braindance on my phone?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. The web app works in an up-to-date Chrome, Edge, Firefox or Safari, on a phone or a computer. Older browser versions can't run it. It is still an experimental version. The Android and iOS apps already work too. Android alpha testing through Firebase App Distribution comes next, and iOS testing after that." } },
+          { "@type": "Question", "name": "Can I use Braindance on my phone?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. The web app works in an up-to-date Chrome, Edge, Firefox or Safari, on a phone or a computer. Older browser versions can't run it. It is still an experimental version. The Android and iOS apps already work too. The Android alpha is open to testers now, so join the Discord to get it. iOS testing comes after Android." } },
           { "@type": "Question", "name": "Where does the game and giveaway data come from?", "acceptedAnswer": { "@type": "Answer", "text": "Game data is powered by IGDB, and giveaways come from GamerPower." } },
           { "@type": "Question", "name": "Is Braindance open source?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. The Android, iOS and Web apps are open source under the MPL-2.0 license, and their code is on GitHub." } },
           { "@type": "Question", "name": "How can I help improve Braindance?", "acceptedAnswer": { "@type": "Answer", "text": "Join the Braindance Discord or r/BraindanceGG on Reddit to try early versions, share feedback and suggest features. You don't need any technical knowledge. You can also report bugs on GitHub, and developers are welcome to contribute code." } }
@@ -498,20 +533,20 @@
     <symbol id="i-bluesky" viewBox="0 0 24 24"><path d="M12 10.8c-1.087-2.114-4.046-6.053-6.798-7.995C2.566.944 1.561 1.266.902 1.565.139 1.908 0 3.08 0 3.768c0 .69.378 5.65.624 6.479.815 2.736 3.713 3.66 6.383 3.364.136-.02.275-.039.415-.056-.138.022-.276.04-.415.056-3.912.58-7.387 2.005-2.83 7.078 5.013 5.19 6.87-1.113 7.823-4.308.953 3.195 2.05 9.271 7.733 4.308 4.267-4.308 1.172-6.498-2.74-7.078a8.741 8.741 0 0 1-.415-.056c.14.017.279.036.415.056 2.67.297 5.568-.628 6.383-3.364.246-.828.624-5.79.624-6.478 0-.69-.139-1.861-.902-2.206-.659-.298-1.664-.62-4.3 1.24C16.046 4.748 13.087 8.687 12 10.8Z"/></symbol>
     <symbol id="i-threads" viewBox="0 0 24 24"><path d="M12.186 24h-.007c-3.581-.024-6.334-1.205-8.184-3.509C2.35 18.44 1.5 15.586 1.472 12.01v-.017c.03-3.579.879-6.43 2.525-8.482C5.845 1.205 8.6.024 12.18 0h.014c2.746.02 5.043.725 6.826 2.098 1.677 1.29 2.858 3.13 3.509 5.467l-2.04.569c-1.104-3.96-3.898-5.984-8.304-6.015-2.91.022-5.11.936-6.54 2.717C4.307 6.504 3.616 8.914 3.589 12c.027 3.086.718 5.496 2.057 7.164 1.43 1.783 3.631 2.698 6.54 2.717 2.623-.02 4.358-.631 5.8-2.045 1.647-1.613 1.618-3.593 1.09-4.798-.31-.71-.873-1.3-1.634-1.75-.192 1.352-.622 2.446-1.284 3.272-.886 1.102-2.14 1.704-3.73 1.79-1.202.065-2.361-.218-3.259-.801-1.063-.689-1.685-1.74-1.752-2.964-.065-1.19.408-2.285 1.33-3.082.88-.76 2.119-1.207 3.583-1.291a13.853 13.853 0 0 1 3.02.142c-.126-.742-.375-1.332-.75-1.757-.513-.586-1.308-.883-2.359-.89h-.029c-.844 0-1.992.232-2.721 1.32L7.734 7.847c.98-1.454 2.568-2.256 4.478-2.256h.044c3.194.02 5.097 1.975 5.287 5.388.108.046.216.094.321.142 1.49.7 2.58 1.761 3.154 3.07.797 1.82.871 4.79-1.548 7.158-1.85 1.81-4.094 2.628-7.277 2.65Zm1.003-11.69c-.242 0-.487.007-.739.021-1.836.103-2.98.946-2.916 2.143.067 1.256 1.452 1.839 2.784 1.767 1.224-.065 2.818-.543 3.086-3.71a10.5 10.5 0 0 0-2.215-.221z"/></symbol>
   </svg>
-  <a class="skip" href="#main">Skip to content</a>
 
-  <div class="statusbar label">
-    <div class="wrap">
-      <p role="status"><span class="dot" aria-hidden="true"></span><span><b>In development</b></span></p>
-      <p class="platforms">Android &middot; iOS &middot; Web</p>
+  <header class="top nav">
+    <a class="skip" href="#main">Skip to content</a>
+    <div class="statusbar label">
+      <div class="wrap">
+        <p role="status"><span class="dot" aria-hidden="true"></span><span><b>In development</b></span></p>
+        <p class="platforms"><a href="https://discord.gg/XawnYAVdzj" rel="noopener" target="_blank">Android alpha is open on Discord &rarr;</a></p>
+      </div>
     </div>
-  </div>
-
-  <header class="top">
     <div class="wrap bar">
       <a class="brand" href="/" aria-label="Braindance home"><img src="/wordmark.svg" alt="Braindance" width="152" height="44"></a>
       <nav class="links label" aria-label="Primary">
         <a href="#roadmap">Roadmap</a>
+        <a href="#updates">Updates</a>
         <a href="#community">Community</a>
         <a href="#faq">FAQ</a>
         <a href="https://github.com/vladleesi/braindance" rel="noopener" target="_blank">GitHub</a>
@@ -537,8 +572,9 @@
   </header>
 
   <main id="main">
-    <div class="hero">
-      <div class="wrap hero-grid">
+    <section class="hero">
+      <div class="wrap">
+      <div class="hero-text hero-grid">
         <div>
           <p class="eyebrow label">Game discovery app</p>
           <h1>Find what to play <span class="echo">next.</span></h1>
@@ -550,44 +586,63 @@
             </a>
             <a class="btn btn-line" href="https://discord.gg/XawnYAVdzj" rel="noopener" target="_blank">
               <svg class="brand-discord" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><use href="#i-discord"/></svg>
-              Join the Discord
+              Join the Android alpha
             </a>
           </div>
-          <p class="fine">You can use the experimental web app in your browser right now. Android alpha testing comes next, then iOS.</p>
+          <p class="fine">You can use the experimental web app in your browser right now. The Android alpha is open to testers on Discord. iOS comes after Android.</p>
         </div>
-        <div class="reel" aria-hidden="true">
-          <div class="reel-row"><div class="reel-track a"></div></div>
-          <div class="reel-row"><div class="reel-track b"></div></div>
-          <div class="reel-row"><div class="reel-track a"></div></div>
+        <div class="reel-wrap">
+          <div class="reel" aria-hidden="true">
+            <div class="reel-row"><div class="reel-track a"></div></div>
+            <div class="reel-row"><div class="reel-track b"></div></div>
+            <div class="reel-row"><div class="reel-track a"></div></div>
+          </div>
+          <button class="motion-btn" id="motion-btn" type="button" aria-pressed="false" aria-label="Pause animation">
+            <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>
+            <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
+          </button>
         </div>
       </div>
-    </div>
+      </div>
+    </section>
 
-    <section class="sec alt" id="roadmap" aria-labelledby="roadmap-title">
+    <section class="show" aria-labelledby="show-title">
       <div class="wrap">
+        <h2 id="show-title" class="sr-only">What the app looks like</h2>
+        <p class="eyebrow label" aria-hidden="true">The app today</p>
+        <div class="show-grid">
+          <figure class="shot shot-wide"><img src="/img/app-home.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="The Braindance app on a computer. Home has a search bar, a banner that reads Discover your next obsession, and a row of popular game covers."></figure>
+          <figure class="shot shot-phone"><img src="/img/app-home-phone.webp" width="585" height="1266" loading="lazy" decoding="async" alt="The Braindance app on a phone, with the same banner and a bar of tabs along the bottom."></figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec alt" id="roadmap" aria-labelledby="roadmap-title" style="--h: 2">
+      <div class="wrap g2">
+        <div class="row1">
         <div class="sec-head">
           <p class="num label"><span>01</span><i>Roadmap</i></p>
           <h2 id="roadmap-title">What it does and what comes next</h2>
           <!-- Platforms in rollout order; the current step is the one the current milestone is building toward. When a
-               status changes, update the item's class (live for available, next for the current step, none for later)
+               status changes, update the item's class (live for available, next for the step after the last available one, none for later)
                and its status text. -->
           <div class="avail">
             <p class="label" id="platforms-title">One app, every platform</p>
             <ol aria-labelledby="platforms-title">
               <li class="live"><b>Web</b> <span>Available now, experimental</span></li>
-              <li class="next"><b>Android</b> <span>Alpha testing next</span></li>
-              <li><b>iOS</b> <span>After Android</span></li>
+              <li class="live"><b>Android</b> <span>Alpha open on Discord</span></li>
+              <li class="next"><b>iOS</b> <span>After Android</span></li>
             </ol>
           </div>
         </div>
         <!-- One <li> per milestone, in order, without dates or completion marks. The milestone being worked on gets
-             class="now" and "In progress"; the others say "Planned". The first alpha lists every feature of the app,
-             finished or not. Put "(optional)" in a note span. -->
+             class="now" and "In progress"; the ones after it say "Planned". The first alpha lists every feature of the
+             app, finished or not, and says "In testing" (class="tested") while testers have it. Put "(optional)" in a note span. -->
         <ol class="road">
-          <li class="now">
+          <li class="tested">
             <div>
               <h3>First Alpha</h3>
-              <p class="state label">In progress &middot; You are here</p>
+              <p class="state label">In testing</p>
             </div>
             <ul>
               <li>Popular and upcoming games</li>
@@ -599,10 +654,10 @@
               <li>Game pages with credits, scores, play times, screenshots, trailers, and links to game websites and socials</li>
             </ul>
           </li>
-          <li>
+          <li class="now">
             <div>
               <h3>Accounts and Game Collections</h3>
-              <p class="state label">Planned</p>
+              <p class="state label">In progress &middot; You are here</p>
             </div>
             <ul>
               <li>Sign-in</li>
@@ -612,6 +667,10 @@
               <li>Personal library to track games you're playing or have finished</li>
             </ul>
           </li>
+        </ol>
+        </div>
+        <div class="row2">
+        <ol class="road" start="3">
           <li>
             <div>
               <h3>Release Calendar and Discovery</h3>
@@ -642,6 +701,7 @@
             <h3>Targeting Q2 2027 for version 1.0</h3>
             <p class="target-note">Version 1.0 will be the first full release. That's a target, not a fixed date, and work keeps going after it.</p>
           </div>
+        </div>
         </div>
       </div>
     </section>
@@ -690,8 +750,8 @@
         <div class="hubs">
           <article>
             <svg class="brand-discord icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-discord"/></svg>
-            <h3>Discord <small class="label">Alpha testing and chat</small></h3>
-            <p>Try early versions and say what you think. People also just hang out and talk about games.</p>
+            <h3>Discord <small class="label">Android alpha and chat</small></h3>
+            <p>Get the Android alpha and say what you think. People also just hang out and talk about games.</p>
             <a class="btn btn-primary" href="https://discord.gg/XawnYAVdzj" rel="noopener" target="_blank">Join the Discord</a>
           </article>
           <article>
@@ -721,27 +781,28 @@
           <p class="sub">Short answers about Braindance and where it stands.</p>
         </div>
         <div>
-          <details><summary>What is Braindance?</summary><p>It's an app for finding your next game. You can see what's popular and what's coming out, look up games similar to ones you like, and keep an eye on free game giveaways.</p></details>
-          <details><summary>When will Braindance be released?</summary><p>Braindance is still in development. Version 1.0 is planned for Q2 2027, but that's a target, not a fixed date, and work continues after it. You can already use the web app at <a href="https://app.braindancegg.com/" rel="noopener" target="_blank">app.braindancegg.com</a> as an experimental version.</p></details>
-          <details><summary>Can I use Braindance on my phone?</summary><p>Yes. The web app works in an up-to-date Chrome, Edge, Firefox or Safari, on a phone or a computer. Older browser versions can't run it. It is still an experimental version. The Android and iOS apps already work too. Android alpha testing through Firebase App Distribution comes next, and iOS testing after that.</p></details>
-          <details><summary>Where does the game and giveaway data come from?</summary><p>Game data is powered by <a href="https://www.igdb.com/" rel="noopener" target="_blank">IGDB</a>, and giveaways come from <a href="https://www.gamerpower.com/" rel="noopener" target="_blank">GamerPower</a>.</p></details>
-          <details><summary>Is Braindance open source?</summary><p>Yes. The Android, iOS and Web apps are open source under the <a href="https://www.mozilla.org/MPL/2.0/" rel="noopener" target="_blank">MPL-2.0</a> license, and their code is on <a href="https://github.com/vladleesi/braindance" rel="noopener" target="_blank">GitHub</a>.</p></details>
-          <details><summary>How can I help improve Braindance?</summary><p>Join the <a href="https://discord.gg/XawnYAVdzj" rel="noopener" target="_blank">Braindance Discord</a> or <a href="https://www.reddit.com/r/BraindanceGG/" rel="noopener" target="_blank">r/BraindanceGG</a> on Reddit to try early versions, share feedback and suggest features. You don't need any technical knowledge. You can also <a href="https://github.com/vladleesi/braindance/issues/new?template=bug_report.md" rel="noopener" target="_blank">report bugs</a> on GitHub, and developers are welcome to <a href="https://github.com/vladleesi/braindance/blob/master/CONTRIBUTING.md" rel="noopener" target="_blank">contribute code</a>.</p></details>
+          <details name="faq"><summary>What is Braindance?</summary><p>It's an app for finding your next game. You can see what's popular and what's coming out, look up games similar to ones you like, and keep an eye on free game giveaways.</p></details>
+          <details name="faq"><summary>When will Braindance be released?</summary><p>Braindance is still in development. Version 1.0 is planned for Q2 2027, but that's a target, not a fixed date, and work continues after it. You can already use the web app at <a href="https://app.braindancegg.com/" rel="noopener" target="_blank">app.braindancegg.com</a> as an experimental version.</p></details>
+          <details name="faq"><summary>Can I use Braindance on my phone?</summary><p>Yes. The web app works in an up-to-date Chrome, Edge, Firefox or Safari, on a phone or a computer. Older browser versions can't run it. It is still an experimental version. The Android and iOS apps already work too. The Android alpha is open to testers now, so join the Discord to get it. iOS testing comes after Android.</p></details>
+          <details name="faq"><summary>Where does the game and giveaway data come from?</summary><p>Game data is powered by <a href="https://www.igdb.com/" rel="noopener" target="_blank">IGDB</a>, and giveaways come from <a href="https://www.gamerpower.com/" rel="noopener" target="_blank">GamerPower</a>.</p></details>
+          <details name="faq"><summary>Is Braindance open source?</summary><p>Yes. The Android, iOS and Web apps are open source under the <a href="https://www.mozilla.org/MPL/2.0/" rel="noopener" target="_blank">MPL-2.0</a> license, and their code is on <a href="https://github.com/vladleesi/braindance" rel="noopener" target="_blank">GitHub</a>.</p></details>
+          <details name="faq"><summary>How can I help improve Braindance?</summary><p>Join the <a href="https://discord.gg/XawnYAVdzj" rel="noopener" target="_blank">Braindance Discord</a> or <a href="https://www.reddit.com/r/BraindanceGG/" rel="noopener" target="_blank">r/BraindanceGG</a> on Reddit to try early versions, share feedback and suggest features. You don't need any technical knowledge. You can also <a href="https://github.com/vladleesi/braindance/issues/new?template=bug_report.md" rel="noopener" target="_blank">report bugs</a> on GitHub, and developers are welcome to <a href="https://github.com/vladleesi/braindance/blob/master/CONTRIBUTING.md" rel="noopener" target="_blank">contribute code</a>.</p></details>
         </div>
       </div>
     </section>
 
+
+  </main>
+
+  <footer class="closing">
     <div class="marquee" aria-hidden="true">
       <div class="marquee-track">
         <span>Popular Right Now <b>+</b> Most Anticipated <b>+</b> Similar games <b>+</b> Giveaways <b>+</b>&nbsp;</span>
         <span>Popular Right Now <b>+</b> Most Anticipated <b>+</b> Similar games <b>+</b> Giveaways <b>+</b>&nbsp;</span>
       </div>
     </div>
-
-  </main>
-
-  <footer>
     <div class="wrap">
+      <div class="row1">
       <div class="foot">
         <div>
           <p class="about">Game discovery app for Android, iOS and Web, in development.</p>
@@ -770,11 +831,14 @@
           </ul>
         </nav>
       </div>
+      </div>
+      <div class="row2">
       <div class="legal">
         <p>Game data and cover art provided by <a href="https://www.igdb.com/" rel="noopener" target="_blank">IGDB</a>. Giveaways from <a href="https://www.gamerpower.com/" rel="noopener" target="_blank">GamerPower</a>. Game titles, cover art and trademarks belong to their respective owners. Braindance is not affiliated with or endorsed by IGDB, Twitch or GamerPower.</p>
         <p>&copy; 2026 Braindance. Source code under <a href="https://github.com/vladleesi/braindance/blob/master/LICENSE" rel="noopener" target="_blank">MPL-2.0</a>. Third-party terms are listed in the <a href="https://github.com/vladleesi/braindance/blob/master/THIRD_PARTY_NOTICES.md" rel="noopener" target="_blank">notices</a>.</p>
       </div>
       <a class="signature" href="/" aria-label="Braindance home"><img src="/wordmark.svg" alt="Braindance" width="2480" height="720" loading="lazy" decoding="async"></a>
+      </div>
     </div>
   </footer>
 
@@ -799,6 +863,40 @@
       var mq = window.matchMedia("(min-width: 901px)");
       var onChange = function (e) { if (e.matches) setOpen(false); };
       if (mq.addEventListener) mq.addEventListener("change", onChange); else mq.addListener(onChange);
+    })();
+  </script>
+
+  <script>
+    /* The pause button stops everything that moves on its own. */
+    (function () {
+      var btn = document.getElementById("motion-btn");
+      if (!btn) return;
+      btn.addEventListener("click", function () {
+        var off = document.documentElement.classList.toggle("motion-off");
+        btn.setAttribute("aria-pressed", off ? "true" : "false");
+      });
+    })();
+  </script>
+
+  <script>
+    /* The nav marks the section that is on screen. Above the first section it marks none. */
+    (function () {
+      if (!("IntersectionObserver" in window)) return;
+      var links = document.querySelectorAll('header.top a[href^="#"]');
+      var observer = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (!entry.isIntersecting) return;
+          links.forEach(function (link) {
+            if (link.getAttribute("href") === "#" + entry.target.id) link.setAttribute("aria-current", "true");
+            else link.removeAttribute("aria-current");
+          });
+        });
+      }, { rootMargin: "-45% 0px -50% 0px" });
+      document.querySelectorAll("main section[id]").forEach(function (section) { observer.observe(section); });
+      var hero = document.querySelector(".hero");
+      if (hero) new IntersectionObserver(function (entries) {
+        if (entries[0].isIntersecting) links.forEach(function (link) { link.removeAttribute("aria-current"); });
+      }, { rootMargin: "-45% 0px -50% 0px" }).observe(hero);
     })();
   </script>
 
