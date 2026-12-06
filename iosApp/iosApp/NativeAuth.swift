@@ -18,7 +18,8 @@ final class NativeAuth: NSObject, IosCredentialBridge {
 	private var passkeyRequest: AuthorizationRequest?
 
 	var googleAvailable: Bool { !googleClientID.isEmpty }
-	var appleAvailable: Bool { true }
+	// Off until the paid Apple Developer account provides the Sign in with Apple capability.
+	var appleAvailable: Bool { false }
 	var passkeysAvailable: Bool {
 		if #available(iOS 16.0, *) { return relyingParty != nil }
 		return false

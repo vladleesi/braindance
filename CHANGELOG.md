@@ -9,23 +9,42 @@ The Braindance API is versioned and released separately.
 
 ### Android, iOS, and Web
 
-- Sign in with an email address and password, or with a passkey, and create an account with a code sent by email.
-  Forgot password sends a reset code.
+- Keep Home banner artwork in place while it loads or refreshes, and align Home's account icon with the other mobile tabs.
+- Redesign event pages: an Ink header with the logo, status, name, separate date and time, and Watch, and a count beside
+  Featured games.
+- Read more, See all, and the other text actions have no ripple: their label is underlined on hover and press, and the
+  arrow on Read more moves a little toward the way it opens.
+- Redesign sign-in and Account in the Echo style. Sign-in asks for your email first, then your password, or lets you
+  create an account with a code sent by email. Forgot password sends a reset code. Each step names itself in the top
+  bar, fields show their problem under them, the password has a show and hide button, and a new password checks its
+  length as you type.
+- Account shows a card for each of sign-in methods, security, and devices, with a pill at the end of each row. Delete
+  account moved to its own page that asks you to tick a box before the red button turns on.
+- Sign in with a passkey stays on the first step.
 - Accounts with an authenticator app ask for its code, a recovery code, or a passkey after the password.
 - Profile's account card signs in, then shows the account and opens Account and security: sign-in methods,
   authenticator app and recovery codes, passkeys, password, signed-in devices with sign-out for each, sign out
   everywhere, and account deletion. Sensitive changes ask to confirm with a second factor first.
 - Stay signed in between launches. Android encrypts the session with a key kept in the Android Keystore, iOS keeps it
   in the Keychain on this device only, and the web app keeps its tokens out of browser storage.
+- Sign-in only follows links to Google's and Apple's own pages, and a mistyped email address is caught before anything
+  is sent. A new confirmation code can be asked for a minute after the last one.
+- Account and security shows placeholders while it loads, updates in place after a change, and drops a device from the
+  list as soon as you sign it out. Setting up an authenticator app shows a QR code in the Braindance style (rounded modules and
+  corners). On a wide screen the code and the steps sit side by side, so the code field and Verify stay in view, and the
+  key opens under "Can't scan?". On a phone, the key to copy comes first and the code opens on request. Recovery codes show
+  two to a row.
 
 ### Android and iOS
 
-- Continue with Google (Credential Manager on Android, Google Sign-In on iOS), and Sign in with Apple on iOS.
+- Continue with Google (Credential Manager on Android, Google Sign-In on iOS). Sign in with Apple stays hidden until
+  the Apple Developer account is set up.
 - Release builds prove to the API that they are the genuine app with Firebase App Check (Play Integrity, App Attest).
 
 ### Web
 
-- Continue with Google and Continue with Apple through the provider's page.
+- Continue with Google through the provider's page. Coming back from Google signs you in, and a sign-in the provider or
+  the API could not finish says so instead of showing the sign-in options unchanged.
 
 ## 0.37.1 — 2026-12-02
 

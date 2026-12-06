@@ -18,3 +18,10 @@ internal actual fun formatEventDate(
         if (timeOnly) NSDateFormatterNoStyle else NSDateFormatterMediumStyle,
         NSDateFormatterShortStyle,
     )
+
+internal actual fun formatEventDay(epochSeconds: Long): String =
+    NSDateFormatter.localizedStringFromDate(
+        Instant.fromEpochSeconds(epochSeconds).toNSDate(),
+        NSDateFormatterMediumStyle,
+        NSDateFormatterNoStyle,
+    )

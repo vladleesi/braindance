@@ -58,6 +58,7 @@ Neutrals do the work. Cyan alone is reserved for the keyboard focus ring (`focus
 | `text` | `#F4F6FA` | `#0A0D14` | Text, icons, data bars |
 | `textMuted` | `#A9B1C2` | `#586174` | Labels, meta |
 | `inverse` / `inverseText` | `#F4F6FA` / `#0A0D14` | `#0A0D14` / `#F4F6FA` | Primary button, selected chip |
+| `danger` / `onDanger` | `#F2877F` / `#0A0D14` | `#B3261E` / `#FFFFFF` | Errors and destructive actions: field outline and message text, the Remove and Delete labels, the `DangerButton` fill and its label. Text is at least 4.5:1 on the page and on `surface` |
 
 **The hero is always Ink.** `hero` `#0A0D14`, `heroText` `#F4F6FA`, `heroTextMuted` `#A9B1C2`, `heroLine`
 `#39414F`, and `heroControl` `#1B202B` are the same in both themes. Cover art stays in full color under an Ink
@@ -124,6 +125,11 @@ scores, actions, coming-soon note. The cover is 204 × 272 dp on desktop and 112
 On desktop Web, the hero reserves artwork height at a 3.5:1 ratio, up to 60% of the window height. The cover and
 details sit at the bottom and can take more room when their content needs it.
 
+**Event hero.** Ink in both themes, under the top bar. Order: the logo (450 dp wide beside the text from 720 dp of page
+width, otherwise across the width above it), the status tag, the title, the facts (Date and Time), and Watch with its
+trail. The time reads "your time" only beside the logo. Phones set the facts in a row between hairlines and Watch
+spans the width. Featured games follow on the page ground, with their count beside the heading.
+
 **Long and missing content.** Titles wrap and are never cut. The developer is one line with an ellipsis at 280 dp on
 desktop and up to two lines on phones. Platforms show three, then a "+N" pill that expands the list in place. Missing
 data is hidden, never "Unknown" or "—". With one score, show one.
@@ -138,13 +144,44 @@ features once, as a note plus tags (Profile).
 
 **Expanding content.** Opening a list or text eases its height (`Modifier.smoothResize()`), so what is below glides
 instead of jumping. `DisclosureButton` shows a label and chevron. It shares `InlineAction` with See all and the data
-credits. The ripple clips to the label and icon with 8 dp of horizontal padding and 2 dp of vertical padding.
-The action keeps a 44 dp minimum touch target and a keyboard focus ring.
+credits. These actions have no ripple: the label is underlined while the pointer is over it or it is pressed, and a
+disclosure's chevron moves down 2 dp, or up 2 dp when it is open, to point the way it opens. The action keeps a 44 dp
+minimum touch target and a keyboard focus ring.
+
+**Forms and settings (sign-in, Account).** One narrow column (`Dimens.authFormWidth`, 440 dp) for sign-in and its steps, and
+the reading column for Account. Each step names itself in the top bar, so the page does not repeat it in a heading.
+A field (`AuthTextField`) is a 52 dp `control` fill in the `row` shape with its label above in muted `label` type, an
+"(optional)" after the label when it is, and an optional quiet hint under it. Focus draws a 2 dp outline in `text`,
+an invalid field a 2 dp outline in `danger`, and the problem sits under the field with an alert icon, in `danger`,
+announced politely. Passwords have an eye button (44 dp, with a "Show password" or "Hide password" description). Codes
+are set large and spaced. A requirement shows a check once it holds, with a description for screen readers. Later steps
+start focused in their field; the first step does not, so a phone's keyboard stays down. The chosen address is an
+`EmailChip` with Change. Providers sit under an `or` hairline as tonal buttons. Legal links are underlined inline text.
+Account is a titled card of rows (`SettingsSection`): a name, its state under it, and a tonal pill (`RowAction`) at the
+end, with a `divider` hairline between rows. Pills that remove something use `danger` for their label. Sign out and
+Sign out on all devices are tonal pills below the cards. Delete account is its own quiet row behind a hairline and opens
+its own page: what happens, a checkbox to tick, and a `DangerButton` that stays off until it is ticked, beside a tonal
+Keep my account. Use `DangerButton` once per view, only for what cannot be undone, and never with a trail.
+
+**QR codes (authenticator setup).** Brand ink modules on brand white, in a `large` card, in both themes, since scanners
+expect dark on light. Data modules round only the outer corners where they stand alone, and the three position markers
+are rounded rings, so every part a scanner relies on keeps the standard's proportions. Keep what makes a code readable: error correction level M and no logo inside the code, a quiet
+zone of 4 modules, no color but ink on white, and at least 5 dp per module (the code grows from 240 to at most 320 dp for
+a denser link). Authenticator setup lays itself out by width. From about 640 dp the code and a collapsed "Can't scan? Enter the key by
+hand" sit in the left column, and two numbered steps with the code field and Verify in the right, so the whole task
+shows without scrolling. Narrower, and so on phones, it is one column that starts with the key to copy (a code on the same screen cannot be
+scanned) and keeps the code behind "Show the QR code for another device". It has no "open in app" link, since a custom
+scheme such as `otpauth://` can be claimed by any installed app, which would then receive the secret.
+The key is always reachable, since it is the accessible alternative to the code. Recovery codes share the card with
+Copy and sit two to a row when two of the widest fit at the current font size, measured, not guessed. Copy is the same
+tonal pill as the other row actions. Before changing the style, decode it with two decoders (CoreImage and Vision) under blur, a quarter
+of the resolution, rotation, tilt, low contrast, noise, and heavy JPEG, next to a plain square render of the same link:
+it must decode everywhere the square one does.
 
 **Messages.** A short message, such as the coming-soon note a pressed control shows, is a pill in the inverse colors
 (`ComingSoonToastHost`), centered and clear of the bottom bar and the sidebar.
 
-**Links.** In running text, links use underlined `text`. Data credits use the `InlineAction` ripple for hover and press.
+**Links.** In running text, links use underlined `text`. Data credits use `InlineAction`, which underlines on hover and press.
 External destinations carry an arrow.
 
 ## Motion
@@ -156,7 +193,8 @@ With reduced motion on (`prefersReducedMotion()`), keep every state and drop the
 ## Accessibility
 
 - Touch targets are at least 44 dp. Every clickable shows hover, press, and keyboard feedback through the theme ripple
-  (`LocalIndication`); keyboard focus draws the 2 dp cyan ring with a 3 dp offset (`focusRing`).
+  (`LocalIndication`), except `InlineAction`, which underlines its label instead; keyboard focus draws the 2 dp cyan ring
+  with a 3 dp offset (`focusRing`).
 - Use real semantics: radio roles for pickers, tab roles for Related, a selected state on the current navigation
   item, and a description on every icon-only button.
 - Never use color alone for state. Edition and Related selections show a checkmark, and radios show a dot.
@@ -184,6 +222,9 @@ Sentence case. Buttons start with a verb ("Add to collection", "Sign in"). Dates
 | Disclosure button | [`DisclosureButton.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/DisclosureButton.kt) |
 | Theme picker (Appearance) and compact switch | [`ThemePicker.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/ThemePicker.kt), [`ThemeSelector.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/ThemeSelector.kt) |
 | Navigation | [`DesktopSidebar.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/desktop/DesktopSidebar.kt), [`BottomBar.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/BottomBar.kt) |
+| Danger button | [`Buttons.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/Buttons.kt) (`DangerButton`) |
+| Sign-in and account fields, chips, links, and notices | [`AuthFields.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/auth/AuthFields.kt), [`AuthComponents.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/auth/AuthComponents.kt) |
+| Account sections and rows | [`AccountSections.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/screens/AccountSections.kt), [`AccountPanels.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/screens/AccountPanels.kt) |
 | The trail | [`EchoTrail.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/EchoTrail.kt) |
 
 ## Do and don't

@@ -131,7 +131,11 @@ class AuthRepository(
     suspend fun webSignInUrl(
         provider: NativeProvider,
         returnTo: String,
-    ): AuthResult<String> = result { remote.webStart(provider, returnTo).authorizationUrl }
+    ): AuthResult<String> =
+        result {
+            remote.webStart(provider, returnTo).authorizationUrl.takeIf { it.isProviderSignInUrl() }
+                ?: throw AuthException(AuthProblem.Unexpected)
+        }
 
     suspend fun passwordSignIn(
         email: String,
@@ -208,6 +212,12 @@ class AuthRepository(
             remote.logoutEverywhere()
             session.signedOut()
         }
+
+    /**
+     * Gets a usable access token before several calls start together, so one refresh serves all of them. Success(false)
+     * means there is no session (any more); a revoked session is found here, not by three rejected requests.
+     */
+    suspend fun prepareSession(): AuthResult<Boolean> = result { session.accessToken() != null }
 
     suspend fun account(): AuthResult<Account> = result { remote.account().toAccount() }
 

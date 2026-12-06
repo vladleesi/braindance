@@ -69,7 +69,8 @@ need their public client IDs from the API owner, which belong in ignored files:
   matching `GOOGLE_IOS_REVERSED_CLIENT_ID` (Google Sign-In's callback scheme), and `PASSKEY_DOMAIN` (the API's
   `WEBAUTHN_RP_ID`, with the staging web host for Debug). Without them the app hides Google and passkeys. Sign in with
   Apple and passkeys need the app's Apple capabilities and the domain's `apple-app-site-association`.
-- **Web:** nothing; Google and Apple run through the API's redirect flow and return to `/sign-in`.
+- **Web:** nothing. Google runs through the API's redirect flow and returns to `/sign-in`. Apple is hidden on the web
+  and on iOS until the Apple Developer account exists, because the API has no Apple sign-in configured yet.
 - **App Check:** release builds with the Firebase configuration attest with Play Integrity or App Attest. Android
   debug builds with it use the debug provider, whose token is registered in the Firebase console; iOS debug builds
   run without Firebase and send no token.

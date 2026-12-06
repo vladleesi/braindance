@@ -2,18 +2,13 @@
 
 package dev.vladleesi.braindanceapp.ui.screens
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
@@ -25,10 +20,8 @@ import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -44,7 +37,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.vladleesi.braindanceapp.navigation.LocalNavigator
 import dev.vladleesi.braindanceapp.navigation.PageTitle
 import dev.vladleesi.braindanceapp.navigation.ShareTarget
-import dev.vladleesi.braindanceapp.navigation.externalLink
 import dev.vladleesi.braindanceapp.navigation.routes.EventsRoute
 import dev.vladleesi.braindanceapp.navigation.routes.GameDetailsRoute
 import dev.vladleesi.braindanceapp.resources.Res
@@ -53,28 +45,25 @@ import dev.vladleesi.braindanceapp.resources.event_empty
 import dev.vladleesi.braindanceapp.resources.event_games_title
 import dev.vladleesi.braindanceapp.resources.event_loading
 import dev.vladleesi.braindanceapp.resources.event_unavailable
-import dev.vladleesi.braindanceapp.resources.event_watch
 import dev.vladleesi.braindanceapp.resources.events_loading
 import dev.vladleesi.braindanceapp.resources.home_events_title
-import dev.vladleesi.braindanceapp.system.desktopLayout
 import dev.vladleesi.braindanceapp.ui.components.CardGrid
+import dev.vladleesi.braindanceapp.ui.components.HeroTopAppBar
 import dev.vladleesi.braindanceapp.ui.components.LOADING_ROWS
 import dev.vladleesi.braindanceapp.ui.components.PageScrollbar
 import dev.vladleesi.braindanceapp.ui.components.PagedGridCardWidth
-import dev.vladleesi.braindanceapp.ui.components.PrimaryButton
 import dev.vladleesi.braindanceapp.ui.components.ScrollAwayBarLayout
 import dev.vladleesi.braindanceapp.ui.components.SectionEmpty
 import dev.vladleesi.braindanceapp.ui.components.SectionError
-import dev.vladleesi.braindanceapp.ui.components.ShareButton
 import dev.vladleesi.braindanceapp.ui.components.SpacerStatusBarInsets
 import dev.vladleesi.braindanceapp.ui.components.StatusBarOverlay
 import dev.vladleesi.braindanceapp.ui.components.TextLineSkeleton
 import dev.vladleesi.braindanceapp.ui.components.TopAppBar
+import dev.vladleesi.braindanceapp.ui.components.bleedPast
+import dev.vladleesi.braindanceapp.ui.components.events.EventHero
+import dev.vladleesi.braindanceapp.ui.components.events.EventHeroSkeleton
 import dev.vladleesi.braindanceapp.ui.components.home.EventCard
 import dev.vladleesi.braindanceapp.ui.components.home.EventCardSkeleton
-import dev.vladleesi.braindanceapp.ui.components.home.EventLogo
-import dev.vladleesi.braindanceapp.ui.components.home.EventLogoSkeleton
-import dev.vladleesi.braindanceapp.ui.components.home.EventStatusTag
 import dev.vladleesi.braindanceapp.ui.components.home.GameCard
 import dev.vladleesi.braindanceapp.ui.components.home.GameCardModel
 import dev.vladleesi.braindanceapp.ui.components.home.GameCardSkeleton
@@ -83,38 +72,28 @@ import dev.vladleesi.braindanceapp.ui.components.pageContentWidth
 import dev.vladleesi.braindanceapp.ui.components.pageGutter
 import dev.vladleesi.braindanceapp.ui.components.pageSidePadding
 import dev.vladleesi.braindanceapp.ui.components.rememberContentScrollPosition
-import dev.vladleesi.braindanceapp.ui.components.showsShareActions
 import dev.vladleesi.braindanceapp.ui.components.userMessage
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
-import dev.vladleesi.braindanceapp.ui.style.CornerShapes
 import dev.vladleesi.braindanceapp.ui.style.Dimens
 import dev.vladleesi.braindanceapp.ui.style.foreground
-import dev.vladleesi.braindanceapp.ui.style.icons.ArrowUpRight
 import dev.vladleesi.braindanceapp.ui.style.navBar
+import dev.vladleesi.braindanceapp.ui.style.productType
 import dev.vladleesi.braindanceapp.ui.style.secondaryText
-import dev.vladleesi.braindanceapp.ui.style.surface
 import dev.vladleesi.braindanceapp.ui.viewmodels.EventCardModel
 import dev.vladleesi.braindanceapp.ui.viewmodels.EventDetail
 import dev.vladleesi.braindanceapp.ui.viewmodels.EventStatus
 import dev.vladleesi.braindanceapp.ui.viewmodels.EventsViewModel
 import dev.vladleesi.braindanceapp.ui.viewmodels.SectionState
-import dev.vladleesi.braindanceapp.utils.calculateScrollTopBarColors
-import dev.vladleesi.braindanceapp.utils.formatEventDate
 import dev.vladleesi.braindanceapp.utils.openExternalUrl
-import dev.vladleesi.braindanceapp.utils.placeholder
 import dev.vladleesi.braindanceapp.utils.rememberCachedLazyGridState
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
-import kotlin.time.Instant
 
 private const val HEADER_KEY = "event-header"
 private const val SECTION_TITLE_KEY = "event-games-title"
 private const val MESSAGE_KEY = "event-games-message"
-private const val SKELETON_STATUS_FRACTION = 0.23f
-private const val SKELETON_NAME_FRACTION = 0.76f
 private const val SKELETON_SECTION_TITLE_FRACTION = 0.25f
-private val SkeletonSampleDate = Instant.parse("2026-11-21T20:20:00Z")
 
 @Composable
 internal fun EventsScreen(
@@ -229,6 +208,8 @@ private fun EventsList(
     }
 }
 
+private val GamesTitleTopPadding = Dimens.space8
+
 @Composable
 @Suppress("LongParameterList")
 private fun EventDetails(
@@ -246,21 +227,25 @@ private fun EventDetails(
             else -> null
         }
     val grid = rememberCachedLazyGridState()
-    Box(modifier.fillMaxSize()) {
-        if (detail == EventDetail.Loading) {
-            EventDetailsSkeleton()
+    val loading = detail == EventDetail.Loading
+    BoxWithConstraints(modifier.fillMaxSize()) {
+        // The hero spans the whole width while the grid insets its cards by the page margins, so it steps out of them.
+        val sidePadding = pageSidePadding(maxWidth, pageGutter())
+        if (loading) {
+            EventDetailsSkeleton(sidePadding)
         } else {
             val topInset = Dimens.backTopBarHeightWithInsets
             CardGrid(
                 modifier = Modifier,
                 cardWidth = PagedGridCardWidth.Games,
                 state = grid,
-                topPadding = topInset,
+                // The hero starts under the top bar; without an event there is no hero, so the content starts below it.
+                topPadding = if (event != null) 0.dp else topInset,
                 scrollbarTopInset = topInset,
             ) {
                 if (event != null) {
                     item(key = HEADER_KEY, span = { GridItemSpan(maxLineSpan) }, contentType = HEADER_KEY) {
-                        EventHeader(event, onWatch)
+                        EventHero(event, onWatch, Modifier.bleedPast(sidePadding))
                     }
                 }
                 when (detail) {
@@ -279,10 +264,9 @@ private fun EventDetails(
                             span = { GridItemSpan(maxLineSpan) },
                             contentType = SECTION_TITLE_KEY,
                         ) {
-                            Text(
-                                stringResource(Res.string.event_games_title),
-                                style = MaterialTheme.typography.h3,
-                                modifier = Modifier.semantics { heading() },
+                            GamesTitle(
+                                count = detail.games.size,
+                                modifier = Modifier.padding(top = if (event != null) GamesTitleTopPadding else 0.dp),
                             )
                         }
                         if (detail.games.isEmpty()) {
@@ -301,10 +285,30 @@ private fun EventDetails(
                 }
             }
         }
-        EventDetailsTopBar(event, grid, loading = detail == EventDetail.Loading, onBack = onBack)
+        EventDetailsTopBar(event, grid, loading = loading, onBack = onBack)
     }
 }
 
+/** "Featured games" with how many there are, quieter, beside it. */
+@Composable
+private fun GamesTitle(
+    count: Int,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier.semantics(mergeDescendants = true) { heading() },
+        horizontalArrangement = Arrangement.spacedBy(Dimens.space2),
+        verticalAlignment = Alignment.Bottom,
+    ) {
+        Text(stringResource(Res.string.event_games_title), style = MaterialTheme.typography.h3)
+        if (count > 0) Text(count.toString(), style = productType.meta, color = secondaryText)
+    }
+}
+
+/**
+ * The top bar: the back and share controls over the Ink hero, with the event's name and dates appearing as the page
+ * scrolls under it. While the event loads it has the back button alone. A page with no event to show has a plain bar.
+ */
 @Composable
 private fun EventDetailsTopBar(
     event: EventCardModel?,
@@ -312,41 +316,38 @@ private fun EventDetailsTopBar(
     loading: Boolean,
     onBack: () -> Unit,
 ) {
-    val (barColor, chipColor, titleColor) =
-        when {
-            loading -> Triple(Color.Transparent, navBar, Color.Transparent)
-            event == null -> Triple(navBar, Color.Transparent, foreground)
-            else -> grid.calculateScrollTopBarColors()
-        }
-    val title =
-        when {
-            titleColor.alpha == 0f -> ""
-            event != null -> event.name
-            else -> stringResource(Res.string.home_events_title)
-        }
-    Column {
-        StatusBarOverlay(backgroundColor = barColor)
-        TopAppBar(
-            tabBarColor = barColor,
-            title = title,
-            subtitle = event?.let { eventDates(it.startDate, it.endDate) }.orEmpty(),
-            titleColor = titleColor,
-            titleStyle = MaterialTheme.typography.subtitle1.copy(fontWeight = FontWeight.SemiBold),
-            showBackButton = true,
-            backButtonBackgroundColor = chipColor,
-            onBackButtonPressed = onBack,
-            actions =
-                if (event != null && showsShareActions()) {
-                    { ShareButton(ShareTarget.Event(event.id, event.name), backgroundColor = chipColor) }
-                } else {
-                    null
+    when {
+        loading -> HeroTopAppBar(title = "", shareTarget = null, onBack = onBack, scrolledPx = { 0 })
+        event != null ->
+            HeroTopAppBar(
+                title = event.name,
+                shareTarget = ShareTarget.Event(event.id, event.name),
+                onBack = onBack,
+                // The hero is the first item, so its scroll offset is how far it has moved.
+                scrolledPx = {
+                    if (grid.firstVisibleItemIndex == 0) grid.firstVisibleItemScrollOffset else Int.MAX_VALUE
                 },
-        )
+                subtitle = eventDates(event.startDate, event.endDate),
+                titleStyle = MaterialTheme.typography.subtitle1.copy(fontWeight = FontWeight.SemiBold),
+            )
+        else ->
+            Column {
+                StatusBarOverlay(backgroundColor = navBar)
+                TopAppBar(
+                    tabBarColor = navBar,
+                    title = stringResource(Res.string.home_events_title),
+                    titleColor = foreground,
+                    titleStyle = MaterialTheme.typography.subtitle1.copy(fontWeight = FontWeight.SemiBold),
+                    showBackButton = true,
+                    backButtonBackgroundColor = Color.Transparent,
+                    onBackButtonPressed = onBack,
+                )
+            }
     }
 }
 
 @Composable
-private fun EventDetailsSkeleton() {
+private fun EventDetailsSkeleton(sidePadding: Dp) {
     val loadingLabel = stringResource(Res.string.event_loading)
     CardGrid(
         modifier =
@@ -356,125 +357,22 @@ private fun EventDetailsSkeleton() {
             },
         cardWidth = PagedGridCardWidth.Games,
         userScrollEnabled = false,
-        topPadding = Dimens.backTopBarHeightWithInsets,
+        topPadding = 0.dp,
     ) { columns ->
         item(key = HEADER_KEY, span = { GridItemSpan(maxLineSpan) }, contentType = "header-skeleton") {
-            EventHeaderSkeleton()
+            EventHeroSkeleton(Modifier.bleedPast(sidePadding))
         }
         item(key = SECTION_TITLE_KEY, span = { GridItemSpan(maxLineSpan) }, contentType = "title-skeleton") {
-            TextLineSkeleton(MaterialTheme.typography.h3, widthFraction = SKELETON_SECTION_TITLE_FRACTION)
+            TextLineSkeleton(
+                MaterialTheme.typography.h3,
+                widthFraction = SKELETON_SECTION_TITLE_FRACTION,
+                modifier = Modifier.padding(top = GamesTitleTopPadding),
+            )
         }
         items(columns * LOADING_ROWS, key = { "game-skeleton-$it" }, contentType = { "game-skeleton" }) {
             GameCardSkeleton(showTitle = true, titleLines = 2)
         }
     }
-}
-
-@Composable
-private fun EventHeader(
-    event: EventCardModel,
-    onWatch: (String) -> Unit,
-) {
-    EventHeaderLayout(logo = { EventLogo(event.logoUrl, it) }) { modifier, fullWidthWatch ->
-        EventHeaderText(event, onWatch, modifier, fullWidthWatch)
-    }
-}
-
-@Composable
-private fun EventHeaderSkeleton() {
-    EventHeaderLayout(logo = { EventLogoSkeleton(it) }) { modifier, fullWidthWatch ->
-        EventHeaderTextSkeleton(modifier, fullWidthWatch)
-    }
-}
-
-@Composable
-private fun EventHeaderLayout(
-    logo: @Composable (modifier: Modifier) -> Unit,
-    text: @Composable (Modifier, fullWidthWatch: Boolean) -> Unit,
-) {
-    val desktop = desktopLayout() != null
-    // The desktop layout spans the header across the column like a hero, with its text beside the logo.
-    BoxWithConstraints(
-        Modifier
-            .then(if (desktop) Modifier else Modifier.widthIn(max = Dimens.readableTextWidth))
-            .fillMaxWidth()
-            .background(surface, CornerShapes.large)
-            .padding(Dimens.space4),
-    ) {
-        if (desktop && maxWidth >= Dimens.giveAwayCardDetailsWidth + Dimens.giveAwayCardWidth + Dimens.space4) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(Dimens.space4),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                logo(Modifier.width(Dimens.giveAwayCardDetailsWidth))
-                text(Modifier.weight(1f), false)
-            }
-        } else {
-            Column(verticalArrangement = Arrangement.spacedBy(Dimens.space4)) {
-                logo(Modifier.fillMaxWidth())
-                text(Modifier.fillMaxWidth(), !desktop)
-            }
-        }
-    }
-}
-
-@Composable
-private fun EventHeaderTextSkeleton(
-    modifier: Modifier = Modifier,
-    fullWidthWatch: Boolean = false,
-) {
-    val sampleDate = remember { formatEventDate(SkeletonSampleDate.epochSeconds, timeOnly = false) }
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(Dimens.space2)) {
-        TextLineSkeleton(
-            MaterialTheme.typography.caption,
-            widthFraction = SKELETON_STATUS_FRACTION,
-            modifier = Modifier.clip(CornerShapes.pill).padding(vertical = Dimens.micro),
-        )
-        TextLineSkeleton(MaterialTheme.typography.h2, widthFraction = SKELETON_NAME_FRACTION)
-        TextLineSkeleton(
-            MaterialTheme.typography.body2,
-            sampleText = stringResource(Res.string.event_dates_range, sampleDate, sampleDate),
-        )
-        EventWatchButton(fullWidthWatch, onClick = null)
-    }
-}
-
-@Composable
-private fun EventHeaderText(
-    event: EventCardModel,
-    onWatch: (String) -> Unit,
-    modifier: Modifier = Modifier,
-    fullWidthWatch: Boolean = false,
-) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(Dimens.space2)) {
-        EventStatusTag(event.status)
-        Text(event.name, style = MaterialTheme.typography.h2, modifier = Modifier.semantics { heading() })
-        Text(eventDates(event.startDate, event.endDate), style = MaterialTheme.typography.body2, color = secondaryText)
-        event.watchUrl?.let { url ->
-            EventWatchButton(fullWidthWatch, onClick = { onWatch(url) })
-        }
-    }
-}
-
-@Composable
-private fun EventWatchButton(
-    fullWidth: Boolean,
-    onClick: (() -> Unit)?,
-) {
-    val link = if (onClick == null) Modifier else Modifier.externalLink(onClick)
-    PrimaryButton(
-        text = stringResource(Res.string.event_watch),
-        onClick = { onClick?.invoke() },
-        enabled = onClick != null,
-        trailingIcon = ArrowUpRight,
-        modifier =
-            Modifier
-                // Leave room around the button for its trail and keyboard focus ring.
-                .padding(top = Dimens.space1, end = Dimens.space2, bottom = Dimens.space2)
-                .then(if (fullWidth) Modifier.fillMaxWidth() else Modifier)
-                .placeholder(visible = onClick == null, shape = CornerShapes.pill)
-                .then(link),
-    )
 }
 
 @Composable
@@ -507,57 +405,16 @@ internal fun EventDetailsPreview() {
     }
 }
 
-@Preview(widthDp = 720)
-@Composable
-internal fun EventHeaderPreview() {
-    BraindanceTheme { EventHeader(PreviewEvent, {}) }
-}
-
-@Preview
-@Composable
-internal fun EventHeaderTextPreview() {
-    BraindanceTheme { EventHeaderText(PreviewEvent, {}) }
-}
-
-@Preview
-@Composable
-internal fun EventWatchButtonPreview() {
-    BraindanceTheme { EventWatchButton(fullWidth = false, onClick = {}) }
-}
-
 @Preview
 @Composable
 internal fun EventDetailsTopBarPreview() {
     BraindanceTheme {
-        EventDetailsTopBar(
-            PreviewEvent,
-            rememberLazyGridState(initialFirstVisibleItemIndex = 1),
-            loading = false,
-            onBack = {},
-        )
+        EventDetailsTopBar(PreviewEvent, rememberLazyGridState(), loading = false, onBack = {})
     }
 }
 
 @Preview
 @Composable
 internal fun EventDetailsSkeletonPreview() {
-    BraindanceTheme { EventDetailsSkeleton() }
-}
-
-@Preview(widthDp = 720)
-@Composable
-internal fun EventHeaderSkeletonPreview() {
-    BraindanceTheme { EventHeaderSkeleton() }
-}
-
-@Preview(widthDp = 720)
-@Composable
-internal fun EventHeaderLayoutPreview() {
-    BraindanceTheme { EventHeaderSkeleton() }
-}
-
-@Preview
-@Composable
-internal fun EventHeaderTextSkeletonPreview() {
-    BraindanceTheme { EventHeaderTextSkeleton() }
+    BraindanceTheme { EventDetailsSkeleton(sidePadding = 0.dp) }
 }

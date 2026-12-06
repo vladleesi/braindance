@@ -10,6 +10,7 @@ import dev.vladleesi.braindanceapp.data.auth.AuthException
 import dev.vladleesi.braindanceapp.data.auth.AuthProblem
 import dev.vladleesi.braindanceapp.data.auth.NativeProvider
 import dev.vladleesi.braindanceapp.data.auth.ProviderCredential
+import dev.vladleesi.braindanceapp.data.auth.isProviderSignInUrl
 import kotlinx.browser.window
 import kotlinx.coroutines.await
 import kotlin.js.Promise
@@ -18,13 +19,14 @@ import kotlin.js.Promise
 internal actual fun rememberPlatformCredentials(): PlatformCredentials = remember { BrowserCredentials() }
 
 /**
- * Browsers sign in with Google and Apple through the backend's redirect flow, and use passkeys through
- * `navigator.credentials` with the WebAuthn JSON helpers (Chrome 129, Safari 18, Firefox 119 and later).
+ * Browsers sign in with Google through the backend's redirect flow, and use passkeys through `navigator.credentials`
+ * with the WebAuthn JSON helpers (Chrome 129, Safari 18, Firefox 119 and later). Apple is left out until the Apple
+ * Developer account exists: the backend answers 404 for it, so the button could only fail.
  */
 private class BrowserCredentials : PlatformCredentials {
     override val nativeProviders: Set<NativeProvider> = emptySet()
 
-    override val redirectProviders: Set<NativeProvider> = setOf(NativeProvider.Google, NativeProvider.Apple)
+    override val redirectProviders: Set<NativeProvider> = setOf(NativeProvider.Google)
 
     override val supportsPasskeys: Boolean = hasWebAuthnJson()
 
@@ -38,8 +40,8 @@ private class BrowserCredentials : PlatformCredentials {
     override suspend fun createPasskey(optionsJson: String): String = ceremony { webAuthnCreate(optionsJson) }
 
     override fun redirect(url: String) {
-        // Only the providers' HTTPS pages, as returned by the backend.
-        if (url.startsWith("https://")) window.location.assign(url)
+        // Only a provider's own HTTPS page: the repository checked it already, and this is the last line of defense.
+        if (url.isProviderSignInUrl()) window.location.assign(url)
     }
 
     private suspend fun ceremony(start: () -> Promise<JsString>): String {

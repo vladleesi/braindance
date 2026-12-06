@@ -17,3 +17,6 @@
   on cancellation or leaving the screen. Name the cases you could not verify and why.
 - Before a broad redesign of frequently changed shared components, screens, or pages, propose screenshot coverage
   if it is absent.
+- For every new rule a screen enforces, such as a length limit, a cool-down, an allowlist, or "once per tap", add a
+  test that tries to break it: an empty value, a huge value, the same action twice at once, the wrong order of steps,
+  and the failure of the call that follows. Time-based behavior runs on the test clock, never on real delays.

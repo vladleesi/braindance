@@ -7,17 +7,21 @@ import androidx.lifecycle.viewModelScope
 import dev.vladleesi.braindanceapp.data.auth.AuthProblem
 import dev.vladleesi.braindanceapp.data.auth.AuthRepository
 import dev.vladleesi.braindanceapp.data.auth.AuthResult
+import dev.vladleesi.braindanceapp.data.auth.MAX_EMAIL_LENGTH
 import dev.vladleesi.braindanceapp.data.auth.NativeProvider
 import dev.vladleesi.braindanceapp.data.auth.ProviderCredential
 import dev.vladleesi.braindanceapp.data.auth.SecondFactorMethod
 import dev.vladleesi.braindanceapp.data.auth.SignInStep
+import dev.vladleesi.braindanceapp.data.auth.isPlausibleEmail
 import dev.vladleesi.braindanceapp.ui.auth.BrowserAuthReturn
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.seconds
 
 /** The step of the sign-in flow on screen. */
 sealed interface SignInStage {
@@ -67,6 +71,8 @@ data class SignInUiState(
     val notice: SignInNotice? = null,
     /** The address typed on any email step, kept when moving between them. */
     val email: String = "",
+    /** Seconds until a new confirmation code may be asked for; 0 when it may be now. */
+    val resendSeconds: Int = 0,
 )
 
 /**
@@ -93,12 +99,15 @@ class SignInViewModel(
                                 methods = SecondFactorMethod.entries.toSet(),
                                 method = SecondFactorMethod.AuthenticatorApp,
                             )
-                        null -> SignInStage.Options
+                        is BrowserAuthReturn.Failed, null -> SignInStage.Options
                     },
+                // Turning the provider down is the person's choice, not an error to report.
+                problem = (browserReturn as? BrowserAuthReturn.Failed)?.problem?.takeIf { it != AuthProblem.Cancelled },
             ),
         )
     val state: StateFlow<SignInUiState> = mutableState.asStateFlow()
     private var job: Job? = null
+    private var cooldown: Job? = null
 
     init {
         if (browserReturn == BrowserAuthReturn.Completed) completeBrowserSignIn()
@@ -110,7 +119,28 @@ class SignInViewModel(
     }
 
     fun onEmailChanged(email: String) {
-        mutableState.update { it.copy(email = email) }
+        mutableState.update { it.copy(email = email.take(MAX_EMAIL_LENGTH), problem = null) }
+    }
+
+    /**
+     * The first step: with a plausible address, on to the password. Whether the address has an account is never
+     * asked, so this step cannot be used to find out who has one; someone new chooses "Create an account" from the
+     * password step.
+     */
+    fun continueWithEmail() {
+        if (state.value.busy) return
+        if (!isPlausibleEmail(state.value.email)) {
+            mutableState.update { it.copy(problem = AuthProblem.InvalidEmail, notice = null) }
+            return
+        }
+        mutableState.update {
+            it.copy(
+                email = it.email.trim(),
+                stage = SignInStage.EmailSignIn,
+                problem = null,
+                notice = null,
+            )
+        }
     }
 
     fun back(): Boolean {
@@ -123,7 +153,16 @@ class SignInViewModel(
                 else -> SignInStage.Options
             }
         job?.cancel()
-        mutableState.update { it.copy(stage = previous, busy = false, problem = null, notice = null) }
+        cooldown?.cancel()
+        mutableState.update {
+            it.copy(
+                stage = previous,
+                busy = false,
+                problem = null,
+                notice = null,
+                resendSeconds = 0,
+            )
+        }
         return true
     }
 
@@ -176,6 +215,7 @@ class SignInViewModel(
     /** Sends a new code by starting the sign-up again; the backend limits how often. */
     fun resendCode() =
         run {
+            if (state.value.resendSeconds > 0) return@run Outcome.Stay()
             val stage = state.value.stage as? SignInStage.ConfirmEmail ?: return@run Outcome.Stay()
             when (val sent = repository.emailSignUp(stage.email, stage.password, stage.displayName)) {
                 is AuthResult.Success -> Outcome.Next(stage, SignInNotice.CodeSent)
@@ -266,6 +306,20 @@ class SignInViewModel(
                         is Outcome.Stay -> current.copy(busy = outcome.busy)
                     }
                 }
+                if (outcome is Outcome.Next && outcome.stage is SignInStage.ConfirmEmail) startResendCooldown()
+            }
+    }
+
+    /** A new code can be asked for after [RESEND_COOLDOWN_SECONDS]; the backend limits how many in any case. */
+    private fun startResendCooldown() {
+        cooldown?.cancel()
+        mutableState.update { it.copy(resendSeconds = RESEND_COOLDOWN_SECONDS) }
+        cooldown =
+            viewModelScope.launch {
+                while (state.value.resendSeconds > 0) {
+                    delay(1.seconds)
+                    mutableState.update { it.copy(resendSeconds = (it.resendSeconds - 1).coerceAtLeast(0)) }
+                }
             }
     }
 
@@ -314,3 +368,5 @@ class SignInViewModel(
         ) : Outcome
     }
 }
+
+private const val RESEND_COOLDOWN_SECONDS = 60

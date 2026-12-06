@@ -44,6 +44,7 @@ import dev.vladleesi.braindanceapp.ui.style.CornerShapes
 import dev.vladleesi.braindanceapp.ui.style.DarkAppColors
 import dev.vladleesi.braindanceapp.ui.style.Dimens
 import dev.vladleesi.braindanceapp.ui.style.background
+import dev.vladleesi.braindanceapp.ui.style.danger
 import dev.vladleesi.braindanceapp.ui.style.disabledFill
 import dev.vladleesi.braindanceapp.ui.style.disabledText
 import dev.vladleesi.braindanceapp.ui.style.foreground
@@ -55,6 +56,7 @@ import dev.vladleesi.braindanceapp.ui.style.icons.Globe
 import dev.vladleesi.braindanceapp.ui.style.icons.XLogo
 import dev.vladleesi.braindanceapp.ui.style.inverse
 import dev.vladleesi.braindanceapp.ui.style.inverseText
+import dev.vladleesi.braindanceapp.ui.style.onDanger
 import dev.vladleesi.braindanceapp.ui.style.productType
 import dev.vladleesi.braindanceapp.ui.style.tonal
 import dev.vladleesi.braindanceapp.utils.focusRing
@@ -251,6 +253,50 @@ fun TonalButton(
 }
 
 /**
+ * The action that destroys something, such as deleting the account: a pill filled with the danger color. Use it once
+ * per view, beside a [TonalButton] that keeps things as they are, and only after the person has confirmed they
+ * understand. It has no trail, so it never reads as the main action. While [loading] it shows progress and ignores
+ * presses.
+ */
+@Composable
+fun DangerButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    loading: Boolean = false,
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val interactive = enabled && !loading
+    Button(
+        onClick = { if (interactive) onClick() },
+        modifier =
+            modifier
+                .heightIn(min = ButtonMinHeight)
+                .focusRing(interactionSource.isFocusVisible(), CornerShapes.pill)
+                .pointerHoverIcon(if (interactive) PointerIcon.Hand else PointerIcon.Default),
+        enabled = enabled,
+        shape = CornerShapes.pill,
+        interactionSource = interactionSource,
+        elevation = null,
+        colors =
+            ButtonDefaults.buttonColors(
+                backgroundColor = danger,
+                contentColor = onDanger,
+                disabledBackgroundColor = disabledFill,
+                disabledContentColor = disabledText,
+            ),
+        contentPadding = SecondaryContentPadding,
+    ) {
+        if (loading) {
+            ButtonProgress(color = onDanger)
+        } else {
+            Text(text = text, style = buttonTextStyle(FontWeight.SemiBold))
+        }
+    }
+}
+
+/**
  * A [TonalButton] with an icon and a [text] label, centered together as one group, in the proportions of the
  * wishlist toggle. The button keeps its natural width unless [modifier] sets one, and the label ellipsizes when the
  * button is too narrow for it. A disabled button dims both.
@@ -337,6 +383,8 @@ internal fun ButtonsPreview() {
             PrimaryButton(text = "Add to collection", onClick = {}, loading = true)
             PrimaryButton(text = "Add to collection", onClick = {}, enabled = false)
             TonalButton(onClick = {}) { Text(text = "Retry", style = buttonTextStyle(FontWeight.Medium)) }
+            DangerButton(text = "Delete my account", onClick = {})
+            DangerButton(text = "Delete my account", onClick = {}, enabled = false)
             ButtonSize.entries.forEach { size ->
                 Row(horizontalArrangement = Arrangement.spacedBy(Dimens.space2)) {
                     TonalLabelButton(text = "Official site", icon = Globe, onClick = {}, size = size)

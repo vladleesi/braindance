@@ -31,7 +31,7 @@ google-services = "4.6.0"
 firebase-crashlytics-plugin = "3.0.8"
 # Used directly by the Wasm Yarn resolution in the root build.gradle.kts.
 #noinspection UnusedVersionCatalogEntry
-ws = "8.21.0"
+ws = "8.23.0"
 
 [libraries]
 

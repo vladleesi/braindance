@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -54,6 +55,18 @@ fun pageSidePadding(
     gutter: Dp,
     maxContentWidth: Dp = Dimens.pageMaxWidth,
 ): Dp = ((availableWidth - pageContentWidth(availableWidth, gutter, maxContentWidth)) / 2).coerceAtLeast(0.dp)
+
+/**
+ * Lets this element span the whole width of a lazy layout that insets its items by [sidePadding], such as a hero over
+ * a grid of cards. The element keeps the layout's height and is measured at the full width.
+ */
+fun Modifier.bleedPast(sidePadding: Dp): Modifier =
+    layout { measurable, constraints ->
+        val extra = sidePadding.roundToPx() * 2
+        val width = constraints.maxWidth + extra
+        val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
+        layout(constraints.maxWidth, placeable.height) { placeable.place(-extra / 2, 0) }
+    }
 
 /**
  * Lays this element out as the page column: as wide as the space allows, up to [maxContentWidth] plus a [gutter] on

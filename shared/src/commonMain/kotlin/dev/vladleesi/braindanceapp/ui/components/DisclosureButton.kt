@@ -3,12 +3,14 @@
 package dev.vladleesi.braindanceapp.ui.components
 
 import ChevronLeft
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -20,13 +22,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material.Icon
 import androidx.compose.material.Text
-import androidx.compose.material.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerIcon
@@ -35,12 +35,13 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import dev.vladleesi.braindanceapp.system.prefersReducedMotion
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.CornerShapes
 import dev.vladleesi.braindanceapp.ui.style.Dimens
-import dev.vladleesi.braindanceapp.ui.style.FocusVisibleIndication
 import dev.vladleesi.braindanceapp.ui.style.productType
 import dev.vladleesi.braindanceapp.ui.style.text
 import dev.vladleesi.braindanceapp.utils.focusRing
@@ -49,9 +50,6 @@ import dev.vladleesi.braindanceapp.utils.placeholder
 
 private const val CHEVRON_UP_ROTATION = 90f
 private val InlineActionHorizontalPadding = Dimens.space2
-
-// The ripple is centered because the touch target extends beyond the visible shape.
-private val InlineActionIndication = FocusVisibleIndication(ripple(bounded = false))
 
 internal enum class DisclosureLayout {
     Vertical,
@@ -82,17 +80,26 @@ internal fun DisclosureButton(
                 .then(if (inline) Modifier else Modifier.offset(x = -InlineActionHorizontalPadding))
                 .placeholder(placeholder, CornerShapes.small),
         enabled = !placeholder,
-    ) {
+    ) { active ->
+        val nudge by animateDpAsState(
+            targetValue = if (active) Dimens.micro else 0.dp,
+            animationSpec = if (prefersReducedMotion()) snap() else tween(Dimens.MOTION_MILLIS),
+            label = "Disclosure chevron nudge",
+        )
         Icon(
             imageVector = ChevronLeft,
             contentDescription = null,
             tint = text,
-            modifier = Modifier.size(Dimens.space4).rotate(rotation),
+            // Down while it offers more, up while it offers less.
+            modifier = Modifier.offset(y = if (expanded) -nudge else nudge).size(Dimens.space4).rotate(rotation),
         )
     }
 }
 
-/** Text actions with a clipped ripple and visible keyboard focus. */
+/**
+ * Text actions with no ripple: the label is underlined while hovered or pressed, and keyboard focus shows a ring.
+ * [trailing] receives whether the action is hovered or pressed.
+ */
 @Suppress("LongParameterList")
 @Composable
 internal fun InlineAction(
@@ -102,9 +109,12 @@ internal fun InlineAction(
     style: TextStyle = productType.label.copy(fontWeight = FontWeight.SemiBold),
     color: Color = text,
     enabled: Boolean = true,
-    trailing: @Composable RowScope.() -> Unit = {},
+    trailing: @Composable RowScope.(active: Boolean) -> Unit = {},
 ) {
     val interactionSource = remember { MutableInteractionSource() }
+    val hovered by interactionSource.collectIsHoveredAsState()
+    val pressed by interactionSource.collectIsPressedAsState()
+    val active = hovered || pressed
     Row(
         modifier =
             modifier
@@ -118,19 +128,17 @@ internal fun InlineAction(
                 ).pointerHoverIcon(if (enabled) PointerIcon.Hand else PointerIcon.Default)
                 .wrapContentHeight()
                 .focusRing(interactionSource.isFocusVisible(), CornerShapes.small)
-                .clip(CornerShapes.small)
-                .indication(interactionSource, InlineActionIndication)
                 .padding(horizontal = InlineActionHorizontalPadding, vertical = Dimens.micro),
         horizontalArrangement = Arrangement.spacedBy(Dimens.space1),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = label,
-            style = style,
+            style = if (active) style.copy(textDecoration = TextDecoration.Underline) else style,
             color = color,
             modifier = Modifier.weight(1f, fill = false),
         )
-        trailing()
+        trailing(active)
     }
 }
 

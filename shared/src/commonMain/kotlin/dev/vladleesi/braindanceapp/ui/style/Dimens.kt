@@ -77,6 +77,9 @@ object Dimens {
     // a single column of text or rows, such as Profile, use it as their width.
     val readableTextWidth = 720.dp
 
+    /** Sign-in and its steps: one narrow column of fields, as in the Echo guide. */
+    val authFormWidth = 440.dp
+
     val pageMaxWidth = 1920.dp
 
     val statusBarInsets

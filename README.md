@@ -19,72 +19,85 @@ Open-source clients for **Android · iOS · Web**.
 
 ---
 
-Braindance is a game discovery app in active development. This repository holds its open-source Android, iOS, and
-Web clients, built with Kotlin Multiplatform and Compose Multiplatform. The API they use is maintained privately.
+Braindance is a game discovery app in active development. This repository contains the open-source Android, iOS, and
+Web clients, built with Kotlin Multiplatform and Compose Multiplatform.
 
 ## ✨ Features
 
-- **Popular Right Now** and **Most Anticipated** game feeds.
-- **Game details** with editions, updates, DLC, related releases, and similar games.
-- **Game search** by title on Discover, with continuous scrolling through results.
-- **Giveaways** with instructions and claim links.
+- Browse **Popular Right Now** and **Most Anticipated**, or search for a game by title in Discover.
+- Explore a game's release dates, platforms, editions, DLC, and similar games. Game pages also show trailers,
+  screenshots, play times, and store links when available.
+- Find free game giveaways and follow upcoming gaming events from Home.
+- Choose Light, Dark, or System appearance in Profile.
 
-Not available yet: personal tracking, collections, search filters, news, and accounts. Game data comes from
-[IGDB](https://www.igdb.com/), and giveaways from [GamerPower](https://www.gamerpower.com/).
+This checkout also includes sign-in with email and password, passkeys, and supported providers. Account settings
+cover two-factor authentication, signed-in devices, and account deletion. The public Web preview follows published
+releases. Game tracking, collections, wishlist, advanced search filters, and news are planned.
 
 ## 📱 Platforms
 
-| Platform | Status |
+| Platform | Availability |
 | --- | --- |
-| **Web (experimental)** | [Preview](https://app.braindancegg.com/) in up-to-date Chrome, Edge, Firefox, or Safari; behavior, performance, and features may change. |
-| Android and iOS | Build from source; store releases are planned, with no confirmed date. |
+| **Web (experimental)** | [Open the preview](https://app.braindancegg.com/) in a current browser with WasmGC support. |
+| **Android and iOS** | Build from source. Store releases are planned. |
 
-See [CHANGELOG.md](CHANGELOG.md) for changes in each version.
+The version of this checkout is [0.38.0](https://github.com/vladleesi/braindance/releases/tag/app-v0.38.0).
+[GitHub releases](https://github.com/vladleesi/braindance/releases) provide source code. See
+[CHANGELOG.md](CHANGELOG.md) for changes by version.
 
 ## 🚀 Quick start
 
-Requirements: JDK 21; Android Studio for Android; macOS and Xcode for iOS.
+Use JDK 21 and the checked-in Gradle wrapper. Run commands from the repository root.
 
 ```sh
 git clone https://github.com/vladleesi/braindance.git
 cd braindance
-echo "API_FIXTURES=true" >> local.properties  # offline sample data, no API needed
-./gradlew :webApp:wasmJsBrowserDevelopmentRun  # Web; or :androidApp:assembleDebug for Android
 ```
 
-For iOS, open `iosApp/iosApp.xcodeproj` in Xcode. The [development guide](docs/development.md) covers
-configuration, code style, and validation.
+To browse with built-in sample data, add the following to the root `local.properties`, creating the file if needed.
+The sample data works offline and requires no API credentials.
+
+```properties
+API_FIXTURES=true
+```
+
+| Platform | Run locally |
+| --- | --- |
+| Web | Run `./gradlew :webApp:wasmJsBrowserDevelopmentRun` and open the printed URL. |
+| Android | Run `androidApp` in Android Studio or build a debug APK with `./gradlew :androidApp:assembleDebug`. |
+| iOS | On macOS, open `iosApp/iosApp.xcodeproj` in Xcode and run `iosApp` on an iOS Simulator. |
+
+To exercise account flows, configure a development build with a staging API. The
+[development guide](docs/development.md) covers platform requirements, API settings, and validation.
 
 ## 🧩 Architecture
 
-- **Clients (this repository):** the Android, iOS, and Web apps share UI and application logic in `shared`, with
-  thin platform hosts in `androidApp`, `iosApp`, and `webApp`.
-- **Braindance API (private):** developed and deployed separately. It ranks the trending feed, similar-game
-  recommendations, and search results, and keeps Twitch credentials server-side. The
-  [API contract](docs/openapi.yaml) describes what the clients use.
-- **Third-party data:** game data from IGDB and giveaways from GamerPower, served through the API.
+| Directory | What it owns |
+| --- | --- |
+| `shared/` | Compose UI, ViewModels, application logic, and tests shared across the clients. |
+| `androidApp/`, `iosApp/`, `webApp/` | Platform entry points and integration. The Web host also owns the HTML shell and browser assets. |
+| `landing/` | The public website at [braindancegg.com](https://braindancegg.com/). |
+
+The clients use a separately maintained, private Braindance API. The
+[OpenAPI contract](docs/openapi.yaml) documents the endpoints the clients depend on. The API serves game data
+from [IGDB](https://www.igdb.com/) and giveaways from [GamerPower](https://www.gamerpower.com/), and keeps provider
+credentials on the server.
 
 ## 📚 Documentation
 
 | Guide | Covers |
 | --- | --- |
-| [Development guide](docs/development.md) | Requirements, configuration, code style, running, validation, and hosting. |
-| [API contract](docs/openapi.yaml) | Endpoints and fields the clients use (OpenAPI). |
-| [Releases](docs/releases.md) | Versioning, publication, and recovery. |
-| [Firebase](docs/firebase.md) | Crash reporting, staging builds, and tester builds. |
-| [Security checks](docs/security.md) | CI security checks, repository settings, and Android backups. |
+| [Development](docs/development.md) | Setup, code style, validation, and distribution. |
+| [Product design](docs/design/README.md) | Shared layouts, theme, and interface components. |
 | [Brand assets](docs/branding/README.md) | Logos, icons, banners, palette, and usage. |
-| [Landing site](landing/) | The static page served at [braindancegg.com](https://braindancegg.com/). |
-
-The frontend version of this checkout is
-[0.38.0](https://github.com/vladleesi/braindance/releases/tag/app-v0.38.0).
-GitHub releases provide source code, not store-ready mobile downloads.
-The Web publication badge shows checks for the revision on `master`.
+| [Releases](docs/releases.md) | Versioning, staging, publication, and recovery. |
+| [Firebase](docs/firebase.md) | Crash reporting and tester distribution. |
+| [Security checks](docs/security.md) | CI security checks, repository settings, and Android backups. |
 
 ## 🤝 Contributing
 
-Bug reports, ideas, and pull requests are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md). Report security issues
-privately as described in [SECURITY.md](SECURITY.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md) for bug reports, ideas, and pull requests. Report vulnerabilities privately
+using the [security policy](SECURITY.md).
 
 ## 📄 License
 

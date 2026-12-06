@@ -61,6 +61,10 @@ class AppColors(
     val shimmer: Color,
     val disabledText: Color,
     val disabledFill: Color,
+    // Errors and destructive actions, the one place color carries meaning besides the trail. Text on the page ground
+    // and on [surface] is at least 4.5:1 in both themes; [onDanger] is the label on a [danger] fill.
+    val danger: Color,
+    val onDanger: Color,
 ) {
     val navBar: Color get() = chrome
     val background: Color get() = canvas
@@ -71,7 +75,7 @@ class AppColors(
     val secondaryText: Color get() = textMuted
     val mutedText: Color get() = textMuted
     val accent: Color get() = text
-    val error: Color get() = text
+    val error: Color get() = danger
     val pinkText: Color get() = text
     val positive: Color get() = text
 }
@@ -93,6 +97,8 @@ val DarkAppColors =
         shimmer = Color(0xFF2C3342),
         disabledText = brandWhite.copy(alpha = 0.38f),
         disabledFill = brandWhite.copy(alpha = 0.12f),
+        danger = Color(0xFFF2877F),
+        onDanger = brandInk,
     )
 
 val LightAppColors =
@@ -112,6 +118,8 @@ val LightAppColors =
         shimmer = Color(0xFFE3E4E8),
         disabledText = Color(0xFF8E9093),
         disabledFill = Color(0xFFE2E2E3),
+        danger = Color(0xFFB3261E),
+        onDanger = Color.White,
     )
 
 /**
@@ -188,6 +196,12 @@ val disabledText: Color
 val disabledFill: Color
     @Composable @ReadOnlyComposable
     get() = LocalAppColors.current.disabledFill
+val danger: Color
+    @Composable @ReadOnlyComposable
+    get() = LocalAppColors.current.danger
+val onDanger: Color
+    @Composable @ReadOnlyComposable
+    get() = LocalAppColors.current.onDanger
 val accent: Color
     @Composable @ReadOnlyComposable
     get() = LocalAppColors.current.accent

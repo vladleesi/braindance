@@ -108,6 +108,7 @@ import dev.vladleesi.braindanceapp.ui.components.pageColumn
 import dev.vladleesi.braindanceapp.ui.components.pageContentWidth
 import dev.vladleesi.braindanceapp.ui.components.pageGutter
 import dev.vladleesi.braindanceapp.ui.components.pageWidth
+import dev.vladleesi.braindanceapp.ui.components.topBarActionInset
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.CornerShapes
 import dev.vladleesi.braindanceapp.ui.style.Dimens
@@ -166,10 +167,7 @@ private class HomeState(
     val mostAnticipated: SectionState<GameCardModel>,
     val giveaways: SectionState<GiveawayItemModel>,
     val events: SectionState<EventCardModel>,
-) {
-    /** The first trending games, which the hero stacks as covers. */
-    val covers: List<GameCardModel> get() = (trendingNow as? SectionState.Success)?.items.orEmpty()
-}
+)
 
 @Composable
 private fun DesktopHome(
@@ -187,7 +185,7 @@ private fun DesktopHome(
         ) {
             // The page column holds the hero row and the shelves, which are fixed rows that never scroll.
             HomeIntro(
-                covers = state.covers,
+                trending = state.trendingNow,
                 onExplore = { navigator.navigate(BottomBarRoute.DiscoverRoute) },
                 onGiveaways = { navigator.navigate(CompilationRoute(Compilation.Giveaways)) },
                 modifier = Modifier.pageColumn(gutter).padding(top = Dimens.space6),
@@ -238,7 +236,7 @@ private fun MobileHome(
             }
             item(contentType = "hero") {
                 HomeIntro(
-                    covers = state.covers,
+                    trending = state.trendingNow,
                     onExplore = { navigator.navigate(BottomBarRoute.DiscoverRoute) },
                     onGiveaways = { navigator.navigate(CompilationRoute(Compilation.Giveaways)) },
                     modifier = Modifier.pageColumn(gutter).padding(top = Dimens.space2, bottom = Dimens.space10),
@@ -402,7 +400,7 @@ private fun DesktopShelves(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun HomeIntro(
-    covers: List<GameCardModel>,
+    trending: SectionState<GameCardModel>,
     onExplore: () -> Unit,
     onGiveaways: () -> Unit,
     modifier: Modifier = Modifier,
@@ -416,7 +414,8 @@ private fun HomeIntro(
         val useFullDescriptions = desktop && !denseWidgets
         val banner: @Composable () -> Unit = {
             HomeHero(
-                covers = covers,
+                covers = (trending as? SectionState.Success)?.items.orEmpty(),
+                coversLoading = trending == SectionState.Loading,
                 onExploreClick = onExplore,
                 onGiveawaysClick = onGiveaways,
                 exploreRoute = BottomBarRoute.DiscoverRoute,
@@ -502,7 +501,11 @@ private fun MobileHeader(
     Column {
         SpacerStatusBarInsets()
         Row(
-            modifier = Modifier.height(Dimens.mobileAppBarHeight).pageColumn(gutter).fillMaxWidth(),
+            modifier =
+                Modifier
+                    .height(Dimens.mobileAppBarHeight)
+                    .pageWidth(gutter)
+                    .padding(start = gutter, end = gutter - topBarActionInset),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Dimens.space2),
         ) {
@@ -637,6 +640,11 @@ internal fun MobileHeaderPreview() {
 @Composable
 internal fun HomeIntroPreview() {
     BraindanceTheme {
-        HomeIntro(covers = emptyList(), onExplore = {}, onGiveaways = {}, modifier = Modifier.pageColumn(pageGutter()))
+        HomeIntro(
+            trending = SectionState.Loading,
+            onExplore = {},
+            onGiveaways = {},
+            modifier = Modifier.pageColumn(pageGutter()),
+        )
     }
 }

@@ -60,6 +60,9 @@ sealed interface AuthProblem {
 
     data object Unavailable : AuthProblem
 
+    /** What the request named is gone, such as a device that was already signed out elsewhere. */
+    data object NotFound : AuthProblem
+
     data object Unexpected : AuthProblem
 
     companion object {
@@ -90,18 +93,36 @@ sealed interface AuthProblem {
                 else -> fromStatus(status, retryAfterSeconds)
             }
 
+        /**
+         * Why a browser sign-in came back unfinished, from the backend's `auth_error` redirect: the person turned the
+         * provider down, the provider or the account is not available, or the attempt is stale or did not verify.
+         */
+        fun fromWebSignInError(code: String?): AuthProblem =
+            when (code) {
+                WEB_ACCESS_DENIED -> Cancelled
+                WEB_PROVIDER_UNAVAILABLE, WEB_ACCOUNT_UNAVAILABLE -> Unavailable
+                else -> Expired
+            }
+
         private fun fromStatus(
             status: Int,
             retryAfterSeconds: Long?,
         ): AuthProblem =
             when (status) {
                 UNAUTHORIZED -> SessionEnded
+                NOT_FOUND -> NotFound
                 TOO_MANY_REQUESTS -> TooManyAttempts(locked = false, retryAfterSeconds)
                 in SERVER_ERRORS -> Unavailable
                 else -> Unexpected
             }
 
+        // The `auth_error` values the backend redirects to the web app with (its WebSignInFailed codes).
+        private const val WEB_ACCESS_DENIED = "access_denied"
+        private const val WEB_PROVIDER_UNAVAILABLE = "provider_unavailable"
+        private const val WEB_ACCOUNT_UNAVAILABLE = "account_unavailable"
+
         private const val UNAUTHORIZED = 401
+        private const val NOT_FOUND = 404
         private const val TOO_MANY_REQUESTS = 429
         private val SERVER_ERRORS = 500..599
     }

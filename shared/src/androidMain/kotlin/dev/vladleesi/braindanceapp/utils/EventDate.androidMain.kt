@@ -18,3 +18,8 @@ internal actual fun formatEventDate(
         }
     return formatter.format(Date(Instant.fromEpochSeconds(epochSeconds).toEpochMilliseconds()))
 }
+
+internal actual fun formatEventDay(epochSeconds: Long): String =
+    DateFormat.getDateInstance(DateFormat.MEDIUM).format(
+        Date(Instant.fromEpochSeconds(epochSeconds).toEpochMilliseconds()),
+    )

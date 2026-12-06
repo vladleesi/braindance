@@ -147,15 +147,16 @@ internal fun HeroFacts(
 }
 
 /** A hairline above and below, in the hero's line color. */
-private fun Modifier.hairlines(): Modifier =
+internal fun Modifier.hairlines(): Modifier =
     drawBehind {
         val width = Dimens.one.toPx()
         drawLine(heroDivider, Offset(0f, width / 2), Offset(size.width, width / 2), width)
         drawLine(heroDivider, Offset(0f, size.height - width / 2), Offset(size.width, size.height - width / 2), width)
     }
 
+/** A small label over its value, in the hero's colors. */
 @Composable
-private fun Fact(
+internal fun Fact(
     label: StringResource,
     modifier: Modifier = Modifier,
     value: @Composable () -> Unit,
@@ -167,7 +168,7 @@ private fun Fact(
 }
 
 @Composable
-private fun FactValue(
+internal fun FactValue(
     text: String,
     maxLines: Int = Int.MAX_VALUE,
 ) {

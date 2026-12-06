@@ -4,16 +4,22 @@ package dev.vladleesi.braindanceapp.ui.auth
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import dev.vladleesi.braindanceapp.data.auth.AuthProblem
 import dev.vladleesi.braindanceapp.navigation.Navigator
 import dev.vladleesi.braindanceapp.navigation.routes.SignInRoute
 
 /** How a browser came back from a provider. */
-enum class BrowserAuthReturn {
+sealed interface BrowserAuthReturn {
     /** Back at `/sign-in?complete=1`: the refresh cookie is set. */
-    Completed,
+    data object Completed : BrowserAuthReturn
 
     /** Back at `/?mfa_required=1`: a cookie holds the pending sign-in, which needs a second factor. */
-    SecondFactor,
+    data object SecondFactor : BrowserAuthReturn
+
+    /** Back at `/?auth_error=…`: the backend could not finish the sign-in. */
+    data class Failed(
+        val problem: AuthProblem,
+    ) : BrowserAuthReturn
 }
 
 /** Reads and removes the return marker from the address once. Null outside browsers or without a marker. */

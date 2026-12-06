@@ -14,6 +14,7 @@ import dev.vladleesi.braindanceapp.data.auth.Passkey
 import dev.vladleesi.braindanceapp.data.auth.ProviderCredential
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -91,33 +92,54 @@ class AccountViewModel(
     private var job: Job? = null
     private var awaitingStepUp: (suspend () -> AuthResult<*>)? = null
 
-    fun load() {
+    /** Loads the page from scratch, with placeholders while it waits. */
+    fun load() = loadAccount(showPlaceholders = true)
+
+    /** Loads again in the background: what is on screen stays until the new data replaces it. */
+    private fun reload() = loadAccount(showPlaceholders = state.value.load !is AccountLoad.Loaded)
+
+    private fun loadAccount(showPlaceholders: Boolean) {
         job?.cancel()
         job =
             viewModelScope.launch {
-                mutableState.update { it.copy(load = AccountLoad.Loading, problem = null) }
-                val account = async { repository.account() }
-                val sessions = async { repository.sessions() }
-                val passkeys = async { repository.passkeys() }
-                val loaded =
-                    when (val me = account.await()) {
-                        is AuthResult.Failure -> AccountLoad.Failed(me.problem)
-                        is AuthResult.Success ->
-                            AccountLoad.Loaded(
-                                account = me.value,
-                                sessions = (sessions.await() as? AuthResult.Success)?.value.orEmpty(),
-                                passkeys = (passkeys.await() as? AuthResult.Success)?.value.orEmpty(),
-                            )
+                if (showPlaceholders) mutableState.update { it.copy(load = AccountLoad.Loading, problem = null) }
+                val loaded = fetch()
+                mutableState.update { current ->
+                    val failed = (loaded as? AccountLoad.Failed)?.problem
+                    when {
+                        failed == AuthProblem.SessionEnded -> current.copy(load = loaded, signedOut = true)
+                        // A background reload that fails keeps the page that is showing and says so.
+                        failed != null && !showPlaceholders -> current.copy(problem = failed)
+                        else -> current.copy(load = loaded)
                     }
-                mutableState.update {
-                    it.copy(
-                        load = loaded,
-                        signedOut =
-                            (loaded as? AccountLoad.Failed)?.problem == AuthProblem.SessionEnded,
-                    )
                 }
             }
     }
+
+    private suspend fun fetch(): AccountLoad =
+        coroutineScope {
+            when (val ready = repository.prepareSession()) {
+                is AuthResult.Failure -> return@coroutineScope AccountLoad.Failed(ready.problem)
+                is AuthResult.Success ->
+                    if (!ready.value) {
+                        return@coroutineScope AccountLoad.Failed(
+                            AuthProblem.SessionEnded,
+                        )
+                    }
+            }
+            val account = async { repository.account() }
+            val sessions = async { repository.sessions() }
+            val passkeys = async { repository.passkeys() }
+            when (val me = account.await()) {
+                is AuthResult.Failure -> AccountLoad.Failed(me.problem)
+                is AuthResult.Success ->
+                    AccountLoad.Loaded(
+                        account = me.value,
+                        sessions = (sessions.await() as? AuthResult.Success)?.value.orEmpty(),
+                        passkeys = (passkeys.await() as? AuthResult.Success)?.value.orEmpty(),
+                    )
+            }
+        }
 
     fun dismissPanel() {
         if (state.value.busy) return
@@ -199,7 +221,30 @@ class AccountViewModel(
 
     // Devices and the account
 
-    fun revokeSession(id: String) = change { repository.revokeSession(id) }
+    /**
+     * The list drops the device at once: nothing else on the page changed, so it is not loaded again. A device that is
+     * already gone (signed out from another screen) counts as done. After any other failure the page is read again,
+     * since what it shows may no longer be true.
+     */
+    fun revokeSession(id: String) =
+        change(reload = false) {
+            when (val result = repository.revokeSession(id)) {
+                is AuthResult.Success -> result.also { dropSession(id) }
+                is AuthResult.Failure ->
+                    when (result.problem) {
+                        AuthProblem.NotFound -> AuthResult.Success(Unit).also { dropSession(id) }
+                        AuthProblem.SessionEnded -> result
+                        else -> result.also { reload() }
+                    }
+            }
+        }
+
+    private fun dropSession(id: String) {
+        mutableState.update { s ->
+            val load = s.load as? AccountLoad.Loaded ?: return@update s
+            s.copy(load = load.copy(sessions = load.sessions.filterNot { it.id == id }))
+        }
+    }
 
     fun signOut() =
         exclusive {
@@ -244,7 +289,7 @@ class AccountViewModel(
                 mutableState.update {
                     it.copy(panel = if (it.panel == panelBefore) null else it.panel, notice = notice ?: it.notice)
                 }
-                if (reload) load()
+                if (reload) reload()
             }
             is AuthResult.Failure -> fail(result.problem, retry = action, notice = notice)
         }
@@ -260,7 +305,7 @@ class AccountViewModel(
                     mutableState.update { it.copy(panel = null) }
                     if (pending != null) {
                         when (val retried = pending()) {
-                            is AuthResult.Success -> load()
+                            is AuthResult.Success -> reload()
                             is AuthResult.Failure -> mutableState.update { it.copy(problem = retried.problem) }
                         }
                     }

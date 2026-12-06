@@ -14,6 +14,7 @@ import dev.vladleesi.braindanceapp.resources.event_live
 import dev.vladleesi.braindanceapp.ui.components.home.GameCardModel
 import dev.vladleesi.braindanceapp.utils.CoverSize
 import dev.vladleesi.braindanceapp.utils.formatEventDate
+import dev.vladleesi.braindanceapp.utils.formatEventDay
 import dev.vladleesi.braindanceapp.utils.toCoverUrl
 import dev.vladleesi.braindanceapp.utils.toSafeExternalUrl
 import kotlinx.coroutines.Job
@@ -152,6 +153,12 @@ internal data class EventCardModel(
     val startDate: String,
     val endDate: String? = null,
     val watchUrl: String? = null,
+    /** The day it starts, and the day it ends when that is another day. */
+    val startDay: String = startDate,
+    val endDay: String? = null,
+    /** The time it starts, and the time it ends when it ends the same day. */
+    val startTime: String = "",
+    val endTime: String? = null,
 )
 
 internal fun eventStatus(
@@ -200,6 +207,9 @@ private fun GamingEvent.toCard(
     val status = eventStatus(startTime, endTime, now)
     val start = Instant.fromEpochSeconds(startTime)
     val date = formatEventDate(startTime, timeOnly = false)
+    val end = endTime?.takeIf { it > startTime }
+    val endsOtherDay =
+        end != null && Instant.fromEpochSeconds(end).toLocalDateTime(zone).date != start.toLocalDateTime(zone).date
     val daysAway = today.daysUntil(start.toLocalDateTime(zone).date)
     val cardDate =
         when {
@@ -219,7 +229,11 @@ private fun GamingEvent.toCard(
         status = status,
         cardDate = cardDate,
         startDate = date,
-        endDate = endTime?.takeIf { it > startTime }?.let { formatEventDate(it, timeOnly = false) },
+        endDate = end?.let { formatEventDate(it, timeOnly = false) },
         watchUrl = liveStreamUrl.toSafeExternalUrl(),
+        startDay = formatEventDay(startTime),
+        endDay = end?.takeIf { endsOtherDay }?.let(::formatEventDay),
+        startTime = formatEventDate(startTime, timeOnly = true),
+        endTime = end?.takeUnless { endsOtherDay }?.let { formatEventDate(it, timeOnly = true) },
     )
 }
