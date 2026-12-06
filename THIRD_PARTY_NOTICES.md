@@ -15,6 +15,10 @@ The copyright and permission notice is retained in the
 first-party MPL-2.0 instructions. This is a one-time import; fetching, comparing with, or updating the collection
 requires an explicit user request.
 
+The repository skills in [.agents/skills](.agents/skills) come from
+[agent-guidelines v2.1.0](https://github.com/vladleesi/agent-guidelines/tree/3fb063255627270d49d34dc3e1b00a10f0b9f574/skills)
+and use the same [MIT license](LICENSES/Agent-guidelines-MIT.txt).
+
 ## Bundled code and fonts
 
 | Material | Location | License and attribution |
