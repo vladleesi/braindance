@@ -5,6 +5,7 @@ package dev.vladleesi.braindanceapp.ui.viewmodels
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.vladleesi.braindanceapp.data.auth.Account
+import dev.vladleesi.braindanceapp.data.auth.AccountSnapshot
 import dev.vladleesi.braindanceapp.data.auth.AuthProblem
 import dev.vladleesi.braindanceapp.data.auth.AuthRepository
 import dev.vladleesi.braindanceapp.data.auth.AuthResult
@@ -13,8 +14,6 @@ import dev.vladleesi.braindanceapp.data.auth.NativeProvider
 import dev.vladleesi.braindanceapp.data.auth.Passkey
 import dev.vladleesi.braindanceapp.data.auth.ProviderCredential
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -87,23 +86,26 @@ data class AccountUiState(
 class AccountViewModel(
     private val repository: AuthRepository,
 ) : ViewModel() {
-    private val mutableState = MutableStateFlow(AccountUiState())
+    // What the screen showed last time opens at once; the placeholders are only for a first look with nothing cached.
+    private val mutableState =
+        MutableStateFlow(AccountUiState(load = repository.cachedAccount()?.toLoaded() ?: AccountLoad.Loading))
     val state: StateFlow<AccountUiState> = mutableState.asStateFlow()
     private var job: Job? = null
     private var awaitingStepUp: (suspend () -> AuthResult<*>)? = null
 
-    /** Loads the page from scratch, with placeholders while it waits. */
-    fun load() = loadAccount(showPlaceholders = true)
-
-    /** Loads again in the background: what is on screen stays until the new data replaces it. */
-    private fun reload() = loadAccount(showPlaceholders = state.value.load !is AccountLoad.Loaded)
+    /** Reads the page. With something already showing, it is read again in the background, with no placeholders. */
+    fun load() = loadAccount(showPlaceholders = state.value.load !is AccountLoad.Loaded)
 
     private fun loadAccount(showPlaceholders: Boolean) {
         job?.cancel()
         job =
             viewModelScope.launch {
                 if (showPlaceholders) mutableState.update { it.copy(load = AccountLoad.Loading, problem = null) }
-                val loaded = fetch()
+                val loaded =
+                    when (val result = repository.refreshAccount()) {
+                        is AuthResult.Success -> result.value.toLoaded()
+                        is AuthResult.Failure -> AccountLoad.Failed(result.problem)
+                    }
                 mutableState.update { current ->
                     val failed = (loaded as? AccountLoad.Failed)?.problem
                     when {
@@ -116,30 +118,7 @@ class AccountViewModel(
             }
     }
 
-    private suspend fun fetch(): AccountLoad =
-        coroutineScope {
-            when (val ready = repository.prepareSession()) {
-                is AuthResult.Failure -> return@coroutineScope AccountLoad.Failed(ready.problem)
-                is AuthResult.Success ->
-                    if (!ready.value) {
-                        return@coroutineScope AccountLoad.Failed(
-                            AuthProblem.SessionEnded,
-                        )
-                    }
-            }
-            val account = async { repository.account() }
-            val sessions = async { repository.sessions() }
-            val passkeys = async { repository.passkeys() }
-            when (val me = account.await()) {
-                is AuthResult.Failure -> AccountLoad.Failed(me.problem)
-                is AuthResult.Success ->
-                    AccountLoad.Loaded(
-                        account = me.value,
-                        sessions = (sessions.await() as? AuthResult.Success)?.value.orEmpty(),
-                        passkeys = (passkeys.await() as? AuthResult.Success)?.value.orEmpty(),
-                    )
-            }
-        }
+    private fun AccountSnapshot.toLoaded() = AccountLoad.Loaded(account, sessions, passkeys)
 
     fun dismissPanel() {
         if (state.value.busy) return
@@ -234,12 +213,13 @@ class AccountViewModel(
                     when (result.problem) {
                         AuthProblem.NotFound -> AuthResult.Success(Unit).also { dropSession(id) }
                         AuthProblem.SessionEnded -> result
-                        else -> result.also { reload() }
+                        else -> result.also { load() }
                     }
             }
         }
 
     private fun dropSession(id: String) {
+        repository.updateCachedAccount { it.copy(sessions = it.sessions.filterNot { session -> session.id == id }) }
         mutableState.update { s ->
             val load = s.load as? AccountLoad.Loaded ?: return@update s
             s.copy(load = load.copy(sessions = load.sessions.filterNot { it.id == id }))
@@ -289,7 +269,7 @@ class AccountViewModel(
                 mutableState.update {
                     it.copy(panel = if (it.panel == panelBefore) null else it.panel, notice = notice ?: it.notice)
                 }
-                if (reload) reload()
+                if (reload) load()
             }
             is AuthResult.Failure -> fail(result.problem, retry = action, notice = notice)
         }
@@ -305,7 +285,7 @@ class AccountViewModel(
                     mutableState.update { it.copy(panel = null) }
                     if (pending != null) {
                         when (val retried = pending()) {
-                            is AuthResult.Success -> reload()
+                            is AuthResult.Success -> load()
                             is AuthResult.Failure -> mutableState.update { it.copy(problem = retried.problem) }
                         }
                     }

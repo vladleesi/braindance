@@ -162,6 +162,19 @@ end, with a `divider` hairline between rows. Pills that remove something use `da
 Sign out on all devices are tonal pills below the cards. Delete account is its own quiet row behind a hairline and opens
 its own page: what happens, a checkbox to tick, and a `DangerButton` that stays off until it is ticked, beside a tonal
 Keep my account. Use `DangerButton` once per view, only for what cannot be undone, and never with a trail.
+Passkeys are their own card (`PasskeysSection`), not rows among the security settings: one row per passkey, newest
+first, named for the device that made it ("Chrome on macOS", "Pixel") unless its owner renamed it. Under the name sit
+its kind (synced passkey, this device only, security key) with the day it was added, then when it was last used or
+"Not used yet". Remove is the pill at the end. The last row adds one, with a hint while there are none, and says so
+plainly on a device that cannot.
+Passkeys and devices are lists of like things, so their rows are `compact` (12 dp above and below, the same text); a
+row that stands alone, such as the authenticator app, keeps the roomier padding.
+**Opening without waiting.** A screen that shows an account opens with what it showed last time and reads again behind
+it (stale while revalidate): no placeholder, no spinner, and the page is replaced only when the new data arrives.
+Placeholders (`shimmerEffect`) are for a first look with nothing to show, and keep the size of what replaces them so
+nothing jumps. A failed read behind a page that is showing keeps the page and says so; only a failed first read
+replaces it with an error and Try again. The name on Profile never shows a generic word that later turns into a name:
+it shows the remembered name, or a bar while it is being read, and "Signed in" only when it cannot be read.
 
 **QR codes (authenticator setup).** Brand ink modules on brand white, in a `large` card, in both themes, since scanners
 expect dark on light. Data modules round only the outer corners where they stand alone, and the three position markers

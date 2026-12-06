@@ -44,6 +44,7 @@ import dev.vladleesi.braindanceapp.data.auth.AuthProblem
 import dev.vladleesi.braindanceapp.resources.Res
 import dev.vladleesi.braindanceapp.resources.auth_change
 import dev.vladleesi.braindanceapp.resources.auth_change_email_description
+import dev.vladleesi.braindanceapp.resources.auth_error_account_exists
 import dev.vladleesi.braindanceapp.resources.auth_error_client_check
 import dev.vladleesi.braindanceapp.resources.auth_error_email_in_use
 import dev.vladleesi.braindanceapp.resources.auth_error_email_required
@@ -359,6 +360,7 @@ internal fun AuthProblem.message(): StringResource =
         AuthProblem.PasswordBreached -> Res.string.auth_error_password_breached
         AuthProblem.EmailInUse -> Res.string.auth_error_email_in_use
         AuthProblem.IdentityInUse -> Res.string.auth_error_identity_in_use
+        AuthProblem.AccountExists -> Res.string.auth_error_account_exists
         AuthProblem.LastSignInMethod -> Res.string.auth_error_last_method
         AuthProblem.EmailRequired -> Res.string.auth_error_email_required
         is AuthProblem.StepUpRequired -> Res.string.auth_error_step_up

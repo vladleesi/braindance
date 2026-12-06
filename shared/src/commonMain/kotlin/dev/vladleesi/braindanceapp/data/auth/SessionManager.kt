@@ -22,6 +22,12 @@ data class StoredSession(
     val refreshToken: String?,
     val accessToken: String?,
     val accessExpiresAtEpochSeconds: Long,
+    /**
+     * How the account is named on screen (display name or first address), so a launch can show it before the network
+     * answers. Kept only where the store is encrypted (the Android Keystore, the iOS Keychain), never in the browser,
+     * and gone with the session. Older stored sessions have none.
+     */
+    val label: String? = null,
 )
 
 /** Where the session lives: Android Keystore-encrypted DataStore, the iOS Keychain, or memory on the web. */
@@ -41,6 +47,8 @@ sealed interface AuthState {
 
     data class SignedIn(
         val userId: String,
+        /** The account's name as remembered on this device, if it is. */
+        val label: String? = null,
     ) : AuthState
 }
 
@@ -70,6 +78,8 @@ class SessionManager(
     private val store: TokenStore,
     private val refreshLock: RefreshLock = RefreshLock.None,
     private val clock: Clock = Clock.System,
+    /** Called whenever the session ends on this device, so what was cached for the account goes with it. */
+    private val onEnded: () -> Unit = {},
 ) : AccessTokenSource {
     private val mutex = Mutex()
     private val loadMutex = Mutex()
@@ -111,6 +121,8 @@ class SessionManager(
     /** Keeps the tokens of a completed sign-in. */
     suspend fun signedIn(tokens: TokenResponse) {
         mutex.withLock {
+            // A new sign-in is a new session: nothing cached for the last one may carry over.
+            onEnded()
             val next = tokens.toStoredSession(previousRefreshToken = null)
             store.write(next)
             session = next
@@ -137,6 +149,24 @@ class SessionManager(
             }
         }
 
+    /**
+     * Remembers how [userId]'s account is named, for the next launch. Ignored for any other user, and when nothing
+     * changed, so a refresh of the page does not rewrite the encrypted file.
+     */
+    suspend fun rememberLabel(
+        userId: String,
+        label: String?,
+    ) {
+        mutex.withLock {
+            val current = session ?: return@withLock
+            if (current.userId != userId || current.label == label) return@withLock
+            val next = current.copy(label = label)
+            store.write(next)
+            session = next
+            publish()
+        }
+    }
+
     /** Forgets the session on this device. The caller has already told the backend, or the backend ended it. */
     suspend fun signedOut() {
         mutex.withLock { forget() }
@@ -158,7 +188,11 @@ class SessionManager(
     private suspend fun rotate(current: StoredSession): String? =
         when (val outcome = remote.refresh(current.refreshToken)) {
             is RefreshOutcome.Rotated -> {
-                val next = outcome.tokens.toStoredSession(previousRefreshToken = current.refreshToken)
+                val next =
+                    outcome.tokens.toStoredSession(
+                        previousRefreshToken = current.refreshToken,
+                        previous = current,
+                    )
                 store.write(next)
                 session = next
                 publish()
@@ -174,24 +208,29 @@ class SessionManager(
         store.clear()
         session = null
         loaded = true
+        onEnded()
         publish()
     }
 
     private fun publish() {
-        mutableState.value = session?.let { AuthState.SignedIn(it.userId) } ?: AuthState.SignedOut
+        mutableState.value = session?.let { AuthState.SignedIn(it.userId, it.label) } ?: AuthState.SignedOut
     }
 
     private fun StoredSession.isFresh(): Boolean =
         clock.now() + EXPIRY_MARGIN < Instant.fromEpochSeconds(accessExpiresAtEpochSeconds)
 
-    private fun TokenResponse.toStoredSession(previousRefreshToken: String?) =
-        StoredSession(
-            userId = userId,
-            // Browsers never see the refresh token; keep what the app had only if the backend sent none.
-            refreshToken = refreshToken ?: previousRefreshToken,
-            accessToken = accessToken,
-            accessExpiresAtEpochSeconds = (clock.now() + expiresIn.seconds).epochSeconds,
-        )
+    private fun TokenResponse.toStoredSession(
+        previousRefreshToken: String?,
+        previous: StoredSession? = null,
+    ) = StoredSession(
+        userId = userId,
+        // Browsers never see the refresh token; keep what the app had only if the backend sent none.
+        refreshToken = refreshToken ?: previousRefreshToken,
+        accessToken = accessToken,
+        accessExpiresAtEpochSeconds = (clock.now() + expiresIn.seconds).epochSeconds,
+        // The same person keeps their remembered name across a refresh; anyone else starts without one.
+        label = previous?.label?.takeIf { previous.userId == userId },
+    )
 
     companion object {
         /** Refresh this long before expiry, so a token never expires between sending and the backend checking it. */

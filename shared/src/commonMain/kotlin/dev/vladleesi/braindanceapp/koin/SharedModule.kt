@@ -7,6 +7,7 @@ import dev.vladleesi.braindanceapp.data.api.clients.BackendClient
 import dev.vladleesi.braindanceapp.data.api.remote.GamerPowerRemote
 import dev.vladleesi.braindanceapp.data.api.remote.GamesRemote
 import dev.vladleesi.braindanceapp.data.api.warmUpBackend
+import dev.vladleesi.braindanceapp.data.auth.AccountCache
 import dev.vladleesi.braindanceapp.data.auth.AuthRemote
 import dev.vladleesi.braindanceapp.data.auth.AuthRepository
 import dev.vladleesi.braindanceapp.data.auth.ClientAttestation
@@ -97,8 +98,12 @@ private fun httpClientModule(isDebugBuild: Boolean) =
 private val authModule =
     module {
         single { AuthRemote(get()) }
-        single { SessionManager(remote = get(), store = get(), refreshLock = get()) }
-        single { AuthRepository(remote = get(), session = get(), deviceName = get()) }
+        single { AccountCache() }
+        single {
+            val cache = get<AccountCache>()
+            SessionManager(remote = get(), store = get(), refreshLock = get(), onEnded = cache::clear)
+        }
+        single { AuthRepository(remote = get(), session = get(), deviceName = get(), cache = get()) }
     }
 
 private val remoteModule =

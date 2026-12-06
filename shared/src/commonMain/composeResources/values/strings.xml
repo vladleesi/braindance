@@ -384,6 +384,7 @@
     <string name="auth_error_password_long">Use at most 128 characters.</string>
     <string name="auth_error_password_common">That password is too easy to guess. Try a few unrelated words.</string>
     <string name="auth_error_password_breached">That password appeared in a data breach. Choose another one.</string>
+    <string name="auth_error_account_exists">An account with this email already exists. Sign in to it first, then connect Google or Apple in Account.</string>
     <string name="auth_error_email_in_use">That email already has an account. Sign in instead.</string>
     <string name="auth_error_identity_in_use">That account is already linked to another Braindance account.</string>
     <string name="auth_error_last_method">Add another way to sign in before removing this one.</string>
@@ -431,7 +432,6 @@
     <string name="account_copied">Copied</string>
     <string name="account_done">Done</string>
     <string name="account_passkeys">Passkeys</string>
-    <string name="account_passkeys_count">%1$d saved</string>
     <string name="account_add_passkey">Add a passkey</string>
     <string name="account_password">Password</string>
     <string name="account_password_set">Set a password</string>
@@ -467,7 +467,15 @@
     <string name="account_email_not_added">Not added</string>
     <string name="account_authenticator_off_detail">Off. Adds a code from your phone when you sign in.</string>
     <string name="account_authenticator_on_detail">On. Asks for a code from your phone when you sign in.</string>
-    <string name="account_passkeys_none">None yet</string>
+    <string name="account_passkeys_none">Sign in with your fingerprint, face, or screen lock. No password needed.</string>
+    <string name="account_passkeys_unsupported">This device cannot add passkeys. Add one from your phone or computer.</string>
+    <string name="account_add">Add</string>
+    <string name="account_passkey_synced">Synced passkey</string>
+    <string name="account_passkey_device_only">This device only</string>
+    <string name="account_passkey_security_key">Security key</string>
+    <string name="account_passkey_added">Added %1$s</string>
+    <string name="account_passkey_last_used">Last used %1$s</string>
+    <string name="account_passkey_never_used">Not used yet</string>
     <string name="account_active_now">Active now</string>
     <string name="account_last_active">Last active %1$s</string>
     <string name="account_delete_detail">Erase your account and library after 30 days.</string>

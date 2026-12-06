@@ -33,6 +33,12 @@ sealed interface AuthProblem {
 
     data object IdentityInUse : AuthProblem
 
+    /**
+     * A Google or Apple sign-in whose address belongs to an account that was made another way. Nothing was created:
+     * the person signs in to that account, then connects the provider in Account.
+     */
+    data object AccountExists : AuthProblem
+
     data object LastSignInMethod : AuthProblem
 
     data object EmailRequired : AuthProblem
@@ -83,6 +89,7 @@ sealed interface AuthProblem {
                 "password_breached" -> PasswordBreached
                 "email_in_use", "email_already_set" -> EmailInUse
                 "identity_in_use" -> IdentityInUse
+                WEB_ACCOUNT_EXISTS -> AccountExists
                 "last_sign_in_method" -> LastSignInMethod
                 "email_required" -> EmailRequired
                 "second_factor_required" -> StepUpRequired(withAuthenticator = true)
@@ -101,6 +108,7 @@ sealed interface AuthProblem {
             when (code) {
                 WEB_ACCESS_DENIED -> Cancelled
                 WEB_PROVIDER_UNAVAILABLE, WEB_ACCOUNT_UNAVAILABLE -> Unavailable
+                WEB_ACCOUNT_EXISTS -> AccountExists
                 else -> Expired
             }
 
@@ -120,6 +128,9 @@ sealed interface AuthProblem {
         private const val WEB_ACCESS_DENIED = "access_denied"
         private const val WEB_PROVIDER_UNAVAILABLE = "provider_unavailable"
         private const val WEB_ACCOUNT_UNAVAILABLE = "account_unavailable"
+
+        // Also the `code` of the API's 409 answer to a native Google or Apple sign-in.
+        private const val WEB_ACCOUNT_EXISTS = "account_exists"
 
         private const val UNAUTHORIZED = 401
         private const val NOT_FOUND = 404

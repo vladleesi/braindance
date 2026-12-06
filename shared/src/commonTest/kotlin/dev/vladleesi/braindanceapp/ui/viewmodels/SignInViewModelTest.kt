@@ -203,6 +203,8 @@ class SignInViewModelTest : ViewModelTest() {
         assertEquals(AuthProblem.Cancelled, AuthProblem.fromWebSignInError("access_denied"))
         assertEquals(AuthProblem.Unavailable, AuthProblem.fromWebSignInError("provider_unavailable"))
         assertEquals(AuthProblem.Unavailable, AuthProblem.fromWebSignInError("account_unavailable"))
+        assertEquals(AuthProblem.AccountExists, AuthProblem.fromWebSignInError("account_exists"))
+        assertEquals(AuthProblem.AccountExists, AuthProblem.fromCode(409, "account_exists"), "the native answer")
         assertEquals(AuthProblem.Expired, AuthProblem.fromWebSignInError("invalid_state"))
         assertEquals(AuthProblem.Expired, AuthProblem.fromWebSignInError("invalid_token"))
         assertEquals(AuthProblem.Expired, AuthProblem.fromWebSignInError(null))

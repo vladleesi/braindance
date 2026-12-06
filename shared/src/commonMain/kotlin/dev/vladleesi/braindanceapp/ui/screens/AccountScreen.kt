@@ -135,7 +135,8 @@ internal fun AccountContent(
                 ProblemText(state.problem)
                 AccountHeader(load.account, load.sessions)
                 MethodsSection(load.account, state.busy, actions)
-                SecuritySection(load.account, load.passkeys, state.busy, actions)
+                SecuritySection(load.account, state.busy, actions)
+                PasskeysSection(load.passkeys, state.busy, actions)
                 DevicesSection(load.sessions, state.busy, actions)
                 SignOutActions(state.busy, actions)
                 DeleteAccountRow(state.busy) { viewModel?.showPanel(AccountPanel.ConfirmDelete) }

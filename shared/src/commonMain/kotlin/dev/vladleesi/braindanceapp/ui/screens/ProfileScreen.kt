@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -28,6 +29,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.heading
@@ -109,6 +111,7 @@ import dev.vladleesi.braindanceapp.ui.style.textMuted
 import dev.vladleesi.braindanceapp.ui.viewmodels.ProfileAccount
 import dev.vladleesi.braindanceapp.ui.viewmodels.ProfileAccountViewModel
 import dev.vladleesi.braindanceapp.utils.designLineHeight
+import dev.vladleesi.braindanceapp.utils.shimmerEffect
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
@@ -117,6 +120,8 @@ private const val DESCRIPTION_LINE_HEIGHT = 1.55f
 
 private val AvatarSize = 64.dp
 private val AvatarSizeCompact = 56.dp
+private val NamePlaceholderWidth = 160.dp
+private val NamePlaceholderHeight = 20.dp
 private val CommunityTileMinWidth = 240.dp
 
 @Composable
@@ -251,21 +256,27 @@ private fun AccountCard(
         ) {
             UserAvatar(size = if (desktop) AvatarSize else AvatarSizeCompact)
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Dimens.space1)) {
-                Text(
-                    text =
-                        signedIn?.name
-                            ?: stringResource(
-                                if (signedIn !=
-                                    null
-                                ) {
-                                    Res.string.profile_signed_in
-                                } else {
-                                    Res.string.profile_guest
-                                },
-                            ),
-                    style = if (desktop) productType.h2Mobile else productType.h3.copy(fontSize = 18.sp),
-                    modifier = Modifier.semantics { heading() },
-                )
+                if (signedIn?.name == null && signedIn?.resolving == true) {
+                    // The name is on its way: a bar of the same height, not a generic word that then changes.
+                    Box(
+                        Modifier
+                            .padding(vertical = Dimens.space1)
+                            .width(NamePlaceholderWidth)
+                            .height(NamePlaceholderHeight)
+                            .clip(CornerShapes.small)
+                            .shimmerEffect(),
+                    )
+                } else {
+                    Text(
+                        text =
+                            signedIn?.name
+                                ?: stringResource(
+                                    if (signedIn != null) Res.string.profile_signed_in else Res.string.profile_guest,
+                                ),
+                        style = if (desktop) productType.h2Mobile else productType.h3.copy(fontSize = 18.sp),
+                        modifier = Modifier.semantics { heading() },
+                    )
+                }
                 Text(
                     text =
                         if (signedIn != null) {

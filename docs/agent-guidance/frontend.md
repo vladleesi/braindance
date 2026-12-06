@@ -41,6 +41,10 @@
   it does not fit.
 - No screen says whether an address has an account: the first sign-in step goes to the password step for everyone, and
   someone new chooses Create an account there.
+- Cached account data lives in memory only (`AccountCache`), is emptied by whatever ends a session (sign-out, expiry,
+  another sign-in), and is offered only for the signed-in user's id. The one thing kept on disk is the account's display
+  name, inside the encrypted session on Android and iOS and never in browser storage, so it goes with the session. Do not
+  persist device lists, addresses, or tokens for a faster first frame.
 - Before delivering a changed sign-in or account flow, run it in a browser against the local API or a fake one:
   sign in, reload on the account page, sign out another device, a revoked session, an invalid address, and a failed
   call. Say which of these you could not run.

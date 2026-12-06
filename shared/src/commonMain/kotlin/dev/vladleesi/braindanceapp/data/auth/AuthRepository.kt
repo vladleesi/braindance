@@ -3,10 +3,16 @@
 package dev.vladleesi.braindanceapp.data.auth
 
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
+import kotlin.time.Clock
+import kotlin.time.Duration
 import kotlin.time.Instant
 
 /** An auth call's result: UI state holds these, never wire models or exception text. */
@@ -86,6 +92,10 @@ data class Passkey(
     val name: String,
     val createdAt: Instant?,
     val lastUsedAt: Instant?,
+    /** Kept in a sync provider (iCloud Keychain, Google Password Manager), so it works on other devices too. */
+    val synced: Boolean = false,
+    /** A roaming security key (USB, NFC, Bluetooth) rather than a passkey on a phone or computer. */
+    val securityKey: Boolean = false,
 )
 
 /** A new authenticator app's key, to add by hand or through [otpauthUri]. */
@@ -109,8 +119,15 @@ class AuthRepository(
     private val remote: AuthRemote,
     private val session: SessionManager,
     private val deviceName: DeviceName,
+    private val cache: AccountCache = AccountCache(),
+    private val clock: Clock = Clock.System,
 ) {
     val state: StateFlow<AuthState> = session.state
+
+    /** The last account read; null when none was, or after the session ended. See [AccountCache]. */
+    val accountSnapshot: StateFlow<AccountSnapshot?> = cache.snapshot
+
+    private val accountRefresh = Mutex()
 
     suspend fun restore() = session.restore()
 
@@ -218,6 +235,71 @@ class AuthRepository(
      * means there is no session (any more); a revoked session is found here, not by three rejected requests.
      */
     suspend fun prepareSession(): AuthResult<Boolean> = result { session.accessToken() != null }
+
+    /** The cached account, only if it belongs to the person signed in now. */
+    fun cachedAccount(): AccountSnapshot? =
+        cache.snapshot.value?.takeIf { (state.value as? AuthState.SignedIn)?.userId == it.userId }
+
+    /**
+     * Reads the account, its devices, and its passkeys together and caches them. One read at a time: a caller that
+     * waited for another gets that result when it is no older than [maxAge], instead of asking again. A signed-in
+     * session that is gone comes back as [AuthProblem.SessionEnded], and the cache is already empty. Without [maxAge]
+     * it always reads.
+     */
+    suspend fun refreshAccount(maxAge: Duration? = null): AuthResult<AccountSnapshot> =
+        accountRefresh.withLock {
+            if (maxAge != null) {
+                cachedAccount()
+                    ?.takeIf { clock.now() - it.fetchedAt <= maxAge }
+                    ?.let { return@withLock AuthResult.Success(it) }
+            }
+            when (val ready = prepareSession()) {
+                is AuthResult.Failure -> return@withLock ready
+                is AuthResult.Success -> if (!ready.value) return@withLock AuthResult.Failure(AuthProblem.SessionEnded)
+            }
+            coroutineScope {
+                val account = async { account() }
+                val sessions = async { sessions() }
+                val passkeys = async { passkeys() }
+                when (val me = account.await()) {
+                    is AuthResult.Failure -> me
+                    is AuthResult.Success -> {
+                        val snapshot =
+                            AccountSnapshot(
+                                account = me.value,
+                                sessions = (sessions.await() as? AuthResult.Success)?.value.orEmpty(),
+                                passkeys = (passkeys.await() as? AuthResult.Success)?.value.orEmpty(),
+                                fetchedAt = clock.now(),
+                            )
+                        // Only for the person still signed in: a sign-out during the read must not refill the cache.
+                        if ((state.value as? AuthState.SignedIn)?.userId == snapshot.userId) {
+                            cache.put(snapshot)
+                            session.rememberLabel(snapshot.userId, me.value.displayLabel())
+                        }
+                        AuthResult.Success(snapshot)
+                    }
+                }
+            }
+        }
+
+    /**
+     * Reads only the account's name and remembers it for the signed-in user ([AuthState.SignedIn.label]). Nothing
+     * changes when the read fails: the name stays what it was, and the caller shows a neutral label.
+     */
+    suspend fun refreshAccountName(): AuthResult<String?> {
+        val userId = (state.value as? AuthState.SignedIn)?.userId ?: return AuthResult.Success(null)
+        return when (val me = account()) {
+            is AuthResult.Failure -> me
+            is AuthResult.Success -> {
+                val label = me.value.displayLabel()
+                if (me.value.id == userId) session.rememberLabel(userId, label)
+                AuthResult.Success(label)
+            }
+        }
+    }
+
+    /** Changes what the cache holds after a change made on this screen, without reading the account again. */
+    fun updateCachedAccount(transform: (AccountSnapshot) -> AccountSnapshot) = cache.update(transform)
 
     suspend fun account(): AuthResult<Account> = result { remote.account().toAccount() }
 
@@ -349,6 +431,10 @@ private fun String.digits(): String = filter { it in '0'..'9' }
 
 private fun String.toInstantOrNull(): Instant? = runCatching { Instant.parse(this) }.getOrNull()
 
+/** How the account is named on screen: its display name, else its first address; null when it has neither. */
+fun Account.displayLabel(): String? =
+    displayName?.takeIf(String::isNotBlank) ?: identities.firstNotNullOfOrNull { it.email?.takeIf(String::isNotBlank) }
+
 private fun MeResponse.toAccount() =
     Account(
         id = id,
@@ -386,7 +472,14 @@ private fun SessionResponse.toDeviceSession() =
     )
 
 private fun PasskeyResponse.toPasskey() =
-    Passkey(id = id, name = name, createdAt = createdAt.toInstantOrNull(), lastUsedAt = lastUsedAt?.toInstantOrNull())
+    Passkey(
+        id = id,
+        name = name,
+        createdAt = createdAt.toInstantOrNull(),
+        lastUsedAt = lastUsedAt?.toInstantOrNull(),
+        synced = backedUp,
+        securityKey = securityKey,
+    )
 
 /** "Chrome on macOS" from a browser's user agent: enough to recognize a device, without versions. */
 internal fun describeUserAgent(userAgent: String): String? {

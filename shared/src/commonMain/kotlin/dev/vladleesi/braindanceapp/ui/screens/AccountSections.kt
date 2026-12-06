@@ -29,6 +29,7 @@ import dev.vladleesi.braindanceapp.data.auth.NativeProvider
 import dev.vladleesi.braindanceapp.data.auth.Passkey
 import dev.vladleesi.braindanceapp.resources.Res
 import dev.vladleesi.braindanceapp.resources.account_active_now
+import dev.vladleesi.braindanceapp.resources.account_add
 import dev.vladleesi.braindanceapp.resources.account_add_email
 import dev.vladleesi.braindanceapp.resources.account_add_passkey
 import dev.vladleesi.braindanceapp.resources.account_authenticator
@@ -51,9 +52,15 @@ import dev.vladleesi.braindanceapp.resources.account_method_google
 import dev.vladleesi.braindanceapp.resources.account_method_other
 import dev.vladleesi.braindanceapp.resources.account_methods
 import dev.vladleesi.braindanceapp.resources.account_not_connected
+import dev.vladleesi.braindanceapp.resources.account_passkey_added
+import dev.vladleesi.braindanceapp.resources.account_passkey_device_only
+import dev.vladleesi.braindanceapp.resources.account_passkey_last_used
+import dev.vladleesi.braindanceapp.resources.account_passkey_never_used
+import dev.vladleesi.braindanceapp.resources.account_passkey_security_key
+import dev.vladleesi.braindanceapp.resources.account_passkey_synced
 import dev.vladleesi.braindanceapp.resources.account_passkeys
-import dev.vladleesi.braindanceapp.resources.account_passkeys_count
 import dev.vladleesi.braindanceapp.resources.account_passkeys_none
+import dev.vladleesi.braindanceapp.resources.account_passkeys_unsupported
 import dev.vladleesi.braindanceapp.resources.account_password_change
 import dev.vladleesi.braindanceapp.resources.account_password_set
 import dev.vladleesi.braindanceapp.resources.account_recovery_codes
@@ -170,18 +177,22 @@ internal fun SettingsSection(
     }
 }
 
-/** A setting: its name, its state under it, and an action at the end. */
+/**
+ * A setting: its name, its state under it, and an action at the end. A [compact] row is for a list of like things
+ * (passkeys, devices), where many rows stack: less air above and below, the same text.
+ */
 @Composable
 internal fun SettingRow(
     title: String,
     detail: String?,
     modifier: Modifier = Modifier,
+    compact: Boolean = false,
     trailing: @Composable () -> Unit = {},
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Dimens.space3),
-        modifier = modifier.fillMaxWidth().padding(vertical = Dimens.space4),
+        modifier = modifier.fillMaxWidth().padding(vertical = if (compact) Dimens.space3 else Dimens.space4),
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Dimens.micro)) {
             Text(text = title, style = productType.label.copy(fontWeight = FontWeight.SemiBold), color = textColor)
@@ -295,7 +306,6 @@ internal fun LinkedIdentity.label(hasPassword: Boolean) =
 @Composable
 internal fun SecuritySection(
     account: Account,
-    passkeys: List<Passkey>,
     busy: Boolean,
     actions: AccountActions,
 ) {
@@ -341,30 +351,25 @@ internal fun SecuritySection(
                 }
             }
     }
-    rows +=
-        {
-            SettingRow(
-                title = stringResource(Res.string.account_passkeys),
-                detail =
-                    if (passkeys.isEmpty()) {
-                        stringResource(Res.string.account_passkeys_none)
-                    } else {
-                        stringResource(Res.string.account_passkeys_count, passkeys.size)
-                    },
-            ) {
-                if (actions.passkeys) {
-                    RowAction(
-                        stringResource(Res.string.account_add_passkey),
-                        actions::addPasskey,
-                        !busy,
-                    )
-                }
-            }
-        }
-    passkeys.forEach { passkey ->
+    SettingsSection(stringResource(Res.string.account_security), rows)
+}
+
+/**
+ * The passkeys on their own list, one row each: its name (the device it was made on, unless renamed), what kind it is,
+ * when it was added and last used, and Remove. Adding one is the last row, with a hint when there are none yet.
+ */
+@Composable
+internal fun PasskeysSection(
+    passkeys: List<Passkey>,
+    busy: Boolean,
+    actions: AccountActions,
+) {
+    val viewModel = actions.viewModel
+    val rows = mutableListOf<@Composable () -> Unit>()
+    passkeys.sortedByDescending { it.createdAt }.forEach { passkey ->
         rows +=
             {
-                SettingRow(title = passkey.name, detail = passkey.createdAt?.let { it.dayLabel() }) {
+                SettingRow(title = passkey.name, detail = passkey.description(), compact = true) {
                     RowAction(
                         stringResource(Res.string.account_remove),
                         { viewModel?.removePasskey(passkey.id) },
@@ -374,7 +379,38 @@ internal fun SecuritySection(
                 }
             }
     }
-    SettingsSection(stringResource(Res.string.account_security), rows)
+    if (actions.passkeys) {
+        rows +=
+            {
+                SettingRow(
+                    title = stringResource(Res.string.account_add_passkey),
+                    detail = if (passkeys.isEmpty()) stringResource(Res.string.account_passkeys_none) else null,
+                ) {
+                    RowAction(stringResource(Res.string.account_add), actions::addPasskey, !busy)
+                }
+            }
+    } else if (passkeys.isEmpty()) {
+        rows += { SettingRow(title = stringResource(Res.string.account_passkeys_unsupported), detail = null) }
+    }
+    SettingsSection(stringResource(Res.string.account_passkeys), rows)
+}
+
+/** "Synced · Added 5 Dec", and "Last used 8 Dec" under it, or "Not used yet". */
+@Composable
+private fun Passkey.description(): String {
+    val kind =
+        stringResource(
+            when {
+                securityKey -> Res.string.account_passkey_security_key
+                synced -> Res.string.account_passkey_synced
+                else -> Res.string.account_passkey_device_only
+            },
+        )
+    val added = createdAt?.let { stringResource(Res.string.account_passkey_added, it.dayLabel()) }
+    val used =
+        lastUsedAt?.let { stringResource(Res.string.account_passkey_last_used, it.dayLabel()) }
+            ?: stringResource(Res.string.account_passkey_never_used)
+    return listOfNotNull(listOfNotNull(kind, added).joinToString(" · "), used).joinToString("\n")
 }
 
 @Composable
@@ -390,6 +426,7 @@ internal fun DevicesSection(
                     SettingRow(
                         title = session.deviceName ?: stringResource(Res.string.account_unknown_device),
                         detail = session.lastUsed?.activity(),
+                        compact = true,
                     ) {
                         if (session.current) {
                             Tag(text = stringResource(Res.string.account_this_device))

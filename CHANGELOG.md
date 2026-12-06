@@ -9,6 +9,16 @@ The Braindance API is versioned and released separately.
 
 ### Android, iOS, and Web
 
+- Account opens at once with what it showed last time and reads again behind it, with no loading screen on a return
+  visit. Profile names the account straight away, from the name this device remembers, and shows a bar instead of a
+  generic word while it still has to ask.
+- Signing in with Google or Apple no longer starts a second account when your email already has one. It says so and
+  asks you to sign in to that account first, then connect Google or Apple in Account, where your authenticator app
+  and other protections still apply. The same holds for creating an account with an email that Google or Apple already
+  holds.
+- Passkeys and signed-in devices are compact lists on Account.
+- Passkeys have their own card on Account. Each row says which device it was made on (such as "Chrome on macOS"),
+  whether it is synced, stays on this device, or is a security key, when it was added, and when it was last used.
 - Keep Home banner artwork in place while it loads or refreshes, and align Home's account icon with the other mobile tabs.
 - Redesign event pages: an Ink header with the logo, status, name, separate date and time, and Watch, and a count beside
   Featured games.

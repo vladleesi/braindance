@@ -208,6 +208,11 @@ paths:
                 $ref: '#/components/schemas/TokenResponse'
         '401':
           description: A code from the error body, such as invalid_credentials; mfa_required answers 200 with MfaRequiredResponse.
+        '409':
+          description: >-
+            account_exists: the token's verified address belongs to an account made another way. No account was
+            created. The person signs in to that account and connects the provider there. Browsers get the same as
+            auth_error=account_exists on the redirect.
         '429':
           description: Too many attempts.
   /v1/auth/{provider}/start:
@@ -313,7 +318,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TokenResponse'
         '409':
-          description: email_in_use.
+          description: email_in_use, also when Google or Apple holds the address on another account.
   /v1/auth/password:
     post:
       summary: >-
@@ -932,6 +937,12 @@ components:
           type: string
         backed_up:
           type: boolean
+          description: >-
+            Kept in a sync provider, so it works on the person's other devices.
+        security_key:
+          type: boolean
+          description: >-
+            A roaming security key (USB, NFC, or Bluetooth) rather than a passkey on a phone or computer.
     TotpSetupResponse:
       type: object
       description: >-

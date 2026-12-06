@@ -2,6 +2,7 @@
 
 package dev.vladleesi.braindanceapp.ui.viewmodels
 
+import dev.vladleesi.braindanceapp.data.auth.AccountCache
 import dev.vladleesi.braindanceapp.data.auth.AuthProblem
 import dev.vladleesi.braindanceapp.data.auth.AuthRemote
 import dev.vladleesi.braindanceapp.data.auth.AuthRepository
@@ -196,6 +197,109 @@ class AccountViewModelTest : ViewModelTest() {
 
             assertTrue(viewModel.state.value.signedOut)
         }
+
+    @Test
+    fun theAccountOpensAtOnceFromWhatWasReadLastTimeThenReadsAgainWithoutPlaceholders() =
+        runTest(dispatcher) {
+            val calls = mutableListOf<String>()
+            val repository = repository(calls)
+            AccountViewModel(repository).also {
+                it.load()
+                advanceUntilIdle()
+            }
+            calls.clear()
+
+            val viewModel = AccountViewModel(repository)
+            assertIs<AccountLoad.Loaded>(viewModel.state.value.load, "first frame: the page, not a placeholder")
+            val seen = mutableListOf<AccountLoad>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                viewModel.state.collect { seen += it.load }
+            }
+
+            viewModel.load()
+            advanceUntilIdle()
+
+            assertTrue(seen.all { it is AccountLoad.Loaded }, "no placeholder while it reads again: $seen")
+            assertTrue("GET /v1/me" in calls, "the page is read again to catch changes made elsewhere")
+        }
+
+    @Test
+    fun aFirstVisitWithNothingCachedShowsPlaceholders() =
+        runTest(dispatcher) {
+            val viewModel = AccountViewModel(repository(mutableListOf()))
+
+            assertEquals(AccountLoad.Loading, viewModel.state.value.load)
+        }
+
+    @Test
+    fun theCachedPageIsNotOfferedAfterTheSessionEnds() =
+        runTest(dispatcher) {
+            val repository = repository(mutableListOf())
+            AccountViewModel(repository).also {
+                it.load()
+                advanceUntilIdle()
+            }
+
+            repository.signOut()
+
+            assertEquals(AccountLoad.Loading, AccountViewModel(repository).state.value.load)
+        }
+
+    @Test
+    fun aRetryAfterAFailedFirstLoadShowsPlaceholdersAgain() =
+        runTest(dispatcher) {
+            val viewModel =
+                AccountViewModel(repository(mutableListOf(), accountStatus = HttpStatusCode.ServiceUnavailable))
+            viewModel.load()
+            advanceUntilIdle()
+            assertIs<AccountLoad.Failed>(viewModel.state.value.load)
+
+            val seen = mutableListOf<AccountLoad>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                viewModel.state.collect { seen += it.load }
+            }
+            viewModel.load()
+            advanceUntilIdle()
+
+            assertTrue(AccountLoad.Loading in seen, "a failed page has nothing to keep on screen: $seen")
+        }
+
+    private suspend fun TestScope.repository(
+        calls: MutableList<String>,
+        accountStatus: HttpStatusCode = HttpStatusCode.OK,
+    ): AuthRepository {
+        lateinit var session: SessionManager
+        val cache = AccountCache()
+        val client =
+            mockBackendClient(dispatcher, auth = { tokens = { session } }) { request ->
+                val path = request.url.encodedPath
+                calls += "${request.method.value} $path"
+                when (path) {
+                    "/v1/me" ->
+                        if (accountStatus ==
+                            HttpStatusCode.OK
+                        ) {
+                            respondJson(ME)
+                        } else {
+                            respondJson(ERROR_UNAVAILABLE, accountStatus)
+                        }
+                    "/v1/me/sessions" -> respondJson(SESSIONS)
+                    "/v1/me/passkeys" -> respondJson(PASSKEYS)
+                    "/v1/auth/logout" -> respondJson("", HttpStatusCode.NoContent)
+                    else -> respondJson(ERROR_NOT_FOUND, HttpStatusCode.NotFound)
+                }
+            }
+        val remote = AuthRemote(client)
+        session =
+            SessionManager(
+                remote,
+                MemoryTokenStore(),
+                clock = FixedClock(Instant.fromEpochSeconds(NOW)),
+                onEnded = cache::clear,
+            )
+        session.signedIn(TokenResponse("a", 900, "r", "s", "u"))
+        return AuthRepository(remote, session, DeviceName { null }, cache)
+    }
 
     private suspend fun TestScope.viewModel(
         calls: MutableList<String>,

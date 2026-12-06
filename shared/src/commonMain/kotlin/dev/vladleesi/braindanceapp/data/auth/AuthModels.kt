@@ -93,6 +93,7 @@ data class PasskeyResponse(
     @SerialName("created_at") val createdAt: String,
     @SerialName("last_used_at") val lastUsedAt: String? = null,
     @SerialName("backed_up") val backedUp: Boolean = false,
+    @SerialName("security_key") val securityKey: Boolean = false,
 )
 
 @Serializable
