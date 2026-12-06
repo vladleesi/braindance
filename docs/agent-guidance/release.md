@@ -10,5 +10,6 @@
 - Follow `docs/releases.md` for branch preparation, changelog grouping, candidate checks, publication and recovery.
   Add user-visible notes to `## Unreleased` throughout the week. Finalize at weekly review from actual changes.
   Do not generate notes from Git history. Update the shared version, build number and README link once at preparation.
-- Android, iOS and Web share `version.xcconfig`. The private API releases separately. Preserve its public contract,
-  client base URLs and request compatibility.
+- Android, iOS and Web share `version.xcconfig`, which holds exactly the version and build lines: the release tools
+  reject any other content. Put other iOS settings in `iosApp/Config.xcconfig`. The private API releases separately.
+  Preserve its public contract, client base URLs and request compatibility.

@@ -7,6 +7,7 @@ import io
 import json
 import os
 from pathlib import Path
+import re
 import runpy
 import subprocess
 import sys
@@ -18,6 +19,7 @@ import weekly_release as release
 
 
 SCOPE = Path(__file__).with_name("validation-scope.py").resolve()
+ROOT = Path(__file__).resolve().parents[2]
 
 
 class ReleaseFlowTest(unittest.TestCase):
@@ -191,6 +193,25 @@ class ReleaseFlowTest(unittest.TestCase):
                 source.rename(guide)
                 self.commit("rename input to Markdown")
                 self.scope(branch, "push", before)
+
+
+class CheckedInVersionFilesTest(unittest.TestCase):
+    """The files in this repository, not fixtures: what the release tools and Xcode will read."""
+
+    def test_release_tools_accept_the_checked_in_version_file(self):
+        # weekly_release.py and validation-scope.py reject anything but the two version lines, so a setting added to
+        # version.xcconfig would block the next release or master merge. iOS settings go in iosApp/Config.xcconfig.
+        version, build = release.metadata((ROOT / "version.xcconfig").read_text())
+        self.assertGreater(build, 0, version)
+
+    def test_both_ios_configurations_start_from_the_config_that_includes_the_version(self):
+        config = (ROOT / "iosApp/Config.xcconfig").read_text()
+        self.assertIn('#include "../version.xcconfig"', config.splitlines())
+        project = (ROOT / "iosApp/iosApp.xcodeproj/project.pbxproj").read_text()
+        reference = re.search(r"(\w+) /\* Config\.xcconfig \*/ = \{isa = PBXFileReference", project)
+        self.assertIsNotNone(reference, "Config.xcconfig is not in the Xcode project")
+        bases = re.findall(r"baseConfigurationReference = (\w+) ", project)
+        self.assertEqual([reference[1]] * 2, bases, "Debug and Release must both use Config.xcconfig")
 
 
 if __name__ == "__main__":

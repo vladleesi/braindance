@@ -64,7 +64,8 @@ need their public client IDs from the API owner, which belong in ignored files:
 
 - **Android:** `GOOGLE_WEB_CLIENT_ID` and `STAGING_GOOGLE_WEB_CLIENT_ID` (above). Credential Manager asks Google for
   an ID token with that audience. Without it, Continue with Google is hidden.
-- **iOS:** an ignored `iosApp/auth.xcconfig` with each configuration's values, for example
+- **iOS:** an ignored `iosApp/auth.xcconfig` with each configuration's values (the tracked `iosApp/Config.xcconfig`
+  includes it, after `version.xcconfig`, and holds the empty defaults), for example
   `GOOGLE_IOS_CLIENT_ID = <production iOS client>`, `GOOGLE_IOS_CLIENT_ID[config=Debug] = <staging iOS client>`, the
   matching `GOOGLE_IOS_REVERSED_CLIENT_ID` (Google Sign-In's callback scheme), and `PASSKEY_DOMAIN` (the API's
   `WEBAUTHN_RP_ID`, with the staging web host for Debug). Without them the app hides Google and passkeys. Sign in with

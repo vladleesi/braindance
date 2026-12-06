@@ -15,7 +15,8 @@ python3 .github/scripts/weekly_release.py prepare X.Y.Z
 Use a minor version for a feature iteration, a patch for fixes, and a major for a breaking product change.
 Reserving the next minor for the weekly branch leaves patch numbers available for production hotfixes.
 The command fetches production, checks for an active weekly branch, creates the branch, and increments
-`MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in `version.xcconfig`. It updates the README release link,
+`MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in `version.xcconfig`, which holds those two lines and nothing else
+(other iOS build settings belong in `iosApp/Config.xcconfig`). It updates the README release link,
 opens `## Unreleased` in the changelog, commits the metadata, pushes once, and opens a draft PR into master using
 your Git identity and GitHub login. The README link on the candidate resolves when the release is published.
 If the push succeeds and PR creation fails, run `gh pr create --base master --head release/X.Y.Z --draft --fill`.

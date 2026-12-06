@@ -1,9 +1,2 @@
 MARKETING_VERSION = 0.38.0
 CURRENT_PROJECT_VERSION = 86
-
-// Sign-in settings: deployment-specific, so they live in the ignored iosApp/auth.xcconfig (see docs/development.md),
-// with production values for Release and staging values for Debug. Without them the app hides Google and passkeys.
-GOOGLE_IOS_CLIENT_ID =
-GOOGLE_IOS_REVERSED_CLIENT_ID = dev.vladleesi.braindanceapp.google-unset
-PASSKEY_DOMAIN =
-#include? "iosApp/auth.xcconfig"
