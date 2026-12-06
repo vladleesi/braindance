@@ -34,10 +34,10 @@ bundle. Generated license comments alone may omit required full license texts.
 [Apache-2.0](LICENSES/Apache-2.0.txt).
 
 Adaptive navigation uses JetBrains' Compose Multiplatform Material 3 and navigation suite
-(`org.jetbrains.compose.material3:material3` and `material3-adaptive-navigation-suite`, `1.12.0-alpha03`),
+(`org.jetbrains.compose.material3:material3` and `material3-adaptive-navigation-suite`, `1.13.0`),
 with Material 3 Adaptive, WindowManager, Graphics Shapes, and annotation transitive components, under
 [Apache-2.0](LICENSES/Apache-2.0.txt).
-See the [Compose 1.12.2 component versions](https://kotlinlang.org/docs/multiplatform/whats-new-compose-112.html#dependencies).
+See the [Compose 1.13.0 component versions](https://kotlinlang.org/docs/multiplatform/whats-new-compose-113.html#dependencies).
 
 Sign-in on Android uses AndroidX Credential Manager (`androidx.credentials:credentials` and
 `credentials-play-services-auth` 1.6.0) and DataStore (`androidx.datastore:datastore` 1.3.0) under

@@ -45,8 +45,8 @@ jobs:
         with:
           packages: platform-tools
 
-      - name: Install Android SDK Platform 37
-        run: android sdk install platforms/android-37
+      - name: Install Android SDK Platform 37.1
+        run: android sdk install platforms/android-37.1
 
       # The signing job never reads a build cache that other workflows could have written.
       - name: Set up Gradle

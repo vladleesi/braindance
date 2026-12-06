@@ -235,7 +235,8 @@ private fun NavigationItems(
     val itemColors =
         ShortNavigationBarItemDefaults.colors(
             selectedIconColor = foreground,
-            selectedTextColor = foreground,
+            selectedTextColorTopIconPosition = foreground,
+            selectedTextColorStartIconPosition = foreground,
             selectedIndicatorColor = Color.Transparent,
             unselectedIconColor = secondaryText,
             unselectedTextColor = secondaryText,

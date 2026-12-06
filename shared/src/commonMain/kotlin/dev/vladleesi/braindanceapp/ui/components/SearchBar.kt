@@ -17,8 +17,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material.CircularProgressIndicator
 import androidx.compose.material.Icon
 import androidx.compose.material.IconButton
@@ -69,15 +70,14 @@ private val SearchProgressSize = 18.dp
 // Wide enough to read as a field, not a pill-shaped button.
 
 /**
- * A compact pill-shaped search field. The caller owns [query], so it can clear, restore, or act on it.
+ * A compact pill-shaped search field. The caller owns [state], so it can clear, restore, or act on the query.
  *
  * [leadingIcon] defaults to a decorative search icon. Slots take a [SearchFieldIcon], which is a button when it has
  * a click action, or a [SearchFieldProgress]; an empty [trailingIcon] leaves room for the text instead.
  */
 @Composable
 fun SearchBar(
-    query: String,
-    onQueryChange: (String) -> Unit,
+    state: TextFieldState,
     onSearch: (String) -> Unit,
     placeholder: String,
     modifier: Modifier = Modifier,
@@ -87,17 +87,16 @@ fun SearchBar(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     BasicTextField(
-        value = query,
-        onValueChange = onQueryChange,
+        state = state,
         modifier = modifier.fillMaxWidth().height(fieldHeight),
-        singleLine = true,
+        lineLimits = TextFieldLineLimits.SingleLine,
         textStyle = MaterialTheme.typography.body2.copy(color = foreground),
         cursorBrush = SolidColor(accent),
         // Game titles are names, so autocorrect would only rewrite them.
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search, autoCorrectEnabled = false),
-        keyboardActions = KeyboardActions(onSearch = { onSearch(query) }),
+        onKeyboardAction = { onSearch(state.text.toString()) },
         interactionSource = interactionSource,
-        decorationBox = { innerTextField ->
+        decorator = { innerTextField ->
             Row(
                 modifier =
                     Modifier
@@ -113,7 +112,7 @@ fun SearchBar(
                     modifier = Modifier.weight(1f).padding(end = Dimens.space3),
                     contentAlignment = Alignment.CenterStart,
                 ) {
-                    if (query.isEmpty()) {
+                    if (state.text.isEmpty()) {
                         Text(
                             text = placeholder,
                             style = MaterialTheme.typography.body2,
@@ -209,14 +208,12 @@ internal fun SearchBarPreview() {
             modifier = Modifier.background(background).padding(Dimens.space4),
         ) {
             SearchBar(
-                query = "",
-                onQueryChange = {},
+                state = TextFieldState(),
                 onSearch = {},
                 placeholder = "Search games",
             )
             SearchBar(
-                query = "Hollow Knight",
-                onQueryChange = {},
+                state = TextFieldState("Hollow Knight"),
                 onSearch = {},
                 placeholder = "Search games",
                 modifier = Modifier.padding(top = Dimens.space4),

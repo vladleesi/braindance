@@ -3,10 +3,9 @@
 package dev.vladleesi.braindanceapp.ui.components
 
 import Close
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -32,10 +31,8 @@ class SearchBarTest {
             val submitted = mutableListOf<String>()
             setContent {
                 BraindanceTheme {
-                    var query by remember { mutableStateOf("") }
                     SearchBar(
-                        query = query,
-                        onQueryChange = { query = it },
+                        state = remember { TextFieldState() },
                         onSearch = { submitted += it },
                         placeholder = PLACEHOLDER,
                     )
@@ -54,17 +51,16 @@ class SearchBarTest {
     @Test
     fun clearButtonIsANamedButtonThatEmptiesTheQuery() =
         runComposeUiTest {
-            var query by mutableStateOf("Hades")
+            val query = TextFieldState("Hades")
             setContent {
                 BraindanceTheme {
                     SearchBar(
-                        query = query,
-                        onQueryChange = { query = it },
+                        state = query,
                         onSearch = {},
                         placeholder = PLACEHOLDER,
                         trailingIcon = {
-                            if (query.isNotEmpty()) {
-                                SearchFieldIcon(imageVector = Close, label = CLEAR, onClick = { query = "" })
+                            if (query.text.isNotEmpty()) {
+                                SearchFieldIcon(imageVector = Close, label = CLEAR, onClick = { query.clearText() })
                             }
                         },
                     )
@@ -75,7 +71,7 @@ class SearchBarTest {
                 .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
                 .performClick()
 
-            assertEquals("", query)
+            assertEquals("", query.text.toString())
             onNodeWithText(PLACEHOLDER).assertIsDisplayed()
             onNodeWithContentDescription(CLEAR).assertDoesNotExist()
         }

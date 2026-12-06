@@ -7,13 +7,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
@@ -87,6 +87,7 @@ import dev.vladleesi.braindanceapp.ui.auth.PlatformCredentials
 import dev.vladleesi.braindanceapp.ui.auth.ProblemText
 import dev.vladleesi.braindanceapp.ui.auth.consumeBrowserAuthReturn
 import dev.vladleesi.braindanceapp.ui.auth.rememberPlatformCredentials
+import dev.vladleesi.braindanceapp.ui.auth.rememberReportedTextFieldState
 import dev.vladleesi.braindanceapp.ui.auth.withEmphasis
 import dev.vladleesi.braindanceapp.ui.components.PrimaryButton
 import dev.vladleesi.braindanceapp.ui.components.ProjectLinks
@@ -294,22 +295,26 @@ private fun ColumnScope.OptionsStep(
     AuthBody(stringResource(Res.string.auth_sign_in_intro))
     // A failed or unfinished provider sign-in is about the page, not the address field.
     if (!emailProblem) ProblemText(state.problem)
+    val email = rememberReportedTextFieldState(state.email, actions::email)
+    val continueEmail = {
+        email.report()
+        actions.continueEmail()
+    }
     Column(verticalArrangement = Arrangement.spacedBy(Dimens.space4), modifier = Modifier.fillMaxWidth()) {
         AuthTextField(
-            value = state.email,
-            onValueChange = actions::email,
+            state = email.state,
             label = stringResource(Res.string.auth_email),
             kind = AuthField.Email,
             placeholder = stringResource(Res.string.auth_email_placeholder),
             imeAction = ImeAction.Go,
-            onDone = actions::continueEmail,
+            onDone = continueEmail,
             enabled = !state.busy,
             invalid = emailProblem,
         )
         if (emailProblem) ProblemText(state.problem)
         PrimaryButton(
             text = stringResource(Res.string.auth_continue),
-            onClick = actions::continueEmail,
+            onClick = continueEmail,
             enabled = !state.busy,
             modifier = Modifier.fillMaxWidth(),
         )
@@ -359,14 +364,13 @@ private fun EmailSignInStep(
     state: SignInUiState,
     actions: SignInActions,
 ) {
-    var password by remember { mutableStateOf("") }
-    val ready = state.email.isNotBlank() && password.isNotEmpty()
-    val submit = { if (ready) actions.signIn(password) }
+    val password = remember { TextFieldState() }
+    val ready = state.email.isNotBlank() && password.text.isNotEmpty()
+    val submit = { if (ready) actions.signIn(password.text.toString()) }
     if (state.notice == SignInNotice.PasswordReset) NoticeText(stringResource(Res.string.auth_password_reset_done))
     EmailChip(state.email, onChange = { actions.show(SignInStage.Options) }, enabled = !state.busy)
     AuthTextField(
-        value = password,
-        onValueChange = { password = it },
+        state = password,
         label = stringResource(Res.string.auth_password),
         kind = AuthField.Password,
         imeAction = ImeAction.Done,
@@ -405,27 +409,21 @@ private fun EmailSignUpStep(
     state: SignInUiState,
     actions: SignInActions,
 ) {
-    var name by rememberSaveable { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
-    val ready = state.email.isNotBlank() && password.isNotEmpty()
-    val submit = { if (ready) actions.signUp(password, name) }
+    val name = rememberTextFieldState()
+    val password = remember { TextFieldState() }
+    val ready = state.email.isNotBlank() && password.text.isNotEmpty()
+    val submit = { if (ready) actions.signUp(password.text.toString(), name.text.toString()) }
     AuthBody(stringResource(Res.string.auth_create_intro))
     EmailChip(state.email, onChange = { actions.show(SignInStage.Options) }, enabled = !state.busy)
     AuthTextField(
-        value = name,
-        onValueChange = { name = it },
+        state = name,
         label = stringResource(Res.string.auth_display_name),
         kind = AuthField.Name,
         optional = true,
         hint = stringResource(Res.string.auth_name_hint),
         enabled = !state.busy,
     )
-    NewPasswordField(
-        password = password,
-        onPasswordChange = { password = it },
-        state = state,
-        onDone = submit,
-    )
+    NewPasswordField(password = password, state = state, onDone = submit)
     PrimaryButton(
         text = stringResource(Res.string.auth_create_account),
         onClick = submit,
@@ -439,14 +437,12 @@ private fun EmailSignUpStep(
 /** A new password with its requirement checked as it is typed, and the backend's verdict under it. */
 @Composable
 private fun NewPasswordField(
-    password: String,
-    onPasswordChange: (String) -> Unit,
+    password: TextFieldState,
     state: SignInUiState,
     onDone: () -> Unit,
 ) {
     AuthTextField(
-        value = password,
-        onValueChange = onPasswordChange,
+        state = password,
         label = stringResource(Res.string.auth_password),
         kind = AuthField.NewPassword,
         imeAction = ImeAction.Done,
@@ -457,7 +453,7 @@ private fun NewPasswordField(
     Column(verticalArrangement = Arrangement.spacedBy(Dimens.space1), modifier = Modifier.fillMaxWidth()) {
         PasswordRequirement(
             text = stringResource(Res.string.auth_password_rule_length),
-            met = password.length >= MIN_PASSWORD_LENGTH,
+            met = password.text.length >= MIN_PASSWORD_LENGTH,
         )
         Text(
             text = stringResource(Res.string.auth_password_rule_hint),
@@ -480,15 +476,15 @@ private fun ConfirmEmailStep(
     actions: SignInActions,
 ) {
     // Not saved with the screen's state: a code is for one use and should not outlive this composition.
-    var code by remember { mutableStateOf("") }
-    val submit = { if (code.length == CODE_LENGTH) actions.confirm(code) }
+    val code = remember { TextFieldState() }
+    val submit = { if (code.text.length == CODE_LENGTH) actions.confirm(code.text.toString()) }
     AuthBody(withEmphasis(Res.string.auth_code_sent, email))
-    CodeField(code, { code = it }, state.busy, state.problem != null, submit)
+    CodeField(code, state.busy, state.problem != null, submit)
     ProblemText(state.problem)
     PrimaryButton(
         text = stringResource(Res.string.auth_confirm),
         onClick = submit,
-        enabled = code.length == CODE_LENGTH,
+        enabled = code.text.length == CODE_LENGTH,
         loading = state.busy,
         modifier = Modifier.fillMaxWidth(),
     )
@@ -517,14 +513,20 @@ private fun ForgotPasswordStep(
     actions: SignInActions,
 ) {
     AuthBody(stringResource(Res.string.auth_reset_intro))
+    val email = rememberReportedTextFieldState(state.email, actions::email)
+    val sendCode = {
+        if (email.state.text.isNotBlank()) {
+            email.report()
+            actions.startReset()
+        }
+    }
     AuthTextField(
-        value = state.email,
-        onValueChange = actions::email,
+        state = email.state,
         label = stringResource(Res.string.auth_email),
         kind = AuthField.Email,
         placeholder = stringResource(Res.string.auth_email_placeholder),
         imeAction = ImeAction.Done,
-        onDone = { if (state.email.isNotBlank()) actions.startReset() },
+        onDone = sendCode,
         enabled = !state.busy,
         invalid = state.problem != null,
         autofocus = true,
@@ -532,8 +534,8 @@ private fun ForgotPasswordStep(
     ProblemText(state.problem)
     PrimaryButton(
         text = stringResource(Res.string.auth_send_code),
-        onClick = actions::startReset,
-        enabled = state.email.isNotBlank(),
+        onClick = sendCode,
+        enabled = email.state.text.isNotBlank(),
         loading = state.busy,
         modifier = Modifier.fillMaxWidth(),
     )
@@ -545,13 +547,13 @@ private fun ResetPasswordStep(
     state: SignInUiState,
     actions: SignInActions,
 ) {
-    var code by remember { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
-    val ready = code.length == CODE_LENGTH && password.isNotEmpty()
-    val submit = { if (ready) actions.reset(code, password) }
+    val code = remember { TextFieldState() }
+    val password = remember { TextFieldState() }
+    val ready = code.text.length == CODE_LENGTH && password.text.isNotEmpty()
+    val submit = { if (ready) actions.reset(code.text.toString(), password.text.toString()) }
     AuthBody(withEmphasis(Res.string.auth_code_sent, email))
-    CodeField(code, { code = it }, state.busy, state.problem != null, onDone = {})
-    NewPasswordField(password = password, onPasswordChange = { password = it }, state = state, onDone = submit)
+    CodeField(code, state.busy, state.problem != null, onDone = {})
+    NewPasswordField(password = password, state = state, onDone = submit)
     PrimaryButton(
         text = stringResource(Res.string.auth_set_new_password),
         onClick = submit,
@@ -580,9 +582,9 @@ private fun SecondFactorStep(
         }
         SecondFactorMethod.AuthenticatorApp, SecondFactorMethod.RecoveryCode -> {
             val recovery = stage.method == SecondFactorMethod.RecoveryCode
-            var code by remember(stage.method) { mutableStateOf("") }
-            val ready = if (recovery) code.isNotBlank() else code.length == CODE_LENGTH
-            val submit = { if (ready) actions.verify(code) }
+            val code = remember(stage.method) { TextFieldState() }
+            val ready = if (recovery) code.text.isNotBlank() else code.text.length == CODE_LENGTH
+            val submit = { if (ready) actions.verify(code.text.toString()) }
             AuthBody(
                 stringResource(
                     if (recovery) Res.string.auth_second_factor_recovery else Res.string.auth_second_factor_app,
@@ -590,8 +592,7 @@ private fun SecondFactorStep(
             )
             if (recovery) {
                 AuthTextField(
-                    value = code,
-                    onValueChange = { code = it },
+                    state = code,
                     label = stringResource(Res.string.auth_recovery_code),
                     kind = AuthField.RecoveryCode,
                     imeAction = ImeAction.Done,
@@ -602,7 +603,6 @@ private fun SecondFactorStep(
             } else {
                 CodeField(
                     code,
-                    { code = it },
                     state.busy,
                     state.problem != null,
                     submit,

@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material.Checkbox
 import androidx.compose.material.CheckboxDefaults
 import androidx.compose.material.Text
@@ -153,8 +154,8 @@ private fun AuthenticatorSetupPanel(
     state: AccountUiState,
     actions: AccountActions,
 ) {
-    var code by remember { mutableStateOf("") }
-    val submit = { if (code.length == CODE_LENGTH) actions.viewModel?.confirmAuthenticator(code) }
+    val code = remember { TextFieldState() }
+    val submit = { if (code.text.length == CODE_LENGTH) actions.viewModel?.confirmAuthenticator(code.text.toString()) }
     // Only an authenticator link becomes a code: whatever else the API sent is not something to scan.
     val qr =
         remember(panel.otpauthUri) {
@@ -177,7 +178,7 @@ private fun AuthenticatorSetupPanel(
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Dimens.space4)) {
                     if (qr) Step(1, stringResource(Res.string.account_authenticator_step_scan))
                     Step(if (qr) 2 else 1, stringResource(Res.string.account_authenticator_step_code))
-                    VerifyCode(code, { code = it }, state, submit)
+                    VerifyCode(code, state, submit)
                 }
             }
         } else {
@@ -188,7 +189,7 @@ private fun AuthenticatorSetupPanel(
                 CopyableValue(label = stringResource(Res.string.account_authenticator_key), value = key)
                 // Scanning a code shown on the same phone is impossible, so the code is there for another device.
                 if (qr) QrDisclosure(panel.otpauthUri)
-                VerifyCode(code, { code = it }, state, submit)
+                VerifyCode(code, state, submit)
             }
         }
     }
@@ -197,18 +198,17 @@ private fun AuthenticatorSetupPanel(
 /** The code field, its problem, and the one main action, shared by both layouts. */
 @Composable
 private fun VerifyCode(
-    code: String,
-    onCodeChange: (String) -> Unit,
+    code: TextFieldState,
     state: AccountUiState,
     submit: () -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(Dimens.space4), modifier = Modifier.fillMaxWidth()) {
-        CodeField(code, onCodeChange, state.busy, state.problem != null, submit)
+        CodeField(code, state.busy, state.problem != null, submit)
         ProblemText(state.problem)
         PrimaryButton(
             text = stringResource(Res.string.auth_verify),
             onClick = submit,
-            enabled = code.length == CODE_LENGTH,
+            enabled = code.text.length == CODE_LENGTH,
             loading = state.busy,
             modifier = Modifier.fillMaxWidth(),
         )
@@ -297,12 +297,11 @@ private fun SetPasswordPanel(
     state: AccountUiState,
     actions: AccountActions,
 ) {
-    var password by remember { mutableStateOf("") }
-    val submit = { if (password.isNotEmpty()) actions.viewModel?.setPassword(password) }
+    val password = remember { TextFieldState() }
+    val submit = { if (password.text.isNotEmpty()) actions.viewModel?.setPassword(password.text.toString()) }
     AuthBody(stringResource(Res.string.account_password_intro, accountLabel))
     AuthTextField(
-        value = password,
-        onValueChange = { password = it },
+        state = password,
         label = stringResource(Res.string.auth_password),
         kind = AuthField.NewPassword,
         imeAction = ImeAction.Done,
@@ -312,7 +311,11 @@ private fun SetPasswordPanel(
         autofocus = true,
     )
     Column(verticalArrangement = Arrangement.spacedBy(Dimens.space1), modifier = Modifier.fillMaxWidth()) {
-        PasswordRequirement(stringResource(Res.string.auth_password_rule_length), met = password.length >= MIN_PASSWORD)
+        PasswordRequirement(
+            stringResource(Res.string.auth_password_rule_length),
+            met =
+                password.text.length >= MIN_PASSWORD,
+        )
         Text(
             text = stringResource(Res.string.auth_password_rule_hint),
             style = productType.label,
@@ -324,7 +327,7 @@ private fun SetPasswordPanel(
     PrimaryButton(
         text = stringResource(Res.string.account_save),
         onClick = submit,
-        enabled = password.isNotEmpty(),
+        enabled = password.text.isNotEmpty(),
         loading = state.busy,
         modifier = Modifier.fillMaxWidth(),
     )
@@ -346,11 +349,10 @@ private fun AddEmailPanel(
 ) {
     val sentTo = panel.codeSentTo
     if (sentTo == null) {
-        var email by remember { mutableStateOf("") }
-        val submit = { if (email.isNotBlank()) actions.viewModel?.addEmailStart(email) }
+        val email = remember { TextFieldState() }
+        val submit = { if (email.text.isNotBlank()) actions.viewModel?.addEmailStart(email.text.toString()) }
         AuthTextField(
-            value = email,
-            onValueChange = { email = it },
+            state = email,
             label = stringResource(Res.string.auth_email),
             kind = AuthField.Email,
             placeholder = stringResource(Res.string.auth_email_placeholder),
@@ -363,20 +365,20 @@ private fun AddEmailPanel(
         PrimaryButton(
             text = stringResource(Res.string.auth_send_code),
             onClick = submit,
-            enabled = email.isNotBlank(),
+            enabled = email.text.isNotBlank(),
             loading = state.busy,
             modifier = Modifier.fillMaxWidth(),
         )
     } else {
-        var code by remember { mutableStateOf("") }
-        val submit = { if (code.length == CODE_LENGTH) actions.viewModel?.addEmailVerify(code) }
+        val code = remember { TextFieldState() }
+        val submit = { if (code.text.length == CODE_LENGTH) actions.viewModel?.addEmailVerify(code.text.toString()) }
         AuthBody(withEmphasis(Res.string.auth_code_sent, sentTo))
-        CodeField(code, { code = it }, state.busy, state.problem != null, submit)
+        CodeField(code, state.busy, state.problem != null, submit)
         ProblemText(state.problem)
         PrimaryButton(
             text = stringResource(Res.string.auth_confirm),
             onClick = submit,
-            enabled = code.length == CODE_LENGTH,
+            enabled = code.text.length == CODE_LENGTH,
             loading = state.busy,
             modifier = Modifier.fillMaxWidth(),
         )
@@ -391,15 +393,17 @@ private fun StepUpPanel(
 ) {
     val viewModel = actions.viewModel
     var recovery by remember { mutableStateOf(false) }
-    var code by remember(recovery) { mutableStateOf("") }
+    val code = remember(recovery) { TextFieldState() }
     if (panel.withAuthenticator) {
-        val submit = { if (recovery) viewModel?.stepUpWithRecoveryCode(code) else viewModel?.stepUpWithCode(code) }
-        val ready = if (recovery) code.isNotBlank() else code.length == CODE_LENGTH
+        val submit = {
+            val entered = code.text.toString()
+            if (recovery) viewModel?.stepUpWithRecoveryCode(entered) else viewModel?.stepUpWithCode(entered)
+        }
+        val ready = if (recovery) code.text.isNotBlank() else code.text.length == CODE_LENGTH
         AuthBody(stringResource(Res.string.account_step_up_app))
         if (recovery) {
             AuthTextField(
-                value = code,
-                onValueChange = { code = it },
+                state = code,
                 label = stringResource(Res.string.auth_recovery_code),
                 kind = AuthField.RecoveryCode,
                 imeAction = ImeAction.Done,
@@ -408,7 +412,7 @@ private fun StepUpPanel(
                 invalid = state.problem != null,
             )
         } else {
-            CodeField(code, { code = it }, state.busy, state.problem != null) {
+            CodeField(code, state.busy, state.problem != null) {
                 if (ready) submit()
             }
         }

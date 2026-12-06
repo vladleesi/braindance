@@ -7,7 +7,7 @@ repository root and install only the tooling you need. For feedback and pull req
 ## Requirements
 
 - JDK 21 and the checked-in Gradle wrapper. Detekt 1.23.8 cannot run on JDK 25.
-- Android: Android Studio Rabbit 2 (2026.2.2) or newer with AGP 9.5 support and SDK API 37;
+- Android: Android Studio Rabbit 2 (2026.2.2) or newer with AGP 9.5 support and SDK Platform 37.1;
   minimum supported device API 24.
 - iOS: macOS, Xcode, and an iOS Simulator; minimum iOS 15.0. Device builds need your own signing configuration.
 - Web: a modern browser with WasmGC support. Web support is experimental.
@@ -420,10 +420,10 @@ The Web app draws every screen into one canvas with Compose. `WebAppHost` (`shar
   without waiting.
 - **Scrolling:** Compose's Web host drops lazy layouts' prefetch requests, so items were composed only once they
   scrolled into view, inside the wheel event. `WebPrefetchScheduler` runs those requests in the time each animation
-  frame leaves, which also lets cache windows (`rememberCachedLazyListState`, `rememberCachedLazyGridState`) prepare
-  items ahead. It implements Compose's `@InternalComposeUiApi` `PlatformPrefetchScheduler`: after a Compose upgrade,
-  check that it still compiles and that scrolling a long grid keeps wheel handling short, and remove it once Compose
-  Web schedules prefetching itself.
+  frame leaves, which also lets cache windows (`rememberLazyCacheWindow`) prepare items ahead. It implements
+  Compose's `@InternalComposeUiApi` `PlatformPrefetchScheduler`: after a Compose upgrade, check that it still compiles
+  and that scrolling a long grid keeps wheel handling short, and remove it once Compose Web schedules prefetching
+  itself.
 - **Links:** apply `Modifier.routeLink(route)` to anything that opens a screen (cards use it through
   `cardClickable`), including buttons such as "Open Releases" and chips such as a game's versions. On the Web, a
   middle click, Ctrl-click (⌘-click on Apple systems), or Shift-click opens the route's address with `window.open`,

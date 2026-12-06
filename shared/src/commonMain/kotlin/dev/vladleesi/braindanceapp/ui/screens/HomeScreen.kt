@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.ExperimentalMaterialApi
@@ -121,7 +122,7 @@ import dev.vladleesi.braindanceapp.ui.viewmodels.EventCardModel
 import dev.vladleesi.braindanceapp.ui.viewmodels.HomeViewModel
 import dev.vladleesi.braindanceapp.ui.viewmodels.SectionState
 import dev.vladleesi.braindanceapp.utils.observePointerType
-import dev.vladleesi.braindanceapp.utils.rememberCachedLazyListState
+import dev.vladleesi.braindanceapp.utils.rememberLazyCacheWindow
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -219,11 +220,12 @@ private fun MobileHome(
     // A mouse wheel or trackpad overscroll has no release that ends the pull, so it would leave the indicator stuck
     // part-way down. Pull-to-refresh therefore follows the most recent pointer: it works for touch only.
     var isMousePointer by remember { mutableStateOf(false) }
-    val listState = rememberCachedLazyListState()
+    val listState = rememberLazyListState()
     val onGameClick = { id: Int -> navigator.navigate(GameDetailsRoute(id)) }
     Box(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
             state = listState,
+            cacheWindow = rememberLazyCacheWindow(),
             modifier =
                 modifier
                     .fillMaxSize()

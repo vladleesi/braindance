@@ -93,8 +93,8 @@
 - Every screen shows the canvas color (`background`), which `NavigationScaffold` paints once. The chrome (bottom bar,
   rail, desktop sidebar, system bars) uses the darker `navBar`. Screens and their loading and error states never
   paint a background of their own. Previews, which have no scaffold, may.
-- The cache-window helpers are `rememberCachedLazyListState()` and `rememberCachedLazyGridState()` in
-  `utils/LazyListStateExtensions.kt`; they work on every target. The image loader is `rememberCachedImagePainter`.
+- The cache-window helper is `rememberLazyCacheWindow()` in `utils/LazyListStateExtensions.kt`. Pass it as a lazy
+  list's or grid's `cacheWindow`; it works on every target. The image loader is `rememberCachedImagePainter`.
 - Measure Android rendering with the `benchmarkRelease` build or a release build. Baseline Profile coverage lives in
   `BaselineProfileGenerator` (`baselineprofile`). Regenerate the profile on a connected device with the backend
   reachable: `./gradlew :androidApp:generateReleaseBaselineProfile`.

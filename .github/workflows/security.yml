@@ -58,8 +58,8 @@ jobs:
         with:
           packages: platform-tools
 
-      - name: Install Android SDK Platform 37
-        run: android sdk install platforms/android-37
+      - name: Install Android SDK Platform 37.1
+        run: android sdk install platforms/android-37.1
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6

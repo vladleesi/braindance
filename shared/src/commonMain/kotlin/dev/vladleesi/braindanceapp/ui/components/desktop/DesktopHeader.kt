@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
@@ -22,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -60,6 +63,7 @@ import dev.vladleesi.braindanceapp.ui.style.chromeLine
 import dev.vladleesi.braindanceapp.ui.style.navBar
 import dev.vladleesi.braindanceapp.ui.style.secondary
 import dev.vladleesi.braindanceapp.ui.style.secondaryText
+import kotlinx.coroutines.flow.filter
 import org.jetbrains.compose.resources.stringResource
 
 /** The height of [DesktopHeader], compact for a bar that is on every screen. The sidebar's brand row matches it. */
@@ -77,15 +81,14 @@ private const val SEARCH_SHORTCUT_HINT = "/"
  * end where it ends. The header is chrome, so it has the darker navigation color. Each screen keeps its own title
  * and actions below it.
  *
- * The field shows [searchText]. Typing calls [onSearchTextChange], Enter [onSearch], the clear button
- * [onClearSearch], and Escape [onLeaveSearch]. [searchFocusRequester] moves the focus into the field, as the "/"
+ * The field edits [searchState]. Enter calls [onSearch], the clear button [onClearSearch], and Escape
+ * [onLeaveSearch]. [searchFocusRequester] moves the focus into the field, as the "/"
  * shortcut, whose hint the empty field shows, does.
  */
 @Suppress("LongParameterList")
 @Composable
 fun DesktopHeader(
-    searchText: String,
-    onSearchTextChange: (String) -> Unit,
+    searchState: TextFieldState,
     onSearch: () -> Unit,
     onClearSearch: () -> Unit,
     onLeaveSearch: () -> Unit,
@@ -120,8 +123,7 @@ fun DesktopHeader(
         ) {
             Box(modifier = Modifier.weight(1f)) {
                 SearchBar(
-                    query = searchText,
-                    onQueryChange = onSearchTextChange,
+                    state = searchState,
                     onSearch = { onSearch() },
                     placeholder = stringResource(Res.string.discover_search_placeholder),
                     fieldHeight = HeaderSearchHeight,
@@ -137,7 +139,7 @@ fun DesktopHeader(
                             },
                     trailingIcon = {
                         when {
-                            searchText.isNotEmpty() ->
+                            searchState.text.isNotEmpty() ->
                                 SearchFieldIcon(
                                     imageVector = Close,
                                     label = stringResource(Res.string.discover_search_clear),
@@ -203,13 +205,20 @@ internal fun NavigationHeader(
         }
     }
     SearchShortcuts(onShortcut = { focusRequester.requestFocus() })
-    DesktopHeader(
-        searchText = if (onDiscover) search.text else "",
-        onSearchTextChange = { text ->
+    // Away from Discover the field starts empty, and what is typed there becomes Discover's search.
+    val newSearch = remember { TextFieldState() }
+    LaunchedEffect(newSearch) {
+        snapshotFlow { newSearch.text.toString() }.filter(String::isNotEmpty).collect { text ->
             search.text = text
             // The field keeps the focus while Discover opens, so the request only confirms it.
-            if (!onDiscover) navigator.openSearch()
-        },
+            navigator.openSearch()
+        }
+    }
+    LaunchedEffect(onDiscover) {
+        if (onDiscover) newSearch.clearText()
+    }
+    DesktopHeader(
+        searchState = if (onDiscover) search.textField else newSearch,
         onSearch = { if (onDiscover && search.text.isNotBlank()) search.submit() },
         onClearSearch = {
             search.text = ""
@@ -230,8 +239,7 @@ internal fun NavigationHeader(
 internal fun DesktopHeaderPreview() {
     BraindanceTheme {
         DesktopHeader(
-            searchText = "",
-            onSearchTextChange = {},
+            searchState = TextFieldState(),
             onSearch = {},
             onClearSearch = {},
             onLeaveSearch = {},

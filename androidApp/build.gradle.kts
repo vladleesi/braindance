@@ -84,7 +84,9 @@ googleServices {
 
 android {
     namespace = "dev.vladleesi.braindanceapp"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
     defaultConfig {
         applicationId = "dev.vladleesi.braindanceapp"
         targetSdk = 37

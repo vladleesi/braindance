@@ -85,7 +85,7 @@ import dev.vladleesi.braindanceapp.ui.viewmodels.EventStatus
 import dev.vladleesi.braindanceapp.ui.viewmodels.EventsViewModel
 import dev.vladleesi.braindanceapp.ui.viewmodels.SectionState
 import dev.vladleesi.braindanceapp.utils.openExternalUrl
-import dev.vladleesi.braindanceapp.utils.rememberCachedLazyGridState
+import dev.vladleesi.braindanceapp.utils.rememberLazyCacheWindow
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -226,7 +226,7 @@ private fun EventDetails(
             is EventDetail.Error -> detail.event
             else -> null
         }
-    val grid = rememberCachedLazyGridState()
+    val grid = rememberLazyGridState()
     val loading = detail == EventDetail.Loading
     BoxWithConstraints(modifier.fillMaxSize()) {
         // The hero spans the whole width while the grid insets its cards by the page margins, so it steps out of them.
@@ -239,6 +239,7 @@ private fun EventDetails(
                 modifier = Modifier,
                 cardWidth = PagedGridCardWidth.Games,
                 state = grid,
+                cacheWindow = rememberLazyCacheWindow(),
                 // The hero starts under the top bar; without an event there is no hero, so the content starts below it.
                 topPadding = if (event != null) 0.dp else topInset,
                 scrollbarTopInset = topInset,

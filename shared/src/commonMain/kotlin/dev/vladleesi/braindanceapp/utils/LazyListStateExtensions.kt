@@ -2,12 +2,8 @@
 
 package dev.vladleesi.braindanceapp.utils
 
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.LazyGridState
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.layout.LazyLayoutCacheWindow
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.derivedStateOf
@@ -20,52 +16,27 @@ import dev.vladleesi.braindanceapp.ui.style.Dimens
 import dev.vladleesi.braindanceapp.ui.style.foreground
 import dev.vladleesi.braindanceapp.ui.style.navBar
 
-/** The default cache window of [rememberCachedLazyListState]: one viewport ahead and one behind. */
+/** The default size of [rememberLazyCacheWindow]: one viewport ahead and one behind. */
 const val LAZY_CACHE_WINDOW_VIEWPORT_FRACTION = 1f
 
 /**
- * Creates a [LazyListState] whose list keeps items composed within a window around the viewport, measured in
- * viewport heights (or widths for a horizontal list).
+ * Creates a [LazyLayoutCacheWindow] for a lazy list or grid that keeps items composed within a window around the
+ * viewport, measured in viewport heights (or widths for a horizontal list). Pass it as the layout's `cacheWindow`.
  *
  * Items within [aheadFraction] in the scroll direction are composed during idle frame time, before they become
- * visible. Items within [behindFraction] on the other side stay composed after they scroll out, so scrolling back does
- * not compose them again. Use it where each item is expensive to compose, such as a section with a carousel or
- * images. Plain rows of text compose quickly, so the default prefetch is enough for them. A larger window holds more
- * items in memory.
- *
- * Like [rememberLazyListState], the state survives recreation. Changing either fraction creates a new state, which
- * resets the scroll position.
+ * visible, and their images start loading. Items within [behindFraction] on the other side stay composed after they
+ * scroll out, so scrolling back does not compose them again. Use it where each item is expensive to compose, such as
+ * a section with a carousel or images. Plain rows of text compose quickly, so the default prefetch is enough for them.
+ * A larger window holds more items in memory.
  */
 @Composable
-@OptIn(ExperimentalFoundationApi::class)
-fun rememberCachedLazyListState(
+fun rememberLazyCacheWindow(
     aheadFraction: Float = LAZY_CACHE_WINDOW_VIEWPORT_FRACTION,
     behindFraction: Float = LAZY_CACHE_WINDOW_VIEWPORT_FRACTION,
-): LazyListState {
-    val cacheWindow =
-        remember(aheadFraction, behindFraction) {
-            LazyLayoutCacheWindow(aheadFraction = aheadFraction, behindFraction = behindFraction)
-        }
-    return rememberLazyListState(cacheWindow = cacheWindow)
-}
-
-/**
- * Creates a [LazyGridState] whose grid keeps rows composed within a window around the viewport, like
- * [rememberCachedLazyListState]: rows within [aheadFraction] viewport heights are composed, and their images start
- * loading, during idle frame time before they scroll into view, and rows within [behindFraction] stay composed.
- */
-@Composable
-@OptIn(ExperimentalFoundationApi::class)
-fun rememberCachedLazyGridState(
-    aheadFraction: Float = LAZY_CACHE_WINDOW_VIEWPORT_FRACTION,
-    behindFraction: Float = LAZY_CACHE_WINDOW_VIEWPORT_FRACTION,
-): LazyGridState {
-    val cacheWindow =
-        remember(aheadFraction, behindFraction) {
-            LazyLayoutCacheWindow(aheadFraction = aheadFraction, behindFraction = behindFraction)
-        }
-    return rememberLazyGridState(cacheWindow = cacheWindow)
-}
+): LazyLayoutCacheWindow =
+    remember(aheadFraction, behindFraction) {
+        LazyLayoutCacheWindow(aheadFraction = aheadFraction, behindFraction = behindFraction)
+    }
 
 @Composable
 internal fun LazyGridState.calculateScrollTopBarColors(): Triple<Color, Color, Color> {

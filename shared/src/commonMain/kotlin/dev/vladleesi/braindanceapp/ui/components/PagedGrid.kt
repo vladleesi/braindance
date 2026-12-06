@@ -11,11 +11,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridDefaults
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.layout.LazyLayoutCacheWindow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -34,7 +36,7 @@ import dev.vladleesi.braindanceapp.ui.style.Dimens
 import dev.vladleesi.braindanceapp.ui.style.background
 import dev.vladleesi.braindanceapp.ui.viewmodels.MoreResults
 import dev.vladleesi.braindanceapp.utils.keyboardPadding
-import dev.vladleesi.braindanceapp.utils.rememberCachedLazyGridState
+import dev.vladleesi.braindanceapp.utils.rememberLazyCacheWindow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
@@ -93,7 +95,8 @@ fun <T> PagedGrid(
     onRetry: () -> Unit,
     skeleton: @Composable () -> Unit,
     modifier: Modifier = Modifier,
-    state: LazyGridState = rememberCachedLazyGridState(),
+    state: LazyGridState = rememberLazyGridState(),
+    cacheWindow: LazyLayoutCacheWindow = rememberLazyCacheWindow(),
     cardWidth: PagedGridCardWidth = PagedGridCardWidth.Games,
     contentTopInset: Dp = 0.dp,
     itemContent: @Composable (T) -> Unit,
@@ -116,6 +119,7 @@ fun <T> PagedGrid(
         modifier = modifier,
         cardWidth = cardWidth,
         state = state,
+        cacheWindow = cacheWindow,
         topPadding = GridTopPadding + contentTopInset,
     ) { columns ->
         items(items, key = itemKey, contentType = { CARD_CONTENT_TYPE }) { item -> itemContent(item) }
@@ -168,6 +172,7 @@ internal fun CardGrid(
     modifier: Modifier,
     cardWidth: PagedGridCardWidth,
     state: LazyGridState = rememberLazyGridState(),
+    cacheWindow: LazyLayoutCacheWindow = LazyGridDefaults.cacheWindow(state),
     userScrollEnabled: Boolean = true,
     topPadding: Dp = GridTopPadding,
     scrollbarTopInset: Dp = 0.dp,
@@ -187,6 +192,7 @@ internal fun CardGrid(
             horizontalArrangement = Arrangement.spacedBy(ColumnGap),
             verticalArrangement = Arrangement.spacedBy(RowGap),
             userScrollEnabled = userScrollEnabled,
+            cacheWindow = cacheWindow,
         ) {
             content(columns)
         }

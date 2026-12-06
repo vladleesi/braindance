@@ -37,7 +37,6 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.PointerType
-import androidx.compose.ui.input.pointer.fromKeyword
 import androidx.compose.ui.input.pointer.isTertiaryPressed
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
@@ -76,7 +75,7 @@ private const val AUTOSCROLL_MAX_SPEED_DP = 8_000f
 
 private const val MILLIS_PER_SECOND = 1_000f
 
-private val AllScrollIcon = PointerIcon.fromKeyword("all-scroll")
+private val AllScrollIcon = PointerIcon("all-scroll")
 
 /**
  * The vertical autoscroll speed, in pixels per second, for a pointer [offset] pixels below (positive) or above

@@ -15,23 +15,34 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.BasicSecureTextField
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.KeyboardActionHandler
+import androidx.compose.foundation.text.input.TextFieldBuffer
+import androidx.compose.foundation.text.input.TextFieldDecorator
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
@@ -43,8 +54,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -98,13 +107,13 @@ private const val MAX_NAME_LENGTH = 100
  * while focused and in the danger color while [invalid]. Passwords hide their text behind an eye button, codes are set
  * large and spaced, and every kind tells the platform's autofill and password managers what it holds.
  *
- * [labelAction] sits at the end of the label row, such as "Forgot password?". [hint] is a quiet note under the field.
+ * [state] holds the text, limited to the kind's length, and codes keep only their digits. [labelAction] sits at the end
+ * of the label row, such as "Forgot password?". [hint] is a quiet note under the field.
  */
 @Suppress("LongParameterList")
 @Composable
 internal fun AuthTextField(
-    value: String,
-    onValueChange: (String) -> Unit,
+    state: TextFieldState,
     label: String,
     kind: AuthField,
     modifier: Modifier = Modifier,
@@ -144,52 +153,86 @@ internal fun AuthTextField(
             Box(Modifier.weight(1f))
             labelAction?.invoke()
         }
-        BasicTextField(
-            value = value,
-            onValueChange = { onValueChange(it.take(kind.maxLength)) },
-            enabled = enabled,
-            singleLine = true,
-            interactionSource = interactionSource,
-            textStyle = kind.textStyle().copy(color = textColor),
-            cursorBrush = SolidColor(accent),
-            visualTransformation =
-                if (secret && !revealed) PasswordVisualTransformation() else VisualTransformation.None,
-            keyboardOptions = kind.keyboardOptions(imeAction),
-            keyboardActions = KeyboardActions(onDone = { onDone() }, onGo = { onDone() }),
-            modifier =
-                Modifier.fillMaxWidth().focusRequester(focusRequester).semantics {
-                    contentType =
-                        kind.contentType()
-                },
-            decorationBox = { inner ->
-                Row(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = FieldHeight)
-                            .background(control, CornerShapes.row)
-                            .then(
-                                if (outline !=
-                                    null
-                                ) {
-                                    Modifier.border(FieldOutline, outline, CornerShapes.row)
-                                } else {
-                                    Modifier
-                                },
-                            ).padding(start = Dimens.space4, end = if (secret) Dimens.space1 else Dimens.space4),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Box(Modifier.weight(1f)) {
-                        if (value.isEmpty() && placeholder != null) {
-                            Text(text = placeholder, style = kind.textStyle(), color = textMuted)
-                        }
-                        inner()
-                    }
-                    if (secret) RevealButton(revealed) { revealed = !revealed }
-                }
-            },
-        )
+        val fieldModifier =
+            Modifier.fillMaxWidth().focusRequester(focusRequester).semantics {
+                contentType = kind.contentType()
+            }
+        val inputTransformation = remember(kind) { AuthInput(kind) }
+        val textStyle = kind.textStyle().copy(color = textColor)
+        val cursorBrush = SolidColor(accent)
+        val keyboardOptions = kind.keyboardOptions(imeAction)
+        // Done and Go finish the step; any other action, such as Next, keeps its default.
+        val onKeyboardAction =
+            KeyboardActionHandler { performDefaultAction ->
+                if (imeAction == ImeAction.Done || imeAction == ImeAction.Go) onDone() else performDefaultAction()
+            }
+        val decorator =
+            TextFieldDecorator { inner ->
+                FieldBox(
+                    outline = outline,
+                    placeholder = placeholder?.takeIf { state.text.isEmpty() },
+                    placeholderStyle = kind.textStyle(),
+                    trailing = if (secret) ({ RevealButton(revealed) { revealed = !revealed } }) else null,
+                    inner = inner,
+                )
+            }
+        if (secret) {
+            BasicSecureTextField(
+                state = state,
+                enabled = enabled,
+                inputTransformation = inputTransformation,
+                interactionSource = interactionSource,
+                textStyle = textStyle,
+                cursorBrush = cursorBrush,
+                textObfuscationMode = if (revealed) TextObfuscationMode.Visible else TextObfuscationMode.Hidden,
+                keyboardOptions = keyboardOptions,
+                onKeyboardAction = onKeyboardAction,
+                modifier = fieldModifier,
+                decorator = decorator,
+            )
+        } else {
+            BasicTextField(
+                state = state,
+                enabled = enabled,
+                inputTransformation = inputTransformation,
+                lineLimits = TextFieldLineLimits.SingleLine,
+                interactionSource = interactionSource,
+                textStyle = textStyle,
+                cursorBrush = cursorBrush,
+                keyboardOptions = keyboardOptions,
+                onKeyboardAction = onKeyboardAction,
+                modifier = fieldModifier,
+                decorator = decorator,
+            )
+        }
         if (hint != null) Text(text = hint, style = productType.meta, color = textMuted)
+    }
+}
+
+/** The field's filled box: [outline] around it, [placeholder] while it is empty, and an optional [trailing] button. */
+@Composable
+private fun FieldBox(
+    outline: Color?,
+    placeholder: String?,
+    placeholderStyle: TextStyle,
+    trailing: (@Composable () -> Unit)?,
+    inner: @Composable () -> Unit,
+) {
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = FieldHeight)
+                .background(control, CornerShapes.row)
+                .then(if (outline != null) Modifier.border(FieldOutline, outline, CornerShapes.row) else Modifier)
+                .padding(start = Dimens.space4, end = if (trailing != null) Dimens.space1 else Dimens.space4),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.weight(1f)) {
+            if (placeholder != null) Text(text = placeholder, style = placeholderStyle, color = textMuted)
+            inner()
+        }
+        trailing?.invoke()
     }
 }
 
@@ -253,11 +296,63 @@ private fun AuthField.contentType(): ContentType =
         AuthField.Name -> ContentType.PersonFullName
     }
 
-/** A one-time code field: digits only, at most [CODE_LENGTH], so pasted codes with spaces or dashes still work. */
+/**
+ * Cuts what is typed or pasted to the kind's [AuthField.maxLength]. Codes keep only their digits, so pasted codes with
+ * spaces or dashes still work.
+ */
+private class AuthInput(
+    private val kind: AuthField,
+) : InputTransformation {
+    override fun TextFieldBuffer.transformInput() {
+        val text = asCharSequence()
+        val digits = if (kind == AuthField.Code) text.filter(Char::isDigit) else text
+        val kept = digits.take(kind.maxLength)
+        if (kept.length != length) replace(0, length, kept)
+    }
+}
+
+/**
+ * A field's [state] for text that a ViewModel keeps a copy of, which it starts from. Edits reach the ViewModel through
+ * [onEdit] a moment after they are made, so an action that reads the ViewModel's copy calls [report] first. Each text
+ * is reported once, so a late report cannot undo what that action did. The ViewModel must not change the text while
+ * the field shows it.
+ */
+@Stable
+internal class ReportedTextFieldState(
+    initial: String,
+    private val onEdit: (String) -> Unit,
+) {
+    val state = TextFieldState(initial)
+    private var reported = initial
+
+    /** Reports the current text now, unless it was already reported. */
+    fun report() {
+        val text = state.text.toString()
+        if (text != reported) {
+            reported = text
+            onEdit(text)
+        }
+    }
+}
+
+/** A [ReportedTextFieldState] that reports each edit to [onEdit]. */
+@Composable
+internal fun rememberReportedTextFieldState(
+    initial: String,
+    onEdit: (String) -> Unit,
+): ReportedTextFieldState {
+    val latestOnEdit by rememberUpdatedState(onEdit)
+    val field = remember { ReportedTextFieldState(initial) { text -> latestOnEdit(text) } }
+    LaunchedEffect(field) {
+        snapshotFlow { field.state.text.toString() }.collect { field.report() }
+    }
+    return field
+}
+
+/** A one-time code field: digits only, at most [CODE_LENGTH]. */
 @Composable
 internal fun CodeField(
-    code: String,
-    onCodeChange: (String) -> Unit,
+    code: TextFieldState,
     busy: Boolean,
     invalid: Boolean,
     onDone: () -> Unit,
@@ -265,8 +360,7 @@ internal fun CodeField(
     // A code field only ever appears after the person asked for a code, so it starts focused.
     AuthTextField(
         autofocus = true,
-        value = code,
-        onValueChange = { onCodeChange(it.filter(Char::isDigit).take(CODE_LENGTH)) },
+        state = code,
         label = stringResource(Res.string.auth_code),
         kind = AuthField.Code,
         imeAction = ImeAction.Done,
@@ -282,28 +376,25 @@ internal fun AuthTextFieldPreview() {
     BraindanceTheme {
         Column(Modifier.padding(Dimens.space4), verticalArrangement = Arrangement.spacedBy(Dimens.space4)) {
             AuthTextField(
-                value = "",
-                onValueChange = {},
+                state = TextFieldState(),
                 label = "Email",
                 kind = AuthField.Email,
                 placeholder = "you@example.com",
             )
             AuthTextField(
-                value = "correct horse battery",
-                onValueChange = {},
+                state = TextFieldState("correct horse battery"),
                 label = "Password",
                 kind = AuthField.Password,
                 invalid = true,
             )
             AuthTextField(
-                value = "",
-                onValueChange = {},
+                state = TextFieldState(),
                 label = "Name",
                 kind = AuthField.Name,
                 optional = true,
                 hint = "Shown next to your ratings and reviews.",
             )
-            AuthTextField(value = "037822", onValueChange = {}, label = "Code", kind = AuthField.Code)
+            AuthTextField(state = TextFieldState("037822"), label = "Code", kind = AuthField.Code)
         }
     }
 }
