@@ -118,8 +118,8 @@ sidebar, and desktop header use the darker chrome color. Build new screens from 
 
 Components read the active palette through the roles in `ui/style/Colors.kt`. The roles include `navBar` (chrome),
 `background` (canvas), `surface`, `secondary`, `secondaryVariant`, `tonal` (tonal buttons), `shimmer`, `divider`,
-`foreground` (text and icons), `secondaryText`, `mutedText`, `disabledText`, `disabledFill`, `accent`, `error`, and
-`positive`. `BraindanceTheme` provides the palette
+`foreground` (text and icons), `secondaryText`, `mutedText`, `disabledText`, `disabledFill`, `accent`, `danger`
+(`error`), and `success` (`positive`), with `onDanger` and `onSuccess` for labels on their fills. `BraindanceTheme` provides the palette
 (`AppColors`) as `LocalAppColors`, builds the typography and Material's colors from it, and sets `foreground` as the
 default content color.
 
@@ -128,6 +128,8 @@ default content color.
   `focusRing` does. The roles come from a static composition local, so reading them costs no tracking.
 - Fixed colors are for two cases only: brand artwork (the logo, its trail, the score rings, the avatar), and what sits
   on photos and video, which stay dark in any theme (`onMedia`, `black`, the overlay scrims).
+- Error and success use only digital red `#FF3046` and digital green `#009F6B`, the same in both themes. Read them as
+  `danger` and `success`; see the color table in `docs/design/README.md`.
 - Do not add color literals in components. A new color is a new role in `AppColors`, with a value in every palette.
 - Profile's Appearance controls and the Web desktop sidebar share a choice of Light, System, and Dark. System is the
   default and follows changes to device or browser appearance. The app stores the choice locally and the platform

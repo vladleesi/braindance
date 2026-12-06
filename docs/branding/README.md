@@ -16,7 +16,8 @@ font is needed. The kit was supplied by the repository owner as `braindance-bran
 
 ## Color
 
-The brand is dark only. Cyan, magenta, and yellow always appear together, in that order, as the trail.
+The brand is dark only. Cyan, magenta, and yellow always appear together, in that order, as the trail. Digital red and
+digital green are status colors for the app's errors and successes. They never appear in the logo or its artwork.
 
 | Name | Hex | Use |
 | --- | --- | --- |
@@ -27,6 +28,8 @@ The brand is dark only. Cyan, magenta, and yellow always appear together, in tha
 | Yellow | `#FFEE0A` | Trail, third step |
 | Grey | `#A9B1C2` | Secondary text |
 | Navy | `#202A45` | Background symbols |
+| Digital red | `#FF3046` | Errors and destructive actions in the app, in both themes |
+| Digital green | `#009F6B` | Success in the app, in both themes |
 
 ## Type and the Echo trail
 

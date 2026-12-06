@@ -58,12 +58,19 @@ Neutrals do the work. Cyan alone is reserved for the keyboard focus ring (`focus
 | `text` | `#F4F6FA` | `#0A0D14` | Text, icons, data bars |
 | `textMuted` | `#A9B1C2` | `#586174` | Labels, meta |
 | `inverse` / `inverseText` | `#F4F6FA` / `#0A0D14` | `#0A0D14` / `#F4F6FA` | Primary button, selected chip |
-| `danger` / `onDanger` | `#F2877F` / `#0A0D14` | `#B3261E` / `#FFFFFF` | Errors and destructive actions: field outline and message text, the Remove and Delete labels, the `DangerButton` fill and its label. Text is at least 4.5:1 on the page and on `surface` |
+| `danger` / `onDanger` | `#FF3046` / `#0A0D14` | `#FF3046` / `#0A0D14` | Errors and destructive actions: field outline and message text, the Remove and Delete labels, the `DangerButton` fill and its label. Digital red, the same in both themes |
+| `success` / `onSuccess` | `#009F6B` / `#0A0D14` | `#009F6B` / `#0A0D14` | What worked: a confirmation message with its check icon, a completed step, a success fill and its label. Digital green, the same in both themes |
 
 **The hero is always Ink.** `hero` `#0A0D14`, `heroText` `#F4F6FA`, `heroTextMuted` `#A9B1C2`, `heroLine`
 `#39414F`, and `heroControl` `#1B202B` are the same in both themes. Cover art stays in full color under an Ink
 scrim: left to right on wide layouts, top to bottom on phones. For hairlines inside the hero, `heroDivider` uses the
 dark theme's `line`. In the light theme, the page below the hero uses the light palette.
+
+**Status colors.** Error and success use only digital red `#FF3046` and digital green `#009F6B`, never a tint, shade,
+or other red or green, in both themes. On Ink and `surface` they pass 4.5:1 as text (red 5.3, green 5.7). On the light
+page they reach 3.4 and 3.1, so there they need an icon beside the text and belong to messages, icons, outlines, and
+fills, not long runs of body text. Labels on a fill are Ink (5.3 on red, 5.7 on green). Never tell the states apart by
+color alone.
 
 Trail colors: `trailCyan` `#22E4FF`, `trailMagenta` `#FF2E88`, `trailYellow` `#FFEE0A`. Never use one alone.
 Body text is at least 4.5:1 on its ground in both themes; large text, icons, outlines, and the focus ring at least 3:1.
