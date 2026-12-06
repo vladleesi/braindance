@@ -16,7 +16,6 @@ import dev.vladleesi.braindanceapp.testing.respondJson
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -198,7 +197,7 @@ class AccountViewModelTest : ViewModelTest() {
             assertTrue(viewModel.state.value.signedOut)
         }
 
-    private fun TestScope.viewModel(
+    private suspend fun TestScope.viewModel(
         calls: MutableList<String>,
         accessExpiresIn: Long = 900,
         refreshRefused: Boolean = false,
@@ -243,7 +242,7 @@ class AccountViewModelTest : ViewModelTest() {
             }
         val remote = AuthRemote(client)
         session = SessionManager(remote, MemoryTokenStore(), clock = FixedClock(Instant.fromEpochSeconds(NOW)))
-        runBlocking { session.signedIn(TokenResponse("a", accessExpiresIn, "r", "s", "u")) }
+        session.signedIn(TokenResponse("a", accessExpiresIn, "r", "s", "u"))
         return AccountViewModel(AuthRepository(remote, session, DeviceName { null }))
     }
 
