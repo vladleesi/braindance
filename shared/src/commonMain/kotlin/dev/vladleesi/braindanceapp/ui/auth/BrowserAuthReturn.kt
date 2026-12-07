@@ -4,6 +4,7 @@ package dev.vladleesi.braindanceapp.ui.auth
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import dev.vladleesi.braindanceapp.data.auth.AuthProblem
 import dev.vladleesi.braindanceapp.navigation.Navigator
 import dev.vladleesi.braindanceapp.navigation.routes.SignInRoute
@@ -32,13 +33,16 @@ object PendingBrowserAuthReturn {
     fun take(): BrowserAuthReturn? = value.also { value = null }
 }
 
-/** Opens sign-in to finish what the provider started. */
+/**
+ * Opens sign-in to finish what the provider started. The marker is read while composing, before any effect runs:
+ * `BrowserHistorySync` rewrites the address to the route's path when its effects start, which drops the query. Call it
+ * before the navigation graph, so a sign-in screen restored at the return address finds the marker waiting.
+ */
 @Composable
 internal fun BrowserAuthReturnHandler(navigator: Navigator) {
-    LaunchedEffect(Unit) {
-        val marker = consumeBrowserAuthReturn() ?: return@LaunchedEffect
-        PendingBrowserAuthReturn.value = marker
-        navigator.navigate(SignInRoute)
+    val marker = remember { consumeBrowserAuthReturn()?.also { PendingBrowserAuthReturn.value = it } }
+    LaunchedEffect(marker) {
+        if (marker != null) navigator.navigate(SignInRoute)
     }
 }
 

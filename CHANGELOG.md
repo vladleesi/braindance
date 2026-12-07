@@ -17,6 +17,10 @@ The Braindance API is versioned and released separately.
   and other protections still apply. The same holds for creating an account with an email that Google or Apple already
   holds.
 - Passkeys and signed-in devices are compact lists on Account.
+- Continue with Google uses Google's own button: the standard "G" in its colors, on Google's light button in the light
+  theme and its dark button in the dark theme.
+- A device that already holds a passkey for your account no longer makes a second one. Account says so and suggests
+  another device or a security key.
 - Errors and destructive actions use one digital red (`#FF3046`), and a new success color is digital green (`#009F6B`),
   the same in the light and dark themes. The design and branding guides list both.
 - Passkeys have their own card on Account. Each row says which device it was made on (such as "Chrome on macOS"),

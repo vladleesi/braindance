@@ -18,6 +18,9 @@ sealed interface AuthProblem {
 
     data object PasskeyRejected : AuthProblem
 
+    /** The device or password manager already holds a passkey for this account, so it made no second one. */
+    data object PasskeyExists : AuthProblem
+
     /** The pending sign-in or code expired; start over. */
     data object Expired : AuthProblem
 

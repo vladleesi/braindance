@@ -395,6 +395,7 @@
     <string name="auth_error_client_check">This device couldn't be verified. Update the app and try again.</string>
     <string name="auth_error_unsupported">This isn't available on this device.</string>
     <string name="auth_error_passkey">The passkey didn't work. Try again or use another way.</string>
+    <string name="auth_error_passkey_exists">This device already has a passkey for your account. To add one elsewhere, choose another device or a security key.</string>
     <string name="auth_error_network">No connection. Check your network and try again.</string>
     <string name="auth_error_not_found">That is no longer there. The page was refreshed.</string>
     <string name="auth_error_unavailable">Sign-in is unavailable right now. Try again soon.</string>

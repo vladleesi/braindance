@@ -2,6 +2,7 @@
 
 package dev.vladleesi.braindanceapp.ui.viewmodels
 
+import dev.vladleesi.braindanceapp.data.auth.AuthException
 import dev.vladleesi.braindanceapp.data.auth.AuthProblem
 import dev.vladleesi.braindanceapp.data.auth.AuthRemote
 import dev.vladleesi.braindanceapp.data.auth.AuthRepository
@@ -23,6 +24,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.time.Instant
 
@@ -196,6 +198,25 @@ class SignInViewModelTest : ViewModelTest() {
                 assertEquals(false, viewModel.state.value.busy, evil)
             }
             assertEquals(emptyList(), sent)
+        }
+
+    @Test
+    fun closingThePasskeyDialogLeavesTheOptionsReady() =
+        runTest(dispatcher) {
+            val options = """{"request_id":"r","public_key":{"challenge":"AAAA"}}"""
+            val viewModel = viewModel(routes = mapOf("/v1/auth/passkey/options" to (options to HttpStatusCode.OK)))
+
+            viewModel.signInWithPasskey { throw AuthException(AuthProblem.Cancelled) }
+            advanceUntilIdle()
+
+            assertEquals(SignInStage.Options, viewModel.state.value.stage)
+            assertFalse(viewModel.state.value.busy, "every button works again")
+            assertNull(viewModel.state.value.problem)
+
+            viewModel.signInWithPasskey { throw AuthException(AuthProblem.PasskeyRejected) }
+            advanceUntilIdle()
+            assertFalse(viewModel.state.value.busy, "a second try runs")
+            assertEquals(AuthProblem.PasskeyRejected, viewModel.state.value.problem)
         }
 
     @Test

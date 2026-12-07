@@ -44,6 +44,15 @@ val overlayWhiteWith80Alpha = Color(0xCCFFFFFF)
 val overlayBlackWith70Alpha = Color(0xB2000000)
 val overlayBlackWith80Alpha = Color(0xCC000000)
 
+// Google's sign-in button, whose colors Google's branding guidelines fix: its light button in the light theme and its
+// dark button in the dark theme.
+val googleLightFill = Color(0xFFFFFFFF)
+val googleLightStroke = Color(0xFF747775)
+val googleLightText = Color(0xFF1F1F1F)
+val googleDarkFill = Color(0xFF131314)
+val googleDarkStroke = Color(0xFF8E918F)
+val googleDarkText = Color(0xFFE3E3E3)
+
 private const val SELECTION_BACKGROUND_ALPHA = 0.45f
 
 @Immutable

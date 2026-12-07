@@ -78,6 +78,7 @@ import dev.vladleesi.braindanceapp.ui.auth.BROWSER_SIGN_IN_RETURN
 import dev.vladleesi.braindanceapp.ui.auth.CODE_LENGTH
 import dev.vladleesi.braindanceapp.ui.auth.CodeField
 import dev.vladleesi.braindanceapp.ui.auth.EmailChip
+import dev.vladleesi.braindanceapp.ui.auth.GoogleSignInButton
 import dev.vladleesi.braindanceapp.ui.auth.LegalNote
 import dev.vladleesi.braindanceapp.ui.auth.NoticeText
 import dev.vladleesi.braindanceapp.ui.auth.OrDivider
@@ -85,7 +86,6 @@ import dev.vladleesi.braindanceapp.ui.auth.PasswordRequirement
 import dev.vladleesi.braindanceapp.ui.auth.PendingBrowserAuthReturn
 import dev.vladleesi.braindanceapp.ui.auth.PlatformCredentials
 import dev.vladleesi.braindanceapp.ui.auth.ProblemText
-import dev.vladleesi.braindanceapp.ui.auth.consumeBrowserAuthReturn
 import dev.vladleesi.braindanceapp.ui.auth.rememberPlatformCredentials
 import dev.vladleesi.braindanceapp.ui.auth.rememberReportedTextFieldState
 import dev.vladleesi.braindanceapp.ui.auth.withEmphasis
@@ -111,9 +111,9 @@ fun SignInScreen(
     onSignedIn: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // A page that opened at the return address shows this screen before the handler in BraindanceApp has run, so the
-    // screen reads the address itself when no marker is waiting.
-    val browserReturn = remember { PendingBrowserAuthReturn.take() ?: consumeBrowserAuthReturn() }
+    // BrowserAuthReturnHandler reads the address while BraindanceApp composes, before this screen, so a page that
+    // opened at the return address finds the marker here.
+    val browserReturn = remember { PendingBrowserAuthReturn.take() }
     val viewModel =
         koinViewModel<SignInViewModel> { if (browserReturn != null) parametersOf(browserReturn) else parametersOf() }
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -324,11 +324,14 @@ private fun ColumnScope.OptionsStep(
         OrDivider()
         Column(verticalArrangement = Arrangement.spacedBy(Dimens.space3), modifier = Modifier.fillMaxWidth()) {
             providers.forEach { provider ->
-                ProviderButton(
-                    text = stringResource(provider.label()),
-                    enabled = !state.busy,
-                    onClick = { actions.provider(provider) },
-                )
+                val text = stringResource(provider.label())
+                val onClick = { actions.provider(provider) }
+                when (provider) {
+                    // Google's branding guidelines set how its button looks.
+                    NativeProvider.Google ->
+                        GoogleSignInButton(text, onClick, Modifier.fillMaxWidth(), enabled = !state.busy)
+                    NativeProvider.Apple -> ProviderButton(text = text, enabled = !state.busy, onClick = onClick)
+                }
             }
             if (actions.passkeys) {
                 ProviderButton(

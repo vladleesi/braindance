@@ -3,6 +3,7 @@
 package dev.vladleesi.braindanceapp.ui.viewmodels
 
 import dev.vladleesi.braindanceapp.data.auth.AccountCache
+import dev.vladleesi.braindanceapp.data.auth.AuthException
 import dev.vladleesi.braindanceapp.data.auth.AuthProblem
 import dev.vladleesi.braindanceapp.data.auth.AuthRemote
 import dev.vladleesi.braindanceapp.data.auth.AuthRepository
@@ -23,6 +24,7 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -264,6 +266,26 @@ class AccountViewModelTest : ViewModelTest() {
             assertTrue(AccountLoad.Loading in seen, "a failed page has nothing to keep on screen: $seen")
         }
 
+    @Test
+    fun aDeviceThatAlreadyHoldsAPasskeySaysSoAndADismissedDialogSaysNothing() =
+        runTest(dispatcher) {
+            val calls = mutableListOf<String>()
+            val viewModel = viewModel(calls)
+            viewModel.load()
+            advanceUntilIdle()
+
+            viewModel.addPasskey { throw AuthException(AuthProblem.PasskeyExists) }
+            advanceUntilIdle()
+            assertEquals(AuthProblem.PasskeyExists, viewModel.state.value.problem)
+            assertFalse(viewModel.state.value.busy, "the page takes the next action")
+
+            viewModel.addPasskey { throw AuthException(AuthProblem.Cancelled) }
+            advanceUntilIdle()
+            assertNull(viewModel.state.value.problem, "closing the dialog is not a problem")
+            assertFalse(viewModel.state.value.busy)
+            assertTrue(calls.none { it == "POST /v1/me/passkeys/register/verify" }, "nothing was registered: $calls")
+        }
+
     private suspend fun TestScope.repository(
         calls: MutableList<String>,
         accountStatus: HttpStatusCode = HttpStatusCode.OK,
@@ -335,6 +357,7 @@ class AccountViewModelTest : ViewModelTest() {
                         }
                     path == "/v1/me/sessions" -> respondJson(SESSIONS)
                     path == "/v1/me/passkeys" -> respondJson(PASSKEYS)
+                    path == "/v1/me/passkeys/register/options" -> respondJson(PASSKEY_OPTIONS)
                     request.method == HttpMethod.Delete ->
                         if (deleteStatus == HttpStatusCode.NoContent) {
                             respondJson("", deleteStatus)
@@ -353,6 +376,7 @@ class AccountViewModelTest : ViewModelTest() {
     private companion object {
         const val ERROR_STEP_UP = """{"error":{"code":"second_factor_required","message":"m","request_id":"x"}}"""
         const val NOW = 1_800_000_000L
+        const val PASSKEY_OPTIONS = """{"request_id":"r","public_key":{"challenge":"AAAA"}}"""
         const val ERROR_UNAUTHORIZED = """{"error":{"code":"unauthorized","message":"m","request_id":"x"}}"""
         const val ERROR_UNAVAILABLE = """{"error":{"code":"unavailable","message":"m","request_id":"x"}}"""
         const val TOKENS =

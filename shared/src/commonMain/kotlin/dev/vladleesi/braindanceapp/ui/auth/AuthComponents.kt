@@ -58,6 +58,7 @@ import dev.vladleesi.braindanceapp.resources.auth_error_locked
 import dev.vladleesi.braindanceapp.resources.auth_error_network
 import dev.vladleesi.braindanceapp.resources.auth_error_not_found
 import dev.vladleesi.braindanceapp.resources.auth_error_passkey
+import dev.vladleesi.braindanceapp.resources.auth_error_passkey_exists
 import dev.vladleesi.braindanceapp.resources.auth_error_password_breached
 import dev.vladleesi.braindanceapp.resources.auth_error_password_common
 import dev.vladleesi.braindanceapp.resources.auth_error_password_long
@@ -368,6 +369,7 @@ internal fun AuthProblem.message(): StringResource =
         AuthProblem.ClientCheckFailed -> Res.string.auth_error_client_check
         AuthProblem.Unsupported -> Res.string.auth_error_unsupported
         AuthProblem.PasskeyRejected -> Res.string.auth_error_passkey
+        AuthProblem.PasskeyExists -> Res.string.auth_error_passkey_exists
         AuthProblem.Network -> Res.string.auth_error_network
         AuthProblem.Unavailable -> Res.string.auth_error_unavailable
         AuthProblem.NotFound -> Res.string.auth_error_not_found

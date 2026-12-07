@@ -163,7 +163,10 @@ an invalid field a 2 dp outline in `danger`, and the problem sits under the fiel
 announced politely. Passwords have an eye button (44 dp, with a "Show password" or "Hide password" description). Codes
 are set large and spaced. A requirement shows a check once it holds, with a description for screen readers. Later steps
 start focused in their field; the first step does not, so a phone's keyboard stays down. The chosen address is an
-`EmailChip` with Change. Providers sit under an `or` hairline as tonal buttons. Legal links are underlined inline text.
+`EmailChip` with Change. Providers sit under an `or` hairline as tonal buttons, except Google's
+(`GoogleSignInButton`), which follows Google's branding guidelines: the standard "G" in its own colors, Google's
+light button in the light theme and its dark button in the dark theme, the same pill and height as the others, and
+the app's font. Legal links are underlined inline text.
 Account is a titled card of rows (`SettingsSection`): a name, its state under it, and a tonal pill (`RowAction`) at the
 end, with a `divider` hairline between rows. Pills that remove something use `danger` for their label. Sign out and
 Sign out on all devices are tonal pills below the cards. Delete account is its own quiet row behind a hairline and opens
@@ -244,6 +247,7 @@ Sentence case. Buttons start with a verb ("Add to collection", "Sign in"). Dates
 | Navigation | [`DesktopSidebar.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/desktop/DesktopSidebar.kt), [`BottomBar.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/BottomBar.kt) |
 | Danger button | [`Buttons.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/Buttons.kt) (`DangerButton`) |
 | Sign-in and account fields, chips, links, and notices | [`AuthFields.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/auth/AuthFields.kt), [`AuthComponents.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/auth/AuthComponents.kt) |
+| Sign in with Google | [`GoogleSignInButton.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/auth/GoogleSignInButton.kt) |
 | Account sections and rows | [`AccountSections.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/screens/AccountSections.kt), [`AccountPanels.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/screens/AccountPanels.kt) |
 | The trail | [`EchoTrail.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/EchoTrail.kt) |
 

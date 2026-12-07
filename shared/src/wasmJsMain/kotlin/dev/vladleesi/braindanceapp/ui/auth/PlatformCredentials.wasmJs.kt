@@ -23,7 +23,7 @@ internal actual fun rememberPlatformCredentials(): PlatformCredentials = remembe
  * with the WebAuthn JSON helpers (Chrome 129, Safari 18, Firefox 119 and later). Apple is left out until the Apple
  * Developer account exists: the backend answers 404 for it, so the button could only fail.
  */
-private class BrowserCredentials : PlatformCredentials {
+internal class BrowserCredentials : PlatformCredentials {
     override val nativeProviders: Set<NativeProvider> = emptySet()
 
     override val redirectProviders: Set<NativeProvider> = setOf(NativeProvider.Google)
@@ -44,20 +44,28 @@ private class BrowserCredentials : PlatformCredentials {
         if (url.isProviderSignInUrl()) window.location.assign(url)
     }
 
-    private suspend fun ceremony(start: () -> Promise<JsString>): String {
+    private suspend fun ceremony(start: () -> Promise<CeremonyOutcome>): String {
         if (!supportsPasskeys) throw AuthException(AuthProblem.Unsupported)
-        return try {
-            start().await<JsString>().toString()
-        } catch (error: JsException) {
-            // NotAllowedError: dismissed, timed out, or no passkey for this site.
-            throw AuthException(ceremonyProblem(errorName(error.thrownValue)))
-        }
+        val outcome = start().await<CeremonyOutcome>()
+        return outcome.json ?: throw AuthException(ceremonyProblem(outcome.error))
     }
+}
+
+/**
+ * How a WebAuthn call ended: the credential as JSON, or the name of the error. The promise always resolves to one,
+ * since Kotlin/Wasm turns a rejection with a DOMException into a plain Exception that loses the error's name.
+ */
+private external interface CeremonyOutcome : JsAny {
+    val json: String?
+    val error: String?
 }
 
 private fun ceremonyProblem(name: String?): AuthProblem =
     when (name) {
+        // Dismissed, timed out, or no passkey for this site.
         "NotAllowedError", "AbortError" -> AuthProblem.Cancelled
+        // A passkey in the exclude list, made by this account on this device or password manager, is already there.
+        "InvalidStateError" -> AuthProblem.PasskeyExists
         else -> AuthProblem.PasskeyRejected
     }
 
@@ -67,18 +75,19 @@ private fun hasWebAuthnJson(): Boolean =
             "'function' && typeof PublicKeyCredential.parseCreationOptionsFromJSON === 'function'",
     )
 
-private fun webAuthnGet(options: String): Promise<JsString> =
+// Each call settles its promise with a CeremonyOutcome, including errors thrown while parsing the options.
+private fun webAuthnGet(options: String): Promise<CeremonyOutcome> =
     js(
-        "navigator.credentials.get({ publicKey: " +
-            "PublicKeyCredential.parseRequestOptionsFromJSON(JSON.parse(options)) })" +
-            ".then(function (c) { return JSON.stringify(c.toJSON()); })",
+        "Promise.resolve().then(function () { return navigator.credentials.get({ publicKey: " +
+            "PublicKeyCredential.parseRequestOptionsFromJSON(JSON.parse(options)) }); })" +
+            ".then(function (c) { return { json: JSON.stringify(c.toJSON()) }; })" +
+            ".catch(function (e) { return { error: e && e.name ? String(e.name) : 'Error' }; })",
     )
 
-private fun webAuthnCreate(options: String): Promise<JsString> =
+private fun webAuthnCreate(options: String): Promise<CeremonyOutcome> =
     js(
-        "navigator.credentials.create({ publicKey: " +
-            "PublicKeyCredential.parseCreationOptionsFromJSON(JSON.parse(options)) })" +
-            ".then(function (c) { return JSON.stringify(c.toJSON()); })",
+        "Promise.resolve().then(function () { return navigator.credentials.create({ publicKey: " +
+            "PublicKeyCredential.parseCreationOptionsFromJSON(JSON.parse(options)) }); })" +
+            ".then(function (c) { return { json: JSON.stringify(c.toJSON()) }; })" +
+            ".catch(function (e) { return { error: e && e.name ? String(e.name) : 'Error' }; })",
     )
-
-private fun errorName(error: JsAny?): String? = js("error && error.name ? String(error.name) : null")

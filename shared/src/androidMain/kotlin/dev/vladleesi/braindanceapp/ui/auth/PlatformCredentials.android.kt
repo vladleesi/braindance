@@ -21,6 +21,8 @@ import androidx.credentials.exceptions.CreateCredentialException
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.exceptions.GetCredentialException
 import androidx.credentials.exceptions.NoCredentialException
+import androidx.credentials.exceptions.domerrors.InvalidStateError
+import androidx.credentials.exceptions.publickeycredential.CreatePublicKeyCredentialDomException
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.android.libraries.identity.googleid.GoogleIdTokenParsingException
@@ -109,6 +111,10 @@ private class AndroidCredentials(
                 manager.createCredential(activity, CreatePublicKeyCredentialRequest(optionsJson))
             } catch (error: CreateCredentialCancellationException) {
                 throw AuthException(AuthProblem.Cancelled, error)
+            } catch (error: CreatePublicKeyCredentialDomException) {
+                // InvalidStateError: a passkey in the exclude list, this account's, is already on this device.
+                val exists = error.domError is InvalidStateError
+                throw AuthException(if (exists) AuthProblem.PasskeyExists else AuthProblem.PasskeyRejected, error)
             } catch (error: CreateCredentialException) {
                 throw AuthException(AuthProblem.PasskeyRejected, error)
             }

@@ -28,10 +28,10 @@
 
 ## Braindance
 
-- A screen that needs a one-shot marker from the address (the return from a sign-in provider, `?mfa_required`,
-  `?auth_error`) reads it itself when it is first composed. A page opened at that address restores the screen before
-  any effect runs, so a handler elsewhere that "takes" the marker later finds the screen already built and nothing
-  happens. Test it with the page opened at the return address, not only with a click path that reaches the screen.
+- `BrowserHistorySync` rewrites the address to the route's path when its effects start, so "at startup" means while
+  `BraindanceApp` first composes, never in an effect. `BrowserAuthReturnHandler` reads the sign-in markers
+  (`?complete`, `?mfa_required`, `?auth_error`) there, before the navigation graph, and hands each to the screen that
+  uses it, which takes it once.
 - Sign-in and account calls fail as "no connection" when the browser cannot read the response, whatever the server did.
   When a call fails that way but the change happened (it shows after a reload), or a revoked session shows a
   connection error, check the response headers first (`CorsContractTest` in the private backend repository). Map the

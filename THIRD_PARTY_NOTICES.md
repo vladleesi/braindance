@@ -86,6 +86,11 @@ modifications, and applicable brand guidelines before redistributing them.
 - `shared/src/commonMain/composeResources/drawable/ic_platform_logo_*.xml` (Android, iOS, Linux, macOS,
   PlayStation, Switch, Windows, Xbox).
 - `shared/src/commonMain/composeResources/drawable/ic_store_logo_*.xml` (Epic Games, GOG, Steam).
+- `shared/src/commonMain/composeResources/drawable/ic_google_g.png`: Google's standard "G" logo, from
+  <https://developers.google.com/static/identity/images/g-logo.png>, resized to 78 × 80 px with no other change. It is
+  a Google trademark, used only in the Sign in with Google button as the
+  [Sign in with Google branding guidelines](https://developers.google.com/identity/branding-guidelines) allow, which
+  forbid changing its colors or proportions. Other uses need Google's permission.
 - The Braindance kit in `docs/branding/`, supplied by the repository owner as `braindance-brand.zip`: the "bd" mark,
   the wordmark, and lockups with outlined Poppins Bold lettering (Poppins is listed under bundled fonts above),
   platform icons, and social and marketing images. No separate asset license was supplied. See the
