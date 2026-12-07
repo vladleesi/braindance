@@ -15,7 +15,10 @@
   subscriptions and stale responses overwriting new state. Isolate storage/network
   failures from unrelated interactions.
 - Preserve history, reloadable deep links, and URL/base-path contracts; persist
-  navigation information needed after reload.
+  navigation information needed after reload. Read one-shot URL values (sign-in
+  returns, error codes, verification tokens) once at startup, before routing or
+  history synchronization rewrites the address, then remove them. Test by
+  loading the URL directly, not only by navigating to it.
 - Measure production output before optimizing. Reserve media dimensions, size/
   compress assets, and defer noncritical work; avoid speculative preloading/caching.
   Use immutable caching only for URLs whose contents never change. Set HTML
