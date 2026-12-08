@@ -144,9 +144,12 @@ jobs:
 
   candidate:
     # An unfinished draft emits no passing check under the name required to merge into master.
+    # Validation already requires every selected check. Testing its result directly keeps a notes-only push, which
+    # skips the client builds, from skipping this job too: the default success() fails on any skipped ancestor.
     name: ${{ needs.changes.outputs.review == 'true' && 'Production candidate' || 'Draft release' }}
     needs: [changes, validated]
     if: >-
+      !cancelled() && needs.validated.result == 'success' &&
       github.event_name == 'push' && (startsWith(github.ref, 'refs/heads/release/') || startsWith(github.ref, 'refs/heads/hotfix/')) &&
       needs.changes.outputs.review == 'true'
     runs-on: ubuntu-latest
