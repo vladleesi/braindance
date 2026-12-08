@@ -7,6 +7,11 @@ The Braindance API is versioned and released separately.
 
 ## Unreleased
 
+### Android
+
+- The store build of 0.38 reaches production testers through Firebase App Distribution. The 0.38.0 release could not
+  sign it, so testers who have not updated since 0.37 get these changes now.
+
 ## 0.38.0 — 2026-12-08
 
 ### Android, iOS, and Web
