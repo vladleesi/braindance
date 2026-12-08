@@ -11,6 +11,7 @@ import dev.vladleesi.braindanceapp.data.auth.FixedClock
 import dev.vladleesi.braindanceapp.data.auth.MAX_EMAIL_LENGTH
 import dev.vladleesi.braindanceapp.data.auth.MemoryTokenStore
 import dev.vladleesi.braindanceapp.data.auth.NativeProvider
+import dev.vladleesi.braindanceapp.data.auth.SecondFactorMethod
 import dev.vladleesi.braindanceapp.data.auth.SessionManager
 import dev.vladleesi.braindanceapp.testing.ViewModelTest
 import dev.vladleesi.braindanceapp.testing.mockBackendClient
@@ -27,6 +28,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.time.Instant
+import dev.vladleesi.braindanceapp.data.auth.SecondFactorMethod.RecoveryCode as Recovery
 
 class SignInViewModelTest : ViewModelTest() {
     @Test
@@ -238,6 +240,96 @@ class SignInViewModelTest : ViewModelTest() {
         }
 
     @Test
+    fun theBrowserReturnShowsExactlyTheMethodsTheAddressNamed() =
+        runTest(dispatcher) {
+            val twoOnly =
+                viewModel(BrowserAuthReturn.SecondFactor(setOf(SecondFactorMethod.AuthenticatorApp, Recovery)))
+            assertEquals(
+                SignInStage.SecondFactor(
+                    null,
+                    setOf(SecondFactorMethod.AuthenticatorApp, Recovery),
+                    SecondFactorMethod.AuthenticatorApp,
+                ),
+                twoOnly.state.value.stage,
+                "no passkey the account does not have",
+            )
+
+            val all = viewModel(BrowserAuthReturn.SecondFactor(SecondFactorMethod.entries.toSet()))
+            assertEquals(
+                SecondFactorMethod.AuthenticatorApp,
+                (all.state.value.stage as SignInStage.SecondFactor).method,
+            )
+
+            val noApp = viewModel(BrowserAuthReturn.SecondFactor(setOf(SecondFactorMethod.Passkey, Recovery)))
+            assertEquals(Recovery, (noApp.state.value.stage as SignInStage.SecondFactor).method, "first in order")
+
+            val passkeyOnly = viewModel(BrowserAuthReturn.SecondFactor(setOf(SecondFactorMethod.Passkey)))
+            assertEquals(
+                SecondFactorMethod.Passkey,
+                (passkeyOnly.state.value.stage as SignInStage.SecondFactor).method,
+            )
+        }
+
+    @Test
+    fun aPasskeyTheBackendCannotVerifyIsAPasskeyProblemNotAWrongCode() =
+        runTest(dispatcher) {
+            val viewModel =
+                viewModel(
+                    BrowserAuthReturn.SecondFactor(SecondFactorMethod.entries.toSet()),
+                    routes =
+                        mapOf(
+                            MFA_PASSKEY_OPTIONS to (OPTIONS to HttpStatusCode.OK),
+                            MFA_VERIFY to (ERROR_INVALID_CODE to HttpStatusCode.Unauthorized),
+                        ),
+                )
+            viewModel.chooseSecondFactor(SecondFactorMethod.Passkey)
+            val before = viewModel.state.value.stage
+
+            viewModel.verifySecondFactorWithPasskey { "{}" }
+            advanceUntilIdle()
+
+            assertEquals(AuthProblem.PasskeyRejected, viewModel.state.value.problem)
+            assertEquals(before, viewModel.state.value.stage, "still on the passkey step")
+            assertFalse(viewModel.state.value.busy, "a second try runs")
+            assertEquals(SecondFactorMethod.Passkey, (before as SignInStage.SecondFactor).method)
+        }
+
+    @Test
+    fun theOtherSecondFactorFailuresKeepTheirMeaning() =
+        runTest(dispatcher) {
+            val cases =
+                mapOf(
+                    ERROR_INVALID_CODE to HttpStatusCode.Unauthorized to AuthProblem.InvalidCode,
+                    ERROR_BACKOFF to HttpStatusCode.TooManyRequests to AuthProblem.TooManyAttempts(false, null),
+                    ERROR to HttpStatusCode.Unauthorized to AuthProblem.Expired,
+                )
+            cases.forEach { (answer, expected) ->
+                val viewModel =
+                    viewModel(
+                        BrowserAuthReturn.SecondFactor(SecondFactorMethod.entries.toSet()),
+                        routes = mapOf(MFA_VERIFY to answer),
+                    )
+
+                viewModel.verifySecondFactor("123456")
+                advanceUntilIdle()
+
+                assertEquals(expected, viewModel.state.value.problem, answer.first)
+            }
+            val passkeyBackoff =
+                viewModel(
+                    BrowserAuthReturn.SecondFactor(SecondFactorMethod.entries.toSet()),
+                    routes =
+                        mapOf(
+                            MFA_PASSKEY_OPTIONS to (OPTIONS to HttpStatusCode.OK),
+                            MFA_VERIFY to (ERROR_BACKOFF to HttpStatusCode.TooManyRequests),
+                        ),
+                )
+            passkeyBackoff.verifySecondFactorWithPasskey { "{}" }
+            advanceUntilIdle()
+            assertEquals(AuthProblem.TooManyAttempts(false, null), passkeyBackoff.state.value.problem)
+        }
+
+    @Test
     fun theBackendsRedirectErrorsMapToProblems() {
         assertEquals(AuthProblem.Cancelled, AuthProblem.fromWebSignInError("access_denied"))
         assertEquals(AuthProblem.Unavailable, AuthProblem.fromWebSignInError("provider_unavailable"))
@@ -277,6 +369,11 @@ class SignInViewModelTest : ViewModelTest() {
         const val NOW = 1_800_000_000L
         const val SIGN_UP = "/v1/auth/email/sign-up"
         const val START = "/v1/auth/google/start"
+        const val MFA_VERIFY = "/v1/auth/mfa/verify"
+        const val MFA_PASSKEY_OPTIONS = "/v1/auth/mfa/passkey/options"
+        const val OPTIONS = """{"request_id":"r","public_key":{"challenge":"AAAA"}}"""
+        const val ERROR_INVALID_CODE = """{"error":{"code":"invalid_code","message":"m","request_id":"x"}}"""
+        const val ERROR_BACKOFF = """{"error":{"code":"mfa_backoff","message":"m","request_id":"x"}}"""
         const val SENT = """{"status":"sent","expires_in":600}"""
         const val ERROR = """{"error":{"code":"unauthorized","message":"m","request_id":"x"}}"""
         const val TOKENS = """{"access_token":"a","expires_in":900,"session_id":"s","user_id":"u"}"""

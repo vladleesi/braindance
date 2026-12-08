@@ -45,6 +45,14 @@ enum class SecondFactorMethod {
     Passkey,
 }
 
+/** The method a second step opens with: the authenticator app when it is offered, else the first in enum order. */
+internal fun Set<SecondFactorMethod>.firstToOffer(): SecondFactorMethod =
+    if (SecondFactorMethod.AuthenticatorApp in this) {
+        SecondFactorMethod.AuthenticatorApp
+    } else {
+        minByOrNull { it.ordinal } ?: SecondFactorMethod.AuthenticatorApp
+    }
+
 /** A credential a provider's SDK returned for the backend's nonce. */
 data class ProviderCredential(
     val idToken: String,
@@ -218,7 +226,14 @@ class AuthRepository(
         result {
             val ceremony = remote.mfaPasskeyOptions(mfaToken)
             val credential = parseCredential(assert(ceremony.publicKey.toString()))
-            finish(remote.mfaVerify(mfaToken, passkey = PasskeyAssertion(ceremony.requestId, credential)))
+            finish(
+                asPasskeyProblem {
+                    remote.mfaVerify(
+                        mfaToken,
+                        passkey = PasskeyAssertion(ceremony.requestId, credential),
+                    )
+                },
+            )
         }
 
     /** Browsers returning from a provider: the cookie is set, and a refresh turns it into a signed-in session. */
@@ -347,9 +362,8 @@ class AuthRepository(
     suspend fun stepUpWithPasskey(assert: suspend (optionsJson: String) -> String): AuthResult<Unit> =
         result {
             val ceremony = remote.stepUpPasskeyOptions()
-            remote.stepUp(
-                passkey = PasskeyAssertion(ceremony.requestId, parseCredential(assert(ceremony.publicKey.toString()))),
-            )
+            val credential = parseCredential(assert(ceremony.publicKey.toString()))
+            asPasskeyProblem { remote.stepUp(passkey = PasskeyAssertion(ceremony.requestId, credential)) }
         }
 
     // Security settings
@@ -449,7 +463,21 @@ private suspend fun <T> result(block: suspend () -> T): AuthResult<T> =
         throw error
     }
 
-private fun secondFactorMethod(name: String): SecondFactorMethod? =
+/**
+ * Runs the call that verifies a passkey. The backend answers a passkey it cannot verify with the same 401
+ * `invalid_code` as a wrong code, which would say "That code didn't work" for something that is not a code. Other
+ * failures keep their meaning: a back-off or lock, an expired sign-in, a lost connection.
+ */
+private suspend fun <T> asPasskeyProblem(verify: suspend () -> T): T =
+    try {
+        verify()
+    } catch (error: AuthException) {
+        if (error.problem == AuthProblem.InvalidCode) throw AuthException(AuthProblem.PasskeyRejected, error)
+        throw error
+    }
+
+/** The method behind a name the backend uses (`methods` in its answer, `mfa_methods` in the browser redirect). */
+internal fun secondFactorMethod(name: String): SecondFactorMethod? =
     when (name) {
         "otp" -> SecondFactorMethod.AuthenticatorApp
         "recovery" -> SecondFactorMethod.RecoveryCode

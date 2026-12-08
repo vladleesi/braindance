@@ -61,6 +61,9 @@ sealed interface AccountPanel {
 
     data object ConfirmDelete : AccountPanel
 
+    /** Asks before replacing the recovery codes, as the current ones stop working. Nothing is sent until confirmed. */
+    data object ConfirmNewRecoveryCodes : AccountPanel
+
     /** A sensitive change needs a fresh second factor ([withAuthenticator]) or a recent sign-in. */
     data class StepUp(
         val withAuthenticator: Boolean,

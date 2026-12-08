@@ -72,9 +72,11 @@ import dev.vladleesi.braindanceapp.resources.auth_verify
 import dev.vladleesi.braindanceapp.ui.auth.AuthBody
 import dev.vladleesi.braindanceapp.ui.auth.AuthField
 import dev.vladleesi.braindanceapp.ui.auth.AuthLink
+import dev.vladleesi.braindanceapp.ui.auth.AuthLinkGroup
 import dev.vladleesi.braindanceapp.ui.auth.AuthPage
 import dev.vladleesi.braindanceapp.ui.auth.AuthTextField
 import dev.vladleesi.braindanceapp.ui.auth.BROWSER_SIGN_IN_RETURN
+import dev.vladleesi.braindanceapp.ui.auth.BrowserAuthReturn
 import dev.vladleesi.braindanceapp.ui.auth.BrowserPageRestoredEffect
 import dev.vladleesi.braindanceapp.ui.auth.CODE_LENGTH
 import dev.vladleesi.braindanceapp.ui.auth.CodeField
@@ -87,8 +89,10 @@ import dev.vladleesi.braindanceapp.ui.auth.PasswordRequirement
 import dev.vladleesi.braindanceapp.ui.auth.PendingBrowserAuthReturn
 import dev.vladleesi.braindanceapp.ui.auth.PlatformCredentials
 import dev.vladleesi.braindanceapp.ui.auth.ProblemText
+import dev.vladleesi.braindanceapp.ui.auth.SupportNote
 import dev.vladleesi.braindanceapp.ui.auth.rememberPlatformCredentials
 import dev.vladleesi.braindanceapp.ui.auth.rememberReportedTextFieldState
+import dev.vladleesi.braindanceapp.ui.auth.usableWith
 import dev.vladleesi.braindanceapp.ui.auth.withEmphasis
 import dev.vladleesi.braindanceapp.ui.components.PrimaryButton
 import dev.vladleesi.braindanceapp.ui.components.ProjectLinks
@@ -114,11 +118,21 @@ fun SignInScreen(
 ) {
     // BrowserAuthReturnHandler reads the address while BraindanceApp composes, before this screen, so a page that
     // opened at the return address finds the marker here.
-    val browserReturn = remember { PendingBrowserAuthReturn.take() }
+    val credentials = rememberPlatformCredentials()
+    val browserReturn =
+        remember {
+            PendingBrowserAuthReturn.take()?.let { marker ->
+                // The address only hints at the methods. This platform shows the ones it can use.
+                if (marker is BrowserAuthReturn.SecondFactor) {
+                    marker.copy(methods = marker.methods.usableWith(credentials.supportsPasskeys))
+                } else {
+                    marker
+                }
+            }
+        }
     val viewModel =
         koinViewModel<SignInViewModel> { if (browserReturn != null) parametersOf(browserReturn) else parametersOf() }
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val credentials = rememberPlatformCredentials()
     LaunchedEffect(state.stage) { if (state.stage is SignInStage.Done) onSignedIn() }
     BrowserPageRestoredEffect(viewModel::pageRestored)
     PageTitle(SignInRoute, stringResource(Res.string.auth_sign_in_title))
@@ -175,6 +189,9 @@ internal interface EmailActions {
 
 internal interface SecondFactorActions {
     fun chooseFactor(method: SecondFactorMethod)
+
+    /** Starts an email to support, for someone who lost every second factor. */
+    fun emailSupport()
 
     fun verify(code: String)
 
@@ -236,6 +253,8 @@ private class BoundSignInActions(
     ) = viewModel.resetPassword(code, password)
 
     override fun chooseFactor(method: SecondFactorMethod) = viewModel.chooseSecondFactor(method)
+
+    override fun emailSupport() = links.emailSupport()
 
     override fun verify(code: String) = viewModel.verifySecondFactor(code)
 
@@ -497,13 +516,17 @@ private fun ConfirmEmailStep(
         AuthBody(stringResource(Res.string.auth_code_wait, state.resendSeconds.asClock()))
     } else {
         AuthBody(stringResource(Res.string.auth_code_ready))
-        AuthLink(stringResource(Res.string.auth_resend_code), actions::resend, enabled = !state.busy)
     }
-    AuthLink(
-        stringResource(Res.string.auth_different_email),
-        { actions.show(SignInStage.Options) },
-        enabled = !state.busy,
-    )
+    AuthLinkGroup {
+        if (state.resendSeconds == 0) {
+            AuthLink(stringResource(Res.string.auth_resend_code), actions::resend, enabled = !state.busy)
+        }
+        AuthLink(
+            stringResource(Res.string.auth_different_email),
+            { actions.show(SignInStage.Options) },
+            enabled = !state.busy,
+        )
+    }
 }
 
 /** Seconds as `m:ss`, like the countdown in the guide. */
@@ -623,12 +646,19 @@ private fun SecondFactorStep(
             )
         }
     }
-    stage.methods
-        .filter { it != stage.method && (it != SecondFactorMethod.Passkey || actions.passkeys) }
-        .sortedBy { it.ordinal }
-        .forEach { method ->
-            AuthLink(stringResource(method.switchLabel()), { actions.chooseFactor(method) }, enabled = !state.busy)
+    val others =
+        stage.methods
+            .filter { it != stage.method && (it != SecondFactorMethod.Passkey || actions.passkeys) }
+            .sortedBy { it.ordinal }
+    if (others.isNotEmpty()) {
+        AuthLinkGroup {
+            others.forEach { method ->
+                AuthLink(stringResource(method.switchLabel()), { actions.chooseFactor(method) }, enabled = !state.busy)
+            }
         }
+    }
+    // Whatever the method, someone who lost every factor needs a way out that is not a button on this page.
+    SupportNote(actions::emailSupport)
 }
 
 private fun SecondFactorMethod.switchLabel() =
@@ -670,6 +700,21 @@ internal fun SignInConfirmEmailPreview() {
             stage = SignInStage.ConfirmEmail(PREVIEW_EMAIL, "", null),
             email = PREVIEW_EMAIL,
             resendSeconds = 42,
+        ),
+    )
+}
+
+@Preview
+@Composable
+internal fun SignInSecondFactorPreview() {
+    SignInPreview(
+        SignInUiState(
+            stage =
+                SignInStage.SecondFactor(
+                    mfaToken = null,
+                    methods = SecondFactorMethod.entries.toSet(),
+                    method = SecondFactorMethod.AuthenticatorApp,
+                ),
         ),
     )
 }
@@ -719,6 +764,8 @@ private object PreviewSignInActions : SignInActions {
     ) = Unit
 
     override fun chooseFactor(method: SecondFactorMethod) = Unit
+
+    override fun emailSupport() = Unit
 
     override fun verify(code: String) = Unit
 

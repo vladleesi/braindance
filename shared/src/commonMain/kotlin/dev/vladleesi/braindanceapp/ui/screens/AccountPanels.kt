@@ -37,6 +37,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
+import dev.vladleesi.braindanceapp.data.auth.AuthProblem
 import dev.vladleesi.braindanceapp.resources.Res
 import dev.vladleesi.braindanceapp.resources.account_add_email
 import dev.vladleesi.braindanceapp.resources.account_authenticator
@@ -67,10 +68,14 @@ import dev.vladleesi.braindanceapp.resources.account_password_remove
 import dev.vladleesi.braindanceapp.resources.account_password_set
 import dev.vladleesi.braindanceapp.resources.account_recovery_codes
 import dev.vladleesi.braindanceapp.resources.account_recovery_intro
+import dev.vladleesi.braindanceapp.resources.account_recovery_new
+import dev.vladleesi.braindanceapp.resources.account_recovery_new_intro
+import dev.vladleesi.braindanceapp.resources.account_recovery_new_title
 import dev.vladleesi.braindanceapp.resources.account_save
 import dev.vladleesi.braindanceapp.resources.account_sign_in_again
 import dev.vladleesi.braindanceapp.resources.account_step_up_app
 import dev.vladleesi.braindanceapp.resources.account_step_up_recent
+import dev.vladleesi.braindanceapp.resources.account_step_up_recent_no_passkey
 import dev.vladleesi.braindanceapp.resources.auth_code_sent
 import dev.vladleesi.braindanceapp.resources.auth_confirm
 import dev.vladleesi.braindanceapp.resources.auth_email
@@ -80,17 +85,20 @@ import dev.vladleesi.braindanceapp.resources.auth_password_rule_hint
 import dev.vladleesi.braindanceapp.resources.auth_password_rule_length
 import dev.vladleesi.braindanceapp.resources.auth_recovery_code
 import dev.vladleesi.braindanceapp.resources.auth_send_code
+import dev.vladleesi.braindanceapp.resources.auth_use_app
 import dev.vladleesi.braindanceapp.resources.auth_use_passkey
 import dev.vladleesi.braindanceapp.resources.auth_use_recovery
 import dev.vladleesi.braindanceapp.resources.auth_verify
 import dev.vladleesi.braindanceapp.ui.auth.AuthBody
 import dev.vladleesi.braindanceapp.ui.auth.AuthField
 import dev.vladleesi.braindanceapp.ui.auth.AuthLink
+import dev.vladleesi.braindanceapp.ui.auth.AuthLinkGroup
 import dev.vladleesi.braindanceapp.ui.auth.AuthTextField
 import dev.vladleesi.braindanceapp.ui.auth.CODE_LENGTH
 import dev.vladleesi.braindanceapp.ui.auth.CodeField
 import dev.vladleesi.braindanceapp.ui.auth.PasswordRequirement
 import dev.vladleesi.braindanceapp.ui.auth.ProblemText
+import dev.vladleesi.braindanceapp.ui.auth.SupportNote
 import dev.vladleesi.braindanceapp.ui.auth.withEmphasis
 import dev.vladleesi.braindanceapp.ui.components.DangerButton
 import dev.vladleesi.braindanceapp.ui.components.DisclosureButton
@@ -106,6 +114,7 @@ import dev.vladleesi.braindanceapp.ui.style.onDanger
 import dev.vladleesi.braindanceapp.ui.style.productType
 import dev.vladleesi.braindanceapp.ui.style.surface
 import dev.vladleesi.braindanceapp.ui.style.textMuted
+import dev.vladleesi.braindanceapp.ui.viewmodels.AccountLoad
 import dev.vladleesi.braindanceapp.ui.viewmodels.AccountPanel
 import dev.vladleesi.braindanceapp.ui.viewmodels.AccountUiState
 import dev.vladleesi.braindanceapp.utils.QrCode
@@ -119,6 +128,7 @@ internal fun AccountPanel.title(): StringResource =
     when (this) {
         is AccountPanel.AuthenticatorSetup -> Res.string.account_authenticator
         is AccountPanel.RecoveryCodes -> Res.string.account_recovery_codes
+        AccountPanel.ConfirmNewRecoveryCodes -> Res.string.account_recovery_new_title
         is AccountPanel.SetPassword ->
             if (changing) Res.string.account_password_change else Res.string.account_password_set
         is AccountPanel.AddEmail -> Res.string.account_add_email
@@ -139,14 +149,36 @@ internal fun Panel(
         is AccountPanel.RecoveryCodes -> RecoveryCodesPanel(panel.codes) { viewModel?.dismissPanel() }
         is AccountPanel.SetPassword -> SetPasswordPanel(panel, accountLabel, state, actions)
         is AccountPanel.AddEmail -> AddEmailPanel(panel, state, actions)
+        AccountPanel.ConfirmNewRecoveryCodes -> ConfirmNewRecoveryCodesPanel(state, actions)
         AccountPanel.ConfirmDelete -> DeleteAccountPanel(accountLabel, state, actions)
         is AccountPanel.StepUp -> StepUpPanel(panel, state, actions)
     }
-    // Delete has its own "Keep my account"; the codes are shown once and end with Done.
-    if (panel !is AccountPanel.RecoveryCodes && panel != AccountPanel.ConfirmDelete) {
-        AuthLink(stringResource(Res.string.account_cancel), { viewModel?.dismissPanel() }, enabled = !state.busy)
-    }
 }
+
+/**
+ * Cancel for a focused step, in the step's [AuthLinkGroup] with its other links. Delete has its own "Keep my account"
+ * and the codes are shown once and end with Done, so those two have none.
+ */
+@Composable
+private fun CancelLink(
+    state: AccountUiState,
+    actions: AccountActions,
+) {
+    AuthLink(stringResource(Res.string.account_cancel), { actions.viewModel?.dismissPanel() }, enabled = !state.busy)
+}
+
+/** The step-up's line when the authenticator app is off: it names a passkey only when the passkey link shows. */
+internal fun stepUpRecentText(offersPasskey: Boolean): StringResource =
+    if (offersPasskey) Res.string.account_step_up_recent else Res.string.account_step_up_recent_no_passkey
+
+/**
+ * Whether the step-up offers a passkey: the platform can use one, and the account is not known to have none. While the
+ * account is not loaded the answer is unknown, so the link still shows and the backend decides.
+ */
+internal fun offersStepUpPasskey(
+    platformSupportsPasskeys: Boolean,
+    load: AccountLoad,
+): Boolean = platformSupportsPasskeys && (load as? AccountLoad.Loaded)?.account?.passkeys != 0
 
 @Composable
 private fun AuthenticatorSetupPanel(
@@ -193,6 +225,7 @@ private fun AuthenticatorSetupPanel(
             }
         }
     }
+    AuthLinkGroup { CancelLink(state, actions) }
 }
 
 /** The code field, its problem, and the one main action, shared by both layouts. */
@@ -331,13 +364,16 @@ private fun SetPasswordPanel(
         loading = state.busy,
         modifier = Modifier.fillMaxWidth(),
     )
-    if (panel.changing) {
-        AuthLink(
-            text = stringResource(Res.string.account_password_remove),
-            onClick = { actions.viewModel?.removePassword() },
-            enabled = !state.busy,
-            danger = true,
-        )
+    AuthLinkGroup {
+        if (panel.changing) {
+            AuthLink(
+                text = stringResource(Res.string.account_password_remove),
+                onClick = { actions.viewModel?.removePassword() },
+                enabled = !state.busy,
+                danger = true,
+            )
+        }
+        CancelLink(state, actions)
     }
 }
 
@@ -383,6 +419,24 @@ private fun AddEmailPanel(
             modifier = Modifier.fillMaxWidth(),
         )
     }
+    AuthLinkGroup { CancelLink(state, actions) }
+}
+
+/** Asks before new recovery codes replace the current ones. Only Get new codes sends the request. */
+@Composable
+private fun ConfirmNewRecoveryCodesPanel(
+    state: AccountUiState,
+    actions: AccountActions,
+) {
+    AuthBody(stringResource(Res.string.account_recovery_new_intro))
+    ProblemText(state.problem)
+    PrimaryButton(
+        text = stringResource(Res.string.account_recovery_new),
+        onClick = { actions.viewModel?.newRecoveryCodes() },
+        loading = state.busy,
+        modifier = Modifier.fillMaxWidth(),
+    )
+    AuthLinkGroup { CancelLink(state, actions) }
 }
 
 @Composable
@@ -394,11 +448,14 @@ private fun StepUpPanel(
     val viewModel = actions.viewModel
     var recovery by remember { mutableStateOf(false) }
     val code = remember(recovery) { TextFieldState() }
+    val offersPasskey = offersStepUpPasskey(actions.passkeys, state.load)
     if (panel.withAuthenticator) {
         val submit = {
             val entered = code.text.toString()
             if (recovery) viewModel?.stepUpWithRecoveryCode(entered) else viewModel?.stepUpWithCode(entered)
         }
+        // A passkey that failed is not the fault of the code field.
+        val codeInvalid = state.problem != null && state.problem != AuthProblem.PasskeyRejected
         val ready = if (recovery) code.text.isNotBlank() else code.text.length == CODE_LENGTH
         AuthBody(stringResource(Res.string.account_step_up_app))
         if (recovery) {
@@ -409,10 +466,10 @@ private fun StepUpPanel(
                 imeAction = ImeAction.Done,
                 onDone = { if (ready) submit() },
                 enabled = !state.busy,
-                invalid = state.problem != null,
+                invalid = codeInvalid,
             )
         } else {
-            CodeField(code, state.busy, state.problem != null) {
+            CodeField(code, state.busy, codeInvalid) {
                 if (ready) submit()
             }
         }
@@ -424,17 +481,28 @@ private fun StepUpPanel(
             loading = state.busy,
             modifier = Modifier.fillMaxWidth(),
         )
-        if (!recovery) {
-            AuthLink(stringResource(Res.string.auth_use_recovery), { recovery = true }, enabled = !state.busy)
-        }
     } else {
-        AuthBody(stringResource(Res.string.account_step_up_recent))
+        AuthBody(stringResource(stepUpRecentText(offersPasskey)))
         ProblemText(state.problem)
-        AuthLink(stringResource(Res.string.account_sign_in_again), { viewModel?.signOut() }, enabled = !state.busy)
     }
-    if (actions.passkeys) {
-        AuthLink(stringResource(Res.string.auth_use_passkey), actions::stepUpWithPasskey, enabled = !state.busy)
+    AuthLinkGroup {
+        if (panel.withAuthenticator) {
+            if (recovery) {
+                AuthLink(stringResource(Res.string.auth_use_app), { recovery = false }, enabled = !state.busy)
+            } else {
+                AuthLink(stringResource(Res.string.auth_use_recovery), { recovery = true }, enabled = !state.busy)
+            }
+        }
+        if (offersPasskey) {
+            AuthLink(stringResource(Res.string.auth_use_passkey), actions::stepUpWithPasskey, enabled = !state.busy)
+        }
+        if (!panel.withAuthenticator) {
+            AuthLink(stringResource(Res.string.account_sign_in_again), { viewModel?.signOut() }, enabled = !state.busy)
+        }
+        CancelLink(state, actions)
     }
+    // Only an authenticator step-up can leave someone with no way through. Signing in again always has one.
+    if (panel.withAuthenticator) SupportNote(actions.emailSupport)
 }
 
 /**

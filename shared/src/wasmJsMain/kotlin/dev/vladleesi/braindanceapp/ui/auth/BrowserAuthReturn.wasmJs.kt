@@ -8,6 +8,7 @@ import org.w3c.dom.events.Event
 import org.w3c.dom.url.URL
 
 private const val MFA_REQUIRED = "mfa_required"
+private const val MFA_METHODS = "mfa_methods"
 private const val AUTH_ERROR = "auth_error"
 private const val COMPLETE = "complete"
 private const val LINKED = "linked"
@@ -26,9 +27,11 @@ internal fun consumeBrowserAuthReturn(url: URL): BrowserAuthReturn? {
     val onAccount = url.pathname == ACCOUNT_PATH
     val linked = params.get(LINKED).takeIf { onAccount }
     val linkError = params.get(LINK_ERROR).takeIf { onAccount }
+    val secondFactor = params.get(MFA_REQUIRED) == "1"
+    val methods = parseSecondFactorMethods(params.get(MFA_METHODS))
     val marker =
         when {
-            params.get(MFA_REQUIRED) == "1" -> BrowserAuthReturn.SecondFactor
+            secondFactor -> BrowserAuthReturn.SecondFactor(methods)
             authError != null -> BrowserAuthReturn.Failed(AuthProblem.fromWebSignInError(authError))
             url.pathname == "/sign-in" && params.get(COMPLETE) == "1" -> BrowserAuthReturn.Completed
             linkError != null -> BrowserAuthReturn.AccountReturn.LinkFailed(AuthProblem.fromWebLinkError(linkError))
@@ -36,6 +39,8 @@ internal fun consumeBrowserAuthReturn(url: URL): BrowserAuthReturn? {
             else -> return null
         }
     listOf(MFA_REQUIRED, COMPLETE, AUTH_ERROR, LINKED, LINK_ERROR).forEach(params::delete)
+    // The methods belong to the second-factor marker: without it they are not ours and stay.
+    if (marker is BrowserAuthReturn.SecondFactor) params.delete(MFA_METHODS)
     window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash)
     return marker
 }

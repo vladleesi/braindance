@@ -30,9 +30,9 @@
 
 - `BrowserHistorySync` rewrites the address to the route's path when its effects start, so "at startup" means while
   `BraindanceApp` first composes, never in an effect. `BrowserAuthReturnHandler` reads the sign-in markers
-  (`?complete`, `?mfa_required`, `?auth_error`) there, before the navigation graph, and hands each to the screen that
-  uses it, which takes it once. The connect markers (`?linked`, `?link_error`) are read only on `/account`, go to
-  Account without opening sign-in, and are taken once there.
+  (`?complete`, `?mfa_required` with its `mfa_methods`, `?auth_error`) there, before the navigation graph, and hands
+  each to the screen that uses it, which takes it once. The connect markers (`?linked`, `?link_error`) are read only
+  on `/account`, go to Account without opening sign-in, and are taken once there.
 - Sign-in and account calls fail as "no connection" when the browser cannot read the response, whatever the server did.
   When a call fails that way but the change happened (it shows after a reload), or a revoked session shows a
   connection error, check the response headers first (`CorsContractTest` in the private backend repository). Map the

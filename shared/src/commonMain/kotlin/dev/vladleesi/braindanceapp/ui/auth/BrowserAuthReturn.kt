@@ -8,6 +8,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import dev.vladleesi.braindanceapp.data.auth.AuthProblem
+import dev.vladleesi.braindanceapp.data.auth.SecondFactorMethod
+import dev.vladleesi.braindanceapp.data.auth.secondFactorMethod
 import dev.vladleesi.braindanceapp.navigation.Navigator
 import dev.vladleesi.braindanceapp.navigation.routes.SignInRoute
 
@@ -16,8 +18,13 @@ sealed interface BrowserAuthReturn {
     /** Back at `/sign-in?complete=1`: the refresh cookie is set. */
     data object Completed : BrowserAuthReturn
 
-    /** Back at `/?mfa_required=1`: a cookie holds the pending sign-in, which needs a second factor. */
-    data object SecondFactor : BrowserAuthReturn
+    /**
+     * Back at `/?mfa_required=1&mfa_methods=…`: a cookie holds the pending sign-in, which needs a second factor. The
+     * [methods] come from the address and only decide which buttons show. The cookie and the backend decide what works.
+     */
+    data class SecondFactor(
+        val methods: Set<SecondFactorMethod>,
+    ) : BrowserAuthReturn
 
     /** Back at `/?auth_error=…`: the backend could not finish the sign-in. */
     data class Failed(
@@ -35,6 +42,35 @@ sealed interface BrowserAuthReturn {
         ) : AccountReturn
     }
 }
+
+/** What a sign-in offers when the address names no usable method: the two every account with a second factor has. */
+internal val DefaultSecondFactorMethods = setOf(SecondFactorMethod.AuthenticatorApp, SecondFactorMethod.RecoveryCode)
+
+/** The longest `mfa_methods` value read. The three names with commas take 20, so anything longer is not ours. */
+private const val MAX_METHODS_LENGTH = 64
+
+/**
+ * The methods named by the `mfa_methods` value (`otp,recovery,passkey`). Names match exactly, as in the backend's JSON
+ * `methods`, unknown ones are ignored and repeats collapse. A missing, empty, unusable, or oversized value gives
+ * [DefaultSecondFactorMethods]. The result is only a hint for which buttons to show.
+ */
+internal fun parseSecondFactorMethods(value: String?): Set<SecondFactorMethod> {
+    if (value == null || value.length > MAX_METHODS_LENGTH) return DefaultSecondFactorMethods
+    return value
+        .split(',')
+        .mapNotNull(::secondFactorMethod)
+        .sortedBy { it.ordinal }
+        .toSet()
+        .ifEmpty { DefaultSecondFactorMethods }
+}
+
+/**
+ * The methods this platform can show. Without passkey support the passkey goes, so a hand-edited address cannot open a
+ * step that leads nowhere. When nothing is left, the app and recovery codes, which a sign-in that needs a second factor
+ * always has, are offered. A platform with passkeys shows [this] unchanged.
+ */
+internal fun Set<SecondFactorMethod>.usableWith(passkeysSupported: Boolean): Set<SecondFactorMethod> =
+    if (passkeysSupported) this else (this - SecondFactorMethod.Passkey).ifEmpty { DefaultSecondFactorMethods }
 
 /** Reads and removes the return marker from the address once. Null outside browsers or without a marker. */
 internal expect fun consumeBrowserAuthReturn(): BrowserAuthReturn?

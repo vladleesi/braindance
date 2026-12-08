@@ -369,7 +369,11 @@ internal fun SecuritySection(
                     stringResource(Res.string.account_recovery_codes),
                     stringResource(Res.string.account_recovery_left, account.recoveryCodesLeft),
                 ) {
-                    RowAction(stringResource(Res.string.account_recovery_new), { viewModel?.newRecoveryCodes() }, !busy)
+                    RowAction(
+                        stringResource(Res.string.account_recovery_new),
+                        { viewModel?.showPanel(AccountPanel.ConfirmNewRecoveryCodes) },
+                        !busy,
+                    )
                 }
             }
     }

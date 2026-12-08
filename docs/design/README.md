@@ -167,6 +167,13 @@ start focused in their field; the first step does not, so a phone's keyboard sta
 (`GoogleSignInButton`), which follows Google's branding guidelines: the standard "G" in its own colors, Google's
 light button in the light theme and its dark button in the dark theme, the same pill and height as the others, and
 the app's font. Legal links are underlined inline text.
+The links that end a step ("Send a new code", "Use a different email", "Use a recovery code", "Sign in again", Cancel)
+form one `AuthLinkGroup`: a wrapping row of `AuthLink`s that sit side by side when they fit and wrap at narrow widths
+or large text, each keeping its 44 dp target, focus ring, and underline on hover. The group is shifted left by the
+links' padding so the first label lines up with the body text. Forgot password stays on its field's label and Delete
+account in its own row. A step that can leave someone with no way through ends with a `SupportNote`: "Lost access to
+all of these? Email" with the support address as an underlined `InlineAction`, not a link inside the text, which showed
+no keyboard focus on the web. It states no recovery policy.
 Account is a titled card of rows (`SettingsSection`): a name, its state under it, and a tonal pill (`RowAction`) at the
 end, with a `divider` hairline between rows. Pills that remove something use `danger` for their label. Sign out and
 Sign out on all devices are tonal pills below the cards. Delete account is its own quiet row behind a hairline and opens

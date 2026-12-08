@@ -52,6 +52,7 @@ import dev.vladleesi.braindanceapp.ui.auth.ProblemText
 import dev.vladleesi.braindanceapp.ui.auth.rememberPlatformCredentials
 import dev.vladleesi.braindanceapp.ui.components.PrimaryButton
 import dev.vladleesi.braindanceapp.ui.components.TextLineSkeleton
+import dev.vladleesi.braindanceapp.ui.components.rememberProjectLinks
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.CornerShapes
 import dev.vladleesi.braindanceapp.ui.style.Dimens
@@ -75,6 +76,7 @@ fun AccountScreen(
     val viewModel = koinViewModel<AccountViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
     val credentials = rememberPlatformCredentials()
+    val links = rememberProjectLinks()
     // The page the browser came back to after connecting a provider, read once while the app composed.
     val linkReturn = remember { PendingAccountReturn.take() }
     LaunchedEffect(viewModel) {
@@ -87,7 +89,12 @@ fun AccountScreen(
     PageTitle(AccountRoute, stringResource(Res.string.account_title))
     AccountContent(
         state = state,
-        actions = remember(viewModel, credentials) { AccountActions(viewModel, credentials) },
+        actions =
+            remember(
+                viewModel,
+                credentials,
+                links,
+            ) { AccountActions(viewModel, credentials, links.emailSupport) },
         onBackButtonPressed = { if (state.panel != null) viewModel.dismissPanel() else onBackButtonPressed() },
         modifier = modifier,
     )
@@ -100,6 +107,8 @@ private const val ACCOUNT_RETURN = "/account"
 internal class AccountActions(
     val viewModel: AccountViewModel?,
     val credentials: PlatformCredentials?,
+    /** Starts an email to support, for someone who lost the second factor a step-up asks for. */
+    val emailSupport: () -> Unit,
 ) {
     val linkable: Set<NativeProvider> get() = credentials?.let { it.nativeProviders + it.redirectProviders }.orEmpty()
     val passkeys: Boolean get() = credentials?.supportsPasskeys == true
@@ -246,12 +255,24 @@ internal fun AccountPasswordPreview() {
     AccountPreview(AccountUiState(load = PreviewLoaded, panel = AccountPanel.SetPassword(changing = true)))
 }
 
+@Preview
+@Composable
+internal fun AccountStepUpPreview() {
+    AccountPreview(AccountUiState(load = PreviewLoaded, panel = AccountPanel.StepUp(withAuthenticator = true)))
+}
+
+@Preview
+@Composable
+internal fun AccountNewRecoveryCodesPreview() {
+    AccountPreview(AccountUiState(load = PreviewLoaded, panel = AccountPanel.ConfirmNewRecoveryCodes))
+}
+
 @Composable
 private fun AccountPreview(state: AccountUiState) {
     BraindanceTheme {
         AccountContent(
             state = state,
-            actions = AccountActions(viewModel = null, credentials = null),
+            actions = AccountActions(viewModel = null, credentials = null, emailSupport = {}),
             onBackButtonPressed = {},
         )
     }

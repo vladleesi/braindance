@@ -50,7 +50,13 @@ The Braindance API is versioned and released separately.
 - Account shows a card for each of sign-in methods, security, and devices, with a pill at the end of each row. Delete
   account moved to its own page that asks you to tick a box before the red button turns on.
 - Sign in with a passkey stays on the first step.
-- Accounts with an authenticator app ask for its code, a recovery code, or a passkey after the password.
+- Accounts with an authenticator app ask for its code or a recovery code after the password, and for a passkey only
+  when the account has one. A passkey that does not work says so, instead of "That code didn't work". The step also
+  says "Lost access to all of these? Email support@braindancegg.com", and so does Account when it asks you to confirm
+  with your authenticator app. Without the authenticator app, that confirmation mentions a passkey only when it offers
+  one.
+- Get new codes asks first: the current recovery codes stop working, so nothing changes until you confirm.
+- The links at the end of a sign-in or Account step sit side by side when they fit, and wrap when they do not.
 - Profile's account card signs in, then shows the account and opens Account and security: sign-in methods,
   authenticator app and recovery codes, passkeys, password, signed-in devices with sign-out for each, sign out
   everywhere, and account deletion. Sensitive changes ask to confirm with a second factor first.
@@ -73,7 +79,8 @@ The Braindance API is versioned and released separately.
 ### Web
 
 - Continue with Google through the provider's page. Coming back from Google signs you in, and a sign-in the provider or
-  the API could not finish says so instead of showing the sign-in options unchanged.
+  the API could not finish says so instead of showing the sign-in options unchanged. An account with two-step
+  verification comes back to the step with only the methods it has.
 - Connect Google in Account. It sends you to Google and brings you back to Account with a notice, or with a message
   when that Google account already belongs to another Braindance account. It asks to confirm it is you first, as on
   the apps. Going Back from Google leaves Account usable.

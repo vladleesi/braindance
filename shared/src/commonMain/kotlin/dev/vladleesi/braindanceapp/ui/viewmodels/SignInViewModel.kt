@@ -12,6 +12,7 @@ import dev.vladleesi.braindanceapp.data.auth.NativeProvider
 import dev.vladleesi.braindanceapp.data.auth.ProviderCredential
 import dev.vladleesi.braindanceapp.data.auth.SecondFactorMethod
 import dev.vladleesi.braindanceapp.data.auth.SignInStep
+import dev.vladleesi.braindanceapp.data.auth.firstToOffer
 import dev.vladleesi.braindanceapp.data.auth.isPlausibleEmail
 import dev.vladleesi.braindanceapp.ui.auth.BrowserAuthReturn
 import kotlinx.coroutines.Job
@@ -92,12 +93,12 @@ class SignInViewModel(
                 stage =
                     when (browserReturn) {
                         BrowserAuthReturn.Completed -> SignInStage.Completing
-                        // The redirect carries no list of methods; every one is offered, and the backend decides.
-                        BrowserAuthReturn.SecondFactor ->
+                        // The redirect's list only says which buttons to show. The backend still decides what works.
+                        is BrowserAuthReturn.SecondFactor ->
                             SignInStage.SecondFactor(
                                 mfaToken = null,
-                                methods = SecondFactorMethod.entries.toSet(),
-                                method = SecondFactorMethod.AuthenticatorApp,
+                                methods = browserReturn.methods,
+                                method = browserReturn.methods.firstToOffer(),
                             )
                         is BrowserAuthReturn.Failed, is BrowserAuthReturn.AccountReturn, null -> SignInStage.Options
                     },
@@ -339,7 +340,7 @@ class SignInViewModel(
                             SignInStage.SecondFactor(
                                 mfaToken = step.mfaToken,
                                 methods = step.methods,
-                                method = step.methods.firstOrNull() ?: SecondFactorMethod.AuthenticatorApp,
+                                method = step.methods.firstToOffer(),
                             ),
                         )
                 }

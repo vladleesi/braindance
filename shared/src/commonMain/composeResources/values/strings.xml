@@ -372,6 +372,7 @@
     <string name="auth_use_recovery">Use a recovery code</string>
     <string name="auth_use_app">Use your authenticator app</string>
     <string name="auth_use_passkey">Use a passkey</string>
+    <string name="auth_support_lost">Lost access to all of these? Email</string>
     <string name="auth_verify">Verify</string>
     <string name="auth_completing">Finishing sign-in…</string>
     <string name="auth_try_again">Try again</string>
@@ -428,6 +429,8 @@
     <string name="account_recovery_codes">Recovery codes</string>
     <string name="account_recovery_left">%1$d left</string>
     <string name="account_recovery_new">Get new codes</string>
+    <string name="account_recovery_new_title">New recovery codes</string>
+    <string name="account_recovery_new_intro">Your current recovery codes will stop working. The new ones are shown once, so save them somewhere safe.</string>
     <string name="account_recovery_intro">Save these somewhere safe. Each code works once if you lose your authenticator app. They won't be shown again.</string>
     <string name="account_copy">Copy</string>
     <string name="account_copied">Copied</string>
@@ -455,6 +458,7 @@
     <string name="account_confirm_identity">Confirm it's you</string>
     <string name="account_step_up_app">Enter a code from your authenticator app.</string>
     <string name="account_step_up_recent">For this change, sign in again or use a passkey.</string>
+    <string name="account_step_up_recent_no_passkey">For this change, sign in again.</string>
     <string name="account_sign_in_again">Sign in again</string>
     <string name="account_load_failed">Couldn't load your account.</string>
     <string name="account_loading">Loading your account</string>

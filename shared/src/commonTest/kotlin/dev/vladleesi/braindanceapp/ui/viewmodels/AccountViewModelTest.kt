@@ -286,6 +286,147 @@ class AccountViewModelTest : ViewModelTest() {
             assertTrue(calls.none { it == "POST /v1/me/passkeys/register/verify" }, "nothing was registered: $calls")
         }
 
+    @Test
+    fun askingForNewRecoveryCodesSendsNothingUntilConfirmed() =
+        runTest(dispatcher) {
+            val calls = mutableListOf<String>()
+            val viewModel = recoveryViewModel(calls)
+
+            viewModel.showPanel(AccountPanel.ConfirmNewRecoveryCodes)
+            advanceUntilIdle()
+            assertEquals(AccountPanel.ConfirmNewRecoveryCodes, viewModel.state.value.panel)
+            assertTrue(calls.none { it == RECOVERY_CALL }, "opening the question asks for nothing: $calls")
+
+            viewModel.dismissPanel()
+            advanceUntilIdle()
+            assertNull(viewModel.state.value.panel)
+            assertTrue(calls.none { it == RECOVERY_CALL }, "Cancel and Back ask for nothing: $calls")
+        }
+
+    @Test
+    fun confirmingTwiceAtOnceGetsOneSetOfCodes() =
+        runTest(dispatcher) {
+            val calls = mutableListOf<String>()
+            val viewModel = recoveryViewModel(calls)
+            viewModel.showPanel(AccountPanel.ConfirmNewRecoveryCodes)
+
+            viewModel.newRecoveryCodes()
+            viewModel.newRecoveryCodes()
+            advanceUntilIdle()
+
+            assertEquals(1, calls.count { it == RECOVERY_CALL }, "the second tap found it busy")
+            assertEquals(AccountPanel.RecoveryCodes(listOf("AAAA-BBBB-CCCC-DDDD")), viewModel.state.value.panel)
+            assertFalse(viewModel.state.value.busy)
+        }
+
+    @Test
+    fun aFailedConfirmKeepsTheQuestionAndSaysWhy() =
+        runTest(dispatcher) {
+            val viewModel = recoveryViewModel(mutableListOf(), codesStatus = HttpStatusCode.ServiceUnavailable)
+            viewModel.showPanel(AccountPanel.ConfirmNewRecoveryCodes)
+
+            viewModel.newRecoveryCodes()
+            advanceUntilIdle()
+
+            assertEquals(AccountPanel.ConfirmNewRecoveryCodes, viewModel.state.value.panel)
+            assertEquals(AuthProblem.Unavailable, viewModel.state.value.problem)
+            assertFalse(viewModel.state.value.busy, "it can be tried again")
+        }
+
+    @Test
+    fun cancellingTheStepUpAfterConfirmingCreatesNoCodes() =
+        runTest(dispatcher) {
+            val calls = mutableListOf<String>()
+            val viewModel = recoveryViewModel(calls, stepUpNeeded = true)
+            viewModel.showPanel(AccountPanel.ConfirmNewRecoveryCodes)
+
+            viewModel.newRecoveryCodes()
+            advanceUntilIdle()
+            assertEquals(AccountPanel.StepUp(withAuthenticator = true), viewModel.state.value.panel)
+
+            viewModel.dismissPanel()
+            advanceUntilIdle()
+
+            assertNull(viewModel.state.value.panel)
+            assertEquals(1, calls.count { it == RECOVERY_CALL }, "only the refused request: $calls")
+            assertEquals(null, viewModel.state.value.notice)
+        }
+
+    @Test
+    fun confirmingThenSteppingUpGetsTheCodesOnTheSecondTry() =
+        runTest(dispatcher) {
+            val calls = mutableListOf<String>()
+            val viewModel = recoveryViewModel(calls, stepUpNeeded = true)
+            viewModel.showPanel(AccountPanel.ConfirmNewRecoveryCodes)
+            viewModel.newRecoveryCodes()
+            advanceUntilIdle()
+
+            viewModel.stepUpWithCode("123456")
+            advanceUntilIdle()
+
+            assertEquals(AccountPanel.RecoveryCodes(listOf("AAAA-BBBB-CCCC-DDDD")), viewModel.state.value.panel)
+            assertEquals(2, calls.count { it == RECOVERY_CALL })
+        }
+
+    @Test
+    fun aPasskeyTheBackendCannotVerifyAtStepUpIsAPasskeyProblemAndTheStepUpStays() =
+        runTest(dispatcher) {
+            val viewModel = recoveryViewModel(mutableListOf(), stepUpNeeded = true, stepUpAnswersWrong = true)
+            viewModel.newRecoveryCodes()
+            advanceUntilIdle()
+
+            viewModel.stepUpWithPasskey { "{}" }
+            advanceUntilIdle()
+
+            assertEquals(AuthProblem.PasskeyRejected, viewModel.state.value.problem)
+            assertEquals(AccountPanel.StepUp(withAuthenticator = true), viewModel.state.value.panel)
+            assertFalse(viewModel.state.value.busy)
+
+            viewModel.stepUpWithCode("123456")
+            advanceUntilIdle()
+            assertEquals(AuthProblem.InvalidCode, viewModel.state.value.problem, "a wrong code is still a wrong code")
+        }
+
+    /** A signed-in account whose recovery codes can be replaced, with the step-up and failures the test asks for. */
+    private suspend fun TestScope.recoveryViewModel(
+        calls: MutableList<String>,
+        stepUpNeeded: Boolean = false,
+        stepUpAnswersWrong: Boolean = false,
+        codesStatus: HttpStatusCode = HttpStatusCode.OK,
+    ): AccountViewModel {
+        lateinit var session: SessionManager
+        var steppedUp = !stepUpNeeded
+        val client =
+            mockBackendClient(dispatcher, auth = { tokens = { session } }) { request ->
+                val path = request.url.encodedPath
+                calls += "${request.method.value} $path"
+                when (path) {
+                    "/v1/me/mfa/recovery-codes" ->
+                        when {
+                            !steppedUp -> respondJson(ERROR_STEP_UP, HttpStatusCode.Unauthorized)
+                            codesStatus != HttpStatusCode.OK -> respondJson(ERROR_UNAVAILABLE, codesStatus)
+                            else -> respondJson("""{"recovery_codes":["AAAA-BBBB-CCCC-DDDD"]}""")
+                        }
+                    "/v1/me/mfa/passkey/options" -> respondJson(PASSKEY_OPTIONS)
+                    "/v1/me/mfa/verify" ->
+                        if (stepUpAnswersWrong) {
+                            respondJson(ERROR_INVALID_CODE, HttpStatusCode.Unauthorized)
+                        } else {
+                            steppedUp = true
+                            respondJson("", HttpStatusCode.NoContent)
+                        }
+                    "/v1/me" -> respondJson(ME)
+                    "/v1/me/sessions" -> respondJson(SESSIONS)
+                    "/v1/me/passkeys" -> respondJson(PASSKEYS)
+                    else -> respondJson(ERROR_NOT_FOUND, HttpStatusCode.NotFound)
+                }
+            }
+        val remote = AuthRemote(client)
+        session = SessionManager(remote, MemoryTokenStore(), clock = FixedClock(Instant.fromEpochSeconds(NOW)))
+        session.signedIn(TokenResponse("a", 900, "r", "s", "u"))
+        return AccountViewModel(AuthRepository(remote, session, DeviceName { null }))
+    }
+
     private suspend fun TestScope.repository(
         calls: MutableList<String>,
         accountStatus: HttpStatusCode = HttpStatusCode.OK,
@@ -374,6 +515,8 @@ class AccountViewModelTest : ViewModelTest() {
     }
 
     private companion object {
+        const val RECOVERY_CALL = "POST /v1/me/mfa/recovery-codes"
+        const val ERROR_INVALID_CODE = """{"error":{"code":"invalid_code","message":"m","request_id":"x"}}"""
         const val ERROR_STEP_UP = """{"error":{"code":"second_factor_required","message":"m","request_id":"x"}}"""
         const val NOW = 1_800_000_000L
         const val PASSKEY_OPTIONS = """{"request_id":"r","public_key":{"challenge":"AAAA"}}"""

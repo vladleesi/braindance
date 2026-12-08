@@ -7,10 +7,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -72,10 +75,12 @@ import dev.vladleesi.braindanceapp.resources.auth_error_unsupported
 import dev.vladleesi.braindanceapp.resources.auth_or
 import dev.vladleesi.braindanceapp.resources.auth_password_rule_met
 import dev.vladleesi.braindanceapp.resources.auth_password_rule_unmet
+import dev.vladleesi.braindanceapp.resources.auth_support_lost
 import dev.vladleesi.braindanceapp.resources.profile_privacy_policy
 import dev.vladleesi.braindanceapp.resources.terms_of_use
 import dev.vladleesi.braindanceapp.system.desktopLayout
 import dev.vladleesi.braindanceapp.ui.components.InlineAction
+import dev.vladleesi.braindanceapp.ui.components.SUPPORT_EMAIL
 import dev.vladleesi.braindanceapp.ui.components.SpacerStatusBarInsets
 import dev.vladleesi.braindanceapp.ui.components.TopAppBar
 import dev.vladleesi.braindanceapp.ui.components.pageColumn
@@ -198,6 +203,54 @@ internal fun AuthLink(
             },
         enabled = enabled,
     )
+}
+
+/**
+ * The links that end a step, side by side where they fit and wrapping when they do not (a narrow window, large text).
+ * Each keeps its own 44 dp target, focus ring, and underline. The group is shifted left by the links' side padding
+ * (`Dimens.space2`), so the first label lines up with the body text above it, as the disclosure buttons do.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun AuthLinkGroup(
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(Dimens.space2),
+        modifier = modifier.fillMaxWidth().offset(x = -Dimens.space2),
+    ) {
+        content()
+    }
+}
+
+/**
+ * "Lost access to all of these? Email support@braindancegg.com" for someone who cannot pass the second step. The
+ * address is an underlined [InlineAction] that opens the mail app through [openSupport], so it has a focus ring and a
+ * 44 dp target like the other links. It follows the sentence, or starts the next line when it does not fit. The page
+ * promises nothing about what support does.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun SupportNote(
+    openSupport: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    FlowRow(
+        // The address's own padding is shifted away below, so this gap keeps its target clear of the sentence.
+        horizontalArrangement = Arrangement.spacedBy(Dimens.space2),
+        itemVerticalAlignment = Alignment.CenterVertically,
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Text(text = stringResource(Res.string.auth_support_lost), style = productType.label, color = textMuted)
+        InlineAction(
+            label = AnnotatedString(SUPPORT_EMAIL, SpanStyle(textDecoration = TextDecoration.Underline)),
+            onClick = openSupport,
+            color = textColor,
+            // Without this a wrapped address would be indented by the link's padding.
+            modifier = Modifier.offset(x = -Dimens.space2),
+        )
+    }
 }
 
 /**
@@ -387,7 +440,11 @@ internal fun AuthPartsPreview() {
             PasswordRequirement(text = "At least 15 characters", met = true)
             PasswordRequirement(text = "At least 15 characters", met = false)
             ProblemText(AuthProblem.InvalidCredentials)
-            AuthLink(text = "Use a different email", onClick = {})
+            AuthLinkGroup {
+                AuthLink(text = "Send a new code", onClick = {})
+                AuthLink(text = "Use a different email", onClick = {})
+            }
+            SupportNote(openSupport = {})
         }
     }
 }
