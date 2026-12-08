@@ -41,7 +41,7 @@ releases. Game tracking, collections, wishlist, advanced search filters, and new
 | **Web (experimental)** | [Open the preview](https://app.braindancegg.com/) in a current browser with WasmGC support. |
 | **Android and iOS** | Build from source. Store releases are planned. |
 
-The version of this checkout is [0.38.0](https://github.com/vladleesi/braindance/releases/tag/app-v0.38.0).
+The version of this checkout is [0.38.1](https://github.com/vladleesi/braindance/releases/tag/app-v0.38.1).
 [GitHub releases](https://github.com/vladleesi/braindance/releases) provide source code. See
 [CHANGELOG.md](CHANGELOG.md) for changes by version.
 
