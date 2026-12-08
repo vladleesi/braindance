@@ -1,9 +1,8 @@
 # Versioning and releases
 
 - Where SemVer 2.0.0 is adopted, classify the declared public API from `1.0.0`:
-  MAJOR for incompatible changes, MINOR for compatible additions/deprecations,
-  PATCH for compatible fixes. Reset lower components on MAJOR/MINOR increments;
-  `0.y.z` offers no stable API guarantee. Document user-visible changes and migrations.
+  MAJOR for incompatibility, MINOR for compatible additions or deprecations,
+  PATCH for compatible fixes. Document user-visible changes and migrations.
 
 ## Weekly frontend releases
 

@@ -46,14 +46,11 @@ Keep the public notes concise and put engineering evidence in the review.
 
 ## Decide whether to proceed
 
-Use the project's checks and, if available, `verify-change` to select evidence for
-security, data integrity, compatibility and credible performance risks. Identify
-which journeys need staging, device, manual or upgrade checks. For each material
-gate, record the revision or artifact, environment, result and evidence. Verify
-the check's source and what ran against the head, test merge or queued revision.
-Distinguish missing, pending, failed and legitimately inapplicable checks. Explain
-each material skip. A green aggregate cannot establish an untested behavior or a
-required human sign-off.
+Use applicable project gates and `verify-change` when available. Tie
+each gate and sign-off to its revision or artifact and environment. Inspect the
+source and result of checks on the head, test merge or queued revision. Account
+for required staging, device, manual and upgrade checks. Explain material skips
+and distinguish missing, pending, failed and inapplicable gates.
 
 Immediately before shipping, refresh the candidate, target, approvals and gates.
 If either revision moved, compare the delta, retire resolved findings and renew

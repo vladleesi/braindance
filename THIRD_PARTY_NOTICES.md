@@ -6,8 +6,8 @@ converting, bundling, or distributing them. Include the full applicable license 
 ## Agent guidelines
 
 The imported rules in `AGENTS.md` and `docs/agent-guidance/*.md` come from
-[vladleesi/agent-guidelines v2.1.1](https://github.com/vladleesi/agent-guidelines/tree/v2.1.1),
-commit `78fe0fb0b8767010a7ad3ec96e7e8c2bf6f16ab8`.
+[vladleesi/agent-guidelines v3.0.0](https://github.com/vladleesi/agent-guidelines/tree/v3.0.0),
+commit `9b61e70ed2a1fd6985e0587c281772d930054452`.
 Selected modules in order: agent-workflow, general, product, testing, security, git, ci, release, deployment,
 kotlin, compose, python and frontend. The imported rules are reproduced verbatim.
 The copyright and permission notice is retained in the
@@ -15,8 +15,9 @@ The copyright and permission notice is retained in the
 first-party MPL-2.0 instructions. This is a one-time import; fetching, comparing with, or updating the collection
 requires an explicit user request.
 
-The repository skills in [.agents/skills](.agents/skills) come from
-[agent-guidelines v2.1.0](https://github.com/vladleesi/agent-guidelines/tree/3fb063255627270d49d34dc3e1b00a10f0b9f574/skills)
+The repository skills in [.agents/skills](.agents/skills) and [.claude/skills](.claude/skills) (`deliver-change`,
+`verify-change`, `ship-release`) and the team delivery profiles in [.claude/agents](.claude/agents) and
+[.codex/agents](.codex/agents) come from the same release and commit, installed with its `scripts/install-team.py`,
 and use the same [MIT license](LICENSES/Agent-guidelines-MIT.txt).
 
 ## Bundled code and fonts

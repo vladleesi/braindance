@@ -11,6 +11,4 @@
 - Keep blocking work out of async handlers; use async dependencies or deliberate
   thread/process boundaries. Do not mark synchronous work `async` without a
   concurrency benefit.
-- Specify persistent-format encodings; use filesystem path APIs.
-- Reuse project formatters, linters, type checkers, and test runners; justify and
-  narrowly scope suppressions.
+- Specify encodings for persisted text. Justify and narrowly scope suppressions.
