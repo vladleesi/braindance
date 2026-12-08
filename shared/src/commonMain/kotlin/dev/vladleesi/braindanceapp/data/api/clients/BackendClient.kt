@@ -27,7 +27,7 @@ object BackendClient {
             // After the retry plugin, so a retried attempt carries the same token and App Check header.
             install(AuthPlugin, auth)
         }
-        return if (engine == null) HttpClient(config) else HttpClient(engine, config)
+        return if (engine == null) createPlatformHttpClient(config) else HttpClient(engine, config)
     }
 }
 

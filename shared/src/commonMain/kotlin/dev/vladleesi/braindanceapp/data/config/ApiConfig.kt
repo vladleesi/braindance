@@ -50,6 +50,9 @@ object ApiConfig {
 
         fun link(provider: String) = "v1/me/identities/$provider/link"
 
+        /** Browsers: where to send the page to connect [provider] to the signed-in account. Sets a binding cookie. */
+        fun webLinkStart(provider: String) = "v1/me/identities/$provider/link/start"
+
         fun identity(id: String) = "v1/me/identities/${id.pathSegment()}"
 
         fun session(id: String) = "v1/me/sessions/${id.pathSegment()}"
@@ -62,8 +65,13 @@ object ApiConfig {
             return relative == ME || relative.startsWith("$ME/") || relative == LOGOUT_ALL
         }
 
-        /** Routes whose cookies (refresh, sign-in binding, pending second factor) browsers must send. */
-        fun usesAuthCookies(path: String): Boolean = path.trimStart('/').startsWith("v1/auth/")
+        /** Routes whose cookies (refresh, sign-in or link binding, pending second factor) browsers must send. */
+        fun usesAuthCookies(path: String): Boolean {
+            val relative = path.trimStart('/')
+            return relative.startsWith("v1/auth/") || WebLinkStart.matches(relative)
+        }
+
+        private val WebLinkStart = Regex("""^v1/me/identities/[a-z]+/link/start$""")
 
         /**
          * Routes in the backend's default App Check replay groups, which spend each token, so they get a limited-use

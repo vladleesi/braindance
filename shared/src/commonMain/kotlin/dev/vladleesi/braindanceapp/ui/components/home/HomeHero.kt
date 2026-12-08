@@ -49,6 +49,8 @@ import dev.vladleesi.braindanceapp.ui.components.ButtonPalette
 import dev.vladleesi.braindanceapp.ui.components.PrimaryButton
 import dev.vladleesi.braindanceapp.ui.components.TonalButton
 import dev.vladleesi.braindanceapp.ui.components.buttonTextStyle
+import dev.vladleesi.braindanceapp.ui.components.forAttempt
+import dev.vladleesi.braindanceapp.ui.components.rememberCoverRetries
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.CornerShapes
 import dev.vladleesi.braindanceapp.ui.style.Dimens
@@ -261,6 +263,7 @@ private fun CoverStack(
                 val cover = shown.getOrNull(index)
                 val url = cover?.backgroundImageUrl.orEmpty()
                 var imageLoading by remember(url) { mutableStateOf(url.isNotBlank()) }
+                val retries = rememberCoverRetries(url)
                 val artwork = Modifier.size(size.width, size.height).clip(CornerShapes.small).background(heroControl)
                 val artworkModifier =
                     if (animate && (loading || imageLoading)) artwork.shimmerEffect() else artwork
@@ -268,12 +271,17 @@ private fun CoverStack(
                     Box(artworkModifier)
                 } else {
                     AsyncImage(
-                        model = rememberCachedImageRequest(data = url, memoryCacheKey = "hh-${cover.id}"),
+                        model =
+                            rememberCachedImageRequest(data = url, memoryCacheKey = "hh-${cover.id}")
+                                .forAttempt(retries.attempt),
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
                         onLoading = { imageLoading = true },
                         onSuccess = { imageLoading = false },
-                        onError = { imageLoading = false },
+                        onError = {
+                            imageLoading = false
+                            retries.onError()
+                        },
                         modifier = artworkModifier,
                     )
                 }

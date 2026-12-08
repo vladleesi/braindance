@@ -60,6 +60,12 @@ class HomeViewModel(
     private var eventsJob: Job? = null
     private var refreshJob: Job? = null
 
+    // Sections whose load was still running when the app went to the background, and whether the app is in front now.
+    // A load that spans a stop can fail only because the connection died while the app was frozen, so when it fails
+    // after the app is back, it is asked for once more.
+    private val loadsAcrossStop = mutableSetOf<HomeSection>()
+    private var inFront = true
+
     override fun onLoad() {
         loadTrendingNow()
         loadMostAnticipated()
@@ -79,33 +85,78 @@ class HomeViewModel(
             }
     }
 
+    /** The app left the screen: whatever is loading now is remembered, see [loadsAcrossStop]. */
+    fun appStopped() {
+        inFront = false
+        sectionStates.forEach { (section, state) ->
+            if (state.value is SectionState.Loading) loadsAcrossStop += section
+        }
+    }
+
+    /** The app is back: loads again what failed meanwhile ([reloadFailedSections]). */
+    fun appResumed() {
+        inFront = true
+        reloadFailedSections()
+    }
+
+    /**
+     * Loads again every section that ended in an error, once, when the app comes back to the screen. A section that is
+     * loading or has its cards is left as it is, and one that is already loading again from an earlier return is not
+     * started a second time, so rapid returns keep one load per section.
+     */
+    fun reloadFailedSections() {
+        sectionStates.forEach { (section, state) -> if (state.value is SectionState.Error) reload(section) }
+    }
+
+    private fun reload(section: HomeSection) =
+        when (section) {
+            HomeSection.Trending -> loadTrendingNow()
+            HomeSection.Anticipated -> loadMostAnticipated()
+            HomeSection.Giveaways -> loadGiveaways()
+            HomeSection.Events -> loadEvents()
+        }
+
+    private val sectionStates: Map<HomeSection, StateFlow<SectionState<*>>>
+        get() =
+            mapOf(
+                HomeSection.Trending to _trendingNow,
+                HomeSection.Anticipated to _mostAnticipated,
+                HomeSection.Giveaways to _giveaways,
+                HomeSection.Events to eventFeed,
+            )
+
     fun loadMostAnticipated(pageSize: Int = HomeRepo.ANTICIPATED_PAGE_SIZE) {
         mostAnticipatedJob =
-            loadSection(mostAnticipatedJob, _mostAnticipated) {
+            loadSection(HomeSection.Anticipated, mostAnticipatedJob, _mostAnticipated) {
                 homeRepo.mostAnticipated(pageSize = pageSize).map { it.toGameCardModels() }
             }
     }
 
     fun loadGiveaways(pageSize: Int = PAGE_SIZE) {
         giveawaysJob =
-            loadSection(giveawaysJob, _giveaways) {
+            loadSection(HomeSection.Giveaways, giveawaysJob, _giveaways) {
                 gamerPowerRepo.giveaways(pageSize = pageSize).map { it.mapperGiveawayModel() }
             }
     }
 
     fun loadEvents() {
         eventsJob =
-            loadSection(eventsJob, eventFeed) { homeRepo.events().map { events -> events.distinctBy { it.id } } }
+            loadSection(HomeSection.Events, eventsJob, eventFeed) {
+                homeRepo.events().map { events ->
+                    events.distinctBy { it.id }
+                }
+            }
     }
 
     fun loadTrendingNow() {
         trendingJob =
-            loadSection(trendingJob, _trendingNow) {
+            loadSection(HomeSection.Trending, trendingJob, _trendingNow) {
                 homeRepo.trendingNow().map { items -> items.map { it.toGameCardModel() }.distinctBy { it.id } }
             }
     }
 
     private fun <T> loadSection(
+        section: HomeSection,
         previous: Job?,
         state: MutableStateFlow<SectionState<T>>,
         load: suspend () -> Outcome<List<T>>,
@@ -113,11 +164,18 @@ class HomeViewModel(
         previous?.cancel()
         return viewModelScope.launch {
             state.value = SectionState.Loading
+            // A mark from an older load does not belong to this one.
+            loadsAcrossStop.remove(section)
+            val outcome = load()
+            val spannedStop = loadsAcrossStop.remove(section)
             state.value =
-                when (val outcome = load()) {
+                when (outcome) {
                     is Outcome.Success -> SectionState.Success(outcome.value)
                     is Outcome.Failure -> SectionState.Error(outcome.error)
                 }
+            // Failed after the app came back from a stop: ask once more. The flag was cleared above, so a second
+            // failure stays an error, and the section's job is replaced, never doubled.
+            if (spannedStop && inFront && state.value is SectionState.Error) reload(section)
         }
     }
 
@@ -131,6 +189,8 @@ class HomeViewModel(
 
     private fun List<GameItem>.toGameCardModels() = mapNotNull { it.toGameCardModel() }.distinctBy { it.id }
 }
+
+private enum class HomeSection { Trending, Anticipated, Giveaways, Events }
 
 /** Maps a game to its card with an optional [label], or null without an ID, since such a card cannot be opened. */
 internal fun GameItem.toGameCardModel(label: GameCardLabel? = null): GameCardModel? {

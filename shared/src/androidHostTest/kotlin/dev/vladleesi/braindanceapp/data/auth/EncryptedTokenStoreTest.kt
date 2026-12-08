@@ -50,6 +50,28 @@ class EncryptedTokenStoreTest {
         }
 
     @Test
+    fun theDevicePasskeyIdsLiveInsideTheEncryptedSessionAndGoWithIt() =
+        runTest {
+            val withIds = session.copy(passkeyIds = listOf("p1", "p2"))
+            open().write(withIds)
+
+            assertFalse("p1" in file.readBytes().decodeToString(), "not in the clear")
+            val reopened = open()
+            assertEquals(listOf("p1", "p2"), reopened.read()?.passkeyIds)
+
+            reopened.clear()
+            assertNull(open().read())
+        }
+
+    @Test
+    fun aSessionStoredBeforeTheIdsExistedStillReads() =
+        runTest {
+            open().write(session)
+
+            assertEquals(emptyList(), open().read()?.passkeyIds)
+        }
+
+    @Test
     fun theFileHoldsNoTokenInTheClear() =
         runTest {
             open().write(session)

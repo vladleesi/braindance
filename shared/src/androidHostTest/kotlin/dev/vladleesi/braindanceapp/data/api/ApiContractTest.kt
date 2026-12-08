@@ -60,6 +60,7 @@ class ApiContractTest {
                 ApiConfig.AuthEndpoints.token("{provider}"),
                 ApiConfig.AuthEndpoints.webStart("{provider}"),
                 ApiConfig.AuthEndpoints.link("{provider}"),
+                ApiConfig.AuthEndpoints.webLinkStart("{provider}"),
                 "v1/me/identities/{id}",
                 "v1/me/sessions/{id}",
                 "v1/me/passkeys/{id}",

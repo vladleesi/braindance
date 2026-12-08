@@ -79,7 +79,7 @@ class AccountCacheTest : ViewModelTest() {
         runTest(dispatcher) {
             val setup = setup(accessExpiresIn = 0)
 
-            assertEquals("Ann", (setup.repository.refreshAccountName() as AuthResult.Success).value)
+            assertEquals("Ann", (setup.repository.refreshAccount() as AuthResult.Success).value.account.displayName)
             assertEquals(AuthState.SignedIn("u", "Ann"), setup.repository.state.value)
             assertEquals("Ann", setup.store.session?.label)
 
@@ -103,7 +103,7 @@ class AccountCacheTest : ViewModelTest() {
     fun theRememberedNameGoesWithTheSession() =
         runTest(dispatcher) {
             val setup = setup()
-            setup.repository.refreshAccountName()
+            setup.repository.refreshAccount()
             assertEquals("Ann", setup.store.session?.label)
 
             setup.session.signedOut()

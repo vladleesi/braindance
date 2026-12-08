@@ -176,7 +176,12 @@ Passkeys are their own card (`PasskeysSection`), not rows among the security set
 first, named for the device that made it ("Chrome on macOS", "Pixel") unless its owner renamed it. Under the name sit
 its kind (synced passkey, this device only, security key) with the day it was added, then when it was last used or
 "Not used yet". Remove is the pill at the end. The last row adds one, with a hint while there are none, and says so
-plainly on a device that cannot.
+plainly on a device that cannot. While one is being added the row says what it waits for in words, never a spinner:
+"Opening…" until the device's sheet returns, then "Saving…" until the API has verified it, announced politely, with
+every button off. The new passkey joins the list at once, newest first. A device that is known to hold one of the
+account's passkeys does not offer the row at all, and with exactly one known its row starts with "This device".
+Web shows Connect on the Google row, since the browser has no native sheet: it sends the page to Google and back to
+Account, which then says Connected or why not.
 Passkeys and devices are lists of like things, so their rows are `compact` (12 dp above and below, the same text); a
 row that stands alone, such as the authenticator app, keeps the roomier padding.
 **Opening without waiting.** A screen that shows an account opens with what it showed last time and reads again behind

@@ -28,6 +28,11 @@ data class StoredSession(
      * and gone with the session. Older stored sessions have none.
      */
     val label: String? = null,
+    /**
+     * The backend's IDs of the passkeys this device is known to hold, so Account can stop offering a second one (see
+     * [DevicePasskeys]). Stored where the session is, so it goes with it. Older stored sessions have none.
+     */
+    val passkeyIds: List<String> = emptyList(),
 )
 
 /** Where the session lives: Android Keystore-encrypted DataStore, the iOS Keychain, or memory on the web. */
@@ -94,7 +99,8 @@ class SessionManager(
         if (loaded) return
         loadMutex.withLock {
             if (loaded) return
-            session = store.read()
+            // Whatever was stored is checked on the way in: an unreadable ID list is dropped, never trusted.
+            session = store.read()?.let { it.copy(passkeyIds = DevicePasskeys.sanitize(it.passkeyIds)) }
             loaded = true
             publish()
         }
@@ -167,6 +173,28 @@ class SessionManager(
         }
     }
 
+    /** The passkeys [userId]'s account is known to hold on this device. None for any other user. */
+    fun devicePasskeyIds(userId: String): List<String> = session?.takeIf { it.userId == userId }?.passkeyIds.orEmpty()
+
+    /**
+     * Changes the remembered passkey IDs of [userId], which must be the signed-in user: the new list is [change] of the
+     * current one, checked by [DevicePasskeys.sanitize]. Nothing is written when it comes out the same.
+     */
+    suspend fun updateDevicePasskeys(
+        userId: String,
+        change: (List<String>) -> List<String>,
+    ) {
+        mutex.withLock {
+            val current = session ?: return@withLock
+            if (current.userId != userId) return@withLock
+            val ids = DevicePasskeys.sanitize(change(current.passkeyIds))
+            if (ids == current.passkeyIds) return@withLock
+            val next = current.copy(passkeyIds = ids)
+            store.write(next)
+            session = next
+        }
+    }
+
     /** Forgets the session on this device. The caller has already told the backend, or the backend ended it. */
     suspend fun signedOut() {
         mutex.withLock { forget() }
@@ -230,6 +258,7 @@ class SessionManager(
         accessExpiresAtEpochSeconds = (clock.now() + expiresIn.seconds).epochSeconds,
         // The same person keeps their remembered name across a refresh; anyone else starts without one.
         label = previous?.label?.takeIf { previous.userId == userId },
+        passkeyIds = previous?.passkeyIds?.takeIf { previous.userId == userId }.orEmpty(),
     )
 
     companion object {

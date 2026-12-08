@@ -31,7 +31,8 @@
 - `BrowserHistorySync` rewrites the address to the route's path when its effects start, so "at startup" means while
   `BraindanceApp` first composes, never in an effect. `BrowserAuthReturnHandler` reads the sign-in markers
   (`?complete`, `?mfa_required`, `?auth_error`) there, before the navigation graph, and hands each to the screen that
-  uses it, which takes it once.
+  uses it, which takes it once. The connect markers (`?linked`, `?link_error`) are read only on `/account`, go to
+  Account without opening sign-in, and are taken once there.
 - Sign-in and account calls fail as "no connection" when the browser cannot read the response, whatever the server did.
   When a call fails that way but the change happened (it shows after a reload), or a revoked session shows a
   connection error, check the response headers first (`CorsContractTest` in the private backend repository). Map the
@@ -45,9 +46,12 @@
 - No screen says whether an address has an account: the first sign-in step goes to the password step for everyone, and
   someone new chooses Create an account there.
 - Cached account data lives in memory only (`AccountCache`), is emptied by whatever ends a session (sign-out, expiry,
-  another sign-in), and is offered only for the signed-in user's id. The one thing kept on disk is the account's display
-  name, inside the encrypted session on Android and iOS and never in browser storage, so it goes with the session. Do not
-  persist device lists, addresses, or tokens for a faster first frame.
+  another sign-in), and is offered only for the signed-in user's id. Kept on disk are only the account's display
+  name, inside the encrypted session on Android and iOS and never in browser storage, and the backend's opaque IDs of
+  the passkeys this device holds (`StoredSession.passkeyIds`, at most 20, checked on every read). The IDs are a hint for
+  the Add row and nothing else, never sent or used to allow anything, and live in the encrypted session or, on the web,
+  in the one `braindance.passkeys` key beside the signed-in key, which every end of the session removes. Do not persist
+  device lists, addresses, or tokens for a faster first frame.
 - Before delivering a changed sign-in or account flow, run it in a browser against the local API or a fake one:
   sign in, reload on the account page, sign out another device, a revoked session, an invalid address, and a failed
   call. Say which of these you could not run.

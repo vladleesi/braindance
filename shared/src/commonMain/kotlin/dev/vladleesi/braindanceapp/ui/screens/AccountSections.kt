@@ -17,7 +17,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -56,10 +58,14 @@ import dev.vladleesi.braindanceapp.resources.account_passkey_added
 import dev.vladleesi.braindanceapp.resources.account_passkey_device_only
 import dev.vladleesi.braindanceapp.resources.account_passkey_last_used
 import dev.vladleesi.braindanceapp.resources.account_passkey_never_used
+import dev.vladleesi.braindanceapp.resources.account_passkey_opening
+import dev.vladleesi.braindanceapp.resources.account_passkey_saving
 import dev.vladleesi.braindanceapp.resources.account_passkey_security_key
 import dev.vladleesi.braindanceapp.resources.account_passkey_synced
+import dev.vladleesi.braindanceapp.resources.account_passkey_this_device
 import dev.vladleesi.braindanceapp.resources.account_passkeys
 import dev.vladleesi.braindanceapp.resources.account_passkeys_none
+import dev.vladleesi.braindanceapp.resources.account_passkeys_unread
 import dev.vladleesi.braindanceapp.resources.account_passkeys_unsupported
 import dev.vladleesi.braindanceapp.resources.account_password_change
 import dev.vladleesi.braindanceapp.resources.account_password_set
@@ -78,6 +84,7 @@ import dev.vladleesi.braindanceapp.resources.account_via_apple
 import dev.vladleesi.braindanceapp.resources.account_via_google
 import dev.vladleesi.braindanceapp.resources.account_via_passkey
 import dev.vladleesi.braindanceapp.resources.account_via_password
+import dev.vladleesi.braindanceapp.resources.auth_try_again
 import dev.vladleesi.braindanceapp.ui.auth.AuthLink
 import dev.vladleesi.braindanceapp.ui.components.ButtonSize
 import dev.vladleesi.braindanceapp.ui.components.Tag
@@ -91,6 +98,7 @@ import dev.vladleesi.braindanceapp.ui.style.productType
 import dev.vladleesi.braindanceapp.ui.style.surface
 import dev.vladleesi.braindanceapp.ui.style.textMuted
 import dev.vladleesi.braindanceapp.ui.viewmodels.AccountPanel
+import dev.vladleesi.braindanceapp.ui.viewmodels.PasskeyStep
 import dev.vladleesi.braindanceapp.utils.formatShortDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
@@ -187,6 +195,8 @@ internal fun SettingRow(
     detail: String?,
     modifier: Modifier = Modifier,
     compact: Boolean = false,
+    /** The row's text is announced politely when it changes, such as a waiting state that appears under the title. */
+    announce: Boolean = false,
     trailing: @Composable () -> Unit = {},
 ) {
     Row(
@@ -194,7 +204,19 @@ internal fun SettingRow(
         horizontalArrangement = Arrangement.spacedBy(Dimens.space3),
         modifier = modifier.fillMaxWidth().padding(vertical = if (compact) Dimens.space3 else Dimens.space4),
     ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Dimens.micro)) {
+        Column(
+            modifier =
+                Modifier.weight(1f).then(
+                    if (announce) {
+                        Modifier.semantics {
+                            liveRegion = LiveRegionMode.Polite
+                        }
+                    } else {
+                        Modifier
+                    },
+                ),
+            verticalArrangement = Arrangement.spacedBy(Dimens.micro),
+        ) {
             Text(text = title, style = productType.label.copy(fontWeight = FontWeight.SemiBold), color = textColor)
             if (!detail.isNullOrBlank()) Text(text = detail, style = productType.meta, color = textMuted)
         }
@@ -363,13 +385,34 @@ internal fun PasskeysSection(
     passkeys: List<Passkey>,
     busy: Boolean,
     actions: AccountActions,
+    deviceIds: List<String> = emptyList(),
+    step: PasskeyStep = PasskeyStep.Idle,
+    unread: Boolean = false,
 ) {
     val viewModel = actions.viewModel
+    if (unread) {
+        // Nothing was read, so "no passkeys" and Add would both be guesses.
+        SettingsSection(
+            stringResource(Res.string.account_passkeys),
+            listOf {
+                SettingRow(title = stringResource(Res.string.account_passkeys_unread), detail = null) {
+                    RowAction(stringResource(Res.string.auth_try_again), { viewModel?.load() }, !busy)
+                }
+            },
+        )
+        return
+    }
     val rows = mutableListOf<@Composable () -> Unit>()
+    // With exactly one passkey known to be on this device, its row says so.
+    val thisDevice = deviceIds.singleOrNull()
     passkeys.sortedByDescending { it.createdAt }.forEach { passkey ->
         rows +=
             {
-                SettingRow(title = passkey.name, detail = passkey.description(), compact = true) {
+                SettingRow(
+                    title = passkey.name,
+                    detail = passkey.description(onThisDevice = passkey.id == thisDevice),
+                    compact = true,
+                ) {
                     RowAction(
                         stringResource(Res.string.account_remove),
                         { viewModel?.removePasskey(passkey.id) },
@@ -379,12 +422,23 @@ internal fun PasskeysSection(
                 }
             }
     }
-    if (actions.passkeys) {
+    // A device that already holds one of the account's passkeys cannot make another, so Add is not offered there.
+    val listedIds = passkeys.map { it.id }.toSet()
+    val deviceHoldsOne = deviceIds.isNotEmpty() && deviceIds.all { it in listedIds }
+    if (actions.passkeys && !deviceHoldsOne) {
         rows +=
             {
+                val waiting =
+                    when (step) {
+                        PasskeyStep.Opening -> stringResource(Res.string.account_passkey_opening)
+                        PasskeyStep.Saving -> stringResource(Res.string.account_passkey_saving)
+                        PasskeyStep.Idle -> null
+                    }
                 SettingRow(
                     title = stringResource(Res.string.account_add_passkey),
-                    detail = if (passkeys.isEmpty()) stringResource(Res.string.account_passkeys_none) else null,
+                    detail =
+                        waiting ?: if (passkeys.isEmpty()) stringResource(Res.string.account_passkeys_none) else null,
+                    announce = true,
                 ) {
                     RowAction(stringResource(Res.string.account_add), actions::addPasskey, !busy)
                 }
@@ -397,12 +451,14 @@ internal fun PasskeysSection(
 
 /** "Synced · Added 5 Dec", and "Last used 8 Dec" under it, or "Not used yet". */
 @Composable
-private fun Passkey.description(): String {
+private fun Passkey.description(onThisDevice: Boolean): String {
+    // "This device" names where it lives, so it stands in for "This device only" instead of repeating it.
     val kind =
         stringResource(
             when {
                 securityKey -> Res.string.account_passkey_security_key
                 synced -> Res.string.account_passkey_synced
+                onThisDevice -> Res.string.account_passkey_this_device
                 else -> Res.string.account_passkey_device_only
             },
         )
@@ -410,7 +466,9 @@ private fun Passkey.description(): String {
     val used =
         lastUsedAt?.let { stringResource(Res.string.account_passkey_last_used, it.dayLabel()) }
             ?: stringResource(Res.string.account_passkey_never_used)
-    return listOfNotNull(listOfNotNull(kind, added).joinToString(" · "), used).joinToString("\n")
+    val keepsKindName = securityKey || synced
+    val here = if (onThisDevice && keepsKindName) stringResource(Res.string.account_passkey_this_device) else null
+    return listOfNotNull(listOfNotNull(here, kind, added).joinToString(" · "), used).joinToString("\n")
 }
 
 @Composable

@@ -4,6 +4,7 @@ package dev.vladleesi.braindanceapp.ui.viewmodels
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dev.vladleesi.braindanceapp.data.auth.AccountReadMaxAge
 import dev.vladleesi.braindanceapp.data.auth.AuthRepository
 import dev.vladleesi.braindanceapp.data.auth.AuthState
 import dev.vladleesi.braindanceapp.data.auth.displayLabel
@@ -32,7 +33,10 @@ sealed interface ProfileAccount {
     ) : ProfileAccount
 }
 
-/** Follows the session: reads it from the device once, then names the signed-in account. */
+/**
+ * Follows the session: reads it from the device once, then reads the signed-in account (its name, devices, and
+ * passkeys) so Account opens with it, and names the account from it.
+ */
 class ProfileAccountViewModel(
     private val repository: AuthRepository,
 ) : ViewModel() {
@@ -64,7 +68,7 @@ class ProfileAccountViewModel(
                     if (userId == null) return@collectLatest
                     resolving.value = true
                     try {
-                        repository.refreshAccountName()
+                        repository.refreshAccount(maxAge = AccountReadMaxAge)
                     } finally {
                         resolving.value = false
                     }

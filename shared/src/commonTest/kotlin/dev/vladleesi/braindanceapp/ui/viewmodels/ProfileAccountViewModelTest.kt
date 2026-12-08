@@ -3,6 +3,7 @@
 package dev.vladleesi.braindanceapp.ui.viewmodels
 
 import dev.vladleesi.braindanceapp.data.auth.AccountCache
+import dev.vladleesi.braindanceapp.data.auth.AccountReadMaxAge
 import dev.vladleesi.braindanceapp.data.auth.AuthRemote
 import dev.vladleesi.braindanceapp.data.auth.AuthRepository
 import dev.vladleesi.braindanceapp.data.auth.DeviceName
@@ -21,6 +22,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlin.time.Instant
 
 class ProfileAccountViewModelTest : ViewModelTest() {
@@ -48,7 +50,7 @@ class ProfileAccountViewModelTest : ViewModelTest() {
                 viewModel.account.value,
                 "no wait for the network",
             )
-            assertEquals(listOf("GET /v1/me"), calls)
+            assertTrue("GET /v1/me" in calls, "the account is read in the background: $calls")
 
             gate.complete(Unit)
             advanceUntilIdle()
@@ -86,6 +88,32 @@ class ProfileAccountViewModelTest : ViewModelTest() {
             assertEquals(ProfileAccount.SignedIn(name = null, resolving = false), viewModel.account.value)
         }
 
+    @Test
+    fun profileReadsTheWholeAccountSoAccountOpensWithoutAnotherRead() =
+        runTest(dispatcher) {
+            val calls = mutableListOf<String>()
+            val repository = repository(calls, stored = session(label = "Ann"))
+            ProfileAccountViewModel(repository)
+            advanceUntilIdle()
+
+            assertEquals(
+                setOf("GET /v1/me", "GET /v1/me/sessions", "GET /v1/me/passkeys"),
+                calls.toSet(),
+                "one read of the account, its devices, and its passkeys",
+            )
+            val viewModel = AccountViewModel(repository)
+            assertTrue(viewModel.state.value.load is AccountLoad.Loaded, "Account's first frame is the page")
+            val requests = calls.size
+
+            viewModel.load(maxAge = AccountReadMaxAge)
+            advanceUntilIdle()
+            assertEquals(requests, calls.size, "within the max age there is no second trio")
+
+            viewModel.load()
+            advanceUntilIdle()
+            assertTrue(calls.size > requests, "Try again and reloads after a change still read")
+        }
+
     private fun session(label: String?) = StoredSession("u", "r", "a", NOW + 900, label)
 
     private suspend fun TestScope.repository(
@@ -100,10 +128,10 @@ class ProfileAccountViewModelTest : ViewModelTest() {
             mockBackendClient(dispatcher, auth = { tokens = { session } }) { request ->
                 calls += "${request.method.value} ${request.url.encodedPath}"
                 gate?.await()
-                if (meStatus == HttpStatusCode.OK) {
-                    respondJson(ME)
-                } else {
-                    respondJson(ERROR_UNAVAILABLE, meStatus)
+                when {
+                    meStatus != HttpStatusCode.OK -> respondJson(ERROR_UNAVAILABLE, meStatus)
+                    request.url.encodedPath == "/v1/me" -> respondJson(ME)
+                    else -> respondJson("[]")
                 }
             }
         val store = MemoryTokenStore().also { it.session = stored }

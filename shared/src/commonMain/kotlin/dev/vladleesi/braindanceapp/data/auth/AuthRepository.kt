@@ -154,6 +154,20 @@ class AuthRepository(
                 ?: throw AuthException(AuthProblem.Unexpected)
         }
 
+    /**
+     * Browsers: the provider page to send this tab to in order to connect [provider] to the signed-in account. It comes
+     * back to [returnTo] with the result in the address. Needs a step-up like the native link
+     * ([AuthProblem.StepUpRequired]). The address is checked like a sign-in address before anything follows it.
+     */
+    suspend fun webLinkUrl(
+        provider: NativeProvider,
+        returnTo: String,
+    ): AuthResult<String> =
+        result {
+            remote.webLinkStart(provider, returnTo).authorizationUrl.takeIf { it.isProviderSignInUrl() }
+                ?: throw AuthException(AuthProblem.Unexpected)
+        }
+
     suspend fun passwordSignIn(
         email: String,
         password: String,
@@ -263,39 +277,42 @@ class AuthRepository(
                 val passkeys = async { passkeys() }
                 when (val me = account.await()) {
                     is AuthResult.Failure -> me
-                    is AuthResult.Success -> {
-                        val snapshot =
-                            AccountSnapshot(
-                                account = me.value,
-                                sessions = (sessions.await() as? AuthResult.Success)?.value.orEmpty(),
-                                passkeys = (passkeys.await() as? AuthResult.Success)?.value.orEmpty(),
-                                fetchedAt = clock.now(),
-                            )
-                        // Only for the person still signed in: a sign-out during the read must not refill the cache.
-                        if ((state.value as? AuthState.SignedIn)?.userId == snapshot.userId) {
-                            cache.put(snapshot)
-                            session.rememberLabel(snapshot.userId, me.value.displayLabel())
-                        }
-                        AuthResult.Success(snapshot)
-                    }
+                    is AuthResult.Success -> readSnapshot(me.value, sessions.await(), passkeys.await())
                 }
             }
         }
 
     /**
-     * Reads only the account's name and remembers it for the signed-in user ([AuthState.SignedIn.label]). Nothing
-     * changes when the read fails: the name stays what it was, and the caller shows a neutral label.
+     * Builds the snapshot from the three reads. A devices or passkeys read that failed is not an empty list: it keeps
+     * the lists last read for this user (none, if there were none), and a snapshot that has one is not cached, so the
+     * next screen reads again instead of showing "no passkeys" for up to [maxAge]. A passkeys read that succeeded
+     * drops the remembered device passkeys that the account no longer lists.
      */
-    suspend fun refreshAccountName(): AuthResult<String?> {
-        val userId = (state.value as? AuthState.SignedIn)?.userId ?: return AuthResult.Success(null)
-        return when (val me = account()) {
-            is AuthResult.Failure -> me
-            is AuthResult.Success -> {
-                val label = me.value.displayLabel()
-                if (me.value.id == userId) session.rememberLabel(userId, label)
-                AuthResult.Success(label)
+    private suspend fun readSnapshot(
+        account: Account,
+        sessions: AuthResult<List<DeviceSession>>,
+        passkeys: AuthResult<List<Passkey>>,
+    ): AuthResult<AccountSnapshot> {
+        val previous = cachedAccount()?.takeIf { it.userId == account.id }
+        val complete = sessions is AuthResult.Success && passkeys is AuthResult.Success
+        val snapshot =
+            AccountSnapshot(
+                account = account,
+                sessions = (sessions as? AuthResult.Success)?.value ?: previous?.sessions.orEmpty(),
+                passkeys = (passkeys as? AuthResult.Success)?.value ?: previous?.passkeys.orEmpty(),
+                fetchedAt = clock.now(),
+                passkeysUnread = passkeys is AuthResult.Failure && previous == null,
+            )
+        // Only for the person still signed in: a sign-out during the read must not refill the cache.
+        if ((state.value as? AuthState.SignedIn)?.userId == snapshot.userId) {
+            if (complete) cache.put(snapshot)
+            if (passkeys is AuthResult.Success) {
+                val listed = passkeys.value.map { it.id }
+                session.updateDevicePasskeys(snapshot.userId) { DevicePasskeys.prune(it, listed) }
             }
+            session.rememberLabel(snapshot.userId, account.displayLabel())
         }
+        return AuthResult.Success(snapshot)
     }
 
     /** Changes what the cache holds after a change made on this screen, without reading the account again. */
@@ -356,7 +373,10 @@ class AuthRepository(
         result {
             val ceremony = remote.passkeyRegistrationOptions()
             val credential = parseCredential(create(ceremony.publicKey.toString()))
-            remote.registerPasskey(ceremony.requestId, credential, name).toPasskey()
+            remote.registerPasskey(ceremony.requestId, credential, name).toPasskey().also {
+                // Made by this device: the next visit to Account knows it already holds one.
+                rememberDevicePasskeys(listOf(it.id))
+            }
         }
 
     suspend fun renamePasskey(
@@ -364,7 +384,27 @@ class AuthRepository(
         name: String,
     ): AuthResult<Unit> = result { remote.renamePasskey(id, name.trim()) }
 
-    suspend fun removePasskey(id: String): AuthResult<Unit> = result { remote.deletePasskey(id) }
+    suspend fun removePasskey(id: String): AuthResult<Unit> =
+        result {
+            remote.deletePasskey(id)
+            // The device may no longer hold one: offer adding again. A stale hint only shows a row, nothing more.
+            if (id in devicePasskeyIds()) forgetDevicePasskeys()
+        }
+
+    /** The account's passkeys this device is known to hold (see [DevicePasskeys]). Empty for anyone else. */
+    fun devicePasskeyIds(): List<String> =
+        (state.value as? AuthState.SignedIn)?.userId?.let(session::devicePasskeyIds).orEmpty()
+
+    /** Remembers [ids] as held by this device, for the signed-in user. */
+    suspend fun rememberDevicePasskeys(ids: Collection<String>) {
+        val userId = (state.value as? AuthState.SignedIn)?.userId ?: return
+        session.updateDevicePasskeys(userId) { DevicePasskeys.remember(it, ids) }
+    }
+
+    private suspend fun forgetDevicePasskeys() {
+        val userId = (state.value as? AuthState.SignedIn)?.userId ?: return
+        session.updateDevicePasskeys(userId) { emptyList() }
+    }
 
     suspend fun addEmailStart(email: String): AuthResult<Unit> = result { remote.addEmailStart(email.trim()) }
 

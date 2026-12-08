@@ -442,6 +442,7 @@
     <string name="account_save">Save</string>
     <string name="account_add_email">Add email address</string>
     <string name="account_email_added">Email address added.</string>
+    <string name="account_provider_connected">Connected. You can sign in with it now.</string>
     <string name="account_devices">Devices</string>
     <string name="account_this_device">This device</string>
     <string name="account_unknown_device">Unknown device</string>
@@ -469,6 +470,7 @@
     <string name="account_authenticator_off_detail">Off. Adds a code from your phone when you sign in.</string>
     <string name="account_authenticator_on_detail">On. Asks for a code from your phone when you sign in.</string>
     <string name="account_passkeys_none">Sign in with your fingerprint, face, or screen lock. No password needed.</string>
+    <string name="account_passkeys_unread">We couldn't load your passkeys.</string>
     <string name="account_passkeys_unsupported">This device cannot add passkeys. Add one from your phone or computer.</string>
     <string name="account_add">Add</string>
     <string name="account_passkey_synced">Synced passkey</string>
@@ -477,6 +479,9 @@
     <string name="account_passkey_added">Added %1$s</string>
     <string name="account_passkey_last_used">Last used %1$s</string>
     <string name="account_passkey_never_used">Not used yet</string>
+    <string name="account_passkey_this_device">This device</string>
+    <string name="account_passkey_opening">Opening…</string>
+    <string name="account_passkey_saving">Saving…</string>
     <string name="account_active_now">Active now</string>
     <string name="account_last_active">Last active %1$s</string>
     <string name="account_delete_detail">Erase your account and library after 30 days.</string>

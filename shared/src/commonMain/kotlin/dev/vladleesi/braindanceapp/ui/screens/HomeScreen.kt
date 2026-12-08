@@ -57,6 +57,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
 import dev.vladleesi.braindanceapp.navigation.LocalNavigator
@@ -153,6 +155,9 @@ fun HomeScreen(
 
     // Loads only on first navigation; switching layouts does not reload.
     LaunchedEffect(Unit) { viewModel.load() }
+    // A section that failed while the app was away would otherwise stay failed until its Retry or a cold start.
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.appStopped() }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.appResumed() }
 
     val state = HomeState(trendingNow, mostAnticipated, giveaways, events)
     if (desktopLayout() != null) {

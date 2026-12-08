@@ -516,6 +516,31 @@ paths:
           description: Accepted.
         '409':
           description: identity_in_use.
+  /v1/me/identities/{provider}/link/start:
+    post:
+      summary: >-
+        Browsers: where to send the page to connect a Google sign-in method. Needs a step-up. Sets a binding cookie.
+        The page comes back to return_to with linked=google, or link_error=identity_in_use, session_ended,
+        account_unavailable, invalid_state, access_denied, provider_error, or invalid_token.
+      security:
+        - bearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: >-
+                return_to: a path on the web app.
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebStartResponse'
+        '401':
+          description: The session ended, or a step-up is needed (reauthentication_required, second_factor_required).
   /v1/me/identities/{id}:
     delete:
       summary: >-

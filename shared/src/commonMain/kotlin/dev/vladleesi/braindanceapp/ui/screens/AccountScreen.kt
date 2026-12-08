@@ -26,6 +26,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.vladleesi.braindanceapp.data.auth.Account
+import dev.vladleesi.braindanceapp.data.auth.AccountReadMaxAge
 import dev.vladleesi.braindanceapp.data.auth.DeviceSession
 import dev.vladleesi.braindanceapp.data.auth.IdentityProvider
 import dev.vladleesi.braindanceapp.data.auth.LinkedIdentity
@@ -38,11 +39,14 @@ import dev.vladleesi.braindanceapp.resources.account_email_added
 import dev.vladleesi.braindanceapp.resources.account_load_failed
 import dev.vladleesi.braindanceapp.resources.account_loading
 import dev.vladleesi.braindanceapp.resources.account_password_saved
+import dev.vladleesi.braindanceapp.resources.account_provider_connected
 import dev.vladleesi.braindanceapp.resources.account_title
 import dev.vladleesi.braindanceapp.resources.auth_try_again
 import dev.vladleesi.braindanceapp.ui.auth.AuthBody
 import dev.vladleesi.braindanceapp.ui.auth.AuthPage
+import dev.vladleesi.braindanceapp.ui.auth.BrowserPageRestoredEffect
 import dev.vladleesi.braindanceapp.ui.auth.NoticeText
+import dev.vladleesi.braindanceapp.ui.auth.PendingAccountReturn
 import dev.vladleesi.braindanceapp.ui.auth.PlatformCredentials
 import dev.vladleesi.braindanceapp.ui.auth.ProblemText
 import dev.vladleesi.braindanceapp.ui.auth.rememberPlatformCredentials
@@ -71,8 +75,15 @@ fun AccountScreen(
     val viewModel = koinViewModel<AccountViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
     val credentials = rememberPlatformCredentials()
-    LaunchedEffect(viewModel) { viewModel.load() }
+    // The page the browser came back to after connecting a provider, read once while the app composed.
+    val linkReturn = remember { PendingAccountReturn.take() }
+    LaunchedEffect(viewModel) {
+        linkReturn?.let(viewModel::showLinkReturn)
+        // Profile has just read the account: use that read instead of asking again.
+        viewModel.load(maxAge = AccountReadMaxAge)
+    }
     LaunchedEffect(state.signedOut) { if (state.signedOut) onBackButtonPressed() }
+    BrowserPageRestoredEffect(viewModel::pageRestored)
     PageTitle(AccountRoute, stringResource(Res.string.account_title))
     AccountContent(
         state = state,
@@ -82,17 +93,25 @@ fun AccountScreen(
     )
 }
 
+/** Where a browser comes back to after connecting a provider. The marker in the address says how it went. */
+private const val ACCOUNT_RETURN = "/account"
+
 /** Binds the page to the ViewModel and the platform's credential pieces. */
 internal class AccountActions(
     val viewModel: AccountViewModel?,
     val credentials: PlatformCredentials?,
 ) {
-    val linkable: Set<NativeProvider> get() = credentials?.nativeProviders.orEmpty()
+    val linkable: Set<NativeProvider> get() = credentials?.let { it.nativeProviders + it.redirectProviders }.orEmpty()
     val passkeys: Boolean get() = credentials?.supportsPasskeys == true
 
+    /** Connects [provider]: with the device's own sign-in sheet where it has one, else through the provider's page. */
     fun link(provider: NativeProvider) {
         val credentials = credentials ?: return
-        viewModel?.link(provider) { nonce -> credentials.credential(provider, nonce) }
+        if (provider in credentials.nativeProviders) {
+            viewModel?.link(provider) { nonce -> credentials.credential(provider, nonce) }
+        } else if (provider in credentials.redirectProviders) {
+            viewModel?.linkInBrowser(provider, ACCOUNT_RETURN, credentials::redirect)
+        }
     }
 
     fun addPasskey() {
@@ -130,13 +149,21 @@ internal fun AccountContent(
                 when (state.notice) {
                     AccountNotice.PasswordSaved -> NoticeText(stringResource(Res.string.account_password_saved))
                     AccountNotice.EmailAdded -> NoticeText(stringResource(Res.string.account_email_added))
+                    AccountNotice.ProviderConnected -> NoticeText(stringResource(Res.string.account_provider_connected))
                     null -> Unit
                 }
                 ProblemText(state.problem)
                 AccountHeader(load.account, load.sessions)
                 MethodsSection(load.account, state.busy, actions)
                 SecuritySection(load.account, state.busy, actions)
-                PasskeysSection(load.passkeys, state.busy, actions)
+                PasskeysSection(
+                    load.passkeys,
+                    state.busy,
+                    actions,
+                    state.devicePasskeyIds,
+                    state.passkeyStep,
+                    load.passkeysUnread,
+                )
                 DevicesSection(load.sessions, state.busy, actions)
                 SignOutActions(state.busy, actions)
                 DeleteAccountRow(state.busy) { viewModel?.showPanel(AccountPanel.ConfirmDelete) }

@@ -185,6 +185,24 @@ class SignInViewModelTest : ViewModelTest() {
         }
 
     @Test
+    fun backFromTheProviderPageShownFromTheBrowserCacheTakesActionsAgain() =
+        runTest(dispatcher) {
+            val page = "https://accounts.google.com/o/oauth2/v2/auth?x=1"
+            val viewModel = viewModel(routes = mapOf(START to (startAnswer(page) to HttpStatusCode.OK)))
+            viewModel.signInInBrowser(NativeProvider.Google, "/sign-in?complete=1") {}
+            advanceUntilIdle()
+            assertEquals(true, viewModel.state.value.busy, "the page is on its way")
+
+            viewModel.pageRestored()
+
+            assertFalse(viewModel.state.value.busy, "it never left, so every button works again")
+            val sent = mutableListOf<String>()
+            viewModel.signInInBrowser(NativeProvider.Google, "/sign-in?complete=1") { sent += it }
+            advanceUntilIdle()
+            assertEquals(listOf(page), sent)
+        }
+
+    @Test
     fun aBackendAnswerNamingAnotherSiteIsNeverFollowed() =
         runTest(dispatcher) {
             val sent = mutableListOf<String>()

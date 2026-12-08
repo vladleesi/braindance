@@ -4,30 +4,90 @@ package dev.vladleesi.braindanceapp.data.auth
 
 import dev.vladleesi.braindanceapp.logger.BLogger
 import kotlinx.browser.window
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 
 /**
  * Tokens never touch browser storage: the refresh token stays in the backend's HttpOnly cookie, and the access token
  * lives in memory for this page. `localStorage` keeps only a flag that this browser was signed in (and the user ID),
  * so a page load tries a refresh only when one can succeed, instead of a request that fails for every guest.
+ *
+ * Beside that flag it keeps one more key while signed in: the backend's opaque IDs of the account's passkeys that this
+ * browser is known to hold (at most [DevicePasskeys.MAX_IDS], with the user ID they belong to), so Account does not
+ * offer to add a second one here. They are not credential IDs, keys, names, or addresses, they are never sent anywhere,
+ * and they allow nothing: the backend's exclude list stays the enforcement. Whatever is stored is checked on every
+ * read, and a value that is malformed, too large, or another user's is ignored and removed. Every path that ends the
+ * session ([clear]), and any sign-in that replaces it, removes both keys. If storage is blocked, nothing is remembered.
  */
 class BrowserTokenStore : TokenStore {
     private var memory: StoredSession? = null
 
     override suspend fun read(): StoredSession? {
         memory?.let { return it }
-        val userId = storage { it.getItem(SIGNED_IN_KEY) } ?: return null
+        val userId = storage { it.getItem(SIGNED_IN_KEY) }
+        if (userId == null) {
+            // Signed out in another tab: what this browser remembered about the passkeys goes with it.
+            storage { it.removeItem(PASSKEYS_KEY) }
+            return null
+        }
         // No access token yet: the first use refreshes through the cookie.
-        return StoredSession(userId = userId, refreshToken = null, accessToken = null, accessExpiresAtEpochSeconds = 0)
+        return StoredSession(
+            userId = userId,
+            refreshToken = null,
+            accessToken = null,
+            accessExpiresAtEpochSeconds = 0,
+            passkeyIds = readPasskeyIds(userId),
+        )
     }
 
     override suspend fun write(session: StoredSession) {
         memory = session.copy(refreshToken = null)
         storage { it.setItem(SIGNED_IN_KEY, session.userId) }
+        writePasskeyIds(session.userId, session.passkeyIds)
     }
 
     override suspend fun clear() {
         memory = null
-        storage { it.removeItem(SIGNED_IN_KEY) }
+        storage {
+            it.removeItem(SIGNED_IN_KEY)
+            it.removeItem(PASSKEYS_KEY)
+        }
+    }
+
+    private fun readPasskeyIds(userId: String): List<String> {
+        val raw = storage { it.getItem(PASSKEYS_KEY) } ?: return emptyList()
+        val stored =
+            if (raw.length > MAX_STORED_LENGTH) {
+                null
+            } else {
+                try {
+                    Json.decodeFromString<StoredPasskeys>(raw)
+                } catch (
+                    @Suppress("SwallowedException") error: IllegalArgumentException,
+                ) {
+                    null
+                }
+            }
+        if (stored == null || stored.userId != userId) {
+            storage { it.removeItem(PASSKEYS_KEY) }
+            return emptyList()
+        }
+        return DevicePasskeys.sanitize(stored.ids)
+    }
+
+    private fun writePasskeyIds(
+        userId: String,
+        ids: List<String>,
+    ) {
+        val valid = DevicePasskeys.sanitize(ids)
+        storage {
+            if (valid.isEmpty()) {
+                it.removeItem(PASSKEYS_KEY)
+            } else {
+                it.setItem(PASSKEYS_KEY, Json.encodeToString(StoredPasskeys(userId, valid)))
+            }
+        }
     }
 
     private fun <T> storage(block: (org.w3c.dom.Storage) -> T): T? =
@@ -36,7 +96,17 @@ class BrowserTokenStore : TokenStore {
             .onFailure { BLogger.warning(throwable = it, message = "Sign-in will not be remembered in this browser") }
             .getOrNull()
 
+    @Serializable
+    private data class StoredPasskeys(
+        @SerialName("u") val userId: String,
+        val ids: List<String>,
+    )
+
     private companion object {
         const val SIGNED_IN_KEY = "braindance.signedIn"
+        const val PASSKEYS_KEY = "braindance.passkeys"
+
+        // 20 IDs of at most 64 characters, the user ID, and the JSON around them fit well within this.
+        const val MAX_STORED_LENGTH = 2048
     }
 }

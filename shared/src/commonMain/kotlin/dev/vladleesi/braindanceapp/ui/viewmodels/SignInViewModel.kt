@@ -99,7 +99,7 @@ class SignInViewModel(
                                 methods = SecondFactorMethod.entries.toSet(),
                                 method = SecondFactorMethod.AuthenticatorApp,
                             )
-                        is BrowserAuthReturn.Failed, null -> SignInStage.Options
+                        is BrowserAuthReturn.Failed, is BrowserAuthReturn.AccountReturn, null -> SignInStage.Options
                     },
                 // Turning the provider down is the person's choice, not an error to report.
                 problem = (browserReturn as? BrowserAuthReturn.Failed)?.problem?.takeIf { it != AuthProblem.Cancelled },
@@ -185,6 +185,11 @@ class SignInViewModel(
             }
             is AuthResult.Failure -> Outcome.Problem(url.problem)
         }
+    }
+
+    /** The browser showed this page again from its cache after Back from the provider's page, so it takes actions. */
+    fun pageRestored() {
+        mutableState.update { if (it.busy && it.stage is SignInStage.Options) it.copy(busy = false) else it }
     }
 
     fun signInWithPasskey(assert: suspend (String) -> String) = run { repository.passkeySignIn(assert).toStage() }

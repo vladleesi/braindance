@@ -36,6 +36,10 @@ class KeychainTokenStoreTest {
             store.write(rotated)
             assertEquals(rotated, store.read(), "a rotation replaces the item")
 
+            val withIds = rotated.copy(passkeyIds = listOf("p1"))
+            store.write(withIds)
+            assertEquals(withIds, store.read(), "the device passkey IDs ride in the same item")
+
             store.clear()
             assertNull(store.read())
             store.clear()

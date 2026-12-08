@@ -12,6 +12,19 @@ The Braindance API is versioned and released separately.
 - Account opens at once with what it showed last time and reads again behind it, with no loading screen on a return
   visit. Profile names the account straight away, from the name this device remembers, and shows a bar instead of a
   generic word while it still has to ask.
+- Account opens with the data Profile has just read, so a visit from Profile asks the API once instead of twice. If the
+  passkeys cannot be read, Account says so and offers Try again instead of showing an empty list with Add, and a
+  failed read behind a list you already saw keeps that list.
+- Adding a passkey says what it is waiting for ("Opening…" while your device's sheet opens, then "Saving…"), and the
+  new passkey appears in the list at once instead of after the page loads again.
+- A device that holds a passkey for your account no longer offers to add another one. If exactly one is known, its row
+  says "This device". The app remembers only which of your passkeys this device holds, and forgets that when you sign
+  out.
+- Home loads again any section that failed while the app was in the background, when you come back to it, including
+  one that was still loading when you left. On Android, coming back also drops idle connections from before, so the
+  first request does not wait on a dead one.
+- A cover that fails to load is tried again twice, and a smaller cover size that cannot be fetched falls back to the
+  original, so a card no longer shows its title in place of its image until you scroll away.
 - Signing in with Google or Apple no longer starts a second account when your email already has one. It says so and
   asks you to sign in to that account first, then connect Google or Apple in Account, where your authenticator app
   and other protections still apply. The same holds for creating an account with an email that Google or Apple already
@@ -61,6 +74,14 @@ The Braindance API is versioned and released separately.
 
 - Continue with Google through the provider's page. Coming back from Google signs you in, and a sign-in the provider or
   the API could not finish says so instead of showing the sign-in options unchanged.
+- Connect Google in Account. It sends you to Google and brings you back to Account with a notice, or with a message
+  when that Google account already belongs to another Braindance account. It asks to confirm it is you first, as on
+  the apps. Going Back from Google leaves Account usable.
+
+### Website and documentation
+
+- Say in the privacy policy that emails show the Braindance logo from braindancegg.com, and that this browser may keep
+  which of your passkeys it holds.
 
 ## 0.37.1 — 2026-12-02
 

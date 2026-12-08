@@ -75,6 +75,7 @@ import dev.vladleesi.braindanceapp.ui.auth.AuthLink
 import dev.vladleesi.braindanceapp.ui.auth.AuthPage
 import dev.vladleesi.braindanceapp.ui.auth.AuthTextField
 import dev.vladleesi.braindanceapp.ui.auth.BROWSER_SIGN_IN_RETURN
+import dev.vladleesi.braindanceapp.ui.auth.BrowserPageRestoredEffect
 import dev.vladleesi.braindanceapp.ui.auth.CODE_LENGTH
 import dev.vladleesi.braindanceapp.ui.auth.CodeField
 import dev.vladleesi.braindanceapp.ui.auth.EmailChip
@@ -119,6 +120,7 @@ fun SignInScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val credentials = rememberPlatformCredentials()
     LaunchedEffect(state.stage) { if (state.stage is SignInStage.Done) onSignedIn() }
+    BrowserPageRestoredEffect(viewModel::pageRestored)
     PageTitle(SignInRoute, stringResource(Res.string.auth_sign_in_title))
     SignInContent(
         state = state,

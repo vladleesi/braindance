@@ -204,6 +204,15 @@ class AuthRemote(
         call { httpClient.post(AuthEndpoints.link(provider.path)) { jsonBody(LinkRequest(idToken, nonce)) } }
     }
 
+    /** Browsers: where to send the page to connect [provider]. The page returns to [returnTo] on the web app. */
+    suspend fun webLinkStart(
+        provider: NativeProvider,
+        returnTo: String,
+    ): WebStartResponse =
+        call {
+            httpClient.post(AuthEndpoints.webLinkStart(provider.path)) { jsonBody(WebStartRequest(returnTo)) }.body()
+        }
+
     suspend fun unlink(identityId: String) {
         call { httpClient.delete(AuthEndpoints.identity(identityId)) { once() } }
     }

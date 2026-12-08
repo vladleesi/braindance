@@ -106,7 +106,8 @@ modifications, and applicable brand guidelines before redistributing them.
   `shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/style/icons/BraindanceWordmark.kt` and
   `BraindanceMark.kt` there.
 - Copies of the kit on the landing site: `landing/favicon*`, `landing/apple-touch-icon.png`, `landing/icon-512.png`,
-  `landing/mark.svg`, `landing/wordmark.svg`, and `landing/og-image.png`.
+  `landing/mark.svg`, `landing/wordmark.svg`, `landing/og-image.png`, and `landing/email/braindance-wordmark.png`
+  (the wordmark on Ink at 320 × 92 px, loaded by the API's emails).
 - `landing/img/covers-*.webp`: the landing site's hero cover reel, game covers from IGDB resized and re-encoded.
   Each cover remains the property of its rights holders; see External data below.
 - `docs/branding/banner/social-header-cover-wall*.jpg`: social headers made from game covers from IGDB,

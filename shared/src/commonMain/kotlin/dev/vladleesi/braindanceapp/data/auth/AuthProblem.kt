@@ -115,6 +115,19 @@ sealed interface AuthProblem {
                 else -> Expired
             }
 
+        /**
+         * Why connecting a provider in the browser came back unfinished, from the backend's `link_error` redirect: the
+         * provider is already on another account, the person turned it down, the provider or the account is not
+         * available, or the session ended or the attempt went stale on the way.
+         */
+        fun fromWebLinkError(code: String?): AuthProblem =
+            when (code) {
+                "identity_in_use" -> IdentityInUse
+                WEB_ACCESS_DENIED -> Cancelled
+                WEB_ACCOUNT_UNAVAILABLE, "provider_error" -> Unavailable
+                else -> Expired
+            }
+
         private fun fromStatus(
             status: Int,
             retryAfterSeconds: Long?,

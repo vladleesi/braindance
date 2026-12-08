@@ -13,12 +13,14 @@ import dev.vladleesi.braindanceapp.data.auth.DeviceSession
 import dev.vladleesi.braindanceapp.data.auth.NativeProvider
 import dev.vladleesi.braindanceapp.data.auth.Passkey
 import dev.vladleesi.braindanceapp.data.auth.ProviderCredential
+import dev.vladleesi.braindanceapp.ui.auth.BrowserAuthReturn
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlin.time.Duration
 
 sealed interface AccountLoad {
     data object Loading : AccountLoad
@@ -27,6 +29,8 @@ sealed interface AccountLoad {
         val account: Account,
         val sessions: List<DeviceSession>,
         val passkeys: List<Passkey>,
+        /** The passkeys could not be read, so [passkeys] is not "none": Account says so and offers no Add. */
+        val passkeysUnread: Boolean = false,
     ) : AccountLoad
 
     data class Failed(
@@ -66,6 +70,16 @@ sealed interface AccountPanel {
 enum class AccountNotice {
     PasswordSaved,
     EmailAdded,
+
+    /** A sign-in provider was connected in the browser, which came back from the provider's page. */
+    ProviderConnected,
+}
+
+/** Where adding a passkey is: [Opening] while the options are fetched and the device's sheet is open, then [Saving]. */
+enum class PasskeyStep {
+    Idle,
+    Opening,
+    Saving,
 }
 
 data class AccountUiState(
@@ -74,6 +88,9 @@ data class AccountUiState(
     val busy: Boolean = false,
     val problem: AuthProblem? = null,
     val notice: AccountNotice? = null,
+    val passkeyStep: PasskeyStep = PasskeyStep.Idle,
+    /** The account's passkeys this device is known to hold. Add is not offered while there are any. */
+    val devicePasskeyIds: List<String> = emptyList(),
     /** The session ended (signed out, deleted, or refused): the screen leaves. */
     val signedOut: Boolean = false,
 )
@@ -88,37 +105,52 @@ class AccountViewModel(
 ) : ViewModel() {
     // What the screen showed last time opens at once; the placeholders are only for a first look with nothing cached.
     private val mutableState =
-        MutableStateFlow(AccountUiState(load = repository.cachedAccount()?.toLoaded() ?: AccountLoad.Loading))
+        MutableStateFlow(
+            AccountUiState(
+                load = repository.cachedAccount()?.toLoaded() ?: AccountLoad.Loading,
+                devicePasskeyIds = repository.devicePasskeyIds(),
+            ),
+        )
     val state: StateFlow<AccountUiState> = mutableState.asStateFlow()
     private var job: Job? = null
     private var awaitingStepUp: (suspend () -> AuthResult<*>)? = null
 
-    /** Reads the page. With something already showing, it is read again in the background, with no placeholders. */
-    fun load() = loadAccount(showPlaceholders = state.value.load !is AccountLoad.Loaded)
+    // Set once the page is on its way to a provider's site: it stays busy until it leaves.
+    private var leaving = false
 
-    private fun loadAccount(showPlaceholders: Boolean) {
+    /**
+     * Reads the page. With something already showing, it is read again in the background, with no placeholders. A
+     * [maxAge] reuses a read that is not older, such as the one Profile just made. Without it, the page always reads.
+     */
+    fun load(maxAge: Duration? = null) = loadAccount(showPlaceholders = state.value.load !is AccountLoad.Loaded, maxAge)
+
+    private fun loadAccount(
+        showPlaceholders: Boolean,
+        maxAge: Duration? = null,
+    ) {
         job?.cancel()
         job =
             viewModelScope.launch {
-                if (showPlaceholders) mutableState.update { it.copy(load = AccountLoad.Loading, problem = null) }
+                if (showPlaceholders) mutableState.update { it.copy(load = AccountLoad.Loading) }
                 val loaded =
-                    when (val result = repository.refreshAccount()) {
+                    when (val result = repository.refreshAccount(maxAge)) {
                         is AuthResult.Success -> result.value.toLoaded()
                         is AuthResult.Failure -> AccountLoad.Failed(result.problem)
                     }
                 mutableState.update { current ->
                     val failed = (loaded as? AccountLoad.Failed)?.problem
+                    val known = repository.devicePasskeyIds()
                     when {
                         failed == AuthProblem.SessionEnded -> current.copy(load = loaded, signedOut = true)
                         // A background reload that fails keeps the page that is showing and says so.
                         failed != null && !showPlaceholders -> current.copy(problem = failed)
-                        else -> current.copy(load = loaded)
+                        else -> current.copy(load = loaded, devicePasskeyIds = known)
                     }
                 }
             }
     }
 
-    private fun AccountSnapshot.toLoaded() = AccountLoad.Loaded(account, sessions, passkeys)
+    private fun AccountSnapshot.toLoaded() = AccountLoad.Loaded(account, sessions, passkeys, passkeysUnread)
 
     fun dismissPanel() {
         if (state.value.busy) return
@@ -137,6 +169,46 @@ class AccountViewModel(
         provider: NativeProvider,
         credential: suspend (String) -> ProviderCredential,
     ) = change { repository.link(provider, credential) }
+
+    /**
+     * Browsers: sends the page to [provider] to connect it, and back to [returnTo] with the result in the address (see
+     * [showLinkReturn]). The page stays busy once it is on its way. A step-up demand opens the step-up first and sends
+     * the page after it.
+     */
+    fun linkInBrowser(
+        provider: NativeProvider,
+        returnTo: String,
+        redirect: (String) -> Unit,
+    ) = change(reload = false) {
+        repository.webLinkUrl(provider, returnTo).also { result ->
+            if (result is AuthResult.Success) {
+                leaving = true
+                redirect(result.value)
+            }
+        }
+    }
+
+    /**
+     * The browser showed this page again from its cache, such as after Back from the provider's page: it never left,
+     * so the page takes actions again.
+     */
+    fun pageRestored() {
+        if (!leaving) return
+        leaving = false
+        awaitingStepUp = null
+        mutableState.update { it.copy(busy = false) }
+    }
+
+    /** Shows how the connect in the browser ended: a notice, or the problem. Declining at the provider says nothing. */
+    fun showLinkReturn(marker: BrowserAuthReturn.AccountReturn) {
+        mutableState.update {
+            when (marker) {
+                is BrowserAuthReturn.AccountReturn.Linked -> it.copy(notice = AccountNotice.ProviderConnected)
+                is BrowserAuthReturn.AccountReturn.LinkFailed ->
+                    it.copy(problem = marker.problem.takeIf { problem -> problem != AuthProblem.Cancelled })
+            }
+        }
+    }
 
     fun unlink(identityId: String) = change { repository.unlink(identityId) }
 
@@ -167,7 +239,71 @@ class AccountViewModel(
             }
         }
 
-    fun addPasskey(create: suspend (String) -> String) = change { repository.addPasskey(create, name = null) }
+    /**
+     * Adds a passkey. The row says "Opening" while the options come and the device's sheet is open, then "Saving" until
+     * the backend has verified it. The new passkey joins the list at once, without reading the page again. A second
+     * press while one runs does nothing.
+     */
+    fun addPasskey(create: suspend (String) -> String) {
+        if (state.value.busy) return
+        mutableState.update { it.copy(passkeyStep = PasskeyStep.Opening) }
+        change(reload = false) {
+            try {
+                // Again after a step-up, which runs this once more.
+                setPasskeyStep(PasskeyStep.Opening)
+                val saving: suspend (String) -> String = { options ->
+                    create(options).also { setPasskeyStep(PasskeyStep.Saving) }
+                }
+                repository.addPasskey(saving, name = null).also { result ->
+                    when {
+                        result is AuthResult.Success -> insertPasskey(result.value)
+                        result is AuthResult.Failure && result.problem == AuthProblem.PasskeyExists -> {
+                            // The device holds one of the account's passkeys, and the platform does not say which.
+                            val listed = (state.value.load as? AccountLoad.Loaded)?.passkeys.orEmpty()
+                            repository.rememberDevicePasskeys(listed.map { it.id })
+                            syncDevicePasskeys()
+                        }
+                    }
+                }
+            } finally {
+                setPasskeyStep(PasskeyStep.Idle)
+            }
+        }
+    }
+
+    private fun setPasskeyStep(step: PasskeyStep) {
+        mutableState.update { it.copy(passkeyStep = step) }
+    }
+
+    private fun syncDevicePasskeys() {
+        val known = repository.devicePasskeyIds()
+        mutableState.update { it.copy(devicePasskeyIds = known) }
+    }
+
+    private fun insertPasskey(passkey: Passkey) {
+        fun List<Passkey>.withNew() = listOf(passkey) + filterNot { it.id == passkey.id }
+
+        repository.updateCachedAccount { cached ->
+            val added = cached.passkeys.none { it.id == passkey.id }
+            cached.copy(
+                account = cached.account.copy(passkeys = cached.account.passkeys + if (added) 1 else 0),
+                passkeys = cached.passkeys.withNew(),
+            )
+        }
+        val known = repository.devicePasskeyIds()
+        mutableState.update { current ->
+            val load = current.load as? AccountLoad.Loaded ?: return@update current.copy(devicePasskeyIds = known)
+            val added = load.passkeys.none { it.id == passkey.id }
+            current.copy(
+                load =
+                    load.copy(
+                        account = load.account.copy(passkeys = load.account.passkeys + if (added) 1 else 0),
+                        passkeys = load.passkeys.withNew(),
+                    ),
+                devicePasskeyIds = known,
+            )
+        }
+    }
 
     fun removePasskey(id: String) = change { repository.removePasskey(id) }
 
@@ -285,7 +421,7 @@ class AccountViewModel(
                     mutableState.update { it.copy(panel = null) }
                     if (pending != null) {
                         when (val retried = pending()) {
-                            is AuthResult.Success -> load()
+                            is AuthResult.Success -> if (!leaving) load()
                             is AuthResult.Failure -> mutableState.update { it.copy(problem = retried.problem) }
                         }
                     }
@@ -328,7 +464,8 @@ class AccountViewModel(
             try {
                 block()
             } finally {
-                mutableState.update { it.copy(busy = false) }
+                // A page on its way to a provider stays busy, so nothing else starts before it leaves.
+                if (!leaving) mutableState.update { it.copy(busy = false) }
             }
         }
     }
