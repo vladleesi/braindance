@@ -9,86 +9,38 @@ The Braindance API is versioned and released separately.
 
 ### Android, iOS, and Web
 
-- Account opens at once with what it showed last time and reads again behind it, with no loading screen on a return
-  visit. Profile names the account straight away, from the name this device remembers, and shows a bar instead of a
-  generic word while it still has to ask.
-- Account opens with the data Profile has just read, so a visit from Profile asks the API once instead of twice. If the
-  passkeys cannot be read, Account says so and offers Try again instead of showing an empty list with Add, and a
-  failed read behind a list you already saw keeps that list.
-- Adding a passkey says what it is waiting for ("Opening…" while your device's sheet opens, then "Saving…"), and the
-  new passkey appears in the list at once instead of after the page loads again.
-- A device that holds a passkey for your account no longer offers to add another one. If exactly one is known, its row
-  says "This device". The app remembers only which of your passkeys this device holds, and forgets that when you sign
-  out.
-- Home loads again any section that failed while the app was in the background, when you come back to it, including
-  one that was still loading when you left. On Android, coming back also drops idle connections from before, so the
-  first request does not wait on a dead one.
-- A cover that fails to load is tried again twice, and a smaller cover size that cannot be fetched falls back to the
-  original, so a card no longer shows its title in place of its image until you scroll away.
-- Signing in with Google or Apple no longer starts a second account when your email already has one. It says so and
-  asks you to sign in to that account first, then connect Google or Apple in Account, where your authenticator app
-  and other protections still apply. The same holds for creating an account with an email that Google or Apple already
-  holds.
-- Passkeys and signed-in devices are compact lists on Account.
-- Continue with Google uses Google's own button: the standard "G" in its colors, on Google's light button in the light
-  theme and its dark button in the dark theme.
-- A device that already holds a passkey for your account no longer makes a second one. Account says so and suggests
-  another device or a security key.
-- Errors and destructive actions use one digital red (`#FF3046`), and a new success color is digital green (`#009F6B`),
-  the same in the light and dark themes. The design and branding guides list both.
-- Passkeys have their own card on Account. Each row says which device it was made on (such as "Chrome on macOS"),
-  whether it is synced, stays on this device, or is a security key, when it was added, and when it was last used.
-- Keep Home banner artwork in place while it loads or refreshes, and align Home's account icon with the other mobile tabs.
-- Redesign event pages: an Ink header with the logo, status, name, separate date and time, and Watch, and a count beside
-  Featured games.
-- Read more, See all, and the other text actions have no ripple: their label is underlined on hover and press, and the
-  arrow on Read more moves a little toward the way it opens.
-- Redesign sign-in and Account in the Echo style. Sign-in asks for your email first, then your password, or lets you
-  create an account with a code sent by email. Forgot password sends a reset code. Each step names itself in the top
-  bar, fields show their problem under them, the password has a show and hide button, and a new password checks its
-  length as you type.
-- Account shows a card for each of sign-in methods, security, and devices, with a pill at the end of each row. Delete
-  account moved to its own page that asks you to tick a box before the red button turns on.
-- Sign in with a passkey stays on the first step.
-- Accounts with an authenticator app ask for its code or a recovery code after the password, and for a passkey only
-  when the account has one. A passkey that does not work says so, instead of "That code didn't work". The step also
-  says "Lost access to all of these? Email support@braindancegg.com", and so does Account when it asks you to confirm
-  with your authenticator app. Without the authenticator app, that confirmation mentions a passkey only when it offers
-  one.
-- Get new codes asks first: the current recovery codes stop working, so nothing changes until you confirm.
-- The links at the end of a sign-in or Account step sit side by side when they fit, and wrap when they do not.
-- Profile's account card signs in, then shows the account and opens Account and security: sign-in methods,
-  authenticator app and recovery codes, passkeys, password, signed-in devices with sign-out for each, sign out
-  everywhere, and account deletion. Sensitive changes ask to confirm with a second factor first.
+- Sign in to Braindance. Enter your email, then your password, or create an account with a code sent by email. Forgot
+  password sends a reset code. You can also continue with Google or a passkey. If your email already has an account,
+  Google sign-in asks you to sign in to that account first and connect Google in Account.
 - Stay signed in between launches. Android encrypts the session with a key kept in the Android Keystore, iOS keeps it
   in the Keychain on this device only, and the web app keeps its tokens out of browser storage.
-- Sign-in only follows links to Google's and Apple's own pages, and a mistyped email address is caught before anything
-  is sent. A new confirmation code can be asked for a minute after the last one.
-- Account and security shows placeholders while it loads, updates in place after a change, and drops a device from the
-  list as soon as you sign it out. Setting up an authenticator app shows a QR code in the Braindance style (rounded modules and
-  corners). On a wide screen the code and the steps sit side by side, so the code field and Verify stay in view, and the
-  key opens under "Can't scan?". On a phone, the key to copy comes first and the code opens on request. Recovery codes show
-  two to a row.
+- Add two-step verification with an authenticator app. Sign-in then asks for its code, a recovery code, or a passkey
+  when the account has one. Getting new recovery codes asks first, because the old ones stop working. If you lose every
+  way in, the step shows support@braindancegg.com.
+- Manage your account from Profile in Account and security: sign-in methods, password, authenticator app and recovery
+  codes, passkeys, and signed-in devices, with sign-out for each one or everywhere. Sensitive changes ask you to
+  confirm it is you first. Each passkey shows the device it was made on, its type, and when it was added and last
+  used. Deleting the account has its own page and asks you to tick a box first.
+- Redesign event pages with an Ink header that shows the status, date and time, and Watch.
+- Home reloads sections that failed while the app was in the background, and covers that fail to load are tried again.
+- Errors use one digital red and success a new digital green. Text actions such as Read more underline on hover
+  instead of showing a ripple.
 
 ### Android and iOS
 
-- Continue with Google (Credential Manager on Android, Google Sign-In on iOS). Sign in with Apple stays hidden until
-  the Apple Developer account is set up.
+- Continue with Google uses Credential Manager on Android and Google Sign-In on iOS. Sign in with Apple stays hidden
+  until the Apple Developer account is set up.
 - Release builds prove to the API that they are the genuine app with Firebase App Check (Play Integrity, App Attest).
 
 ### Web
 
-- Continue with Google through the provider's page. Coming back from Google signs you in, and a sign-in the provider or
-  the API could not finish says so instead of showing the sign-in options unchanged. An account with two-step
-  verification comes back to the step with only the methods it has.
-- Connect Google in Account. It sends you to Google and brings you back to Account with a notice, or with a message
-  when that Google account already belongs to another Braindance account. It asks to confirm it is you first, as on
-  the apps. Going Back from Google leaves Account usable.
+- Continue with Google and Connect Google in Account go through Google's page and bring you back where you were.
 
 ### Website and documentation
 
-- Say in the privacy policy that emails show the Braindance logo from braindancegg.com, and that this browser may keep
-  which of your passkeys it holds.
+- The home page shows the app and links to the Android alpha on Discord.
+- The privacy policy describes accounts, sessions, the game tracker, and device checks. It also says that emails show
+  the Braindance logo from braindancegg.com, and that a browser may remember which of your passkeys it holds.
 
 ## 0.37.1 — 2026-12-02
 
