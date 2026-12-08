@@ -198,8 +198,14 @@ jobs:
       contents: read
       id-token: write
     uses: ./.github/workflows/distribute-production.yml
+    # As for the Discord webhook: these names hold nothing here, and the called jobs read the android-release values.
     secrets:
       BACKEND_BASE_URL: ${{ secrets.BACKEND_BASE_URL }}
+      GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+      RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+      RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+      FIREBASE_WORKLOAD_IDENTITY_PROVIDER: ${{ secrets.FIREBASE_WORKLOAD_IDENTITY_PROVIDER }}
+      FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
 
   landing:
     name: Publish Landing Site

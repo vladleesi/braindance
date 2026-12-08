@@ -5,6 +5,13 @@ what changed.
 History begins with the introduction of shared version tracking in `version.xcconfig`.
 The Braindance API is versioned and released separately.
 
+## 0.38.1 — 2026-12-08
+
+### Android
+
+- The store build of 0.38 reaches production testers through Firebase App Distribution. The 0.38.0 release could not
+  sign it, so testers who have not updated since 0.37 get these changes now.
+
 ## 0.38.0 — 2026-12-08
 
 ### Android, iOS, and Web

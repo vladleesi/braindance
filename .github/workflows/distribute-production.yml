@@ -4,8 +4,20 @@ on:
   # Validation calls this after a validated production release reaches master: the store build (release type,
   # production API, release key) goes to the "Braindance Android" Firebase app, as Play internal testing would.
   workflow_call:
+    # A called workflow reads an environment secret only under a name declared here. The caller passes none of the
+    # android-release ones: the jobs below take them from that environment.
     secrets:
       BACKEND_BASE_URL:
+        required: false
+      GOOGLE_SERVICES_JSON_BASE64:
+        required: false
+      RELEASE_KEYSTORE_BASE64:
+        required: false
+      RELEASE_KEYSTORE_PASSWORD:
+        required: false
+      FIREBASE_WORKLOAD_IDENTITY_PROVIDER:
+        required: false
+      FIREBASE_SERVICE_ACCOUNT:
         required: false
 
 permissions: {}
