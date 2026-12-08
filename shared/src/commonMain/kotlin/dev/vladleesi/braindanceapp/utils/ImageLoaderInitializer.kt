@@ -8,8 +8,10 @@ import coil3.PlatformContext
 import coil3.compose.setSingletonImageLoaderFactory
 import coil3.disk.DiskCache
 import coil3.intercept.Interceptor
+import coil3.network.HttpException
 import coil3.network.ktor3.KtorNetworkFetcherFactory
 import coil3.request.CachePolicy
+import coil3.request.ErrorResult
 import coil3.request.ImageResult
 import coil3.request.SuccessResult
 import coil3.request.crossfade
@@ -18,11 +20,14 @@ import coil3.size.Scale
 import coil3.util.DebugLogger
 import coil3.util.Logger
 import dev.vladleesi.braindanceapp.data.api.apiFixtureEngine
+import dev.vladleesi.braindanceapp.data.api.clients.createPlatformHttpClient
 import dev.vladleesi.braindanceapp.data.api.retryConfig
 import dev.vladleesi.braindanceapp.data.api.timeoutConfig
+import dev.vladleesi.braindanceapp.data.isEngineFetchFailure
 import io.ktor.client.HttpClient
 import io.ktor.client.HttpClientConfig
 import io.ktor.client.engine.HttpClientEngine
+import kotlinx.io.IOException
 import okio.FileSystem
 
 object ImageLoaderInitializer {
@@ -41,7 +46,7 @@ internal fun imageHttpClient(engine: HttpClientEngine? = null): HttpClient {
         retryConfig()
         timeoutConfig()
     }
-    return if (engine == null) HttpClient(config) else HttpClient(engine, config)
+    return if (engine == null) createPlatformHttpClient(config) else HttpClient(engine, config)
 }
 
 // Coil's defaults size the memory cache for the device and the disk cache at 2% of free space, capped at 250 MB.
@@ -66,7 +71,8 @@ private fun createImageLoader(context: PlatformContext) =
  * Each size has its own memory key and, through its URL, its own disk cache entry, so a larger display of the same
  * cover never gets a smaller file from a cache. If the smaller file does not fill the display after all, which only a
  * cover that is not 3:4 can cause, the large one is loaded as before. A request with no pixel size, such as one that
- * keeps the original size, and an image that is fitted rather than cropped are left as they are.
+ * keeps the original size, and an image that is fitted rather than cropped are left as they are. If the smaller size
+ * fails to load at all, the original URL is requested once.
  */
 internal class SmallerCoverInterceptor : Interceptor {
     override suspend fun intercept(chain: Interceptor.Chain): ImageResult {
@@ -87,6 +93,10 @@ internal class SmallerCoverInterceptor : Interceptor {
                 .diskCacheKey(request.diskCacheKey?.let { key -> key + keySuffix })
                 .build()
         val smallerResult = chain.withRequest(smallerRequest).proceed()
+        // A smaller size the host answers with an error status, or whose file does not decode, must not fail a cover
+        // whose original loads: ask for the original once. A plain network failure would fail the original the same
+        // way, and the request's own retries and the card's retries already handle it.
+        if (smallerResult is ErrorResult && smallerResult.throwable.isNotTransportFailure()) return chain.proceed()
         val isTooSmall =
             smallerResult is SuccessResult &&
                 (
@@ -101,6 +111,9 @@ internal class SmallerCoverInterceptor : Interceptor {
         const val SIZE_TOLERANCE_PX = 1
     }
 }
+
+private fun Throwable.isNotTransportFailure(): Boolean =
+    this is HttpException || !(this is IOException || isEngineFetchFailure())
 
 private fun ImageLoader.Builder.configurePlatformCache(): ImageLoader.Builder {
     if (!isDiskCacheSupported) {

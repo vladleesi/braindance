@@ -1,0 +1,153 @@
+name: Staging Web App
+
+on:
+  # Validation calls this after the owner's push to the release branch (alias `staging`) or a hotfix branch (alias
+  # `hotfix`), so a hotfix never replaces the release's staging deployment. Pull requests never reach it.
+  workflow_call:
+    inputs:
+      alias:
+        description: Cloudflare Pages branch alias to deploy to
+        required: true
+        type: string
+    secrets:
+      STAGING_BACKEND_BASE_URL:
+        required: false
+      CLOUDFLARE_API_TOKEN:
+        required: false
+      CLOUDFLARE_ACCOUNT_ID:
+        required: false
+      CLOUDFLARE_ACCESS_CLIENT_ID:
+        required: false
+      CLOUDFLARE_ACCESS_CLIENT_SECRET:
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  # Testers always get the newest revision: a newer push cancels an older deployment to the same alias.
+  group: web-staging-${{ inputs.alias }}
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    name: Build, Deploy, and Smoke Test
+    if: >-
+      github.event_name == 'push' && github.actor == github.repository_owner &&
+      (startsWith(github.ref, 'refs/heads/release/') || startsWith(github.ref, 'refs/heads/hotfix/')) &&
+      (inputs.alias == 'staging' || inputs.alias == 'hotfix')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # The staging environment accepts only release and hotfix branches and holds the Access service token.
+    environment: staging
+    env:
+      DIST_DIR: webApp/build/dist/wasmJs/productionExecutable
+      ALIAS: ${{ inputs.alias }}
+      PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT }}
+    steps:
+      - name: Check Configuration and Branch Tip
+        id: tip
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STAGING_BACKEND_BASE_URL: ${{ secrets.STAGING_BACKEND_BASE_URL }}
+          STAGING_WEB_APP_URL: ${{ vars.STAGING_WEB_APP_URL }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_ACCESS_CLIENT_ID: ${{ secrets.CLOUDFLARE_ACCESS_CLIENT_ID }}
+          CLOUDFLARE_ACCESS_CLIENT_SECRET: ${{ secrets.CLOUDFLARE_ACCESS_CLIENT_SECRET }}
+        run: |
+          for name in STAGING_BACKEND_BASE_URL STAGING_WEB_APP_URL CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID \
+            CLOUDFLARE_ACCESS_CLIENT_ID CLOUDFLARE_ACCESS_CLIENT_SECRET PROJECT; do
+            if [ -z "${!name}" ]; then
+              echo "$name is required for staging deployments." >&2
+              exit 1
+            fi
+          done
+          case "$STAGING_BACKEND_BASE_URL" in https://*) ;; *) echo "The staging API must be HTTPS." >&2; exit 1;; esac
+          # Only the current tip deploys, so testers never get an older revision than the branch holds.
+          tip="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$GITHUB_REF_NAME" --jq .object.sha)"
+          if [ "$tip" != "$GITHUB_SHA" ]; then
+            echo "::notice::Skipping: $GITHUB_REF_NAME has advanced past this revision."
+            echo "current=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "current=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout Validated Revision
+        if: steps.tip.outputs.current == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Set up JDK 21
+        if: steps.tip.outputs.current == 'true'
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Gradle
+        if: steps.tip.outputs.current == 'true'
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
+        with:
+          # A deployed bundle is built from a clean state; no cache another branch wrote can reach it.
+          cache-disabled: true
+
+      - name: Build Staging Web App
+        if: steps.tip.outputs.current == 'true'
+        env:
+          ORG_GRADLE_PROJECT_WEB_ENVIRONMENT: staging
+          ORG_GRADLE_PROJECT_API_FIXTURES: 'false'
+          ORG_GRADLE_PROJECT_STAGING_BACKEND_BASE_URL: ${{ secrets.STAGING_BACKEND_BASE_URL }}
+          ORG_GRADLE_PROJECT_STAGING_WEB_APP_URL: ${{ vars.STAGING_WEB_APP_URL }}
+          ORG_GRADLE_PROJECT_SOURCE_COMMIT: ${{ github.sha }}
+          ORG_GRADLE_PROJECT_APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+        run: |
+          ./gradlew :webApp:wasmJsBrowserDistribution --stacktrace
+          version="$(sed -n 's/^MARKETING_VERSION = //p' version.xcconfig)"
+          # What the smoke test and testers read to know which revision serves.
+          printf '{"environment":"staging","version":"%s","commit":"%s","branch":"%s"}\n' \
+            "$version" "$GITHUB_SHA" "$GITHUB_REF_NAME" > "$DIST_DIR/build-info.json"
+          for file in index.html 404.html _headers _worker.js _routes.json .well-known/assetlinks.json robots.txt; do
+            test -f "$DIST_DIR/$file" || { echo "$file is missing." >&2; exit 1; }
+          done
+          grep -q 'Disallow: /' "$DIST_DIR/robots.txt"
+
+      - name: Deploy to the Staging Alias
+        if: steps.tip.outputs.current == 'true'
+        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: '4.168.0'
+          command: >-
+            pages deploy ${{ env.DIST_DIR }}
+            --project-name=${{ vars.CLOUDFLARE_PAGES_PROJECT }}
+            --branch=${{ inputs.alias }}
+            --commit-hash=${{ github.sha }}
+            --commit-dirty=true
+
+      - name: Smoke Test
+        if: steps.tip.outputs.current == 'true'
+        env:
+          ACCESS_ID: ${{ secrets.CLOUDFLARE_ACCESS_CLIENT_ID }}
+          ACCESS_SECRET: ${{ secrets.CLOUDFLARE_ACCESS_CLIENT_SECRET }}
+        run: |
+          # The alias is behind Cloudflare Access; the service token passes it without a login.
+          base="https://$ALIAS.$PROJECT.pages.dev"
+          get() {
+            curl --fail --silent --show-error --max-time 20 --retry 6 --retry-all-errors --retry-delay 5 \
+              -H "CF-Access-Client-Id: $ACCESS_ID" -H "CF-Access-Client-Secret: $ACCESS_SECRET" "$@"
+          }
+          get "$base/build-info.json" | python3 -c '
+          import json, sys
+          info = json.load(sys.stdin)
+          assert info["commit"] == sys.argv[1], "the alias serves another revision"
+          ' "$GITHUB_SHA"
+          get --output /dev/null "$base/sign-in"
+          robots="$(get --head "$base/" | tr -d '\r' | sed -n 's/^[Xx]-[Rr]obots-[Tt]ag: //p' | head -1)"
+          case "$robots" in *noindex*) ;; *) echo "::error::Staging must send X-Robots-Tag: noindex."; exit 1;; esac
+          # Without the service token, Access must refuse.
+          status="$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 20 "$base/build-info.json")"
+          case "$status" in 302|401|403) ;; *) echo "::error::The staging alias is public ($status)."; exit 1;; esac

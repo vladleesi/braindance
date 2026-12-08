@@ -70,7 +70,8 @@ private const val MISSING_COVER_TITLE_LINES = 4
  * ring for keyboard focus. [overlay] draws over the image.
  *
  * Some games have no cover, and an image can fail to load; the tile then shows [contentDescription], the card's
- * title, so it never looks as if it were still loading.
+ * title, so it never looks as if it were still loading. A failed load is tried again up to twice first
+ * ([CoverRetries]), and the tile keeps its neutral placeholder meanwhile.
  */
 @Composable
 fun CardCover(
@@ -87,7 +88,7 @@ fun CardCover(
     val hovered by interactionSource.collectIsHoveredAsState()
     val focused = interactionSource.isFocusVisible()
     val echo = withEcho && desktopLayout() != null && (hovered || focused)
-    var failed by remember(imageUrl) { mutableStateOf(false) }
+    val retries = rememberCoverRetries(imageUrl)
     // Idle unless a mouse hovers the card, so touch scrolling never animates it.
     val imageScale by animateFloatAsState(
         targetValue = if (!withEcho && hovered && !prefersReducedMotion()) HOVER_IMAGE_SCALE else 1f,
@@ -105,11 +106,13 @@ fun CardCover(
                 .background(secondary)
                 .indication(interactionSource, LocalIndication.current),
     ) {
-        if (imageUrl.isBlank() || failed) {
+        if (imageUrl.isBlank() || retries.failed) {
             MissingCoverTitle(title = contentDescription)
         } else {
             AsyncImage(
-                model = rememberCachedImageRequest(data = imageUrl, memoryCacheKey = memoryCacheKey),
+                model =
+                    rememberCachedImageRequest(data = imageUrl, memoryCacheKey = memoryCacheKey)
+                        .forAttempt(retries.attempt),
                 contentDescription = contentDescription.toContentDescription(),
                 contentScale = contentScale,
                 modifier =
@@ -119,7 +122,7 @@ fun CardCover(
                             scaleX = imageScale
                             scaleY = imageScale
                         },
-                onError = { failed = true },
+                onError = { retries.onError() },
             )
         }
         overlay()

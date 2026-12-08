@@ -2,6 +2,7 @@
 
 package dev.vladleesi.braindanceapp.data.api
 
+import dev.vladleesi.braindanceapp.data.auth.AuthException
 import dev.vladleesi.braindanceapp.logger.BLogger
 import io.ktor.client.HttpClientConfig
 import io.ktor.client.plugins.HttpRequestRetry
@@ -59,10 +60,13 @@ internal fun HttpClientConfig<*>.retryConfig() {
 
 /**
  * A timed-out attempt reaches the retry plugin as a [CancellationException] whose cause chain holds the
- * [HttpRequestTimeoutException], so the chain is checked before excluding cancellation of the caller itself.
+ * [HttpRequestTimeoutException], so the chain is checked before excluding cancellation of the caller itself. An
+ * [AuthException] comes from the auth plugin's own refresh, which has already failed for good: retrying the request
+ * would refresh again, and a second use of a refresh token ends the session.
  */
 private fun Throwable.isRetriableTransportFailure(): Boolean =
     when {
+        this is AuthException -> false
         generateSequence(this) { it.cause }.any { it is HttpRequestTimeoutException } -> true
         this is CancellationException || this is ResponseException -> false
         else -> true

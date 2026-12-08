@@ -2,7 +2,6 @@
 
 package dev.vladleesi.braindanceapp.ui.components.media
 
-import dev.vladleesi.braindanceapp.navigation.APP_LINK_ORIGIN
 import io.ktor.http.encodeURLParameter
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
@@ -20,10 +19,13 @@ import kotlinx.serialization.json.intOrNull
 internal const val YOUTUBE_EMBED_ORIGIN = "https://www.youtube-nocookie.com"
 
 /**
- * The address Android's and iOS's web views load the player page as. YouTube requires an embedding page to identify
- * itself; the page is the app's own, with no content from that address.
+ * The address Android's and iOS's web views load the player page as: this environment's web app. YouTube requires an
+ * embedding page to identify itself; the page is the app's own, with no content from that address.
  */
-internal const val PLAYER_PAGE_BASE_URL = "$APP_LINK_ORIGIN/"
+internal fun playerPageBaseUrl(webOrigin: String): String = "${webOrigin.ifEmpty { PLAYER_PAGE_FALLBACK_ORIGIN }}/"
+
+/** Builds without a configured web app still identify the player page, as a local page. */
+private const val PLAYER_PAGE_FALLBACK_ORIGIN = "https://localhost"
 
 /**
  * The address the player page navigates to when the video cannot play, such as when its owner does not allow

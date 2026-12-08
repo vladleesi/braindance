@@ -2,11 +2,10 @@
 
 package dev.vladleesi.braindanceapp.ui.components.desktop
 
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
@@ -32,12 +31,11 @@ class DesktopHeaderTest {
             var submitted = 0
             setContent {
                 BraindanceTheme {
-                    var text by remember { mutableStateOf("") }
+                    val text = remember { TextFieldState() }
                     DesktopHeader(
-                        searchText = text,
-                        onSearchTextChange = { text = it },
+                        searchState = text,
                         onSearch = { submitted++ },
-                        onClearSearch = { text = "" },
+                        onClearSearch = { text.clearText() },
                         onLeaveSearch = {},
                         onProfileClick = {},
                     )
@@ -56,12 +54,11 @@ class DesktopHeaderTest {
         runComposeUiTest {
             setContent {
                 BraindanceTheme {
-                    var text by remember { mutableStateOf("hollow") }
+                    val text = remember { TextFieldState("hollow") }
                     DesktopHeader(
-                        searchText = text,
-                        onSearchTextChange = { text = it },
+                        searchState = text,
                         onSearch = {},
-                        onClearSearch = { text = "" },
+                        onClearSearch = { text.clearText() },
                         onLeaveSearch = {},
                         onProfileClick = {},
                     )
@@ -115,8 +112,7 @@ class DesktopHeaderTest {
 @Composable
 private fun HeaderWithDefaults(onProfileClick: () -> Unit = {}) {
     DesktopHeader(
-        searchText = "",
-        onSearchTextChange = {},
+        searchState = remember { TextFieldState() },
         onSearch = {},
         onClearSearch = {},
         onLeaveSearch = {},

@@ -8,8 +8,7 @@
 - Match state lifetime: `remember` for composition, saveable state for suitable
   recreation needs, scoped holders for screen/business work. Collect with lifecycle
   awareness where supported. Preserve back navigation, restoration, and deep links.
-- Reuse theme tokens (including spacing/shapes), resources, and components. Lay
-  out by available constraints; account for text scaling, localization, input
+- Lay out by available constraints; account for text scaling, localization, input
   methods, and window insets rather than device labels/assumed sizes.
 - Verify affected semantics, actions, focus, and interaction targets. Exercise
   relevant input methods and assistive technology when semantics or announcements change.
@@ -18,9 +17,8 @@
 - Move costly repeated work out of composition or cache it with correct inputs.
   Check compiler settings before adding memoization. Honor stability contracts.
 - Defer scroll/animation/pointer reads to layout/draw lambdas (`Modifier.offset { }`,
-  `graphicsLayer { }`, `drawBehind { }`) when composition does not need them. Use
-  derived state when composition decisions change less often than inputs:
-  `derivedStateOf`, or `computedStateOf` (Compose Runtime 1.13+) for cheap derivations.
+  `graphicsLayer { }`, `drawBehind { }`) when composition does not need them. Use derived
+  state when composition decisions change less often than their inputs.
 - When simplifying layouts, keep containers that provide semantics, clipping,
   insets, or touch targets. Size image requests for the display and preserve the
   loader's variant, freshness, and cache key contracts.
@@ -31,8 +29,7 @@
   slow frames. Use overdraw as a diagnostic. Remove redundant fills only when visual
   coverage remains correct through startup, transitions, and insets.
 - When a changed application journey affects the existing Baseline Profile
-  workflow, update its coverage and regenerate the profile in its own commit, or
-  report the gap.
+  workflow, update its coverage and regenerate the profile or report the gap.
 - Where screenshot tests exist, cover the supported themes, font scales, and
   window size classes for changed shared components or screens. Update baselines
   only for intended changes after reviewing the image diffs.
@@ -93,8 +90,8 @@
 - Every screen shows the canvas color (`background`), which `NavigationScaffold` paints once. The chrome (bottom bar,
   rail, desktop sidebar, system bars) uses the darker `navBar`. Screens and their loading and error states never
   paint a background of their own. Previews, which have no scaffold, may.
-- The cache-window helpers are `rememberCachedLazyListState()` and `rememberCachedLazyGridState()` in
-  `utils/LazyListStateExtensions.kt`; they work on every target. The image loader is `rememberCachedImagePainter`.
+- The cache-window helper is `rememberLazyCacheWindow()` in `utils/LazyListStateExtensions.kt`. Pass it as a lazy
+  list's or grid's `cacheWindow`; it works on every target. The image loader is `rememberCachedImagePainter`.
 - Measure Android rendering with the `benchmarkRelease` build or a release build. Baseline Profile coverage lives in
   `BaselineProfileGenerator` (`baselineprofile`). Regenerate the profile on a connected device with the backend
   reachable: `./gradlew :androidApp:generateReleaseBaselineProfile`.

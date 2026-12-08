@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.ExperimentalMaterialApi
@@ -56,6 +57,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
 import dev.vladleesi.braindanceapp.navigation.LocalNavigator
@@ -108,6 +111,7 @@ import dev.vladleesi.braindanceapp.ui.components.pageColumn
 import dev.vladleesi.braindanceapp.ui.components.pageContentWidth
 import dev.vladleesi.braindanceapp.ui.components.pageGutter
 import dev.vladleesi.braindanceapp.ui.components.pageWidth
+import dev.vladleesi.braindanceapp.ui.components.topBarActionInset
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.CornerShapes
 import dev.vladleesi.braindanceapp.ui.style.Dimens
@@ -120,7 +124,7 @@ import dev.vladleesi.braindanceapp.ui.viewmodels.EventCardModel
 import dev.vladleesi.braindanceapp.ui.viewmodels.HomeViewModel
 import dev.vladleesi.braindanceapp.ui.viewmodels.SectionState
 import dev.vladleesi.braindanceapp.utils.observePointerType
-import dev.vladleesi.braindanceapp.utils.rememberCachedLazyListState
+import dev.vladleesi.braindanceapp.utils.rememberLazyCacheWindow
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -151,6 +155,9 @@ fun HomeScreen(
 
     // Loads only on first navigation; switching layouts does not reload.
     LaunchedEffect(Unit) { viewModel.load() }
+    // A section that failed while the app was away would otherwise stay failed until its Retry or a cold start.
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.appStopped() }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.appResumed() }
 
     val state = HomeState(trendingNow, mostAnticipated, giveaways, events)
     if (desktopLayout() != null) {
@@ -166,10 +173,7 @@ private class HomeState(
     val mostAnticipated: SectionState<GameCardModel>,
     val giveaways: SectionState<GiveawayItemModel>,
     val events: SectionState<EventCardModel>,
-) {
-    /** The first trending games, which the hero stacks as covers. */
-    val covers: List<GameCardModel> get() = (trendingNow as? SectionState.Success)?.items.orEmpty()
-}
+)
 
 @Composable
 private fun DesktopHome(
@@ -187,7 +191,7 @@ private fun DesktopHome(
         ) {
             // The page column holds the hero row and the shelves, which are fixed rows that never scroll.
             HomeIntro(
-                covers = state.covers,
+                trending = state.trendingNow,
                 onExplore = { navigator.navigate(BottomBarRoute.DiscoverRoute) },
                 onGiveaways = { navigator.navigate(CompilationRoute(Compilation.Giveaways)) },
                 modifier = Modifier.pageColumn(gutter).padding(top = Dimens.space6),
@@ -221,11 +225,12 @@ private fun MobileHome(
     // A mouse wheel or trackpad overscroll has no release that ends the pull, so it would leave the indicator stuck
     // part-way down. Pull-to-refresh therefore follows the most recent pointer: it works for touch only.
     var isMousePointer by remember { mutableStateOf(false) }
-    val listState = rememberCachedLazyListState()
+    val listState = rememberLazyListState()
     val onGameClick = { id: Int -> navigator.navigate(GameDetailsRoute(id)) }
     Box(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
             state = listState,
+            cacheWindow = rememberLazyCacheWindow(),
             modifier =
                 modifier
                     .fillMaxSize()
@@ -238,7 +243,7 @@ private fun MobileHome(
             }
             item(contentType = "hero") {
                 HomeIntro(
-                    covers = state.covers,
+                    trending = state.trendingNow,
                     onExplore = { navigator.navigate(BottomBarRoute.DiscoverRoute) },
                     onGiveaways = { navigator.navigate(CompilationRoute(Compilation.Giveaways)) },
                     modifier = Modifier.pageColumn(gutter).padding(top = Dimens.space2, bottom = Dimens.space10),
@@ -402,7 +407,7 @@ private fun DesktopShelves(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun HomeIntro(
-    covers: List<GameCardModel>,
+    trending: SectionState<GameCardModel>,
     onExplore: () -> Unit,
     onGiveaways: () -> Unit,
     modifier: Modifier = Modifier,
@@ -416,7 +421,8 @@ private fun HomeIntro(
         val useFullDescriptions = desktop && !denseWidgets
         val banner: @Composable () -> Unit = {
             HomeHero(
-                covers = covers,
+                covers = (trending as? SectionState.Success)?.items.orEmpty(),
+                coversLoading = trending == SectionState.Loading,
                 onExploreClick = onExplore,
                 onGiveawaysClick = onGiveaways,
                 exploreRoute = BottomBarRoute.DiscoverRoute,
@@ -502,7 +508,11 @@ private fun MobileHeader(
     Column {
         SpacerStatusBarInsets()
         Row(
-            modifier = Modifier.height(Dimens.mobileAppBarHeight).pageColumn(gutter).fillMaxWidth(),
+            modifier =
+                Modifier
+                    .height(Dimens.mobileAppBarHeight)
+                    .pageWidth(gutter)
+                    .padding(start = gutter, end = gutter - topBarActionInset),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Dimens.space2),
         ) {
@@ -637,6 +647,11 @@ internal fun MobileHeaderPreview() {
 @Composable
 internal fun HomeIntroPreview() {
     BraindanceTheme {
-        HomeIntro(covers = emptyList(), onExplore = {}, onGiveaways = {}, modifier = Modifier.pageColumn(pageGutter()))
+        HomeIntro(
+            trending = SectionState.Loading,
+            onExplore = {},
+            onGiveaways = {},
+            modifier = Modifier.pageColumn(pageGutter()),
+        )
     }
 }

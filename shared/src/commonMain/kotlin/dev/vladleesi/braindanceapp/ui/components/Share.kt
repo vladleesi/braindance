@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.tooling.preview.Preview
+import dev.vladleesi.braindanceapp.data.config.LocalAppEndpoints
 import dev.vladleesi.braindanceapp.logger.BLogger
 import dev.vladleesi.braindanceapp.navigation.ShareTarget
 import dev.vladleesi.braindanceapp.navigation.routes.Compilation
@@ -163,7 +164,8 @@ fun ShareButton(
     iconColor: Color = foreground,
 ) {
     if (!visible) return
-    val url = remember(target) { target.shareUrl() } ?: return
+    val webOrigin = LocalAppEndpoints.current.webOrigin
+    val url = remember(target, webOrigin) { target.shareUrl(webOrigin) } ?: return
     val action = rememberShareAction(stringResource(target.shareMessageResource, target.name, url))
 
     var copied by remember(action) { mutableStateOf(false) }

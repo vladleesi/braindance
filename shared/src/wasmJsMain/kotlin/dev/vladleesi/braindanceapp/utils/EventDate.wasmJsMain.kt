@@ -18,3 +18,9 @@ private fun formatBrowserDate(
         """new Intl.DateTimeFormat(undefined, timeOnly ? {timeStyle: 'short'} :
         {dateStyle: 'medium', timeStyle: 'short'}).format(new Date(epochSeconds * 1000))""",
     )
+
+internal actual fun formatEventDay(epochSeconds: Long): String = formatBrowserDay(epochSeconds.toDouble())
+
+@OptIn(ExperimentalWasmJsInterop::class)
+private fun formatBrowserDay(epochSeconds: Double): String =
+    js("new Intl.DateTimeFormat(undefined, {dateStyle: 'medium'}).format(new Date(epochSeconds * 1000))")

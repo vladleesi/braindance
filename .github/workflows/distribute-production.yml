@@ -1,0 +1,208 @@
+name: Production Android Distribution
+
+on:
+  # Validation calls this after a validated production release reaches master: the store build (release type,
+  # production API, release key) goes to the "Braindance Android" Firebase app, as Play internal testing would.
+  workflow_call:
+    secrets:
+      BACKEND_BASE_URL:
+        required: false
+
+permissions: {}
+
+concurrency:
+  group: production-android-distribution
+  cancel-in-progress: false
+
+jobs:
+  sign:
+    name: Prepare Signed Release APK
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    # The android-release environment accepts only master and is the only place the release key exists.
+    environment: android-release
+    permissions:
+      contents: read
+    outputs:
+      artifact: ${{ steps.archive.outputs.artifact-id }}
+
+    steps:
+      - name: Checkout Released Revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
+        with:
+          packages: platform-tools
+
+      - name: Install Android SDK Platform 37.1
+        run: android sdk install platforms/android-37.1
+
+      # The signing job never reads a build cache that other workflows could have written.
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
+        with:
+          cache-disabled: true
+
+      - name: Write Firebase Configuration and Signing Key
+        env:
+          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$GOOGLE_SERVICES_JSON_BASE64" ] || [ -z "$RELEASE_KEYSTORE_BASE64" ]; then
+            echo "Environment secrets GOOGLE_SERVICES_JSON_BASE64 and RELEASE_KEYSTORE_BASE64 are required." >&2
+            exit 1
+          fi
+          umask 077
+          printf '%s' "$GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > androidApp/google-services.json
+          printf '%s' "$RELEASE_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.jks"
+
+      - name: Build Signed Release APK
+        env:
+          ORG_GRADLE_PROJECT_BACKEND_BASE_URL: ${{ secrets.BACKEND_BASE_URL }}
+          ORG_GRADLE_PROJECT_WEB_APP_URL: ${{ vars.WEB_APP_URL }}
+          ORG_GRADLE_PROJECT_GOOGLE_WEB_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID }}
+          ORG_GRADLE_PROJECT_API_FIXTURES: 'false'
+          ORG_GRADLE_PROJECT_SOURCE_COMMIT: ${{ github.sha }}
+          ORG_GRADLE_PROJECT_RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          ORG_GRADLE_PROJECT_RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          ORG_GRADLE_PROJECT_RELEASE_KEY_ALIAS: braindance-release
+        run: |
+          for name in ORG_GRADLE_PROJECT_BACKEND_BASE_URL ORG_GRADLE_PROJECT_WEB_APP_URL \
+            ORG_GRADLE_PROJECT_GOOGLE_WEB_CLIENT_ID ORG_GRADLE_PROJECT_RELEASE_STORE_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "${name#ORG_GRADLE_PROJECT_} is required for production builds." >&2
+              exit 1
+            fi
+          done
+          case "$ORG_GRADLE_PROJECT_BACKEND_BASE_URL" in https://*) ;; *) echo "The API must be HTTPS." >&2; exit 1;; esac
+          export ORG_GRADLE_PROJECT_RELEASE_STORE_FILE="$RUNNER_TEMP/release.jks"
+          ./gradlew :androidApp:assembleRelease --stacktrace
+
+      # The upload step downloads the Firebase CLI from npm, so the signing key is gone before it runs.
+      - name: Remove Signing Key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.jks"
+
+      - name: Verify Release Signature
+        env:
+          EXPECTED_CERT: '17b2f8dcc7637e27eee2ac66bd29a481ae13001b0155d2ee5448f0bf204554e3'
+        run: |
+          apk=androidApp/build/outputs/apk/release/androidApp-release.apk
+          signer="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)"
+          "$signer" verify "$apk"
+          # Only the release key may sign what reaches production testers.
+          "$signer" verify --print-certs "$apk" | grep -qi "SHA-256 digest: $EXPECTED_CERT"
+
+      - name: Wrap signed APK for temporary artifact storage
+        env:
+          WRAPPING_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+        run: |
+          printf '%s\n' "$WRAPPING_PASSWORD" | gpg --batch --pinentry-mode loopback --passphrase-fd 0 \
+            --symmetric --cipher-algo AES256 --output "$RUNNER_TEMP/release.apk.gpg" \
+            androidApp/build/outputs/apk/release/androidApp-release.apk
+
+      - id: archive
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: signed-android-release-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/release.apk.gpg
+          retention-days: 1
+          if-no-files-found: error
+
+  distribute:
+    name: Send Release APK to Testers
+    needs: sign
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: android-release
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          artifact-ids: ${{ needs.sign.outputs.artifact }}
+          path: ${{ runner.temp }}/signed
+          merge-multiple: true
+      - name: Restore signed APK and Firebase configuration
+        env:
+          WRAPPING_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+        run: |
+          printf '%s\n' "$WRAPPING_PASSWORD" | gpg --batch --pinentry-mode loopback --passphrase-fd 0 \
+            --output "$RUNNER_TEMP/release.apk" --decrypt "$RUNNER_TEMP/signed/release.apk.gpg"
+          printf '%s' "$GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > androidApp/google-services.json
+
+      - name: Prepare Release Notes
+        id: notes
+        run: |
+          version="$(sed -n 's/^MARKETING_VERSION[[:space:]]*=[[:space:]]*//p' version.xcconfig)"
+          notes_file="$RUNNER_TEMP/release-notes.md"
+          {
+            printf 'Braindance %s (%s)\n\n' "$version" "$(git rev-parse --short HEAD)"
+            awk -v version="$version" '
+              $1 == "##" && $2 == version { found = 1; next }
+              found && /^## / { exit }
+              found { print }
+            ' CHANGELOG.md
+          } > "$notes_file"
+          echo "file=$notes_file" >> "$GITHUB_OUTPUT"
+
+      - name: Find Firebase Production App
+        id: app
+        run: |
+          app_id="$(python3 - <<'EOF'
+          import json
+
+          package = "dev.vladleesi.braindanceapp"
+          with open("androidApp/google-services.json", encoding="utf-8") as config:
+              clients = json.load(config)["client"]
+          ids = [
+              client["client_info"]["mobilesdk_app_id"]
+              for client in clients
+              if client["client_info"]["android_client_info"]["package_name"] == package
+          ]
+          if len(ids) != 1:
+              raise SystemExit(f"google-services.json must contain exactly one {package} app.")
+          print(ids[0])
+          EOF
+          )"
+          echo "::add-mask::$app_id"
+          echo "id=$app_id" >> "$GITHUB_OUTPUT"
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
+        with:
+          workload_identity_provider: ${{ secrets.FIREBASE_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+
+      - name: Send to Testers
+        env:
+          FIREBASE_APP_ID: ${{ steps.app.outputs.id }}
+          TESTER_GROUPS: ${{ vars.FIREBASE_TESTER_GROUPS }}
+          NOTES_FILE: ${{ steps.notes.outputs.file }}
+        run: |
+          if [ -z "$TESTER_GROUPS" ]; then
+            echo "Repository variable FIREBASE_TESTER_GROUPS is required." >&2
+            exit 1
+          fi
+          npx --yes firebase-tools@15.36.0 appdistribution:distribute \
+            "$RUNNER_TEMP/release.apk" \
+            --app "$FIREBASE_APP_ID" \
+            --groups "$TESTER_GROUPS" \
+            --release-notes-file "$NOTES_FILE"

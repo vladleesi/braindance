@@ -10,6 +10,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.navigation3.runtime.NavKey
+import dev.vladleesi.braindanceapp.navigation.routes.AccountRoute
 import dev.vladleesi.braindanceapp.navigation.routes.BottomBarRoute
 import dev.vladleesi.braindanceapp.navigation.routes.Compilation
 import dev.vladleesi.braindanceapp.navigation.routes.CompilationRoute
@@ -17,6 +18,7 @@ import dev.vladleesi.braindanceapp.navigation.routes.EventsRoute
 import dev.vladleesi.braindanceapp.navigation.routes.GameDetailsRoute
 import dev.vladleesi.braindanceapp.navigation.routes.GiveawayDetailsRoute
 import dev.vladleesi.braindanceapp.navigation.routes.ProfileRoute
+import dev.vladleesi.braindanceapp.navigation.routes.SignInRoute
 import dev.vladleesi.braindanceapp.navigation.routes.SingleInstanceRoute
 
 /**
@@ -85,6 +87,8 @@ private val fixedPaths =
         BottomBarRoute.NewsRoute to "/news",
         BottomBarRoute.LibraryRoute to "/library",
         ProfileRoute to "/profile",
+        SignInRoute to "/sign-in",
+        AccountRoute to "/account",
         CompilationRoute(Compilation.Popular) to "/popular",
         CompilationRoute(Compilation.Anticipated) to "/anticipated",
         CompilationRoute(Compilation.Giveaways) to "/giveaways",

@@ -1,32 +1,10 @@
 name: Tester Distribution
 
 on:
-  # Validation calls this after full master validation for the exact validated revision.
-  workflow_call:
-    inputs:
-      source_sha:
-        description: Released master revision to send to testers
-        required: true
-        type: string
-    # A reusable workflow reads only declared secrets. Callers pass these names; the job then receives the values stored
-    # in the firebase-app-distribution environment.
-    secrets:
-      BACKEND_BASE_URL:
-        required: true
-      GOOGLE_SERVICES_JSON_BASE64:
-        required: false
-      STAGING_KEYSTORE_BASE64:
-        required: false
-      STAGING_STORE_PASSWORD:
-        required: false
-      STAGING_KEY_ALIAS:
-        required: false
-      STAGING_KEY_PASSWORD:
-        required: false
-      FIREBASE_WORKLOAD_IDENTITY_PROVIDER:
-        required: false
-      FIREBASE_SERVICE_ACCOUNT:
-        required: false
+  # On demand, for a release candidate: run it from the release (or hotfix) branch. The staging app talks only to the
+  # staging API and installs next to the store app; every run gets its own build number.
+  workflow_dispatch:
+
 permissions: {}
 
 concurrency:
@@ -36,7 +14,10 @@ concurrency:
 jobs:
   sign:
     name: Prepare Signed Android Artifact
-    if: github.event_name == 'push' && github.ref == 'refs/heads/master' && inputs.source_sha == github.sha
+    # Only the owner, only from a release or hotfix branch; the environment accepts only those branches too.
+    if: >-
+      github.actor == github.repository_owner &&
+      (startsWith(github.ref, 'refs/heads/release/') || startsWith(github.ref, 'refs/heads/hotfix/'))
     runs-on: ubuntu-latest
     timeout-minutes: 40
     environment: firebase-app-distribution
@@ -49,7 +30,7 @@ jobs:
       - name: Checkout Released Revision
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: ${{ inputs.source_sha }}
+          ref: ${{ github.sha }}
           persist-credentials: false
 
       - name: Set up JDK 21
@@ -63,8 +44,8 @@ jobs:
         with:
           packages: platform-tools
 
-      - name: Install Android SDK Platform 37
-        run: android sdk install platforms/android-37
+      - name: Install Android SDK Platform 37.1
+        run: android sdk install platforms/android-37.1
 
       # The signing job never reads a build cache that other workflows could have written.
       - name: Set up Gradle
@@ -86,13 +67,17 @@ jobs:
 
       - name: Build Signed Staging APK
         env:
-          ORG_GRADLE_PROJECT_BACKEND_BASE_URL: ${{ secrets.BACKEND_BASE_URL }}
+          ORG_GRADLE_PROJECT_STAGING_BACKEND_BASE_URL: ${{ secrets.STAGING_BACKEND_BASE_URL }}
+          ORG_GRADLE_PROJECT_STAGING_WEB_APP_URL: ${{ vars.STAGING_WEB_APP_URL }}
+          ORG_GRADLE_PROJECT_STAGING_GOOGLE_WEB_CLIENT_ID: ${{ vars.STAGING_GOOGLE_WEB_CLIENT_ID }}
+          ORG_GRADLE_PROJECT_SOURCE_COMMIT: ${{ github.sha }}
+          ORG_GRADLE_PROJECT_STAGING_BUILD_NUMBER: ${{ github.run_number }}
           ORG_GRADLE_PROJECT_STAGING_STORE_PASSWORD: ${{ secrets.STAGING_STORE_PASSWORD }}
           ORG_GRADLE_PROJECT_STAGING_KEY_ALIAS: ${{ secrets.STAGING_KEY_ALIAS }}
           ORG_GRADLE_PROJECT_STAGING_KEY_PASSWORD: ${{ secrets.STAGING_KEY_PASSWORD }}
         run: |
-          if [ -z "$ORG_GRADLE_PROJECT_BACKEND_BASE_URL" ]; then
-            echo "Repository secret BACKEND_BASE_URL is required." >&2
+          if [ -z "$ORG_GRADLE_PROJECT_STAGING_BACKEND_BASE_URL" ]; then
+            echo "Secret STAGING_BACKEND_BASE_URL is required." >&2
             exit 1
           fi
           export ORG_GRADLE_PROJECT_STAGING_STORE_FILE="$RUNNER_TEMP/staging.jks"
@@ -137,7 +122,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: ${{ inputs.source_sha }}
+          ref: ${{ github.sha }}
           persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:

@@ -21,6 +21,8 @@ object ProfileRoute : SingleInstanceRoute {
         val navigator = LocalNavigator.current
         ProfileScreen(
             onBackButtonPressed = { navigator.goBack() },
+            onSignIn = { navigator.navigate(SignInRoute) },
+            onManageAccount = { navigator.navigate(AccountRoute) },
             modifier = modifier.padding(paddingValues),
         )
     }

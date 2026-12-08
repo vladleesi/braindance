@@ -6,7 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalUriHandler
-import dev.vladleesi.braindanceapp.navigation.APP_LINK_ORIGIN
+import dev.vladleesi.braindanceapp.data.config.LocalAppEndpoints
 import dev.vladleesi.braindanceapp.resources.Res
 import dev.vladleesi.braindanceapp.resources.profile_support_copy
 import dev.vladleesi.braindanceapp.resources.profile_support_share
@@ -16,7 +16,6 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 private const val REPOSITORY_URL = "https://github.com/vladleesi/braindance"
-private const val APP_URL = "$APP_LINK_ORIGIN/"
 private const val IGDB_URL = "https://www.igdb.com/"
 private const val GAMERPOWER_URL = "https://www.gamerpower.com/"
 private const val RELEASES_URL = "$REPOSITORY_URL/releases"
@@ -93,7 +92,7 @@ internal val PreviewProjectLinks =
 @Composable
 fun rememberProjectLinks(): ProjectLinks {
     val uriHandler = LocalUriHandler.current
-    val shareMessage = stringResource(Res.string.share_app_message, APP_URL)
+    val shareMessage = stringResource(Res.string.share_app_message, "${LocalAppEndpoints.current.webOrigin}/")
 
     val shareApp = rememberShareAction(shareMessage)
 

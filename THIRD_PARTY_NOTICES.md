@@ -6,14 +6,20 @@ converting, bundling, or distributing them. Include the full applicable license 
 ## Agent guidelines
 
 The imported rules in `AGENTS.md` and `docs/agent-guidance/*.md` come from
-[vladleesi/agent-guidelines v2.0.0](https://github.com/vladleesi/agent-guidelines/tree/v2.0.0),
-commit `94565bb962bc167c7d94f3964e98faf55e370dbc`.
+[vladleesi/agent-guidelines v3.0.0](https://github.com/vladleesi/agent-guidelines/tree/v3.0.0),
+commit `9b61e70ed2a1fd6985e0587c281772d930054452`.
 Selected modules in order: agent-workflow, general, product, testing, security, git, ci, release, deployment,
 kotlin, compose, python and frontend. The imported rules are reproduced verbatim.
 The copyright and permission notice is retained in the
 [MIT license](LICENSES/Agent-guidelines-MIT.txt), separate from
 first-party MPL-2.0 instructions. This is a one-time import; fetching, comparing with, or updating the collection
 requires an explicit user request.
+
+The repository skills in [.agents/skills](.agents/skills) and [.claude/skills](.claude/skills) (`deliver-change`,
+`verify-change`, `ship-release`) and the team delivery profiles in [.claude/agents](.claude/agents) and
+[.codex/agents](.codex/agents) come from the same release and commit, installed with its `scripts/install-team.py`,
+and use the same [MIT license](LICENSES/Agent-guidelines-MIT.txt). Local change: both Implementer profiles run at high
+effort instead of the release's medium.
 
 ## Bundled code and fonts
 
@@ -34,10 +40,24 @@ bundle. Generated license comments alone may omit required full license texts.
 [Apache-2.0](LICENSES/Apache-2.0.txt).
 
 Adaptive navigation uses JetBrains' Compose Multiplatform Material 3 and navigation suite
-(`org.jetbrains.compose.material3:material3` and `material3-adaptive-navigation-suite`, `1.12.0-alpha03`),
+(`org.jetbrains.compose.material3:material3` and `material3-adaptive-navigation-suite`, `1.13.0`),
 with Material 3 Adaptive, WindowManager, Graphics Shapes, and annotation transitive components, under
 [Apache-2.0](LICENSES/Apache-2.0.txt).
-See the [Compose 1.12.2 component versions](https://kotlinlang.org/docs/multiplatform/whats-new-compose-112.html#dependencies).
+See the [Compose 1.13.0 component versions](https://kotlinlang.org/docs/multiplatform/whats-new-compose-113.html#dependencies).
+
+Sign-in on Android uses AndroidX Credential Manager (`androidx.credentials:credentials` and
+`credentials-play-services-auth` 1.6.0) and DataStore (`androidx.datastore:datastore` 1.3.0) under
+[Apache-2.0](LICENSES/Apache-2.0.txt), and Firebase App Check with Play Integrity (`firebase-appcheck-playintegrity`,
+from the Firebase BoM) under [Apache-2.0](LICENSES/Apache-2.0.txt). Google Identity Services
+(`com.google.android.libraries.identity.googleid:googleid` 1.2.1) and the Google Play services libraries it and App
+Check bring are distributed under the
+[Android Software Development Kit License](https://developer.android.com/studio/terms), not an open-source license;
+they are linked into the Android app only. The App Check debug provider (`firebase-appcheck-debug`) is a debug-build
+dependency and never ships.
+
+The iOS app uses Google Sign-In for iOS (`GoogleSignIn-iOS` 10.x, with AppAuth-iOS, GTMAppAuth, and
+GTMSessionFetcher) and Firebase App Check (`firebase-ios-sdk`) through Swift Package Manager, all under
+[Apache-2.0](LICENSES/Apache-2.0.txt).
 Retain the copyright, license, and any NOTICE material in the published artifacts when distributing them.
 
 Sharing uses [ShareKit 0.9.0](https://github.com/vladleesi/kmp-sharekit/tree/v0.9.0)
@@ -68,6 +88,11 @@ modifications, and applicable brand guidelines before redistributing them.
 - `shared/src/commonMain/composeResources/drawable/ic_platform_logo_*.xml` (Android, iOS, Linux, macOS,
   PlayStation, Switch, Windows, Xbox).
 - `shared/src/commonMain/composeResources/drawable/ic_store_logo_*.xml` (Epic Games, GOG, Steam).
+- `shared/src/commonMain/composeResources/drawable/ic_google_g.png`: Google's standard "G" logo, from
+  <https://developers.google.com/static/identity/images/g-logo.png>, resized to 78 × 80 px with no other change. It is
+  a Google trademark, used only in the Sign in with Google button as the
+  [Sign in with Google branding guidelines](https://developers.google.com/identity/branding-guidelines) allow, which
+  forbid changing its colors or proportions. Other uses need Google's permission.
 - The Braindance kit in `docs/branding/`, supplied by the repository owner as `braindance-brand.zip`: the "bd" mark,
   the wordmark, and lockups with outlined Poppins Bold lettering (Poppins is listed under bundled fonts above),
   platform icons, and social and marketing images. No separate asset license was supplied. See the
@@ -81,7 +106,8 @@ modifications, and applicable brand guidelines before redistributing them.
   `shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/style/icons/BraindanceWordmark.kt` and
   `BraindanceMark.kt` there.
 - Copies of the kit on the landing site: `landing/favicon*`, `landing/apple-touch-icon.png`, `landing/icon-512.png`,
-  `landing/mark.svg`, `landing/wordmark.svg`, and `landing/og-image.png`.
+  `landing/mark.svg`, `landing/wordmark.svg`, `landing/og-image.png`, and `landing/email/braindance-wordmark.png`
+  (the wordmark on Ink at 320 × 92 px, loaded by the API's emails).
 - `landing/img/covers-*.webp`: the landing site's hero cover reel, game covers from IGDB resized and re-encoded.
   Each cover remains the property of its rights holders; see External data below.
 - `docs/branding/banner/social-header-cover-wall*.jpg`: social headers made from game covers from IGDB,

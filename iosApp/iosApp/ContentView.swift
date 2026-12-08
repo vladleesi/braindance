@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
+import GoogleSignIn
 import SwiftUI
 import shared
 
@@ -14,6 +15,8 @@ struct ContentView: View {
 			.ignoresSafeArea()
 			// Universal Links to the Web app, at launch or while running; the shared code validates and opens them.
 			.onOpenURL { url in
+				// Google Sign-In's redirect back to the app; anything else is an app link.
+				if GIDSignIn.sharedInstance.handle(url) { return }
 				BraindanceAppIOSKt.openAppLink(url: url.absoluteString)
 			}
 	}

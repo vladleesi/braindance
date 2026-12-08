@@ -17,6 +17,8 @@ application_default_credentials.json
 # Firebase app configuration and release signing stay local; see docs/firebase.md.
 google-services.json
 GoogleService-Info.plist
+# iOS sign-in settings (client IDs for this deployment); see docs/development.md.
+iosApp/auth.xcconfig
 *.jks
 *.keystore
 xcuserdata

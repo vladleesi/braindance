@@ -19,6 +19,10 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -40,21 +44,26 @@ import dev.vladleesi.braindanceapp.resources.desktop_hero_title
 import dev.vladleesi.braindanceapp.resources.home_hero_eyebrow
 import dev.vladleesi.braindanceapp.resources.home_hero_giveaways
 import dev.vladleesi.braindanceapp.system.desktopLayout
+import dev.vladleesi.braindanceapp.system.prefersReducedMotion
 import dev.vladleesi.braindanceapp.ui.components.ButtonPalette
 import dev.vladleesi.braindanceapp.ui.components.PrimaryButton
 import dev.vladleesi.braindanceapp.ui.components.TonalButton
 import dev.vladleesi.braindanceapp.ui.components.buttonTextStyle
+import dev.vladleesi.braindanceapp.ui.components.forAttempt
+import dev.vladleesi.braindanceapp.ui.components.rememberCoverRetries
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.CornerShapes
 import dev.vladleesi.braindanceapp.ui.style.Dimens
 import dev.vladleesi.braindanceapp.ui.style.LocalAppColors
 import dev.vladleesi.braindanceapp.ui.style.hero
+import dev.vladleesi.braindanceapp.ui.style.heroControl
 import dev.vladleesi.braindanceapp.ui.style.heroText
 import dev.vladleesi.braindanceapp.ui.style.heroTextMuted
 import dev.vladleesi.braindanceapp.ui.style.productType
 import dev.vladleesi.braindanceapp.ui.style.surface
 import dev.vladleesi.braindanceapp.utils.designLineHeight
 import dev.vladleesi.braindanceapp.utils.rememberCachedImageRequest
+import dev.vladleesi.braindanceapp.utils.shimmerEffect
 import dev.vladleesi.braindanceapp.utils.trimHeading
 import org.jetbrains.compose.resources.stringResource
 
@@ -98,6 +107,7 @@ fun HomeHero(
     modifier: Modifier = Modifier,
     exploreRoute: NavKey? = null,
     giveawaysRoute: NavKey? = null,
+    coversLoading: Boolean = false,
 ) {
     val desktop = desktopLayout() != null
     // Ink on the canvas has no edge in the dark theme, so the card gets a hairline of the surface color there.
@@ -130,14 +140,23 @@ fun HomeHero(
                     giveawaysRoute = giveawaysRoute,
                     modifier = Modifier.weight(1f),
                 )
-                CoverStack(covers = covers, size = if (largeArtwork) DesktopCover else MobileCover)
+                CoverStack(
+                    covers = covers,
+                    size = if (largeArtwork) DesktopCover else MobileCover,
+                    loading = coversLoading,
+                )
             }
         } else {
             Column(
                 modifier = Modifier.padding(horizontal = Dimens.space5, vertical = Dimens.space6),
                 verticalArrangement = Arrangement.spacedBy(Dimens.space3),
             ) {
-                CoverStack(covers = covers, size = MobileCover, modifier = Modifier.padding(bottom = Dimens.space2))
+                CoverStack(
+                    covers = covers,
+                    size = MobileCover,
+                    loading = coversLoading,
+                    modifier = Modifier.padding(bottom = Dimens.space2),
+                )
                 HeroText(
                     onExploreClick = onExploreClick,
                     onGiveawaysClick = null,
@@ -223,16 +242,16 @@ private fun HeroText(
 private fun CoverStack(
     covers: List<GameCardModel>,
     size: CoverStackSize,
+    loading: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val shown = covers.take(COVER_COUNT)
-    if (shown.isEmpty()) return
-    Box(
-        modifier =
-            modifier.size(size.box),
-    ) {
+    val count = if (loading) COVER_COUNT else shown.size
+    val animate = !prefersReducedMotion()
+    // Keep the artwork's footprint when the feed or image requests reload.
+    Box(modifier = modifier.size(size.box)) {
         // The first game is in front, so the last one is drawn first.
-        shown.indices.reversed().forEach { index ->
+        for (index in count - 1 downTo 0) {
             Box(
                 modifier =
                     Modifier
@@ -241,16 +260,31 @@ private fun CoverStack(
                         .background(hero, RoundedCornerShape(Dimens.radiusMd + CoverRing))
                         .padding(CoverRing),
             ) {
-                AsyncImage(
-                    model =
-                        rememberCachedImageRequest(
-                            data = shown[index].backgroundImageUrl,
-                            memoryCacheKey = "hh-${shown[index].id}",
-                        ),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.size(size.width, size.height).clip(CornerShapes.small),
-                )
+                val cover = shown.getOrNull(index)
+                val url = cover?.backgroundImageUrl.orEmpty()
+                var imageLoading by remember(url) { mutableStateOf(url.isNotBlank()) }
+                val retries = rememberCoverRetries(url)
+                val artwork = Modifier.size(size.width, size.height).clip(CornerShapes.small).background(heroControl)
+                val artworkModifier =
+                    if (animate && (loading || imageLoading)) artwork.shimmerEffect() else artwork
+                if (cover == null || url.isBlank()) {
+                    Box(artworkModifier)
+                } else {
+                    AsyncImage(
+                        model =
+                            rememberCachedImageRequest(data = url, memoryCacheKey = "hh-${cover.id}")
+                                .forAttempt(retries.attempt),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        onLoading = { imageLoading = true },
+                        onSuccess = { imageLoading = false },
+                        onError = {
+                            imageLoading = false
+                            retries.onError()
+                        },
+                        modifier = artworkModifier,
+                    )
+                }
             }
         }
     }

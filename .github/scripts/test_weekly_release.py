@@ -7,6 +7,7 @@ import io
 import json
 import os
 from pathlib import Path
+import re
 import runpy
 import subprocess
 import sys
@@ -18,6 +19,7 @@ import weekly_release as release
 
 
 SCOPE = Path(__file__).with_name("validation-scope.py").resolve()
+ROOT = Path(__file__).resolve().parents[2]
 
 
 class ReleaseFlowTest(unittest.TestCase):
@@ -72,13 +74,14 @@ class ReleaseFlowTest(unittest.TestCase):
         with patch.object(sys, "argv", ["weekly_release.py", *args]), contextlib.redirect_stdout(io.StringIO()):
             release.main()
 
-    def scope(self, ref, event, base, previous="success"):
+    def scope(self, ref, event, base, previous="success", *, skip_codeql=False, baseline_branch=None):
         dest = self.root / "outputs"
         dest.write_text("")
         with patch.dict(os.environ, {"GITHUB_REF": ref, "GITHUB_EVENT_NAME": event, "BASE": base,
                                      "GITHUB_OUTPUT": str(dest), "GITHUB_REPOSITORY": release.REPO}):
             code = runpy.run_path(str(SCOPE))
-            response = {"workflow_runs": [{"head_branch": ref.removeprefix("refs/heads/"), "conclusion": previous}]}
+            branch = baseline_branch or ref.removeprefix("refs/heads/")
+            response = {"workflow_runs": [{"head_branch": branch, "conclusion": previous}]}
             real_run = subprocess.run
             def fake_run(args, **kwargs):
                 if args[0] == "gh":
@@ -91,6 +94,7 @@ class ReleaseFlowTest(unittest.TestCase):
         candidate = ref.startswith(("refs/heads/release/", "refs/heads/hotfix/")) and event == "push"
         expected_review = candidate and "## Unreleased" not in self.log.read_text()
         self.assertEqual(review, f"review={str(expected_review).lower()}")
+        self.assertEqual(values.pop(), f"skip_codeql={str(skip_codeql).lower()}")
         return values
 
     def test_weekly_candidate_and_exact_master_publication(self):
@@ -142,7 +146,8 @@ class ReleaseFlowTest(unittest.TestCase):
         Path("AGENTS.md").write_text("Docs\n")
         self.commit("instructions")
         branch = "refs/heads/release/1.1.0"
-        self.assertEqual(self.scope(branch, "push", self.base), ["clients=false", "publish=false", "landing=false"])
+        self.assertEqual(self.scope(branch, "push", self.base, skip_codeql=True),
+                         ["clients=false", "publish=false", "landing=false"])
         self.assertEqual(self.scope(branch, "push", self.base, "failure"),
                          ["clients=true", "publish=false", "landing=false"])
         self.assertEqual(self.scope("refs/pull/1/merge", "pull_request", self.base),
@@ -156,9 +161,57 @@ class ReleaseFlowTest(unittest.TestCase):
         self.commit("site")
         self.assertEqual(self.scope("refs/heads/master", "push", self.base),
                          ["clients=true", "publish=false", "landing=true"])
+        self.scope(branch, "push", self.base)
         Path("build.gradle.kts").touch()
         self.commit("build logic")
         self.assertEqual(self.scope(branch, "push", self.base), ["clients=true", "publish=false", "landing=false"])
+
+    def test_codeql_requires_prose_and_a_successful_same_branch_push(self):
+        branch = "refs/heads/release/1.1.0"
+        docs = Path("docs")
+        docs.mkdir()
+        guide = docs / "overview.md"
+        guide.write_text("Project overview")
+        self.commit("explain the project")
+        self.scope(branch, "push", self.base, skip_codeql=True)
+        for previous in ("failure", "cancelled", None):
+            self.scope(branch, "push", self.base, previous)
+        self.scope(branch, "push", self.base, baseline_branch="release/1.0.0")
+        self.scope(branch, "push", "0" * 40)
+        self.scope(branch, "push", self.git("rev-parse", "HEAD"))
+        self.scope(branch, "workflow_dispatch", self.base)
+        self.scope("refs/pull/42/merge", "pull_request", self.base)
+        for path in ("docs/openapi.yaml", "docs/agent-guidance/tool.py", "build.gradle.kts",
+                     "gradle/libs.versions.toml", ".github/codeql-config.yml", ".github/workflows/security.yml"):
+            with self.subTest(path=path):
+                source = Path(path)
+                source.parent.mkdir(parents=True, exist_ok=True)
+                source.write_text(path)
+                self.commit("change non-prose input")
+                self.scope(branch, "push", self.base)
+                before = self.git("rev-parse", "HEAD")
+                source.rename(guide)
+                self.commit("rename input to Markdown")
+                self.scope(branch, "push", before)
+
+
+class CheckedInVersionFilesTest(unittest.TestCase):
+    """The files in this repository, not fixtures: what the release tools and Xcode will read."""
+
+    def test_release_tools_accept_the_checked_in_version_file(self):
+        # weekly_release.py and validation-scope.py reject anything but the two version lines, so a setting added to
+        # version.xcconfig would block the next release or master merge. iOS settings go in iosApp/Config.xcconfig.
+        version, build = release.metadata((ROOT / "version.xcconfig").read_text())
+        self.assertGreater(build, 0, version)
+
+    def test_both_ios_configurations_start_from_the_config_that_includes_the_version(self):
+        config = (ROOT / "iosApp/Config.xcconfig").read_text()
+        self.assertIn('#include "../version.xcconfig"', config.splitlines())
+        project = (ROOT / "iosApp/iosApp.xcodeproj/project.pbxproj").read_text()
+        reference = re.search(r"(\w+) /\* Config\.xcconfig \*/ = \{isa = PBXFileReference", project)
+        self.assertIsNotNone(reference, "Config.xcconfig is not in the Xcode project")
+        bases = re.findall(r"baseConfigurationReference = (\w+) ", project)
+        self.assertEqual([reference[1]] * 2, bases, "Debug and Release must both use Config.xcconfig")
 
 
 if __name__ == "__main__":

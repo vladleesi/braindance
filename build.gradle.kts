@@ -111,6 +111,7 @@ extra["webResourcesFingerprint"] =
 plugins.withType<WasmYarnPlugin> {
     extensions.configure<WasmYarnRootExtension> {
         // GHSA-96hv-2xvq-fx4p: Kotlin's WebSocket dependency needs bounded fragment buffering.
+        // GHSA-37g9-w4hg-h9qr: ws 8.23.0 bounds the buffered automatic pong replies.
         resolution("ws", libs.versions.ws.get())
     }
 }

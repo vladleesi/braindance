@@ -5,6 +5,43 @@ what changed.
 History begins with the introduction of shared version tracking in `version.xcconfig`.
 The Braindance API is versioned and released separately.
 
+## 0.38.0 — 2026-12-08
+
+### Android, iOS, and Web
+
+- Sign in to Braindance. Enter your email, then your password, or create an account with a code sent by email. Forgot
+  password sends a reset code. You can also continue with Google or a passkey. If your email already has an account,
+  Google sign-in asks you to sign in to that account first and connect Google in Account.
+- Stay signed in between launches. Android encrypts the session with a key kept in the Android Keystore, iOS keeps it
+  in the Keychain on this device only, and the web app keeps its tokens out of browser storage.
+- Add two-step verification with an authenticator app. Sign-in then asks for its code, a recovery code, or a passkey
+  when the account has one. Getting new recovery codes asks first, because the old ones stop working. If you lose every
+  way in, the step shows support@braindancegg.com.
+- Manage your account from Profile in Account and security: sign-in methods, password, authenticator app and recovery
+  codes, passkeys, and signed-in devices, with sign-out for each one or everywhere. Sensitive changes ask you to
+  confirm it is you first. Each passkey shows the device it was made on, its type, and when it was added and last
+  used. Deleting the account has its own page and asks you to tick a box first.
+- Redesign event pages with an Ink header that shows the status, date and time, and Watch.
+- Home reloads sections that failed while the app was in the background, and covers that fail to load are tried again.
+- Errors use one digital red and success a new digital green. Text actions such as Read more underline on hover
+  instead of showing a ripple.
+
+### Android and iOS
+
+- Continue with Google uses Credential Manager on Android and Google Sign-In on iOS. Sign in with Apple stays hidden
+  until the Apple Developer account is set up.
+- Release builds prove to the API that they are the genuine app with Firebase App Check (Play Integrity, App Attest).
+
+### Web
+
+- Continue with Google and Connect Google in Account go through Google's page and bring you back where you were.
+
+### Website and documentation
+
+- The home page shows the app and links to the Android alpha on Discord.
+- The privacy policy describes accounts, sessions, the game tracker, and device checks. It also says that emails show
+  the Braindance logo from braindancegg.com, and that a browser may remember which of your passkeys it holds.
+
 ## 0.37.1 — 2026-12-02
 
 ### Android, iOS, and Web

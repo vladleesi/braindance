@@ -17,6 +17,10 @@ val brandNavy = Color(0xFF202A45)
 val trailCyan = Color(0xFF22E4FF)
 val trailMagenta = Color(0xFFFF2E88)
 val trailYellow = Color(0xFFFFEE0A)
+
+// The status colors, the same in both themes: the only red and green the app uses.
+val digitalRed = Color(0xFFFF3046)
+val digitalGreen = Color(0xFF009F6B)
 val focus = trailCyan
 val brandTrail = listOf(trailCyan, trailMagenta, trailYellow)
 
@@ -40,6 +44,15 @@ val overlayWhiteWith80Alpha = Color(0xCCFFFFFF)
 val overlayBlackWith70Alpha = Color(0xB2000000)
 val overlayBlackWith80Alpha = Color(0xCC000000)
 
+// Google's sign-in button, whose colors Google's branding guidelines fix: its light button in the light theme and its
+// dark button in the dark theme.
+val googleLightFill = Color(0xFFFFFFFF)
+val googleLightStroke = Color(0xFF747775)
+val googleLightText = Color(0xFF1F1F1F)
+val googleDarkFill = Color(0xFF131314)
+val googleDarkStroke = Color(0xFF8E918F)
+val googleDarkText = Color(0xFFE3E3E3)
+
 private const val SELECTION_BACKGROUND_ALPHA = 0.45f
 
 @Immutable
@@ -61,6 +74,14 @@ class AppColors(
     val shimmer: Color,
     val disabledText: Color,
     val disabledFill: Color,
+    // Errors and destructive actions, and what succeeded. They are the one place color carries meaning besides the
+    // trail, and each is one fixed color in both themes. On dark they are at least 4.5:1 as text; on light, 3:1 at
+    // most, so pair them with an icon and keep them to messages, icons, outlines, and fills. [onDanger] and
+    // [onSuccess] are the labels on a fill.
+    val danger: Color,
+    val onDanger: Color,
+    val success: Color,
+    val onSuccess: Color,
 ) {
     val navBar: Color get() = chrome
     val background: Color get() = canvas
@@ -71,9 +92,9 @@ class AppColors(
     val secondaryText: Color get() = textMuted
     val mutedText: Color get() = textMuted
     val accent: Color get() = text
-    val error: Color get() = text
+    val error: Color get() = danger
     val pinkText: Color get() = text
-    val positive: Color get() = text
+    val positive: Color get() = success
 }
 
 val DarkAppColors =
@@ -93,6 +114,10 @@ val DarkAppColors =
         shimmer = Color(0xFF2C3342),
         disabledText = brandWhite.copy(alpha = 0.38f),
         disabledFill = brandWhite.copy(alpha = 0.12f),
+        danger = digitalRed,
+        onDanger = brandInk,
+        success = digitalGreen,
+        onSuccess = brandInk,
     )
 
 val LightAppColors =
@@ -112,6 +137,10 @@ val LightAppColors =
         shimmer = Color(0xFFE3E4E8),
         disabledText = Color(0xFF8E9093),
         disabledFill = Color(0xFFE2E2E3),
+        danger = digitalRed,
+        onDanger = brandInk,
+        success = digitalGreen,
+        onSuccess = brandInk,
     )
 
 /**
@@ -188,6 +217,18 @@ val disabledText: Color
 val disabledFill: Color
     @Composable @ReadOnlyComposable
     get() = LocalAppColors.current.disabledFill
+val danger: Color
+    @Composable @ReadOnlyComposable
+    get() = LocalAppColors.current.danger
+val onDanger: Color
+    @Composable @ReadOnlyComposable
+    get() = LocalAppColors.current.onDanger
+val success: Color
+    @Composable @ReadOnlyComposable
+    get() = LocalAppColors.current.success
+val onSuccess: Color
+    @Composable @ReadOnlyComposable
+    get() = LocalAppColors.current.onSuccess
 val accent: Color
     @Composable @ReadOnlyComposable
     get() = LocalAppColors.current.accent

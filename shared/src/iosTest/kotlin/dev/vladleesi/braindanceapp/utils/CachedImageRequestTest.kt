@@ -7,6 +7,9 @@ import coil3.asImage
 import coil3.decode.DataSource
 import coil3.intercept.Interceptor
 import coil3.memory.MemoryCache
+import coil3.network.HttpException
+import coil3.network.NetworkResponse
+import coil3.request.ErrorResult
 import coil3.request.ImageRequest
 import coil3.request.ImageResult
 import coil3.request.SuccessResult
@@ -15,6 +18,7 @@ import coil3.size.Dimension
 import coil3.size.Scale
 import coil3.size.Size
 import kotlinx.coroutines.test.runTest
+import kotlinx.io.IOException
 import org.jetbrains.skia.Bitmap
 import org.jetbrains.skia.Image
 import kotlin.test.Test
@@ -101,6 +105,70 @@ class CachedImageRequestTest {
         }
 
     @Test
+    fun aSmallerCoverThatFailsToLoadFallsBackToTheOriginalUrlOnce() =
+        runTest {
+            val request = croppedCoverRequest()
+            val chain = RecordingChain(request, Size(153, 204), failUrlsContaining = "t_cover_small_2x")
+
+            val result = SmallerCoverInterceptor().intercept(chain)
+
+            assertTrue(result is SuccessResult)
+            assertSame(request, result.request)
+            assertEquals(
+                listOf("t_cover_small_2x", "t_720p"),
+                chain.attemptedUrls.map { url ->
+                    url.substringAfter("upload/").substringBefore("/")
+                },
+            )
+        }
+
+    @Test
+    fun aSmallerCoverThatFailsOnTheNetworkIsNotAskedForTwice() =
+        runTest {
+            val chain =
+                RecordingChain(
+                    croppedCoverRequest(),
+                    Size(153, 204),
+                    failUrlsContaining = "upload",
+                    failure = IOException("connection reset"),
+                )
+
+            val result = SmallerCoverInterceptor().intercept(chain)
+
+            assertTrue(result is ErrorResult)
+            assertEquals(1, chain.attemptedUrls.size, "the network retries live elsewhere")
+        }
+
+    @Test
+    fun aSmallerCoverTheHostAnswersWithAnErrorStatusFallsBack() =
+        runTest {
+            val chain =
+                RecordingChain(
+                    croppedCoverRequest(),
+                    Size(153, 204),
+                    failUrlsContaining = "t_cover_small_2x",
+                    failure = HttpException(NetworkResponse(code = 404)),
+                )
+
+            val result = SmallerCoverInterceptor().intercept(chain)
+
+            assertTrue(result is SuccessResult)
+            assertEquals(2, chain.attemptedUrls.size)
+        }
+
+    @Test
+    fun whenTheOriginalFailsTooTheFailureIsReturnedAfterTwoAttempts() =
+        runTest {
+            val request = croppedCoverRequest()
+            val chain = RecordingChain(request, Size(153, 204), failUrlsContaining = "upload")
+
+            val result = SmallerCoverInterceptor().intercept(chain)
+
+            assertTrue(result is ErrorResult)
+            assertEquals(2, chain.attemptedUrls.size, "the smaller size, then the original, never a third")
+        }
+
+    @Test
     fun aLargeDisplayAFittedImageOrAnOriginalSizeRequestLoadsTheCoverUnchanged() =
         runTest {
             val cropped = croppedCoverRequest()
@@ -139,14 +207,21 @@ class CachedImageRequestTest {
         override val size: Size,
         private val loadedWidthPx: Int? = null,
         private val loadedHeightPx: Int? = null,
+        private val failUrlsContaining: String? = null,
+        private val failure: Throwable = IllegalStateException("not found"),
+        val attemptedUrls: MutableList<String> = mutableListOf(),
     ) : Interceptor.Chain {
         override fun withRequest(request: ImageRequest): Interceptor.Chain =
-            RecordingChain(request, size, loadedWidthPx, loadedHeightPx)
+            RecordingChain(request, size, loadedWidthPx, loadedHeightPx, failUrlsContaining, failure, attemptedUrls)
 
         override fun withSize(size: Size): Interceptor.Chain =
-            RecordingChain(request, size, loadedWidthPx, loadedHeightPx)
+            RecordingChain(request, size, loadedWidthPx, loadedHeightPx, failUrlsContaining, failure, attemptedUrls)
 
         override suspend fun proceed(): ImageResult {
+            attemptedUrls += request.data as String
+            if (failUrlsContaining != null && failUrlsContaining in (request.data as String)) {
+                return ErrorResult(image = null, request = request, throwable = failure)
+            }
             val widthPx = loadedWidthPx ?: (size.width as? Dimension.Pixels)?.px ?: ORIGINAL_SIDE_PX
             val heightPx = loadedHeightPx ?: (size.height as? Dimension.Pixels)?.px ?: ORIGINAL_SIDE_PX
             val bitmap = Bitmap().apply { allocN32Pixels(widthPx, heightPx) }

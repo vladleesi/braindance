@@ -27,7 +27,7 @@ private const val NANOS_PER_MILLI = 1_000_000
  * Runs lazy lists' and grids' prefetch work in the time left over after each frame, as Android does. Compose's Web
  * host has no scheduler of its own and drops the work, so a lazy layout composes items only when they scroll into view,
  * inside the scroll event, which delays the frame and the next wheel event. With this scheduler, items are composed
- * ahead of time between frames, and a cache window (`rememberCachedLazyListState`) composes a viewport ahead.
+ * ahead of time between frames, and a cache window (`rememberLazyCacheWindow`) composes a viewport ahead.
  *
  * A request runs only while the current frame has time left, high priority first; Compose's requests measure their
  * own steps against that time and pause composition that does not fit. The defaults use the browser's animation frames

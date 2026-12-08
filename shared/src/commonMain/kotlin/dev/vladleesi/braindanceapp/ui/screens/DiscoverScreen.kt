@@ -26,8 +26,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.grid.LazyGridDefaults
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -196,8 +198,7 @@ fun DiscoverScreen(
         } else {
             PhoneDiscoverHeader(
                 isSearchActive = isSearchActive,
-                query = query,
-                onQueryChange = { value -> query = value },
+                searchField = search.textField,
                 onSubmit = { submitted ->
                     hideKeyboard()
                     viewModel.onSearch(submitted)
@@ -251,6 +252,7 @@ private fun DiscoverContent(
                 onRetry = onRetry,
                 modifier = modifier.observePointerType { isMouse -> isTouch = !isMouse },
                 state = resultsState,
+                cacheWindow = LazyGridDefaults.cacheWindow(resultsState),
                 contentTopInset = topInset,
             )
         }
@@ -284,8 +286,7 @@ private fun SearchClearIcon(
 @Composable
 private fun PhoneDiscoverHeader(
     isSearchActive: Boolean,
-    query: String,
-    onQueryChange: (String) -> Unit,
+    searchField: TextFieldState,
     onSubmit: (String) -> Unit,
     scrolledContent: ScrollableState,
     focusRequester: FocusRequester,
@@ -298,8 +299,7 @@ private fun PhoneDiscoverHeader(
     DiscoverTitle(visible = !isSearchActive, onProfileClick = onProfileClick)
     SearchHeader(scrolledContent = scrolledContent) {
         SearchBar(
-            query = query,
-            onQueryChange = onQueryChange,
+            state = searchField,
             onSearch = { submitted -> if (submitted.isNotBlank()) onSubmit(submitted) },
             placeholder = stringResource(Res.string.discover_search_placeholder),
             modifier =
@@ -316,7 +316,7 @@ private fun PhoneDiscoverHeader(
                         leaves
                     },
             leadingIcon = { SearchLeadingIcon(isSearchActive = isSearchActive, onLeaveSearch = onLeaveSearch) },
-            trailingIcon = { SearchClearIcon(visible = query.isNotEmpty(), onClear = onClearSearch) },
+            trailingIcon = { SearchClearIcon(visible = searchField.text.isNotEmpty(), onClear = onClearSearch) },
         )
         DiscoverFiltersAction()
     }

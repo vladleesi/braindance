@@ -1,0 +1,78 @@
+// SPDX-License-Identifier: MPL-2.0
+
+package dev.vladleesi.braindanceapp.ui.viewmodels
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import dev.vladleesi.braindanceapp.data.auth.AccountReadMaxAge
+import dev.vladleesi.braindanceapp.data.auth.AuthRepository
+import dev.vladleesi.braindanceapp.data.auth.AuthState
+import dev.vladleesi.braindanceapp.data.auth.displayLabel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+/** What Profile's account card shows. */
+sealed interface ProfileAccount {
+    data object Guest : ProfileAccount
+
+    /**
+     * [name] is the account's display name or first address, as soon as it is known: from this device's remembered
+     * name or the last account read, else after one request. While that request runs without a name, [resolving] is
+     * true and the card shows a placeholder instead of a wrong word. If it fails, the card says "Signed in".
+     */
+    data class SignedIn(
+        val name: String?,
+        val resolving: Boolean = false,
+    ) : ProfileAccount
+}
+
+/**
+ * Follows the session: reads it from the device once, then reads the signed-in account (its name, devices, and
+ * passkeys) so Account opens with it, and names the account from it.
+ */
+class ProfileAccountViewModel(
+    private val repository: AuthRepository,
+) : ViewModel() {
+    // Counts the name reads in flight for the current user; the card only waits while there is no name yet.
+    private val resolving = MutableStateFlow(false)
+
+    val account: StateFlow<ProfileAccount> =
+        combine(repository.state, repository.accountSnapshot, resolving) { state, snapshot, resolving ->
+            when (state) {
+                AuthState.Unknown, AuthState.SignedOut -> ProfileAccount.Guest
+                is AuthState.SignedIn -> {
+                    val name =
+                        state.label
+                            ?: snapshot?.takeIf { it.userId == state.userId }?.account?.displayLabel()
+                    ProfileAccount.SignedIn(name = name, resolving = name == null && resolving)
+                }
+            }
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, ProfileAccount.Guest)
+
+    init {
+        viewModelScope.launch { repository.restore() }
+        viewModelScope.launch {
+            // Once per signed-in user, whatever the card already shows: the name may have changed elsewhere.
+            repository.state
+                .map { (it as? AuthState.SignedIn)?.userId }
+                .distinctUntilChanged()
+                .collectLatest { userId ->
+                    resolving.value = false
+                    if (userId == null) return@collectLatest
+                    resolving.value = true
+                    try {
+                        repository.refreshAccount(maxAge = AccountReadMaxAge)
+                    } finally {
+                        resolving.value = false
+                    }
+                }
+        }
+    }
+}

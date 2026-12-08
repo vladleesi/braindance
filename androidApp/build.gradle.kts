@@ -7,6 +7,7 @@ import com.google.firebase.crashlytics.buildtools.gradle.CrashlyticsExtension
 import com.google.gms.googleservices.GoogleServicesPlugin.MissingGoogleServicesStrategy
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import java.io.StringReader
+import java.net.URI
 import java.util.Properties
 
 val mobileVersionProperties =
@@ -39,16 +40,39 @@ fun configuredProperty(name: String): String =
         .orEmpty()
         .trim()
 
-// Signing for staging tester builds (docs/firebase.md). Without these values, as in CI, staging APKs stay
-// unsigned; a partial set fails instead of silently producing an unsigned APK. Release builds stay unsigned.
+// Signing for staging tester builds and the store release (docs/firebase.md). Without these values, as in
+// validation, those APKs stay unsigned; a partial set fails instead of silently producing an unsigned APK. Only the
+// master-only `android-release` environment holds the release key.
 val stagingBuildType = "staging"
-val stagingSigning =
-    listOf("STAGING_STORE_FILE", "STAGING_STORE_PASSWORD", "STAGING_KEY_ALIAS", "STAGING_KEY_PASSWORD")
-        .associateWith(::configuredProperty)
-val hasStagingSigning = stagingSigning.values.all(String::isNotEmpty)
-require(hasStagingSigning || stagingSigning.values.all(String::isEmpty)) {
-    "Set all of ${stagingSigning.keys.joinToString()} or none of them."
+val releaseBuildType = "release"
+
+fun signingProperties(prefix: String): Map<String, String> {
+    val values =
+        listOf("STORE_FILE", "STORE_PASSWORD", "KEY_ALIAS", "KEY_PASSWORD")
+            .associate { "${prefix}_$it" to configuredProperty("${prefix}_$it") }
+    require(values.values.all(String::isNotEmpty) || values.values.all(String::isEmpty)) {
+        "Set all of ${values.keys.joinToString()} or none of them."
+    }
+    return values.takeIf { it.values.all(String::isNotEmpty) }.orEmpty()
 }
+
+val stagingSigning = signingProperties("STAGING")
+val releaseSigning = signingProperties("RELEASE")
+val hasStagingSigning = stagingSigning.isNotEmpty()
+val hasReleaseSigning = releaseSigning.isNotEmpty()
+
+// Each environment's API, web app, and Google web client, from repository secrets and variables in CI or the
+// maintainer's ignored local.properties. Only the store build type (`release`) gets production's; every other type
+// (debug, staging, and the benchmark and non-minified types) gets staging's, so no development or tester APK contains
+// a production address. Fixture builds use the offline sample API everywhere.
+val apiFixtures = configuredProperty("API_FIXTURES") == "true"
+
+// Must match API_FIXTURES_BASE_URL in shared/src/apiFixtures; the reserved .invalid domain never resolves.
+val fixturesApiUrl = "https://fixtures.invalid"
+val productionEndpoints =
+    listOf("BACKEND_BASE_URL", "WEB_APP_URL", "GOOGLE_WEB_CLIENT_ID").map(::configuredProperty)
+val stagingEndpoints =
+    listOf("STAGING_BACKEND_BASE_URL", "STAGING_WEB_APP_URL", "STAGING_GOOGLE_WEB_CLIENT_ID").map(::configuredProperty)
 
 // Firebase reads androidApp/google-services.json, which stays out of Git. Builds without it, such as CI and
 // contributor builds, skip its resources and the mapping upload, so the app starts with Firebase off.
@@ -60,7 +84,9 @@ googleServices {
 
 android {
     namespace = "dev.vladleesi.braindanceapp"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
     defaultConfig {
         applicationId = "dev.vladleesi.braindanceapp"
         targetSdk = 37
@@ -71,17 +97,21 @@ android {
         manifestPlaceholders["crashlyticsCollectionEnabled"] = "true"
     }
     signingConfigs {
-        if (hasStagingSigning) {
-            create(stagingBuildType) {
-                storeFile = rootProject.file(stagingSigning.getValue("STAGING_STORE_FILE"))
-                storePassword = stagingSigning.getValue("STAGING_STORE_PASSWORD")
-                keyAlias = stagingSigning.getValue("STAGING_KEY_ALIAS")
-                keyPassword = stagingSigning.getValue("STAGING_KEY_PASSWORD")
+        mapOf(stagingBuildType to stagingSigning, releaseBuildType to releaseSigning)
+            .filterValues(Map<String, String>::isNotEmpty)
+            .forEach { (buildType, values) ->
+                val prefix = buildType.uppercase()
+                create(buildType) {
+                    storeFile = rootProject.file(values.getValue("${prefix}_STORE_FILE"))
+                    storePassword = values.getValue("${prefix}_STORE_PASSWORD")
+                    keyAlias = values.getValue("${prefix}_KEY_ALIAS")
+                    keyPassword = values.getValue("${prefix}_KEY_PASSWORD")
+                }
             }
-        }
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
     testOptions {
         unitTests.isIncludeAndroidResources = true
@@ -102,11 +132,12 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfig = if (hasReleaseSigning) signingConfigs.getByName(releaseBuildType) else null
         }
         // Tester builds sent through Firebase App Distribution: optimized like release, with their own application
         // ID so they install next to a store release signed with a different key.
         create(stagingBuildType) {
-            initWith(getByName("release"))
+            initWith(getByName(releaseBuildType))
             applicationIdSuffix = ".staging"
             versionNameSuffix = "-staging"
             signingConfig = if (hasStagingSigning) signingConfigs.getByName(stagingBuildType) else null
@@ -114,8 +145,19 @@ android {
         // Only builds that reach users upload R8 mappings, and only with the Firebase configuration. This also covers
         // the benchmark and non-minified types the baseline profile plugin adds, which would otherwise try to upload.
         configureEach {
-            val uploadsMapping = hasFirebaseConfig && name in setOf("release", stagingBuildType)
+            val uploadsMapping = hasFirebaseConfig && name in setOf(releaseBuildType, stagingBuildType)
             configure<CrashlyticsExtension> { mappingFileUploadEnabled = uploadsMapping }
+            // Only the store release talks to production and opens production links. Debug, staging, and the
+            // benchmark and non-minified types use the staging API and the staging web app's links.
+            val production = name == releaseBuildType
+            val (api, web, google) = if (production) productionEndpoints else stagingEndpoints
+            val text = "String"
+            buildConfigField(text, "API_BASE_URL", quoted(if (apiFixtures) fixturesApiUrl else api))
+            buildConfigField(text, "WEB_APP_ORIGIN", quoted(web.trimEnd('/')))
+            buildConfigField(text, "GOOGLE_WEB_CLIENT_ID", quoted(google))
+            buildConfigField("boolean", "STAGING", (!production).toString())
+            // App links open only this environment's web app; without one, the filter matches nothing.
+            manifestPlaceholders["appLinkHost"] = URI(web.ifEmpty { "https://app-links.invalid" }).host
         }
     }
     sourceSets {
@@ -127,8 +169,18 @@ android {
     }
 }
 
+// Each staging build sent to testers needs its own build number, or devices refuse the update. CI passes its run
+// number: build N of the shared build number B becomes B * 1000 + N % 1000, which only grows within a version.
+val stagingBuildNumber = providers.gradleProperty("STAGING_BUILD_NUMBER").orNull?.toIntOrNull()
+
 androidComponents {
     beforeVariants { variant -> enableComposePreviewUnitTests(variant) }
+    onVariants(selector().withBuildType(stagingBuildType)) { variant ->
+        val number = stagingBuildNumber ?: return@onVariants
+        val base = mobileVersionProperties.getProperty("CURRENT_PROJECT_VERSION").toInt()
+        val versionCode = base * stagingBuildsPerVersion + number % stagingBuildsPerVersion
+        variant.outputs.forEach { output -> output.versionCode.set(versionCode) }
+    }
 }
 
 kotlin {
@@ -147,9 +199,13 @@ dependencies {
     implementation(libs.compose.ui)
     implementation(libs.compose.ui.tooling.preview)
     implementation(libs.koin.android)
+    implementation(libs.kotlinx.coroutines)
     implementation(libs.androidx.profileinstaller)
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.crashlytics)
+    implementation(libs.firebase.appcheck.playintegrity)
+    // Debug builds only: the debug provider must never ship.
+    debugImplementation(libs.firebase.appcheck.debug)
     baselineProfile(project(":baselineprofile"))
     debugImplementation(libs.compose.ui.tooling)
     androidTestImplementation(libs.androidx.tests.ext.junit)
@@ -166,4 +222,12 @@ fun enableComposePreviewUnitTests(variant: ApplicationVariantBuilder) {
 @Suppress("UnstableApiUsage")
 fun useReleaseBaselineProfile(sourceSet: AndroidSourceSet) {
     sourceSet.baselineProfiles.directories.add("src/release/generated/baselineProfiles")
+}
+
+private val stagingBuildsPerVersion = 1000
+
+/** A Java string literal for a BuildConfig field; settings are URLs and IDs, which never need escaping. */
+fun quoted(value: String): String {
+    require(value.none { it == '"' || it == '\\' || it.isISOControl() }) { "Unexpected character in a build setting" }
+    return "\"$value\""
 }

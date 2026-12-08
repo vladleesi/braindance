@@ -64,7 +64,7 @@ private val titleEndPaddingWithoutActions = 64.dp
 
 // An icon button's 48 dp target insets its 24 dp icon by 12 dp; the end padding leaves that out of the page gutter, so
 // the last icon lines up with the content's edge.
-private val iconButtonInset = Dimens.space3
+internal val topBarActionInset = Dimens.space3
 private val BackIconSize = 20.dp
 
 private const val LIGHT_ICON_LUMINANCE = 0.5f
@@ -112,7 +112,7 @@ fun TopAppBar(
                 .height(if (showBackButton) Dimens.backTopBarHeight else Dimens.topBarHeight)
                 .background(tabBarColor)
                 .pageWidth(gutter, maxContentWidth)
-                .padding(start = gutter, end = if (actions == null) gutter else gutter - iconButtonInset),
+                .padding(start = gutter, end = if (actions == null) gutter else gutter - topBarActionInset),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (showBackButton) {
@@ -203,7 +203,7 @@ private val HeroButtonBackground = heroControl.copy(alpha = HERO_BUTTON_ALPHA)
 @Composable
 internal fun HeroTopAppBar(
     title: String,
-    shareTarget: ShareTarget,
+    shareTarget: ShareTarget?,
     onBack: () -> Unit,
     scrolledPx: () -> Int,
     subtitle: String = "",
@@ -229,7 +229,7 @@ internal fun HeroTopAppBar(
             backButtonColor = iconColor,
             onBackButtonPressed = onBack,
             actions =
-                if (showsShareActions()) {
+                if (shareTarget != null && showsShareActions()) {
                     { ShareButton(target = shareTarget, backgroundColor = buttonColor, iconColor = iconColor) }
                 } else {
                     null

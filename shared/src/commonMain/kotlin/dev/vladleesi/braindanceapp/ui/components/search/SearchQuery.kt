@@ -2,18 +2,20 @@
 
 package dev.vladleesi.braindanceapp.ui.components.search
 
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 
 /**
- * Discover's game search: the typed [text] and the searches submitted with Enter or the keyboard's search key. It is
+ * Discover's game search: the search [textField], its typed [text], and the searches submitted with Enter or the
+ * keyboard's search key. It is
  * held above the screens, so the search field in the Web desktop header and Discover share one search, and typing in
  * the header shows its results on Discover. The text survives recreation, and submissions do not need to.
  */
@@ -21,7 +23,15 @@ import androidx.compose.runtime.setValue
 class SearchQueryState(
     initialText: String = "",
 ) {
-    var text by mutableStateOf(initialText)
+    /** The search field's text and selection, which the fields of Discover and the desktop header edit. */
+    val textField = TextFieldState(initialText)
+
+    /** The typed text. Setting it replaces the text and puts the cursor at its end. */
+    var text: String
+        get() = textField.text.toString()
+        set(value) {
+            textField.setTextAndPlaceCursorAtEnd(value)
+        }
 
     /** Counts the searches submitted with [submit], so Discover searches [text] at once instead of after typing. */
     var submissions by mutableIntStateOf(0)

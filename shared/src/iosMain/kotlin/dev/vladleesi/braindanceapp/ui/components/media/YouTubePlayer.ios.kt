@@ -13,6 +13,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.viewinterop.UIKitInteropProperties
 import androidx.compose.ui.viewinterop.UIKitView
+import dev.vladleesi.braindanceapp.data.config.LocalAppEndpoints
 import dev.vladleesi.braindanceapp.utils.openExternalUrl
 import dev.vladleesi.braindanceapp.utils.toSafeExternalUrl
 import kotlinx.cinterop.ExperimentalForeignApi
@@ -55,10 +56,12 @@ internal actual fun YouTubePlayer(
     val openLink by rememberUpdatedState<(String) -> Unit>({ url ->
         url.toSafeExternalUrl()?.let(uriHandler::openExternalUrl)
     })
+    val pageBaseUrl = playerPageBaseUrl(LocalAppEndpoints.current.webOrigin)
     // WKWebView holds its delegates weakly; the composition keeps this one for the view's lifetime.
     val player =
-        remember {
+        remember(pageBaseUrl) {
             PlayerController(
+                pageBaseUrl = pageBaseUrl,
                 onOpenLink = { url -> openLink(url) },
                 onFailed = { failed -> currentState.onPlaybackFailed(failed) },
             )
@@ -99,6 +102,7 @@ internal actual fun YouTubePlayer(
  * page's failure address to [onFailed], and sends every other link to [onOpenLink].
  */
 private class PlayerController(
+    private val pageBaseUrl: String,
     private val onOpenLink: (String) -> Unit,
     private val onFailed: (GameMedia.YouTubeVideo) -> Unit,
 ) : NSObject(),
@@ -119,7 +123,7 @@ private class PlayerController(
         if (video == null) {
             view.loadHTMLString("", baseURL = null)
         } else {
-            view.loadHTMLString(video.playerPageHtml(), baseURL = NSURL(string = PLAYER_PAGE_BASE_URL))
+            view.loadHTMLString(video.playerPageHtml(), baseURL = NSURL(string = pageBaseUrl))
         }
     }
 
@@ -135,7 +139,7 @@ private class PlayerController(
                 // Frames inside the page are YouTube's player.
                 !inMainFrame -> true
                 // The app's own loads: a video's page at its base address, or the empty page that stops it.
-                url == PLAYER_PAGE_BASE_URL || url == BLANK_PAGE -> true
+                url == pageBaseUrl || url == BLANK_PAGE -> true
                 url == PLAYER_ERROR_URL -> {
                     shown?.let(onFailed)
                     false

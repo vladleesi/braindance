@@ -1,10 +1,10 @@
 # Working on Braindance
 
-These rules apply to this repository and its descendants. For shared engineering guidance, v2.0.0 supersedes earlier
+These rules apply to this repository and its descendants. For shared engineering guidance, v3.0.0 supersedes earlier
 imports and conflicting local defaults. Braindance-specific requirements supplement it.
 
-One-time import from [agent-guidelines v2.0.0](https://github.com/vladleesi/agent-guidelines/tree/v2.0.0),
-commit `94565bb962bc167c7d94f3964e98faf55e370dbc`. Selected modules in order: agent-workflow, general, product,
+One-time import from [agent-guidelines v3.0.0](https://github.com/vladleesi/agent-guidelines/tree/v3.0.0),
+commit `9b61e70ed2a1fd6985e0587c281772d930054452`. Selected modules in order: agent-workflow, general, product,
 testing, security, git, ci, release, deployment, kotlin, compose, python, frontend. The former readable-Action-tag exception is retired.
 Upstream access or refresh requires an explicit request. Retain the [MIT notice](LICENSES/Agent-guidelines-MIT.txt)
 and [attribution](THIRD_PARTY_NOTICES.md#agent-guidelines).
@@ -37,17 +37,17 @@ and [attribution](THIRD_PARTY_NOTICES.md#agent-guidelines).
   tests, loosened assertions, suppressions, lowered thresholds, or bypassed hooks.
   If a check looks wrong, explain why and change it only with user agreement.
 - Run applicable project-required checks and fix failures you introduced. Claim a
-  check passed only if you ran it on the final state and saw it succeed; report
-  failed, skipped, or unavailable checks and what remains unverified. Do not call
+  check passed only if you ran it and saw success on the final inputs. Attribute
+  delegated results to the runner and identify the state checked. Report failures,
+  skips, unavailable checks and what remains unverified. Do not call
   work ready while a required check is unresolved. Claim pushes, publication, or
   deployment only with evidence such as a hash, URL, or tool output.
 
 ## General engineering
 
-- Follow project conventions and recorded decisions, including rejected
-  directions; reopen one only on request or when new evidence changes
-  correctness or risk, and say so. Check recorded context before asking what it
-  answers. Get approval for project-wide convention changes.
+- Follow conventions and recorded decisions, including rejected directions.
+  Reopen one only on request or when new evidence changes correctness or risk.
+  Explain why. Get approval for project-wide convention changes.
 - Update callers, configuration, and docs affected by a change. Before changing
   public APIs, commands, configuration, events, or persisted formats, identify
   callers and supported contracts; preserve supported old inputs and
@@ -75,9 +75,9 @@ and [attribution](THIRD_PARTY_NOTICES.md#agent-guidelines).
   cannot establish production behavior or performance.
 - Exercise changed interactive workflows in a suitable runtime on the project's
   test matrix, using physical hardware when simulation cannot represent the
-  behavior. Report unavailable checks and the user-visible behavior left unverified.
-- Report pre-existing failures separately; update assertions or budgets only
-  when the intended contract changes.
+  behavior. Identify the user-visible behavior each missing runtime leaves unverified.
+- Identify pre-existing failures. Change assertions or budgets only for an
+  intended contract change.
 
 ## Security and dependencies
 
@@ -109,11 +109,10 @@ and [attribution](THIRD_PARTY_NOTICES.md#agent-guidelines).
 
 ## Git operations
 
-- Commit and push only within user authorization, and account for automation the
-  push triggers, such as releases or deployments. Before committing, inspect the
-  working tree, full intended diff, and all staged content. Exclude unrelated or
-  accidental edits and unintended generated output; keep each commit to one
-  logical change and follow commit conventions.
+- Commit and push within user authorization, including triggered automation.
+  Before committing, inspect the full intended diff and all staged content.
+  Exclude unrelated work and accidental artifacts. Keep each commit coherent.
+  Get authorization for changes to commit enforcement.
 - Use the authorized Git identity, project-required metadata, and the project's
   attribution policy; get explicit approval before overriding identity or adding
   attribution the project does not require.
@@ -123,10 +122,8 @@ and [attribution](THIRD_PARTY_NOTICES.md#agent-guidelines).
 
 ## CI workflows
 
-- For CI verification, inspect checks and report status. For CI fixing,
-  investigate, fix, validate locally, then push and monitor within authorization
-  until checks pass or a blocker remains. CI tasks grant no deployment or release
-  authority.
+- For a CI fix, validate locally and monitor the authorized push until checks
+  pass or a blocker remains. A status inquiry calls for inspection only.
 - Check pull requests and each published or deployed revision; build once and
   promote the checked artifact where practical, never relying on an unchecked tip
   or another commit's status.
@@ -142,11 +139,11 @@ and [attribution](THIRD_PARTY_NOTICES.md#agent-guidelines).
 ## Versioning and releases
 
 - Inspect and follow versioning, tag, release, changelog, and publication
-  conventions. Change them or release automation only with user approval, and
-  increment versions only under existing policy or explicit authorization.
+  conventions. Get user approval to change conventions or release automation.
 - Add changelog entries the way the project's release process expects: an
   `Unreleased` section, fragment files, or none when a tool generates the
-  changelog from commits. Change versions only as that process requires.
+  changelog from commits. Increment versions only under existing policy or
+  explicit authorization.
 - Before publishing, verify required checks and artifacts for the release
   revision, and verify that the published identifier resolves to it.
 - Publish only within granted authorization. Preserve published tags, notes, and
@@ -200,7 +197,14 @@ and [attribution](THIRD_PARTY_NOTICES.md#agent-guidelines).
 
 ## Working agreement
 
-- Work as one agent unless the user requests delegation. Leave model and reasoning-effort selection to the user.
+- Work as one agent unless the user requests delegation or team delivery applies. Leave model and reasoning-effort
+  selection to the user. The team profiles in `.claude/agents/` and `.codex/agents/` hold the models for each role.
+- For changes to sign-in, accounts or other personal data, security controls, persisted formats, or the client API
+  contract, and whenever the user asks for team delivery, use the team delivery procedure in the trusted
+  project-local deliver-change skill before editing. Read .agents/skills/deliver-change/SKILL.md in Codex or
+  .claude/skills/deliver-change/SKILL.md in Claude Code. Delegate to the configured change-architect,
+  change-implementer and change-reviewer profiles. Delegated agents follow their assigned role and do not start a new
+  team workflow.
 - State reasonable assumptions. Use focused reads and concise plans, output, and updates. Use an isolated copy
   when an audit tool needs to write files.
 - For product decisions, give one recommendation, its strongest drawback, and the evidence that would change it.
@@ -209,6 +213,10 @@ and [attribution](THIRD_PARTY_NOTICES.md#agent-guidelines).
 - Verify existing behavior, workflow triggers, and stale claims before acting.
 - Commits and pushes require explicit user authorization. The maintainer develops on the single active `release/X.Y.Z`.
   Contributors target it by PR. Hotfixes use `hotfix/X.Y.Z`. A reviewed merge commit into `master` triggers production.
+- Staging mirrors production: a validated maintainer push to `release/*` deploys the staging web app (`hotfix/*` uses
+  its own alias), and only Android `release`, iOS Release, and the production web app may use the production API.
+  Never point debug, staging, benchmark, or tester builds at production, and never deploy contributor PRs. See
+  `docs/releases.md#staging`.
 - Require specific approval for provisioning, new paid services, and recurring cost increases. Mask derived identifiers
   before tools print them. Keep private identifiers in ignored configuration. Include staged prose in disclosure reviews.
 - Use the validation section of `docs/development.md` for code. Report the checked environment or artifact and the
