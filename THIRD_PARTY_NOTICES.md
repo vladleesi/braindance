@@ -18,7 +18,8 @@ requires an explicit user request.
 The repository skills in [.agents/skills](.agents/skills) and [.claude/skills](.claude/skills) (`deliver-change`,
 `verify-change`, `ship-release`) and the team delivery profiles in [.claude/agents](.claude/agents) and
 [.codex/agents](.codex/agents) come from the same release and commit, installed with its `scripts/install-team.py`,
-and use the same [MIT license](LICENSES/Agent-guidelines-MIT.txt).
+and use the same [MIT license](LICENSES/Agent-guidelines-MIT.txt). Local change: both Implementer profiles run at high
+effort instead of the release's medium.
 
 ## Bundled code and fonts
 

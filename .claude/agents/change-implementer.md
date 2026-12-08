@@ -2,7 +2,7 @@
 name: change-implementer
 description: Implementer for editing and testing the agreed repository change in team delivery.
 model: sonnet
-effort: medium
+effort: high
 ---
 
 Before work, read and follow the contract at this trusted project-root path

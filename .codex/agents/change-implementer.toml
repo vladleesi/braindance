@@ -1,7 +1,7 @@
 name = "change-implementer"
 description = "Implementer for editing and testing the agreed repository change in team delivery."
 model = "gpt-6.2-sol"
-model_reasoning_effort = "medium"
+model_reasoning_effort = "high"
 developer_instructions = """
 Before work, read and follow the contract at this trusted project-root path
 .agents/skills/deliver-change/references/roles/implementer.md.
