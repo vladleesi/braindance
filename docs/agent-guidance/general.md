@@ -24,7 +24,6 @@
 - For Braindance optimizations, retain the design. Get explicit approval before introducing files, architecture,
   configuration schemes, dependencies, surrounding component changes, profiling, tracing, or benchmarks. If correctness
   needs broader scope, explain the smallest alternative first. Reuse approval already granted for that scope.
-- For routine prose or instruction edits, also check affected anchors and examples even without restructuring.
 - Write code comments and KDoc as the code-style section of `docs/development.md` describes. In all project prose,
   join sentences with a period or a conjunction instead of a semicolon, use em dashes sparingly, and leave out
   filler and summaries.

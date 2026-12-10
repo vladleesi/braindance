@@ -89,4 +89,3 @@
 - Measure Android rendering with the `benchmarkRelease` build or a release build. Baseline Profile coverage lives in
   `BaselineProfileGenerator` (`baselineprofile`). Regenerate the profile on a connected device with the backend
   reachable: `./gradlew :androidApp:generateReleaseBaselineProfile`.
-- Investigate material jank regressions.

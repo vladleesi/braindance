@@ -13,7 +13,13 @@
   baselines only for intended changes after reviewing the image diffs.
 - Clean up listeners, observers, timers, and obsolete requests; prevent duplicate
   subscriptions and stale responses overwriting new state. Isolate storage/network
-  failures from unrelated interactions.
+  failures from unrelated interactions. Register scroll, touch, and wheel listeners
+  as passive unless they call `preventDefault()`.
+- Derive values from component inputs and shared state while rendering instead of
+  copying them into local state, where they go stale. Run what a user action
+  causes in its handler. Keep effects and watchers for external systems.
+- Define components at module scope. A component defined during render is new on
+  each render, so it remounts and loses focus and typed input.
 - Preserve history, reloadable deep links, and URL/base-path contracts; persist
   navigation information needed after reload. Read one-shot URL values (sign-in
   returns, error codes, verification tokens) once at startup, before routing or
@@ -23,6 +29,9 @@
   compress assets, and defer noncritical work; avoid speculative preloading/caching.
   Use immutable caching only for URLs whose contents never change. Set HTML
   freshness and asset retention so supported clients can load the URLs they receive.
+- Verify generated hosting rules (headers, redirects, routes) as the deployed host
+  serves them; local servers can merge or accept what the host ignores. Never rely
+  on a host merging duplicate rules for one path pattern.
 - For public indexable pages, keep titles, descriptions, canonicals, structured
   data, feeds, and sitemaps accurate and consistent with visible content.
 

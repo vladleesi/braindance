@@ -16,6 +16,12 @@
   and compiler compatibility. Scope experimental opt-ins narrowly; verify migrations
   on supported targets.
 - Test portable behavior in common tests and platform contracts in platform tests.
+- Before upgrading a library, check the Kotlin version that built it. Kotlin does
+  not guarantee forward binary compatibility, so a library built by a newer
+  compiler can break native targets and raises the standard library version.
+- On Android, Java APIs newer than `minSdk`, such as `java.time` below API 26,
+  need core library desugaring. Run code that newly reaches them on a `minSdk`
+  device.
 
 ## Braindance
 
@@ -24,4 +30,3 @@
 - Declare external dependencies and plugin versions only in `gradle/libs.versions.toml`; use catalog aliases in
   build files. Keep the catalog's existing grouping and naming style. Do not remove unused dependencies.
 - Use constructor injection for business dependencies.
-- Consider Android and iOS implications of shared or platform changes.

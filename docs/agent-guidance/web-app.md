@@ -41,8 +41,7 @@
   upgrades, and avoid depending on undocumented generated output.
 
 ## Web performance and delivery
-- Measure Web startup and bundles from a production distribution (`:webApp:webDistribution`). Development bundles
-  and hot-reload timing are not representative.
+- Measure Web startup and bundles from a production distribution (`:webApp:webDistribution`).
 - Keep initial dependencies and assets small. `:webApp:webBudget` checks the initial load, the Kotlin chunk, each page
   chunk, all CSS, and the fonts. Inspect production output before accepting a material dependency, large font, or
   image, and remove unused variants. Never raise a limit to make a change fit without the owner's approval.
@@ -50,7 +49,6 @@
   startup-critical fonts or images.
 - Keep each page in its own chunk, loaded when it first opens, and keep sign-in and account code out of the initial
   load.
-- Add Web caches or custom bundler tuning only with profiling evidence and a clear invalidation or rollback strategy.
 - Keep verbose HTTP logging and development diagnostics out of production builds. Preserve source maps only according
   to the deployment's debugging and exposure policy.
 - Deploy the generated production distribution as static files with HTTPS and compression.
