@@ -201,7 +201,10 @@ def header_rules(text):
         if not line.strip() or line.lstrip().startswith("#"):
             continue
         if line.startswith("/"):
-            current = rules.setdefault(line.strip(), [])
+            # Pages serves only one of two rules for a pattern. Staging's second /* rule hid the first one's headers.
+            if line.strip() in rules:
+                raise UsageError(f"_headers has more than one rule for {line.strip()}.")
+            current = rules[line.strip()] = []
         elif not line[0].isspace():
             # An absolute URL rule, such as the pages.dev host's own, which does not apply to every address.
             current = None

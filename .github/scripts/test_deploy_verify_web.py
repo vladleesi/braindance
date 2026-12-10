@@ -72,6 +72,16 @@ class SiteTest(WebDeployTestCase):
                 secret = ACCESS_HEADERS["cf-access-client-secret"]
                 self.assertEqual(secret, request["headers"]["cf-access-client-secret"])
 
+    def test_a_pattern_with_two_rules_is_wrong_usage(self):
+        # Staging builds once appended a second /* rule, and Pages dropped the first one's security headers.
+        headers = self.staging_dist / "_headers"
+        headers.write_text(headers.read_text(encoding="utf-8") + "\n/*\n  X-Robots-Tag: noindex\n", encoding="utf-8")
+        fake = self.pages(self.staging_dist, build_info(environment="staging"), access=True)
+        code, text = self.site(fake, "staging", self.staging_dist, env=dict(ACCESS))
+        self.assertEqual(2, code, text)
+        self.assertIn("more than one rule for /*", text)
+        self.assertEqual([], fake.http.requests)
+
     def test_staging_requires_the_service_token(self):
         fake = self.pages(self.staging_dist, build_info(environment="staging"), access=True)
         code, text = self.site(fake, "staging", self.staging_dist, env={})

@@ -594,8 +594,13 @@ val webStatic =
             if (staging) {
                 val stagingRobots = "# The staging web app is for testers only.\nUser-agent: *\nDisallow: /\n"
                 out.resolve(robots).writeText(stagingRobots)
-                val noIndex = "\n# Staging: never indexed, whatever the host.\n/*\n  X-Robots-Tag: noindex, nofollow\n"
-                out.resolve(headers).appendText(noIndex)
+                // Staging is never indexed, whatever the host. The header joins the existing /* rule. With a second
+                // /* rule, Pages served only that one, and staging lost every security header of the first.
+                val headersPath = out.resolve(headers)
+                val allPaths = "\n/*\n"
+                val rules = headersPath.readText()
+                check(rules.split(allPaths).size == 2) { "$headers needs exactly one /* rule." }
+                headersPath.writeText(rules.replace(allPaths, "$allPaths  X-Robots-Tag: noindex, nofollow\n"))
             }
             out.resolve(".well-known/assetlinks.json").writeText(assetLinksJson)
             appleAssociation?.let {

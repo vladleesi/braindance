@@ -185,7 +185,8 @@ HEADERS_FILE = """# Response headers for Cloudflare Pages.
 https://:project.pages.dev/*
   X-Robots-Tag: noindex
 """
-STAGING_HEADERS = "\n# Staging: never indexed, whatever the host.\n/*\n  X-Robots-Tag: noindex, nofollow\n"
+# Staging builds add the noindex header to the one /* rule (webStatic in webApp/build.gradle.kts).
+STAGING_HEADERS = HEADERS_FILE.replace("\n/*\n", "\n/*\n  X-Robots-Tag: noindex, nofollow\n", 1)
 NOT_FOUND = """<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -223,7 +224,7 @@ def write_dist(root, staging=False, entry_body=b"export const app = 1;\n", entry
     (root / "index.html").write_text(shell(entry=entry, api=api), encoding="utf-8")
     (root / "sign-in.html").write_text(shell(entry=entry, title="Sign in | Braindance", api=api), encoding="utf-8")
     (root / "404.html").write_text(NOT_FOUND, encoding="utf-8")
-    (root / "_headers").write_text(HEADERS_FILE + (STAGING_HEADERS if staging else ""), encoding="utf-8")
+    (root / "_headers").write_text(STAGING_HEADERS if staging else HEADERS_FILE, encoding="utf-8")
     (root / "_worker.js").write_text("export default {};\n", encoding="utf-8")
     (root / ".well-known/assetlinks.json").write_text('[{"relation": ["x"], "target": {"package_name": "a.b"}}]\n',
                                                      encoding="utf-8")
@@ -267,8 +268,9 @@ class FakePages:
         return self.http.url
 
     def headers_for(self, path):
-        found = {}
-        for pattern, values in header_rules((self.dist / "_headers").read_text(encoding="utf-8")):
+        # A later rule for the same pattern replaces the earlier one, as Pages served staging's two /* rules.
+        found, rules = {}, dict(header_rules((self.dist / "_headers").read_text(encoding="utf-8")))
+        for pattern, values in rules.items():
             prefix = pattern[:-1] if pattern.endswith("*") else None
             if pattern == path or (prefix is not None and path.startswith(prefix)):
                 for name, value in values:
