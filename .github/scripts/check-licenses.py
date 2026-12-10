@@ -33,6 +33,9 @@ LICENSE_HASHES = {
     "LICENSES/Lucide-ISC.txt": "1e7290b35280a048667bbf0ebabac1c7fd52a75300e8b2946ac165715997f2bc",
     "LICENSES/Poppins-OFL-1.1.txt": "8503c30a4d7e09c4c09015fee42f829f18acbe6330755e9930ba50ea44eaa157",
     "LICENSES/React-MIT.txt": "da6d3703ed11cbe42bd212c725957c98da23cbff1998c05fa4b3d976d1a58e93",
+    "LICENSES/desugar_jdk_libs-GPL-2.0-with-Classpath-exception.txt": (
+        "4b9abebc4338048a7c2dc184e9f800deb349366bdf28eb23c2677a77b4c87726"
+    ),
     "LICENSES/js-joda-BSD-3-Clause.txt": "3475a7cd7ad52f4b3b9fd63633273f8032070a70b94ec46fd4b96497baae1a4e",
     "landing/fonts/OFL.txt": "8503c30a4d7e09c4c09015fee42f829f18acbe6330755e9930ba50ea44eaa157",
     "webApp/src/app/fonts/OFL.txt": "8503c30a4d7e09c4c09015fee42f829f18acbe6330755e9930ba50ea44eaa157",

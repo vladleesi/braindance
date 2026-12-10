@@ -166,6 +166,9 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+        // kotlinx-datetime uses java.time, which Android only has from API 26. Without this, Android 7 crashes on the
+        // first date the app formats.
+        isCoreLibraryDesugaringEnabled = true
     }
 }
 
@@ -191,6 +194,7 @@ kotlin {
 }
 
 dependencies {
+    coreLibraryDesugaring(libs.android.desugar.jdk.libs)
     implementation(project(":shared"))
     implementation(libs.sharekit)
     implementation(libs.androidx.activity.compose)

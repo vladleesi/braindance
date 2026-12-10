@@ -9,6 +9,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.Direction
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import org.junit.Assert.assertEquals
@@ -38,7 +39,10 @@ class AppJourneyTest {
     fun aColdStartShowsHomeWithItsCovers() {
         ActivityScenario.launch(MainActivity::class.java).use {
             await(home)
-            await(By.desc("Image: $GAME_NAME"))
+            // On a tall, dense screen the hero fills the first page, and the list composes only what is on screen.
+            val cover = By.desc("Image: $GAME_NAME")
+            val list = device.findObject(By.scrollable(true))
+            assertTrue("Not shown: $cover", list.scrollUntil(Direction.DOWN, Until.findObject(cover)) != null)
         }
     }
 

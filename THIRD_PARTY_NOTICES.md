@@ -69,6 +69,11 @@ Check bring are distributed under the
 they are linked into the Android app only. The App Check debug provider (`firebase-appcheck-debug`) is a debug-build
 dependency and never ships.
 
+The Android app includes Google's core library desugaring (`com.android.tools:desugar_jdk_libs` 2.1.5), which brings
+`java.time` and other Java APIs to Android versions before 8.0. It contains OpenJDK code under the
+[GNU General Public License, version 2, with the Classpath Exception](LICENSES/desugar_jdk_libs-GPL-2.0-with-Classpath-exception.txt)
+and is linked into the Android app only.
+
 The iOS app uses Google Sign-In for iOS (`GoogleSignIn-iOS` 10.x, with AppAuth-iOS, GTMAppAuth, and
 GTMSessionFetcher) and Firebase App Check (`firebase-ios-sdk`) through Swift Package Manager, all under
 [Apache-2.0](LICENSES/Apache-2.0.txt).
