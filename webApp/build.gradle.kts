@@ -582,9 +582,10 @@ val webStatic =
             }
             filesMatching(notFoundPage) { expand(basePathKey to basePath) }
         }
-        // The standalone 404 page loads nothing from the app, so it has its own copy of the weights it uses.
+        // The standalone 404 page loads nothing from the app, so it has its own copy of the weights it uses. Built from
+        // the weights because Renovate reads a call with three strings as a Maven dependency and fails to look it up.
         from("src/app/fonts") {
-            include("poppins-v24-400.woff2", "poppins-v24-600.woff2", "poppins-v24-700.woff2")
+            include(listOf(400, 600, 700).map { weight -> "poppins-v24-$weight.woff2" })
             into("fonts")
         }
         into(layout.buildDirectory.dir("web/static"))

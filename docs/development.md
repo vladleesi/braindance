@@ -411,7 +411,7 @@ each page's HTML head. Every address therefore gets its own title, description, 
   they lead. A page that has not named itself shows "Braindance". Home keeps the title it is served with.
 - **Abuse:** the zone's per-IP rate limit covers game and giveaway preview paths with the API's per-game routes and search. Event previews use the shared events feed.
 - **Checks:** `node --test webApp/src/edgeTest/*.test.mjs` tests the worker. To try the whole site locally, serve
-  the production distribution with `npx wrangler@4.168.0 pages dev webApp/build/dist/web`; the app's own API requests
+  the production distribution with `npx wrangler@4.172.1 pages dev webApp/build/dist/web`; the app's own API requests
   then fail CORS, but the HTML, statuses, and previews are the same as on Cloudflare.
 
 A new fixed path needs an entry in `webPages`; a new ID path needs the worker's routes, `_routes.json`, and
