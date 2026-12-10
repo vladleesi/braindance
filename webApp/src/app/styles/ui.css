@@ -1,0 +1,696 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+
+/* Shared patterns for every page, each with the states the interaction artboard draws. */
+
+/* Page container and type */
+
+.bd-page {
+    max-width: var(--bd-page-width);
+    margin: 0 auto;
+    padding: 32px var(--bd-gutter) 72px;
+    display: flex;
+    flex-direction: column;
+    gap: 56px;
+}
+
+@media (width < 48em) {
+    .bd-page {
+        padding: 8px var(--bd-gutter) 40px;
+        gap: 40px;
+    }
+}
+
+.bd-page-heading {
+    overflow-wrap: anywhere;
+}
+
+/* A page title without a hero. */
+.bd-title {
+    font-size: 2rem;
+    line-height: 1.15;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+}
+
+@media (width < 48em) {
+    .bd-title {
+        font-size: 1.375rem;
+        letter-spacing: -0.02em;
+    }
+}
+
+.bd-lead {
+    max-width: var(--bd-reading-width);
+    font-size: 1rem;
+    line-height: 1.6;
+    color: var(--bd-muted);
+}
+
+.bd-placeholder {
+    gap: 12px;
+}
+
+/* Buttons */
+
+.bd-button {
+    position: relative;
+    min-height: 44px;
+    padding: 0 20px;
+    border: 0;
+    border-radius: var(--bd-radius-pill);
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.2;
+    text-align: center;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition:
+        transform var(--bd-motion) ease,
+        box-shadow var(--bd-motion) ease,
+        background-color var(--bd-motion) ease,
+        border-color var(--bd-motion) ease,
+        color var(--bd-motion) ease;
+}
+
+.bd-button svg {
+    flex: none;
+}
+
+.bd-button--block {
+    display: flex;
+    width: 100%;
+}
+
+/* Primary: the one action a screen is for, and the only control that wears the trail. */
+.bd-button--primary {
+    min-height: 48px;
+    padding: 0 24px;
+    background: var(--bd-inverse);
+    color: var(--bd-inverse-text);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    box-shadow: var(--bd-trail-sm);
+}
+
+.bd-button--primary:hover {
+    transform: translate(-1px, -1px);
+    box-shadow: var(--bd-trail-md);
+}
+
+.bd-button--primary:active {
+    transform: translate(2px, 2px);
+    box-shadow: none;
+}
+
+.bd-button--lg.bd-button--primary {
+    min-height: 52px;
+    font-size: 1rem;
+}
+
+/* Secondary: a filled control, never a trail. */
+.bd-button--secondary {
+    background: var(--bd-control);
+    color: var(--bd-text);
+}
+
+.bd-button--secondary:hover {
+    background: var(--bd-control-hover);
+}
+
+.bd-button--secondary:active {
+    background: var(--bd-control-hover);
+    opacity: 0.8;
+}
+
+/* Ghost: bare until hovered. */
+.bd-button--ghost {
+    background: transparent;
+    color: var(--bd-muted);
+}
+
+.bd-button--ghost:hover {
+    background: var(--bd-control);
+    color: var(--bd-text);
+}
+
+.bd-button--ghost:active {
+    background: var(--bd-control-hover);
+    color: var(--bd-text);
+}
+
+/* Outline: external links in About and Community. */
+.bd-button--outline {
+    min-height: 36px;
+    padding: 0 14px;
+    border: 1px solid var(--bd-line);
+    background: transparent;
+    color: var(--bd-text);
+    font-size: 0.8125rem;
+}
+
+.bd-button--outline:hover {
+    border-color: var(--bd-muted);
+    background: var(--bd-control);
+}
+
+.bd-button--outline:active {
+    border-color: var(--bd-muted);
+    background: var(--bd-control-hover);
+}
+
+/* Text: See all, Read more, Show all. */
+.bd-button--text,
+.bd-text-link {
+    min-height: auto;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--bd-muted);
+    font-size: 0.875rem;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    transition: color var(--bd-motion) ease;
+}
+
+.bd-button--text:hover,
+.bd-text-link:hover {
+    color: var(--bd-text);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+}
+
+.bd-button--text:active,
+.bd-text-link:active {
+    opacity: 0.7;
+}
+
+.bd-text-link svg {
+    flex: none;
+    transition: transform var(--bd-motion) ease;
+}
+
+.bd-text-link--right {
+    min-height: 44px;
+}
+
+.bd-text-link--right:hover svg {
+    transform: translateX(2px);
+}
+
+.bd-button[disabled],
+.bd-button[aria-disabled="true"] {
+    cursor: not-allowed;
+}
+
+.bd-button[disabled] {
+    opacity: 0.45;
+    transform: none;
+    box-shadow: none;
+}
+
+/* Waiting: the label keeps its place and the loader sits beside it. */
+.bd-button.is-busy {
+    cursor: progress;
+}
+
+.bd-button.is-busy:hover,
+.bd-button.is-busy:active {
+    transform: none;
+}
+
+/* Icon button: bare at rest so chrome stays quiet. */
+.bd-icon-button {
+    flex: none;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--bd-muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition:
+        background-color var(--bd-motion) ease,
+        color var(--bd-motion) ease;
+}
+
+.bd-header .bd-icon-button {
+    margin-left: 4px;
+}
+
+.bd-icon-button:hover,
+.bd-icon-button--filled {
+    background: var(--bd-control);
+    color: var(--bd-text);
+}
+
+.bd-icon-button:active {
+    background: var(--bd-control-hover);
+    color: var(--bd-text);
+}
+
+/* Field */
+
+.bd-field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.bd-field__label {
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--bd-muted);
+}
+
+.bd-field__optional {
+    font-weight: 400;
+}
+
+.bd-field__input {
+    min-height: 48px;
+    width: 100%;
+    padding: 0 16px;
+    border: 1px solid var(--bd-line);
+    border-radius: var(--bd-radius-row);
+    background: var(--bd-control);
+    color: var(--bd-text);
+    font-size: 0.9375rem;
+    outline: none;
+    transition: border-color var(--bd-motion) ease;
+}
+
+.bd-field__input::placeholder {
+    color: var(--bd-muted);
+    opacity: 1;
+}
+
+.bd-field__input:hover {
+    border-color: var(--bd-muted);
+}
+
+/* Focus and errors draw a 2 px border without moving the text: the inner 1 px comes from an inset shadow. */
+.bd-field__input:focus {
+    border-color: var(--bd-text);
+    box-shadow: inset 0 0 0 1px var(--bd-text);
+}
+
+.bd-field__input[aria-invalid="true"] {
+    border-color: var(--bd-danger);
+    box-shadow: inset 0 0 0 1px var(--bd-danger);
+}
+
+.bd-field__input:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.bd-field__hint {
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    color: var(--bd-muted);
+}
+
+.bd-field__error {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    color: var(--bd-danger);
+}
+
+.bd-field__error:empty {
+    display: none;
+}
+
+.bd-field__error-icon {
+    flex: none;
+    margin-top: 2px;
+}
+
+/* Chip and tag */
+
+.bd-chip {
+    min-height: 40px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: var(--bd-radius-pill);
+    background: var(--bd-control);
+    color: var(--bd-text);
+    font-size: 0.875rem;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    transition: background-color var(--bd-motion) ease;
+}
+
+.bd-chip:hover {
+    background: var(--bd-control-hover);
+}
+
+.bd-chip:active {
+    opacity: 0.8;
+}
+
+.bd-chip.is-selected {
+    padding: 0 18px 0 14px;
+    background: var(--bd-inverse);
+    color: var(--bd-inverse-text);
+    font-weight: 600;
+}
+
+.bd-tag {
+    padding: 4px 12px;
+    border: 1px solid var(--bd-line);
+    border-radius: var(--bd-radius-pill);
+    color: var(--bd-muted);
+    font-size: 0.8125rem;
+    display: inline-flex;
+    align-items: center;
+}
+
+.bd-tag--sm {
+    padding: 3px 10px;
+    font-size: 0.75rem;
+    font-weight: 500;
+}
+
+/* Cover and art cards */
+
+.bd-card {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    outline: none;
+}
+
+.bd-card__media {
+    position: relative;
+    display: block;
+    aspect-ratio: 3 / 4;
+    border-radius: var(--bd-radius-image);
+    background: var(--bd-control);
+    transition:
+        transform var(--bd-motion) ease,
+        box-shadow var(--bd-motion) ease;
+}
+
+.bd-card--art .bd-card__media {
+    aspect-ratio: 16 / 9;
+}
+
+.bd-card__image {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: var(--bd-radius-image);
+}
+
+/* Keyboard focus rings the image, since the card's text is not the target. */
+.bd-card:focus-visible .bd-card__media {
+    outline: 2px solid var(--bd-focus);
+    outline-offset: 3px;
+}
+
+/* The lift and the trail are for pointers that hover: never at rest, never on touch. */
+@media (hover: hover) and (pointer: fine) {
+    .bd-card:hover .bd-card__media {
+        transform: translate(-3px, -3px);
+        box-shadow: var(--bd-trail-md);
+    }
+
+    .bd-card:active .bd-card__media {
+        transform: translate(-1px, -1px);
+        box-shadow: var(--bd-trail-sm);
+    }
+}
+
+.bd-card__text {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.bd-card__title {
+    font-size: 0.875rem;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.bd-card__meta {
+    font-size: 0.75rem;
+    overflow-wrap: anywhere;
+    color: var(--bd-muted);
+}
+
+.bd-card__badge {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    min-width: 28px;
+    min-height: 24px;
+    padding: 0 9px;
+    border-radius: var(--bd-radius-thumb);
+    background: var(--bd-ink);
+    color: var(--bd-ink-text);
+    font-size: 0.75rem;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+
+.bd-card__badge--end {
+    left: auto;
+    right: 8px;
+    background: var(--bd-ink-badge);
+    font-weight: 500;
+}
+
+/* Section header */
+
+.bd-section-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.bd-section-header__title {
+    font-size: 1.375rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+}
+
+@media (width < 48em) {
+    .bd-section-header__title {
+        font-size: 1.25rem;
+    }
+}
+
+/* Skeleton */
+
+@keyframes bd-pulse {
+    0%,
+    100% {
+        opacity: 0.55;
+    }
+
+    50% {
+        opacity: 1;
+    }
+}
+
+.bd-skeleton {
+    display: block;
+    width: 100%;
+    height: 14px;
+    border-radius: 4px;
+    background: var(--bd-skeleton);
+    animation: bd-pulse 1.4s ease-in-out infinite;
+}
+
+.bd-skeleton--cover {
+    height: auto;
+    aspect-ratio: 3 / 4;
+    border-radius: var(--bd-radius-image);
+}
+
+.bd-skeleton--art {
+    height: auto;
+    aspect-ratio: 16 / 9;
+    border-radius: var(--bd-radius-image);
+}
+
+.bd-cover-skeleton {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+/* Loader and progress */
+
+@keyframes bd-load {
+    0%,
+    100% {
+        transform: scaleY(0.4);
+    }
+
+    50% {
+        transform: scaleY(1);
+    }
+}
+
+.bd-loader {
+    display: inline-flex;
+    gap: 4px;
+    height: 28px;
+}
+
+.bd-loader--small {
+    height: 16px;
+    gap: 3px;
+}
+
+.bd-loader i {
+    width: 6px;
+    animation: bd-load 0.9s ease-in-out infinite;
+}
+
+.bd-loader--small i {
+    width: 4px;
+}
+
+.bd-loader i:nth-child(1) {
+    background: var(--bd-cyan);
+}
+
+.bd-loader i:nth-child(2) {
+    background: var(--bd-magenta);
+    animation-delay: 0.12s;
+}
+
+.bd-loader i:nth-child(3) {
+    background: var(--bd-yellow);
+    animation-delay: 0.24s;
+}
+
+.bd-loader-status {
+    display: flex;
+    justify-content: center;
+}
+
+/* A page's code is loading: the space reaches past the screen, so the footer never shows and then jumps away. */
+.bd-page-loading {
+    min-height: 100vh;
+}
+
+.bd-page-loading .bd-loader-status {
+    padding-top: 120px;
+}
+
+@keyframes bd-progress {
+    from {
+        transform: scaleX(0.05);
+    }
+
+    to {
+        transform: scaleX(0.9);
+    }
+}
+
+.bd-progress {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 40;
+    width: 100%;
+    height: 3px;
+    display: flex;
+    transform-origin: left;
+    animation: bd-progress 4s cubic-bezier(0.1, 0.6, 0.3, 1) forwards;
+}
+
+/* Section notices: empty, failed, and notes in the space a section takes */
+
+.bd-notice {
+    min-height: 88px;
+    padding: 20px 24px;
+    border-radius: var(--bd-radius-card);
+    background: var(--bd-surface);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 16px;
+}
+
+.bd-notice__icon {
+    flex: none;
+    width: 44px;
+    height: 44px;
+    border-radius: var(--bd-radius-image);
+    background: var(--bd-control);
+    color: var(--bd-muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.bd-notice__text {
+    flex: 1 1 280px;
+    font-size: 0.9375rem;
+    line-height: 1.55;
+}
+
+/* Breadcrumb */
+
+.bd-breadcrumb ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.8125rem;
+    color: var(--bd-muted);
+}
+
+.bd-breadcrumb .bd-text-link {
+    min-height: 44px;
+    font-size: inherit;
+    font-weight: 400;
+}
+
+.bd-breadcrumb__current {
+    color: var(--bd-text);
+    font-weight: 500;
+}
+
+.bd-breadcrumb--hero ol,
+.bd-breadcrumb--hero .bd-text-link {
+    color: var(--bd-ink-muted);
+}
+
+.bd-breadcrumb--hero .bd-text-link:hover,
+.bd-breadcrumb--hero .bd-breadcrumb__current {
+    color: var(--bd-ink-text);
+}

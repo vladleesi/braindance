@@ -9,36 +9,8 @@ import dev.vladleesi.braindanceapp.resources.ic_platform_logo_switch
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
 
 class ExternalUrlTest {
-    @Test
-    fun httpsLinksWithAHostAreAllowed() {
-        assertEquals("https://store.steampowered.com/app/1", "https://store.steampowered.com/app/1".toSafeExternalUrl())
-        assertEquals("HTTPS://www.gog.com/game", " HTTPS://www.gog.com/game ".toSafeExternalUrl())
-    }
-
-    @Test
-    fun unsafeOrMissingLinksAreRejected() {
-        val rejected =
-            listOf(
-                "javascript:alert(1)",
-                " JavaScript:alert(document.cookie)",
-                "data:text/html,<script>alert(1)</script>",
-                "http://store.steampowered.com/app/1",
-                "https://",
-                "https://user:secret@evil.example/",
-                "//store.steampowered.com/app/1",
-                "store.steampowered.com/app/1",
-                "",
-                "   ",
-                null,
-            )
-        for (link in rejected) {
-            assertNull(link.toSafeExternalUrl(), "accepted $link")
-        }
-    }
-
     @Test
     fun storeButtonsAreBuiltOnlyForSafeLinks() {
         val stores =

@@ -20,13 +20,7 @@ import coil3.size.Scale
 import coil3.util.DebugLogger
 import coil3.util.Logger
 import dev.vladleesi.braindanceapp.data.api.apiFixtureEngine
-import dev.vladleesi.braindanceapp.data.api.clients.createPlatformHttpClient
-import dev.vladleesi.braindanceapp.data.api.retryConfig
-import dev.vladleesi.braindanceapp.data.api.timeoutConfig
 import dev.vladleesi.braindanceapp.data.isEngineFetchFailure
-import io.ktor.client.HttpClient
-import io.ktor.client.HttpClientConfig
-import io.ktor.client.engine.HttpClientEngine
 import kotlinx.io.IOException
 import okio.FileSystem
 
@@ -35,18 +29,6 @@ object ImageLoaderInitializer {
     fun initialize() {
         setSingletonImageLoaderFactory(::createImageLoader)
     }
-}
-
-/**
- * Image downloads use the same per-attempt timeout and bounded retries as backend requests, so a stalled image cannot
- * load indefinitely. [engine] is null in the app, which selects the platform engine.
- */
-internal fun imageHttpClient(engine: HttpClientEngine? = null): HttpClient {
-    val config: HttpClientConfig<*>.() -> Unit = {
-        retryConfig()
-        timeoutConfig()
-    }
-    return if (engine == null) createPlatformHttpClient(config) else HttpClient(engine, config)
 }
 
 // Coil's defaults size the memory cache for the device and the disk cache at 2% of free space, capped at 250 MB.

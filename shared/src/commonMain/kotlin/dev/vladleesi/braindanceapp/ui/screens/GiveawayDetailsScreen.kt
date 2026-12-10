@@ -23,9 +23,7 @@ import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.vladleesi.braindanceapp.navigation.LocalNavigator
-import dev.vladleesi.braindanceapp.navigation.PageTitle
 import dev.vladleesi.braindanceapp.navigation.ShareTarget
-import dev.vladleesi.braindanceapp.navigation.routes.GiveawayDetailsRoute
 import dev.vladleesi.braindanceapp.resources.Res
 import dev.vladleesi.braindanceapp.resources.giveaway_details_not_found
 import dev.vladleesi.braindanceapp.resources.giveaway_details_screen_about
@@ -33,7 +31,6 @@ import dev.vladleesi.braindanceapp.resources.giveaway_details_screen_instruction
 import dev.vladleesi.braindanceapp.ui.components.BackOnlyFrame
 import dev.vladleesi.braindanceapp.ui.components.GlobalLoading
 import dev.vladleesi.braindanceapp.ui.components.HeroTopAppBar
-import dev.vladleesi.braindanceapp.ui.components.PageScrollbar
 import dev.vladleesi.braindanceapp.ui.components.SupportingPaneLayout
 import dev.vladleesi.braindanceapp.ui.components.giveaways.ClaimSteps
 import dev.vladleesi.braindanceapp.ui.components.giveaways.GiveawayFactsCard
@@ -43,7 +40,6 @@ import dev.vladleesi.braindanceapp.ui.components.giveaways.GiveawaySourceButton
 import dev.vladleesi.braindanceapp.ui.components.pageColumn
 import dev.vladleesi.braindanceapp.ui.components.pageContentWidth
 import dev.vladleesi.braindanceapp.ui.components.pageGutter
-import dev.vladleesi.braindanceapp.ui.components.showsShareActions
 import dev.vladleesi.braindanceapp.ui.components.supportingPaneFits
 import dev.vladleesi.braindanceapp.ui.components.userMessage
 import dev.vladleesi.braindanceapp.ui.style.Dimens
@@ -107,7 +103,7 @@ fun GiveawayDetailsScreen(
 /**
  * The loaded giveaway [id]: a hero over its artwork with the action that opens it, then its facts, description, and
  * claim steps, and a link to its page on GamerPower. Wide windows put the facts in a panel beside the text. Its top
- * bar offers Share in layouts that [showsShareActions].
+ * bar offers Share.
  */
 @Composable
 fun GiveawayDetailsScreen(
@@ -149,8 +145,6 @@ fun GiveawayDetailsScreen(
                 )
             }
         }
-        PageScrollbar(lazyListState, topInset = Dimens.backTopBarHeightWithInsets)
-        PageTitle(GiveawayDetailsRoute(id), details.title)
         HeroTopAppBar(
             title = details.title,
             shareTarget = ShareTarget.Giveaway(id = id, name = details.title),

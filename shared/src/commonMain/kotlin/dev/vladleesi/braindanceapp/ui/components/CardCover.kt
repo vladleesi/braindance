@@ -35,11 +35,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.navigation3.runtime.NavKey
 import coil3.compose.AsyncImage
-import dev.vladleesi.braindanceapp.navigation.routeLink
-import dev.vladleesi.braindanceapp.system.desktopLayout
 import dev.vladleesi.braindanceapp.system.prefersReducedMotion
 import dev.vladleesi.braindanceapp.ui.style.CornerShapes
 import dev.vladleesi.braindanceapp.ui.style.Dimens
@@ -66,8 +62,8 @@ private const val MISSING_COVER_TITLE_LINES = 4
 
 /**
  * Card artwork at a fixed [aspectRatio], decoded at its displayed size and memory-cached under [memoryCacheKey]. It
- * shows the card's [interactionSource] state: the theme ripple for press, a slight zoom on mouse hover, and the focus
- * ring for keyboard focus. [overlay] draws over the image.
+ * shows the card's [interactionSource] state: the theme ripple for press, a slight zoom on mouse hover unless
+ * [withEcho] is set, and the focus ring for keyboard focus. [overlay] draws over the image.
  *
  * Some games have no cover, and an image can fail to load; the tile then shows [contentDescription], the card's
  * title, so it never looks as if it were still loading. A failed load is tried again up to twice first
@@ -87,7 +83,6 @@ fun CardCover(
 ) {
     val hovered by interactionSource.collectIsHoveredAsState()
     val focused = interactionSource.isFocusVisible()
-    val echo = withEcho && desktopLayout() != null && (hovered || focused)
     val retries = rememberCoverRetries(imageUrl)
     // Idle unless a mouse hovers the card, so touch scrolling never animates it.
     val imageScale by animateFloatAsState(
@@ -100,8 +95,6 @@ fun CardCover(
                 .fillMaxWidth()
                 .aspectRatio(aspectRatio)
                 .focusRing(focused, CornerShapes.small)
-                .echoMovement(if (echo) -Dimens.coverLift else 0.dp)
-                .echoTrail(Dimens.trailMd, Dimens.radiusMd, visible = echo)
                 .clip(CornerShapes.small)
                 .background(secondary)
                 .indication(interactionSource, LocalIndication.current),
@@ -144,17 +137,14 @@ private fun BoxScope.MissingCoverTitle(title: String) {
 }
 
 /**
- * Makes a whole card one click target that opens [route], so its title opens it too; on the Web the card also acts as a
- * link to the route's address (see [routeLink]). The [CardCover] that shares [interactionSource] shows the press,
- * hover, and focus feedback.
+ * Makes a whole card one click target, so its title opens it too. The [CardCover] that shares [interactionSource] shows
+ * the press, hover, and focus feedback.
  */
 fun Modifier.cardClickable(
     interactionSource: MutableInteractionSource,
-    route: NavKey,
     onClick: () -> Unit,
 ): Modifier =
     pointerHoverIcon(PointerIcon.Hand)
-        .routeLink(route)
         .clickable(interactionSource = interactionSource, indication = null, role = Role.Button, onClick = onClick)
 
 /** A loading placeholder with the geometry of a [CardCover]. */

@@ -27,11 +27,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.vladleesi.braindanceapp.navigation.LocalNavigator
-import dev.vladleesi.braindanceapp.navigation.PageTitle
-import dev.vladleesi.braindanceapp.navigation.routes.BottomBarRoute.LibraryRoute
 import dev.vladleesi.braindanceapp.navigation.routes.ProfileRoute
 import dev.vladleesi.braindanceapp.resources.Res
 import dev.vladleesi.braindanceapp.resources.library_create_list_coming_soon
@@ -44,11 +41,9 @@ import dev.vladleesi.braindanceapp.resources.library_status_wishlist
 import dev.vladleesi.braindanceapp.resources.library_statuses_description
 import dev.vladleesi.braindanceapp.resources.library_statuses_title
 import dev.vladleesi.braindanceapp.resources.navigation_library
-import dev.vladleesi.braindanceapp.system.desktopLayout
 import dev.vladleesi.braindanceapp.ui.components.ComingSoonCard
 import dev.vladleesi.braindanceapp.ui.components.ComingSoonCardMaxWidth
 import dev.vladleesi.braindanceapp.ui.components.ComingSoonLabel
-import dev.vladleesi.braindanceapp.ui.components.PageScrollbar
 import dev.vladleesi.braindanceapp.ui.components.SearchAction
 import dev.vladleesi.braindanceapp.ui.components.SpacerStatusBarInsets
 import dev.vladleesi.braindanceapp.ui.components.SurfaceTile
@@ -61,7 +56,6 @@ import dev.vladleesi.braindanceapp.ui.style.secondary
 import org.jetbrains.compose.resources.stringResource
 
 private const val STATUSES_PER_ROW = 2
-private const val DESKTOP_STATUSES_PER_ROW = 4
 
 // Material's floating action button size.
 private val fabSize = 56.dp
@@ -70,10 +64,8 @@ private val fabSize = 56.dp
 fun LibraryScreen(modifier: Modifier) {
     val navigator = LocalNavigator.current
     val title = stringResource(Res.string.navigation_library)
-    PageTitle(LibraryRoute, title)
     // The scaffold's content area ends above the bottom bar and beside the rail, and already respects window insets.
     val gutter = pageGutter()
-    val desktop = desktopLayout() != null
     Box(modifier = modifier.fillMaxSize()) {
         val scrollState = rememberScrollState()
         Column(modifier = Modifier.fillMaxSize().verticalScroll(scrollState)) {
@@ -88,22 +80,20 @@ fun LibraryScreen(modifier: Modifier) {
                 modifier = Modifier.pageColumn(gutter),
                 verticalArrangement = Arrangement.spacedBy(Dimens.space8),
             ) {
-                // The desktop layout fills the column: the four statuses in one row, and the lists' preview across
-                // it, as the lists will be. Elsewhere the statuses read as one group of two rows at a readable width.
+                // The statuses read as one group of two rows at a readable width.
                 StatusSection(
-                    statusesPerRow = if (desktop) DESKTOP_STATUSES_PER_ROW else STATUSES_PER_ROW,
-                    modifier = if (desktop) Modifier else Modifier.widthIn(max = Dimens.readableTextWidth),
+                    statusesPerRow = STATUSES_PER_ROW,
+                    modifier = Modifier.widthIn(max = Dimens.readableTextWidth),
                 )
                 ComingSoonCard(
                     title = stringResource(Res.string.library_custom_lists_title),
                     description = stringResource(Res.string.library_custom_lists_description),
-                    maxWidth = if (desktop) Dp.Unspecified else ComingSoonCardMaxWidth,
+                    maxWidth = ComingSoonCardMaxWidth,
                 )
             }
             // Lets the last section scroll clear of the button.
             Spacer(Modifier.height(fabSize + Dimens.space8))
         }
-        PageScrollbar(scrollState)
         // At the end of the page column rather than in a far corner of a wide window.
         Box(
             modifier =

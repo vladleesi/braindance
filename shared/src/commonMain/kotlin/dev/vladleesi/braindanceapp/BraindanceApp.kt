@@ -12,17 +12,13 @@ import dev.vladleesi.braindanceapp.data.config.AppEndpoints
 import dev.vladleesi.braindanceapp.data.config.LocalAppEndpoints
 import dev.vladleesi.braindanceapp.navigation.AppLinkHandler
 import dev.vladleesi.braindanceapp.navigation.AppLinkInbox
-import dev.vladleesi.braindanceapp.navigation.BrowserHistorySync
 import dev.vladleesi.braindanceapp.navigation.LocalNavigator
-import dev.vladleesi.braindanceapp.navigation.LocalOverlayHistory
 import dev.vladleesi.braindanceapp.navigation.Navigator
 import dev.vladleesi.braindanceapp.navigation.appLinkRoute
 import dev.vladleesi.braindanceapp.navigation.rememberNavigationState
 import dev.vladleesi.braindanceapp.navigation.routes.BottomBarRoute
-import dev.vladleesi.braindanceapp.system.LocalDesktopLayoutEnabled
 import dev.vladleesi.braindanceapp.system.LocalThemeChoice
 import dev.vladleesi.braindanceapp.system.rememberThemeChoice
-import dev.vladleesi.braindanceapp.ui.auth.BrowserAuthReturnHandler
 import dev.vladleesi.braindanceapp.ui.components.LocalOverlayHost
 import dev.vladleesi.braindanceapp.ui.components.NavigationGraph
 import dev.vladleesi.braindanceapp.ui.components.NavigationScaffold
@@ -33,13 +29,12 @@ import dev.vladleesi.braindanceapp.utils.ImageLoaderInitializer
 import org.koin.compose.koinInject
 
 /**
- * [desktopLayoutEnabled] lets wide windows use the desktop presentation; only the Web host enables it. Mobile hosts
- * pass the link to the Web app that launched them as [launchLink], and later links as they arrive through [appLinks].
+ * The app. Hosts pass the link to the Web app that launched them as [launchLink], and later links as they arrive
+ * through [appLinks].
  */
 @Composable
 fun BraindanceApp(
     modifier: Modifier = Modifier,
-    desktopLayoutEnabled: Boolean = false,
     launchLink: String? = null,
     appLinks: AppLinkInbox? = null,
     onLightThemeChanged: (Boolean) -> Unit = {},
@@ -57,9 +52,7 @@ fun BraindanceApp(
         )
 
     val navigator = remember { Navigator(navigationState) }
-    val overlayHistory = BrowserHistorySync(navigationState, navigator)
     AppLinkHandler(appLinks, navigator, endpoints.webOrigin)
-    BrowserAuthReturnHandler(navigator)
     val overlayHost = remember { OverlayHost() }
     val theme = rememberThemeChoice()
     val lightOverride = theme.mode.lightOverride
@@ -70,9 +63,7 @@ fun BraindanceApp(
     CompositionLocalProvider(
         LocalNavigator provides navigator,
         LocalAppEndpoints provides endpoints,
-        LocalDesktopLayoutEnabled provides desktopLayoutEnabled,
         LocalOverlayHost provides overlayHost,
-        LocalOverlayHistory provides overlayHistory,
         LocalThemeChoice provides theme,
     ) {
         BraindanceTheme(darkTheme = !lightTheme) {

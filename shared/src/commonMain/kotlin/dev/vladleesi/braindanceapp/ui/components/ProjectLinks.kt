@@ -15,24 +15,8 @@ import dev.vladleesi.braindanceapp.utils.openExternalUrl
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
-private const val REPOSITORY_URL = "https://github.com/vladleesi/braindance"
-private const val IGDB_URL = "https://www.igdb.com/"
-private const val GAMERPOWER_URL = "https://www.gamerpower.com/"
-private const val RELEASES_URL = "$REPOSITORY_URL/releases"
-private const val THREADS_URL = "https://www.threads.com/@braindancegg"
-private const val X_URL = "https://x.com/braindancegg"
-private const val BLUESKY_URL = "https://bsky.app/profile/braindancegg.com"
-private const val REDDIT_URL = "https://www.reddit.com/r/BraindanceGG/"
-private const val DISCORD_URL = "https://discord.gg/XawnYAVdzj"
-private const val PRIVACY_POLICY_URL = "https://braindancegg.com/privacy/"
-private const val TERMS_URL = "https://braindancegg.com/terms/"
-
-// The README's License section explains the app's license and links the third-party notices, as the site's footer does.
-private const val LICENSES_URL = "$REPOSITORY_URL#-license"
-
 /** The public address for questions and problems with the apps; Profile shows it. */
-internal const val SUPPORT_EMAIL = "support@braindancegg.com"
-private const val SUPPORT_MAIL_URL = "mailto:$SUPPORT_EMAIL"
+internal const val SUPPORT_EMAIL = ProjectUrls.SUPPORT_EMAIL
 
 // Provider names are brands, so they are not translated; the attribution strings place them in a sentence.
 internal const val IGDB_NAME = "IGDB"
@@ -100,14 +84,14 @@ fun rememberProjectLinks(): ProjectLinks {
         ProjectLinks(
             shareLabel =
                 if (shareApp.usesShareSheet) Res.string.profile_support_share else Res.string.profile_support_copy,
-            openRepository = { uriHandler.openExternalUrl(REPOSITORY_URL) },
+            openRepository = { uriHandler.openExternalUrl(ProjectUrls.REPOSITORY) },
             share = { shareApp.share() },
-            openIgdb = { uriHandler.openExternalUrl(IGDB_URL) },
-            openGamerPower = { uriHandler.openExternalUrl(GAMERPOWER_URL) },
-            emailSupport = { uriHandler.openExternalUrl(SUPPORT_MAIL_URL) },
-            openPrivacyPolicy = { uriHandler.openExternalUrl(PRIVACY_POLICY_URL) },
-            openTerms = { uriHandler.openExternalUrl(TERMS_URL) },
-            openLicenses = { uriHandler.openExternalUrl(LICENSES_URL) },
+            openIgdb = { uriHandler.openExternalUrl(ProjectUrls.IGDB) },
+            openGamerPower = { uriHandler.openExternalUrl(ProjectUrls.GAMERPOWER) },
+            emailSupport = { uriHandler.openExternalUrl(ProjectUrls.SUPPORT_MAIL) },
+            openPrivacyPolicy = { uriHandler.openExternalUrl(ProjectUrls.PRIVACY_POLICY) },
+            openTerms = { uriHandler.openExternalUrl(ProjectUrls.TERMS) },
+            openLicenses = { uriHandler.openExternalUrl(ProjectUrls.LICENSES) },
         )
     }
 }
@@ -118,12 +102,12 @@ fun rememberCommunityLinks(): CommunityLinks {
     val uriHandler = LocalUriHandler.current
     return remember(uriHandler) {
         CommunityLinks(
-            openThreads = { uriHandler.openExternalUrl(THREADS_URL) },
-            openX = { uriHandler.openExternalUrl(X_URL) },
-            openBluesky = { uriHandler.openExternalUrl(BLUESKY_URL) },
-            openReddit = { uriHandler.openExternalUrl(REDDIT_URL) },
-            openDiscord = { uriHandler.openExternalUrl(DISCORD_URL) },
-            openReleases = { uriHandler.openExternalUrl(RELEASES_URL) },
+            openThreads = { uriHandler.openExternalUrl(ProjectUrls.THREADS) },
+            openX = { uriHandler.openExternalUrl(ProjectUrls.X) },
+            openBluesky = { uriHandler.openExternalUrl(ProjectUrls.BLUESKY) },
+            openReddit = { uriHandler.openExternalUrl(ProjectUrls.REDDIT) },
+            openDiscord = { uriHandler.openExternalUrl(ProjectUrls.DISCORD) },
+            openReleases = { uriHandler.openExternalUrl(ProjectUrls.RELEASES) },
         )
     }
 }

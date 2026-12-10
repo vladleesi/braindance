@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <!-- This page loads nothing from the app: only its own stylesheet, its font files, and the icon. The edge worker
+         serves it for unknown game and giveaway pages and replaces "Page not found" with a specific heading. -->
+    <meta http-equiv="Content-Security-Policy"
+          content="default-src 'none'; img-src 'self'; style-src 'self'; font-src 'self'; base-uri 'self'; form-action 'none'">
+    <base href="${webBasePath}">
+    <meta name="robots" content="noindex">
+    <meta name="color-scheme" content="dark">
+    <meta name="theme-color" content="#0A0D14">
+    <title>Page not found | Braindance</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="404.css">
+</head>
+<body>
+    <main>
+        <img src="favicon.svg" alt="Braindance" width="72" height="72">
+        <p class="eyebrow">Error 404</p>
+        <h1>Page not found</h1>
+        <p class="lead">The link may be outdated or the address may have changed.</p>
+        <nav class="actions" aria-label="Find a page">
+            <a class="primary" href="./">Go to Home</a>
+            <a class="secondary" href="discover">Search games</a>
+        </nav>
+    </main>
+</body>
+</html>

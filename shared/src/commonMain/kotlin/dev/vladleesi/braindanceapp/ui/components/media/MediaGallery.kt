@@ -2,13 +2,11 @@
 
 package dev.vladleesi.braindanceapp.ui.components.media
 
-import ChevronLeft
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -54,7 +52,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -87,13 +84,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import coil3.compose.AsyncImage
-import dev.vladleesi.braindanceapp.navigation.externalLink
 import dev.vladleesi.braindanceapp.resources.Res
-import dev.vladleesi.braindanceapp.resources.game_media_next
 import dev.vladleesi.braindanceapp.resources.game_media_open_viewer
 import dev.vladleesi.braindanceapp.resources.game_media_play
 import dev.vladleesi.braindanceapp.resources.game_media_position
-import dev.vladleesi.braindanceapp.resources.game_media_previous
 import dev.vladleesi.braindanceapp.resources.game_media_screenshot
 import dev.vladleesi.braindanceapp.resources.game_media_screenshot_of_game
 import dev.vladleesi.braindanceapp.resources.game_media_title
@@ -104,10 +98,8 @@ import dev.vladleesi.braindanceapp.resources.game_media_video_of_game
 import dev.vladleesi.braindanceapp.resources.game_media_video_unavailable
 import dev.vladleesi.braindanceapp.resources.game_media_watch_on_youtube
 import dev.vladleesi.braindanceapp.resources.game_media_youtube
-import dev.vladleesi.braindanceapp.system.hasTouchScreen
 import dev.vladleesi.braindanceapp.system.isExtraLargeWindow
 import dev.vladleesi.braindanceapp.system.windowHeight
-import dev.vladleesi.braindanceapp.ui.components.ListScrollbar
 import dev.vladleesi.braindanceapp.ui.components.TonalButton
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.CornerShapes
@@ -141,7 +133,6 @@ private const val MEDIA_ASPECT_RATIO = 16f / 9f
 // screen, while on a laptop it fills the page's main column instead of leaving a gap beside the cards next to it.
 private const val MAX_PREVIEW_HEIGHT_FRACTION = 0.75f
 private const val UNSELECTED_THUMBNAIL_ALPHA = 0.6f
-private const val NEXT_ICON_ROTATION_DEGREES = 180f
 private const val THUMBNAIL_CONTENT_TYPE = "media_thumbnail"
 
 // Wider than the game page's main column ever gets beside its rail and side column, so the preview fills that column.
@@ -382,7 +373,6 @@ private fun MediaPreview(
     val position = state.gallery.positionInKind(state.selectedIndex)
     val widthPx = with(LocalDensity.current) { width.roundToPx() }
     val swipeThresholdPx = with(LocalDensity.current) { SwipeThreshold.toPx() }
-    val hasArrows = remember { !hasTouchScreen() } && state.gallery.items.size > 1
     val playing = state.isPlaying
     val playingVideo = (item as? GameMedia.YouTubeVideo)?.takeIf { playing && !state.playbackFailed && !placeholder }
     // The player is created on the first play and then stays for as long as the preview does, stopped or playing
@@ -450,41 +440,19 @@ private fun MediaPreview(
             PreviewControls(
                 state = state,
                 item = item,
-                arrows = hasArrows && !playing,
                 viewerButtonFocus = viewerButtonFocus,
             )
         }
     }
 }
 
-/**
- * The preview's own controls: previous and next for pointer devices when [arrows], hidden while a video plays because
- * the player has its own controls and these would sit under it, and a screenshot's full-screen button.
- */
+/** The preview's own control: a screenshot's full-screen button. */
 @Composable
 private fun BoxScope.PreviewControls(
     state: MediaGalleryState,
     item: GameMedia,
-    arrows: Boolean,
     viewerButtonFocus: FocusRequester,
 ) {
-    if (arrows) {
-        MediaIconButton(
-            icon = ChevronLeft,
-            description = stringResource(Res.string.game_media_previous),
-            enabled = state.canSelectPrevious,
-            onClick = state::selectPrevious,
-            modifier = Modifier.align(Alignment.CenterStart).padding(Dimens.space2),
-        )
-        MediaIconButton(
-            icon = ChevronLeft,
-            description = stringResource(Res.string.game_media_next),
-            enabled = state.canSelectNext,
-            onClick = state::selectNext,
-            mirrored = true,
-            modifier = Modifier.align(Alignment.CenterEnd).padding(Dimens.space2),
-        )
-    }
     // A screenshot opens full screen with a button of its own, in the corner photo viewers use, so a tap or a
     // swipe on the image never opens it by accident. Videos play only here, so they have none.
     if (item is GameMedia.Screenshot) {
@@ -614,7 +582,7 @@ internal fun VideoUnavailable(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         MediaMessage(text = stringResource(Res.string.game_media_video_unavailable))
-        TonalButton(onClick = onWatchOnYouTube, modifier = Modifier.externalLink(onWatchOnYouTube)) {
+        TonalButton(onClick = onWatchOnYouTube) {
             Text(text = stringResource(Res.string.game_media_watch_on_youtube))
             Icon(
                 imageVector = ArrowUpRight,
@@ -668,10 +636,9 @@ private fun SourceLabel(
 }
 
 /**
- * A round icon button over media: previous and next, close, and full screen, with a 40 dp target. Disabled, it stays
- * in place, dimmed, so the controls around it never move; [mirrored] turns a left-pointing icon right.
+ * A round icon button over media, such as close and full screen, with a 40 dp target. Disabled, it stays in place,
+ * dimmed, so the controls around it never move.
  */
-@Suppress("LongParameterList")
 @Composable
 internal fun MediaIconButton(
     icon: ImageVector,
@@ -679,7 +646,6 @@ internal fun MediaIconButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    mirrored: Boolean = false,
 ) {
     Box(
         modifier =
@@ -702,10 +668,7 @@ internal fun MediaIconButton(
             imageVector = icon,
             contentDescription = null,
             tint = onMedia.copy(alpha = if (enabled) 1f else ContentAlpha.disabled),
-            modifier =
-                Modifier
-                    .size(ArrowIconSize)
-                    .then(if (mirrored) Modifier.rotate(NEXT_ICON_ROTATION_DEGREES) else Modifier),
+            modifier = Modifier.size(ArrowIconSize),
         )
     }
 }
@@ -771,8 +734,6 @@ private fun MediaThumbnails(
                 verticalArrangement = Arrangement.spacedBy(Dimens.space2),
                 content = content,
             )
-            // Mouse users see how far the rail goes and can drag through it.
-            ListScrollbar(state = listState)
         }
     } else {
         Column(modifier = modifier) {
@@ -782,12 +743,6 @@ private fun MediaThumbnails(
                 contentPadding = contentPadding,
                 horizontalArrangement = Arrangement.spacedBy(Dimens.space2),
                 content = content,
-            )
-            // Mouse users see how far the strip goes and can drag through it; it lines up with the thumbnails.
-            ListScrollbar(
-                state = listState,
-                orientation = Orientation.Horizontal,
-                modifier = Modifier.padding(contentPadding),
             )
         }
     }

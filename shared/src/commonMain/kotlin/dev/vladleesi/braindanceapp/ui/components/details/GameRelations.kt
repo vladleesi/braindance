@@ -43,7 +43,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -52,12 +51,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.navigation3.runtime.NavKey
 import coil3.compose.AsyncImage
 import dev.vladleesi.braindanceapp.data.models.games.GameKind
-import dev.vladleesi.braindanceapp.navigation.routeLink
-import dev.vladleesi.braindanceapp.navigation.routeTextLink
-import dev.vladleesi.braindanceapp.navigation.routes.GameDetailsRoute
 import dev.vladleesi.braindanceapp.resources.Res
 import dev.vladleesi.braindanceapp.resources.game_details_related
 import dev.vladleesi.braindanceapp.resources.game_details_related_contents
@@ -72,7 +67,6 @@ import dev.vladleesi.braindanceapp.resources.game_details_versions
 import dev.vladleesi.braindanceapp.resources.game_relation_for
 import dev.vladleesi.braindanceapp.resources.game_relation_of
 import dev.vladleesi.braindanceapp.resources.game_relation_part_of
-import dev.vladleesi.braindanceapp.system.desktopLayout
 import dev.vladleesi.braindanceapp.ui.components.Chip
 import dev.vladleesi.braindanceapp.ui.components.DisclosureButton
 import dev.vladleesi.braindanceapp.ui.components.DisclosureLayout
@@ -162,13 +156,6 @@ fun OriginLine(
                 }
             }
         }
-    var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
-    val linkModifier =
-        nameRange?.let { range ->
-            Modifier.routeTextLink(
-                GameDetailsRoute(origin.gameId),
-            ) { position -> layout?.hits(position, range) == true }
-        } ?: Modifier
     Text(
         text = text,
         style =
@@ -177,26 +164,14 @@ fun OriginLine(
                 lineHeight = designLineHeight(ORIGIN_LINE_HEIGHT),
             ),
         color = heroTextMuted,
-        onTextLayout = { layout = it },
-        modifier = modifier.then(linkModifier),
+        modifier = modifier,
     )
-}
-
-/** Whether [position] is over one of the characters in [range]. */
-internal fun TextLayoutResult.hits(
-    position: Offset,
-    range: IntRange,
-): Boolean {
-    // The offset nearest to the position is a caret position, so the character before it may be the one hit.
-    val offset = getOffsetForPosition(position)
-    return (offset - 1..offset).any { index -> index in range && getBoundingBox(index).contains(position) }
 }
 
 /**
  * The game's versions as one row of chips: the base game and its editions and updates. The selected chip is the
  * version the page shows, marked by a check, an inverse fill, and the selected state for screen readers. Every
- * other chip opens its version at the address from [versionRoute]. On the Web, a middle click or Ctrl-click opens
- * that address in a new tab.
+ * other chip opens its version.
  *
  * In a [compact] layout, more than two versions collapse to the selected one and a button that shows the rest, so the
  * row stays one line on a phone; wide layouts show up to [WIDE_SHOWN_CHOICES] before collapsing.
@@ -207,7 +182,6 @@ fun GameVersionSelector(
     selector: VersionSelector,
     compact: Boolean,
     onSelect: (Int) -> Unit,
-    versionRoute: (Int) -> NavKey,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Dimens.space3)) {
@@ -226,7 +200,6 @@ fun GameVersionSelector(
                 text = option.text(),
                 selected = selected,
                 onClick = if (selected) null else ({ onSelect(option.id) }),
-                modifier = if (selected) Modifier else Modifier.routeLink(versionRoute(option.id)),
             )
         }
     }
@@ -295,29 +268,28 @@ private fun VersionOption.text(): String = label ?: stringResource(Res.string.ga
 
 /**
  * The "Related" heading and, when there are several kinds, tabs that switch between them. Each tab names its kind
- * and how many there are ("DLC and expansions 8"). A check and an inverse fill mark the selected tab. A phone with
- * more than two tabs shows the selected one and a button that reveals the rest. With one kind the heading alone says
+ * and how many there are ("DLC and expansions 8"). A check and an inverse fill mark the selected tab. With more than
+ * two tabs it shows the selected one and a button that reveals the rest. With one kind the heading alone says
  * what the rows are.
  */
 @Composable
 fun RelatedHeader(
     groups: List<RelatedGroup>,
     selected: RelatedCategory,
-    compact: Boolean,
     onSelect: (RelatedCategory) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Dimens.space4)) {
         Text(
             text = stringResource(Res.string.game_details_related),
-            style = if (compact) productType.h2Mobile else productType.h2,
+            style = productType.h2Mobile,
             modifier = Modifier.semantics { heading() },
         )
         if (groups.size > 1) {
             CollapsibleChoices(
                 choices = groups,
                 isSelected = { group -> group.category == selected },
-                maxShown = if (compact) COMPACT_SHOWN_CHOICES else groups.size,
+                maxShown = COMPACT_SHOWN_CHOICES,
                 key = RelatedGroup::category,
             ) { group, isSelected ->
                 val title = stringResource(group.category.title)
@@ -380,7 +352,7 @@ fun RelatedGameRow(
                 .clip(CornerShapes.row)
                 .background(if (hovered || focused) control else Color.Transparent)
                 .indication(interactionSource, LocalIndication.current)
-                .cardClickable(interactionSource, GameDetailsRoute(game.id)) { onClick(game.id) }
+                .cardClickable(interactionSource) { onClick(game.id) }
                 .heightIn(min = Dimens.touchMin)
                 .padding(Dimens.space2),
         horizontalArrangement = Arrangement.spacedBy(Dimens.space3 + Dimens.micro),
@@ -396,7 +368,7 @@ fun RelatedGameRow(
                         lineHeight = designLineHeight(ROW_TITLE_LINE_HEIGHT),
                     ),
                 color = text,
-                maxLines = if (desktopLayout() != null) 1 else Int.MAX_VALUE,
+                maxLines = Int.MAX_VALUE,
                 overflow = TextOverflow.Ellipsis,
             )
             if (meta.isNotEmpty()) {
@@ -476,15 +448,13 @@ internal fun GameRelationsPreview() {
                 selector = PreviewSelector,
                 compact = true,
                 onSelect = {},
-                versionRoute = ::GameDetailsRoute,
             )
             GameVersionSelector(
                 selector = PreviewSelector,
                 compact = false,
                 onSelect = {},
-                versionRoute = ::GameDetailsRoute,
             )
-            RelatedHeader(groups = PreviewRelated, selected = RelatedCategory.EXTRAS, compact = true, onSelect = {})
+            RelatedHeader(groups = PreviewRelated, selected = RelatedCategory.EXTRAS, onSelect = {})
             PreviewRelated.first().games.forEach { game -> RelatedGameRow(game = game, onClick = {}) }
         }
     }

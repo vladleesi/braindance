@@ -78,7 +78,6 @@ import dev.vladleesi.braindanceapp.resources.auth_password_rule_unmet
 import dev.vladleesi.braindanceapp.resources.auth_support_lost
 import dev.vladleesi.braindanceapp.resources.profile_privacy_policy
 import dev.vladleesi.braindanceapp.resources.terms_of_use
-import dev.vladleesi.braindanceapp.system.desktopLayout
 import dev.vladleesi.braindanceapp.ui.components.InlineAction
 import dev.vladleesi.braindanceapp.ui.components.SUPPORT_EMAIL
 import dev.vladleesi.braindanceapp.ui.components.SpacerStatusBarInsets
@@ -115,13 +114,12 @@ internal fun AuthPage(
     contentWidth: Dp = Dimens.readableTextWidth,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val desktop = desktopLayout() != null
     Box(modifier = modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             SpacerStatusBarInsets()
             TopAppBar(
                 title = title,
-                titleStyle = if (desktop) productType.title else productType.pageTitleMobile,
+                titleStyle = productType.pageTitleMobile,
                 tabBarColor = Color.Transparent,
                 showBackButton = true,
                 backButtonBackgroundColor = control,
@@ -132,7 +130,7 @@ internal fun AuthPage(
                     Modifier
                         .pageColumn(pageGutter())
                         .widthIn(max = contentWidth)
-                        .padding(top = if (desktop) Dimens.space4 else Dimens.space6, bottom = Dimens.space18),
+                        .padding(top = Dimens.space6, bottom = Dimens.space18),
                 verticalArrangement = Arrangement.spacedBy(Dimens.space5),
                 content = content,
             )

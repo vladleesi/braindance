@@ -20,6 +20,8 @@ on:
         required: false
       CLOUDFLARE_ACCESS_CLIENT_SECRET:
         required: false
+      DISCORD_OPS_WEBHOOK_URL:
+        required: false
 
 permissions:
   contents: read
@@ -40,8 +42,11 @@ jobs:
     timeout-minutes: 30
     # The staging environment accepts only release and hotfix branches and holds the Access service token.
     environment: staging
+    outputs:
+      # Whether this run deployed, so the journey below walks only what it deployed.
+      current: ${{ steps.tip.outputs.current }}
     env:
-      DIST_DIR: webApp/build/dist/wasmJs/productionExecutable
+      DIST_DIR: webApp/build/dist/web
       ALIAS: ${{ inputs.alias }}
       PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT }}
     steps:
@@ -104,7 +109,7 @@ jobs:
           ORG_GRADLE_PROJECT_SOURCE_COMMIT: ${{ github.sha }}
           ORG_GRADLE_PROJECT_APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
         run: |
-          ./gradlew :webApp:wasmJsBrowserDistribution --stacktrace
+          ./gradlew :webApp:webDistribution --stacktrace
           version="$(sed -n 's/^MARKETING_VERSION = //p' version.xcconfig)"
           # What the smoke test and testers read to know which revision serves.
           printf '{"environment":"staging","version":"%s","commit":"%s","branch":"%s"}\n' \
@@ -115,6 +120,7 @@ jobs:
           grep -q 'Disallow: /' "$DIST_DIR/robots.txt"
 
       - name: Deploy to the Staging Alias
+        id: deploy
         if: steps.tip.outputs.current == 'true'
         uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4
         with:
@@ -129,25 +135,84 @@ jobs:
             --commit-dirty=true
 
       - name: Smoke Test
+        # The alias is behind Cloudflare Access. The service token passes it without a login and goes nowhere else.
+        # The served commit, page and files equal this build's, staging asks not to be indexed, and Access refuses a
+        # request without the token.
+        id: verify
         if: steps.tip.outputs.current == 'true'
         env:
           ACCESS_ID: ${{ secrets.CLOUDFLARE_ACCESS_CLIENT_ID }}
           ACCESS_SECRET: ${{ secrets.CLOUDFLARE_ACCESS_CLIENT_SECRET }}
-        run: |
-          # The alias is behind Cloudflare Access; the service token passes it without a login.
-          base="https://$ALIAS.$PROJECT.pages.dev"
-          get() {
-            curl --fail --silent --show-error --max-time 20 --retry 6 --retry-all-errors --retry-delay 5 \
-              -H "CF-Access-Client-Id: $ACCESS_ID" -H "CF-Access-Client-Secret: $ACCESS_SECRET" "$@"
-          }
-          get "$base/build-info.json" | python3 -c '
-          import json, sys
-          info = json.load(sys.stdin)
-          assert info["commit"] == sys.argv[1], "the alias serves another revision"
-          ' "$GITHUB_SHA"
-          get --output /dev/null "$base/sign-in"
-          robots="$(get --head "$base/" | tr -d '\r' | sed -n 's/^[Xx]-[Rr]obots-[Tt]ag: //p' | head -1)"
-          case "$robots" in *noindex*) ;; *) echo "::error::Staging must send X-Robots-Tag: noindex."; exit 1;; esac
-          # Without the service token, Access must refuse.
-          status="$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 20 "$base/build-info.json")"
-          case "$status" in 302|401|403) ;; *) echo "::error::The staging alias is public ($status)."; exit 1;; esac
+        run: >-
+          python3 -B .github/scripts/verify_web_deploy.py site --mode staging
+          --base-url "https://$ALIAS.$PROJECT.pages.dev" --dist "$DIST_DIR" --expect-commit "$GITHUB_SHA"
+
+      - name: Report a Failed Staging Deployment
+        # Only with the repository variable NOTIFY_STAGING_FAILURES=true. Always exits 0.
+        if: failure() && vars.NOTIFY_STAGING_FAILURES == 'true'
+        env:
+          DISCORD_OPS_WEBHOOK_URL: ${{ secrets.DISCORD_OPS_WEBHOOK_URL }}
+          DEPLOY_OUTCOME: ${{ steps.deploy.outcome }}
+          FAILED_CHECKS: ${{ steps.verify.outputs.failed }}
+        run: >-
+          python3 -B .github/scripts/notify_discord.py --deployable "Web app ($ALIAS)"
+          --commit "${GITHUB_SHA:0:7}" --run-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          --recover-first "docs/releases.md#hotfixes" --recover-second "docs/releases.md#staging"
+
+  journey:
+    # Informational and not a required check, so an IGDB or GamerPower hiccup cannot block the deployment check or a
+    # hotfix. It walks the deployed app read-only: no sign-in, no valid form, nothing but GET requests, and the Access
+    # token goes only to the site.
+    name: Live Read-only Journey
+    needs: deploy
+    if: needs.deploy.outputs.current == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: staging
+    steps:
+      - name: Checkout Validated Revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
+        with:
+          # This job holds the Access token, so no cache another branch wrote may reach it.
+          cache-disabled: true
+
+      - name: Check the API Version
+        # Informational: the staging API's version against this contract's x-min-backend-version. It reads "older"
+        # until the backend's release branch is on staging.
+        continue-on-error: true
+        env:
+          SITE_URL: https://${{ inputs.alias }}.${{ vars.CLOUDFLARE_PAGES_PROJECT }}.pages.dev
+          ACCESS_ID: ${{ secrets.CLOUDFLARE_ACCESS_CLIENT_ID }}
+          ACCESS_SECRET: ${{ secrets.CLOUDFLARE_ACCESS_CLIENT_SECRET }}
+        run: >-
+          python3 -B .github/scripts/verify_web_deploy.py api-version --contract docs/openapi.json
+          --site "$SITE_URL"
+
+      - name: Walk the Staging App
+        env:
+          WEB_E2E_BASE_URL: https://${{ inputs.alias }}.${{ vars.CLOUDFLARE_PAGES_PROJECT }}.pages.dev
+          WEB_E2E_ACCESS_ID: ${{ secrets.CLOUDFLARE_ACCESS_CLIENT_ID }}
+          WEB_E2E_ACCESS_SECRET: ${{ secrets.CLOUDFLARE_ACCESS_CLIENT_SECRET }}
+        run: ./gradlew :webApp:webE2eLive --stacktrace
+
+      - name: Store Journey Failures
+        # Redacted: the screenshot, the DOM and the log of a failed journey, without the site, the API or the token.
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: web-e2e-live-${{ github.sha }}-${{ github.run_attempt }}
+          path: webApp/build/e2e
+          if-no-files-found: ignore
+          retention-days: 3

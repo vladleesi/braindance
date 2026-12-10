@@ -1,0 +1,125 @@
+// SPDX-License-Identifier: MPL-2.0
+
+import { ListKind, type ListScreen, type ListView } from "braindance";
+import { useApp } from "../bridge/AppContext";
+import { useObservable } from "../bridge/useObservable";
+import { cardSizes, GameCover, GiveawayArt } from "../components/browse/cards";
+import { CardGrid, GridSkeleton, MoreFooter } from "../components/browse/collections";
+import { BackBar, PageTitleRow, usePhoneLayout } from "../components/browse/PageParts";
+import { ShareButton } from "../components/browse/ShareButton";
+import { FailedPage } from "../components/browse/StatusBlock";
+import { EmptySection } from "../components/ui/SectionNotice";
+import type { PageProps } from "../router/pages";
+import { usePageHolder } from "../router/RouterContext";
+import { usePageTitle } from "../router/title";
+import { strings } from "../strings";
+
+const kinds = {
+    Popular: () => ListKind.Popular,
+    Anticipated: () => ListKind.Anticipated,
+    Giveaways: () => ListKind.Giveaways,
+} as const;
+
+type ListName = keyof typeof kinds;
+
+function listName(props: PageProps): ListName {
+    const name = props.page?.kind.name;
+    return name === "Anticipated" || name === "Giveaways" ? name : "Popular";
+}
+
+/**
+ * The full lists behind Home's sections: Popular and Most anticipated page by page with Load more, and every current
+ * giveaway. A failed first load takes the page; a failed later page keeps what loaded.
+ */
+export default function ListPage(props: PageProps) {
+    const name = listName(props);
+    const app = useApp();
+    const holder = usePageHolder(`list-${name}`, () => app.openList(kinds[name]()));
+    const view = useObservable(holder.state);
+    const phone = usePhoneLayout();
+    const title = strings.lists[name];
+    usePageTitle(title);
+    if (view.phase.name === "Failed") return <FailedPage error={view.error} onRetry={() => holder.retry()} />;
+    const share = view.shareUrl ? <ShareButton url={view.shareUrl} title={title} /> : undefined;
+    const giveaways = name === "Giveaways";
+    return (
+        <div className="bd-page bd-list-page">
+            {phone ? (
+                <BackBar title={title} action={share} />
+            ) : (
+                <PageTitleRow
+                    title={title}
+                    note={listNote(view, giveaways)}
+                    action={share}
+                    crumbs={[{ label: strings.navigation.home, to: app.routes.home() }, { label: title }]}
+                />
+            )}
+            <ListBody view={view} holder={holder} giveaways={giveaways} phone={phone} />
+        </div>
+    );
+}
+
+/** The note after the title: the count, once every item is loaded and the count is the total. */
+function listNote(view: ListView, giveaways: boolean): string | undefined {
+    if (view.phase.name !== "Ready" || !view.complete) return undefined;
+    return giveaways
+        ? strings.freeNow(view.loadedCountText)
+        : strings.gamesCount(view.loadedCount, view.loadedCountText);
+}
+
+function ListBody({
+    view,
+    holder,
+    giveaways,
+    phone,
+}: {
+    view: ListView;
+    holder: ListScreen;
+    giveaways: boolean;
+    phone: boolean;
+}) {
+    const kind = giveaways ? "art" : "covers";
+    switch (view.phase.name) {
+        case "Loading":
+            return (
+                <>
+                    <p className="bd-visually-hidden" role="status">
+                        {strings.loading}
+                    </p>
+                    <GridSkeleton kind={kind} count={giveaways ? (phone ? 3 : 8) : phone ? 12 : 21} />
+                </>
+            );
+        case "Empty":
+            return <EmptySection />;
+        default:
+            return (
+                <div className="bd-results">
+                    {giveaways ? (
+                        <CardGrid items={view.giveaways} itemKey={(giveaway) => giveaway.id} kind="art">
+                            {(giveaway, index) => <GiveawayArt giveaway={giveaway} lazy={index >= 8} />}
+                        </CardGrid>
+                    ) : (
+                        <CardGrid items={view.games} itemKey={(game) => game.id} kind="covers">
+                            {(game, index) => (
+                                <GameCover
+                                    game={game}
+                                    rank={index + 1}
+                                    sizes={cardSizes.gridCover}
+                                    lazy={index >= 14}
+                                    twoLineTitle
+                                />
+                            )}
+                        </CardGrid>
+                    )}
+                    <MoreFooter
+                        more={view.more}
+                        moreError={view.moreError}
+                        complete={view.complete}
+                        countText={view.loadedCountText}
+                        onLoadMore={() => holder.loadMore()}
+                        onRetry={() => holder.retry()}
+                    />
+                </div>
+            );
+    }
+}

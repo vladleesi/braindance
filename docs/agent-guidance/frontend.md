@@ -28,21 +28,23 @@
 
 ## Braindance
 
-- `BrowserHistorySync` rewrites the address to the route's path when its effects start, so "at startup" means while
-  `BraindanceApp` first composes, never in an effect. `BrowserAuthReturnHandler` reads the sign-in markers
-  (`?complete`, `?mfa_required` with its `mfa_methods`, `?auth_error`) there, before the navigation graph, and hands
-  each to the screen that uses it, which takes it once. The connect markers (`?linked`, `?link_error`) are read only
-  on `/account`, go to Account without opening sign-in, and are taken once there.
+- The router rewrites the address as soon as it starts, so "at startup" means inside `startBraindance`, before React
+  mounts. Kotlin reads the sign-in markers (`?complete`, `?mfa_required` with its `mfa_methods`, `?auth_error`) there,
+  through `consumeBrowserAuthReturn`, and hands each to the screen holder that uses it, which takes it once. The
+  connect markers (`?linked`, `?link_error`) are read only on `/account`, go to Account without opening sign-in, and
+  are taken once there.
 - Sign-in and account calls fail as "no connection" when the browser cannot read the response, whatever the server did.
   When a call fails that way but the change happened (it shows after a reload), or a revoked session shows a
   connection error, check the response headers first (`CorsContractTest` in the private backend repository). Map the
   `Network` problem only to real transport failures.
 - A change to one item of a loaded page updates that item in place. Other changes reload in the background and keep
   the page on screen, with placeholders only for the first load. Nothing replaces a loaded page with a spinner.
-- Codes, passwords, and one-time values live in `remember`, never `rememberSaveable`. Every field has a length limit.
-  A link the app follows because an API named it is checked against an allowlist first (`isProviderSignInUrl`), and
-  content drawn from an API answer, such as a QR code, is limited to the one scheme it is for and draws nothing when
-  it does not fit.
+- Codes, passwords, and one-time values never reach storage, the address, `history.state`, or a view from Kotlin.
+  Password, code, and recovery-code fields are uncontrolled inputs, read once on submit and then cleared, because React
+  copies a controlled value into the `value` attribute. Every field has a length limit from `AuthRules`, and Kotlin
+  shortens the value again. A link the app follows because an API named it is checked against an allowlist first
+  (`isProviderSignInUrl`), and content drawn from an API answer, such as a QR code, is limited to the one scheme it is
+  for and draws nothing when it does not fit.
 - No screen says whether an address has an account: the first sign-in step goes to the password step for everyone, and
   someone new chooses Create an account there.
 - Cached account data lives in memory only (`AccountCache`), is emptied by whatever ends a session (sign-out, expiry,

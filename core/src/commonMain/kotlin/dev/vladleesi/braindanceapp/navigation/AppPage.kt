@@ -1,0 +1,136 @@
+// SPDX-License-Identifier: MPL-2.0
+
+package dev.vladleesi.braindanceapp.navigation
+
+import dev.vladleesi.braindanceapp.navigation.routes.Compilation
+
+/**
+ * A page of the app as its address names it, without any UI: the table that browser addresses, app links, and shared
+ * links are read from and written to. The shared module maps its navigation routes to these pages.
+ */
+sealed interface AppPage {
+    data object Home : AppPage
+
+    data object Discover : AppPage
+
+    data object Releases : AppPage
+
+    data object News : AppPage
+
+    data object Library : AppPage
+
+    data object Profile : AppPage
+
+    data object SignIn : AppPage
+
+    data object Account : AppPage
+
+    /** The whole list of a Home section. */
+    data class List(
+        val compilation: Compilation,
+    ) : AppPage
+
+    /** The events list, or the event with [id]. */
+    data class Events(
+        val id: Int? = null,
+    ) : AppPage
+
+    data class Game(
+        val id: Int,
+    ) : AppPage
+
+    data class Giveaway(
+        val id: Int,
+    ) : AppPage
+}
+
+private const val GAME_PREFIX = "/games/"
+
+// Game links published before the `/games/` address; still opened, then rewritten to the current address.
+private const val LEGACY_GAME_PREFIX = "/game/"
+private const val GIVEAWAY_PREFIX = "/giveaway/"
+private const val EVENTS_PATH = "/events"
+private const val EVENTS_PREFIX = "$EVENTS_PATH/"
+
+// Links longer than this are not app addresses; the bound keeps parsing cheap for arbitrary input.
+private const val MAX_APP_LINK_LENGTH = 2048
+
+// Each fixed path also needs a page in webPages (webApp/build.gradle.kts), and the ID paths a route in the Web app's
+// _routes.json and _worker.js, so Cloudflare Pages answers them with the app instead of a 404.
+private val fixedPaths =
+    mapOf<AppPage, String>(
+        AppPage.Events() to EVENTS_PATH,
+        AppPage.Home to "/",
+        AppPage.Discover to "/discover",
+        AppPage.Releases to "/releases",
+        AppPage.News to "/news",
+        AppPage.Library to "/library",
+        AppPage.Profile to "/profile",
+        AppPage.SignIn to "/sign-in",
+        AppPage.Account to "/account",
+        AppPage.List(Compilation.Popular) to "/popular",
+        AppPage.List(Compilation.Anticipated) to "/anticipated",
+        AppPage.List(Compilation.Giveaways) to "/giveaways",
+    )
+
+/** The address of [this] page; equal pages always produce the same path. */
+fun AppPage.toWebPath(): String =
+    when (this) {
+        is AppPage.Events -> id?.let { "$EVENTS_PREFIX$it" } ?: EVENTS_PATH
+        is AppPage.Game -> "$GAME_PREFIX$id"
+        is AppPage.Giveaway -> "$GIVEAWAY_PREFIX$id"
+        else -> fixedPaths[this] ?: "/"
+    }
+
+// An ID in an address is written like the edge worker's routes read it: 1 to 10 ASCII digits without a leading zero.
+private val idPattern = Regex("[1-9][0-9]{0,9}")
+
+/** The page at [path], or null for an address this app does not serve, such as an invalid or non-positive ID. */
+fun webPathToPage(path: String?): AppPage? {
+    val normalized = path?.takeIf { it.isNotEmpty() } ?: return AppPage.Home
+    fixedPaths.entries.firstOrNull { it.value == normalized }?.let { return it.key }
+
+    // Anything else, such as a leading zero or a digit from another script, would open a page the web app answers
+    // with its 404.
+    fun id(prefix: String) =
+        normalized
+            .removePrefix(prefix)
+            .takeIf { normalized.startsWith(prefix) && idPattern.matches(it) }
+            ?.toIntOrNull()
+    (id(GAME_PREFIX) ?: id(LEGACY_GAME_PREFIX))?.let { return AppPage.Game(it) }
+    id(EVENTS_PREFIX)?.let { return AppPage.Events(it) }
+    id(GIVEAWAY_PREFIX)?.let { return AppPage.Giveaway(it) }
+    return null
+}
+
+/**
+ * The page a link to this environment's Web app ([webOrigin], from AppEndpoints) opens, or null for anything else.
+ * Only `https` links to that origin itself count, so the staging app ignores production links and the store app
+ * ignores staging links: no other scheme, host, port, or user information. The path is read like a browser address
+ * ([webPathToPage]), so a link opens the same page in every app; a query or fragment is ignored. The link is only
+ * ever turned into a page, never opened or followed.
+ */
+fun appLinkPage(
+    url: String?,
+    webOrigin: String,
+): AppPage? {
+    if (url == null || url.length > MAX_APP_LINK_LENGTH || !webOrigin.startsWith("https://")) return null
+    // Scheme and host are case-insensitive; the path is not.
+    if (!url.startsWith(webOrigin, ignoreCase = true)) return null
+    val rest = url.substring(webOrigin.length)
+    // Anything but the end, a path, a query, or a fragment would make the origin's host part of a longer host name or
+    // add a port.
+    if (rest.isNotEmpty() && rest.first() !in "/?#") return null
+    val path = rest.substringBefore('?').substringBefore('#')
+    return webPathToPage(path)
+}
+
+/**
+ * The canonical link to [this] page: the Web app's `https` origin and the page's address, never an API endpoint or a
+ * third-party URL. Null when the link would not open the same page again, such as for an ID no page accepts, so a
+ * broken link is never shared.
+ */
+fun AppPage.shareUrl(webOrigin: String): String? {
+    val url = webOrigin + toWebPath()
+    return url.takeIf { appLinkPage(it, webOrigin) == this }
+}

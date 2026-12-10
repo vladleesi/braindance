@@ -29,24 +29,6 @@ val Expand: ImageVector by lazy {
     }
 }
 
-/** Four corners pointing inward: leave full screen. */
-val Shrink: ImageVector by lazy {
-    cornersIcon(name = "Shrink") {
-        moveTo(9f, 4f)
-        lineTo(9f, 9f)
-        lineTo(4f, 9f)
-        moveTo(20f, 9f)
-        lineTo(15f, 9f)
-        lineTo(15f, 4f)
-        moveTo(15f, 20f)
-        lineTo(15f, 15f)
-        lineTo(20f, 15f)
-        moveTo(4f, 15f)
-        lineTo(9f, 15f)
-        lineTo(9f, 20f)
-    }
-}
-
 private fun cornersIcon(
     name: String,
     corners: PathBuilder.() -> Unit,

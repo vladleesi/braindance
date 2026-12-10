@@ -22,7 +22,10 @@
   configuration schemes, dependencies, surrounding component changes, profiling, tracing, or benchmarks. If correctness
   needs broader scope, explain the smallest alternative first. Reuse approval already granted for that scope.
 - For routine prose or instruction edits, also check affected anchors and examples even without restructuring.
+- Write code comments and KDoc as the code-style section of `docs/development.md` describes: lead with why the code
+  exists. In all project prose, join sentences with a period or a conjunction instead of a semicolon, use em dashes
+  sparingly, and leave out filler and summaries.
 - Keep the mock API in sync with the real API. When the client's API use or the API's behavior changes, update
-  `docs/openapi.yaml`, the client models and `ApiConfig`, and the fixtures in `shared/src/apiFixtures` in the
+  `docs/openapi.json`, the client models and `ApiConfig`, and the fixtures in `core/src/apiFixtures` in the
   same change. Fixtures must match the contract's endpoints, fields, and status codes; `ApiContractTest` checks the
   contract against the client.

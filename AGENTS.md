@@ -223,18 +223,20 @@ and [attribution](THIRD_PARTY_NOTICES.md#agent-guidelines).
   impact of inconclusive checks. Check stale references and accidental edits before delivery.
 - Keep contributor and support information, compatibility and security limitations. Preserve agent instructions
   during routine documentation cleanup.
-- Before proposing a commit, run `./gradlew ktlintFormat detekt` and `python3 .github/scripts/check-licenses.py`.
-  Inspect formatter changes. Follow ignored `.local-docs/reviews/README.md` when present. Pass its review gate before
-  every code commit and remove fixed findings and completed steps from the register.
+- Before proposing a commit, run `./gradlew ktlintFormat detekt` and `python3 .github/scripts/check-licenses.py`, and
+  for web app changes also `./gradlew :webApp:webCheck`. Inspect formatter changes. Follow ignored
+  `.local-docs/reviews/README.md` when present. Pass its review gate before every code commit and remove fixed findings
+  and completed steps from the register.
 - For changed files, suggest a concise commit message and state any required user action.
 
 ## Project and task routes
 
-Braindance uses Kotlin Multiplatform, shared Compose UI, Clean Architecture, and MVVM. Android, SwiftUI, and browser
-hosts belong in `androidApp`, `iosApp`, and `webApp` respectively; shared logic, UI, and platform implementations
-belong in `shared`. Only `landing` publishes to braindancegg.com via GitHub Pages. Keep developer docs and brand assets
-in `docs`. Follow .editorconfig and neighboring code (four spaces, 120 columns, trailing commas); keep the code-style
-section of `docs/development.md` consistent.
+Braindance uses Kotlin Multiplatform, Clean Architecture, and MVVM, with Compose UI on Android and iOS and a React and
+TypeScript UI on the web. Android and SwiftUI hosts belong in `androidApp` and `iosApp`. Data, sign-in, view models, and
+their platform implementations belong in `core`. Compose UI and its platform code belong in `shared`. The web app, its
+Kotlin/JS facade over `core`, and its static files belong in `webApp`. Only `landing` publishes to braindancegg.com via
+GitHub Pages. Keep developer docs and brand assets in `docs`. Follow .editorconfig and neighboring code (four spaces,
+120 columns, trailing commas); keep the code-style section of `docs/development.md` consistent.
 
 Identify affected work before analysis, edits, or commands. Read all matching guides in `docs/agent-guidance/`
 relative to this root. Combine routes for shared code, workflows, release merges and indirect deployments.
@@ -250,7 +252,7 @@ If required guidance is unavailable, stop the affected action and report the gap
 | Kotlin, Gradle, Android, or Multiplatform | kotlin.md |
 | Compose UI, rendering, Baseline Profiles, or host integration | compose.md; for UI read `docs/design/README.md`, for brand work also `docs/branding/README.md` |
 | Python code, interpreter, packaging, or dependencies | python.md |
-| Browser UI (including shared UI), navigation, assets, or public pages | frontend.md; for web app code, resources, builds, upgrades affecting resources, or delivery also web-app.md |
+| Browser UI (the web app's React UI and Kotlin facade), navigation, assets, or public pages | frontend.md; for web app code, static files, builds, npm or Kotlin/JS upgrades, or delivery also web-app.md |
 | Landing, user-visible frontend versions, platform/feature/milestone changes, or privacy and service changes | landing.md |
 | README introduction or badge inputs (status, platforms, technology, license, tag conventions, CI or publishing) | readme.md |
 | Browser security (including browser UI), auth, trust boundaries, sensitive data, scanners, new source files, third-party assets/dependencies, licensing or distribution | security.md; for security coverage, backup policy or Android YouTube WebView read `docs/security.md` |

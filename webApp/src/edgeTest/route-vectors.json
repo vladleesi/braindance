@@ -1,0 +1,47 @@
+{
+  "about": "Addresses every route source must read alike: webPathToPage in core AppPage.kt, webPages in webApp/build.gradle.kts, _routes.json, _redirects, _worker.js, and the Android app links. Read by worker.test.mjs, RouteSourcesTest in core, and the webE2e browser test.",
+  "fixed": [
+    "/",
+    "/discover",
+    "/releases",
+    "/news",
+    "/library",
+    "/profile",
+    "/sign-in",
+    "/account",
+    "/popular",
+    "/anticipated",
+    "/giveaways",
+    "/events"
+  ],
+  "ids": {
+    "/games/7": "/games/7",
+    "/games/2147483647": "/games/2147483647",
+    "/game/1942": "/games/1942",
+    "/events/3": "/events/3",
+    "/giveaway/12": "/giveaway/12"
+  },
+  "rejected": [
+    "/games/0",
+    "/games/007",
+    "/games/٣",
+    "/games/١٢",
+    "/events/１",
+    "/giveaway/0012",
+    "/games/2147483648",
+    "/games/99999999999",
+    "/games/+7",
+    "/games/-1",
+    "/games/7.0",
+    "/games/%37",
+    "/games/7/",
+    "/games/",
+    "/games/abc",
+    "/GAMES/7",
+    "/game/0",
+    "/game/07",
+    "/events/0",
+    "/giveaway/-1",
+    "/nope"
+  ]
+}

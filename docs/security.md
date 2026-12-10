@@ -6,8 +6,12 @@ To report a vulnerability, see the [security policy](../SECURITY.md).
 
 ## Checks
 
-- **CodeQL:** blocks high and critical findings in Android code, including shared Kotlin. Swift, iOS-specific
-  Kotlin, and Wasm coverage is incomplete. The backup-query exception is in
+- **CodeQL:** blocks high and critical findings in Android code, including the shared and core Kotlin that Android
+  compiles. Swift and iOS-specific Kotlin coverage is incomplete. CodeQL does not analyze the web app: its TypeScript
+  (`webApp/src/app`), its Kotlin/JS facade (`webApp/src/jsMain`), and the core module's browser code
+  (`core/src/webMain`, `core/src/jsMain`). Biome's security rules and the source scan test
+  (`webApp/src/app/test/sources.test.ts`) reject HTML injection, `eval`, network calls, and browser storage in the
+  TypeScript, and the web checks below cover the built page. The backup-query exception is in
   [the config](../.github/codeql-config.yml). The gate
   ([`check-codeql-results.py`](../.github/scripts/check-codeql-results.py)) accepts one reviewed finding: JavaScript
   in the WebView of the in-app YouTube player (`YouTubePlayer.android.kt`), which YouTube's player needs. It applies
@@ -26,6 +30,13 @@ To report a vulnerability, see the [security policy](../SECURITY.md).
     code.
   - Push reviews wait for the submission. Submission for fork pull requests needs its workflow on the default branch.
   - Snapshots also refresh weekly.
+- **Web page policy:** the web build fails unless `index.html`, which every fixed page copies, carries exactly the
+  content security policy that `webContentSecurityPolicy` in `webApp/build.gradle.kts` writes: scripts and styles only
+  from the site's own files, requests only to this environment's API, and no inline code. The validation workflow also
+  fails unless the production page sets `script-src 'self'`, `style-src 'self'`, `default-src 'self'`,
+  `object-src 'none'`, and `base-uri 'self'`, allows no `unsafe-eval` or wildcard source, and `_headers` sends
+  `frame-ancestors 'none'`, `X-Frame-Options`, `nosniff`, and HSTS for every page. The web app's npm packages install
+  from `webApp/package-lock.json` with `npm ci --ignore-scripts`.
 - **zizmor:** checks workflows against [the policy](../.github/zizmor.yml); external Actions are pinned to full commit SHAs. Version comments identify the releases.
 
 ## Repository settings

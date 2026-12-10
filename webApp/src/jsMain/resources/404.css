@@ -1,0 +1,148 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+
+/* The standalone 404 page: the design's not-found block on Ink, without the app. */
+
+@font-face {
+    font-family: Poppins;
+    font-weight: 400;
+    font-display: swap;
+    src: url("fonts/poppins-v24-400.woff2") format("woff2");
+}
+
+@font-face {
+    font-family: Poppins;
+    font-weight: 600;
+    font-display: swap;
+    src: url("fonts/poppins-v24-600.woff2") format("woff2");
+}
+
+@font-face {
+    font-family: Poppins;
+    font-weight: 700;
+    font-display: swap;
+    src: url("fonts/poppins-v24-700.woff2") format("woff2");
+}
+
+:root {
+    color-scheme: dark;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    background: #0a0d14;
+    color: #f4f6fa;
+    font:
+        1rem / 1.5 Poppins,
+        ui-sans-serif,
+        system-ui,
+        sans-serif;
+    text-align: center;
+}
+
+main {
+    max-width: 36rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+}
+
+img {
+    display: block;
+    margin-bottom: 36px;
+}
+
+.eyebrow {
+    margin: 0;
+    font-size: 0.8125rem;
+    color: #a9b1c2;
+}
+
+h1 {
+    margin: 0;
+    font-size: 2rem;
+    line-height: 1.15;
+    letter-spacing: -0.03em;
+}
+
+.lead {
+    margin: 0 0 16px;
+    color: #a9b1c2;
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+}
+
+.actions a {
+    min-height: 48px;
+    padding: 0 22px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition:
+        transform 0.12s ease,
+        box-shadow 0.12s ease,
+        background-color 0.12s ease;
+}
+
+.actions a:focus-visible {
+    outline: 2px solid #22e4ff;
+    outline-offset: 3px;
+}
+
+.primary {
+    background: #f4f6fa;
+    color: #0a0d14;
+    box-shadow:
+        2px 2px 0 #22e4ff,
+        4px 4px 0 #ff2e88,
+        6px 6px 0 #ffee0a;
+}
+
+.primary:hover {
+    transform: translate(-1px, -1px);
+    box-shadow:
+        3px 3px 0 #22e4ff,
+        6px 6px 0 #ff2e88,
+        9px 9px 0 #ffee0a;
+}
+
+.primary:active {
+    transform: translate(2px, 2px);
+    box-shadow: none;
+}
+
+.secondary {
+    background: #1b202b;
+    color: #f4f6fa;
+}
+
+.secondary:hover {
+    background: #262c39;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .actions a {
+        transition: none;
+    }
+
+    .primary:hover,
+    .primary:active {
+        transform: none;
+    }
+}

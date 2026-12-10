@@ -29,7 +29,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import dev.vladleesi.braindanceapp.system.desktopLayout
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.CornerShapes
 import dev.vladleesi.braindanceapp.ui.style.Dimens
@@ -44,11 +43,10 @@ import dev.vladleesi.braindanceapp.utils.isFocusVisible
 import dev.vladleesi.braindanceapp.ui.style.text as textColor
 
 private val ExternalIconSize = 14.dp
-private val PillHeightCompact = 36.dp
 
 /**
  * A card with a title over data: bars, a definition list, link pills. It is filled with the surface color and never
- * outlined; padding is 24 dp on desktop and 20 dp on phones, with 16 dp between its items.
+ * outlined. Its padding is 20 dp, with 14 dp between its items.
  */
 @Composable
 fun InfoCard(
@@ -56,18 +54,17 @@ fun InfoCard(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val desktop = desktopLayout() != null
     Column(
         modifier =
             modifier
                 .fillMaxWidth()
                 .background(surface, CornerShapes.large)
-                .padding(if (desktop) Dimens.space6 else Dimens.space5),
-        verticalArrangement = Arrangement.spacedBy(if (desktop) Dimens.space4 else Dimens.space4 - Dimens.micro),
+                .padding(Dimens.space5),
+        verticalArrangement = Arrangement.spacedBy(Dimens.space4 - Dimens.micro),
     ) {
         Text(
             text = title,
-            style = if (desktop) productType.h3 else productType.h3Mobile,
+            style = productType.h3Mobile,
             modifier = Modifier.semantics { heading() },
         )
         content()
@@ -76,8 +73,7 @@ fun InfoCard(
 
 /**
  * A pill that opens a link: a [control]-filled one with an arrow for external destinations, or an [outlined] one for
- * community links that follow other links. Pills are 40 dp tall on desktop (36 dp outlined) and 44 dp on phones, so a
- * touch target is never under 44 dp there.
+ * community links that follow other links. Pills are 44 dp tall, so a touch target is never under 44 dp.
  */
 @Composable
 fun LinkPill(
@@ -89,19 +85,10 @@ fun LinkPill(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val ink = textColor
-    val desktop = desktopLayout() != null
-    val height =
-        if (!desktop) {
-            Dimens.touchMin
-        } else if (outlined) {
-            PillHeightCompact
-        } else {
-            Dimens.controlMd
-        }
     Row(
         modifier =
             modifier
-                .heightIn(min = height)
+                .heightIn(min = Dimens.touchMin)
                 .focusRing(interactionSource.isFocusVisible(), CornerShapes.pill)
                 .clip(CornerShapes.pill)
                 .then(

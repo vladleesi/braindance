@@ -6,7 +6,8 @@ you picked, and nothing else. This guide covers the app. The brand kit (logo, pa
 [branding](../branding/README.md).
 
 Follow this guide for any UI work. Token names below are the names in code: change a value in
-`shared/.../ui/style` first, never in a screen.
+`shared/.../ui/style` first, never in a screen. The web app is built with React and has a copy of the tokens as CSS
+custom properties in `webApp/src/app/styles/tokens.css`. Change both together.
 
 ## Principles
 
@@ -49,7 +50,7 @@ Neutrals do the work. Cyan alone is reserved for the keyboard focus ring (`focus
 | Token | Dark | Light | Use |
 | --- | --- | --- | --- |
 | `canvas` | `#0A0D14` | `#F4F6FA` | Page background |
-| `chrome` | `#070A10` | `#FFFFFF` | Sidebar, bottom bar |
+| `chrome` | `#070A10` | `#FFFFFF` | Bottom bar, rail |
 | `chromeLine` | `#070A10` | `#E1E5EC` | The 1 dp edge of the chrome |
 | `surface` | `#12161F` | `#FFFFFF` | Cards, panels. Filled, never outlined |
 | `control` | `#1B202B` | `#E8EBF1` | Secondary buttons, chips, fields, tracks, hover rows |
@@ -96,7 +97,7 @@ Headings use −2% to −3% letter spacing. Sentence case everywhere. Styles liv
 ## Layout
 
 - **Grid.** `Dimens.pageMaxWidth` is 1920 dp, so content keeps scaling with the window up to that width. Side margin
-  (`pageGutter()`) is 32 dp on desktop and 16 dp on phones.
+  is 32 dp on desktop and 16 dp on phones. The Android and iOS app keeps 16 dp at every size (`pageGutter()`).
 - **Two page widths.** Browse pages (Home, Discover, Game details) use the full page width. Reading and settings pages
   (Profile, legal) use one `Dimens.readableTextWidth` (720 dp) column, left-aligned to the same grid, so the title and
   back button never jump between pages. Use `Modifier.pageColumn(gutter)`.
@@ -107,11 +108,15 @@ Headings use −2% to −3% letter spacing. Sentence case everywhere. Styles liv
   Tablet widgets use the compact card row. Desktop widgets size to their description.
 - **Rhythm.** 48 dp between sections on desktop, 40 dp on phones. 16 dp from a heading to its content. Cards pad 24 dp
   (20 dp on phones).
-- **Chrome.** Sidebar `sidebarCollapsedWidth` 80 dp (icon over label) or `sidebarExpandedWidth` 232 dp. Desktop header
-  `desktopHeaderHeight` 52 dp, with a 40 dp search field at most `readableTextWidth` wide. Phone bar `mobileAppBarHeight` 64 dp and a 5-item bottom bar.
+- **Chrome.** Phone bar `mobileAppBarHeight` 64 dp and a 5-item bottom bar. Tablets get the navigation rail in its
+  place.
+- **Web chrome.** From 768 px (48em at the default text size), a 72 px header holds the logo, the navigation, the
+  search field, and the account menu, and a footer below every page holds what Braindance is, the theme picker, every
+  page, the community and legal links, and the version. Narrower windows get a compact header and the bottom bar.
+  Sign-in and focused steps, such as deleting the account, keep a minimal header and no footer.
 - **Game details.** A main column and a `detailsRailWidth` 300 dp rail: Where to buy, Time to beat, About.
-- **Control heights.** `controlSm` 36, `controlMd` 40, `controlLg` 48 (desktop buttons), `controlXl` 52 (phone primary
-  button), `touchMin` 44 minimum for anything tappable.
+- **Control heights.** `controlSm` 36, `controlLg` 48 (regular buttons), `controlXl` 52 (phone primary button),
+  `touchMin` 44 minimum for anything tappable.
 
 ## Shape
 
@@ -214,7 +219,7 @@ of the resolution, rotation, tilt, low contrast, noise, and heavy JPEG, next to 
 it must decode everywhere the square one does.
 
 **Messages.** A short message, such as the coming-soon note a pressed control shows, is a pill in the inverse colors
-(`ComingSoonToastHost`), centered and clear of the bottom bar and the sidebar.
+(`ComingSoonToastHost`), centered and clear of the bottom bar.
 
 **Links.** In running text, links use underlined `text`. Data credits use `InlineAction`, which underlines on hover and press.
 External destinations carry an arrow.
@@ -249,14 +254,14 @@ Sentence case. Buttons start with a verb ("Add to collection", "Sign in"). Dates
 | Status badge | [`StatusBadge.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/StatusBadge.kt) |
 | Coming-soon note, card, and snackbar | [`ComingSoon.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/ComingSoon.kt) |
 | Cover card | [`GameCard.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/home/GameCard.kt), [`CardCover.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/CardCover.kt) |
-| Shelf and "See all" | [`CarouselSection.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/CarouselSection.kt), [`DesktopHomeSections.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/desktop/DesktopHomeSections.kt) |
+| Shelf and "See all" | [`CarouselSection.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/CarouselSection.kt) |
 | Home hero | [`HomeHero.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/home/HomeHero.kt) |
 | Hero facts and scores | [`HeroFacts.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/details/HeroFacts.kt), [`GameRatings.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/details/GameRatings.kt) |
 | Info card and link pill | [`InfoCard.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/InfoCard.kt) |
 | Action row | [`ActionRow.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/ActionRow.kt), [`GameRelations.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/details/GameRelations.kt) |
 | Disclosure button | [`DisclosureButton.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/DisclosureButton.kt) |
-| Theme picker (Appearance) and compact switch | [`ThemePicker.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/ThemePicker.kt), [`ThemeSelector.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/ThemeSelector.kt) |
-| Navigation | [`DesktopSidebar.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/desktop/DesktopSidebar.kt), [`BottomBar.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/BottomBar.kt) |
+| Theme picker (Appearance) | [`ThemePicker.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/ThemePicker.kt) |
+| Navigation | [`BottomBar.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/BottomBar.kt) |
 | Danger button | [`Buttons.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/Buttons.kt) (`DangerButton`) |
 | Sign-in and account fields, chips, links, and notices | [`AuthFields.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/auth/AuthFields.kt), [`AuthComponents.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/auth/AuthComponents.kt) |
 | Sign in with Google | [`GoogleSignInButton.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/auth/GoogleSignInButton.kt) |

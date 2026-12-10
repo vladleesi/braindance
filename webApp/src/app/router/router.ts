@@ -1,0 +1,430 @@
+// SPDX-License-Identifier: MPL-2.0
+
+import type { PageRef } from "braindance";
+
+/** The Kotlin route table: it reads an app path into a page and names each page's one address. */
+export interface RouteTable {
+    resolve(appPath: string): PageRef | null | undefined;
+    canonicalPath(page: PageRef): string;
+}
+
+/** A Kotlin screen holder or anything else a history entry owns until it leaves the cache. */
+export interface Disposable {
+    dispose(): void;
+}
+
+/** The browser parts the router uses, so tests can supply them. */
+export interface RouterHost {
+    readonly history: History;
+    readonly location: Location;
+    addEventListener(type: "popstate", listener: (event: PopStateEvent) => void): void;
+    removeEventListener(type: "popstate", listener: (event: PopStateEvent) => void): void;
+    scrollTo(x: number, y: number): void;
+    readonly scrollY: number;
+}
+
+export type NavigationCause = "start" | "push" | "replace" | "address" | "pop" | "overlay";
+
+/** Where the app is: one entry of the tab's history. */
+export interface RouterLocation {
+    /** The page entry. Back and Forward to the same entry show the same holders. */
+    readonly key: number;
+    /** The app path, without the base path. */
+    readonly path: string;
+    /** The page the path names, or null for an address the app does not serve. */
+    readonly page: PageRef | null;
+    /** An overlay with its own history entry, such as the media viewer, or null. */
+    readonly overlay: string | null;
+    /** The app path of the page this one was opened from in this tab, or null. */
+    readonly from: string | null;
+    readonly cause: NavigationCause;
+}
+
+/** How many history entries keep their holders, so Back shows a loaded page without loading it again. */
+export const MAX_CACHED_ENTRIES = 10;
+
+interface Entry {
+    readonly key: number;
+    path: string;
+    page: PageRef | null;
+    readonly from: string | null;
+    readonly holders: Map<string, Disposable>;
+    scrollY: number;
+    lastSeen: number;
+}
+
+interface Slot {
+    readonly key: number;
+    readonly overlay: string | null;
+}
+
+interface EntryState {
+    readonly bd: number;
+    readonly slot: number;
+    readonly overlay?: string;
+}
+
+function isEntryState(value: unknown): value is EntryState {
+    if (typeof value !== "object" || value === null) return false;
+    const state = value as Record<string, unknown>;
+    return (
+        typeof state.bd === "number" &&
+        typeof state.slot === "number" &&
+        (state.overlay === undefined || typeof state.overlay === "string")
+    );
+}
+
+/**
+ * The web app's history. It reads addresses only through the Kotlin route table, gives every history entry a key in
+ * `history.state`, keeps the holders of the last [MAX_CACHED_ENTRIES] entries and disposes the rest, never pushes an
+ * entry while it handles the browser's Back or Forward, and asks the page it opens to take focus and scroll.
+ */
+export class Router {
+    private readonly entries = new Map<number, Entry>();
+    private readonly slots = new Map<number, Slot>();
+    private order: number[] = [];
+    private index = 0;
+    private nextId: number;
+    private visits = 0;
+    private current: RouterLocation;
+    private readonly listeners = new Set<() => void>();
+    // Set while the browser's Back or Forward is handled, when navigation must not push.
+    private popping = false;
+    private focusFor: number | null = null;
+    private scrollFor: { key: number; y: number } | null = null;
+    private started = false;
+
+    constructor(
+        private readonly routes: RouteTable,
+        private readonly host: RouterHost,
+        readonly basePath: string,
+        startPath: string | null = null,
+        firstId: number = Date.now(),
+    ) {
+        this.nextId = firstId;
+        const location = host.location;
+        const address = startPath ?? this.appPath(location.pathname);
+        const suffix = startPath === null ? location.search + location.hash : "";
+        const page = address === null ? null : (this.routes.resolve(address) ?? null);
+        const path = page ? this.routes.canonicalPath(page) : (address ?? location.pathname);
+        const entry = this.createEntry(this.newId(), path, page, null);
+        const slot = this.newSlot(entry.key, null);
+        this.order = [slot];
+        this.index = 0;
+        const url = page || startPath !== null ? this.href(path) + suffix : location.href;
+        host.history.replaceState(this.stateFor(slot), "", url);
+        this.current = { key: entry.key, path, page, overlay: null, from: null, cause: "start" };
+    }
+
+    /** Starts following the browser's Back and Forward. */
+    start(): void {
+        if (this.started) return;
+        this.started = true;
+        this.host.history.scrollRestoration = "manual";
+        this.host.addEventListener("popstate", this.onPopState);
+    }
+
+    /** Stops following the browser. The holders stay, so a start after it shows the same pages. */
+    stop(): void {
+        if (!this.started) return;
+        this.started = false;
+        this.host.removeEventListener("popstate", this.onPopState);
+    }
+
+    /** Stops following the browser and disposes every holder. */
+    dispose(): void {
+        this.stop();
+        for (const entry of [...this.entries.values()]) this.disposeEntry(entry);
+    }
+
+    readonly subscribe = (listener: () => void): (() => void) => {
+        this.listeners.add(listener);
+        return () => {
+            this.listeners.delete(listener);
+        };
+    };
+
+    readonly getLocation = (): RouterLocation => this.current;
+
+    /** The address of [appPath] on this site, with the base path. */
+    href(appPath: string): string {
+        return this.basePath + appPath.replace(/^\//, "");
+    }
+
+    /**
+     * Opens [appPath] in a new history entry, or in place of the current one with [options.replace]. While the router
+     * handles Back or Forward, every navigation replaces instead, so the browser's forward entries survive.
+     */
+    navigate(appPath: string, options: { replace?: boolean } = {}): void {
+        const replace = options.replace === true || this.popping;
+        const page = this.routes.resolve(appPath) ?? null;
+        const path = page ? this.routes.canonicalPath(page) : appPath;
+        const leaving = this.entries.get(this.current.key);
+        if (leaving) leaving.scrollY = this.host.scrollY;
+        if (!replace && path === this.current.path && this.current.overlay === null) {
+            // The page that is open already: start it again from the top, as a fresh visit would.
+            this.scrollFor = { key: this.current.key, y: 0 };
+            this.host.scrollTo(0, 0);
+            return;
+        }
+        const from = replace ? this.current.from : this.current.path;
+        const entry = this.createEntry(this.newId(), path, page, from);
+        const slot = this.newSlot(entry.key, null);
+        const replaced = replace ? this.order[this.index] : undefined;
+        if (replace) {
+            this.order[this.index] = slot;
+            this.host.history.replaceState(this.stateFor(slot), "", this.href(path));
+        } else {
+            this.truncateForward();
+            this.order.push(slot);
+            this.index = this.order.length - 1;
+            this.host.history.pushState(this.stateFor(slot), "", this.href(path));
+        }
+        this.focusFor = entry.key;
+        this.scrollFor = { key: entry.key, y: 0 };
+        this.host.scrollTo(0, 0);
+        this.show({ key: entry.key, path, page, overlay: null, from, cause: replace ? "replace" : "push" });
+        // The replaced page leaves the history, so its holders go once the new page is current.
+        if (replaced !== undefined) this.forgetSlot(replaced);
+    }
+
+    /**
+     * Changes the address of the open page without opening another: the page, its holders, focus, and scroll stay. A
+     * game's version switch uses it.
+     */
+    replaceAddress(appPath: string): void {
+        const page = this.routes.resolve(appPath) ?? null;
+        const path = page ? this.routes.canonicalPath(page) : appPath;
+        const entry = this.entries.get(this.current.key);
+        if (entry) {
+            entry.path = path;
+            entry.page = page;
+        }
+        const slot = this.order[this.index];
+        if (slot === undefined) return;
+        this.host.history.replaceState(this.stateFor(slot), "", this.href(path));
+        this.show({ ...this.current, path, page, cause: "address" });
+    }
+
+    /** Opens [name] over the page in a history entry of its own, so the browser's Back closes it. */
+    openOverlay(name: string): void {
+        if (this.current.overlay === name) return;
+        const slot = this.newSlot(this.current.key, name);
+        this.truncateForward();
+        this.order.push(slot);
+        this.index = this.order.length - 1;
+        this.host.history.pushState(this.stateFor(slot), "", this.host.location.href);
+        this.show({ ...this.current, overlay: name, cause: "overlay" });
+    }
+
+    /** Closes the open overlay: through Back when the overlay's entry was pushed over the page, else in place. */
+    closeOverlay(): void {
+        if (this.current.overlay === null) return;
+        const previous = this.order[this.index - 1];
+        const below = previous === undefined ? undefined : this.slots.get(previous);
+        if (below && below.key === this.current.key && below.overlay === null) {
+            this.host.history.back();
+            return;
+        }
+        const slot = this.newSlot(this.current.key, null);
+        const replaced = this.order[this.index];
+        this.order[this.index] = slot;
+        if (replaced !== undefined) this.forgetSlot(replaced);
+        this.host.history.replaceState(this.stateFor(slot), "", this.host.location.href);
+        this.show({ ...this.current, overlay: null, cause: "overlay" });
+    }
+
+    /**
+     * The holder [name] of entry [key], made by [create] the first time. The entry owns it and disposes it when the
+     * entry leaves the cache or the forward history, so rendering again never makes a second one.
+     */
+    holder<T extends Disposable>(key: number, name: string, create: () => T): T {
+        let entry = this.entries.get(key);
+        if (!entry) {
+            // Only an entry that left the cache while still shown gets here; it joins the cache again.
+            entry = this.createEntry(key, this.current.path, this.current.page, this.current.from);
+        }
+        const existing = entry.holders.get(name);
+        if (existing) return existing as T;
+        const made = create();
+        entry.holders.set(name, made);
+        return made;
+    }
+
+    /** True once for the page [key] that a navigation opened: that page's heading takes focus. */
+    takeFocus(key: number): boolean {
+        if (this.focusFor !== key) return false;
+        this.focusFor = null;
+        return true;
+    }
+
+    /** Lets the heading of the page [key] on screen take focus again, for a page drawn again in place. */
+    focusAgain(key: number): void {
+        if (this.current.key === key) this.focusFor = key;
+    }
+
+    /** The scroll position to show page [key] at once it has drawn, or null to leave the scroll alone. */
+    takeScroll(key: number): number | null {
+        if (this.scrollFor?.key !== key) return null;
+        const y = this.scrollFor.y;
+        this.scrollFor = null;
+        return y;
+    }
+
+    /** How many entries keep holders now; for tests. */
+    get cachedEntries(): number {
+        return this.entries.size;
+    }
+
+    private readonly onPopState = (event: PopStateEvent): void => {
+        this.popping = true;
+        try {
+            this.handlePop(event.state);
+        } finally {
+            this.popping = false;
+        }
+    };
+
+    private handlePop(state: unknown): void {
+        const leaving = this.entries.get(this.current.key);
+        if (leaving) leaving.scrollY = this.host.scrollY;
+        const address = this.appPath(this.host.location.pathname);
+        if (!isEntryState(state)) {
+            // An entry the app did not write, such as the one a skip link's #main adds. It becomes an entry of the
+            // page it shows, without opening that page again when it is the one already open.
+            if (address === this.current.path) {
+                const slot = this.newSlot(this.current.key, null);
+                this.adoptSlot(slot);
+                this.host.history.replaceState(this.stateFor(slot), "", this.host.location.href);
+                if (this.current.overlay !== null) this.show({ ...this.current, overlay: null, cause: "pop" });
+                return;
+            }
+            this.enter(this.newId(), address, null, null);
+            return;
+        }
+        if (!this.slots.has(state.slot)) this.slots.set(state.slot, { key: state.bd, overlay: state.overlay ?? null });
+        this.adoptSlot(state.slot);
+        const overlay = state.overlay ?? null;
+        if (state.bd === this.current.key) {
+            if (overlay !== this.current.overlay) this.show({ ...this.current, overlay, cause: "pop" });
+            return;
+        }
+        this.enter(state.bd, address, overlay, state.slot);
+    }
+
+    /** Shows the entry [key] the browser moved to, with its holders when it still has them. */
+    private enter(key: number, address: string | null, overlay: string | null, slot: number | null): void {
+        const page = address === null ? null : (this.routes.resolve(address) ?? null);
+        const path = page ? this.routes.canonicalPath(page) : (address ?? this.host.location.pathname);
+        let entry = this.entries.get(key);
+        if (entry) {
+            entry.path = path;
+            entry.page = page;
+            entry.lastSeen = ++this.visits;
+        } else {
+            entry = this.createEntry(key, path, page, null);
+        }
+        const ownSlot = slot ?? this.newSlot(key, overlay);
+        if (slot === null) this.adoptSlot(ownSlot);
+        if (slot === null || (page && path !== address)) {
+            // Replaced, never pushed: the browser is in the middle of Back or Forward.
+            this.host.history.replaceState(this.stateFor(ownSlot, overlay), "", this.href(path));
+        }
+        this.focusFor = key;
+        this.scrollFor = { key, y: entry.scrollY };
+        this.evict();
+        this.show({ key, path, page, overlay, from: entry.from, cause: "pop" });
+    }
+
+    private show(next: RouterLocation): void {
+        this.current = next;
+        for (const listener of [...this.listeners]) listener();
+    }
+
+    private createEntry(key: number, path: string, page: PageRef | null, from: string | null): Entry {
+        const entry: Entry = { key, path, page, from, holders: new Map(), scrollY: 0, lastSeen: ++this.visits };
+        this.entries.set(key, entry);
+        this.evict(key);
+        return entry;
+    }
+
+    private newId(): number {
+        this.nextId += 1;
+        return this.nextId;
+    }
+
+    private newSlot(key: number, overlay: string | null): number {
+        const slot = this.newId();
+        this.slots.set(slot, { key, overlay });
+        return slot;
+    }
+
+    private stateFor(slot: number, overlay?: string | null): EntryState {
+        const known = this.slots.get(slot);
+        const name = overlay === undefined ? known?.overlay : overlay;
+        return name ? { bd: known?.key ?? 0, slot, overlay: name } : { bd: known?.key ?? 0, slot };
+    }
+
+    /** Makes [slot] the current position. A slot from before a reload starts a new known run of history. */
+    private adoptSlot(slot: number): void {
+        const position = this.order.indexOf(slot);
+        if (position >= 0) {
+            this.index = position;
+            return;
+        }
+        this.order = [slot];
+        this.index = 0;
+    }
+
+    /** Drops the entries after the current one, which a push removes from the browser's history. */
+    private truncateForward(): void {
+        const dropped = this.order.splice(this.index + 1);
+        for (const slot of dropped) this.forgetSlot(slot);
+    }
+
+    private forgetSlot(slot: number): void {
+        const removed = this.slots.get(slot);
+        this.slots.delete(slot);
+        if (!removed || removed.key === this.current.key) return;
+        const stillUsed = this.order.some((other) => this.slots.get(other)?.key === removed.key);
+        const entry = this.entries.get(removed.key);
+        if (!stillUsed && entry) this.disposeEntry(entry);
+    }
+
+    /** Keeps the holders of the most recently shown entries and disposes the rest, never those of [keep]. */
+    private evict(keep: number = this.current?.key ?? -1): void {
+        while (this.entries.size > MAX_CACHED_ENTRIES) {
+            let oldest: Entry | null = null;
+            for (const entry of this.entries.values()) {
+                if (entry.key === keep || entry.key === this.current?.key) continue;
+                if (!oldest || entry.lastSeen < oldest.lastSeen) oldest = entry;
+            }
+            if (!oldest) return;
+            this.disposeEntry(oldest);
+        }
+    }
+
+    private disposeEntry(entry: Entry): void {
+        this.entries.delete(entry.key);
+        const holders = [...entry.holders.values()];
+        entry.holders.clear();
+        for (const holder of holders) {
+            try {
+                holder.dispose();
+            } catch (error) {
+                // One holder's failure must not keep the others alive or stop the navigation. It still surfaces.
+                queueMicrotask(() => {
+                    throw error;
+                });
+            }
+        }
+    }
+
+    /** The app path of [pathname], or null when it is outside the site's base path. */
+    private appPath(pathname: string): string | null {
+        if (this.basePath === "/") return pathname;
+        if (pathname === this.basePath.slice(0, -1)) return "/";
+        if (!pathname.startsWith(this.basePath)) return null;
+        return `/${pathname.slice(this.basePath.length)}`;
+    }
+}

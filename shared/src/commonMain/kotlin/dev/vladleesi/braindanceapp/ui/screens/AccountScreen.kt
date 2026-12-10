@@ -32,8 +32,6 @@ import dev.vladleesi.braindanceapp.data.auth.IdentityProvider
 import dev.vladleesi.braindanceapp.data.auth.LinkedIdentity
 import dev.vladleesi.braindanceapp.data.auth.NativeProvider
 import dev.vladleesi.braindanceapp.data.auth.Passkey
-import dev.vladleesi.braindanceapp.navigation.PageTitle
-import dev.vladleesi.braindanceapp.navigation.routes.AccountRoute
 import dev.vladleesi.braindanceapp.resources.Res
 import dev.vladleesi.braindanceapp.resources.account_email_added
 import dev.vladleesi.braindanceapp.resources.account_load_failed
@@ -44,9 +42,7 @@ import dev.vladleesi.braindanceapp.resources.account_title
 import dev.vladleesi.braindanceapp.resources.auth_try_again
 import dev.vladleesi.braindanceapp.ui.auth.AuthBody
 import dev.vladleesi.braindanceapp.ui.auth.AuthPage
-import dev.vladleesi.braindanceapp.ui.auth.BrowserPageRestoredEffect
 import dev.vladleesi.braindanceapp.ui.auth.NoticeText
-import dev.vladleesi.braindanceapp.ui.auth.PendingAccountReturn
 import dev.vladleesi.braindanceapp.ui.auth.PlatformCredentials
 import dev.vladleesi.braindanceapp.ui.auth.ProblemText
 import dev.vladleesi.braindanceapp.ui.auth.rememberPlatformCredentials
@@ -77,16 +73,11 @@ fun AccountScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val credentials = rememberPlatformCredentials()
     val links = rememberProjectLinks()
-    // The page the browser came back to after connecting a provider, read once while the app composed.
-    val linkReturn = remember { PendingAccountReturn.take() }
     LaunchedEffect(viewModel) {
-        linkReturn?.let(viewModel::showLinkReturn)
         // Profile has just read the account: use that read instead of asking again.
         viewModel.load(maxAge = AccountReadMaxAge)
     }
     LaunchedEffect(state.signedOut) { if (state.signedOut) onBackButtonPressed() }
-    BrowserPageRestoredEffect(viewModel::pageRestored)
-    PageTitle(AccountRoute, stringResource(Res.string.account_title))
     AccountContent(
         state = state,
         actions =
@@ -152,7 +143,7 @@ internal fun AccountContent(
             load is AccountLoad.Failed -> {
                 AuthBody(stringResource(Res.string.account_load_failed))
                 ProblemText(load.problem)
-                PrimaryButton(stringResource(Res.string.auth_try_again), { viewModel?.load() })
+                PrimaryButton(stringResource(Res.string.auth_try_again), { viewModel?.reload() })
             }
             load is AccountLoad.Loaded -> {
                 when (state.notice) {

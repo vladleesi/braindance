@@ -1,0 +1,113 @@
+// SPDX-License-Identifier: MPL-2.0
+
+package dev.vladleesi.braindanceapp.navigation
+
+import dev.vladleesi.braindanceapp.navigation.routes.Compilation
+import kotlin.random.Random
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/**
+ * The route table that the browser, Android, and iOS all read addresses with. It runs on every platform, so each one
+ * reads an address the same way. RouteSourcesTest compares it with the web app's routes and the Android app links.
+ */
+class AppPageTest {
+    private val origin = "https://app.example.test"
+
+    private val pages =
+        listOf(
+            AppPage.Home,
+            AppPage.Discover,
+            AppPage.Releases,
+            AppPage.News,
+            AppPage.Library,
+            AppPage.Profile,
+            AppPage.SignIn,
+            AppPage.Account,
+            AppPage.Events(),
+            AppPage.Events(1),
+            AppPage.Game(7),
+            AppPage.Game(Int.MAX_VALUE),
+            AppPage.Giveaway(12),
+        ) + Compilation.entries.map(AppPage::List)
+
+    @Test
+    fun everyPageIsReadBackFromItsAddressAndItsLink() {
+        for (page in pages) {
+            assertEquals(page, webPathToPage(page.toWebPath()), page.toWebPath())
+            assertEquals(origin + page.toWebPath(), page.shareUrl(origin))
+            assertEquals(page, appLinkPage(page.shareUrl(origin), origin))
+        }
+    }
+
+    @Test
+    fun anIdOtherAppsWouldNotOpenOpensNothing() {
+        // The web app answers each of these with its 404, so an app link must not open a page for them either.
+        for (path in listOf("/games/007", "/games/٣", "/games/١٢", "/events/１", "/giveaway/0012", "/game/07")) {
+            assertNull(webPathToPage(path), path)
+            assertNull(appLinkPage(origin + path, origin), path)
+        }
+        assertEquals(AppPage.Game(7), webPathToPage("/games/7"))
+        assertEquals(AppPage.Game(1942), webPathToPage("/game/1942"))
+        assertNull(webPathToPage("/games/2147483648"))
+        assertNull(webPathToPage("/games/10000000000"))
+        assertNull(AppPage.Game(0).shareUrl(origin), "no link for an ID no page opens")
+    }
+
+    @Test
+    fun anyAddressThatOpensAPageIsThatPagesOwnAddress() {
+        val random = Random(SEED)
+        repeat(ATTEMPTS) {
+            val path = randomPath(random)
+            val page = webPathToPage(path)
+            val message = "seed $SEED, path \"$path\" opened $page"
+            if (page != null) {
+                val canonical = page.toWebPath()
+                assertTrue(path == canonical || path.replaceFirst("/game/", "/games/") == canonical, message)
+            }
+            // A link is read like the address, without its query and fragment.
+            val linkPath = path.substringBefore('?').substringBefore('#')
+            assertEquals(webPathToPage(linkPath), appLinkPage(origin + path, origin), message)
+        }
+    }
+
+    /** An address built from route prefixes and pieces of IDs, valid or not, so a good share of them open a page. */
+    private fun randomPath(random: Random): String =
+        buildString {
+            append(prefixes.random(random))
+            repeat(random.nextInt(0, 12)) { append(idParts.random(random)) }
+            if (random.nextInt(8) == 0) append(idParts.random(random).ifEmpty { "/" })
+        }
+
+    private companion object {
+        const val SEED = 20261208
+        const val ATTEMPTS = 3000
+        val prefixes =
+            listOf("/games/", "/game/", "/events/", "/giveaway/", "/events", "/", "/popular", "/Games/", "//games/")
+        val idParts =
+            listOf(
+                "0",
+                "1",
+                "2",
+                "7",
+                "9",
+                "4",
+                "٣",
+                "１",
+                "０",
+                "+",
+                "-",
+                ".",
+                "/",
+                "%",
+                "e",
+                "x",
+                " ",
+                "?",
+                "#",
+                "",
+            )
+    }
+}

@@ -1,0 +1,140 @@
+// SPDX-License-Identifier: MPL-2.0
+
+// The bridge with the real Kotlin library, as the production build compiles it. The other tests replace the app with
+// fakes, so only this file shows that the exported names, the Observable contract, and the values that cross into
+// TypeScript behave as the components expect.
+import { act, render, screen } from "@testing-library/react";
+import { type BraindanceWeb, startBraindance, ThemeKind, WebConfig } from "braindance";
+import { useRef } from "react";
+import { beforeAll, describe, expect, it } from "vitest";
+import { useObservable } from "../bridge/useObservable";
+
+// Without an API the app sends no request. The graph supports one start per page, so the file shares one app.
+let app: BraindanceWeb;
+
+beforeAll(() => {
+    app = startBraindance(new WebConfig("", "", false, "0.39.0", null, false));
+});
+
+function ThemeName({ source }: { source: BraindanceWeb["theme"]["state"] }) {
+    const view = useObservable(source);
+    const renders = useRef(0);
+    renders.current += 1;
+    return (
+        <p>
+            <span data-testid="mode">{view.mode.name}</span>
+            <span data-testid="renders">{renders.current}</span>
+        </p>
+    );
+}
+
+describe("the Kotlin bridge", () => {
+    it("starts from TypeScript and gives null, not undefined, for an absent value", () => {
+        expect(app.build.version).toBe("0.39.0");
+        expect(app.build.sourceCommit).toBeNull();
+        expect(app.build.staging).toBe(false);
+    });
+
+    it("throws an Error that TypeScript can read when the configuration is invalid", () => {
+        const invalid = new WebConfig("http://api.example.com", "", false, "0.39.0", null, false);
+        expect(() => startBraindance(invalid)).toThrow(Error);
+        expect(() => startBraindance(invalid)).toThrow(/API URL/);
+    });
+
+    it("keeps the same instance from get until the value changes", () => {
+        const state = app.theme.state;
+        app.theme.choose(ThemeKind.Light);
+        const light = state.get();
+
+        expect(state.get()).toBe(light);
+        app.theme.choose(ThemeKind.Light);
+        expect(state.get()).toBe(light);
+        app.theme.choose(ThemeKind.Dark);
+        expect(state.get()).not.toBe(light);
+        expect(state.get().mode).toBe(ThemeKind.Dark);
+    });
+
+    it("calls a listener once per change, and an unsubscribe function TypeScript calls twice is harmless", () => {
+        app.theme.choose(ThemeKind.Light);
+        let calls = 0;
+        const unsubscribe = app.theme.state.subscribe(() => {
+            calls += 1;
+        });
+        expect(typeof unsubscribe).toBe("function");
+        expect(calls).toBe(0);
+
+        app.theme.choose(ThemeKind.Dark);
+        expect(calls).toBe(1);
+        unsubscribe();
+        unsubscribe();
+        app.theme.choose(ThemeKind.System);
+
+        expect(calls).toBe(1);
+    });
+
+    it("renders through useObservable, follows each change, and skips a choice that changes nothing", () => {
+        app.theme.choose(ThemeKind.Light);
+        render(<ThemeName source={app.theme.state} />);
+        expect(screen.getByTestId("mode").textContent).toBe("Light");
+
+        act(() => app.theme.choose(ThemeKind.Dark));
+        expect(screen.getByTestId("mode").textContent).toBe("Dark");
+        const renders = screen.getByTestId("renders").textContent;
+
+        act(() => app.theme.choose(ThemeKind.Dark));
+        expect(screen.getByTestId("renders").textContent).toBe(renders);
+    });
+
+    it("stops calling a component's listener once it unmounts", () => {
+        app.theme.choose(ThemeKind.Light);
+        const real = app.theme.state;
+        let delivered = 0;
+        // Counts the calls the real Kotlin subscription delivers to React's listener.
+        const counted = {
+            get: () => real.get(),
+            subscribe: (listener: () => void) =>
+                real.subscribe(() => {
+                    delivered += 1;
+                    listener();
+                }),
+        } as unknown as typeof real;
+        const view = render(<ThemeName source={counted} />);
+        act(() => app.theme.choose(ThemeKind.Dark));
+        expect(delivered).toBe(1);
+
+        view.unmount();
+        app.theme.choose(ThemeKind.System);
+
+        expect(delivered).toBe(1);
+    });
+
+    it("gives enums whose names match the strings the components compare", () => {
+        expect(ThemeKind.Light.name).toBe("Light");
+        expect(ThemeKind.System.name).toBe("System");
+        expect(ThemeKind.Dark.name).toBe("Dark");
+        app.theme.choose(ThemeKind.System);
+        expect(app.theme.state.get().lightOverride).toBeNull();
+    });
+
+    it("gives a JavaScript array where Kotlin exports an Array", () => {
+        const week = app.releaseWeek();
+
+        expect(Array.isArray(week.days)).toBe(true);
+        expect(week.days).toHaveLength(7);
+        expect(typeof week.days[0]?.dayOfMonth).toBe("number");
+        expect(week.days.filter((day) => day.today)).toHaveLength(1);
+    });
+
+    it("refuses an item ID that is not a whole positive number from TypeScript", () => {
+        expect(() => app.openGame(1.5)).toThrow(Error);
+        expect(() => app.openGame(0)).toThrow(Error);
+    });
+
+    it("lets a screen holder opened from TypeScript be disposed twice", () => {
+        const home = app.openHome();
+        expect(home.state.get()).toBeDefined();
+
+        home.dispose();
+        expect(() => home.dispose()).not.toThrow();
+    });
+});

@@ -5,7 +5,6 @@ package dev.vladleesi.braindanceapp.ui.screens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -17,10 +16,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.vladleesi.braindanceapp.data.DataError
 import dev.vladleesi.braindanceapp.navigation.LocalNavigator
-import dev.vladleesi.braindanceapp.navigation.PageTitle
 import dev.vladleesi.braindanceapp.navigation.ShareTarget
 import dev.vladleesi.braindanceapp.navigation.routes.Compilation
-import dev.vladleesi.braindanceapp.navigation.routes.CompilationRoute
 import dev.vladleesi.braindanceapp.navigation.routes.GameDetailsRoute
 import dev.vladleesi.braindanceapp.navigation.routes.GiveawayDetailsRoute
 import dev.vladleesi.braindanceapp.resources.Res
@@ -30,12 +27,12 @@ import dev.vladleesi.braindanceapp.resources.home_screen_popular_right_now
 import dev.vladleesi.braindanceapp.ui.components.PagedGrid
 import dev.vladleesi.braindanceapp.ui.components.PagedGridCardWidth
 import dev.vladleesi.braindanceapp.ui.components.PagedGridSkeleton
-import dev.vladleesi.braindanceapp.ui.components.ScrollAwayBarLayout
 import dev.vladleesi.braindanceapp.ui.components.SectionEmpty
 import dev.vladleesi.braindanceapp.ui.components.SectionError
 import dev.vladleesi.braindanceapp.ui.components.ShareButton
 import dev.vladleesi.braindanceapp.ui.components.SpacerStatusBarInsets
 import dev.vladleesi.braindanceapp.ui.components.TopAppBar
+import dev.vladleesi.braindanceapp.ui.components.TopBarLayout
 import dev.vladleesi.braindanceapp.ui.components.giveaways.GiveawayCard
 import dev.vladleesi.braindanceapp.ui.components.giveaways.GiveawayCardSkeleton
 import dev.vladleesi.braindanceapp.ui.components.home.GameCard
@@ -44,11 +41,8 @@ import dev.vladleesi.braindanceapp.ui.components.home.GameCardModel
 import dev.vladleesi.braindanceapp.ui.components.home.GameCardSkeleton
 import dev.vladleesi.braindanceapp.ui.components.pageGutter
 import dev.vladleesi.braindanceapp.ui.components.pagedGridMessage
-import dev.vladleesi.braindanceapp.ui.components.rememberContentScrollPosition
-import dev.vladleesi.braindanceapp.ui.components.showsShareActions
 import dev.vladleesi.braindanceapp.ui.components.userMessage
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
-import dev.vladleesi.braindanceapp.ui.style.Dimens
 import dev.vladleesi.braindanceapp.ui.style.background
 import dev.vladleesi.braindanceapp.ui.viewmodels.AnticipatedGamesViewModel
 import dev.vladleesi.braindanceapp.ui.viewmodels.GiveawaysListViewModel
@@ -95,7 +89,6 @@ fun CompilationScreen(
             LaunchedEffect(viewModel) { viewModel.load() }
             val state by viewModel.state.collectAsStateWithLifecycle()
             val title = stringResource(Res.string.home_screen_popular_latest_giveaways)
-            PageTitle(CompilationRoute(compilation), title)
             CompilationContent(
                 title = title,
                 state = state,
@@ -126,7 +119,6 @@ internal fun GameCompilation(
 ) {
     // Loads only on first navigation; returning from a game keeps the loaded pages and the scroll position.
     LaunchedEffect(viewModel) { viewModel.load() }
-    PageTitle(CompilationRoute(compilation), title)
     val state by viewModel.state.collectAsStateWithLifecycle()
     CompilationContent(
         title = title,
@@ -148,7 +140,7 @@ internal fun GameCompilation(
  * A titled list screen with a back button for any [PagedListState]: placeholders while the first page loads, then a
  * [PagedGrid] of [itemContent] cards, or a message when the list is empty or failed. The grid's scroll position is
  * kept across state changes and restored when the screen returns. With [shareTarget], the top bar shares a link to the
- * list in layouts that [showsShareActions].
+ * list.
  */
 @Suppress("LongParameterList")
 @Composable
@@ -166,8 +158,7 @@ internal fun <T> CompilationContent(
     itemContent: @Composable (T) -> Unit,
 ) {
     val gridState = rememberLazyGridState()
-    ScrollAwayBarLayout(
-        position = rememberContentScrollPosition(gridState),
+    TopBarLayout(
         bar = {
             Column {
                 SpacerStatusBarInsets()
@@ -177,8 +168,8 @@ internal fun <T> CompilationContent(
                     showBackButton = true,
                     onBackButtonPressed = onBack,
                     actions =
-                        if (shareTarget != null && showsShareActions()) {
-                            { ShareButton(target = shareTarget, visible = true) }
+                        if (shareTarget != null) {
+                            { ShareButton(target = shareTarget) }
                         } else {
                             null
                         },
@@ -186,11 +177,10 @@ internal fun <T> CompilationContent(
             }
         },
         modifier = modifier,
-        barHeight = Dimens.backTopBarHeight,
-    ) { topInset ->
+    ) {
         when (state) {
             PagedListState.Loading ->
-                PagedGridSkeleton(skeleton = skeleton, cardWidth = cardWidth, contentTopInset = topInset)
+                PagedGridSkeleton(skeleton = skeleton, cardWidth = cardWidth)
             is PagedListState.Loaded ->
                 PagedGrid(
                     items = state.items,
@@ -201,16 +191,15 @@ internal fun <T> CompilationContent(
                     skeleton = skeleton,
                     state = gridState,
                     cardWidth = cardWidth,
-                    contentTopInset = topInset,
                     itemContent = itemContent,
                 )
             PagedListState.Empty ->
-                SectionEmpty(modifier = Modifier.padding(top = topInset).pagedGridMessage(pageGutter()))
+                SectionEmpty(modifier = Modifier.pagedGridMessage(pageGutter()))
             is PagedListState.Error ->
                 SectionError(
                     message = state.error.userMessage(),
                     onRetry = onRetry,
-                    modifier = Modifier.padding(top = topInset).pagedGridMessage(pageGutter()),
+                    modifier = Modifier.pagedGridMessage(pageGutter()),
                 )
         }
     }

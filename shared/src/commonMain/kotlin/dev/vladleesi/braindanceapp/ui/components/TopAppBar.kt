@@ -44,12 +44,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.vladleesi.braindanceapp.navigation.ShareTarget
-import dev.vladleesi.braindanceapp.navigation.routeLink
-import dev.vladleesi.braindanceapp.navigation.routes.ProfileRoute
 import dev.vladleesi.braindanceapp.resources.Res
 import dev.vladleesi.braindanceapp.resources.back_button_content_description
 import dev.vladleesi.braindanceapp.resources.profile_screen_title
-import dev.vladleesi.braindanceapp.system.desktopLayout
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.Dimens
 import dev.vladleesi.braindanceapp.ui.style.background
@@ -172,15 +169,13 @@ fun TopAppBar(
 
 /**
  * The bar of a top-level screen: its [title], the screen's own [actions], and the profile button, which calls
- * [onProfileClick]. The button is left out in the desktop layout, whose header has it. [showProfileButton] overrides
- * that. Nested screens use [TopAppBar] with a back button instead.
+ * [onProfileClick]. Nested screens use [TopAppBar] with a back button instead.
  */
 @Composable
 fun TopLevelTopAppBar(
     title: String,
     onProfileClick: () -> Unit,
     modifier: Modifier = Modifier,
-    showProfileButton: Boolean = desktopLayout() == null,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     TopAppBar(
@@ -190,7 +185,7 @@ fun TopLevelTopAppBar(
         tabBarColor = Color.Transparent,
         actions = {
             actions()
-            if (showProfileButton) ProfileButton(onClick = onProfileClick)
+            ProfileButton(onClick = onProfileClick)
         },
     )
 }
@@ -229,7 +224,7 @@ internal fun HeroTopAppBar(
             backButtonColor = iconColor,
             onBackButtonPressed = onBack,
             actions =
-                if (shareTarget != null && showsShareActions()) {
+                if (shareTarget != null) {
                     { ShareButton(target = shareTarget, backgroundColor = buttonColor, iconColor = iconColor) }
                 } else {
                     null
@@ -247,9 +242,7 @@ fun ProfileButton(
     IconButton(
         onClick = onClick,
         modifier =
-            modifier
-                .pointerHoverIcon(PointerIcon.Hand)
-                .routeLink(ProfileRoute),
+            modifier.pointerHoverIcon(PointerIcon.Hand),
     ) {
         UserAvatar(contentDescription = stringResource(Res.string.profile_screen_title))
     }

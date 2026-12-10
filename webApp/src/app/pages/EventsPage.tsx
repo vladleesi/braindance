@@ -1,0 +1,81 @@
+// SPDX-License-Identifier: MPL-2.0
+
+import type { EventCard } from "braindance";
+import { useId } from "react";
+import { useApp } from "../bridge/AppContext";
+import { useObservable } from "../bridge/useObservable";
+import { EventArt } from "../components/browse/cards";
+import { CardGrid, GridSkeleton } from "../components/browse/collections";
+import { BackBar, PageTitleRow, usePhoneLayout } from "../components/browse/PageParts";
+import { ShareButton } from "../components/browse/ShareButton";
+import { FailedPage } from "../components/browse/StatusBlock";
+import { EmptySection } from "../components/ui/SectionNotice";
+import type { PageProps } from "../router/pages";
+import { usePageHolder } from "../router/RouterContext";
+import { usePageTitle } from "../router/title";
+import { strings } from "../strings";
+
+/** Gaming events: those live or still to come, then those that ended, in the API's order. */
+export default function EventsPage(_: PageProps) {
+    const app = useApp();
+    const events = usePageHolder("events", () => app.openEvents());
+    const view = useObservable(events.state);
+    const phone = usePhoneLayout();
+    const title = strings.gamingEvents;
+    usePageTitle(title);
+    if (view.phase.name === "Failed") return <FailedPage error={view.error} onRetry={() => events.retry()} />;
+    const share = view.shareUrl ? <ShareButton url={view.shareUrl} title={title} /> : undefined;
+    return (
+        <div className="bd-page bd-list-page bd-events-page">
+            {phone ? (
+                <BackBar title={title} action={share} />
+            ) : (
+                <PageTitleRow
+                    title={title}
+                    action={share}
+                    crumbs={[{ label: strings.navigation.home, to: app.routes.home() }, { label: title }]}
+                />
+            )}
+            {view.phase.name === "Loading" && (
+                <>
+                    <p className="bd-visually-hidden" role="status">
+                        {strings.events.loading}
+                    </p>
+                    <GridSkeleton kind="art" shape="event" count={phone ? 3 : 8} />
+                </>
+            )}
+            {view.phase.name === "Empty" && <EmptySection />}
+            {view.phase.name === "Ready" && (
+                <>
+                    <EventSection
+                        title={strings.events.liveAndUpcoming}
+                        events={view.liveAndUpcoming}
+                        emptyMessage={strings.events.noLiveOrUpcoming}
+                    />
+                    {view.past.length > 0 && <EventSection title={strings.events.past} events={view.past} />}
+                </>
+            )}
+        </div>
+    );
+}
+
+function EventSection({ title, events, emptyMessage }: { title: string; events: EventCard[]; emptyMessage?: string }) {
+    const id = useId();
+    return (
+        <section className="bd-event-section" aria-labelledby={id}>
+            <div className="bd-count-header">
+                <h2 id={id} className="bd-section-header__title">
+                    {title}
+                </h2>
+                <span className="bd-count-header__count">{events.length}</span>
+            </div>
+            {events.length > 0 ? (
+                <CardGrid items={events} itemKey={(event) => event.id} kind="art">
+                    {(event, index) => <EventArt event={event} lazy={index >= 8} />}
+                </CardGrid>
+            ) : (
+                <EmptySection {...(emptyMessage ? { message: emptyMessage } : {})} />
+            )}
+        </section>
+    );
+}

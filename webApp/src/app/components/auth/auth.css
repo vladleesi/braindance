@@ -1,0 +1,721 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+
+/* Sign-in and Account, from the WebAuth and WebMAuth artboards. Sizes are the artboards' own; text is in rem. */
+
+/* Layout: a centred column on desktop, a bar and the page below it on phones. */
+
+.bd-auth {
+    max-width: var(--bd-page-width);
+    margin: 0 auto;
+    padding: 56px var(--bd-gutter) 72px;
+}
+
+.bd-auth__column {
+    max-width: 440px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+}
+
+.bd-auth--wide .bd-auth__column {
+    max-width: var(--bd-reading-width);
+}
+
+.bd-auth__head {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.bd-auth__title {
+    min-width: 0;
+    font-size: 2rem;
+    line-height: 1.5;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+}
+
+.bd-auth__body {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+.bd-auth--phone {
+    max-width: none;
+    padding: 0;
+}
+
+.bd-auth--phone > .bd-auth__column {
+    max-width: none;
+    gap: 0;
+}
+
+.bd-auth-bar {
+    min-height: 64px;
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--bd-chrome);
+    border-bottom: 1px solid var(--bd-bar-line);
+}
+
+/* The title fits one line at the design's size; with larger text it wraps rather than being cut off. */
+.bd-auth-bar__title {
+    flex: 1;
+    min-width: 0;
+    font-size: 1.25rem;
+    line-height: 1.2;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+}
+
+.bd-auth--phone .bd-auth__body {
+    padding: 24px 16px 40px;
+}
+
+.bd-auth__form {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+.bd-auth__providers {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+/* The design's buttons: 48 px, and 52 px on phones, with a 15 px label and a 20 px icon. */
+.bd-auth .bd-button {
+    min-height: 48px;
+    padding: 0 24px;
+    font-size: 0.9375rem;
+    gap: 10px;
+}
+
+.bd-auth .bd-button > svg {
+    width: 20px;
+    height: 20px;
+}
+
+.bd-auth .bd-button--lg {
+    min-height: 52px;
+}
+
+.bd-auth .bd-button--lg.bd-button--primary {
+    font-size: 1rem;
+}
+
+/* The phone's primary button leaves room for its trail at the right edge. */
+.bd-auth--phone .bd-button--primary.bd-button--block {
+    width: calc(100% - 6px);
+}
+
+/* Text */
+
+.bd-auth__text {
+    font-size: 1rem;
+    line-height: 1.6;
+    color: var(--bd-muted);
+    overflow-wrap: anywhere;
+}
+
+.bd-auth__text--strong {
+    color: var(--bd-text);
+}
+
+.bd-auth__emphasis {
+    color: var(--bd-text);
+    font-weight: 600;
+}
+
+.bd-auth__small {
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    color: var(--bd-muted);
+}
+
+.bd-auth__after {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.bd-auth__legal {
+    font-size: 0.75rem;
+    line-height: 1.6;
+    color: var(--bd-muted);
+    overflow-wrap: anywhere;
+}
+
+.bd-auth__legal-link {
+    color: var(--bd-text);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.bd-auth__support {
+    font-size: 0.8125rem;
+}
+
+.bd-auth__waiting {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+/* The address for password managers: one pixel, out of sight, without the field's own padding and border. */
+
+.bd-auth-username {
+    padding: 0;
+    border: 0;
+}
+
+/* The chosen address with Change */
+
+.bd-auth-chip {
+    padding: 12px 8px 12px 16px;
+    border-radius: var(--bd-radius-row);
+    background: var(--bd-surface);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.bd-auth-chip__email {
+    min-width: 0;
+    font-size: 0.875rem;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+}
+
+.bd-auth-chip .bd-auth-chip__change {
+    flex: none;
+    min-height: 36px;
+    padding: 0 8px;
+}
+
+/* "or" between the address and the other ways */
+
+.bd-auth-or {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 0.8125rem;
+    color: var(--bd-muted);
+}
+
+.bd-auth-or span {
+    flex: 1;
+    height: 1px;
+    background: var(--bd-line);
+}
+
+/* Quiet text actions */
+
+.bd-auth-links {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 24px;
+}
+
+.bd-auth-links:empty {
+    display: none;
+}
+
+.bd-auth-link {
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--bd-text);
+    font-size: 0.875rem;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    text-align: left;
+    transition: color var(--bd-motion) ease;
+}
+
+.bd-auth-link:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+}
+
+.bd-auth-link:active {
+    opacity: 0.7;
+}
+
+.bd-auth-link:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    text-decoration: none;
+}
+
+.bd-auth-link--muted {
+    color: var(--bd-muted);
+    font-size: 0.8125rem;
+}
+
+.bd-auth-link--muted:hover {
+    color: var(--bd-text);
+}
+
+.bd-auth-link--danger {
+    color: var(--bd-danger);
+}
+
+/* "Forgot password?" in the label row is smaller and sits on the label's baseline. Its target reaches above and below
+   the row without making the row taller. */
+.bd-auth-field__label-row .bd-auth-link {
+    min-height: 32px;
+    margin: -6px 0;
+    font-size: 0.8125rem;
+}
+
+/* Fields */
+
+.bd-auth-field__label-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+}
+
+.bd-auth-field__box {
+    position: relative;
+}
+
+.bd-auth-field__input--trailing {
+    padding-right: 52px;
+}
+
+.bd-auth-field__reveal {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--bd-muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition:
+        background-color var(--bd-motion) ease,
+        color var(--bd-motion) ease;
+}
+
+.bd-auth-field__reveal:hover {
+    background: var(--bd-control-hover);
+    color: var(--bd-text);
+}
+
+.bd-auth-field__code {
+    min-height: 64px;
+    padding: 0 20px;
+    font-size: 1.75rem;
+    font-weight: 600;
+    letter-spacing: 0.35em;
+    font-variant-numeric: tabular-nums;
+}
+
+.bd-auth-field__hint {
+    font-size: 0.75rem;
+    line-height: 1.5;
+    color: var(--bd-muted);
+}
+
+.bd-auth-field .bd-field__error {
+    gap: 8px;
+}
+
+.bd-field__input[readonly] {
+    cursor: default;
+}
+
+/* The new password's requirement */
+
+.bd-auth-rule {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+}
+
+.bd-auth-rule__line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--bd-muted);
+}
+
+.bd-auth-rule__line.is-met {
+    color: var(--bd-text);
+}
+
+.bd-auth-rule__tick {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    display: inline-flex;
+}
+
+.bd-auth-rule__hint {
+    padding-left: 24px;
+    color: var(--bd-muted);
+}
+
+/* A step's problem and notices */
+
+.bd-auth-problem,
+.bd-auth-notice {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+}
+
+.bd-auth-problem {
+    color: var(--bd-danger);
+}
+
+.bd-auth-notice {
+    color: var(--bd-text);
+}
+
+.bd-auth-problem:empty,
+.bd-auth-notice:empty {
+    display: none;
+}
+
+.bd-auth-problem__icon,
+.bd-auth-notice__icon {
+    flex: none;
+    margin-top: 2px;
+}
+
+.bd-auth-notice__icon {
+    color: var(--bd-success);
+}
+
+/* Account */
+
+.bd-account {
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+}
+
+.bd-account-head {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.bd-account-head__avatar,
+.bd-account-head__avatar-skeleton {
+    flex: none;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+}
+
+.bd-account-head__avatar {
+    background: var(--bd-control);
+    color: var(--bd-muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.bd-account-head__text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.bd-account-head__name {
+    font-size: 1.0625rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.bd-account-head__via {
+    font-size: 0.8125rem;
+    color: var(--bd-muted);
+}
+
+.bd-account-section {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.bd-account-section__title {
+    font-size: 1.0625rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+}
+
+.bd-settings-card {
+    padding: 4px 20px;
+    border-radius: var(--bd-radius-card);
+    background: var(--bd-surface);
+}
+
+/* As drawn: 64 px of content between 10 px of air, so a row is 84 px. */
+.bd-account-row {
+    box-sizing: content-box;
+    min-height: 64px;
+    padding: 10px 0;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.bd-account-row + .bd-account-row {
+    border-top: 1px solid var(--bd-line);
+}
+
+.bd-account-row__text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.bd-account-row__title {
+    font-size: 0.9375rem;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+}
+
+.bd-account-row__detail {
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    color: var(--bd-muted);
+    overflow-wrap: anywhere;
+}
+
+.bd-account-row__detail:empty {
+    display: none;
+}
+
+.bd-auth .bd-account-row__action {
+    flex: none;
+    max-width: 100%;
+    min-height: 40px;
+    padding: 0 16px;
+    font-size: 0.875rem;
+}
+
+.bd-account-row__action--danger {
+    color: var(--bd-danger);
+}
+
+.bd-account-row__tag {
+    flex: none;
+    padding: 3px 10px;
+    font-size: 0.75rem;
+    font-weight: 500;
+}
+
+.bd-account-sign-out {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.bd-account-delete {
+    padding-top: 24px;
+    border-top: 1px solid var(--bd-line);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 24px;
+}
+
+.bd-account-delete__text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.bd-account-delete__title {
+    font-size: 0.9375rem;
+    font-weight: 600;
+}
+
+.bd-account-failed {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+}
+
+.bd-account-failed__icon {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: var(--bd-control);
+    color: var(--bd-muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Focused steps */
+
+.bd-account-copy {
+    padding: 16px;
+    border-radius: var(--bd-radius-row);
+    background: var(--bd-surface);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+}
+
+.bd-account-copy__label {
+    font-size: 0.8125rem;
+    color: var(--bd-muted);
+}
+
+.bd-account-copy__value {
+    font-size: 1rem;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+
+.bd-account-codes {
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+    gap: 8px 24px;
+    font-size: 1rem;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.04em;
+}
+
+.bd-account-disclosure {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+}
+
+.bd-account-disclosure__chevron {
+    transition: transform var(--bd-motion) ease;
+}
+
+[aria-expanded="true"] > .bd-account-disclosure__chevron {
+    transform: rotate(180deg);
+}
+
+.bd-auth-qr {
+    width: 176px;
+    height: 176px;
+    border-radius: 8px;
+}
+
+.bd-account-points {
+    margin: 0;
+    padding: 16px 20px 16px 40px;
+    border-radius: var(--bd-radius-card);
+    background: var(--bd-surface);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 0.875rem;
+    line-height: 1.55;
+    color: var(--bd-muted);
+    list-style: disc;
+}
+
+.bd-account-check {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    cursor: pointer;
+}
+
+.bd-account-check input {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    margin: 1px 0 0;
+    accent-color: var(--bd-danger);
+}
+
+.bd-account-delete__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+/* The danger button: deleting is not the page's trail-wearing action. */
+.bd-auth .bd-button--danger,
+.bd-auth .bd-button--danger:hover,
+.bd-auth .bd-button--danger:active {
+    background: var(--bd-danger);
+    color: var(--bd-on-danger);
+    box-shadow: none;
+    transform: none;
+}
+
+.bd-auth .bd-button--danger:hover {
+    opacity: 0.9;
+}
+
+.bd-auth .bd-button--danger.bd-button--lg {
+    font-size: 0.9375rem;
+}
+
+@media (width < 48em) {
+    .bd-settings-card {
+        padding: 4px 16px;
+    }
+
+    .bd-account-row {
+        flex-wrap: wrap;
+        gap: 10px 16px;
+    }
+
+    .bd-account-row__text {
+        flex: 1 1 180px;
+    }
+
+    .bd-account-sign-out {
+        flex-direction: column;
+    }
+}
+
+/* Phones: the sign-out pair stacks at the phone's button height. */
+.bd-auth--phone .bd-account-sign-out .bd-button {
+    min-height: 52px;
+}

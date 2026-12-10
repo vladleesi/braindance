@@ -1,0 +1,517 @@
+// SPDX-License-Identifier: MPL-2.0
+
+import { act, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import type { EventCard } from "braindance";
+import {
+    DetailPhase,
+    ErrorKind,
+    EventDateKind,
+    EventPhase,
+    EventStatusKey,
+    GiveawayEndingKind,
+    LoadStatus,
+} from "braindance";
+import { describe, expect, it, vi } from "vitest";
+import { App } from "../App";
+import { eventDate } from "../components/browse/cards";
+import { Router } from "../router/router";
+import { strings } from "../strings";
+import {
+    eventCard,
+    eventView,
+    type FakeApp,
+    type FakeEvent,
+    type FakeGame,
+    type FakeGiveaway,
+    fakeApp,
+    game,
+    gamePage,
+    gameView,
+    giveawayPage,
+    giveawayView,
+    shelf,
+    versionChips,
+} from "../testing/fakes";
+import { media } from "../testing/media";
+import { nextPopState, renderApp } from "../testing/render";
+
+type Opener = "openGame" | "openGiveaway" | "openEvent";
+
+/** Makes the next holder that [opener] opens start in [view], as one Kotlin had already loaded would. */
+function startWith(fake: FakeApp, opener: Opener, view: unknown) {
+    const app = fake.app as unknown as Record<Opener, (id: number) => { state: { set(value: unknown): void } }>;
+    const original = app[opener];
+    app[opener] = vi.fn((id: number) => {
+        const holder = original(id);
+        holder.state.set(view);
+        return holder;
+    });
+}
+
+function last<T>(items: T[]): T {
+    const item = items[items.length - 1];
+    if (!item) throw new Error("no holder was opened");
+    return item;
+}
+
+/** Renders the app at [path] without waiting for an h1, for a page that has none while it loads. */
+async function renderLoading(path: string, fake: FakeApp) {
+    window.history.replaceState(null, "", path);
+    const router = new Router(fake.app.routes, window, "/", null);
+    render(<App app={fake.app} router={router} />);
+    await screen.findByText(strings.detail.loading);
+    return router;
+}
+
+describe("Game page", () => {
+    it("opens the game from the address and shows its loading hero without a heading", async () => {
+        const fake = fakeApp();
+        await renderLoading("/games/42", fake);
+        expect(fake.app.openGame).toHaveBeenCalledWith(42);
+        expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
+        expect(document.querySelector(".bd-detail-hero--skeleton")).toBeTruthy();
+    });
+
+    it("shows the loaded game with links from Kotlin and names the tab", async () => {
+        const fake = fakeApp();
+        startWith(fake, "openGame", gameView(DetailPhase.Ready, gamePage()));
+        await renderApp("/games/42", fake);
+        expect(screen.getByRole("heading", { level: 1, name: "Phantom Blade Zero" })).toBeTruthy();
+        await waitFor(() => expect(document.title).toBe("Phantom Blade Zero | Braindance"));
+        expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+        const steam = screen.getByRole("link", { name: /Steam/ });
+        expect(steam.getAttribute("href")).toBe("https://store.example/game");
+        expect(steam.getAttribute("rel")).toBe("noopener noreferrer");
+        expect(steam.getAttribute("target")).toBe("_blank");
+        expect(screen.getByRole("link", { name: /Official site/ }).getAttribute("href")).toBe("https://game.example");
+        expect(
+            within(document.querySelector("main") as HTMLElement)
+                .getByRole("link", { name: /Discord/ })
+                .getAttribute("rel"),
+        ).toBe("noopener noreferrer");
+        expect(screen.getByText("83")).toBeTruthy();
+        expect(screen.getByText(strings.game.criticScore)).toBeTruthy();
+        expect(screen.getByText("~18 h")).toBeTruthy();
+        expect(screen.getByText("Based on 2 players")).toBeTruthy();
+    });
+
+    it("shares the Kotlin link", async () => {
+        const writeText = vi.fn(() => Promise.resolve());
+        vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
+        const fake = fakeApp();
+        startWith(fake, "openGame", gameView(DetailPhase.Ready, gamePage()));
+        await renderApp("/games/42", fake);
+        await userEvent.click(screen.getByRole("button", { name: "Share Phantom Blade Zero" }));
+        expect(writeText).toHaveBeenCalledWith("https://app.test/games/42");
+    });
+
+    it("says what failed and retries through Kotlin, with the offline message for no connection", async () => {
+        const fake = fakeApp();
+        startWith(fake, "openGame", gameView(DetailPhase.Failed, null, { error: ErrorKind.Server }));
+        await renderApp("/games/42", fake);
+        expect(screen.getByRole("heading", { level: 1, name: strings.status.somethingWentWrong })).toBeTruthy();
+        await userEvent.click(screen.getByRole("button", { name: strings.tryAgain }));
+        expect(last(fake.games).retry).toHaveBeenCalledTimes(1);
+
+        act(() => last(fake.games).state.set(gameView(DetailPhase.Failed, null, { error: ErrorKind.Network })));
+        expect(screen.getByRole("heading", { level: 1, name: strings.status.cantReachServer })).toBeTruthy();
+    });
+
+    it("shows the not-found page for a game the API does not have", async () => {
+        const fake = fakeApp();
+        startWith(fake, "openGame", gameView(DetailPhase.NotFound));
+        await renderApp("/games/42", fake);
+        expect(screen.getByRole("heading", { level: 1, name: strings.pageNotFound })).toBeTruthy();
+    });
+
+    it("keeps the page when its first load completes after loading", async () => {
+        const fake = fakeApp();
+        await renderLoading("/games/42", fake);
+        act(() => last(fake.games).state.set(gameView(DetailPhase.Ready, gamePage())));
+        expect(await screen.findByRole("heading", { level: 1, name: "Phantom Blade Zero" })).toBeTruthy();
+        expect(fake.app.openGame).toHaveBeenCalledTimes(1);
+    });
+
+    it("switches the version in place: Kotlin loads it and the address is replaced, never pushed", async () => {
+        const fake = fakeApp();
+        startWith(
+            fake,
+            "openGame",
+            gameView(DetailPhase.Ready, gamePage("Phantom Blade Zero", { versions: versionChips() })),
+        );
+        const { router } = await renderApp("/games/42", fake);
+        const length = window.history.length;
+        const group = screen.getByRole("group", { name: strings.game.versions });
+        expect(within(group).getByRole("radio", { name: strings.game.baseGame })).toHaveProperty("checked", true);
+        await userEvent.click(within(group).getByRole("radio", { name: "Deluxe Edition" }));
+        expect(last(fake.games).showVersion).toHaveBeenCalledWith(43);
+        expect(window.location.pathname).toBe("/games/43");
+        expect(window.history.length).toBe(length);
+        expect(router.getLocation().cause).toBe("address");
+        expect(fake.app.openGame).toHaveBeenCalledTimes(1);
+    });
+
+    it("marks the page busy while a version loads in place", async () => {
+        const fake = fakeApp();
+        startWith(
+            fake,
+            "openGame",
+            gameView(DetailPhase.Ready, gamePage("Phantom Blade Zero", { versions: versionChips(43) }), {
+                switching: true,
+            }),
+        );
+        await renderApp("/games/43", fake);
+        expect(document.querySelector('.bd-detail-body[aria-busy="true"]')).toBeTruthy();
+        expect(screen.getByText(strings.detail.updating)).toBeTruthy();
+    });
+
+    it("replaces a legacy /game/ address with /games/ without a new entry", async () => {
+        const fake = fakeApp();
+        startWith(fake, "openGame", gameView(DetailPhase.Ready, gamePage()));
+        const length = window.history.length;
+        await renderApp("/game/42", fake);
+        expect(window.location.pathname).toBe("/games/42");
+        expect(window.history.length).toBe(length);
+    });
+
+    it("names the list the game was opened from in the trail", async () => {
+        const fake = fakeApp();
+        startWith(fake, "openGame", gameView(DetailPhase.Ready, gamePage()));
+        const { router } = await renderApp("/games/42", fake);
+        expect(
+            within(screen.getByRole("navigation", { name: strings.breadcrumb })).queryByText(strings.popularRightNow),
+        ).toBeNull();
+        act(() => router.navigate("/popular"));
+        startWith(fake, "openGame", gameView(DetailPhase.Ready, gamePage()));
+        act(() => router.navigate("/games/42"));
+        const trail = await screen.findByRole("navigation", { name: strings.breadcrumb });
+        expect(within(trail).getByRole("link", { name: strings.popularRightNow }).getAttribute("href")).toBe(
+            "/popular",
+        );
+    });
+
+    it("shows related releases a category at a time, four at first", async () => {
+        const rows = Array.from({ length: 6 }, (_, index) => ({
+            id: 100 + index,
+            title: `Extra ${index}`,
+            kind: { name: "DLC" },
+            year: 2015,
+            cover: null,
+            path: `/games/${100 + index}`,
+        }));
+        const related = [
+            { category: { name: "Extras" }, games: rows },
+            { category: { name: "IncludedIn" }, games: rows.slice(0, 1) },
+        ];
+        const fake = fakeApp();
+        startWith(fake, "openGame", gameView(DetailPhase.Ready, gamePage("Witcher", { related })));
+        await renderApp("/games/42", fake);
+        const panel = screen.getByRole("tabpanel");
+        expect(within(panel).getAllByRole("link")).toHaveLength(4);
+        expect(within(panel).getAllByRole("link")[0]?.getAttribute("href")).toBe("/games/100");
+        expect(within(panel).getAllByText("DLC · 2015").length).toBe(4);
+        await userEvent.click(screen.getByRole("button", { name: strings.game.showAll(6) }));
+        expect(within(screen.getByRole("tabpanel")).getAllByRole("link")).toHaveLength(6);
+        const tabs = screen.getAllByRole("tab");
+        tabs[0]?.focus();
+        await userEvent.keyboard("{ArrowRight}");
+        expect(screen.getByRole("tab", { name: /Bundles/ }).getAttribute("aria-selected")).toBe("true");
+        expect(within(screen.getByRole("tabpanel")).getAllByRole("link")).toHaveLength(1);
+    });
+
+    it("shows similar games as links and hides the row when Kotlin has none", async () => {
+        const fake = fakeApp();
+        startWith(
+            fake,
+            "openGame",
+            gameView(DetailPhase.Ready, gamePage(), { similar: shelf(LoadStatus.Ready, [game(7, "Time Soul")]) }),
+        );
+        await renderApp("/games/42", fake);
+        expect(screen.getByRole("link", { name: /Time Soul/ }).getAttribute("href")).toBe("/games/7");
+        act(() =>
+            last(fake.games).state.set(gameView(DetailPhase.Ready, gamePage(), { similar: shelf(LoadStatus.Failed) })),
+        );
+        expect(screen.queryByRole("heading", { name: strings.game.similar })).toBeNull();
+    });
+
+    it("on phones draws Back and Share over the hero, without the bars", async () => {
+        media.desktop = false;
+        const fake = fakeApp();
+        startWith(fake, "openGame", gameView(DetailPhase.Ready, gamePage()));
+        await renderApp("/games/42", fake);
+        expect(screen.getByRole("link", { name: strings.back })).toBeTruthy();
+        expect(screen.queryByRole("navigation", { name: strings.mainNavigation })).toBeNull();
+        expect(screen.getByRole("button", { name: strings.game.addToWishlist })).toBeTruthy();
+    });
+});
+
+describe("Media viewer", () => {
+    async function openGame() {
+        const fake = fakeApp();
+        startWith(fake, "openGame", gameView(DetailPhase.Ready, gamePage()));
+        const view = await renderApp("/games/42", fake);
+        return { ...view, holder: last(fake.games) as FakeGame };
+    }
+
+    it("loads nothing from YouTube until play is pressed, then the Kotlin embed address", async () => {
+        await openGame();
+        const length = window.history.length;
+        const opener = screen.getByRole("button", { name: strings.game.openFullScreen });
+        await userEvent.click(opener);
+        const dialog = await screen.findByRole("dialog", { name: strings.media.dialog("Phantom Blade Zero") });
+        expect(dialog.getAttribute("aria-modal")).toBe("true");
+        expect(window.history.length).toBe(length + 1);
+        expect(document.querySelector("iframe")).toBeNull();
+        expect(within(dialog).getByText(`${strings.media.video(1, 1)} · 1 / 3`)).toBeTruthy();
+        await userEvent.click(within(dialog).getByRole("button", { name: strings.media.play(1, 1) }));
+        const frame = document.querySelector("iframe");
+        expect(frame?.getAttribute("src")).toBe("https://www.youtube-nocookie.com/embed/vid1?autoplay=1");
+        expect(frame?.getAttribute("sandbox")).toBe("allow-scripts allow-same-origin allow-presentation allow-popups");
+        expect(frame?.getAttribute("referrerpolicy")).toBe("strict-origin-when-cross-origin");
+        expect(frame?.getAttribute("title")).toBe(strings.media.videoOf("Phantom Blade Zero", 1, 1));
+        expect(
+            within(dialog)
+                .getByRole("link", { name: /Watch on YouTube/ })
+                .getAttribute("href"),
+        ).toBe("https://www.youtube.com/watch?v=vid1");
+        // Focus stays in the page, not in YouTube's frame, so Escape still closes the viewer.
+        expect(document.activeElement).toBe(dialog);
+        const popped = nextPopState();
+        await userEvent.keyboard("{Escape}");
+        await popped;
+        await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+        expect(document.activeElement).toBe(opener);
+    });
+
+    it("pressing play on the page opens the viewer on that video and plays it", async () => {
+        await openGame();
+        await userEvent.click(screen.getByRole("button", { name: strings.media.play(1, 1) }));
+        await screen.findByRole("dialog");
+        expect(document.querySelector("iframe")?.getAttribute("src")).toBe(
+            "https://www.youtube-nocookie.com/embed/vid1?autoplay=1",
+        );
+    });
+
+    it("opens on the clicked item, moves with the arrow keys, and closes with Escape, returning focus", async () => {
+        await openGame();
+        await userEvent.click(screen.getByRole("button", { name: strings.media.screenshot(2, 2) }));
+        expect(screen.getByText(strings.game.mediaPosition(3, 3))).toBeTruthy();
+        const opener = screen.getByRole("button", {
+            name: `${strings.game.openFullScreen}, ${strings.media.screenshot(2, 2)}`,
+        });
+        await userEvent.click(opener);
+        const dialog = await screen.findByRole("dialog");
+        expect(within(dialog).getByText(`${strings.media.screenshot(2, 2)} · 3 / 3`)).toBeTruthy();
+        expect(
+            within(dialog).getByRole("img", { name: strings.media.screenshotOf("Phantom Blade Zero", 2, 2) }),
+        ).toBeTruthy();
+        expect(document.activeElement).toBe(within(dialog).getByRole("button", { name: strings.media.close }));
+        await userEvent.keyboard("{ArrowLeft}");
+        expect(within(dialog).getByText(`${strings.media.screenshot(1, 2)} · 2 / 3`)).toBeTruthy();
+        await userEvent.keyboard("{ArrowLeft}{ArrowLeft}{ArrowLeft}");
+        expect(within(dialog).getByText(`${strings.media.video(1, 1)} · 1 / 3`)).toBeTruthy();
+        const popped = nextPopState();
+        await userEvent.keyboard("{Escape}");
+        await popped;
+        await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+        expect(document.activeElement).toBe(opener);
+    });
+
+    it("keeps Tab inside the dialog", async () => {
+        await openGame();
+        await userEvent.click(screen.getByRole("button", { name: strings.game.openFullScreen }));
+        const dialog = await screen.findByRole("dialog");
+        const close = within(dialog).getByRole("button", { name: strings.media.close });
+        const thumbs = within(dialog).getAllByRole("button", { name: /of/ });
+        const lastThumb = thumbs[thumbs.length - 1];
+        lastThumb?.focus();
+        await userEvent.tab();
+        expect(dialog.contains(document.activeElement)).toBe(true);
+        expect(document.activeElement).not.toBe(document.body);
+        close.focus();
+        await userEvent.tab({ shift: true });
+        expect(dialog.contains(document.activeElement)).toBe(true);
+    });
+
+    it("closes with the browser's Back and opens again with Forward, without starting a video", async () => {
+        const { router } = await openGame();
+        await userEvent.click(screen.getByRole("button", { name: strings.media.play(1, 1) }));
+        await screen.findByRole("dialog");
+        expect(router.getLocation().overlay).toBe("media");
+        let popped = nextPopState();
+        act(() => window.history.back());
+        await popped;
+        await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+        expect(window.location.pathname).toBe("/games/42");
+        popped = nextPopState();
+        act(() => window.history.forward());
+        await popped;
+        expect(await screen.findByRole("dialog")).toBeTruthy();
+        expect(document.querySelector("iframe")).toBeNull();
+    });
+});
+
+describe("Giveaway page", () => {
+    it("shows a running giveaway with Kotlin's links and dates", async () => {
+        const fake = fakeApp();
+        startWith(fake, "openGiveaway", giveawayView(DetailPhase.Ready, giveawayPage()));
+        await renderApp("/giveaway/7", fake);
+        expect(fake.app.openGiveaway).toHaveBeenCalledWith(7);
+        const title = "Untitled Goose Game (Epic Games) Giveaway";
+        expect(screen.getByRole("heading", { level: 1, name: title })).toBeTruthy();
+        await waitFor(() => expect(document.title).toBe(`${title} | Braindance`));
+        const get = screen.getByRole("link", { name: /Get giveaway/ });
+        expect(get.getAttribute("href")).toBe("https://store.example/claim");
+        expect(get.getAttribute("rel")).toBe("noopener noreferrer");
+        expect(screen.getByRole("link", { name: /View on GamerPower/ }).getAttribute("href")).toBe(
+            "https://gamerpower.example/giveaway",
+        );
+        expect(screen.getAllByText(strings.giveaway.tomorrow).length).toBeGreaterThan(0);
+        expect(screen.getByText("Dec 9, 2026")).toBeTruthy();
+        expect(screen.getByText("12,480+ players")).toBeTruthy();
+        const trail = screen.getByRole("navigation", { name: strings.breadcrumb });
+        expect(within(trail).getByRole("link", { name: strings.giveaway.latestGiveaways }).getAttribute("href")).toBe(
+            "/giveaways",
+        );
+        const claim = screen.getByRole("heading", { level: 2, name: strings.giveaway.howToClaim }).closest("section");
+        expect(within(claim as HTMLElement).getAllByRole("listitem")).toHaveLength(3);
+    });
+
+    it("says an ended giveaway ended and points to the current ones", async () => {
+        const fake = fakeApp();
+        startWith(
+            fake,
+            "openGiveaway",
+            giveawayView(
+                DetailPhase.Ready,
+                giveawayPage({ ending: GiveawayEndingKind.Ended, endDate: "Dec 7, 2026", daysLeft: null }),
+            ),
+        );
+        await renderApp("/giveaway/7", fake);
+        expect(screen.getByText(strings.giveaway.giveawayEnded)).toBeTruthy();
+        expect(screen.queryByRole("link", { name: /Get giveaway/ })).toBeNull();
+        expect(screen.getByRole("link", { name: strings.giveaway.seeCurrent }).getAttribute("href")).toBe("/giveaways");
+        expect(screen.getAllByText("Dec 7, 2026").length).toBeGreaterThan(0);
+    });
+
+    it("shows a giveaway the source no longer has as gone", async () => {
+        const fake = fakeApp();
+        startWith(fake, "openGiveaway", giveawayView(DetailPhase.NotFound));
+        await renderApp("/giveaway/7", fake);
+        expect(screen.getByRole("heading", { level: 1, name: strings.giveaway.goneTitle })).toBeTruthy();
+        expect(screen.getByRole("link", { name: strings.giveaway.seeCurrent }).getAttribute("href")).toBe("/giveaways");
+    });
+
+    it("retries a failed load through Kotlin", async () => {
+        const fake = fakeApp();
+        startWith(fake, "openGiveaway", giveawayView(DetailPhase.Failed, null, ErrorKind.Network));
+        await renderApp("/giveaway/7", fake);
+        expect(screen.getByRole("heading", { level: 1, name: strings.status.cantReachServer })).toBeTruthy();
+        await userEvent.click(screen.getByRole("button", { name: strings.tryAgain }));
+        expect((last(fake.giveawayPages) as FakeGiveaway).retry).toHaveBeenCalledTimes(1);
+    });
+
+    it("shares the Kotlin link", async () => {
+        const writeText = vi.fn(() => Promise.resolve());
+        vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
+        const fake = fakeApp();
+        startWith(fake, "openGiveaway", giveawayView(DetailPhase.Ready, giveawayPage()));
+        await renderApp("/giveaway/7", fake);
+        await userEvent.click(screen.getByRole("button", { name: "Share this giveaway" }));
+        expect(writeText).toHaveBeenCalledWith("https://app.test/giveaway/7");
+    });
+
+    it("shows its loading hero first", async () => {
+        const fake = fakeApp();
+        await renderLoading("/giveaway/7", fake);
+        expect(document.querySelector(".bd-detail-hero--skeleton")).toBeTruthy();
+    });
+});
+
+describe("Event page", () => {
+    const ended = {
+        ...eventCard(1, EventStatusKey.Ended, "INDIE Live Expo"),
+        dateKind: EventDateKind.Absolute,
+        dateValue: "Dec 1, 2026, 4:00 AM",
+        dayValue: "Dec 1, 2026",
+    } as unknown as EventCard;
+
+    it("shows an ended event with its day, time, stream, and featured games", async () => {
+        const fake = fakeApp();
+        startWith(fake, "openEvent", eventView(EventPhase.Ready, ended, [game(7, "Replaced"), game(8)]));
+        await renderApp("/events/1", fake);
+        expect(fake.app.openEvent).toHaveBeenCalledWith(1);
+        expect(screen.getByRole("heading", { level: 1, name: "INDIE Live Expo" })).toBeTruthy();
+        expect(screen.getByText(strings.event.status.Ended)).toBeTruthy();
+        expect(screen.getByText("Dec 1, 2026")).toBeTruthy();
+        expect(screen.getByText("4:00 – 8:00 AM, your time")).toBeTruthy();
+        expect(screen.getByRole("link", { name: /Watch/ }).getAttribute("href")).toBe("https://stream.example/watch");
+        expect(screen.getByRole("link", { name: /Replaced/ }).getAttribute("href")).toBe("/games/7");
+        expect(screen.getByText("2")).toBeTruthy();
+        const trail = screen.getByRole("navigation", { name: strings.breadcrumb });
+        expect(within(trail).getByRole("link", { name: strings.gamingEvents }).getAttribute("href")).toBe("/events");
+    });
+
+    it("says games come after the show for an upcoming event, and that a live one is live", async () => {
+        const fake = fakeApp();
+        startWith(fake, "openEvent", eventView(EventPhase.Ready, eventCard(2, EventStatusKey.Upcoming, "Next show")));
+        await renderApp("/events/2", fake);
+        expect(screen.getByRole("heading", { level: 3, name: strings.event.afterTheShow })).toBeTruthy();
+        expect(screen.getByRole("link", { name: /Open stream/ })).toBeTruthy();
+        act(() =>
+            last(fake.eventPages).state.set(
+                eventView(EventPhase.Ready, eventCard(2, EventStatusKey.Live, "Next show")),
+            ),
+        );
+        expect(screen.getByText(strings.event.status.Live)).toBeTruthy();
+    });
+
+    it("keeps a known event when its games fail, with Try again", async () => {
+        const fake = fakeApp();
+        startWith(fake, "openEvent", eventView(EventPhase.Failed, ended, [], ErrorKind.Server));
+        await renderApp("/events/1", fake);
+        expect(screen.getByRole("heading", { level: 1, name: "INDIE Live Expo" })).toBeTruthy();
+        await userEvent.click(screen.getByRole("button", { name: strings.tryAgain }));
+        expect((last(fake.eventPages) as FakeEvent).retry).toHaveBeenCalledTimes(1);
+    });
+
+    it("takes the page for a failure without the event, and says an unknown event is unavailable", async () => {
+        const fake = fakeApp();
+        startWith(fake, "openEvent", eventView(EventPhase.Failed, null, [], ErrorKind.Network));
+        await renderApp("/events/1", fake);
+        expect(screen.getByRole("heading", { level: 1, name: strings.status.cantReachServer })).toBeTruthy();
+        act(() => last(fake.eventPages).state.set(eventView(EventPhase.Unavailable)));
+        expect(screen.getByRole("heading", { level: 1, name: strings.event.unavailable })).toBeTruthy();
+    });
+
+    it("keeps the bottom bar on phones, with Home current", async () => {
+        media.desktop = false;
+        const fake = fakeApp();
+        startWith(fake, "openEvent", eventView(EventPhase.Ready, ended));
+        await renderApp("/events/1", fake);
+        expect(screen.getByRole("navigation", { name: strings.mainNavigation })).toBeTruthy();
+        expect(screen.getByRole("link", { name: strings.back })).toBeTruthy();
+    });
+
+    it("shows its loading hero first", async () => {
+        const fake = fakeApp();
+        await renderLoading("/events/1", fake);
+        expect(document.querySelector(".bd-detail-hero--skeleton")).toBeTruthy();
+    });
+});
+
+describe("Event dates on cards", () => {
+    it("write a date as the day alone, as Kotlin gives it for the web", () => {
+        expect(eventDate(ended())).toBe("Dec 1, 2026");
+    });
+
+    function ended() {
+        return {
+            ...eventCard(1, EventStatusKey.Ended),
+            dateKind: EventDateKind.Absolute,
+            dateValue: "Dec 1, 2026, 12:54 PM",
+            dayValue: "Dec 1, 2026",
+        } as unknown as Parameters<typeof eventDate>[0];
+    }
+});

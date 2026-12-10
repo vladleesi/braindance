@@ -10,11 +10,15 @@ repository root and install only the tooling you need. For feedback and pull req
 - Android: Android Studio Rabbit 2 (2026.2.2) or newer with AGP 9.5 support and SDK Platform 37.1;
   minimum supported device API 24.
 - iOS: macOS, Xcode, and an iOS Simulator; minimum iOS 15.0. Device builds need your own signing configuration.
-- Web: a modern browser with WasmGC support. Web support is experimental.
+- Web: no further tooling. Gradle downloads Node.js 24 and installs the web app's npm packages exactly as
+  `webApp/package-lock.json` lists them, without install scripts. The app needs an up-to-date browser: the build
+  targets ES2022 and its styles use `:has()`. Web support is experimental.
 
-`shared` owns Compose UI, ViewModels, and application logic. `androidApp`, `iosApp`, and `webApp` are the platform
-hosts; `webApp` also owns the HTML shell and web-only assets. Keep platform APIs in platform source sets or hosts,
-and never put API credentials in client code or builds.
+`core` owns the data, sign-in, and ViewModel logic without Compose, with the browser implementations of its platform
+code. `shared` builds the Compose UI for Android and iOS on top of it. `androidApp` and `iosApp` are the mobile hosts.
+`webApp` is the web app: a Kotlin/JS facade that exports `core`'s logic (`src/jsMain`), a React and TypeScript UI
+(`src/app`), the HTML shell, and the site's static files. Keep platform APIs in platform source sets or hosts, and
+never put API credentials in client code or builds.
 
 ## Configure client builds
 
@@ -30,7 +34,8 @@ API_FIXTURES=true
   app), and the production web app (`WEB_ENVIRONMENT=production`, set by CI on master). Every other build (Android
   `debug`, `staging`, and benchmark types, iOS Debug, the staging web app, and every local web build) uses staging,
   and no such build contains a production address: Android writes each build type's own values into its BuildConfig,
-  and the shared module receives production values only for the two production builds above. The settings are
+  the web module reads only its own environment's values, and the shared module receives production values only for
+  iOS Release. The settings are
   deployment values, never code; maintainers keep them in `local.properties`, CI in repository secrets and variables:
 
   | Setting | Production | Staging |
@@ -39,16 +44,17 @@ API_FIXTURES=true
   | Web app | `WEB_APP_URL` (variable) | `STAGING_WEB_APP_URL` (variable) |
   | Google web client | `GOOGLE_WEB_CLIENT_ID` (variable) | `STAGING_GOOGLE_WEB_CLIENT_ID` (variable) |
 
-  A build without a web app opens no app links; one without an API (fixtures aside) makes no requests. Setting
+  A build without a web app opens no app links. A web build without an API (fixtures aside) starts, makes no
+  requests, and shows each page's usual message that it could not load. Android and iOS builds need an API. Setting
   fixtures and an API fails the build. The API is maintained privately
-  and is not part of this repository; [openapi.yaml](openapi.yaml) describes what the clients use.
+  and is not part of this repository; [openapi.json](openapi.json) describes what the clients use.
 - **A locally run API**, for maintainers with access to it, takes `STAGING_BACKEND_BASE_URL=http://localhost:8081`
   (any port): development builds use the staging slot. Plain HTTP is accepted only for `localhost` and `127.0.0.1`,
   and never for a production build. To try the Web app against it, start the API on port 8081 with
   `CORS_ALLOWED_ORIGINS=http://localhost:8080`, then run
-  `./gradlew -PAPI_FIXTURES=false -PSTAGING_BACKEND_BASE_URL=http://localhost:8081 :webApp:wasmJsBrowserDevelopmentRun` and
-  open `http://localhost:8080/`. The development server handles direct app links and serves the static 404 for
-  unmatched browser URLs. Restart it after a code change.
+  `./gradlew -PAPI_FIXTURES=false -PSTAGING_BACKEND_BASE_URL=http://localhost:8081 :webApp:webDev` and open
+  `http://localhost:8080/`. The development server handles direct app links and serves the static 404 for unmatched
+  browser URLs. React changes apply at once. Restart it after a Kotlin change.
 
 Android Studio adds `sdk.dir` to this file itself; command-line builds without it need `ANDROID_HOME` or `sdk.dir`.
 Gradle properties (`-PAPI_FIXTURES=true`, or `ORG_GRADLE_PROJECT_*` variables) override `local.properties`.
@@ -86,7 +92,7 @@ Sessions stay on the device: Android encrypts them under an Android Keystore key
 | --- | --- |
 | Android | Run `androidApp` in Android Studio or `./gradlew :androidApp:assembleDebug`. |
 | iOS | Open `iosApp/iosApp.xcodeproj` in Xcode and run `iosApp` on an iOS Simulator. |
-| Web (experimental) | Run `./gradlew :webApp:wasmJsBrowserDevelopmentRun` and open the printed URL. |
+| Web (experimental) | Run `./gradlew :webApp:webDev` and open `http://localhost:8080/`. |
 
 Android APKs are in `androidApp/build/outputs/apk/debug/`. Xcode invokes
 `:shared:embedAndSignAppleFrameworkForXcode`; configure your own development team and bundle identifier for devices
@@ -106,13 +112,16 @@ or distribution.
   [product design guide](design/README.md). Give each new UI component an `internal fun <Name>Preview()` with
   `@Preview` in the same file. Wrap sample data and no-op callbacks in `BraindanceTheme` so it previews without a
   ViewModel.
+- Write KDoc and comments for the next person who changes the code. Say why it exists or does something unusual,
+  such as the platform behavior it works around or the failure it prevents. Explain how only where the code cannot
+  show it, and skip comments that repeat the code. Keep them short and plain.
 - Start new source files with `SPDX-License-Identifier: MPL-2.0`; see [licensing](../CONTRIBUTING.md#licensing).
 
 ## Design system
 
 The rules are in the [product design guide](design/README.md). Every screen shows the canvas color, which
-`NavigationScaffold` paints once, so screens add no background of their own. The bottom bar, rail, desktop
-sidebar, and desktop header use the darker chrome color. Build new screens from these shared pieces in
+`NavigationScaffold` paints once, so screens add no background of their own. The bottom bar and rail use the darker
+chrome color. Build new screens from these shared pieces in
 `shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui` before adding new ones:
 
 ### Theme colors
@@ -132,21 +141,19 @@ default content color.
 - Error and success use only digital red `#FF3046` and digital green `#009F6B`, the same in both themes. Read them as
   `danger` and `success`; see the color table in `docs/design/README.md`.
 - Do not add color literals in components. A new color is a new role in `AppColors`, with a value in every palette.
-- Profile's Appearance controls and the Web desktop sidebar share a choice of Light, System, and Dark. System is the
-  default and follows changes to device or browser appearance. The app stores the choice locally and the platform
-  hosts apply it to browser chrome and native system bars.
-  Keep the Web loading colors and storage key in `index.html` and `theme.js` in sync with the Compose palette and
-  preference.
+- Profile's Appearance controls on Android and iOS and the web app's theme picker offer Light, System, and Dark.
+  System is the default and follows changes to device or browser appearance. The app stores the choice locally and
+  the platform hosts apply it to browser chrome and native system bars.
+  The web app has its own copy of the palette in `webApp/src/app/styles/tokens.css`. Keep it, the colors and storage
+  key in `theme.js`, and `THEME_KEY` in `core` in step with `Colors.kt` and the preference.
 
 | Piece | Where | Use |
 | --- | --- | --- |
 | Colors, `CornerShapes`, `Dimens`, typography | `style/` | Tokens: color roles, the three corner shapes, spacing, text styles |
 | `pageColumn`, `pageWidth`, `pageGutter` | `components/PageColumn.kt` | Page layout; see [page layout](#page-layout) |
-| `SupportingPaneLayout`, `SectionColumns` | `components/` | Desktop layouts that fill the page column. See [desktop layout](#desktop-layout) |
-| `DesktopHeader`, `DesktopSidebar` | `components/desktop/` | The desktop layout's header and sidebar. See [header and sidebar](#header-and-sidebar) |
-| `TopLevelTopAppBar`, `TopAppBar`, `ProfileButton` | `components/TopAppBar.kt` | A screen's own title, back button, and actions, and the account button |
-| `ScrollAwayBarLayout` | `components/ScrollAwayBar.kt` | A screen's own bar that scrolls away with its content in the desktop layout. See [header and sidebar](#header-and-sidebar) |
-| `SidebarHelpPopup` | `components/desktop/SidebarHelpPopup.kt` | Legal links, support, and data credits in the sidebar's help menu |
+| `SupportingPaneLayout` | `components/SupportingPane.kt` | One item's main content with its facts in a pane beside it when both fit, as on a tablet's giveaway page |
+| `TopLevelTopAppBar`, `TopAppBar`, `ProfileButton` | `components/TopAppBar.kt` | A screen's own title, back button, and actions, and the account button. See [top bars](#top-bars) |
+| `TopBarLayout` | `components/TopBarLayout.kt` | A screen's own bar above its scrolling content, for title and list screens |
 | `DataCredits` | `components/DataCredits.kt` | Linked data credits in Profile |
 | `PrimaryButton`, `TonalButton`, `OutlineButton` | `components/Buttons.kt` | The main action, secondary actions, and links inside cards |
 | `TonalLabelButton`, `TonalIconButton`, `ButtonSize` | `components/Buttons.kt` | A tonal pill with an icon and a label, and an icon-only tile, in the wishlist toggle's proportions. `ButtonSize.Regular` is 48 dp tall with 20 dp side padding and icon. `Compact` is 40 dp with 16 dp and an 18 dp icon, for dense groups of links such as a game's; keep 8 dp between compact buttons, as they are under the touch-target guideline |
@@ -158,129 +165,76 @@ default content color.
 | `CardCover`, `CarouselSection` | `components/` | Game covers and horizontal rows of them |
 | `MediaGallery`, `MediaViewer`, `MediaGalleryState` | `components/media/` | A game's videos and screenshots: a preview, thumbnails, and the full-screen viewer |
 | `ShareButton` | `components/Share.kt` | Sharing a game, giveaway, event, or list; see [sharing](#sharing) |
-| `BraindanceWordmark`, `BrandAccentStrip` | `style/icons/`, `components/desktop/` | The logo and the three-color accent |
+| `BraindanceWordmark`, `BraindanceMark` | `style/icons/` | The logo and the small mark |
 
 ### Page layout
 
 Every screen lays out its content in the same page column, at most `Dimens.pageMaxWidth` (1920 dp) wide and centered
 beside the navigation, so the content's edges stay in place when you switch screens. Its side margin,
-`pageGutter()`, is 16 dp on phones and tablets and 32 dp in the desktop layout of wide Web windows. The navigation
-stays at the window's edge at every width.
+`pageGutter()`, is 16 dp at every window size. The navigation stays at the window's edge at every width.
 
 - Pages are mostly grids of covers, so a wider window shows more of them instead of empty space, as in other media
-  catalogs. Paged grids fit as many columns as their minimum card width allows. Home's rows stop at a maximum per
-  section (`DesktopHomeSections.kt`) that keeps their cards near their usual size. Only windows wider than about
+  catalogs. Paged grids fit as many columns as their minimum card width allows. Only windows wider than about
   2200 dp leave spare width, split evenly on both sides of the column.
 
 - The top bar takes the page's width as `maxContentWidth`, so its back button, title, and actions line up with the
   content. Backgrounds and full-bleed artwork, such as the game details hero, still span the whole width.
 - Inside the column, running text, the search field, and placeholder cards keep their readable width
   (`Dimens.readableTextWidth`, 720 dp), aligned to its start.
-- The desktop layout fills the column. See [desktop layout](#desktop-layout).
 - Scrolling containers span the whole width so the wheel also works over the margins: apply `pageColumn` after
   `verticalScroll`, inset lazy grids and lists with `pageSidePadding`, and let carousels take `pageWidth` and inset
   their cards by the gutter.
 
-### Desktop layout
+### Window sizes
 
-The Web app switches to a desktop layout in windows 768 dp and wider (`desktopLayout()`). Android and iOS keep their
-phone and tablet layouts at every size. The desktop layout has one rule: **every screen fills the page column**.
-Spare width becomes more content, larger media, or a side column, never a narrow column beside empty space. Screens
-fill it in one of four ways, after Material's [canonical layouts][canonical-layouts]:
-
-| Pattern | For | Reuse | Screens |
-| --- | --- | --- | --- |
-| Feed | Grids of equal cards | `CardGrid`, `PagedGrid`, `DesktopCardRow` | Home's rows, search results, See all, events, an event's games |
-| Supporting pane | One item's main content and its facts | `SupportingPaneLayout` | Game and giveaway details. Home's context column follows the same pattern |
-| Section columns | Independent lists or cards | `SectionColumns` | Profile, Discover's previews |
-| Full-width blocks | Heroes, banners, a calendar, a feed's placeholder | `pageColumn`, `ComingSoonCard(maxWidth = Dp.Unspecified)` | Home's hero, an event's header, Library, Releases, News |
-
-- The navigation stays at the window's edge, and the page column is centered beside it. At any window size, every
-  screen's content starts and ends in the same place.
-- Text keeps a readable line length: paragraphs, the search field, and forms stay at most
-  `Dimens.readableTextWidth` (720 dp), at the start of their column, while the cards and panels around them fill.
-  Material's search bar has the same limit: it is 360 to 720 dp wide.
-- Grids add columns from a minimum card width instead of growing their cards, and Home's rows cap the columns per
-  section to keep cards near their usual size.
-- Media grow with their column and fill it. The game gallery's preview is at most 1440 dp wide, wider than its
-  column gets, and 75% of the window's height, so the whole gallery still fits on a landscape phone.
-- A supporting pane is `SupportingPaneWidth` (320 dp) wide at the column's end, top-aligned with the main content.
-  Where the main content would get narrower than its minimum, the pane moves below it at the readable width. Home's
-  context column is 280 dp, so a 1440 dp window still fits five game cards beside it.
-- Section columns are at least `SectionColumnMinWidth` (360 dp) wide, top-aligned, and in reading order, so keyboard
-  and screen reader order match what you see.
-- A placeholder takes the space of what it stands for: a feed's preview spans the column, and a widget's preview
-  fills its side column.
-- Reuse these components and `pageColumn` before writing a new layout. Phones and tablets keep their layouts unless
-  a change means to change them. Check a new desktop layout at 1280, 1920, and 2560 dp.
-
-The breakpoints, with the [Material window size classes][window-size-classes] they fall in:
+Android and iOS have phone and tablet layouts, chosen by the window's width rather than the device, so they follow
+rotation, split screen, and foldables. The breakpoints, with the [Material window size classes][window-size-classes]
+they fall in:
 
 | Width | Material class | What changes |
 | --- | --- | --- |
 | Below 600 dp | Compact | Phone layouts and the bottom navigation bar |
 | 600 dp | Medium | Tablet layouts and the navigation rail (`isLargeWindow()`) |
-| 768 dp | Medium | Web: the desktop layout and its header, with the sidebar collapsed (`DesktopLayout.Compact`) |
-| 1100 dp | Expanded | Web: the sidebar can expand or collapse (`DesktopLayout.Sidebar`) |
-| 1440 dp | Large | Web: Home's context column (`DesktopLayout.Wide`) |
 | 1600 dp | Extra-large | The game gallery's thumbnails move into a rail beside the preview (`isExtraLargeWindow()`) |
 | About 2200 dp | Extra-large | The page column reaches 1920 dp, and wider windows add equal margins around it |
 
-The desktop tiers follow the cards' minimum widths rather than Material's class boundaries exactly. The gallery's rail
-waits for an extra-large window because the rail and a game's supporting pane together take about 560 dp. In a
-narrower window the preview beside them would be too small, so the thumbnails stay in a strip under it.
-
-#### Header and sidebar
-
-The desktop layout has a header above every screen and the navigation beside them. Both are chrome, in the darker
-`navBar` color, and neither scrolls with the page. The header is 52 dp tall with a 40 dp search field, compact for a
-bar on every screen, and the sidebar's brand row has the same height, so the logo and the field share a line.
-
-- The header (`DesktopHeader`) holds only what applies on every screen: the game search field at the start of the
-  page column, then notifications and the account button (`ProfileButton`) at its end. A screen's own title, back
-  button, and actions stay in its top bar below the header, so the header looks the same everywhere.
-- Top-level bars are 52 dp on desktop and 64 dp on phones and tablets. Use `TopAppBar(showBackButton = true)` for
-  screen navigation. Game Details sets the position for all Back buttons.
-  The 44 dp button starts at `pageGutter()` and sits 20 dp below the desktop header or 12 dp below the status bar on
-  phones and tablets. `Dimens.backTopBarHeight` reserves the full 84 dp or 68 dp bar. Use that token for
-  `ScrollAwayBarLayout` and `Dimens.backTopBarHeightWithInsets` for hero content and scrollbars.
-- On desktop, use `ScrollAwayBarLayout` on title and list screens or put the bar inside the scrolling column, as Home,
-  Library, and Profile do. Game, giveaway, and event pages keep their bar over the hero. It starts clear and fills
-  with the page title as the content scrolls under it. Loading and error states use the same Back position. On dark
-  backgrounds, Back uses a stronger light ripple clipped to the circle.
-- Heroes with artwork (game and giveaway pages) leave a band of it between the bar and their content: 16 dp on phones
-  and 32 dp on large screens. On large screens the game backdrop is the smallest IGDB size that fills the window's pixel
-  width, up to 1080p (`BackdropImage.wideUrlFor`), chosen by the window rather than the page, so the file stays the same
-  while the sidebar changes the page's width. Phones keep the small size, where the backdrop sits dimmed and data
-  matters more. The artwork moves with a parallax as the page scrolls (`HeroBackdrop`), shifted while drawing, so
-  scrolling never recomposes. Decorative motion like this and the sidebar's animation stays still when the system asks
-  for less motion (`prefersReducedMotion()`).
-- While a search shows, Discover's title names it ("Results for …") and scrolls away with the results.
-- The header's field and Discover share one search (`SearchQueryState`, provided by `NavigationScaffold` as
-  `LocalSearchQuery`). Typing on any screen opens Discover's results. The field shows the search only while Discover's
-  own screen is open. In the desktop layout Discover shows no field of its own, and `SearchAction` draws nothing.
-- `Navigator.openSearch` and the shortcuts focus the header's field: "/" when no field has the focus, and Ctrl+K or
-  ⌘K anywhere (`SearchShortcuts`, Web only). The empty field shows the "/" hint. Escape clears the search and leaves
-  the field, and Enter searches at once.
-- The sidebar starts collapsed and remembers changes to its width. The expanded sidebar (232 dp) holds the wordmark
-  and destinations. Profile is the header's account button.
-- Below the divider, the expanded sidebar puts Collapse, the animated theme selector, and Help in one row. The
-  80 dp rail stacks a theme menu, Help, and Expand. The theme menu shows the icon for the current choice.
-- Help opens `SidebarHelpPopup` above its button, with support, the privacy policy, the terms of use, the licenses, and
-  the linked data credits. It exists only while open, takes the keyboard focus, closes on Escape, a click outside, or
-  a chosen link, and its links scroll in short windows. Profile lists the same pages on every platform.
-- The rail holds the kit's `mark-echo-on-ink.png` on its Ink tile, in both themes, and each destination as an
-  icon in a pill over its label. The width animates for 250 ms with Material's emphasized easing while the two
-  layouts cross-fade, each at its own width. The choice is kept in the browser's `localStorage` (`LayoutPreferences`),
-  and the privacy policy mentions it. Windows narrower than 1100 dp show the rail without the toggle, and help stays
-  available.
-- A layout whose width can change while it shows, through the sidebar or a resized window, must follow at once.
+- Text keeps a readable line length: paragraphs, the search field, and forms stay at most
+  `Dimens.readableTextWidth` (720 dp), at the start of their column.
+- Media grow with their column. The game gallery's preview is at most 1440 dp wide and 75% of the window's height,
+  so the whole gallery still fits on a landscape phone. Its rail waits for an extra-large window, because in a
+  narrower one the preview beside it would be too small.
+- A supporting pane (`SupportingPaneLayout`) is `SupportingPaneWidth` wide at the column's end, top-aligned with the
+  main content. Where the main content would get narrower than its minimum, the pane moves below it.
+- A layout whose width can change while it shows, through rotation or a resized window, must follow at once.
   `animateContentSize` animates the width too, so fix the width before it (`fillMaxWidth()`) when only the height
   should ease.
-- The app has no footer bar. A bar that stays on screen takes height from every page for links people rarely open.
-  Add a status bar only for live state worth watching, such as being offline.
 
-[canonical-layouts]: https://developer.android.com/develop/adaptive-apps/guides/canonical-layouts
+The web app is built with React in `webApp/src/app` (see [Web app runtime](#web-app-runtime)), and its header,
+footer, and phone bars follow the [product design guide](design/README.md). The Compose app has no desktop layout.
+
+#### Top bars
+
+- Top-level bars are 64 dp. Use `TopAppBar(showBackButton = true)` for screen navigation. Game Details sets the
+  position for all Back buttons: the 44 dp button starts at `pageGutter()` and sits 12 dp below the status bar.
+  `Dimens.backTopBarHeight` reserves the full 68 dp bar, and `Dimens.backTopBarHeightWithInsets` adds the status bar
+  for hero content.
+- Title and list screens keep their bar on screen above the content (`TopBarLayout`), or put it inside the scrolling
+  column, as Home, Library, and Profile do. Game, giveaway, and event pages keep their bar over the hero. It starts
+  clear and fills with the page title as the content scrolls under it. Loading and error states use the same Back
+  position. On dark backgrounds, Back uses a stronger light ripple clipped to the circle.
+- Heroes with artwork (game and giveaway pages) leave a band of it between the bar and their content: 16 dp on phones
+  and 32 dp on large screens. On large screens the game backdrop is the smallest IGDB size that fills the window's pixel
+  width, up to 1080p (`BackdropImage.wideUrlFor`), chosen by the window rather than the page. Phones keep the small
+  size, where the backdrop sits dimmed and data matters more. The artwork moves with a parallax as the page scrolls
+  (`HeroBackdrop`), shifted while drawing, so scrolling never recomposes. Decorative motion like this stays still when
+  the system asks for less motion (`prefersReducedMotion()`).
+- Discover's search (`SearchQueryState`) is held by `NavigationScaffold` and provided as `LocalSearchQuery`, so the
+  typed text outlives Discover's screen. `Navigator.openSearch`, which every search button calls, opens Discover and
+  focuses its field.
+- The Compose app has no footer bar. A bar that stays on screen takes height from every page for links people rarely
+  open. Add a status bar only for live state worth watching, such as being offline. Legal links, support, and the
+  data credits are in Profile's About.
+
 [window-size-classes]: https://developer.android.com/develop/adaptive-apps/guides/use-window-size-classes
 
 ## Validation
@@ -292,37 +246,93 @@ Only a narrow set of prose and landing changes can skip client builds. Hotfix an
 | Check | Command |
 | --- | --- |
 | Android build | `./gradlew :androidApp:build` |
-| Android/shared unit tasks | `./gradlew :androidApp:testDebugUnitTest :shared:testAndroidHostTest` |
-| Android device/emulator | `./gradlew :androidApp:connectedCheck` |
+| Android unit tests | `./gradlew :androidApp:testDebugUnitTest :shared:testAndroidHostTest :core:testAndroidHostTest` |
+| Android device/emulator | `./gradlew -PAPI_FIXTURES=true -PSTAGING_WEB_APP_URL=https://app.example.test :androidApp:connectedCheck` (the journeys read the fixture data and open links to that placeholder web app) |
 | Android baseline profile | `./gradlew :androidApp:generateReleaseBaselineProfile` (rooted emulator or API 33+ device, backend reachable); commit the regenerated `androidApp/src/release/generated/baselineProfiles/` |
-| Production Web bundle | `./gradlew :webApp:wasmJsBrowserDistribution` |
+| Web logic and facade tests | `./gradlew :core:jsBrowserTest :webApp:jsBrowserTest` (headless Chrome) |
+| Web app checks | `./gradlew :webApp:webCheck` (TypeScript, Biome, Vitest, and the size budget of a production build) |
+| Production Web distribution | `./gradlew :webApp:webDistribution`, written to `webApp/build/dist/web` |
+| Link-preview worker | `node --test webApp/src/edgeTest/*.test.mjs` |
+| Web browser smoke test | `./gradlew -PAPI_FIXTURES=true :webApp:webE2e` walks the main journeys on the fixture data, and `./gradlew :webApp:webE2e` checks the build with an API that cannot be reached, or with none (headless Chrome, or `CHROME_BIN`) |
 | iOS Simulator framework | `./gradlew :shared:linkDebugFrameworkIosSimulatorArm64` |
+| iOS Simulator tests | `./gradlew :shared:iosSimulatorArm64Test :core:iosSimulatorArm64Test` |
 | Formatting and static analysis | `./gradlew ktlintFormat detekt` |
 | License notices | `python3 .github/scripts/check-licenses.py` |
+| Deployment scripts | `python3 -B -m unittest discover -s .github/scripts -p 'test_deploy_*.py'` (local fakes of the site, the API, Cloudflare and Discord) |
+| Live journey self-test | `WEB_E2E_DIST=webApp/build/dist/web node --test webApp/src/e2eTest/live.selftest.mjs` (a production-form distribution, local servers only) |
 | Landing site | `python3 .github/scripts/check-landing.py` (pages, tags, links, structured data, sitemap) |
 
 Android connected checks need a device/emulator; CI covers API 24 and 35, including packaged backup rules.
+Use an emulator of your own for them (`ANDROID_SERIAL` picks one), because they install the debug app over the one on
+the device. Fixture builds cannot also name an API: with API URLs in `local.properties`, add
+`-PBACKEND_BASE_URL= -PSTAGING_BACKEND_BASE_URL=` to the fixture commands.
+
 iOS checks need macOS/Xcode and target the ARM64 Simulator. Some test tasks have no test sources, so success alone
 does not establish behavior coverage. Review ktlint formatting changes and report unavailable checks.
 Documentation-only changes need link and accuracy checks, not an app build.
 
-Detekt runs syntax rules from `config/detekt-config.yml`. The shared `detektAndroidMain` task adds deprecation and
-nullable-call checks for common and Android sources using `config/detekt-type-resolution.yml` and the Android
+`webE2e` builds the distribution, serves it on this computer through its own `_worker.js` and `_headers`, and lets no
+request leave the computer. After every step it checks for policy violations, uncaught errors, unexpected status
+codes, one `h1`, alt text, named links and buttons, and sideways scrolling. The run without fixtures takes the build's
+API URL (`STAGING_BACKEND_BASE_URL`, or `BACKEND_BASE_URL` for `WEB_ENVIRONMENT=production`), which it never reaches,
+or none, as in pull request builds. A failed
+journey leaves its screenshot, DOM, and log in `webApp/build/e2e/`. The same test's live mode (`:webApp:webE2eLive`),
+which CI runs after a staging deployment, walks a deployed site read-only instead: it reaches only the site and the
+hosts the served page's policy names, sends only GET requests, adds the Access service token to the site's requests
+alone, and removes the site, the API and the token from its output and artefacts. `live.selftest.mjs` proves those rules
+on this computer with three local servers. `webApp/src/edgeTest/route-vectors.json` lists
+the addresses every route source must read alike. The worker tests, `RouteSourcesTest` in `core`, and `webE2e` read it.
+
+For a visual change to the web app, `./gradlew -PAPI_FIXTURES=true :webApp:webShots` captures the main pages at 1440
+and 390 wide in both themes into `webApp/build/e2e/shots/`. Add `-PwebShotsCompare=<directory>` to list the screens
+that differ from earlier captures, with diff images. Captures compare only with ones from the same machine. Keep the
+approved set in the ignored `.local-docs/visual/web/approved/` and update it only after reviewing the change. It is an
+aid for review, not a check.
+
+Detekt runs syntax rules from `config/detekt-config.yml`. The core and shared `detektAndroidMain` tasks add deprecation
+and nullable-call checks for common and Android sources using `config/detekt-type-resolution.yml` and the Android
 classpath. Keep this pass focused while Detekt uses an older Kotlin compiler than the app. The Kotlin compiler
 rejects unsafe nullable calls and treats deprecation warnings as errors in app code on Android, iOS, and Web.
 Each Detekt task writes its HTML report under its project's `build/reports/detekt/` directory.
 
-When the client's API use changes, update [openapi.yaml](openapi.yaml), the models, and the fixtures in
-`shared/src/apiFixtures` together. `ApiContractTest`, in the shared unit tasks, fails when the contract and the
-client's endpoints or models differ.
+The API contract is [openapi.json](openapi.json), OpenAPI 3.1 as JSON. When the client's API use or the API's
+behavior changes, update it, the models and `ApiConfig`, and the fixtures in `core/src/apiFixtures` together, and raise
+its `info.version`. Its `info.x-min-backend-version` names the oldest API version the clients built from it work with.
+Raise it in the change that makes a client depend on newer API behavior: the production web job then refuses to deploy
+until the API reports that version (see [releases.md](releases.md#hotfixes)). The core module's Android unit tests
+(which the shared unit task runs) check it without an OpenAPI library:
+
+- `ApiContractTest`: the paths equal the client's endpoints, each schema has exactly its model's fields, the game
+  kinds and sign-in providers equal the contract's lists, and the minimum API version is `MAJOR.MINOR.PATCH`.
+- `ApiClientConformanceTest`: every request the app's remotes send fits its operation, and the app reads each success
+  answer with only the required fields, with every field, and with nullable fields null and unknown values in open
+  lists (`x-extensible-enum`).
+- `ApiFixtureContractTest`: every answer of the offline fixtures fits the contract, and every error status they use
+  is documented.
+- `ApiContractCompatibilityTest`: nothing an installed app relies on changed since
+  [openapi-released.json](openapi-released.json), the contract of the newest release published before this version,
+  and the baseline names that release as `CHANGELOG.md` and `version.xcconfig` give it.
+- `ContractValidatorTest`: the checks in `ContractSupport.kt` themselves. They know only the keywords the contract
+  uses and refuse any other when the contract loads. Add support there, and in the API's copy of that file, before
+  the contract uses a new keyword.
+
+A change that could break an installed app, such as a removed field or status, a field that can now be null, or a
+new required request field, fails the compatibility test, which prints the change's ID. If the break is intended, add
+that ID with a reason to [openapi-accepted-changes.json](openapi-accepted-changes.json). The release pull request
+shows these records, and reviewing it approves them. A new value in an open list needs no record. Request bodies are
+compared only where the baseline lists their properties. Contracts before 0.39.0 describe bodies in prose, so while
+the baseline is `app-v0.38.1`, a changed request body passes every check and needs review by eye. The API's tests
+check a pinned copy of this file, so deploy a changed API before the clients that need it. The first change on each
+new branch moves the baseline ([releases.md](releases.md#version-changes)).
 
 Version and changelog rules are in [releases.md](releases.md#version-changes).
 
 ## Links
 
-Every screen a link can open has one address on the Web app, `https://app.braindancegg.com`. `webPathToRoute` in
-`shared/.../navigation/BrowserHistory.kt` is the only parser, so the browser, Android, and iOS open the same screen
-for the same link:
+Every screen a link can open has one address on the Web app, `https://app.braindancegg.com`. `webPathToPage` in
+`core/.../navigation/AppPage.kt` is the only parser, so the browser, Android, and iOS open the same screen for the
+same link. The web app reads addresses through it, and on Android and iOS `appLinkRoute` in `shared` maps its result
+to a route (`toRoute` in `RoutePages.kt`):
 
 | Path | Screen |
 | --- | --- |
@@ -338,7 +348,7 @@ Without the app, or before the platform has verified the domain, links open in t
 
 - **Android App Links:** the intent filter in `androidApp/src/main/AndroidManifest.xml` lists the paths above; keep
   it in step with the parser. Android verifies the domain against
-  `webApp/src/wasmJsMain/resources/.well-known/assetlinks.json`, which names each package and the SHA-256 fingerprint
+  `webApp/src/jsMain/resources/.well-known/assetlinks.json`, which names each package and the SHA-256 fingerprint
   of its signing certificate (`apksigner verify --print-certs <apk>`). The staging web app names the staging build;
   production names the store build and its release certificate (`defaultReleaseCertificate` in
   `webApp/build.gradle.kts`, also in `landing/.well-known/assetlinks.json` for passkeys). If Play App Signing ever
@@ -361,18 +371,17 @@ link, not to GamerPower or the store.
 
 Use `ShareButton` (`ui/components/Share.kt`) in the top bar of a full list, giveaway, event, or game. It opens the
 system share sheet through ShareKit:
-Android's chooser, iOS's activity sheet, or the Web Share API, which needs HTTPS and a click. Where there is no sheet,
+Android's chooser or iOS's activity sheet. Where there is no sheet,
 or it cannot open, the button copies the message and shows a check mark for two seconds; cancelling the sheet is not
-an error. `showsShareActions()` shows share buttons on every touch-screen device, including Web tablets and
-foldables in the desktop layout, and in the standard layout of narrow windows. It hides them only in the Web desktop
-layout on devices without a touch screen, whose address bar already holds the link; Profile's share row follows the
-same rule. UI tests provide their own `ShareSheet` through `LocalShareSheet`, because the real sheet needs a running
-app.
+an error. UI tests provide their own `ShareSheet` through `LocalShareSheet`, because the real sheet needs a running
+app. The web app's `ShareButton.tsx` shares the same link, which Kotlin builds (`shareUrl` in `core`). Phones open the
+system share sheet where the browser has one. Elsewhere, and when there is no sheet, the link is copied and a toast
+confirms it. A cancelled share says nothing.
 
 ### Search and link previews
 
-The Web app draws into a canvas, so search engines and link previews read only each page's HTML head. Every address
-therefore gets its own title, description, canonical link, and preview image:
+The web app renders its pages in the browser, so link previews and search engines that do not run scripts read only
+each page's HTML head. Every address therefore gets its own title, description, canonical link, and preview image:
 
 | Pages | Served by | Indexed |
 | --- | --- | --- |
@@ -397,105 +406,87 @@ therefore gets its own title, description, canonical link, and preview image:
   generic preview. If the Function does not run, for example after the free daily allowance (100,000 requests) is
   used up, `_redirects` still serves the app on those paths.
 - **Tab titles while browsing:** the HTML title covers the address the page was opened at. As the app moves between
-  screens, each screen names itself with `PageTitle(route, title)` from its own composable, next to the title it shows
-  (never from its route's `Content`), such as "Discover | Braindance" or a game's name once it has loaded, so the tab
-  and its history entries say where they lead, and screen readers announce it. A screen that has not named itself shows
-  "Braindance".
+  pages, each page names itself with `usePageTitle(name)` (`webApp/src/app/router/title.ts`) once its name is known,
+  such as "Discover | Braindance" or a game's name once it has loaded, so the tab and its history entries say where
+  they lead. A page that has not named itself shows "Braindance". Home keeps the title it is served with.
 - **Abuse:** the zone's per-IP rate limit covers game and giveaway preview paths with the API's per-game routes and search. Event previews use the shared events feed.
 - **Checks:** `node --test webApp/src/edgeTest/*.test.mjs` tests the worker. To try the whole site locally, serve
-  the production distribution with `npx wrangler@4.168.0 pages dev <dist>`; the app's own API requests then fail
-  CORS, but the HTML, statuses, and previews are the same as on Cloudflare.
+  the production distribution with `npx wrangler@4.168.0 pages dev webApp/build/dist/web`; the app's own API requests
+  then fail CORS, but the HTML, statuses, and previews are the same as on Cloudflare.
 
 A new fixed path needs an entry in `webPages`; a new ID path needs the worker's routes, `_routes.json`, and
 `_redirects`. Otherwise the address answers 404.
 
+## Videos and the media viewer on Android and iOS
+
+Videos play only in the game gallery's preview (`MediaGallery`); the full-screen viewer (`MediaViewer`) shows
+screenshots only and shares its `MediaGalleryState`. It is drawn above the app through `FullWindowOverlay`, not as a
+route, and it handles Android's Back key itself, because Compose would spend the key on clearing focus.
+
+- YouTube's privacy-enhanced player loads only after the user presses play: the player page from `YouTubeEmbed.kt` in
+  a WebView or WKWebView (`YouTubePlayer.*.kt`). The page reports a failure by navigating to `PLAYER_ERROR_URL`, which
+  the web view intercepts.
+- The preview keeps one web view from the first play until it leaves: another video loads into it, and stopping
+  unloads, hides, and shrinks it. Never remove a platform view on its own while its parent layout stays; Compose on
+  Android can then crash with "LayoutNode should be attached to an owner". A WebView in Compose needs `MATCH_PARENT`
+  layout parameters and is destroyed only after Compose has detached it.
+- `MainActivity` handles rotation and resizing itself (`configChanges`), so a playing video survives them. Read the
+  window size through `windowSize()` (`system/WindowSize.kt`): on Android, `LocalWindowInfo.containerSize` trails one
+  rotation behind.
+
 ## Web app runtime
 
-The Web app draws every screen into one canvas with Compose. `WebAppHost` (`shared/src/wasmJsMain`), which
-`webApp`'s `main` wraps around the app, supplies the browser behavior Compose's Web host lacks:
+The web app is a React and TypeScript UI (`webApp/src/app`) over a Kotlin/JS facade
+(`webApp/src/jsMain/kotlin/dev/vladleesi/braindanceapp/web`), which exports `core`'s logic with generated typings
+(`webApp/build/dist/js/productionLibrary/braindance.d.mts`, the authoritative API). Vite bundles both. Gradle runs every
+web command with the Node.js the Kotlin plugin downloads (`webApp/build.gradle.kts`): `npmCi`, `webTypecheck`,
+`webLint` (Biome), `webTest` (Vitest), `webBudget`, `webCheck` (those four), `webDistribution`, and `webDev`.
 
-- **Startup:** the page's loading screen (`#boot` in `index.html`) sits outside the app's container and stays until
-  every string and the typography's fonts (`AppFonts`) are in Compose's resource caches; it is removed in the same
-  frame as the first screen, so no page shows empty text or a fallback font. `WebResourceReader` reads the
-  resources at their fingerprinted addresses (served by the page's preloads and the browser cache) and keeps the
-  strings file in memory. Compose's default reader keeps a Cache Storage copy that it clears on every load and then
-  reads each string through it in turn; the app deletes that copy. If a resource fails to load, the app starts
-  without waiting.
-- **Scrolling:** Compose's Web host drops lazy layouts' prefetch requests, so items were composed only once they
-  scrolled into view, inside the wheel event. `WebPrefetchScheduler` runs those requests in the time each animation
-  frame leaves, which also lets cache windows (`rememberLazyCacheWindow`) prepare items ahead. It implements
-  Compose's `@InternalComposeUiApi` `PlatformPrefetchScheduler`: after a Compose upgrade, check that it still compiles
-  and that scrolling a long grid keeps wheel handling short, and remove it once Compose Web schedules prefetching
-  itself.
-- **Links:** apply `Modifier.routeLink(route)` to anything that opens a screen (cards use it through
-  `cardClickable`), including buttons such as "Open Releases" and chips such as a game's versions. On the Web, a
-  middle click, Ctrl-click (⌘-click on Apple systems), or Shift-click opens the route's address with `window.open`,
-  so the browser chooses the tab or window as for a real link. Elsewhere it does nothing. For a link inside a text,
-  such as a `LinkAnnotation` span, apply `Modifier.routeTextLink(route) { position -> ... }` to the text, with a
-  check of whether the position is over the link (`TextLayoutResult.hits` in `GameRelations.kt`).
-- **Software keyboard:** Safari on iPhone and iPad opens the keyboard only for focus given during a tap, not for
-  focus a screen gives its field after it opens. A tap that leads to a text field, such as `Navigator.openSearch`,
-  calls `prepareSoftwareKeyboard()` first: on touch devices it focuses an invisible input at once, and the keyboard
-  stays open when the field takes focus.
-- **External links:** `WebUriHandler` opens pages in a new tab with `noopener` and `mailto:` addresses from the
-  current tab. Give elements that open them `Modifier.externalLink(open)` with the same action as their click, so a
-  middle click opens them too.
-- **Videos and the media viewer:** videos play only in the game gallery's preview (`MediaGallery`); the full-screen
-  viewer (`MediaViewer`) shows screenshots only and shares its `MediaGalleryState`. It is drawn above the app through
-  `FullWindowOverlay`, not as a route: the browser's Back closes it through its own history entry
-  (`BrowserBackEntry`), and it handles Android's Back key itself, because Compose would spend the key on clearing focus.
-  - YouTube's privacy-enhanced player loads only after the user presses play: an iframe over the canvas on the Web, and
-    the player page from `YouTubeEmbed.kt` in a WebView or WKWebView on Android and iOS (`YouTubePlayer.*.kt`). The
-    page reports a failure by navigating to `PLAYER_ERROR_URL`, which the web view intercepts.
-  - On Android and iOS, the preview keeps one web view from the first play until it leaves: another video loads into
-    it, and stopping unloads, hides, and shrinks it. Never remove a platform view on its own while its parent layout
-    stays; Compose on Android can then crash with "LayoutNode should be attached to an owner". A WebView in Compose
-    needs `MATCH_PARENT` layout parameters and is destroyed only after Compose has detached it.
-  - `MainActivity` handles rotation and resizing itself (`configChanges`), so a playing video survives them. Read the
-    window size through `windowSize()` (`system/WindowSize.kt`): on Android, `LocalWindowInfo.containerSize` trails
-    one rotation behind.
-  - On the Web, the iframe is clipped below the bar the page scrolls under (`coveredTop`). It keeps the mouse wheel to
-    itself, so a transparent shield sends wheel deltas over the picture to the details page while the video starts,
-    plays, or is paused. Clicks over the picture pause or resume playback. YouTube's controls and paused header stay
-    accessible, and its end screen takes over when playback finishes. Native scroll chaining over those areas
-    moves the details page through the player's scrollable wrapper. The Media heading shows startup progress.
-    The app reads YouTube's message channel (`enablejsapi`, `EmbedEvent`) only from the frame and YouTube's origin.
-    It retries once with sound muted if playback is blocked or stalls before buffering. Without a response, the
-    shield steps aside after ten seconds. Keep `frame-src` and
-    `https://i.ytimg.com` in `index.html`'s content security policy in step with it.
-- **Autoscrolling:** on Windows, a middle press that no link takes, over a page that can scroll, starts the
-  browser-style autoscroll (`PageAutoscrollHost`). A marker appears at the press point, and the page scrolls faster
-  the farther the pointer moves from it. After a click, autoscrolling continues until the next click, Esc, a wheel
-  scroll, or the window losing focus. That click does nothing else. A press that moves past the dead zone scrolls
-  only until it is released. Pages take part through `PageScrollbar(state)`, so a new scrolling screen needs only
-  that call. Autoscrolling moves the page's own vertical scroll, not horizontal rows inside it. Only Windows gets it:
-  macOS has no such convention, and Linux pastes on a middle click.
-- **List scrollbars:** a list of fixed size inside a page, such as the game gallery's thumbnails, takes
-  `ListScrollbar(state)` after it in a row, or `ListScrollbar(state, orientation = Orientation.Horizontal)` under a
-  horizontal one in a column. For mouse users it stays visible while the list can scroll, and it keeps its space when
-  the list fits, so the list never changes size. The horizontal gallery scrollbar reserves 12 dp and paints a
-  4 dp thumb. Vertical scrollbars keep their 10 dp gutter.
-
-Some browser behavior is out of reach while Compose draws into a canvas: a right click shows no browser menu, because
-the browser offers its link menu only over a real link element, and Compose has no link role for elements to place
-one for (Compose blocks the menu on its canvas); for the same reason, hovering a link shows no address in the
-browser's status area; text is selectable only inside Compose selection containers; and a mouse wheel
-moves lists by the distance the browser reports in its wheel events, which Compose converts without a setting for
-the app to tune, so one notch can move a list less than the same browser scrolls a page.
+- **Boundary:** Kotlin owns every request, browser storage, validation, the rules for when an action is available,
+  everything computed from API data, the route table, and sign-in. TypeScript lays out, styles, and animates, and
+  handles focus, scrolling, the keyboard, history, the clipboard, sharing, and the tab title. Biome and the source
+  scan test (`src/app/test/sources.test.ts`) reject network calls, browser storage, HTML injection, and `eval` in
+  `src/app`.
+- **Startup:** `startBraindance` runs once per page (`bridge/start.ts`). It checks the build's settings, starts the
+  Kotlin graph, and takes a sign-in return marker from the address before the router reads it. A second start would
+  share the first one's HTTP client, so hot reload keeps the started app on the page.
+- **State:** each page gets a screen holder from Kotlin and reads it with `useObservable(holder.state)`. A view changes
+  only through `subscribe`, which can run after the command that caused it has returned. The router keeps the holders
+  of the last 10 history entries, so Back shows a loaded page at its scroll position without new requests, and
+  disposes the others. Never dispose a holder in an effect.
+- **Links and history:** every link is a real `<a href>` built from a Kotlin path (`router/Link.tsx`). A plain click
+  opens the page in place, and modified or middle clicks stay with the browser. The router (`router/router.ts`) reads
+  addresses only through Kotlin's route table, never pushes an entry while it handles Back or Forward, and moves focus
+  to the page's heading. The media viewer has its own history entry, so Back closes it.
+- **Sign-in fields:** password, code, and recovery-code fields are uncontrolled inputs, read once on submit and then
+  cleared, because React copies a controlled value into the `value` attribute. Every field takes its length limit
+  from Kotlin (`AuthRules`). The sign-in and account wording is in `components/auth/authStrings.ts`, outside the
+  initial load.
+- **Media:** a video is a still with a play button until the user presses it. Only then does the privacy-enhanced
+  YouTube player load, from the address Kotlin built (`components/media/MediaViewer.tsx`).
+- **Failures:** each page's code, and the media viewer's, loads when it first opens (`router/retryableLazy.ts`). When
+  it cannot load, because the connection dropped or a new deployment replaced the file, the header and navigation stay
+  and the page's place offers Try again and Reload page. The viewer closes through history and says so instead.
+  Anything else that fails to draw shows a message with Reload page. Nothing reloads on its own.
+- **Styles:** the tokens are CSS custom properties in `styles/tokens.css`. Font sizes are in `rem`, every transition
+  uses `var(--bd-motion)` so reduced motion can stop it, and windows narrower than 48em get the phone layout.
+- **Development:** `./gradlew :webApp:webDev` serves the development library on port 8080 and reloads React code as
+  you edit it. Restart it after a Kotlin change. Only the development page's policy allows the inline scripts and
+  styles of hot reload and its WebSocket. The production build carries the strict policy, and
+  `:webApp:webDistribution` fails unless the page has exactly that policy.
 
 ## Optional independent hosting
 
-Hosting your own Web build needs your own API that implements [openapi.yaml](openapi.yaml); this repository does
-not include one. Set its HTTPS URL as `BACKEND_BASE_URL`, run `./gradlew :webApp:wasmJsBrowserDistribution`, and
-serve `webApp/build/dist/wasmJs/productionExecutable` over HTTPS with compression and the `application/wasm` MIME
-type. The API's CORS allowlist must include the site's exact origin.
+Hosting your own Web build needs your own API that implements [openapi.json](openapi.json); this repository does
+not include one. Set its HTTPS URL as `BACKEND_BASE_URL`, run
+`./gradlew -PWEB_ENVIRONMENT=production :webApp:webDistribution`, and serve `webApp/build/dist/web` over HTTPS with
+compression. The API's CORS allowlist must include the site's exact origin.
 
 Serve the fixed pages' files at their paths without the extension (`popular.html` at `/popular`), `index.html` for
 `/games/*`, `/game/*`, `/events/*`, and `/giveaway/*`, and `404.html` with status 404 for anything else; `_worker.js`,
 `_routes.json`, and `_redirects` do this on Cloudflare Pages only. Set `WEB_PUBLIC_URL` to the site's own origin, so
-canonical links and the sitemap do not point to the Braindance Web app. Cache
-fingerprinted assets (`*.wasm`, `webApp.*`, and `composeResources/`, whose URLs carry a content fingerprint in the
-`v` query) immutably, include the query in any CDN cache key, and keep HTML revalidatable. The distribution's
+canonical links and the sitemap do not point to the Braindance Web app. Cache `assets/`, whose file names carry a
+hash of their content, immutably, and keep HTML and every other file revalidatable. The distribution's
 `_headers` file sets these lifetimes and the security headers on Cloudflare Pages; mirror them on other hosts.
 
 Before enabling publication workflows for your own infrastructure, replace or disable their existing deployment

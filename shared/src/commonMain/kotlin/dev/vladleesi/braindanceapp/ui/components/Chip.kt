@@ -32,7 +32,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import dev.vladleesi.braindanceapp.system.desktopLayout
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.CornerShapes
 import dev.vladleesi.braindanceapp.ui.style.Dimens
@@ -48,7 +47,6 @@ import dev.vladleesi.braindanceapp.utils.isFocusVisible
 import dev.vladleesi.braindanceapp.utils.placeholder
 
 // Desktop chips pad 18 dp at the sides; phones 16 dp.
-private val ChipSidePadding = Dimens.space4 + Dimens.micro
 private val SelectionIconSize = 16.dp
 
 /** A selectable control, or a static outlined label when there is no action. */
@@ -99,7 +97,7 @@ fun Chip(
         modifier =
             modifier
                 .placeholder(visible = placeholder, shape = CornerShapes.pill)
-                .heightIn(min = if (desktopLayout() == null) Dimens.touchMin else Dimens.controlMd)
+                .heightIn(min = Dimens.touchMin)
                 .focusRing(interactionSource.isFocusVisible(), CornerShapes.pill)
                 .clip(CornerShapes.pill)
                 .background(if (isSelected) inverse else tonal)
@@ -113,7 +111,7 @@ fun Chip(
                     } else {
                         Modifier.semantics { contentDescription = accessibleText }
                     },
-                ).padding(horizontal = if (desktopLayout() == null) Dimens.space4 else ChipSidePadding),
+                ).padding(horizontal = Dimens.space4),
         horizontalArrangement = Arrangement.spacedBy(Dimens.space2),
         verticalAlignment = Alignment.CenterVertically,
     ) {

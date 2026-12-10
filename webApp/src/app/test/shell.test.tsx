@@ -1,0 +1,217 @@
+// SPDX-License-Identifier: MPL-2.0
+
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { LoadStatus, ThemeKind } from "braindance";
+import { describe, expect, it } from "vitest";
+import { strings } from "../strings";
+import { fakeApp, homeView } from "../testing/fakes";
+import { media } from "../testing/media";
+import { nextPopState, renderApp } from "../testing/render";
+
+/** A tab of the header's main navigation; the footer links to the same pages. */
+function tab(name: string): HTMLElement {
+    return within(screen.getByRole("navigation", { name: strings.mainNavigation })).getByRole("link", { name });
+}
+
+describe("Links", () => {
+    it("are real links to the Kotlin paths, with the base path", async () => {
+        await renderApp("/sub/", fakeApp(), "/sub/");
+        const nav = screen.getByRole("navigation", { name: strings.mainNavigation });
+        const discover = within(nav).getByRole("link", { name: strings.navigation.discover });
+        expect(discover.getAttribute("href")).toBe("/sub/discover");
+        expect(screen.getByRole("link", { name: strings.homeLink }).getAttribute("href")).toBe("/sub/");
+    });
+
+    it("open the page in place on a plain click", async () => {
+        const { router } = await renderApp("/");
+        const length = window.history.length;
+        await userEvent.click(tab(strings.navigation.discover));
+
+        expect(window.location.pathname).toBe("/discover");
+        expect(window.history.length).toBe(length + 1);
+        expect(router.getLocation().page?.kind.name).toBe("Discover");
+        expect(await screen.findByRole("heading", { level: 1, name: strings.pages.Discover })).toBeTruthy();
+    });
+
+    it("leave clicks with a modifier or another button to the browser", async () => {
+        await renderApp("/");
+        const link = tab(strings.navigation.news);
+        for (const modifier of [
+            { ctrlKey: true },
+            { metaKey: true },
+            { shiftKey: true },
+            { altKey: true },
+            { button: 1 },
+        ]) {
+            const notCancelled = fireEvent.click(link, modifier);
+            expect(notCancelled).toBe(true);
+        }
+        expect(window.location.pathname).toBe("/");
+    });
+});
+
+describe("Titles", () => {
+    it("keep Home's served title", async () => {
+        await renderApp("/");
+        await waitFor(() => expect(document.title).toBe(strings.homeDocumentTitle));
+    });
+
+    it("name each page once known, and show Braindance before that", async () => {
+        await renderApp("/");
+        await userEvent.click(tab(strings.navigation.library));
+        await screen.findByRole("heading", { level: 1, name: strings.pages.Library });
+        expect(document.title).toBe(`${strings.pages.Library} | Braindance`);
+    });
+
+    it("go back to the page's own title after Back", async () => {
+        await renderApp("/");
+        await userEvent.click(tab(strings.navigation.news));
+        await screen.findByRole("heading", { level: 1, name: strings.pages.News });
+        const popped = nextPopState();
+        window.history.back();
+        await popped;
+        await waitFor(() => expect(document.title).toBe(strings.homeDocumentTitle));
+    });
+});
+
+describe("Focus", () => {
+    it("starts with the skip link, which leads to main", async () => {
+        await renderApp("/");
+        await userEvent.tab();
+        const skip = screen.getByRole("link", { name: strings.skipToContent });
+        expect(document.activeElement).toBe(skip);
+        expect(skip.getAttribute("href")).toBe("#main");
+        expect(document.getElementById("main")?.getAttribute("tabindex")).toBe("-1");
+    });
+
+    it("leaves focus alone on the first page and moves it to the new page's heading after a navigation", async () => {
+        await renderApp("/");
+        expect(document.activeElement).toBe(document.body);
+
+        await userEvent.click(tab(strings.navigation.releases));
+        const heading = await screen.findByRole("heading", { level: 1, name: strings.pages.Releases });
+        await waitFor(() => expect(document.activeElement).toBe(heading));
+    });
+
+    it("follows reading order: skip link, logo, tabs, search, notifications, account", async () => {
+        await renderApp("/");
+        const order: string[] = [];
+        for (let step = 0; step < 10; step++) {
+            await userEvent.tab();
+            const element = document.activeElement as HTMLElement;
+            order.push(element.getAttribute("aria-label") ?? element.textContent ?? "");
+        }
+        expect(order).toEqual([
+            strings.skipToContent,
+            strings.homeLink,
+            strings.navigation.home,
+            strings.navigation.discover,
+            strings.navigation.releases,
+            strings.navigation.news,
+            strings.navigation.library,
+            strings.searchPlaceholder,
+            strings.notifications,
+            strings.account,
+        ]);
+    });
+});
+
+describe("Semantics", () => {
+    it("has the landmarks and one h1", async () => {
+        await renderApp("/");
+        expect(screen.getByRole("banner")).toBeTruthy();
+        expect(screen.getByRole("navigation", { name: strings.mainNavigation })).toBeTruthy();
+        expect(screen.getByRole("main").id).toBe("main");
+        expect(screen.getByRole("contentinfo")).toBeTruthy();
+        expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    });
+
+    it("marks the current tab and keeps the stripes for it", async () => {
+        await renderApp("/discover");
+        const current = tab(strings.navigation.discover);
+        expect(current.getAttribute("aria-current")).toBe("page");
+        expect(tab(strings.navigation.home).getAttribute("aria-current")).toBeNull();
+    });
+
+    it("gives phones the bottom bar, and the sign-in page the minimal header", async () => {
+        media.desktop = false;
+        await renderApp("/popular");
+        const bar = screen.getByRole("navigation", { name: strings.mainNavigation });
+        expect(within(bar).getByRole("link", { name: strings.navigation.home }).getAttribute("aria-current")).toBe(
+            "true",
+        );
+        expect(screen.queryByRole("contentinfo")).toBeNull();
+
+        act(() => media.set({ desktop: true }));
+        await userEvent.click(screen.getByRole("button", { name: strings.account }));
+        await userEvent.click(screen.getByRole("link", { name: strings.signIn }));
+        await screen.findByRole("heading", { level: 1, name: strings.pages.SignIn });
+        expect(screen.queryByRole("navigation", { name: strings.mainNavigation })).toBeNull();
+        expect(screen.getByRole("link", { name: strings.close }).getAttribute("href")).toBe("/popular");
+    });
+});
+
+describe("Kotlin state through the bridge", () => {
+    it("renders Home's holder state as it changes, and opens one holder per entry", async () => {
+        const fake = fakeApp();
+        await renderApp("/", fake);
+        expect(fake.homes).toHaveLength(1);
+        const home = fake.homes[0];
+        if (!home) throw new Error("no Home holder");
+        act(() => home.state.set(homeView(LoadStatus.Ready)));
+        await waitFor(() => expect(document.querySelectorAll('[data-shelf-status="Ready"]')).toHaveLength(4));
+        expect(fake.homes).toHaveLength(1);
+    });
+
+    it("tells Home when the page is hidden and shown again", async () => {
+        const fake = fakeApp();
+        await renderApp("/", fake);
+        const home = fake.homes[0];
+        Object.defineProperty(document, "hidden", { configurable: true, value: true });
+        document.dispatchEvent(new Event("visibilitychange"));
+        Object.defineProperty(document, "hidden", { configurable: true, value: false });
+        document.dispatchEvent(new Event("visibilitychange"));
+        expect(home?.pageHidden).toHaveBeenCalledTimes(1);
+        expect(home?.pageShown).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe("Theme", () => {
+    it("applies the chosen theme and the system's for System", async () => {
+        const meta = document.createElement("meta");
+        meta.name = "theme-color";
+        document.head.append(meta);
+        const fake = fakeApp();
+        await renderApp("/", fake);
+        expect(document.documentElement.dataset.theme).toBe("dark");
+        expect(meta.content).toBe("#070A10");
+
+        const footer = screen.getByRole("contentinfo");
+        await userEvent.click(within(footer).getByRole("radio", { name: strings.themeLight }));
+        expect(fake.choose).toHaveBeenCalledWith(ThemeKind.Light);
+        await waitFor(() => expect(document.documentElement.dataset.theme).toBe("light"));
+        expect(meta.content).toBe("#FFFFFF");
+
+        await userEvent.click(within(footer).getByRole("radio", { name: strings.themeSystem }));
+        expect(document.documentElement.dataset.theme).toBe("dark");
+        act(() => media.set({ systemDark: false }));
+        expect(document.documentElement.dataset.theme).toBe("light");
+        meta.remove();
+    });
+
+    it("moves the selection with the arrow keys", async () => {
+        const fake = fakeApp();
+        await renderApp("/", fake);
+        const group = within(screen.getByRole("contentinfo")).getByRole("radiogroup", { name: strings.theme });
+        const dark = within(group).getByRole("radio", { name: strings.themeDark });
+        expect((dark as HTMLInputElement).checked).toBe(true);
+
+        dark.focus();
+        await userEvent.keyboard("{ArrowLeft}");
+        expect(fake.choose).toHaveBeenLastCalledWith(ThemeKind.System);
+        expect((within(group).getByRole("radio", { name: strings.themeSystem }) as HTMLInputElement).checked).toBe(
+            true,
+        );
+    });
+});

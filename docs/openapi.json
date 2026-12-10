@@ -1,0 +1,2946 @@
+{
+    "openapi": "3.1.0",
+    "info": {
+        "title": "Braindance API (client contract)",
+        "version": "1.1.0",
+        "x-min-backend-version": "0.25.0",
+        "description": "JSON API that serves game data from IGDB and giveaways from GamerPower, and the sign-in and account routes the clients use. Sign-in requests are never retried, except a refresh, up to twice, with its retry key. Responses may contain fields not listed here, which clients ignore. Clients retry 502, 503, and 504 and treat 429 as rate limiting. A 429 or 503 may carry Retry-After in seconds, which browsers can read on the sign-in and account routes.",
+        "license": {
+            "name": "MPL-2.0",
+            "identifier": "MPL-2.0"
+        }
+    },
+    "servers": [
+        {
+            "url": "https://api.example.com"
+        }
+    ],
+    "paths": {
+        "/v1/games/trending": {
+            "get": {
+                "summary": "Popular Right Now, ranked by the API, 20 games per page.",
+                "operationId": "trendingNow",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/FeedPage"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Ranked game cards.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/TrendingGameItem"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/games/anticipated": {
+            "get": {
+                "summary": "Most Anticipated, as compact cards with id, name, and cover only.",
+                "operationId": "mostAnticipated",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/FeedPage"
+                    },
+                    {
+                        "$ref": "#/components/parameters/PageSize"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Upcoming games. Pages after the first need pageSize 20 and must start within the first 200 games; a short page is the last one.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/GameItem"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "The page or page size is invalid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/games/details": {
+            "get": {
+                "summary": "One game's details, with where it belongs among IGDB's related entries.",
+                "operationId": "gameDetails",
+                "description": "IGDB lists a game's editions, updates, and add-ons as separate entries. Editions and updates are variants: clients show them on their canonical game's page with the variant selected. The response keeps the requested entry at the top level, so a variant's own fields describe the selection.",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/GameId"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "A list with the game, or an empty list when the ID is unknown. When the API cannot load a variant's canonical game, the variant comes without canonical_id, canonical, and family, and clients show it as a game of its own.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "maxItems": 1,
+                                    "items": {
+                                        "$ref": "#/components/schemas/GameItem"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/BadRequest"
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/games/recommendations": {
+            "get": {
+                "summary": "Similar games, ranked by the API.",
+                "operationId": "recommendations",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/GameId"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Similar games; empty when there are none.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/SimilarGame"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/BadRequest"
+                    },
+                    "404": {
+                        "description": "No game has this ID.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/games/search": {
+            "get": {
+                "summary": "Games whose titles match a search, best match first, one page at a time.",
+                "operationId": "search",
+                "description": "Results come from one ranking per query, so pages never overlap. A page shorter than pageSize is the last; a page must start within the first 200 results. Clients send q, page, and pageSize in this order, with q in normalized form, so equal searches share a cache entry; other forms are answered but not cached publicly.",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/SearchQuery"
+                    },
+                    {
+                        "$ref": "#/components/parameters/Page"
+                    },
+                    {
+                        "$ref": "#/components/parameters/PageSize"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Compact cards with id, name, cover, and first_release_date; empty past the last result.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "maxItems": 50,
+                                    "items": {
+                                        "$ref": "#/components/schemas/GameItem"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "The query is missing or invalid, or the page is out of range.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/events": {
+            "get": {
+                "summary": "Live events, then upcoming events in the next 60 days and events ended in the last 30 days.",
+                "operationId": "events",
+                "description": "For feed ordering, an event with no end time is live for three hours after its start.",
+                "responses": {
+                    "200": {
+                        "description": "Live events, then upcoming events in the next 60 days and events ended in the last 30 days.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/GamingEvent"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/events/games": {
+            "get": {
+                "summary": "Listable game cards for the event. An unknown event returns an empty list.",
+                "operationId": "eventGames",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/GameId"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Listable game cards for the event. An unknown event returns an empty list.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/GameItem"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/BadRequest"
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/giveaways": {
+            "get": {
+                "summary": "All current giveaways.",
+                "operationId": "giveaways",
+                "responses": {
+                    "200": {
+                        "description": "Giveaways.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/GiveawayResponse"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/giveaways/{id}": {
+            "get": {
+                "summary": "One giveaway.",
+                "operationId": "giveaway",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The giveaway.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GiveawayResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "No giveaway has this ID, or the ID is not a positive integer.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/auth/nonce": {
+            "post": {
+                "summary": "A single-use nonce for the next native sign-in.",
+                "operationId": "nonce",
+                "responses": {
+                    "200": {
+                        "description": "Success.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/NonceResponse"
+                                }
+                            }
+                        }
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/auth/{provider}/token": {
+            "post": {
+                "summary": "Apps: exchanges a Google or Apple ID token for tokens. Answers MfaRequiredResponse when a second factor is needed.",
+                "operationId": "nativeSignIn",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/Provider"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/TokenRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Tokens, or MfaRequiredResponse when the account needs a second factor.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "oneOf": [
+                                        {
+                                            "$ref": "#/components/schemas/TokenResponse"
+                                        },
+                                        {
+                                            "$ref": "#/components/schemas/MfaRequiredResponse"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "A code from the error body, such as invalid_credentials; mfa_required answers 200 with MfaRequiredResponse.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "account_exists: the token's verified address belongs to an account made another way. No account was created. The person signs in to that account and connects the provider there. Browsers get the same as auth_error=account_exists on the redirect.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many attempts.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/auth/{provider}/start": {
+            "post": {
+                "summary": "Browsers: where to send the page to sign in. Sets a binding cookie.",
+                "operationId": "webStart",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/Provider"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/WebStartRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Success.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/WebStartResponse"
+                                }
+                            }
+                        }
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/auth/refresh": {
+            "post": {
+                "summary": "Rotates the refresh token. Apps send it in the body, and browsers send the cookie and X-Requested-With. A replaced token ends the session, unless the request is a retry: the same retry_key with a higher retry_attempt, within 30 seconds of the token's first rotation, while the token that replaced it is unused. Each attempt waits up to 10 seconds. The clients send a refresh again 0.5 to 1.5 seconds (at random) after an attempt ended: once after a dropped connection or a 502, 503, or 504, and up to twice after a timeout or a 409. An answer with Retry-After in seconds is not retried. After a failed refresh, the clients send none for 5 seconds, or for as long as Retry-After asks, up to 60. A person asking again (Try again, or an account command) skips the 5 seconds, but never the time Retry-After asked for.",
+                "operationId": "refresh",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/RefreshRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Success.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TokenResponse"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "The body or its retry fields are malformed. Nothing changed.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "The session ended; sign in again.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "refresh_superseded: a newer attempt of this refresh was answered. Nothing changed, and no cookie is set. The client keeps its session and stores nothing from this answer.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/auth/logout": {
+            "post": {
+                "summary": "Ends this session.",
+                "operationId": "logout",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/RefreshRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "204": {
+                        "description": "Success, no body."
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/auth/logout-all": {
+            "post": {
+                "summary": "Ends every session of the account.",
+                "operationId": "logoutEverywhere",
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Success, no body."
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/auth/email/sign-up": {
+            "post": {
+                "summary": "Emails a 6-digit code to confirm the address. Always 202, whether or not it has an account.",
+                "operationId": "emailSignUp",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SignUpRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "202": {
+                        "description": "Success.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CodeSentResponse"
+                                }
+                            }
+                        }
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/auth/email/verify": {
+            "post": {
+                "summary": "Confirms the code, creates the account, and signs in.",
+                "operationId": "emailVerify",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/EmailCodeRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Tokens, or MfaRequiredResponse when the account needs a second factor.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "oneOf": [
+                                        {
+                                            "$ref": "#/components/schemas/TokenResponse"
+                                        },
+                                        {
+                                            "$ref": "#/components/schemas/MfaRequiredResponse"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "email_in_use, also when Google or Apple holds the address on another account.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/auth/password": {
+            "post": {
+                "summary": "Signs in with an email address and password.",
+                "operationId": "passwordSignIn",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PasswordSignInRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Tokens, or MfaRequiredResponse when the account needs a second factor.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "oneOf": [
+                                        {
+                                            "$ref": "#/components/schemas/TokenResponse"
+                                        },
+                                        {
+                                            "$ref": "#/components/schemas/MfaRequiredResponse"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "A code from the error body, such as invalid_credentials; mfa_required answers 200 with MfaRequiredResponse.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many attempts.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/auth/password/reset/start": {
+            "post": {
+                "summary": "Emails a reset code when the address has an account. Always 202.",
+                "operationId": "passwordResetStart",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/EmailRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "202": {
+                        "description": "Accepted.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CodeSentResponse"
+                                }
+                            }
+                        }
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/auth/password/reset": {
+            "post": {
+                "summary": "Sets a new password with the code and ends every session.",
+                "operationId": "passwordReset",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ResetRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "204": {
+                        "description": "Success, no body."
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/auth/mfa/verify": {
+            "post": {
+                "summary": "Finishes a sign-in that needs a second factor.",
+                "operationId": "mfaVerify",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SecondFactorRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Success.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TokenResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "A code from the error body, such as invalid_credentials; mfa_required answers 200 with MfaRequiredResponse.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many attempts.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/auth/mfa/passkey/options": {
+            "post": {
+                "summary": "Passkey options for the second factor.",
+                "operationId": "mfaPasskeyOptions",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/MfaTokenRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Success.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CeremonyResponse"
+                                }
+                            }
+                        }
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/auth/passkey/options": {
+            "post": {
+                "summary": "Passkey options for signing in with a passkey.",
+                "operationId": "passkeySignInOptions",
+                "responses": {
+                    "200": {
+                        "description": "Success.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CeremonyResponse"
+                                }
+                            }
+                        }
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/auth/passkey/verify": {
+            "post": {
+                "summary": "Signs in with a passkey assertion.",
+                "operationId": "passkeySignIn",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PasskeySignInRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Success.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TokenResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "The passkey did not verify, or the account cannot sign in.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many attempts.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/me": {
+            "get": {
+                "summary": "The account, its sign-in methods, and second factors.",
+                "operationId": "account",
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Success.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MeResponse"
+                                }
+                            }
+                        }
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            },
+            "delete": {
+                "summary": "Signs out everywhere and erases the account after 30 days unless its owner signs in. Needs a step-up.",
+                "operationId": "deleteAccount",
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "responses": {
+                    "202": {
+                        "description": "Success.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DeletionResponse"
+                                }
+                            }
+                        }
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/me/sessions": {
+            "get": {
+                "summary": "Signed-in devices.",
+                "operationId": "sessions",
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Success.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/SessionResponse"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/me/sessions/{id}": {
+            "delete": {
+                "summary": "Signs one device out.",
+                "operationId": "revokeSession",
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/ResourceId"
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Success, no body."
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/me/identities/{provider}/link": {
+            "post": {
+                "summary": "Adds a Google or Apple sign-in method. Needs a step-up.",
+                "operationId": "link",
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/Provider"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/LinkRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "The sign-in method was connected.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/IdentityResponse"
+                                }
+                            }
+                        }
+                    },
+                    "200": {
+                        "description": "The sign-in method was already connected to this account.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/IdentityResponse"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "identity_in_use.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/me/identities/{provider}/link/start": {
+            "post": {
+                "summary": "Browsers: where to send the page to connect a Google sign-in method. Needs a step-up. Sets a binding cookie. The page comes back to return_to with linked=google, or link_error=identity_in_use, session_ended, account_unavailable, invalid_state, access_denied, provider_error, or invalid_token.",
+                "operationId": "webLinkStart",
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/Provider"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/WebStartRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Success.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/WebStartResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "The session ended, or a step-up is needed (reauthentication_required, second_factor_required).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/me/identities/{id}": {
+            "delete": {
+                "summary": "Removes a sign-in method. Needs a step-up.",
+                "operationId": "unlink",
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/ResourceId"
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Success, no body."
+                    },
+                    "409": {
+                        "description": "last_sign_in_method.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/me/mfa/verify": {
+            "post": {
+                "summary": "Step-up: proves a second factor now, for sensitive changes.",
+                "operationId": "stepUp",
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SecondFactorRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "204": {
+                        "description": "Success, no body."
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/me/mfa/passkey/options": {
+            "post": {
+                "summary": "Passkey options for a step-up.",
+                "operationId": "stepUpPasskeyOptions",
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Success.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CeremonyResponse"
+                                }
+                            }
+                        }
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/me/mfa/totp": {
+            "post": {
+                "summary": "Starts authenticator app setup. Needs a step-up.",
+                "operationId": "totpSetup",
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Success.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TotpSetupResponse"
+                                }
+                            }
+                        }
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            },
+            "delete": {
+                "summary": "Turns the authenticator app off. Needs a step-up.",
+                "operationId": "totpDisable",
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Success, no body."
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/me/mfa/totp/confirm": {
+            "post": {
+                "summary": "Confirms setup with a code and returns recovery codes, shown once.",
+                "operationId": "totpConfirm",
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CodeRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Success.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RecoveryCodesResponse"
+                                }
+                            }
+                        }
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/me/mfa/recovery-codes": {
+            "post": {
+                "summary": "Ten new recovery codes; the old ones stop working. Needs a step-up.",
+                "operationId": "newRecoveryCodes",
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Success.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RecoveryCodesResponse"
+                                }
+                            }
+                        }
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/me/passkeys": {
+            "get": {
+                "summary": "Passkeys of the account.",
+                "operationId": "passkeys",
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Success.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/PasskeyResponse"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/me/passkeys/register/options": {
+            "post": {
+                "summary": "Options to create a passkey. Needs a step-up.",
+                "operationId": "passkeyRegistrationOptions",
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Success.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CeremonyResponse"
+                                }
+                            }
+                        }
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/me/passkeys/register/verify": {
+            "post": {
+                "summary": "Adds the created passkey.",
+                "operationId": "registerPasskey",
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PasskeyRegistrationRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Success.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PasskeyResponse"
+                                }
+                            }
+                        }
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/me/passkeys/{id}": {
+            "patch": {
+                "summary": "Renames a passkey.",
+                "operationId": "renamePasskey",
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/ResourceId"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/RenameRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The renamed passkey.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PasskeyResponse"
+                                }
+                            }
+                        }
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            },
+            "delete": {
+                "summary": "Removes a passkey. Needs a step-up.",
+                "operationId": "deletePasskey",
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/ResourceId"
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Success, no body."
+                    },
+                    "409": {
+                        "description": "last_sign_in_method: the passkey is the account's only way to sign in.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/me/email/start": {
+            "post": {
+                "summary": "Emails a code to add an address to the account.",
+                "operationId": "addEmailStart",
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/EmailRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "202": {
+                        "description": "Accepted.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CodeSentResponse"
+                                }
+                            }
+                        }
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/me/email/verify": {
+            "post": {
+                "summary": "Adds the address once its code is confirmed.",
+                "operationId": "addEmailVerify",
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AddressCodeRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "The address was added, no body."
+                    },
+                    "204": {
+                        "description": "The account already had this address, no body."
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/me/password": {
+            "post": {
+                "summary": "Sets or changes the password and ends every other session.",
+                "operationId": "setPassword",
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PasswordRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "204": {
+                        "description": "Success, no body."
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            },
+            "delete": {
+                "summary": "Removes the password.",
+                "operationId": "removePassword",
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Success, no body."
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        }
+    },
+    "components": {
+        "securitySchemes": {
+            "bearer": {
+                "type": "http",
+                "scheme": "bearer",
+                "bearerFormat": "JWT"
+            }
+        },
+        "parameters": {
+            "GameId": {
+                "name": "id",
+                "in": "query",
+                "required": true,
+                "schema": {
+                    "type": "integer",
+                    "minimum": 1
+                }
+            },
+            "PageSize": {
+                "name": "pageSize",
+                "in": "query",
+                "description": "Maximum number of cards. Clients always send it.",
+                "schema": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 50
+                }
+            },
+            "FeedPage": {
+                "name": "page",
+                "in": "query",
+                "description": "1-based page number of a feed. Clients leave it out for the first page, so it shares one cached URL with Home.",
+                "schema": {
+                    "type": "integer",
+                    "minimum": 1
+                }
+            },
+            "Page": {
+                "name": "page",
+                "in": "query",
+                "description": "1-based page number. Clients always send it.",
+                "schema": {
+                    "type": "integer",
+                    "minimum": 1
+                }
+            },
+            "SearchQuery": {
+                "name": "q",
+                "in": "query",
+                "required": true,
+                "description": "Search text in normalized form: lowercase, with double quotes, backslashes, and control characters replaced by spaces, whitespace runs collapsed to one space, and no space at either end. It needs a letter or digit.",
+                "schema": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 64
+                }
+            },
+            "Provider": {
+                "name": "provider",
+                "in": "path",
+                "required": true,
+                "schema": {
+                    "type": "string",
+                    "enum": [
+                        "google",
+                        "apple"
+                    ]
+                }
+            },
+            "ResourceId": {
+                "name": "id",
+                "in": "path",
+                "required": true,
+                "description": "An ID from an earlier answer.",
+                "schema": {
+                    "type": "string"
+                }
+            }
+        },
+        "responses": {
+            "BadRequest": {
+                "description": "The ID is missing or invalid.",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/Error"
+                        }
+                    }
+                }
+            },
+            "Error": {
+                "description": "An error. Clients branch on its code, and on its status when the code is unknown to them.",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/Error"
+                        }
+                    }
+                }
+            }
+        },
+        "schemas": {
+            "TokenResponse": {
+                "type": "object",
+                "description": "Tokens for a signed-in session. Browsers get no refresh_token; it is in an HttpOnly cookie.",
+                "required": [
+                    "access_token",
+                    "expires_in",
+                    "session_id",
+                    "user_id"
+                ],
+                "properties": {
+                    "access_token": {
+                        "type": "string"
+                    },
+                    "expires_in": {
+                        "type": "integer"
+                    },
+                    "refresh_token": {
+                        "type": "string"
+                    },
+                    "session_id": {
+                        "type": "string"
+                    },
+                    "user_id": {
+                        "type": "string"
+                    },
+                    "new_user": {
+                        "type": "boolean"
+                    }
+                }
+            },
+            "MfaRequiredResponse": {
+                "type": "object",
+                "description": "A sign-in that needs a second factor (methods otp, recovery, passkey).",
+                "required": [
+                    "mfa_required",
+                    "expires_in",
+                    "methods"
+                ],
+                "properties": {
+                    "mfa_required": {
+                        "type": "boolean"
+                    },
+                    "mfa_token": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "expires_in": {
+                        "type": "integer"
+                    },
+                    "methods": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "x-extensible-enum": [
+                                "otp",
+                                "recovery",
+                                "passkey"
+                            ]
+                        }
+                    }
+                }
+            },
+            "NonceResponse": {
+                "type": "object",
+                "description": "A single-use nonce.",
+                "required": [
+                    "nonce",
+                    "expires_in"
+                ],
+                "properties": {
+                    "nonce": {
+                        "type": "string"
+                    },
+                    "expires_in": {
+                        "type": "integer"
+                    }
+                }
+            },
+            "WebStartResponse": {
+                "type": "object",
+                "description": "The provider page for a browser sign-in.",
+                "required": [
+                    "authorization_url"
+                ],
+                "properties": {
+                    "authorization_url": {
+                        "type": "string"
+                    }
+                }
+            },
+            "CodeSentResponse": {
+                "type": "object",
+                "description": "A code was sent if the address can receive one.",
+                "required": [
+                    "status",
+                    "expires_in"
+                ],
+                "properties": {
+                    "status": {
+                        "type": "string",
+                        "x-extensible-enum": [
+                            "code_sent"
+                        ]
+                    },
+                    "expires_in": {
+                        "type": "integer"
+                    }
+                }
+            },
+            "MeResponse": {
+                "type": "object",
+                "description": "The signed-in account.",
+                "required": [
+                    "id",
+                    "created_at",
+                    "identities",
+                    "second_factors"
+                ],
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "display_name": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "avatar_url": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "created_at": {
+                        "type": "string"
+                    },
+                    "identities": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/IdentityResponse"
+                        }
+                    },
+                    "second_factors": {
+                        "$ref": "#/components/schemas/SecondFactorsResponse"
+                    },
+                    "has_password": {
+                        "type": "boolean"
+                    }
+                }
+            },
+            "IdentityResponse": {
+                "type": "object",
+                "description": "A sign-in method (provider google, apple, or email).",
+                "required": [
+                    "id",
+                    "provider",
+                    "linked_at"
+                ],
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "provider": {
+                        "type": "string",
+                        "x-extensible-enum": [
+                            "google",
+                            "apple",
+                            "email"
+                        ]
+                    },
+                    "email": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "email_verified": {
+                        "type": "boolean"
+                    },
+                    "private_email": {
+                        "type": "boolean"
+                    },
+                    "linked_at": {
+                        "type": "string"
+                    }
+                }
+            },
+            "SecondFactorsResponse": {
+                "type": "object",
+                "description": "Second factors of the account.",
+                "required": [
+                    "authenticator_app",
+                    "recovery_codes_left",
+                    "passkeys"
+                ],
+                "properties": {
+                    "authenticator_app": {
+                        "type": "boolean"
+                    },
+                    "recovery_codes_left": {
+                        "type": "integer"
+                    },
+                    "passkeys": {
+                        "type": "integer"
+                    }
+                }
+            },
+            "SessionResponse": {
+                "type": "object",
+                "description": "A signed-in device.",
+                "required": [
+                    "id",
+                    "sign_in_method",
+                    "created_at",
+                    "last_used_at",
+                    "current"
+                ],
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "sign_in_method": {
+                        "type": "string",
+                        "x-extensible-enum": [
+                            "google",
+                            "apple",
+                            "password",
+                            "passkey"
+                        ]
+                    },
+                    "created_at": {
+                        "type": "string"
+                    },
+                    "last_used_at": {
+                        "type": "string"
+                    },
+                    "user_agent": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "device_name": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "current": {
+                        "type": "boolean"
+                    }
+                }
+            },
+            "PasskeyResponse": {
+                "type": "object",
+                "description": "A passkey of the account.",
+                "required": [
+                    "id",
+                    "name",
+                    "created_at"
+                ],
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "created_at": {
+                        "type": "string"
+                    },
+                    "last_used_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "backed_up": {
+                        "type": "boolean",
+                        "description": "Kept in a sync provider, so it works on the person's other devices."
+                    },
+                    "security_key": {
+                        "type": "boolean",
+                        "description": "A roaming security key (USB, NFC, or Bluetooth) rather than a passkey on a phone or computer."
+                    }
+                }
+            },
+            "TotpSetupResponse": {
+                "type": "object",
+                "description": "The secret to add to an authenticator app.",
+                "required": [
+                    "secret",
+                    "otpauth_uri"
+                ],
+                "properties": {
+                    "secret": {
+                        "type": "string"
+                    },
+                    "otpauth_uri": {
+                        "type": "string"
+                    }
+                }
+            },
+            "RecoveryCodesResponse": {
+                "type": "object",
+                "description": "Recovery codes, shown once.",
+                "required": [
+                    "recovery_codes"
+                ],
+                "properties": {
+                    "recovery_codes": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    }
+                }
+            },
+            "CeremonyResponse": {
+                "type": "object",
+                "description": "WebAuthn options (public_key) for Credential Manager, AuthenticationServices, or navigator.credentials.",
+                "required": [
+                    "request_id",
+                    "public_key"
+                ],
+                "properties": {
+                    "request_id": {
+                        "type": "string"
+                    },
+                    "public_key": {
+                        "type": "object"
+                    }
+                }
+            },
+            "DeletionResponse": {
+                "type": "object",
+                "description": "When the account will be erased.",
+                "required": [
+                    "erase_after"
+                ],
+                "properties": {
+                    "erase_after": {
+                        "type": "string"
+                    }
+                }
+            },
+            "TrendingGameItem": {
+                "type": "object",
+                "required": [
+                    "id"
+                ],
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "cover": {
+                        "$ref": "#/components/schemas/Cover"
+                    },
+                    "reason": {
+                        "type": "string",
+                        "description": "Why the game is trending, such as new_release, full_release, showcased, or new_platform.",
+                        "x-extensible-enum": [
+                            "new_release",
+                            "full_release",
+                            "new_platform",
+                            "showcased"
+                        ]
+                    },
+                    "platform": {
+                        "type": "string",
+                        "description": "Short platform name, sent only with new_platform."
+                    }
+                }
+            },
+            "GameItem": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "cover": {
+                        "$ref": "#/components/schemas/Cover"
+                    },
+                    "first_release_date": {
+                        "type": "integer",
+                        "description": "Unix time in seconds."
+                    },
+                    "release_dates": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ReleaseDate"
+                        }
+                    },
+                    "genres": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Genre"
+                        }
+                    },
+                    "platforms": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Platform"
+                        }
+                    },
+                    "websites": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Websites"
+                        }
+                    },
+                    "screenshots": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Screenshot"
+                        }
+                    },
+                    "videos": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Video"
+                        }
+                    },
+                    "summary": {
+                        "type": "string"
+                    },
+                    "storyline": {
+                        "type": "string"
+                    },
+                    "kind": {
+                        "type": "string",
+                        "description": "Game details only. What the entry is: edition or update for a variant of another game, otherwise its IGDB type, such as game, dlc, expansion, bundle, remake, remaster, or port. Clients treat unknown values as other.",
+                        "x-extensible-enum": [
+                            "game",
+                            "dlc",
+                            "expansion",
+                            "bundle",
+                            "standalone_expansion",
+                            "mod",
+                            "episode",
+                            "season",
+                            "remake",
+                            "remaster",
+                            "expanded_game",
+                            "port",
+                            "fork",
+                            "pack",
+                            "update",
+                            "edition",
+                            "other"
+                        ]
+                    },
+                    "canonical_id": {
+                        "type": "integer",
+                        "description": "Game details only. The game whose page shows this entry: an edition's or update's game, otherwise the entry itself."
+                    },
+                    "adult": {
+                        "type": "boolean",
+                        "description": "Game details only, present and true for an adult game: one with IGDB's Erotic theme, the eroge or digb keyword, or an ESRB Adults Only rating, or a DLC, update, or edition of one. Such details keep only facts that identify the game (no cover, screenshots, videos, backdrop, summary, storyline, or websites) and empty family lists. Adult games never appear in lists, search, or recommendations."
+                    },
+                    "canonical": {
+                        "$ref": "#/components/schemas/GameItem",
+                        "description": "Game details only. The canonical game's details, sent only when it is not this entry."
+                    },
+                    "family": {
+                        "$ref": "#/components/schemas/GameFamily"
+                    },
+                    "backdrop": {
+                        "$ref": "#/components/schemas/Cover",
+                        "description": "Game details only. The image for the top of the game's page: its key art when one fits a wide header, otherwise its first still screenshot, or the canonical game's when it has neither. Absent when there is none."
+                    },
+                    "developers": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/NamedItem"
+                        }
+                    },
+                    "publishers": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/NamedItem"
+                        }
+                    },
+                    "game_modes": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/NamedItem"
+                        }
+                    },
+                    "player_perspectives": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/NamedItem"
+                        }
+                    },
+                    "themes": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/NamedItem"
+                        }
+                    },
+                    "series": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/NamedItem"
+                        }
+                    },
+                    "critic_rating": {
+                        "description": "Game details only. Normalized critic score. Availability and source are decided by the API.",
+                        "$ref": "#/components/schemas/GameRating"
+                    },
+                    "user_rating": {
+                        "description": "Game details only. Normalized player score. Availability and source are decided by the API.",
+                        "$ref": "#/components/schemas/GameRating"
+                    },
+                    "status": {
+                        "description": "Game details only. Unreleased or inactive status. Ignore unknown values.",
+                        "type": "string"
+                    },
+                    "time_to_beat": {
+                        "description": "Game details only. Estimated seconds for the canonical game, with the number of responses.",
+                        "$ref": "#/components/schemas/TimeToBeat"
+                    }
+                }
+            },
+            "NamedItem": {
+                "required": [
+                    "id",
+                    "name"
+                ],
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string"
+                    }
+                }
+            },
+            "GameRating": {
+                "required": [
+                    "score"
+                ],
+                "type": "object",
+                "properties": {
+                    "score": {
+                        "minimum": 0,
+                        "maximum": 100,
+                        "type": "integer"
+                    },
+                    "count": {
+                        "type": "integer"
+                    }
+                }
+            },
+            "TimeToBeat": {
+                "required": [
+                    "count"
+                ],
+                "type": "object",
+                "properties": {
+                    "hastily": {
+                        "type": "integer",
+                        "format": "int64"
+                    },
+                    "normally": {
+                        "type": "integer",
+                        "format": "int64"
+                    },
+                    "completely": {
+                        "type": "integer",
+                        "format": "int64"
+                    },
+                    "count": {
+                        "type": "integer"
+                    }
+                }
+            },
+            "GamingEvent": {
+                "required": [
+                    "id",
+                    "name",
+                    "start_time"
+                ],
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "start_time": {
+                        "type": "integer",
+                        "format": "int64"
+                    },
+                    "end_time": {
+                        "type": "integer",
+                        "format": "int64"
+                    },
+                    "logo": {
+                        "$ref": "#/components/schemas/Cover"
+                    },
+                    "live_stream_url": {
+                        "type": "string"
+                    },
+                    "game_count": {
+                        "type": "integer"
+                    }
+                }
+            },
+            "GameFamily": {
+                "type": "object",
+                "description": "Game details only. The canonical game's related entries, at most 50 per list, oldest first.",
+                "properties": {
+                    "parent": {
+                        "$ref": "#/components/schemas/FamilyGame",
+                        "description": "The game a DLC, remaster, or port belongs to."
+                    },
+                    "variants": {
+                        "type": "array",
+                        "description": "Editions and updates, shown on the canonical game's page.",
+                        "items": {
+                            "$ref": "#/components/schemas/FamilyGame"
+                        }
+                    },
+                    "extras": {
+                        "type": "array",
+                        "description": "DLC, expansions, packs, episodes, and seasons.",
+                        "items": {
+                            "$ref": "#/components/schemas/FamilyGame"
+                        }
+                    },
+                    "other_versions": {
+                        "type": "array",
+                        "description": "Remakes, remasters, expanded games, ports, forks, and standalone expansions.",
+                        "items": {
+                            "$ref": "#/components/schemas/FamilyGame"
+                        }
+                    },
+                    "included_in": {
+                        "type": "array",
+                        "description": "Bundles that contain the game, except its own editions.",
+                        "items": {
+                            "$ref": "#/components/schemas/FamilyGame"
+                        }
+                    },
+                    "contents": {
+                        "type": "array",
+                        "description": "The games a bundle contains.",
+                        "items": {
+                            "$ref": "#/components/schemas/FamilyGame"
+                        }
+                    }
+                }
+            },
+            "FamilyGame": {
+                "type": "object",
+                "required": [
+                    "id",
+                    "name",
+                    "kind"
+                ],
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "kind": {
+                        "type": "string",
+                        "x-extensible-enum": [
+                            "game",
+                            "dlc",
+                            "expansion",
+                            "bundle",
+                            "standalone_expansion",
+                            "mod",
+                            "episode",
+                            "season",
+                            "remake",
+                            "remaster",
+                            "expanded_game",
+                            "port",
+                            "fork",
+                            "pack",
+                            "update",
+                            "edition",
+                            "other"
+                        ]
+                    },
+                    "label": {
+                        "type": "string",
+                        "description": "A short name on the canonical game's page, sent only for variants, extras, and other versions."
+                    },
+                    "cover": {
+                        "$ref": "#/components/schemas/Cover"
+                    },
+                    "first_release_date": {
+                        "type": "integer",
+                        "description": "Unix time in seconds."
+                    }
+                }
+            },
+            "SimilarGame": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "cover": {
+                        "$ref": "#/components/schemas/Cover"
+                    }
+                }
+            },
+            "Cover": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "url": {
+                        "type": "string",
+                        "description": "Protocol-relative IGDB image URL at t_thumb size; clients derive the sizes they show."
+                    }
+                }
+            },
+            "ReleaseDate": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "human": {
+                        "type": "string",
+                        "description": "Human-readable release date, such as Q3 2027."
+                    }
+                }
+            },
+            "Genre": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string"
+                    }
+                }
+            },
+            "Platform": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string"
+                    }
+                }
+            },
+            "Websites": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "url": {
+                        "type": "string",
+                        "description": "Clients open only HTTPS links."
+                    },
+                    "type": {
+                        "type": "integer",
+                        "description": "IGDB website type, such as 1 for the official site, 13 for Steam, and 18 for Discord."
+                    }
+                }
+            },
+            "Screenshot": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "url": {
+                        "type": "string"
+                    },
+                    "animated": {
+                        "type": "boolean"
+                    }
+                }
+            },
+            "Video": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "video_id": {
+                        "type": "string"
+                    }
+                }
+            },
+            "GiveawayResponse": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "worth": {
+                        "type": "string",
+                        "description": "Price text, or N/A when unknown."
+                    },
+                    "thumbnail": {
+                        "type": "string"
+                    },
+                    "image": {
+                        "type": "string"
+                    },
+                    "description": {
+                        "type": "string"
+                    },
+                    "instructions": {
+                        "type": "string"
+                    },
+                    "open_giveaway_url": {
+                        "type": "string"
+                    },
+                    "open_giveaway": {
+                        "type": "string"
+                    },
+                    "gamerpower_url": {
+                        "type": "string"
+                    },
+                    "published_date": {
+                        "type": "string",
+                        "description": "YYYY-MM-DD HH:MM:SS."
+                    },
+                    "end_date": {
+                        "type": "string",
+                        "description": "YYYY-MM-DD HH:MM:SS, or N/A when open-ended."
+                    },
+                    "type": {
+                        "type": "string",
+                        "description": "Such as Game, DLC, or Early Access."
+                    },
+                    "platforms": {
+                        "type": "string",
+                        "description": "Comma-separated platform names."
+                    },
+                    "users": {
+                        "type": "integer",
+                        "description": "How many people claimed it."
+                    },
+                    "status": {
+                        "type": "string"
+                    }
+                }
+            },
+            "Error": {
+                "type": "object",
+                "description": "The API's one error body.",
+                "required": [
+                    "error"
+                ],
+                "properties": {
+                    "error": {
+                        "type": "object",
+                        "required": [
+                            "code"
+                        ],
+                        "properties": {
+                            "code": {
+                                "type": "string",
+                                "description": "What went wrong. Clients treat a code they do not know by the status.",
+                                "x-extensible-enum": [
+                                    "account_exists",
+                                    "already_enabled",
+                                    "app_check_failed",
+                                    "bad_request",
+                                    "conflict",
+                                    "email_already_set",
+                                    "email_in_use",
+                                    "email_required",
+                                    "error",
+                                    "forbidden",
+                                    "identity_in_use",
+                                    "internal",
+                                    "invalid_code",
+                                    "invalid_credentials",
+                                    "invalid_email",
+                                    "invalid_email_code",
+                                    "last_sign_in_method",
+                                    "mfa_backoff",
+                                    "mfa_locked",
+                                    "not_found",
+                                    "passkey_rejected",
+                                    "password_backoff",
+                                    "password_breached",
+                                    "password_locked",
+                                    "password_too_common",
+                                    "password_too_long",
+                                    "password_too_short",
+                                    "payload_too_large",
+                                    "rate_limited",
+                                    "reauthentication_required",
+                                    "refresh_superseded",
+                                    "second_factor_required",
+                                    "setup_not_started",
+                                    "turnstile_failed",
+                                    "unauthorized",
+                                    "unavailable",
+                                    "unsupported_media_type",
+                                    "upstream_unavailable"
+                                ]
+                            },
+                            "message": {
+                                "type": "string",
+                                "description": "A short text for logs, not for people."
+                            },
+                            "request_id": {
+                                "type": "string",
+                                "description": "Matches a report to the API's logs."
+                            }
+                        }
+                    }
+                }
+            },
+            "TokenRequest": {
+                "type": "object",
+                "description": "An ID token from Google or Apple, with the nonce it was issued for.",
+                "required": [
+                    "id_token",
+                    "nonce"
+                ],
+                "properties": {
+                    "id_token": {
+                        "type": "string"
+                    },
+                    "nonce": {
+                        "type": "string"
+                    },
+                    "display_name": {
+                        "type": "string"
+                    },
+                    "device_name": {
+                        "type": "string",
+                        "description": "A name for this device in the account's list of devices."
+                    }
+                }
+            },
+            "LinkRequest": {
+                "type": "object",
+                "description": "An ID token from Google or Apple, with the nonce it was issued for.",
+                "required": [
+                    "id_token",
+                    "nonce"
+                ],
+                "properties": {
+                    "id_token": {
+                        "type": "string"
+                    },
+                    "nonce": {
+                        "type": "string"
+                    }
+                }
+            },
+            "WebStartRequest": {
+                "type": "object",
+                "description": "Where the page comes back to.",
+                "properties": {
+                    "return_to": {
+                        "type": "string",
+                        "description": "A path on the web app."
+                    }
+                }
+            },
+            "RefreshRequest": {
+                "type": "object",
+                "description": "A refresh, or a sign-out, which sends only refresh_token. Both retry fields or neither.",
+                "properties": {
+                    "refresh_token": {
+                        "type": "string",
+                        "description": "Apps only. Browsers send the cookie."
+                    },
+                    "retry_key": {
+                        "type": "string",
+                        "description": "Random, kept only in the client's memory, and the same for every attempt until a new token is stored.",
+                        "pattern": "^[A-Za-z0-9_-]{32,128}$"
+                    },
+                    "retry_attempt": {
+                        "type": "integer",
+                        "description": "Higher on every attempt.",
+                        "minimum": 1
+                    }
+                },
+                "dependentRequired": {
+                    "retry_key": [
+                        "retry_attempt"
+                    ],
+                    "retry_attempt": [
+                        "retry_key"
+                    ]
+                }
+            },
+            "SignUpRequest": {
+                "type": "object",
+                "required": [
+                    "email",
+                    "password"
+                ],
+                "properties": {
+                    "email": {
+                        "type": "string"
+                    },
+                    "password": {
+                        "type": "string"
+                    },
+                    "display_name": {
+                        "type": "string"
+                    }
+                }
+            },
+            "EmailCodeRequest": {
+                "type": "object",
+                "required": [
+                    "email",
+                    "code"
+                ],
+                "properties": {
+                    "email": {
+                        "type": "string"
+                    },
+                    "code": {
+                        "type": "string"
+                    },
+                    "device_name": {
+                        "type": "string",
+                        "description": "A name for this device in the account's list of devices."
+                    }
+                }
+            },
+            "PasswordSignInRequest": {
+                "type": "object",
+                "required": [
+                    "email",
+                    "password"
+                ],
+                "properties": {
+                    "email": {
+                        "type": "string"
+                    },
+                    "password": {
+                        "type": "string"
+                    },
+                    "device_name": {
+                        "type": "string",
+                        "description": "A name for this device in the account's list of devices."
+                    }
+                }
+            },
+            "EmailRequest": {
+                "type": "object",
+                "required": [
+                    "email"
+                ],
+                "properties": {
+                    "email": {
+                        "type": "string"
+                    }
+                }
+            },
+            "ResetRequest": {
+                "type": "object",
+                "required": [
+                    "email",
+                    "code",
+                    "password"
+                ],
+                "properties": {
+                    "email": {
+                        "type": "string"
+                    },
+                    "code": {
+                        "type": "string"
+                    },
+                    "password": {
+                        "type": "string"
+                    }
+                }
+            },
+            "AddressCodeRequest": {
+                "type": "object",
+                "required": [
+                    "email",
+                    "code"
+                ],
+                "properties": {
+                    "email": {
+                        "type": "string"
+                    },
+                    "code": {
+                        "type": "string"
+                    }
+                }
+            },
+            "PasswordRequest": {
+                "type": "object",
+                "required": [
+                    "password"
+                ],
+                "properties": {
+                    "password": {
+                        "type": "string"
+                    }
+                }
+            },
+            "SecondFactorRequest": {
+                "type": "object",
+                "description": "One of code, recovery_code, and passkey.",
+                "properties": {
+                    "mfa_token": {
+                        "type": "string",
+                        "description": "A sign-in's second step from an app. Browsers use the cookie."
+                    },
+                    "code": {
+                        "type": "string"
+                    },
+                    "recovery_code": {
+                        "type": "string"
+                    },
+                    "passkey": {
+                        "$ref": "#/components/schemas/PasskeyAnswer"
+                    }
+                }
+            },
+            "PasskeyAnswer": {
+                "type": "object",
+                "required": [
+                    "request_id",
+                    "credential"
+                ],
+                "properties": {
+                    "request_id": {
+                        "type": "string"
+                    },
+                    "credential": {
+                        "type": "object",
+                        "description": "The WebAuthn JSON the platform produced."
+                    }
+                }
+            },
+            "MfaTokenRequest": {
+                "type": "object",
+                "properties": {
+                    "mfa_token": {
+                        "type": "string",
+                        "description": "Apps only. Browsers use the cookie."
+                    }
+                }
+            },
+            "PasskeySignInRequest": {
+                "type": "object",
+                "required": [
+                    "request_id",
+                    "credential"
+                ],
+                "properties": {
+                    "request_id": {
+                        "type": "string"
+                    },
+                    "credential": {
+                        "type": "object",
+                        "description": "The WebAuthn JSON the platform produced."
+                    },
+                    "device_name": {
+                        "type": "string",
+                        "description": "A name for this device in the account's list of devices."
+                    }
+                }
+            },
+            "PasskeyRegistrationRequest": {
+                "type": "object",
+                "required": [
+                    "request_id",
+                    "credential"
+                ],
+                "properties": {
+                    "request_id": {
+                        "type": "string"
+                    },
+                    "credential": {
+                        "type": "object",
+                        "description": "The WebAuthn JSON the platform produced."
+                    },
+                    "name": {
+                        "type": "string"
+                    }
+                }
+            },
+            "RenameRequest": {
+                "type": "object",
+                "required": [
+                    "name"
+                ],
+                "properties": {
+                    "name": {
+                        "type": "string"
+                    }
+                }
+            },
+            "CodeRequest": {
+                "type": "object",
+                "required": [
+                    "code"
+                ],
+                "properties": {
+                    "code": {
+                        "type": "string"
+                    }
+                }
+            }
+        }
+    }
+}

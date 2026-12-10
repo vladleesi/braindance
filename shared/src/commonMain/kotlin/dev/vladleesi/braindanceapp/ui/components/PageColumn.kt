@@ -18,7 +18,6 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import dev.vladleesi.braindanceapp.system.desktopLayout
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.Dimens
 import dev.vladleesi.braindanceapp.ui.style.background
@@ -32,12 +31,8 @@ import dev.vladleesi.braindanceapp.ui.style.surface
  * start.
  */
 
-/**
- * The page's side margin. The desktop layout of wide Web windows has a wider one; phones and tablets keep the
- * standard margin at every size.
- */
-@Composable
-fun pageGutter(): Dp = if (desktopLayout() != null) Dimens.space8 else Dimens.space4
+/** The page's side margin, the same at every window size. */
+fun pageGutter(): Dp = Dimens.space4
 
 /** The width of the page column's content in [availableWidth]: all of it but the [gutter]s, up to [maxContentWidth]. */
 fun pageContentWidth(

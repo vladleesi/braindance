@@ -48,27 +48,21 @@
   reusable calculations such as line-height conversion in `utils`.
 - Lay out screen content in the page column (`ui/components/PageColumn.kt`) with `pageGutter()` instead of fixed side
   padding, and give the top bar the same `maxContentWidth`. Follow `docs/development.md#page-layout` for widths.
-- In the Web desktop layout, every screen fills the page column with a feed, a supporting pane, section columns, or
-  full-width blocks, while text keeps the readable width. Reuse `SupportingPaneLayout`, `SectionColumns`, the card
-  grids, and `ComingSoonCard`'s `maxWidth` before writing a new layout, and keep phone and tablet layouts as they
-  are. Follow `docs/development.md#desktop-layout`.
-- Keep the Web desktop header (`DesktopHeader`) to what applies on every screen: game search, notifications, and the
-  account button. A screen's title, back button, and own actions belong in its top bar below the header. Add no second
-  search field or account button to desktop screens, and keep the header's field and Discover on the shared
-  `SearchQueryState`. Start searches with `Navigator.openSearch`, and keep the "/" and Ctrl/⌘+K shortcuts working.
+- The Compose app has no desktop layout: the web app is built with React (see `web-app.md`). Android and iOS have
+  phone and tablet layouts, chosen by the window's width. See `docs/development.md#window-sizes`.
+- In the Compose sign-in and account screens, codes, passwords, and one-time values live in `remember`, never
+  `rememberSaveable`, and every field has a length limit. The sign-in, account, and loaded-page rules in the
+  Braindance section of `frontend.md` apply to these screens too.
 - Use `TopAppBar(showBackButton = true)` for screen Back. Match Game Details with `pageGutter()` and
   `Dimens.backTopBarHeight`. Use `Dimens.backTopBarHeightWithInsets` when reserving space under the bar and status
-  bar. See `docs/development.md#header-and-sidebar`.
-- Keep top-level screen bars compact on desktop. On screens of titles and lists, give the bar
-  `ScrollAwayBarLayout` or a place inside the scrolling column, so it scrolls away with the content, and never let
-  content scroll under a title that stays. Game, giveaway, and event pages keep their bar over the hero on screen,
-  filling as the page scrolls. `ScrollAwayBarLayout` keeps the bar on screen on phones and tablets.
+  bar. See `docs/development.md#top-bars`.
+- On screens of titles and lists, keep the bar on screen above the content with `TopBarLayout`, or place it inside the
+  scrolling column, and never let content scroll under a title that stays. Game, giveaway, and event pages keep their
+  bar over the hero on screen, filling as the page scrolls.
 - Keep decorative motion, such as parallax and layout transitions, still when `prefersReducedMotion()` is true, and
   shift scroll-driven effects while drawing or placing, never through recomposition.
-- Keep legal links, support, and the data credits in the sidebar's help menu and in Profile's About. Do not add a
-  footer bar to the app. A bar that stays on screen needs live state worth watching. The collapsed sidebar shows the
-  small mark (`BraindanceMark`) and the expanded one the wordmark. See
-  `docs/development.md#header-and-sidebar`.
+- Keep legal links, support, and the data credits in Profile's About. Do not add a footer bar to the Compose app. A
+  bar that stays on screen needs live state worth watching. See `docs/development.md#top-bars`.
 - Follow the product design rules in `docs/design/README.md`. In the app, use `CornerShapes`
   (`ui/style/CornerShapes.kt`): `small` for imagery, tiles, and rows, `large` for cards and panels, `pill` for
   buttons, chips, and tags, and `CircleShape` for icon buttons. Do not create `RoundedCornerShape` in composables.
@@ -88,7 +82,7 @@
 - `NavigationScaffold` owns the app background, and `MainActivity` removes the redundant Android window background;
   keep both when changing the root composable or the hosts.
 - Every screen shows the canvas color (`background`), which `NavigationScaffold` paints once. The chrome (bottom bar,
-  rail, desktop sidebar, system bars) uses the darker `navBar`. Screens and their loading and error states never
+  rail, system bars) uses the darker `navBar`. Screens and their loading and error states never
   paint a background of their own. Previews, which have no scaffold, may.
 - The cache-window helper is `rememberLazyCacheWindow()` in `utils/LazyListStateExtensions.kt`. Pass it as a lazy
   list's or grid's `cacheWindow`; it works on every target. The image loader is `rememberCachedImagePainter`.

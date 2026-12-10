@@ -21,11 +21,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import dev.vladleesi.braindanceapp.resources.Res
-import dev.vladleesi.braindanceapp.resources.about_complete
 import dev.vladleesi.braindanceapp.resources.about_duration
-import dev.vladleesi.braindanceapp.resources.about_extra
 import dev.vladleesi.braindanceapp.resources.about_hours
-import dev.vladleesi.braindanceapp.resources.about_main
 import dev.vladleesi.braindanceapp.resources.about_players
 import dev.vladleesi.braindanceapp.ui.components.InfoCard
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
@@ -37,6 +34,8 @@ import dev.vladleesi.braindanceapp.ui.style.text
 import dev.vladleesi.braindanceapp.ui.style.textMuted
 import dev.vladleesi.braindanceapp.ui.viewmodels.GamePlayTimes
 import dev.vladleesi.braindanceapp.ui.viewmodels.PlayTime
+import dev.vladleesi.braindanceapp.ui.viewmodels.PlayTimeLabel
+import dev.vladleesi.braindanceapp.ui.viewmodels.label
 import dev.vladleesi.braindanceapp.utils.placeholder
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -106,9 +105,9 @@ private val PreviewPlayTimes =
     GamePlayTimes(
         estimates =
             listOf(
-                PlayTime(Res.string.about_main, hours = 18, relativeLength = 0.34f),
-                PlayTime(Res.string.about_extra, hours = 34, relativeLength = 0.64f),
-                PlayTime(Res.string.about_complete, hours = 53, relativeLength = 1f),
+                PlayTime(PlayTimeLabel.Main, hours = 18, relativeLength = 0.34f),
+                PlayTime(PlayTimeLabel.Extra, hours = 34, relativeLength = 0.64f),
+                PlayTime(PlayTimeLabel.Complete, hours = 53, relativeLength = 1f),
             ),
         sampleCount = 2,
     )

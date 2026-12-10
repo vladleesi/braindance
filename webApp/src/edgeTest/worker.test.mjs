@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-// Tests for the link-preview worker in webApp/src/wasmJsMain/resources/_worker.js.
+// Tests for the link-preview worker in webApp/src/jsMain/resources/_worker.js.
 // Run with: node --test webApp/src/edgeTest/*.test.mjs
 // They load the worker as the build writes it, with its placeholders filled in, and call its fetch handler with stubs
 // for the static assets, the API, and the edge cache.
@@ -23,8 +23,8 @@ const SHELL = `<!DOCTYPE html>
 <body><script src="webApp.0123abcd.js"></script></body>
 </html>`;
 
-const source = await readFile(new URL("../wasmJsMain/resources/_worker.js", import.meta.url), "utf8");
-const notFound = (await readFile(new URL("../wasmJsMain/resources/404.html", import.meta.url), "utf8"))
+const source = await readFile(new URL("../jsMain/resources/_worker.js", import.meta.url), "utf8");
+const notFound = (await readFile(new URL("../jsMain/resources/404.html", import.meta.url), "utf8"))
     .replace("${webBasePath}", "/");
 
 async function loadWorker(backend = API) {
@@ -397,4 +397,80 @@ describe("requests", () => {
 
         assert.equal(await response.text(), plain);
     });
+});
+
+// Addresses every route source must read alike, shared with the core module's and the browser's tests.
+const vectors = JSON.parse(await readFile(new URL("./route-vectors.json", import.meta.url), "utf8"));
+const resources = new URL("../jsMain/resources/", import.meta.url);
+const include = JSON.parse(await readFile(new URL("_routes.json", resources), "utf8")).include;
+const redirects = (await readFile(new URL("_redirects", resources), "utf8"))
+    .split("\n")
+    .filter((line) => line.trim() && !line.startsWith("#"));
+
+describe("route sources", () => {
+    // Pages runs the worker for an address its include list matches; "/events/*" also matches "/events".
+    const routed = (path) => include.some((glob) => path.startsWith(glob.slice(0, -1)) || path === glob.slice(0, -2));
+
+    async function serve(path) {
+        const assets = [];
+        const worker = await loadWorker("");
+        const response = await worker.fetch(
+            new Request(`${PUBLIC_ORIGIN}${path}`),
+            {
+                ASSETS: {
+                    fetch: async (input) => {
+                        const { pathname } = new URL(input instanceof Request ? input.url : input);
+                        assets.push(pathname);
+                        const body = { "/": SHELL, "/404": notFound }[pathname] ?? `asset ${pathname}`;
+                        return new Response(body, { headers: { "content-type": "text/html; charset=utf-8" } });
+                    },
+                },
+            },
+            { waitUntil() {} },
+        );
+        return { response, html: await response.text(), assets };
+    }
+
+    it("name the same ID prefixes in _routes.json, _redirects, the worker, and the vectors", () => {
+        const fromRoutes = include.map((glob) => glob.replace(/\*$/, ""));
+        const fromRedirects = redirects.map((line) => line.split(/\s+/)[0].replace(/\*$/, ""));
+        const fromWorker = [...source.matchAll(/pattern: \/\^\\\/([a-z]+)\\\//g)].map((match) => `/${match[1]}/`);
+        const fromVectors = Object.keys(vectors.ids).map((path) => path.replace(/[^/]+$/, ""));
+        const sorted = (list) => [...new Set(list)].sort();
+
+        assert.deepEqual(sorted(fromRedirects), sorted(fromRoutes));
+        assert.deepEqual(sorted(fromWorker), sorted(fromRoutes));
+        assert.deepEqual(sorted(fromVectors), sorted(fromRoutes));
+    });
+
+    for (const path of vectors.fixed.filter(routed)) {
+        it(`leave the fixed page ${path} to its static file`, async () => {
+            const { response, html, assets } = await serve(path);
+
+            assert.equal(response.status, 200);
+            assert.equal(html, `asset ${path}`);
+            assert.deepEqual(assets, [path]);
+        });
+    }
+
+    for (const [path, canonicalPath] of Object.entries(vectors.ids)) {
+        it(`serve the app's page for ${path}`, async () => {
+            assert.ok(routed(path), `${path} reaches the worker`);
+            const { response, html, assets } = await serve(path);
+
+            assert.equal(response.status, 200);
+            assert.deepEqual(assets, ["/"]);
+            assert.equal(canonical(html), `${PUBLIC_ORIGIN}${canonicalPath}`);
+        });
+    }
+
+    for (const path of vectors.rejected.filter(routed)) {
+        it(`answer ${path} with 404`, async () => {
+            const { response, assets } = await serve(path);
+
+            assert.equal(response.status, 404);
+            assert.deepEqual(assets, ["/404"]);
+            assert.equal(apiRequests.length, 0);
+        });
+    }
 });

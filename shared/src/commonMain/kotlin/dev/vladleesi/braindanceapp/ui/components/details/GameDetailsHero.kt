@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -30,7 +29,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
-import dev.vladleesi.braindanceapp.system.desktopLayout
 import dev.vladleesi.braindanceapp.system.windowSize
 import dev.vladleesi.braindanceapp.ui.components.COVER_ASPECT_RATIO
 import dev.vladleesi.braindanceapp.ui.components.SpacerTopBarWithStatusBarInsets
@@ -60,28 +58,8 @@ private val CoverWidthCompact = 112.dp
 private val TitleGapExpanded = Dimens.space10
 private val HeroDetailsMaxWidth = Dimens.readableTextWidth + Dimens.space12
 
-private const val DESKTOP_ART_ASPECT_RATIO = 3.5f
-private const val DESKTOP_ART_MAX_WINDOW_FRACTION = 0.6f
-
 // A phone's title steps down from 28 to 26 sp past this many characters, so a long name wraps in fewer lines.
 private const val LONG_TITLE_LENGTH = 32
-
-/** The minimum height for desktop artwork. The cover and details can grow past it. */
-internal fun desktopGameHeroMinHeight(
-    heroWidth: Dp,
-    windowHeight: Dp,
-): Dp = minOf(heroWidth / DESKTOP_ART_ASPECT_RATIO, windowHeight * DESKTOP_ART_MAX_WINDOW_FRACTION)
-
-@Composable
-private fun Modifier.gameHeroContentLayout(
-    heroWidth: Dp,
-    windowHeight: Dp,
-    hasExpandedArt: Boolean,
-): Modifier {
-    val minHeight =
-        if (hasExpandedArt && desktopLayout() != null) desktopGameHeroMinHeight(heroWidth, windowHeight) else 0.dp
-    return pageColumn(pageGutter()).fillMaxWidth().heightIn(min = minHeight)
-}
 
 /**
  * The top of the game details screen. It is Ink in both themes: the game's art in full color under an Ink scrim, then
@@ -113,8 +91,7 @@ internal fun GameDetailsHero(
     val scores = details.badges.filterIsInstance<GameBadge.Score>()
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
         val window = windowSize()
-        // Wide layouts pick by the window's width, which the backdrop never exceeds: the file stays the same while the
-        // page's width changes with the sidebar.
+        // Wide layouts pick by the window's width, which the backdrop never exceeds.
         val windowWidthPx = with(LocalDensity.current) { window.width.roundToPx() }
         HeroBackdrop(
             imageUrl = details.backdrop?.let { if (expanded) it.wideUrlFor(windowWidthPx) else it.compactUrl },
@@ -124,7 +101,7 @@ internal fun GameDetailsHero(
         )
         // The art spans the whole width; the cover and text line up with the page column below.
         Column(
-            modifier = Modifier.gameHeroContentLayout(maxWidth, window.height, expanded && details.backdrop != null),
+            modifier = Modifier.pageColumn(pageGutter()).fillMaxWidth(),
             verticalArrangement = Arrangement.Bottom,
         ) {
             SpacerTopBarWithStatusBarInsets()

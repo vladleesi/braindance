@@ -1,48 +1,60 @@
 # Web application
-- Keep the browser target on Kotlin/Wasm with `browser()` and executable binaries. Use `ComposeViewport` with an
-  explicitly sized HTML host; do not reintroduce deprecated `CanvasBasedWindow` or global DOM mutations from common
-  code.
-- Keep HTML metadata, favicons, browser bootstrap files, and web-only static assets in `webApp`. Put reusable fonts,
-  images, strings, UI, and business logic in `shared` Compose resources and common source sets.
-- Isolate browser APIs and JavaScript interop in `wasmJsMain` or small `webApp` adapters.
-- Integrate URL/history, document metadata, external links, clipboard, and storage through browser-specific code.
-- Keep `WebAppHost` around the Web app's content: it supplies resource loading, lazy-layout prefetching, and link
-  handling that Compose's Web host lacks. Give every element that opens a screen `Modifier.routeLink(route)` (cards get
-  it through `cardClickable`). See `docs/development.md#web-app-runtime`.
-- Give every screen a browser tab title with `PageTitle(route, title)` once its title is known. Call it inside the
-  screen's composable, next to the title the screen shows, never in its route's `Content`. Home keeps "Braindance".
+- Keep the web app's logic in Kotlin: data, sign-in, and view models in `core`, and the exported facade in
+  `webApp/src/jsMain`. The React and TypeScript UI in `webApp/src/app` lays out, styles, and animates, and handles
+  focus, scrolling, the keyboard, history, the clipboard, sharing, and the tab title. It never makes requests, touches
+  browser storage or cookies, validates input, decides whether an action is available, computes anything from API
+  data, builds URLs from data, or maps routes. See `docs/development.md#web-app-runtime`.
+- Treat the generated typings (`braindance.d.mts`) as the facade's API and read them rather than guessing. Export only
+  strings, numbers, booleans, arrays, nullable forms, listener functions, and the facade's own classes and enums. No
+  `Long`, Kotlin collections, flows, jobs, or Ktor and kotlinx types, and no token, password, code, or nonce in any
+  view. `:webApp:checkWebTypings` and the facade's warnings-as-errors compilation enforce this.
+- Start Kotlin once per page with `startBraindance`. Read state with `useObservable` and rely on `subscribe`, never on
+  a change right after a command. The router owns screen holders and disposes them: never dispose one in an effect.
+- Review bridge code with extra care: `Observable`, `DerivedView`, `HolderScope`, `useObservable`, `bridge/start.ts`,
+  and anything else that passes values, listeners, or disposers between Kotlin and TypeScript. A bug there breaks
+  every page, and the React tests' fakes hide it. Check each change line by line against what React's
+  `useSyncExternalStore` needs. `get` returns the same instance until the value changes. A listener runs once after
+  each change and never during `subscribe`. Unsubscribing twice is harmless. A disposed holder never changes state
+  again. Test both sides: the Kotlin rules in `BridgeTest` (`:webApp:jsBrowserTest`), and the compiled library through
+  React in `kotlinBridge.test.tsx` (`:webApp:webTest`), never only against `FakeObservable`. Prove each new test fails
+  under a named deliberate bug in a disposable copy.
+- Keep HTML metadata, favicons, `theme.js`, and the site's static files in `webApp` (`index.html`,
+  `src/jsMain/resources`). Put logic and rules that Android and iOS also need in `core`.
+- Give every element that opens a page a real link through `Link` or `ButtonLink` with a path from Kotlin, so
+  modified and middle clicks reach the browser.
+- Give every page a browser tab title with `usePageTitle(name)` once its name is known. Home keeps "Braindance".
+- Keep the content security policy strict: scripts and styles only from the site's files (no inline script, inline
+  `<style>`, or `style=""` in HTML), requests only to this environment's API, images only from the API, IGDB, and
+  YouTube's thumbnails, and YouTube's privacy-enhanced player only after a click. Change `webContentSecurityPolicy`
+  and the CI policy check together.
+- Pin npm packages exactly in `package-lock.json` and install them only through Gradle (`npm ci --ignore-scripts`).
+  Never add `ws`: Ktor imports it only in Node, and Vite replaces it with an empty module. Keep `@js-joda/core` at the
+  version kotlinx-datetime declares.
 - Avoid hard-coded mobile widths, user-agent branching, and assumptions about filesystem, threading, or process
-  lifetime in browser code.
-- Keep browser route serialization deterministic.
+  lifetime in browser code. Lay out with `em` breakpoints and `rem` font sizes.
+- Keep browser route serialization deterministic: Kotlin's route table is the only parser and path builder.
 - Give every fixed Web address a page in `webPages` (`webApp/build.gradle.kts`) and every ID address a route in
-  `_worker.js`, `_routes.json`, and `_redirects`; other addresses answer 404. Keep the link-preview worker free of
+  `_worker.js`, `_routes.json`, and `_redirects`. Other addresses answer 404. Keep the link-preview worker free of
   dependencies, never cache HTML in it, and test it with `node --test webApp/src/edgeTest/*.test.mjs`. See
   `docs/development.md#search-and-link-previews`.
-- Kotlin/Wasm requires modern browsers with WasmGC. Add a Kotlin/JS compatibility target only when supported-browser
-  requirements demand it; if added, share web code through the default `webMain` hierarchy instead of duplicating it.
-- Treat Compose web and Kotlin/Wasm as Beta platform surfaces: check release notes before upgrades and avoid
-  depending on undocumented generated output.
+- Kotlin/JS export, Vite, and Biome change between releases: check release notes and the generated typings before
+  upgrades, and avoid depending on undocumented generated output.
 
 ## Web performance and delivery
-- Measure Web startup and bundles from a production browser distribution; development bundles and hot-reload
-  timing are not representative.
-- Keep initial dependencies and assets small. Inspect production output before accepting a material dependency,
-  large font, or image; remove unused variants.
-- Preload only measured, startup-critical fonts or images. Prefer browser `<link rel="preload">` for fetching and the
-  Compose resource preload APIs when decoding also causes visible first-render flicker; do not preload entire screens.
-- In Web recomposition, use `derivedStateOf` only for rapidly changing state with coarser UI needs; defer state reads.
-- Add Web caches, stability annotations, or custom Webpack tuning only with profiling evidence and a clear
-  invalidation or rollback strategy.
-- Use suspend APIs for browser network and decoding work.
+- Measure Web startup and bundles from a production distribution (`:webApp:webDistribution`). Development bundles
+  and hot-reload timing are not representative.
+- Keep initial dependencies and assets small. `:webApp:webBudget` checks the initial load, the Kotlin chunk, each page
+  chunk, all CSS, and the fonts. Inspect production output before accepting a material dependency, large font, or
+  image, and remove unused variants. Never raise a limit to make a change fit without the owner's approval.
+- Add no hand-written `preload`, `modulepreload`, `preconnect`, or `dns-prefetch` links. Preload only measured,
+  startup-critical fonts or images.
+- Keep each page in its own chunk, loaded when it first opens, and keep sign-in and account code out of the initial
+  load.
+- Add Web caches or custom bundler tuning only with profiling evidence and a clear invalidation or rollback strategy.
 - Keep verbose HTTP logging and development diagnostics out of production builds. Preserve source maps only according
   to the deployment's debugging and exposure policy.
-- Deploy the generated production distribution as static files with HTTPS, compression, and the correct
-  `application/wasm` MIME type.
-- `_headers` serves `composeResources/` as immutable because the app requests those files with a content
-  fingerprint in the `v` query (`WebResourcesFingerprint` in the root build script, applied by
-  `configureVersionedWebResources()` and the page's preloads). An unfingerprinted request would keep a stale file for
-  a year. So whenever you upgrade Compose Multiplatform, Kotlin, Coil, Koin, or any other library that serves Compose
-  resources, or change how resources are loaded, preloaded, or served, check the production distribution in a
-  browser: every `composeResources/` request ends in the same `?v=` as the preloads, each file loads once, and the
-  console reports no unused preload. If not, stop and fix the mapping first. Any new input that changes resource
-  contents must feed the fingerprint; if a cached copy must be replaced without a content change, bump its salt.
+- Deploy the generated production distribution as static files with HTTPS and compression.
+- `_headers` serves `assets/` as immutable because Vite names every file there by its content. Nothing else may be
+  cached that way, because other files keep their names when they change. If the page ever loads a file from outside
+  `assets/` that changes between builds, or a file in `assets/` without a content hash in its name, fix the build
+  before deploying.

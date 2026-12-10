@@ -17,6 +17,7 @@ import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.Dimens
 import dev.vladleesi.braindanceapp.ui.style.foreground
 import dev.vladleesi.braindanceapp.utils.ParentPlatformType
+import dev.vladleesi.braindanceapp.utils.iconRes
 import dev.vladleesi.braindanceapp.utils.toContentDescription
 import org.jetbrains.compose.resources.painterResource
 
@@ -36,10 +37,10 @@ fun PlatformLogoList(
         verticalArrangement = Arrangement.spacedBy(horizontalSpacing),
     ) {
         platforms.forEach { platform ->
-            if (platform.iconRes == null) return@forEach
+            val iconRes = platform.iconRes ?: return@forEach
             Image(
                 modifier = Modifier.size(imageSize),
-                painter = painterResource(platform.iconRes),
+                painter = painterResource(iconRes),
                 contentDescription = platform.name.toContentDescription(),
                 colorFilter = tint,
             )

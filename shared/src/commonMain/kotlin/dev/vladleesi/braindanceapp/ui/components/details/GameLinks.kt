@@ -13,11 +13,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
-import dev.vladleesi.braindanceapp.navigation.externalLink
 import dev.vladleesi.braindanceapp.resources.Res
 import dev.vladleesi.braindanceapp.resources.game_details_screen_socials
 import dev.vladleesi.braindanceapp.resources.game_details_screen_where_to_buy
-import dev.vladleesi.braindanceapp.resources.ic_store_logo_steam
 import dev.vladleesi.braindanceapp.ui.components.InfoCard
 import dev.vladleesi.braindanceapp.ui.components.LinkPill
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
@@ -28,13 +26,14 @@ import dev.vladleesi.braindanceapp.ui.style.textMuted
 import dev.vladleesi.braindanceapp.ui.viewmodels.GameWebsite
 import dev.vladleesi.braindanceapp.ui.viewmodels.GameWebsiteLinks
 import dev.vladleesi.braindanceapp.ui.viewmodels.GameWebsiteType
+import dev.vladleesi.braindanceapp.ui.viewmodels.label
+import dev.vladleesi.braindanceapp.utils.StoreType
 import dev.vladleesi.braindanceapp.utils.StoreTypeModel
 import dev.vladleesi.braindanceapp.utils.placeholder
 import org.jetbrains.compose.resources.stringResource
 
 /**
  * Where the game is sold, as one pill per store. [onOpenLink] receives a link already checked as a safe HTTPS address.
- * The pills are also real links on the Web, so they open in a new tab.
  */
 @Composable
 internal fun WhereToBuyCard(
@@ -49,11 +48,9 @@ internal fun WhereToBuyCard(
     ) {
         Pills {
             stores.forEach { store ->
-                val open = { onOpenLink(store.url) }
                 LinkPill(
                     text = store.name,
-                    onClick = open,
-                    modifier = if (placeholder) Modifier else Modifier.externalLink(open),
+                    onClick = { onOpenLink(store.url) },
                 )
             }
         }
@@ -65,11 +62,10 @@ internal fun WhereToBuyCard(
 internal fun AboutLinks(
     websiteLinks: GameWebsiteLinks,
     onOpenLink: (String) -> Unit,
-    placeholder: Boolean,
 ) {
     if (websiteLinks.websites.isNotEmpty()) {
         Pills {
-            websiteLinks.websites.forEach { website -> WebsitePill(website, onOpenLink, placeholder, outlined = false) }
+            websiteLinks.websites.forEach { website -> WebsitePill(website, onOpenLink, outlined = false) }
         }
     }
     if (websiteLinks.socials.isNotEmpty()) {
@@ -80,7 +76,7 @@ internal fun AboutLinks(
             modifier = Modifier.padding(top = Dimens.space1).semantics { heading() },
         )
         Pills {
-            websiteLinks.socials.forEach { website -> WebsitePill(website, onOpenLink, placeholder, outlined = true) }
+            websiteLinks.socials.forEach { website -> WebsitePill(website, onOpenLink, outlined = true) }
         }
     }
 }
@@ -89,15 +85,12 @@ internal fun AboutLinks(
 private fun WebsitePill(
     website: GameWebsite,
     onOpenLink: (String) -> Unit,
-    placeholder: Boolean,
     outlined: Boolean,
 ) {
-    val open = { onOpenLink(website.url) }
     LinkPill(
         text = stringResource(website.type.label),
-        onClick = open,
+        onClick = { onOpenLink(website.url) },
         outlined = outlined,
-        modifier = if (placeholder) Modifier else Modifier.externalLink(open),
     )
 }
 
@@ -120,8 +113,8 @@ internal fun WhereToBuyCardPreview() {
         WhereToBuyCard(
             stores =
                 listOf(
-                    StoreTypeModel("Steam", Res.drawable.ic_store_logo_steam, "https://example.com/store"),
-                    StoreTypeModel("Epic Games", Res.drawable.ic_store_logo_steam, "https://example.com/epic"),
+                    StoreTypeModel("Steam", StoreType.Steam, "https://example.com/store"),
+                    StoreTypeModel("Epic Games", StoreType.Steam, "https://example.com/epic"),
                 ),
             onOpenLink = {},
             modifier = Modifier.padding(Dimens.space4),
@@ -141,7 +134,6 @@ internal fun AboutLinksPreview() {
                         socials = listOf(GameWebsite(GameWebsiteType.Reddit, "https://example.com/forum")),
                     ),
                 onOpenLink = {},
-                placeholder = false,
             )
         }
     }

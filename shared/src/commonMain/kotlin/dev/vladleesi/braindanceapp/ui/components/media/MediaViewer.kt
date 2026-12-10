@@ -2,7 +2,6 @@
 
 package dev.vladleesi.braindanceapp.ui.components.media
 
-import ChevronLeft
 import Close
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
@@ -58,28 +57,20 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import coil3.compose.AsyncImage
-import dev.vladleesi.braindanceapp.navigation.BrowserBackEntry
 import dev.vladleesi.braindanceapp.resources.Res
 import dev.vladleesi.braindanceapp.resources.game_media_close
-import dev.vladleesi.braindanceapp.resources.game_media_exit_window_fullscreen
 import dev.vladleesi.braindanceapp.resources.game_media_fill
 import dev.vladleesi.braindanceapp.resources.game_media_fill_description
 import dev.vladleesi.braindanceapp.resources.game_media_fit
 import dev.vladleesi.braindanceapp.resources.game_media_fit_description
-import dev.vladleesi.braindanceapp.resources.game_media_next
 import dev.vladleesi.braindanceapp.resources.game_media_position
-import dev.vladleesi.braindanceapp.resources.game_media_previous
 import dev.vladleesi.braindanceapp.resources.game_media_screenshot_of_game
 import dev.vladleesi.braindanceapp.resources.game_media_unavailable
 import dev.vladleesi.braindanceapp.resources.game_media_viewer
-import dev.vladleesi.braindanceapp.resources.game_media_window_fullscreen
-import dev.vladleesi.braindanceapp.system.hasTouchScreen
 import dev.vladleesi.braindanceapp.ui.components.TonalButton
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.Dimens
 import dev.vladleesi.braindanceapp.ui.style.black
-import dev.vladleesi.braindanceapp.ui.style.icons.Expand
-import dev.vladleesi.braindanceapp.ui.style.icons.Shrink
 import dev.vladleesi.braindanceapp.ui.style.onMedia
 import dev.vladleesi.braindanceapp.ui.style.secondaryText
 import dev.vladleesi.braindanceapp.utils.rememberCachedImageRequest
@@ -97,7 +88,6 @@ private const val DETAIL_SCALE = 1.5f
 private val TopBarHeight = 56.dp
 
 // The side gutters that hold the previous and next buttons, so they never cover the screenshot.
-private val ArrowGutter = 56.dp
 
 /**
  * The full-screen viewer for [state]'s screenshots, starting at the selected one, drawn above the whole app (see
@@ -105,9 +95,8 @@ private val ArrowGutter = 56.dp
  * viewer has none. It shares [state] with the gallery, so closing it leaves the gallery on the screenshot viewed last.
  *
  * Screenshots fit the screen and can be zoomed and panned, filled to cover the screen, and zoomed back out to the
- * whole image. Touch screens swipe between them; pointer devices get previous and next buttons. Esc, the system Back,
- * or the browser's Back closes it; arrow keys, Home, and End move between screenshots, and +, −, and 0 zoom. On the
- * Web it can also enter the browser's fullscreen. Keyboard focus stays in the viewer while it is open.
+ * whole image. A swipe moves between them. Esc or the system Back closes it. With a keyboard, arrow keys, Home, and End
+ * move between screenshots, and +, −, and 0 zoom. Keyboard focus stays in the viewer while it is open.
  */
 @Composable
 fun MediaViewer(
@@ -123,8 +112,6 @@ fun MediaViewer(
         isBackEnabled = true,
         onBackCompleted = close,
     )
-    BrowserBackEntry(onBack = close)
-    val windowFullscreen = rememberWindowFullscreen()
     val focus = remember { FocusRequester() }
     LaunchedEffect(focus) { focus.requestFocusSafely() }
     // One zoom per screenshot, which keeps the sizes its image and page reported; moving to another one fits the rest.
@@ -154,7 +141,7 @@ fun MediaViewer(
                 .focusable(),
     ) {
         Column(modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
-            ViewerTopBar(state, zoom, gameName, windowFullscreen, onClose = close)
+            ViewerTopBar(state, zoom, gameName, onClose = close)
             ViewerContent(
                 state = state,
                 zoomFor = zoomFor,
@@ -217,7 +204,6 @@ private fun ViewerTopBar(
     state: MediaGalleryState,
     zoom: ZoomState,
     gameName: String,
-    windowFullscreen: WindowFullscreen?,
     onClose: () -> Unit,
 ) {
     val index = state.selectedScreenshotIndex ?: return
@@ -244,20 +230,6 @@ private fun ViewerTopBar(
         }
         // Fill matters only when the screenshot's shape differs visibly from the screen's.
         if (zoom.canFill) FillToggle(zoom)
-        windowFullscreen?.let { fullscreen ->
-            MediaIconButton(
-                icon = if (fullscreen.isActive) Shrink else Expand,
-                description =
-                    stringResource(
-                        if (fullscreen.isActive) {
-                            Res.string.game_media_exit_window_fullscreen
-                        } else {
-                            Res.string.game_media_window_fullscreen
-                        },
-                    ),
-                onClick = { if (fullscreen.isActive) fullscreen.exit() else fullscreen.enter() },
-            )
-        }
     }
 }
 
@@ -286,11 +258,10 @@ private fun ViewerContent(
     modifier: Modifier,
 ) {
     val screenshots = state.gallery.screenshots
-    val arrows = remember { !hasTouchScreen() } && screenshots.size > 1
     Box(modifier = modifier) {
         HorizontalPager(
             state = pagerState,
-            modifier = Modifier.fillMaxSize().padding(horizontal = if (arrows) ArrowGutter else 0.dp),
+            modifier = Modifier.fillMaxSize(),
             key = { page -> screenshots[page].key },
             // Only the screenshot on screen loads; a neighbor composes only while a swipe shows it.
             beyondViewportPageCount = 0,
@@ -303,23 +274,6 @@ private fun ViewerContent(
                 zoom = zoomFor(screenshot),
                 description =
                     stringResource(Res.string.game_media_screenshot_of_game, gameName, page + 1, screenshots.size),
-            )
-        }
-        if (arrows) {
-            MediaIconButton(
-                icon = ChevronLeft,
-                description = stringResource(Res.string.game_media_previous),
-                enabled = state.canSelectPrevious,
-                onClick = state::selectPrevious,
-                modifier = Modifier.align(Alignment.CenterStart).padding(Dimens.space2),
-            )
-            MediaIconButton(
-                icon = ChevronLeft,
-                description = stringResource(Res.string.game_media_next),
-                enabled = state.canSelectNext,
-                onClick = state::selectNext,
-                mirrored = true,
-                modifier = Modifier.align(Alignment.CenterEnd).padding(Dimens.space2),
             )
         }
     }

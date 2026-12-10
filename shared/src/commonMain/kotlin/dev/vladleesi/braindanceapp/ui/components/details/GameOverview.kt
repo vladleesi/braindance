@@ -25,7 +25,6 @@ import dev.vladleesi.braindanceapp.resources.overview_solo
 import dev.vladleesi.braindanceapp.resources.overview_solo_multiplayer
 import dev.vladleesi.braindanceapp.resources.overview_split_screen
 import dev.vladleesi.braindanceapp.resources.overview_title
-import dev.vladleesi.braindanceapp.system.desktopLayout
 import dev.vladleesi.braindanceapp.ui.components.ExpandableText
 import dev.vladleesi.braindanceapp.ui.components.Tag
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
@@ -44,14 +43,13 @@ internal fun GameOverview(
     highlights: List<OverviewHighlight>,
     modifier: Modifier = Modifier,
     placeholder: Boolean = false,
-    onCollapse: (suspend (Int) -> Boolean)? = null,
     adult: Boolean = false,
 ) {
     if (summary.isBlank() && highlights.isEmpty() && !adult) return
     Column(modifier, verticalArrangement = Arrangement.spacedBy(Dimens.space3)) {
         Text(
             stringResource(Res.string.overview_title),
-            style = if (desktopLayout() != null) productType.h2 else productType.h2Mobile,
+            style = productType.h2Mobile,
             modifier = Modifier.semantics { heading() },
         )
         if (adult) {
@@ -65,7 +63,6 @@ internal fun GameOverview(
                 text = summary,
                 collapsedMaxLines = OVERVIEW_LINES,
                 placeholder = placeholder,
-                onCollapse = onCollapse,
             )
         }
         if (highlights.isNotEmpty()) {

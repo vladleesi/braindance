@@ -25,7 +25,7 @@ effort instead of the release's medium.
 
 | Material | Location | License and attribution |
 | --- | --- | --- |
-| Poppins Latin WOFF2 subsets, Google Fonts CDN v24, weights 400, 500, 600 and 700 | `landing/fonts/poppins-v24-*.woff2` | Copyright 2020 The Poppins Project Authors. [SIL OFL 1.1](landing/fonts/OFL.txt). The landing site serves the [Google Fonts Latin subsets](https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700) without modification. |
+| Poppins Latin WOFF2 subsets, Google Fonts CDN v24, weights 400, 500, 600 and 700 | `landing/fonts/poppins-v24-*.woff2`, and the same files in `webApp/src/app/fonts/` | Copyright 2020 The Poppins Project Authors. [SIL OFL 1.1](landing/fonts/OFL.txt), with a copy in `webApp/src/app/fonts/OFL.txt`. The landing site and the web app serve the [Google Fonts Latin subsets](https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700) without modification. |
 | Poppins 4.004, four font weights, modified to keep only the characters of English and Spanish text | `shared/src/commonMain/composeResources/font/poppins_*.ttf` | Copyright 2020 The Poppins Project Authors. [SIL OFL 1.1](LICENSES/Poppins-OFL-1.1.txt), retained for the fonts and their modifications. [Upstream](https://github.com/google/fonts/tree/main/ofl/poppins). Subset with fontTools to Basic Latin, Latin-1 Supplement, and common punctuation and symbols, keeping all layout features and names: `pyftsubset <font> --unicodes="U+0020-007E,U+00A0-00FF,U+2010-2015,U+2018-201F,U+2020-2022,U+2026,U+2030,U+2032-2033,U+2039-203A,U+2044,U+20AC,U+2122" --layout-features='*' --name-IDs='*' --name-languages='*' --glyph-names --notdef-outline`. Other characters use the platform's fallback fonts. |
 | Lucide/Feather icon adaptations | `shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/style/icons/Icon*.kt`, except the logos below and the MPL-2.0 icons identified by their source headers | [Lucide ISC](LICENSES/Lucide-ISC.txt) and [Feather MIT](LICENSES/Feather-MIT.txt); both sets of notices are retained through SPDX `ISC AND MIT`. [Upstream artwork](https://github.com/lucide-icons/lucide/tree/0.468.0/icons). |
 | Social platform logos from Simple Icons 14.0.0 | Same directory, `IconBlueskyLogo.kt`, `IconDiscordLogo.kt`, `IconRedditLogo.kt`, `IconSocialLogos.kt`, and `IconThreadsLogo.kt`. The landing page also uses inline social icons. | [CC0-1.0](LICENSES/CC0-1.0.txt) covers the artwork. The icons identify outbound links to Bluesky, Discord, Reddit, Threads, and X. The logos remain trademarks of their respective owners, including Bluesky Social, PBC, Discord Inc., Reddit, Inc., Meta Platforms, Inc., and X Corp. The artwork license grants no trademark rights. [Upstream artwork](https://github.com/simple-icons/simple-icons/tree/14.0.0/icons). |
@@ -38,6 +38,20 @@ bundle. Generated license comments alone may omit required full license texts.
 
 [Compose Rules for Detekt](https://github.com/mrmans0n/compose-rules/tree/v0.4.23) is a build tool under
 [Apache-2.0](LICENSES/Apache-2.0.txt).
+
+The web app's JavaScript bundle includes React and React DOM 19.3.1 and Scheduler 0.28.0 (`react`, `react-dom`,
+`scheduler`) under the [MIT license](LICENSES/React-MIT.txt), and `@js-joda/core` 3.2.0, which kotlinx-datetime uses,
+under the [BSD-3-Clause license](LICENSES/js-joda-BSD-3-Clause.txt). `webApp/package-lock.json` pins them, and the
+bundle keeps their license comments. Its Kotlin part, compiled from the `core` and `webApp` modules, includes the
+Kotlin standard library, kotlinx.coroutines, kotlinx.serialization, kotlinx-datetime, kotlinx-io, atomicfu,
+kotlinx-browser, the Ktor client, Koin with Stately, Napier, and Lifecycle ViewModel with AndroidX Annotation and
+Collection, all under [Apache-2.0](LICENSES/Apache-2.0.txt).
+
+The web app's build and test tools in `webApp/package-lock.json` (Vite, TypeScript, Biome, Vitest, jsdom, Testing
+Library, and their dependencies) and Kotlin's JavaScript test tooling in `kotlin-js-store/yarn.lock` (Karma, webpack,
+Mocha, and their dependencies) run only during builds and tests and are not shipped. Besides permissive licenses,
+they include packages under MPL-2.0 (`lightningcss`), BlueOak-1.0.0 (`lru-cache`, `graceful-fs`, `minipass`, and
+others), Python-2.0 (`argparse`), and CC-BY-4.0 (the `caniuse-lite` data).
 
 Adaptive navigation uses JetBrains' Compose Multiplatform Material 3 and navigation suite
 (`org.jetbrains.compose.material3:material3` and `material3-adaptive-navigation-suite`, `1.13.0`),
@@ -101,10 +115,10 @@ modifications, and applicable brand guidelines before redistributing them.
 - Copies of that kit in the apps: `androidApp/src/main/ic_launcher-playstore.png`, the launcher icons in
   `androidApp/src/main/res/mipmap-*/`, and `androidApp/src/main/res/values/ic_launcher_background.xml`;
   `iosApp/iosApp/Assets.xcassets/AppIcon.appiconset/*.png`; the icons and `og-image.png` in
-  `webApp/src/wasmJsMain/resources/`; `shared/src/commonMain/composeResources/drawable/wordmark_ink.png` and `mark_echo_on_ink.png`;
-  and the outlines of the wordmark and the small mark in
-  `shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/style/icons/BraindanceWordmark.kt` and
-  `BraindanceMark.kt` there.
+  `webApp/src/jsMain/resources/`, and the mark and wordmark SVGs from `docs/branding/logo/svg/` that the web app
+  bundles; `shared/src/commonMain/composeResources/drawable/wordmark_ink.png`; and the outlines of the wordmark and
+  the small mark in `shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/style/icons/BraindanceWordmark.kt`
+  and `BraindanceMark.kt` there.
 - Copies of the kit on the landing site: `landing/favicon*`, `landing/apple-touch-icon.png`, `landing/icon-512.png`,
   `landing/mark.svg`, `landing/wordmark.svg`, `landing/og-image.png`, and `landing/email/braindance-wordmark.png`
   (the wordmark on Ink at 320 × 92 px, loaded by the API's emails).

@@ -67,7 +67,7 @@ val hasReleaseSigning = releaseSigning.isNotEmpty()
 // a production address. Fixture builds use the offline sample API everywhere.
 val apiFixtures = configuredProperty("API_FIXTURES") == "true"
 
-// Must match API_FIXTURES_BASE_URL in shared/src/apiFixtures; the reserved .invalid domain never resolves.
+// Must match API_FIXTURES_BASE_URL in core/src/apiFixtures. The reserved .invalid domain never resolves.
 val fixturesApiUrl = "https://fixtures.invalid"
 val productionEndpoints =
     listOf("BACKEND_BASE_URL", "WEB_APP_URL", "GOOGLE_WEB_CLIENT_ID").map(::configuredProperty)
@@ -210,6 +210,7 @@ dependencies {
     debugImplementation(libs.compose.ui.tooling)
     androidTestImplementation(libs.androidx.tests.ext.junit)
     androidTestImplementation(libs.androidx.tests.runner)
+    androidTestImplementation(libs.androidx.tests.uiautomator)
 }
 
 // AGP 9.5 Compose previews package resources through every variant's unit-test component.

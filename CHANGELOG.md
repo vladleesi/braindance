@@ -5,6 +5,39 @@ what changed.
 History begins with the introduction of shared version tracking in `version.xcconfig`.
 The Braindance API is versioned and released separately.
 
+## Unreleased
+
+### Android, iOS, and Web
+
+- The apps no longer send a warm-up request to the server when they start. After a quiet period, the first request
+  that is not served from the cache can take a few seconds while the server starts.
+- A link whose game, event, or giveaway number starts with a zero or uses other digits, such as `/games/007`, opens
+  nothing in the apps, as on the web, instead of opening that game.
+- A slow or dropped connection while the app renews your sign-in no longer signs you out: the app tries again, up to
+  twice. When the server is down, your account says so within about 3 seconds. When the connection hangs without an
+  answer, it takes up to 33 seconds instead of 5. Try again on your account always tries again, unless the server
+  asked to wait.
+
+### Web
+
+- The web app is rebuilt with a new design. Home downloads about a tenth of the data it did (about 0.5 MB instead of
+  5.6 MB) and starts loading games several times sooner. The browser no longer needs WebAssembly GC support.
+- Links work like any other link: open a game, list, or page in a new tab, copy its address, or see where it leads
+  before you click. Text can be selected, and pages follow your browser's text size.
+- On a computer, a header holds the navigation, search, and your account, and a footer holds the theme, every page,
+  the community and legal links, and the version. Phones get a compact header and a bottom bar.
+- Press Enter in the header's search to see the results. The media viewer plays trailers as well as screenshots.
+- The web app keeps less in your browser: your theme, that you are signed in, and the IDs of your passkeys. It no
+  longer keeps whether the sidebar was collapsed or the screen a tab was on.
+
+### Website and documentation
+
+- The privacy policy and its services list describe what the new web app keeps and no longer mention a font from
+  Google.
+- The developer guides describe the new web app, the `core` module, and their checks.
+- The API contract is now `docs/openapi.json`. Tests check the apps' requests and answers and the offline sample data
+  against it, and fail on a change that could break an installed app.
+
 ## 0.38.1 — 2026-12-08
 
 ### Android

@@ -23,3 +23,6 @@ iosApp/auth.xcconfig
 *.keystore
 xcuserdata
 .kotlin
+
+# npm packages of the web app; package-lock.json pins them.
+node_modules/
