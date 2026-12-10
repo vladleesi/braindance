@@ -147,25 +147,39 @@ jobs:
           python3 -B .github/scripts/verify_web_deploy.py site --mode staging
           --base-url "https://$ALIAS.$PROJECT.pages.dev" --dist "$DIST_DIR" --expect-commit "$GITHUB_SHA"
 
+      - name: Smoke Test the Staging Host
+        # Testers open the staging host, which serves the `staging` alias. It is the one site the staging API answers,
+        # so the journey below walks it and needs it to serve this build. A hotfix's alias has no such host.
+        id: verify-host
+        if: steps.tip.outputs.current == 'true' && inputs.alias == 'staging'
+        env:
+          ACCESS_ID: ${{ secrets.CLOUDFLARE_ACCESS_CLIENT_ID }}
+          ACCESS_SECRET: ${{ secrets.CLOUDFLARE_ACCESS_CLIENT_SECRET }}
+          STAGING_WEB_APP_URL: ${{ vars.STAGING_WEB_APP_URL }}
+        run: >-
+          python3 -B .github/scripts/verify_web_deploy.py site --mode staging
+          --base-url "$STAGING_WEB_APP_URL" --dist "$DIST_DIR" --expect-commit "$GITHUB_SHA"
+
       - name: Report a Failed Staging Deployment
         # Only with the repository variable NOTIFY_STAGING_FAILURES=true. Always exits 0.
         if: failure() && vars.NOTIFY_STAGING_FAILURES == 'true'
         env:
           DISCORD_OPS_WEBHOOK_URL: ${{ secrets.DISCORD_OPS_WEBHOOK_URL }}
           DEPLOY_OUTCOME: ${{ steps.deploy.outcome }}
-          FAILED_CHECKS: ${{ steps.verify.outputs.failed }}
+          FAILED_CHECKS: ${{ steps.verify.outputs.failed || steps.verify-host.outputs.failed }}
         run: >-
           python3 -B .github/scripts/notify_discord.py --deployable "Web app ($ALIAS)"
           --commit "${GITHUB_SHA:0:7}" --run-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
           --recover-first "docs/releases.md#hotfixes" --recover-second "docs/releases.md#staging"
 
   journey:
-    # Informational and not a required check, so an IGDB or GamerPower hiccup cannot block the deployment check or a
-    # hotfix. It walks the deployed app read-only: no sign-in, no valid form, nothing but GET requests, and the Access
-    # token goes only to the site.
+    # Informational and not a required check, so an IGDB or GamerPower hiccup cannot block the deployment check. It
+    # walks the deployed app read-only: no sign-in, no valid form, nothing but GET requests, and the Access token goes
+    # only to the site. It walks the staging host, because the staging API answers browsers there and on no pages.dev
+    # alias. So it skips hotfixes: their alias has no such host, and the staging host still serves the release.
     name: Live Read-only Journey
     needs: deploy
-    if: needs.deploy.outputs.current == 'true'
+    if: needs.deploy.outputs.current == 'true' && inputs.alias == 'staging'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: staging
@@ -202,7 +216,7 @@ jobs:
 
       - name: Walk the Staging App
         env:
-          WEB_E2E_BASE_URL: https://${{ inputs.alias }}.${{ vars.CLOUDFLARE_PAGES_PROJECT }}.pages.dev
+          WEB_E2E_BASE_URL: ${{ vars.STAGING_WEB_APP_URL }}
           WEB_E2E_ACCESS_ID: ${{ secrets.CLOUDFLARE_ACCESS_CLIENT_ID }}
           WEB_E2E_ACCESS_SECRET: ${{ secrets.CLOUDFLARE_ACCESS_CLIENT_SECRET }}
         run: ./gradlew :webApp:webE2eLive --stacktrace
