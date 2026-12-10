@@ -8,6 +8,16 @@
   affected integrations beyond the symptom.
 - Mock external boundaries where appropriate; retain integration coverage for
   serialization, persistence, framework behavior, and contracts mocks can hide.
+  Test an interface that crosses a language, process, or build boundary (an
+  exported facade, FFI, IPC, a generated client) through the built artifact as its
+  consumer calls it. Cover value identity, change notification, unsubscribing and
+  disposal, and how nulls and errors cross.
+- Show that each new test fails under a named deliberate fault made in a
+  disposable copy. Report any fault no test catches, and why it is unreachable or
+  covered elsewhere.
+- Run CI-equivalent validation from a clean copy of tracked and unignored files,
+  without local credentials or ignored configuration. Local configuration can hide
+  build failures and enable side effects CI never runs, such as artifact uploads.
 
 ## Braindance
 
