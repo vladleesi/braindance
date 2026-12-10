@@ -1,8 +1,15 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import { cleanup } from "@testing-library/react";
-import { afterEach, beforeEach, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, vi } from "vitest";
 import { media } from "./media";
+
+// Each page is a chunk the app loads when it first opens. On a cold CI runner compiling one took longer than the one
+// second a test waits for its heading, so the pages compile here, before any test starts timing. importActual
+// bypasses mocks, so a test that mocks a page's loading still decides how its first load goes.
+beforeAll(async () => {
+    await Promise.all(Object.keys(import.meta.glob("../pages/*.tsx")).map((path) => vi.importActual(path)));
+});
 
 beforeEach(() => {
     media.reset();
