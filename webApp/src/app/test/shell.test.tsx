@@ -61,7 +61,7 @@ describe("Titles", () => {
         await renderApp("/");
         await userEvent.click(tab(strings.navigation.library));
         await screen.findByRole("heading", { level: 1, name: strings.pages.Library });
-        expect(document.title).toBe(`${strings.pages.Library} | Braindance`);
+        await waitFor(() => expect(document.title).toBe(`${strings.pages.Library} | Braindance`));
     });
 
     it("go back to the page's own title after Back", async () => {

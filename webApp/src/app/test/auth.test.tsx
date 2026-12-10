@@ -88,7 +88,7 @@ describe("Sign-in", () => {
     it("opens on the first step with the address, Google and a passkey, and the Kotlin limits", async () => {
         const { fake } = await openSignIn(SignInStageKind.Options);
         expect(heading().textContent).toBe(authStrings.auth.titles.Options);
-        expect(document.title).toBe(`${authStrings.auth.titles.Options}${strings.titleSuffix}`);
+        await waitFor(() => expect(document.title).toBe(`${authStrings.auth.titles.Options}${strings.titleSuffix}`));
         expect(fake.app.openSignIn).toHaveBeenCalledWith(null);
         const email = main().getByLabelText(authStrings.auth.email) as HTMLInputElement;
         expect(email.type).toBe("email");
@@ -219,7 +219,9 @@ describe("Sign-in", () => {
         act(() => holder.state.set(signInView(SignInStageKind.EmailSignIn)));
         expect(heading().textContent).toBe(authStrings.auth.titles.EmailSignIn);
         await waitFor(() => expect(document.activeElement).toBe(heading()));
-        expect(document.title).toBe(`${authStrings.auth.titles.EmailSignIn}${strings.titleSuffix}`);
+        await waitFor(() =>
+            expect(document.title).toBe(`${authStrings.auth.titles.EmailSignIn}${strings.titleSuffix}`),
+        );
     });
 
     it("S12: the password step reads the same for every address and never says whether one has an account", async () => {

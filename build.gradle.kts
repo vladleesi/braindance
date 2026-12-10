@@ -41,9 +41,16 @@ val detektTaskName = "detekt"
 // The js target's own npm graph (its test tooling and Ktor's Node engine) resolves ws, Kotlin's WebSocket dependency.
 // GHSA-96hv-2xvq-fx4p: it needs bounded fragment buffering.
 // GHSA-37g9-w4hg-h9qr: ws 8.23.0 bounds the buffered automatic pong replies.
+// Mocha, the js test runner, also pulls in serialize-javascript.
+// GHSA-5c6j-r48x-rmvq: 7.0.3 stops RegExp flags and Date values from injecting code. Mocha 12 uses 7.x itself.
 plugins.withType<YarnPlugin> {
     extensions.configure<YarnRootExtension> {
         resolution("ws", libs.versions.ws.get())
+        resolution(
+            "serialize-javascript",
+            libs.versions.serialize.javascript
+                .get(),
+        )
     }
 }
 

@@ -258,7 +258,7 @@ describe("Lists", () => {
         const trail = screen.getByRole("navigation", { name: strings.breadcrumb });
         expect(within(trail).getByRole("link", { name: strings.navigation.home }).getAttribute("href")).toBe("/");
         expect(screen.getByText(strings.loading)).toBeTruthy();
-        expect(document.title).toBe(`${strings.lists.Anticipated} | Braindance`);
+        await waitFor(() => expect(document.title).toBe(`${strings.lists.Anticipated} | Braindance`));
     });
 
     it("shows ranked games, the count, and loads more through Kotlin once per press", async () => {
@@ -482,6 +482,6 @@ describe("Not found", () => {
         expect(screen.getByRole("heading", { level: 1, name: strings.pageNotFound })).toBeTruthy();
         expect(screen.getByRole("link", { name: strings.status.goHome }).getAttribute("href")).toBe("/");
         expect(screen.getByRole("link", { name: strings.status.searchGames }).getAttribute("href")).toBe("/discover");
-        expect(document.title).toBe(`${strings.pageNotFound} | Braindance`);
+        await waitFor(() => expect(document.title).toBe(`${strings.pageNotFound} | Braindance`));
     });
 });

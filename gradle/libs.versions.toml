@@ -32,6 +32,8 @@ firebase-crashlytics-plugin = "3.0.8"
 # Used directly by the JS Yarn resolution in the root build.gradle.kts.
 #noinspection UnusedVersionCatalogEntry
 ws = "8.23.0"
+#noinspection UnusedVersionCatalogEntry
+serialize-javascript = "7.1.5"
 
 [libraries]
 
