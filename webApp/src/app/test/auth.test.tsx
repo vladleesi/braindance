@@ -296,6 +296,89 @@ describe("Sign-in", () => {
         await waitFor(() => expect(document.activeElement).toBe(password));
     });
 
+    it("shows the password through a button that is not a submit, keeps its name, and sends nothing", async () => {
+        const { holder } = await openSignIn(SignInStageKind.EmailSignIn);
+        const password = main().getByLabelText(authStrings.auth.password) as HTMLInputElement;
+        const reveal = main().getByRole("button", { name: authStrings.auth.showPassword }) as HTMLButtonElement;
+        expect(reveal.type).toBe("button");
+        expect(reveal.getAttribute("aria-pressed")).toBe("false");
+        expect(password.type).toBe("password");
+        await userEvent.click(reveal);
+        expect(reveal.getAttribute("aria-pressed")).toBe("true");
+        expect(password.type).toBe("text");
+        // The name stays the same while it is pressed, since aria-pressed carries the state.
+        expect(main().getByRole("button", { name: authStrings.auth.showPassword })).toBe(reveal);
+        await userEvent.click(reveal);
+        expect(reveal.getAttribute("aria-pressed")).toBe("false");
+        expect(password.type).toBe("password");
+        expect(holder.signIn).not.toHaveBeenCalled();
+        // The busy step makes the input read-only, not disabled, so the button stays usable.
+        expect(reveal.disabled).toBe(false);
+        act(() => holder.state.set(signInView(SignInStageKind.EmailSignIn, { busy: true })));
+        expect(password.readOnly).toBe(true);
+        expect(reveal.disabled).toBe(false);
+    });
+
+    it("names an optional field with its mark and describes the new password by its rule, then its problem", async () => {
+        const { holder } = await openSignIn(SignInStageKind.EmailSignUp);
+        // jsdom's name computation drops the space before the mark that Chrome's accessibility tree keeps ("Name
+        // (optional)"), so the label's text is checked exactly as well.
+        const name = main().getByRole("textbox", { name: /^Name ?\(optional\)$/ });
+        expect((name as HTMLInputElement).labels?.[0]?.textContent).toBe(
+            `${authStrings.auth.name} ${authStrings.auth.optional}`,
+        );
+        expect(name.getAttribute("aria-describedby")).toBeTruthy();
+        const password = main().getByLabelText(authStrings.auth.password);
+        const described = () =>
+            (password.getAttribute("aria-describedby") ?? "")
+                .split(" ")
+                .map((id) => document.getElementById(id)?.textContent ?? `missing ${id}`);
+        expect(described()).toHaveLength(1);
+        expect(described()[0]).toContain(authStrings.auth.passwordRuleUnmet);
+        act(() =>
+            holder.state.set(signInView(SignInStageKind.EmailSignUp, { problem: problem(AuthProblemCode.Network) })),
+        );
+        const [rule, error, ...more] = described();
+        expect(more).toEqual([]);
+        expect(rule).toContain(authStrings.auth.passwordRuleHint);
+        expect(error).toBe(authStrings.authErrors.Network);
+    });
+
+    it("has an empty polite region before any problem, outside the field's description", async () => {
+        const { holder } = await openSignIn(SignInStageKind.EmailSignIn);
+        const password = main().getByLabelText(authStrings.auth.password);
+        const form = password.closest("form");
+        const region = form?.querySelector('[aria-live="polite"]') as HTMLElement | null;
+        if (!region) throw new Error("no polite region before the problem");
+        expect(region.textContent).toBe("");
+        expect(password.getAttribute("aria-invalid")).toBeNull();
+        expect(password.getAttribute("aria-describedby")).toBeNull();
+        act(() =>
+            holder.state.set(
+                signInView(SignInStageKind.EmailSignIn, { problem: problem(AuthProblemCode.InvalidCredentials) }),
+            ),
+        );
+        // The same element gets the text, so the announcement is not lost to a new node.
+        expect(form?.querySelector('[aria-live="polite"]')).toBe(region);
+        expect(region.textContent).toBe(authStrings.authErrors.InvalidCredentials);
+        expect(region.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
+        expect(password.getAttribute("aria-invalid")).toBe("true");
+        expect(password.getAttribute("aria-describedby")?.split(" ").pop()).toBe(region.id);
+    });
+
+    it("names the password by its label alone, with Forgot password in the row outside it", async () => {
+        const { holder } = await openSignIn(SignInStageKind.EmailSignIn);
+        // An exact match fails if the action sat inside the label.
+        const password = main().getByLabelText(authStrings.auth.password, { exact: true }) as HTMLInputElement;
+        const label = password.labels?.[0];
+        expect(label?.textContent).toBe(authStrings.auth.password);
+        const forgot = main().getByRole("button", { name: authStrings.auth.forgotPassword });
+        expect(label?.contains(forgot)).toBe(false);
+        expect(forgot.closest("label")).toBeNull();
+        await userEvent.click(forgot);
+        expect(holder.showForgotPassword).toHaveBeenCalledTimes(1);
+    });
+
     it("words a lockout and a wait apart", async () => {
         const { holder } = await openSignIn(SignInStageKind.EmailSignIn, {
             problem: problem(AuthProblemCode.TooManyAttempts),

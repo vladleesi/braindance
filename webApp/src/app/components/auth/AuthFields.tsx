@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { type InputHTMLAttributes, type ReactNode, type RefObject, useId, useRef, useState } from "react";
+import { type InputHTMLAttributes, type ReactNode, type RefObject, useRef, useState } from "react";
 import { classes } from "../ui/classes";
+import { Field } from "../ui/Field";
 import { Icon } from "../ui/Icon";
 import { authStrings } from "./authStrings";
 
@@ -21,69 +22,13 @@ interface FieldTextProps {
 
 type InputProps = Omit<
     InputHTMLAttributes<HTMLInputElement>,
-    "id" | "maxLength" | "value" | "defaultValue" | "onChange" | "onInput" | "type"
+    "id" | "maxLength" | "value" | "defaultValue" | "onChange" | "onInput" | "type" | "className"
 >;
-
-/**
- * A sign-in or Account field: the label above, the input, a hint, and its problem. The problem's line is always in the
- * page and live, so a new problem is announced, and the field is marked invalid and described by it.
- */
-function FieldFrame({
-    label,
-    optionalText,
-    labelAction,
-    hint,
-    error,
-    input,
-    trailing,
-}: Omit<FieldTextProps, "maxLength"> & {
-    input: (ids: { id: string; describedBy: string | undefined }) => ReactNode;
-    trailing?: ReactNode;
-}) {
-    const id = useId();
-    const hintId = `${id}-hint`;
-    const errorId = `${id}-error`;
-    const describedBy = [hint ? hintId : null, error ? errorId : null].filter(Boolean).join(" ") || undefined;
-    return (
-        <div className="bd-field bd-auth-field">
-            <div className="bd-auth-field__label-row">
-                <label className="bd-field__label" htmlFor={id}>
-                    {label}
-                    {optionalText && <span className="bd-field__optional"> {optionalText}</span>}
-                </label>
-                {labelAction}
-            </div>
-            <div className={classes("bd-auth-field__box", trailing !== undefined && "bd-auth-field__box--trailing")}>
-                {input({ id, describedBy })}
-                {trailing}
-            </div>
-            {hint && (
-                <div id={hintId} className="bd-auth-field__hint">
-                    {hint}
-                </div>
-            )}
-            <p id={errorId} className="bd-field__error" aria-live="polite">
-                {error && (
-                    <>
-                        <Icon className="bd-field__error-icon" name="alert" size={16} strokeWidth={2} />
-                        <span>{error}</span>
-                    </>
-                )}
-            </p>
-        </div>
-    );
-}
 
 /** An address or a name, which the page may keep while the step is open. */
 export function TextField({
-    label,
-    maxLength,
     value,
     onValue,
-    optionalText,
-    labelAction,
-    hint,
-    error,
     ref,
     email = false,
     ...rest
@@ -95,26 +40,12 @@ export function TextField({
         ref?: RefObject<HTMLInputElement | null>;
     }) {
     return (
-        <FieldFrame
-            label={label}
-            optionalText={optionalText}
-            labelAction={labelAction}
-            hint={hint}
-            error={error}
-            input={({ id, describedBy }) => (
-                <input
-                    {...rest}
-                    ref={ref}
-                    id={id}
-                    type={email ? "email" : "text"}
-                    className="bd-field__input"
-                    maxLength={maxLength}
-                    value={value}
-                    onChange={(event) => onValue(event.target.value)}
-                    aria-invalid={error ? true : undefined}
-                    aria-describedby={describedBy}
-                />
-            )}
+        <Field
+            {...rest}
+            ref={ref}
+            type={email ? "email" : "text"}
+            value={value}
+            onChange={(event) => onValue(event.target.value)}
         />
     );
 }
@@ -148,83 +79,41 @@ interface SecretInputProps extends FieldTextProps, InputProps {
 }
 
 /**
- * A password. It is hidden, with the design's button to show it while typing; it hides again when the step submits
- * it.
+ * A password. It is hidden, with the design's button to show it while typing. The step hides it again when it submits
+ * the password.
  */
 export function SecretField({
-    label,
-    maxLength,
     secret,
     onValue,
-    labelAction,
-    hint,
-    error,
     revealed,
     onRevealed,
     ...rest
 }: SecretInputProps & { revealed: boolean; onRevealed: (revealed: boolean) => void }) {
     return (
-        <FieldFrame
-            label={label}
-            labelAction={labelAction}
-            hint={hint}
-            error={error}
-            input={({ id, describedBy }) => (
-                <input
-                    {...rest}
-                    ref={secret.ref}
-                    id={id}
-                    type={revealed ? "text" : "password"}
-                    className="bd-field__input bd-auth-field__input--trailing"
-                    maxLength={maxLength}
-                    onInput={(event) => onValue(event.currentTarget.value)}
-                    autoCapitalize="none"
-                    autoCorrect="off"
-                    spellCheck={false}
-                    aria-invalid={error ? true : undefined}
-                    aria-describedby={describedBy}
-                />
-            )}
-            trailing={
-                <button
-                    type="button"
-                    className="bd-auth-field__reveal"
-                    aria-label={authStrings.auth.showPassword}
-                    aria-pressed={revealed}
-                    disabled={rest.disabled}
-                    onClick={() => onRevealed(!revealed)}
-                >
-                    <Icon name={revealed ? "eyeOff" : "eye"} size={20} strokeWidth={1.7} />
-                </button>
-            }
+        <Field
+            {...rest}
+            ref={secret.ref}
+            onInput={(event) => onValue(event.currentTarget.value)}
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            reveal={{ label: authStrings.auth.showPassword, shown: revealed, onChange: onRevealed }}
         />
     );
 }
 
 /** A recovery code, kept like a password: only in the input. */
-export function RecoveryField({ label, maxLength, secret, onValue, hint, error, ...rest }: SecretInputProps) {
+export function RecoveryField({ secret, onValue, ...rest }: SecretInputProps) {
     return (
-        <FieldFrame
-            label={label}
-            hint={hint}
-            error={error}
-            input={({ id, describedBy }) => (
-                <input
-                    {...rest}
-                    ref={secret.ref}
-                    id={id}
-                    type="text"
-                    className="bd-field__input"
-                    maxLength={maxLength}
-                    onInput={(event) => onValue(event.currentTarget.value)}
-                    autoComplete="one-time-code"
-                    autoCapitalize="none"
-                    autoCorrect="off"
-                    spellCheck={false}
-                    aria-invalid={error ? true : undefined}
-                    aria-describedby={describedBy}
-                />
-            )}
+        <Field
+            {...rest}
+            ref={secret.ref}
+            type="text"
+            onInput={(event) => onValue(event.currentTarget.value)}
+            autoComplete="one-time-code"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
         />
     );
 }
@@ -235,42 +124,29 @@ export function RecoveryField({ label, maxLength, secret, onValue, hint, error, 
  */
 export function CodeField({
     label = authStrings.auth.code,
-    maxLength,
     secret,
     onValue,
     sanitize,
-    hint,
-    error,
     ...rest
 }: Omit<SecretInputProps, "label"> & { label?: string; sanitize: (text: string) => string }) {
     return (
-        <FieldFrame
+        <Field
+            {...rest}
             label={label}
-            hint={hint}
-            error={error}
-            input={({ id, describedBy }) => (
-                <input
-                    {...rest}
-                    ref={secret.ref}
-                    id={id}
-                    type="text"
-                    inputMode="numeric"
-                    autoComplete="one-time-code"
-                    autoCapitalize="none"
-                    autoCorrect="off"
-                    spellCheck={false}
-                    className="bd-field__input bd-auth-field__code"
-                    maxLength={maxLength}
-                    onInput={(event) => {
-                        const input = event.currentTarget;
-                        const clean = sanitize(input.value);
-                        if (clean !== input.value) input.value = clean;
-                        onValue(clean);
-                    }}
-                    aria-invalid={error ? true : undefined}
-                    aria-describedby={describedBy}
-                />
-            )}
+            ref={secret.ref}
+            code
+            type="text"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            onInput={(event) => {
+                const input = event.currentTarget;
+                const clean = sanitize(input.value);
+                if (clean !== input.value) input.value = clean;
+                onValue(clean);
+            }}
         />
     );
 }

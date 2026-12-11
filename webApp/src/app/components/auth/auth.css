@@ -274,74 +274,10 @@
 
 /* "Forgot password?" in the label row is smaller and sits on the label's baseline. Its target reaches above and below
    the row without making the row taller. */
-.bd-auth-field__label-row .bd-auth-link {
+.bd-field__label-row .bd-auth-link {
     min-height: 32px;
     margin: -6px 0;
     font-size: 0.8125rem;
-}
-
-/* Fields */
-
-.bd-auth-field__label-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 12px;
-}
-
-.bd-auth-field__box {
-    position: relative;
-}
-
-.bd-auth-field__input--trailing {
-    padding-right: 52px;
-}
-
-.bd-auth-field__reveal {
-    position: absolute;
-    top: 4px;
-    right: 4px;
-    width: 40px;
-    height: 40px;
-    padding: 0;
-    border: 0;
-    border-radius: 10px;
-    background: transparent;
-    color: var(--bd-muted);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition:
-        background-color var(--bd-motion) ease,
-        color var(--bd-motion) ease;
-}
-
-.bd-auth-field__reveal:hover {
-    background: var(--bd-control-hover);
-    color: var(--bd-text);
-}
-
-.bd-auth-field__code {
-    min-height: 64px;
-    padding: 0 20px;
-    font-size: 1.75rem;
-    font-weight: 600;
-    letter-spacing: 0.35em;
-    font-variant-numeric: tabular-nums;
-}
-
-.bd-auth-field__hint {
-    font-size: 0.75rem;
-    line-height: 1.5;
-    color: var(--bd-muted);
-}
-
-.bd-auth-field .bd-field__error {
-    gap: 8px;
-}
-
-.bd-field__input[readonly] {
-    cursor: default;
 }
 
 /* The new password's requirement */

@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: MPL-2.0
 
+import { useState } from "react";
 import preview from "#storybook/preview";
+import { authStrings } from "../auth/authStrings";
 import { Field } from "./Field";
+import { TextButton } from "./TextLink";
 
 const meta = preview.meta({
     title: "UI/Field",
@@ -23,3 +26,30 @@ export const Invalid = meta.story({
 });
 
 export const Disabled = meta.story({ args: { defaultValue: "Player One", disabled: true } });
+
+/** A secret hidden until its button shows it, and an action at the end of the label row, outside the label. */
+export const Password = meta.story({
+    render: function Password(args) {
+        const [shown, setShown] = useState(false);
+        return (
+            <Field
+                {...args}
+                label={authStrings.auth.password}
+                labelAction={<TextButton>{authStrings.auth.forgotPassword}</TextButton>}
+                reveal={{ label: authStrings.auth.showPassword, shown, onChange: setShown }}
+                autoComplete="current-password"
+                maxLength={256}
+            />
+        );
+    },
+});
+
+/** A code in large spaced digits. */
+export const Code = meta.story({
+    args: { label: authStrings.auth.code, maxLength: 6, code: true, inputMode: "numeric" },
+});
+
+/** Waiting for an action: the value stays readable and selectable but cannot change. */
+export const ReadOnly = meta.story({
+    args: { label: authStrings.auth.email, type: "email", defaultValue: "player@example.com", readOnly: true },
+});
