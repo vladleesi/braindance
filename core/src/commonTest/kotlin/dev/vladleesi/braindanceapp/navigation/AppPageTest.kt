@@ -43,6 +43,15 @@ class AppPageTest {
     }
 
     @Test
+    fun popularOfAllTimeHasItsOwnAddress() {
+        assertEquals("/all-time", AppPage.List(Compilation.AllTime).toWebPath())
+        assertEquals(AppPage.List(Compilation.AllTime), webPathToPage("/all-time"))
+        assertEquals(origin + "/all-time", AppPage.List(Compilation.AllTime).shareUrl(origin))
+        assertNull(webPathToPage("/all-time/"))
+        assertNull(webPathToPage("/alltime"))
+    }
+
+    @Test
     fun anIdOtherAppsWouldNotOpenOpensNothing() {
         // The web app answers each of these with its 404, so an app link must not open a page for them either.
         for (path in listOf("/games/007", "/games/٣", "/games/١٢", "/events/１", "/giveaway/0012", "/game/07")) {

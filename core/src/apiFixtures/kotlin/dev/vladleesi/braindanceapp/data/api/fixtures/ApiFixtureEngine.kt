@@ -64,6 +64,9 @@ private fun MockRequestHandleScope.respondApi(
     val json =
         when {
             path == ApiConfig.Endpoints.TRENDING -> trendingJsonOrNull(parameters)
+            path == ApiConfig.Endpoints.ALL_TIME -> allTimeJsonOrNull(parameters)
+            path == ApiConfig.Endpoints.TOP_OF_YEAR -> ApiFixtureData.topOfYearJson.takeIf { parameters.isEmpty() }
+            path == ApiConfig.Endpoints.THIS_WEEK -> ApiFixtureData.thisWeekJson.takeIf { parameters.isEmpty() }
             path == ApiConfig.Endpoints.EVENTS -> ApiFixtureData.eventsJson.takeIf { parameters.names().isEmpty() }
             path == ApiConfig.Endpoints.EVENT_GAMES ->
                 parameters
@@ -92,10 +95,26 @@ private fun MockRequestHandleScope.respondApi(
 
 /** Follows the API's feed rules: an optional `page`, at the default page size, that starts within the ranked games. */
 private fun trendingJsonOrNull(parameters: Parameters): String? {
-    if (parameters.names().any { it != "page" }) return null
-    val page = parameters["page"]?.let { it.toPositiveIntOrNull() ?: return null } ?: 1
+    if (parameters.names().any { it != PAGE_PARAMETER }) return null
+    val page = parameters[PAGE_PARAMETER]?.let { it.toPositiveIntOrNull() ?: return null } ?: 1
     if ((page - 1) * HomeRepo.POPULAR_PAGE_SIZE >= HomeRepo.POPULAR_MAX_GAMES) return null
     return ApiFixtureData.trendingJson(page)
+}
+
+/**
+ * Follows the API's all-time rules: an optional `page` and `pageSize` (1 to 50, 20 without it), each given once, and a
+ * page that starts within 100 games.
+ */
+private fun allTimeJsonOrNull(parameters: Parameters): String? {
+    if (parameters.names().any { it != PAGE_PARAMETER && it != PAGE_SIZE_PARAMETER }) return null
+    if (parameters.names().any { name -> parameters.getAll(name).orEmpty().size > 1 }) return null
+    val page = parameters[PAGE_PARAMETER]?.let { it.toPositiveIntOrNull() ?: return null } ?: 1
+    val pageSize =
+        parameters[PAGE_SIZE_PARAMETER]
+            ?.let { it.toPositiveIntOrNull()?.takeIf { size -> size <= MAX_PAGE_SIZE } ?: return null }
+            ?: HomeRepo.ALL_TIME_PAGE_SIZE
+    if ((page - 1) * pageSize >= HomeRepo.ALL_TIME_MAX_GAMES) return null
+    return ApiFixtureData.allTimeJson(page, pageSize)
 }
 
 /**
@@ -105,9 +124,9 @@ private fun trendingJsonOrNull(parameters: Parameters): String? {
  */
 private fun anticipatedJsonOrNull(parameters: Parameters): String? {
     val pageSize =
-        parameters["pageSize"]?.let { it.toPositiveIntOrNull() ?: return null }
+        parameters[PAGE_SIZE_PARAMETER]?.let { it.toPositiveIntOrNull() ?: return null }
             ?: return ApiFixtureData.anticipatedJson(Int.MAX_VALUE)
-    val page = parameters["page"]?.let { it.toPositiveIntOrNull() ?: return null } ?: 1
+    val page = parameters[PAGE_PARAMETER]?.let { it.toPositiveIntOrNull() ?: return null } ?: 1
     val laterPageValid =
         pageSize == HomeRepo.ANTICIPATED_PAGE_SIZE && (page - 1) * pageSize < HomeRepo.ANTICIPATED_MAX_GAMES
     return if (page == 1 || laterPageValid) ApiFixtureData.anticipatedJson(pageSize, page) else null
@@ -116,13 +135,15 @@ private fun anticipatedJsonOrNull(parameters: Parameters): String? {
 /** Follows the API's search rules: a valid query, `pageSize` up to 50, and pages that start within 200 results. */
 private fun searchJsonOrNull(parameters: Parameters): String? {
     val query = parameters["q"]?.let(SearchQuery::normalize) ?: return null
-    val page = parameters["page"]?.toPositiveIntOrNull() ?: return null
-    val pageSize = parameters["pageSize"]?.toPositiveIntOrNull()?.takeIf { it <= MAX_PAGE_SIZE } ?: return null
+    val page = parameters[PAGE_PARAMETER]?.toPositiveIntOrNull() ?: return null
+    val pageSize = parameters[PAGE_SIZE_PARAMETER]?.toPositiveIntOrNull()?.takeIf { it <= MAX_PAGE_SIZE } ?: return null
     if ((page - 1) * pageSize >= GameSearchRepo.MAX_RESULTS) return null
     return ApiFixtureData.searchJson(query, page, pageSize)
 }
 
 private const val MAX_PAGE_SIZE = 50
+private const val PAGE_PARAMETER = "page"
+private const val PAGE_SIZE_PARAMETER = "pageSize"
 
 private fun Parameters.positiveIntOrNull(name: String): Int? = get(name)?.toPositiveIntOrNull()
 

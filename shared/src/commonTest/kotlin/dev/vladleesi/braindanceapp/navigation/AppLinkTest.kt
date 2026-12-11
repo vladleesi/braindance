@@ -29,6 +29,7 @@ class AppLinkTest {
         assertEquals(GameDetailsRoute(42), appLinkRoute("https://app.example.com/game/42", ORIGIN))
         assertEquals(GiveawayDetailsRoute(7), appLinkRoute("https://app.example.com/giveaway/7", ORIGIN))
         assertEquals(CompilationRoute(Compilation.Popular), appLinkRoute("https://app.example.com/popular", ORIGIN))
+        assertEquals(CompilationRoute(Compilation.AllTime), appLinkRoute("https://app.example.com/all-time", ORIGIN))
         assertEquals(BottomBarRoute.DiscoverRoute, appLinkRoute("https://app.example.com/discover", ORIGIN))
         assertEquals(home, appLinkRoute("https://app.example.com/", ORIGIN))
         assertEquals(home, appLinkRoute("https://app.example.com", ORIGIN))

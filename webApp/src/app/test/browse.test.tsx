@@ -2,7 +2,17 @@
 
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { ErrorKind, EventStatusKey, HomeSection, ListKind, LoadStatus, MoreKind, SearchPhase } from "braindance";
+import {
+    CardLabelKind,
+    DiscoverSection,
+    ErrorKind,
+    EventStatusKey,
+    HomeSection,
+    ListKind,
+    LoadStatus,
+    MoreKind,
+    SearchPhase,
+} from "braindance";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { strings } from "../strings";
 import {
@@ -42,7 +52,7 @@ function section(name: string): HTMLElement {
 describe("Home", () => {
     it("shows placeholders for every shelf while it loads, and says it is loading", async () => {
         await renderApp("/");
-        expect(document.querySelectorAll('[data-shelf-status="Loading"]')).toHaveLength(4);
+        expect(document.querySelectorAll('[data-shelf-status="Loading"]')).toHaveLength(5);
         expect(document.querySelectorAll(".bd-card-skeleton").length).toBeGreaterThan(0);
         expect(screen.getByText(strings.home.loading)).toBeTruthy();
         expect(screen.getByRole("heading", { level: 1, name: strings.home.title })).toBeTruthy();
@@ -77,10 +87,94 @@ describe("Home", () => {
         expect(screen.queryByText(strings.home.loading)).toBeNull();
     });
 
-    it("links See all to each full list", async () => {
+    it("links See all to each full list, and View all of the week to Releases", async () => {
         await renderApp("/");
         const seeAll = screen.getAllByRole("link", { name: /^See all/ }).map((link) => link.getAttribute("href"));
         expect(seeAll).toEqual(["/popular", "/anticipated", "/giveaways", "/events"]);
+        const viewAll = within(section(strings.releasingThisWeek)).getByRole("link", {
+            name: strings.viewAllOf(strings.releasingThisWeek),
+        });
+        expect(viewAll.getAttribute("href")).toBe("/releases");
+        expect(viewAll.textContent).toContain(strings.viewAll);
+    });
+
+    it("lays the shelves out in order, and leaves Discover's evergreen shelves to Discover", async () => {
+        await renderApp("/");
+        const titles = [...document.querySelectorAll("main section h2")].map((heading) => heading.textContent);
+        expect(titles).toEqual([
+            strings.popularRightNow,
+            strings.releasingThisWeek,
+            strings.mostAnticipated,
+            strings.home.latestGiveaways,
+            strings.gamingEvents,
+            strings.home.onTheWay,
+        ]);
+        expect(screen.queryByRole("heading", { level: 2, name: strings.popularAllTime })).toBeNull();
+        expect(screen.queryByRole("heading", { level: 2, name: strings.topGamesOfYear(null) })).toBeNull();
+    });
+
+    it("leaves the week's shelf out only when Kotlin says to, and keeps it while failed", async () => {
+        const fake = fakeApp();
+        await renderApp("/", fake);
+        const home = only(fake.homes);
+        const ready = { ...homeView(LoadStatus.Ready), showReleasingThisWeek: false } as never;
+        act(() => home.state.set(ready));
+        expect(screen.queryByRole("heading", { level: 2, name: strings.releasingThisWeek })).toBeNull();
+        expect(section(strings.mostAnticipated).dataset.shelfStatus).toBe("Ready");
+
+        // An empty list from React's point of view is not a reason to hide: Kotlin decides.
+        act(() =>
+            home.state.set({
+                ...homeView(LoadStatus.Ready),
+                releasingThisWeek: shelf(LoadStatus.Empty),
+                showReleasingThisWeek: true,
+            } as never),
+        );
+        expect(within(section(strings.releasingThisWeek)).getByText(strings.sectionEmpty)).toBeTruthy();
+
+        act(() =>
+            home.state.set({
+                ...homeView(LoadStatus.Ready),
+                releasingThisWeek: shelf(LoadStatus.Failed, [], ErrorKind.Timeout),
+            } as never),
+        );
+        await userEvent.click(
+            within(section(strings.releasingThisWeek)).getByRole("button", { name: strings.tryAgain }),
+        );
+        expect(home.retry).toHaveBeenCalledWith(HomeSection.ReleasingThisWeek);
+    });
+
+    it("shows the day each game releases, without places", async () => {
+        const fake = fakeApp();
+        await renderApp("/", fake);
+        act(() =>
+            only(fake.homes).state.set({
+                ...homeView(LoadStatus.Ready),
+                releasingThisWeek: shelf(LoadStatus.Ready, [
+                    game(1, "Today game", CardLabelKind.ReleasesToday),
+                    game(2, "Next game", CardLabelKind.ReleasesTomorrow),
+                    game(3, "Later game", CardLabelKind.ReleasesOn, "FRIDAY"),
+                ]),
+            } as never),
+        );
+        const week = section(strings.releasingThisWeek);
+        expect(within(week).getByRole("link", { name: /Today game/ }).textContent).toContain(
+            strings.cardLabels.ReleasesToday,
+        );
+        expect(within(week).getByRole("link", { name: /Next game/ }).textContent).toContain(
+            strings.cardLabels.ReleasesTomorrow,
+        );
+        expect(within(week).getByRole("link", { name: /Later game/ }).textContent).toContain("Friday");
+        expect(week.querySelector(".bd-card__badge--rank")).toBeNull();
+    });
+
+    it("says it is loading until every one of the five shelves has left its first load", async () => {
+        const fake = fakeApp();
+        await renderApp("/", fake);
+        const home = only(fake.homes);
+        expect(screen.getByText(strings.home.loading)).toBeTruthy();
+        act(() => home.state.set({ ...homeView(), events: shelf(LoadStatus.Ready) } as never));
+        expect(screen.queryByText(strings.home.loading)).toBeNull();
     });
 
     it("says an empty shelf is empty and keeps the others", async () => {
@@ -116,7 +210,8 @@ describe("Home", () => {
     it("draws the phone's rows for features on the way and leaves the desktop cards out", async () => {
         media.desktop = false;
         await renderApp("/");
-        expect(screen.getByText(strings.soon.upcomingReleasesShort)).toBeTruthy();
+        expect(screen.getByText(strings.soon.recommendedShort)).toBeTruthy();
+        expect(screen.queryByText(/release calendar/i)).toBeNull();
         expect(screen.queryByRole("heading", { level: 2, name: strings.home.onTheWay })).toBeNull();
         expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     });
@@ -138,39 +233,76 @@ describe("Home", () => {
 });
 
 describe("Discover", () => {
-    it("shows Popular and Most anticipated from its own holder, and retries each through Kotlin", async () => {
+    it("shows the year's top games ranked and Popular of all time before the features on the way", async () => {
+        const fake = fakeApp();
+        await renderApp("/discover", fake);
+        const discover = only(fake.discovers);
+        expect(screen.getByRole("heading", { level: 2, name: strings.topGamesOfYear(null) })).toBeTruthy();
+        act(() =>
+            discover.state.set({
+                ...discoverView(LoadStatus.Ready),
+                topOfYear: shelf(LoadStatus.Ready, [game(7, "Zeta", null), game(8, "Eta", null)]),
+                topGamesYear: 2026,
+                allTime: shelf(LoadStatus.Ready, [game(9, "Theta", null)]),
+            } as never),
+        );
+        const top = section(strings.topGamesOfYear(2026));
+        expect(within(top).getByRole("link", { name: /Eta/ }).textContent).toContain(strings.rank(2));
+        expect(within(top).queryByRole("link", { name: /^See all/ })).toBeNull();
+        const allTime = section(strings.popularAllTime);
+        expect(within(allTime).getByRole("link", { name: /Theta/ }).getAttribute("href")).toBe("/games/9");
+        expect(allTime.querySelector(".bd-card__badge--rank")).toBeNull();
+        expect(
+            within(allTime)
+                .getByRole("link", { name: /^See all/ })
+                .getAttribute("href"),
+        ).toBe("/all-time");
+        const titles = [...document.querySelectorAll("main h2")].map((heading) => heading.textContent);
+        expect(titles.slice(0, 2)).toEqual([strings.topGamesOfYear(2026), strings.popularAllTime]);
+        expect(titles.slice(2)).toContain(strings.discover.recommendationsTitle);
+        expect(screen.queryByRole("heading", { level: 2, name: strings.popularRightNow })).toBeNull();
+        expect(screen.queryByRole("heading", { level: 2, name: strings.mostAnticipated })).toBeNull();
+    });
+
+    it("retries each Discover shelf through Kotlin, once per press", async () => {
         const fake = fakeApp();
         await renderApp("/discover", fake);
         const discover = only(fake.discovers);
         act(() =>
             discover.state.set({
                 ...discoverView(LoadStatus.Ready),
-                popular: shelf(LoadStatus.Ready, [game(7, "Zeta")]),
-                anticipated: shelf(LoadStatus.Failed, [], ErrorKind.Server),
+                topOfYear: shelf(LoadStatus.Failed, [], ErrorKind.Server),
+                allTime: shelf(LoadStatus.Failed, [], ErrorKind.Network),
             } as never),
         );
-        expect(within(section(strings.popularRightNow)).getByRole("link", { name: /Zeta/ }).getAttribute("href")).toBe(
-            "/games/7",
+        await userEvent.click(
+            within(section(strings.topGamesOfYear(null))).getByRole("button", { name: strings.tryAgain }),
         );
-        await userEvent.click(within(section(strings.mostAnticipated)).getByRole("button", { name: strings.tryAgain }));
-        expect(discover.retry).toHaveBeenCalledWith(HomeSection.Anticipated);
+        await userEvent.click(within(section(strings.popularAllTime)).getByRole("button", { name: strings.tryAgain }));
+        expect(discover.retry.mock.calls).toEqual([[DiscoverSection.TopOfYear], [DiscoverSection.AllTime]]);
     });
 
-    it("shows Popular alone on phones, as the phone artboard does", async () => {
+    it("shows the same two shelves on phones, and tells Discover when the page is hidden and shown", async () => {
         media.desktop = false;
         const fake = fakeApp();
         await renderApp("/discover", fake);
+        const discover = only(fake.discovers);
         act(() =>
-            only(fake.discovers).state.set({
+            discover.state.set({
                 ...discoverView(LoadStatus.Ready),
-                popular: shelf(LoadStatus.Ready, [game(7, "Zeta")]),
-                anticipated: shelf(LoadStatus.Ready, [game(8, "Omega")]),
+                topOfYear: shelf(LoadStatus.Ready, [game(7, "Zeta", null)]),
+                topGamesYear: 2026,
+                allTime: shelf(LoadStatus.Ready, [game(9, "Theta", null)]),
             } as never),
         );
-        expect(within(section(strings.popularRightNow)).getByRole("link", { name: /Zeta/ })).toBeTruthy();
-        const main = within(screen.getByRole("main"));
-        expect(main.queryByRole("heading", { name: strings.mostAnticipated })).toBeNull();
-        expect(main.queryByRole("link", { name: /Omega/ })).toBeNull();
+        expect(within(section(strings.topGamesOfYear(2026))).getByRole("link", { name: /Zeta/ })).toBeTruthy();
+        expect(within(section(strings.popularAllTime)).getByRole("link", { name: /Theta/ })).toBeTruthy();
+        Object.defineProperty(document, "hidden", { configurable: true, value: true });
+        document.dispatchEvent(new Event("visibilitychange"));
+        Object.defineProperty(document, "hidden", { configurable: true, value: false });
+        document.dispatchEvent(new Event("visibilitychange"));
+        expect(discover.pageHidden).toHaveBeenCalledTimes(1);
+        expect(discover.pageShown).toHaveBeenCalledTimes(1);
     });
 
     it("says filters are coming when one is used", async () => {
@@ -198,6 +330,9 @@ describe("Discover", () => {
 
         act(() => fake.search.set(searchView("zzzq", SearchPhase.Empty)));
         expect(screen.getByRole("heading", { level: 2, name: strings.discover.noGamesFound })).toBeTruthy();
+        // A search with no results suggests Popular of all time.
+        expect(screen.getByRole("heading", { level: 2, name: strings.popularAllTime })).toBeTruthy();
+        expect(screen.queryByRole("heading", { level: 2, name: strings.popularRightNow })).toBeNull();
         await userEvent.click(
             within(document.querySelector(".bd-panel") as HTMLElement).getByRole("button", {
                 name: strings.discover.clearSearch,
@@ -251,6 +386,28 @@ describe("Lists", () => {
         expect(within(trail).getByRole("link", { name: strings.navigation.home }).getAttribute("href")).toBe("/");
         expect(screen.getByText(strings.loading)).toBeTruthy();
         await waitFor(() => expect(document.title).toBe(`${strings.lists.Anticipated} | Braindance`));
+    });
+
+    it("opens Popular of all time with its own title, and lists its games without places", async () => {
+        const fake = fakeApp();
+        await renderApp("/all-time", fake);
+        const list = only(fake.lists);
+        expect(list.kind).toBe(ListKind.AllTime);
+        act(() =>
+            list.state.set(
+                listView(ListKind.AllTime, LoadStatus.Ready, { games: [game(1), game(2)] }, { complete: true }),
+            ),
+        );
+        expect(screen.getByRole("heading", { level: 1, name: strings.lists.AllTime })).toBeTruthy();
+        // It is reached from Discover, so the trail leads back there.
+        const trail = screen.getByRole("navigation", { name: strings.breadcrumb });
+        expect(within(trail).getByRole("link", { name: strings.navigation.discover }).getAttribute("href")).toBe(
+            "/discover",
+        );
+        expect(within(trail).queryByRole("link", { name: strings.navigation.home })).toBeNull();
+        expect(document.querySelector(".bd-card__badge--rank")).toBeNull();
+        expect(screen.getByText(strings.gamesCount(2, "2"))).toBeTruthy();
+        await waitFor(() => expect(document.title).toBe(`${strings.lists.AllTime} | Braindance`));
     });
 
     it("shows ranked games, the count, and loads more through Kotlin once per press", async () => {

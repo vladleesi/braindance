@@ -16,8 +16,9 @@ import { useDocumentTitle } from "../router/title";
 import { strings } from "../strings";
 
 /**
- * Home: the welcome hero, then Popular, Most anticipated, giveaways, and events, each loading and failing on its own in
- * the space it takes, and the features on the way. The holder follows the clock, so it hears when the tab is hidden.
+ * Home: the welcome hero, then Popular, the week's releases, Most anticipated, giveaways, and events, each loading and
+ * failing on its own in the space it takes, and the features on the way. The holder follows the clock, so it hears when
+ * the tab is hidden.
  */
 export default function HomePage(_: PageProps) {
     const app = useApp();
@@ -31,7 +32,7 @@ export default function HomePage(_: PageProps) {
         return () => document.removeEventListener("visibilitychange", onVisibility);
     }, [home]);
     const { routes } = app;
-    const firstLoad = [view.popular, view.anticipated, view.giveaways, view.events].every(
+    const firstLoad = [view.popular, view.releasingThisWeek, view.anticipated, view.giveaways, view.events].every(
         (shelf) => shelf.status.name === "Loading",
     );
     return (
@@ -42,11 +43,6 @@ export default function HomePage(_: PageProps) {
             <Hero covers={view.heroCovers} phone={phone} />
             {phone && (
                 <ul className="bd-soon-rows">
-                    <SoonRow
-                        icon="calendar"
-                        title={strings.soon.upcomingReleases}
-                        description={strings.soon.upcomingReleasesShort}
-                    />
                     <SoonRow icon="star" title={strings.soon.recommended} description={strings.soon.recommendedShort} />
                 </ul>
             )}
@@ -66,6 +62,22 @@ export default function HomePage(_: PageProps) {
                     <GameCover game={game} rank={index + 1} sizes={cardSizes.shelfCover} lazy={index >= 8} />
                 )}
             </Shelf>
+            {view.showReleasingThisWeek && (
+                <Shelf
+                    title={strings.releasingThisWeek}
+                    viewAll={routes.releases()}
+                    status={view.releasingThisWeek.status}
+                    error={view.releasingThisWeek.error}
+                    items={view.releasingThisWeek.items}
+                    itemKey={(game) => game.id}
+                    onRetry={() => home.retry(HomeSection.ReleasingThisWeek)}
+                    size="cover"
+                    shape="cover"
+                    placeholders={7}
+                >
+                    {(game) => <GameCover game={game} sizes={cardSizes.shelfCover} />}
+                </Shelf>
+            )}
             <Shelf
                 title={strings.mostAnticipated}
                 seeAll={routes.list(ListKind.Anticipated)}
@@ -114,12 +126,6 @@ export default function HomePage(_: PageProps) {
                         {strings.home.onTheWay}
                     </h2>
                     <ul className="bd-on-the-way__grid">
-                        <OnTheWayCard
-                            icon="calendar"
-                            title={strings.soon.upcomingReleases}
-                            description={strings.soon.upcomingReleasesDescription}
-                            link={{ to: routes.releases(), label: strings.soon.openReleases }}
-                        />
                         <OnTheWayCard
                             icon="star"
                             title={strings.soon.recommended}

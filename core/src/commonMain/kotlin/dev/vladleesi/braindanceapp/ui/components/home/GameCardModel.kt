@@ -2,6 +2,8 @@
 
 package dev.vladleesi.braindanceapp.ui.components.home
 
+import kotlinx.datetime.DayOfWeek
+
 data class GameCardModel(
     val id: Int,
     val title: String,
@@ -25,5 +27,16 @@ sealed interface GameCardLabel {
     /** The year of the game's first release, which tells apart games that share a title in search results. */
     data class ReleaseYear(
         val year: Int,
+    ) : GameCardLabel
+
+    /** The game's first release is on the device's date. */
+    data object ReleasesToday : GameCardLabel
+
+    /** The game's first release is on the day after the device's date. */
+    data object ReleasesTomorrow : GameCardLabel
+
+    /** The game's first release is later this week, on [weekday]. */
+    data class ReleasesOn(
+        val weekday: DayOfWeek,
     ) : GameCardLabel
 }

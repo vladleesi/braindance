@@ -71,6 +71,7 @@ private val fixedPaths =
         AppPage.List(Compilation.Popular) to "/popular",
         AppPage.List(Compilation.Anticipated) to "/anticipated",
         AppPage.List(Compilation.Giveaways) to "/giveaways",
+        AppPage.List(Compilation.AllTime) to "/all-time",
     )
 
 /** The address of [this] page; equal pages always produce the same path. */

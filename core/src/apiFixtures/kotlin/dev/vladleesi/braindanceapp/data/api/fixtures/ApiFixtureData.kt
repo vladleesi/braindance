@@ -17,12 +17,18 @@ import dev.vladleesi.braindanceapp.data.models.games.ReleaseDate
 import dev.vladleesi.braindanceapp.data.models.games.Screenshot
 import dev.vladleesi.braindanceapp.data.models.games.SimilarGame
 import dev.vladleesi.braindanceapp.data.models.games.TimeToBeat
+import dev.vladleesi.braindanceapp.data.models.games.TopGamesResponse
 import dev.vladleesi.braindanceapp.data.models.games.TrendingGameItem
 import dev.vladleesi.braindanceapp.data.models.games.Video
 import dev.vladleesi.braindanceapp.data.models.games.WebsiteType
 import dev.vladleesi.braindanceapp.data.models.games.Websites
 import dev.vladleesi.braindanceapp.data.models.giveaways.GiveawayResponse
 import dev.vladleesi.braindanceapp.data.repository.HomeRepo
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.plus
+import kotlinx.datetime.toLocalDateTime
 import kotlin.random.Random
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
@@ -68,6 +74,51 @@ internal object ApiFixtureData {
     // The anticipated feed sends compact cards: ID, name, and cover only.
     private val anticipated: List<GameItem> by lazy {
         games.drop(ANTICIPATED_OFFSET).map { game -> compactGame(game.id, game.name, game.cover) }
+    }
+
+    // Popular of all time, Top games of the year, and Releasing this week send compact cards like Most Anticipated.
+    // All time pages through more games than the other feeds, which includes the games only search finds.
+    private val allTime: List<GameItem> by lazy {
+        (games + searchOnlyGames).map { game -> compactGame(game.id, game.name, game.cover) }
+    }
+
+    /** Page [page] (1-based) of [pageSize] games of Popular of all time; past the end it is empty. */
+    fun allTimeJson(
+        page: Int,
+        pageSize: Int = HomeRepo.ALL_TIME_PAGE_SIZE,
+    ): String = backendJson.encodeToString(allTime.drop((page - 1) * pageSize).take(pageSize))
+
+    /** The ten best rated games of the current UTC year, best first. */
+    val topOfYearJson: String get() {
+        val year =
+            Clock.System
+                .now()
+                .toLocalDateTime(TimeZone.UTC)
+                .year
+        val topGames = games.drop(TOP_OF_YEAR_OFFSET).take(TOP_OF_YEAR_COUNT)
+        return backendJson.encodeToString(
+            TopGamesResponse(year, topGames.map { game -> compactGame(game.id, game.name, game.cover) }),
+        )
+    }
+
+    /**
+     * Games with a first release day around the device's date, most followed first, like the API's UTC span from
+     * yesterday to a week from today: two days fall outside the next seven, so clients must choose. A release day is
+     * midnight UTC of that date.
+     */
+    val thisWeekJson: String get() {
+        val today =
+            Clock.System
+                .now()
+                .toLocalDateTime(TimeZone.currentSystemDefault())
+                .date
+        val cards =
+            WEEK_RELEASE_OFFSETS.mapIndexed { index, offset ->
+                val game = games[index]
+                val releaseDay = today.plus(offset, DateTimeUnit.DAY).atStartOfDayIn(TimeZone.UTC).epochSeconds
+                compactGame(game.id, game.name, game.cover).copy(firstReleaseDate = releaseDay)
+            }
+        return backendJson.encodeToString(cards)
     }
 
     private val hour = 1.hours.inWholeSeconds
@@ -312,6 +363,19 @@ private const val SAMPLE_RELEASE_DATE = 1_698_451_200L
 private const val FIRST_GIVEAWAY_ID = 501
 private const val TRENDING_COUNT = 8
 private const val ANTICIPATED_OFFSET = 4
+private const val TOP_OF_YEAR_OFFSET = 1
+private const val TOP_OF_YEAR_COUNT = 10
+
+// Days from today: yesterday and a week from today are outside the device's week, and two games share a day.
+private const val YESTERDAY = -1
+private const val TODAY = 0
+private const val TOMORROW = 1
+private const val AFTER_TOMORROW = 2
+private const val IN_FOUR_DAYS = 4
+private const val LAST_DAY_OF_WEEK = 6
+private const val IN_A_WEEK = 7
+private val WEEK_RELEASE_OFFSETS =
+    listOf(YESTERDAY, TODAY, TODAY, TOMORROW, AFTER_TOMORROW, IN_FOUR_DAYS, LAST_DAY_OF_WEEK, IN_A_WEEK)
 private const val RECOMMENDATION_COUNT = 6
 private const val SEARCH_ONLY_COUNT = 40
 private const val NO_COVER_INDEX = 9

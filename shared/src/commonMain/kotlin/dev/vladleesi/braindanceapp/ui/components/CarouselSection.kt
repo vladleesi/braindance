@@ -33,6 +33,8 @@ import androidx.compose.ui.unit.dp
 import dev.vladleesi.braindanceapp.resources.Res
 import dev.vladleesi.braindanceapp.resources.home_see_all
 import dev.vladleesi.braindanceapp.resources.home_see_all_description
+import dev.vladleesi.braindanceapp.resources.home_view_all
+import dev.vladleesi.braindanceapp.resources.home_view_all_description
 import dev.vladleesi.braindanceapp.ui.components.home.GameCard
 import dev.vladleesi.braindanceapp.ui.components.home.GameCardModel
 import dev.vladleesi.braindanceapp.ui.components.home.GameCardSkeleton
@@ -53,6 +55,12 @@ private val HeaderToRowGap: Dp = Dimens.space2
 // A lazy row composes only the skeletons that fit, so one count fills phones and wide windows alike.
 private const val SKELETON_COUNT = 8
 
+/** What the link in a section's header says: "See all" opens the section's own list, "View all" another place. */
+enum class SectionLink {
+    SeeAll,
+    ViewAll,
+}
+
 /**
  * One section as a titled horizontal carousel for narrow layouts. Loading shows [skeleton]s, an error offers
  * [onRetry], and success lays out the items through [content], which adds them with keys and content types. With
@@ -70,6 +78,7 @@ fun <T> CarouselSection(
     modifier: Modifier = Modifier,
     titleStyle: TextStyle = productType.h2Mobile,
     onSeeAll: (() -> Unit)? = null,
+    sectionLink: SectionLink = SectionLink.SeeAll,
     horizontalPadding: Dp = Dimens.space4,
     content: LazyListScope.(items: List<T>) -> Unit,
 ) {
@@ -81,6 +90,7 @@ fun <T> CarouselSection(
                 title = title,
                 titleStyle = titleStyle,
                 onSeeAll = onSeeAll,
+                sectionLink = sectionLink,
                 horizontalPadding = horizontalPadding,
             )
             when (target) {
@@ -136,6 +146,7 @@ private fun CarouselHeader(
     title: String,
     titleStyle: TextStyle,
     onSeeAll: (() -> Unit)?,
+    sectionLink: SectionLink,
     horizontalPadding: Dp,
 ) {
     // The trailing controls carry their own inset for the standard margin; a wider padding adds the difference.
@@ -155,24 +166,30 @@ private fun CarouselHeader(
                     .semantics { heading() },
         )
         if (onSeeAll != null) {
-            SeeAllButton(sectionTitle = title, onClick = onSeeAll)
+            SeeAllButton(sectionTitle = title, onClick = onSeeAll, sectionLink = sectionLink)
         }
     }
 }
 
 /**
- * Opens the full list of the section titled [sectionTitle]. It shares the disclosure style, and screen readers name the
- * section it opens.
+ * Opens the full list of the section titled [sectionTitle], or with [SectionLink.ViewAll] the place that shows more of
+ * it. It shares the disclosure style, and screen readers name the section it opens.
  */
 @Composable
 fun SeeAllButton(
     sectionTitle: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    sectionLink: SectionLink = SectionLink.SeeAll,
 ) {
-    val description = stringResource(Res.string.home_see_all_description, sectionTitle)
+    val viewAll = sectionLink == SectionLink.ViewAll
+    val description =
+        stringResource(
+            if (viewAll) Res.string.home_view_all_description else Res.string.home_see_all_description,
+            sectionTitle,
+        )
     InlineAction(
-        label = AnnotatedString(stringResource(Res.string.home_see_all)),
+        label = AnnotatedString(stringResource(if (viewAll) Res.string.home_view_all else Res.string.home_see_all)),
         onClick = onClick,
         modifier =
             modifier.semantics { contentDescription = description },
@@ -216,6 +233,14 @@ internal fun CarouselSectionPreview() {
                     )
                 }
             }
+            CarouselSection<GameCardModel>(
+                title = "Releasing this week",
+                state = SectionState.Loading,
+                onRetry = {},
+                skeleton = { GameCardSkeleton(showTitle = true, modifier = Modifier.width(Dimens.gameCardWidth)) },
+                onSeeAll = {},
+                sectionLink = SectionLink.ViewAll,
+            ) {}
             CarouselSection<GameCardModel>(
                 title = "Most Anticipated",
                 state = SectionState.Loading,

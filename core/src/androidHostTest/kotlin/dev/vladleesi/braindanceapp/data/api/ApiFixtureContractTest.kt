@@ -45,6 +45,12 @@ class ApiFixtureContractTest {
             val gameIds = mutableSetOf<Int>()
             gameIds += pages { page -> listOf("page" to page) }.flatMap { get("v1/games/trending", it).ids() }
             gameIds +=
+                pages("v1/games/all-time") { page -> listOf("page" to page) }
+                    .flatMap { get("v1/games/all-time", it).ids() }
+            gameIds += get("v1/games/all-time", listOf("page" to "2", "pageSize" to "50")).ids()
+            gameIds += get("v1/games/top-of-year").jsonObject.getValue("games").ids()
+            gameIds += get("v1/games/this-week").ids()
+            gameIds +=
                 pages { page -> listOf("page" to page, "pageSize" to "${HomeRepo.ANTICIPATED_PAGE_SIZE}") }
                     .flatMap { get("v1/games/anticipated", it).ids() }
             gameIds +=
@@ -83,6 +89,13 @@ class ApiFixtureContractTest {
                     "v1/games/search" to listOf("q" to "a", "page" to "1", "pageSize" to "20"),
                     "v1/games/search" to listOf("q" to "doom", "page" to "11", "pageSize" to "20"),
                     "v1/games/trending" to listOf("page" to "6"),
+                    "v1/games/all-time" to listOf("page" to "6"),
+                    "v1/games/all-time" to listOf("page" to "0"),
+                    "v1/games/all-time" to listOf("pageSize" to "0"),
+                    "v1/games/all-time" to listOf("pageSize" to "51"),
+                    "v1/games/all-time" to listOf("page" to "3", "pageSize" to "50"),
+                    "v1/games/top-of-year" to listOf("year" to "2025"),
+                    "v1/games/this-week" to listOf("page" to "1"),
                     "v1/games/anticipated" to listOf("page" to "2", "pageSize" to "21"),
                     "v1/events/games" to listOf("id" to "0"),
                     "v1/giveaways/abc" to emptyList(),
@@ -130,15 +143,18 @@ class ApiFixtureContractTest {
         }
     }
 
-    /** Pages 1, 2, … of a feed until one comes back empty. */
-    private suspend fun pages(query: (String) -> List<Pair<String, String>>): List<List<Pair<String, String>>> {
+    /** Pages 1, 2, … of a feed until one comes back empty; [path] names the feed unless its parameters do. */
+    private suspend fun pages(
+        path: String? = null,
+        query: (String) -> List<Pair<String, String>>,
+    ): List<List<Pair<String, String>>> {
         val pages = mutableListOf<List<Pair<String, String>>>()
         var page = 1
         do {
             val request = query("$page")
             pages += request
             page++
-        } while (get(pathOf(request), request, check = false).jsonArray.isNotEmpty() && page <= MAX_PAGES)
+        } while (get(path ?: pathOf(request), request, check = false).jsonArray.isNotEmpty() && page <= MAX_PAGES)
         return pages
     }
 

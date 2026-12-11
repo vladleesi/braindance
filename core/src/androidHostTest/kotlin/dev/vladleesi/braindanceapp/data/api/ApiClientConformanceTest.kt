@@ -66,6 +66,9 @@ class ApiClientConformanceTest {
         mapOf(
             "trendingNow" to { games.trendingNow(page = 2) },
             "mostAnticipated" to { games.mostAnticipated(pageSize = PAGE_SIZE, page = 2) },
+            "popularAllTime" to { games.allTime(page = 2) },
+            "topGamesOfYear" to { games.topOfYear() },
+            "releasingThisWeek" to { games.releasingThisWeek() },
             "gameDetails" to { games.gameDetails(GAME_ID) },
             "recommendations" to { games.recommendations(GAME_ID) },
             "search" to { games.search("sample game", page = 2, pageSize = PAGE_SIZE) },

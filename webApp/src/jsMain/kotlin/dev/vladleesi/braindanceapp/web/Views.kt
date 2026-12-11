@@ -86,6 +86,15 @@ enum class CardLabelKind {
 
     /** The year of its first release; the label value is the year. */
     ReleaseYear,
+
+    /** It releases on the device's date. */
+    ReleasesToday,
+
+    /** It releases the day after. */
+    ReleasesTomorrow,
+
+    /** It releases later this week; the label value is the weekday as its upper-case English name, such as FRIDAY. */
+    ReleasesOn,
 }
 
 /** A game as a card that opens its page at [path]. */
@@ -105,11 +114,15 @@ class GameCard internal constructor(
             GameCardLabel.Showcased -> CardLabelKind.Showcased
             is GameCardLabel.NewPlatform -> CardLabelKind.NewPlatform
             is GameCardLabel.ReleaseYear -> CardLabelKind.ReleaseYear
+            GameCardLabel.ReleasesToday -> CardLabelKind.ReleasesToday
+            GameCardLabel.ReleasesTomorrow -> CardLabelKind.ReleasesTomorrow
+            is GameCardLabel.ReleasesOn -> CardLabelKind.ReleasesOn
         }
     val labelValue: String? =
         when (val label = model.label) {
             is GameCardLabel.NewPlatform -> label.platform
             is GameCardLabel.ReleaseYear -> label.year.toString()
+            is GameCardLabel.ReleasesOn -> label.weekday.name
             else -> null
         }
 }

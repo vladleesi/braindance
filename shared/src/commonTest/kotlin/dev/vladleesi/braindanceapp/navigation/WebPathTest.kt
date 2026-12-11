@@ -35,7 +35,10 @@ class WebPathTest {
         for (route in routes) {
             assertEquals(route, webPathToRoute(route.toWebPath()), route.toWebPath())
         }
-        assertEquals(listOf("/popular", "/anticipated", "/giveaways"), compilations.map { it.toWebPath() })
+        assertEquals(
+            listOf("/popular", "/anticipated", "/giveaways", "/all-time"),
+            compilations.map { it.toWebPath() },
+        )
         assertEquals(
             listOf("/", "/discover", "/releases", "/news", "/library", "/profile"),
             (BottomBarRoute.routes + ProfileRoute).map { it.toWebPath() },

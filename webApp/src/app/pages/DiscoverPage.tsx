@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { type DiscoverScreen, type DiscoverView, HomeSection, ListKind, type SearchView } from "braindance";
+import { type DiscoverScreen, DiscoverSection, type DiscoverView, ListKind, type SearchView } from "braindance";
+import { useEffect } from "react";
 import { useApp } from "../bridge/AppContext";
 import { useObservable } from "../bridge/useObservable";
 import { FeatureCard, Panel } from "../components/browse/ComingSoon";
@@ -17,9 +18,9 @@ import { usePageTitle } from "../router/title";
 import { strings } from "../strings";
 
 /**
- * Discover: Popular and Most anticipated with the features on the way, or the results of the search the header field
- * and this page share through Kotlin. Results follow the text as it is typed. Phones show Popular alone, as their
- * artboard does.
+ * Discover: the year's top games and Popular of all time with the features on the way, or the results of the search the
+ * header field and this page share through Kotlin. Results follow the text as it is typed. The holder follows the
+ * clock's page visibility like Home's, so it hears when the tab is hidden.
  */
 export default function DiscoverPage(_: PageProps) {
     const app = useApp();
@@ -28,6 +29,11 @@ export default function DiscoverPage(_: PageProps) {
     const search = useObservable(app.search.state);
     const phone = usePhoneLayout();
     usePageTitle(strings.pages.Discover);
+    useEffect(() => {
+        const onVisibility = () => (document.hidden ? discover.pageHidden() : discover.pageShown());
+        document.addEventListener("visibilitychange", onVisibility);
+        return () => document.removeEventListener("visibilitychange", onVisibility);
+    }, [discover]);
     const searching = search.phase.name !== "Idle";
     return (
         <div className="bd-page bd-discover">
@@ -67,6 +73,8 @@ export default function DiscoverPage(_: PageProps) {
                             <Filters />
                         </div>
                     )}
+                    <TopGamesShelf view={view} discover={discover} />
+                    <AllTimeShelf view={view} discover={discover} />
                     <ul className="bd-feature-cards">
                         <FeatureCard
                             icon="star"
@@ -79,45 +87,48 @@ export default function DiscoverPage(_: PageProps) {
                             description={strings.discover.genresDescription}
                         />
                     </ul>
-                    <PopularShelf view={view} discover={discover} />
-                    {!phone && (
-                        <Shelf
-                            title={strings.mostAnticipated}
-                            seeAll={app.routes.list(ListKind.Anticipated)}
-                            status={view.anticipated.status}
-                            error={view.anticipated.error}
-                            items={view.anticipated.items}
-                            itemKey={(game) => game.id}
-                            onRetry={() => discover.retry(HomeSection.Anticipated)}
-                            size="coverSmall"
-                            shape="coverTitle"
-                            placeholders={8}
-                        >
-                            {(game) => <GameCover game={game} sizes={cardSizes.shelfCoverSmall} showLabel={false} />}
-                        </Shelf>
-                    )}
                 </>
             )}
         </div>
     );
 }
 
-function PopularShelf({ view, discover }: { view: DiscoverView; discover: DiscoverScreen }) {
+/** The year's best rated games, ranked, with no list behind them. The year is in the title once it is known. */
+function TopGamesShelf({ view, discover }: { view: DiscoverView; discover: DiscoverScreen }) {
+    return (
+        <Shelf
+            title={strings.topGamesOfYear(view.topGamesYear ?? null)}
+            status={view.topOfYear.status}
+            error={view.topOfYear.error}
+            items={view.topOfYear.items}
+            itemKey={(game) => game.id}
+            onRetry={() => discover.retry(DiscoverSection.TopOfYear)}
+            size="cover"
+            shape="coverTitle"
+            placeholders={7}
+        >
+            {(game, index) => <GameCover game={game} rank={index + 1} sizes={cardSizes.shelfCover} showLabel={false} />}
+        </Shelf>
+    );
+}
+
+/** The games with the most scores, in the order of their number, with the full list behind See all. */
+function AllTimeShelf({ view, discover }: { view: DiscoverView; discover: DiscoverScreen }) {
     const app = useApp();
     return (
         <Shelf
-            title={strings.popularRightNow}
-            seeAll={app.routes.list(ListKind.Popular)}
-            status={view.popular.status}
-            error={view.popular.error}
-            items={view.popular.items}
+            title={strings.popularAllTime}
+            seeAll={app.routes.list(ListKind.AllTime)}
+            status={view.allTime.status}
+            error={view.allTime.error}
+            items={view.allTime.items}
             itemKey={(game) => game.id}
-            onRetry={() => discover.retry(HomeSection.Popular)}
-            size="cover"
-            shape="cover"
-            placeholders={7}
+            onRetry={() => discover.retry(DiscoverSection.AllTime)}
+            size="coverSmall"
+            shape="coverTitle"
+            placeholders={8}
         >
-            {(game, index) => <GameCover game={game} rank={index + 1} sizes={cardSizes.shelfCover} />}
+            {(game) => <GameCover game={game} sizes={cardSizes.shelfCoverSmall} showLabel={false} />}
         </Shelf>
     );
 }
@@ -215,7 +226,7 @@ function SearchResults({
                             )
                         }
                     />
-                    <PopularShelf view={view} discover={discover} />
+                    <AllTimeShelf view={view} discover={discover} />
                 </>
             )}
         </>

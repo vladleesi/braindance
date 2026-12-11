@@ -37,6 +37,10 @@ fun Long.formatDate(): String? {
 fun Long.utcYearOrNull(): Int? =
     runCatching { Instant.fromEpochSeconds(this).toLocalDateTime(TimeZone.UTC).year }.getOrNull()
 
+/** The UTC date of these Unix seconds, such as a game's first release day, or null when out of range. */
+fun Long.utcDateOrNull(): LocalDate? =
+    runCatching { Instant.fromEpochSeconds(this).toLocalDateTime(TimeZone.UTC).date }.getOrNull()
+
 fun String.formatEndDate(): String? {
     val formattedEndDate = this.replace(" ", "T")
     val endDateTime = LocalDateTime.parseOrNull(formattedEndDate) ?: return null

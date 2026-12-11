@@ -7,7 +7,9 @@ import dev.vladleesi.braindanceapp.data.Outcome
 import dev.vladleesi.braindanceapp.data.api.clients.BackendClient
 import dev.vladleesi.braindanceapp.data.api.remote.GamerPowerRemote
 import dev.vladleesi.braindanceapp.data.api.remote.GamesRemote
+import dev.vladleesi.braindanceapp.data.models.games.GameItem
 import dev.vladleesi.braindanceapp.data.models.games.GameKind
+import dev.vladleesi.braindanceapp.data.repository.FeedPage
 import dev.vladleesi.braindanceapp.data.repository.GameDetailsRepo
 import dev.vladleesi.braindanceapp.data.repository.GameSearchRepo
 import dev.vladleesi.braindanceapp.data.repository.GamerPowerRepo
@@ -19,6 +21,7 @@ import dev.vladleesi.braindanceapp.utils.imageHttpClient
 import dev.vladleesi.braindanceapp.utils.largeCoverUrlAtOrNull
 import dev.vladleesi.braindanceapp.utils.toCoverUrl
 import dev.vladleesi.braindanceapp.utils.toSafeExternalUrl
+import dev.vladleesi.braindanceapp.utils.utcDateOrNull
 import io.ktor.client.plugins.expectSuccess
 import io.ktor.client.request.get
 import io.ktor.client.request.parameter
@@ -30,10 +33,14 @@ import io.ktor.http.Url
 import io.ktor.http.contentType
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.daysUntil
+import kotlinx.datetime.toLocalDateTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.test.fail
+import kotlin.time.Clock
 
 /** Fixture builds serve every screen offline from sample data that follows the API contract. */
 class ApiFixtureEngineTest {
@@ -143,6 +150,53 @@ class ApiFixtureEngineTest {
         }
 
     @Test
+    fun popularOfAllTimePagesLikeTheApiUpToItsLimit() =
+        runTest(dispatcher) {
+            val loaded = mutableListOf<FeedPage<GameItem>>()
+            do {
+                loaded += homeRepo.allTimePage(loaded.size + 1).successValue()
+            } while (!loaded.last().isLast)
+            // Fifty-two sample games: two full pages, then a short one that ends the list.
+            assertEquals(listOf(20, 20, 12), loaded.map { it.items.size })
+            assertEquals(listOf(false, false, true), loaded.map { it.isLast })
+            assertEquals(homeRepo.allTime().successValue(), loaded.first().items)
+            val ids = loaded.flatMap { page -> page.items.mapNotNull { it.id } }
+            assertEquals(ids.size, ids.toSet().size)
+            ids.forEach { id -> detailsRepo.gameDetails(id).successValue() }
+            assertEquals(DataError.Unknown, homeRepo.allTimePage(page = 6).failureError())
+        }
+
+    @Test
+    fun topGamesOfTheYearAreTenOfTheCurrentYearAndTheyOpen() =
+        runTest(dispatcher) {
+            val top = homeRepo.topOfYear().successValue()
+            assertEquals(
+                Clock.System
+                    .now()
+                    .toLocalDateTime(TimeZone.UTC)
+                    .year,
+                top.year,
+            )
+            assertEquals(10, top.games.size)
+            top.games.forEach { game -> detailsRepo.gameDetails(game.id ?: fail("Game without an ID")).successValue() }
+        }
+
+    @Test
+    fun theWeeksGamesReleaseOnDaysAroundTheDevicesDateAndOnlySomeFallInTheWeek() =
+        runTest(dispatcher) {
+            val games = homeRepo.releasingThisWeek().successValue()
+            val today =
+                Clock.System
+                    .now()
+                    .toLocalDateTime(TimeZone.currentSystemDefault())
+                    .date
+            val days = games.map { game -> checkNotNull(game.firstReleaseDate).utcDateOrNull()!!.let(today::daysUntil) }
+            assertEquals(listOf(-1, 0, 0, 1, 2, 4, 6, 7), days)
+            assertTrue(games.all { it.id != null }, "every game opens from its card")
+            games.forEach { game -> detailsRepo.gameDetails(game.id ?: fail("Game without an ID")).successValue() }
+        }
+
+    @Test
     fun searchPagesThroughMatchingGamesThatOpen() =
         runTest(dispatcher) {
             val loaded = mutableListOf<SearchPage>()
@@ -205,6 +259,16 @@ class ApiFixtureEngineTest {
             assertEquals(HttpStatusCode.BadRequest, status("v1/games/trending?page=0"))
             assertEquals(HttpStatusCode.BadRequest, status("v1/games/anticipated?page=2&pageSize=21"))
             assertEquals(HttpStatusCode.BadRequest, status("v1/games/anticipated?page=11&pageSize=20"))
+            assertEquals(HttpStatusCode.BadRequest, status("v1/games/all-time?page=6"))
+            assertEquals(HttpStatusCode.BadRequest, status("v1/games/all-time?page=0"))
+            assertEquals(HttpStatusCode.BadRequest, status("v1/games/all-time?pageSize=0"))
+            assertEquals(HttpStatusCode.BadRequest, status("v1/games/all-time?pageSize=51"))
+            assertEquals(HttpStatusCode.BadRequest, status("v1/games/all-time?page=3&pageSize=50"))
+            assertEquals(HttpStatusCode.OK, status("v1/games/all-time?pageSize=20"))
+            assertEquals(HttpStatusCode.OK, status("v1/games/all-time?page=2&pageSize=50"))
+            assertEquals(HttpStatusCode.BadRequest, status("v1/games/all-time?page=2&page=3"))
+            assertEquals(HttpStatusCode.BadRequest, status("v1/games/top-of-year?year=2025"))
+            assertEquals(HttpStatusCode.BadRequest, status("v1/games/this-week?page=1"))
             assertEquals(HttpStatusCode.NotFound, status("v1/unknown"))
             assertEquals(HttpStatusCode.MethodNotAllowed, client.post("v1/giveaways") { expectSuccess = false }.status)
         }

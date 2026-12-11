@@ -14,7 +14,7 @@ export const cardSizes = {
     art: "(width < 48em) 100vw, 320px",
 } as const;
 
-/** The line under a game's title, as Kotlin labels it: why it is popular, or its release year. */
+/** The line under a game's title, as Kotlin labels it: why it is popular, its release year, or its release day. */
 export function gameLabel(game: GameCard): string | null {
     const kind = game.labelKind;
     if (!kind) return null;
@@ -23,6 +23,8 @@ export function gameLabel(game: GameCard): string | null {
             return game.labelValue ? strings.nowOnPlatform(game.labelValue) : strings.cardLabels.NewPlatform;
         case "ReleaseYear":
             return game.labelValue ?? null;
+        case "ReleasesOn":
+            return (game.labelValue && strings.weekdays[game.labelValue]) || null;
         default:
             return strings.cardLabels[kind.name];
     }

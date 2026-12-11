@@ -7,6 +7,7 @@ import dev.vladleesi.braindanceapp.data.api.remote.GamesRemote
 import dev.vladleesi.braindanceapp.data.map
 import dev.vladleesi.braindanceapp.data.models.games.GameItem
 import dev.vladleesi.braindanceapp.data.models.games.GamingEvent
+import dev.vladleesi.braindanceapp.data.models.games.TopGamesResponse
 import dev.vladleesi.braindanceapp.data.models.games.TrendingGameItem
 import dev.vladleesi.braindanceapp.data.safeCall
 
@@ -16,7 +17,7 @@ data class FeedPage<T>(
     val isLast: Boolean,
 )
 
-/** The game feeds Home shows, and their full lists page by page. It keeps no state. */
+/** The game feeds Home and Discover show, and their full lists page by page. It keeps no state. */
 class HomeRepo(
     private val gamesRemote: GamesRemote,
 ) {
@@ -41,6 +42,20 @@ class HomeRepo(
             FeedPage(games, isLast = isLastPage(games.size, page, ANTICIPATED_PAGE_SIZE, ANTICIPATED_MAX_GAMES))
         }
 
+    /** The first page of Popular of all time, which Discover shows. */
+    suspend fun allTime(): Outcome<List<GameItem>> = safeCall { gamesRemote.allTime() }
+
+    /** Page [page] (1-based) of Popular of all time; the first page is the one Discover shows. */
+    suspend fun allTimePage(page: Int): Outcome<FeedPage<GameItem>> =
+        safeCall { gamesRemote.allTime(page = page) }.map { games ->
+            FeedPage(games, isLast = isLastPage(games.size, page, ALL_TIME_PAGE_SIZE, ALL_TIME_MAX_GAMES))
+        }
+
+    suspend fun topOfYear(): Outcome<TopGamesResponse> = safeCall { gamesRemote.topOfYear() }
+
+    /** The games releasing within a UTC day of this week; the caller picks the local days. */
+    suspend fun releasingThisWeek(): Outcome<List<GameItem>> = safeCall { gamesRemote.releasingThisWeek() }
+
     // A short page is the last one, and no page may start past the most games the API serves for the feed.
     private fun isLastPage(
         size: Int,
@@ -61,5 +76,11 @@ class HomeRepo(
 
         /** The most games the API serves for Most Anticipated; a page must start within them. */
         const val ANTICIPATED_MAX_GAMES = 200
+
+        /** The API's default page size for Popular of all time, so the first page shares Discover's request. */
+        const val ALL_TIME_PAGE_SIZE = 20
+
+        /** The most games the API ranks for Popular of all time. */
+        const val ALL_TIME_MAX_GAMES = 100
     }
 }

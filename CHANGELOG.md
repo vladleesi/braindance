@@ -13,6 +13,10 @@ The Braindance API is versioned and released separately.
   that is not served from the cache can take a few seconds while the server starts.
 - A link whose game, event, or giveaway number starts with a zero or uses other digits, such as `/games/007`, opens
   nothing in the apps, as on the web, instead of opening that game.
+- Home has a new shelf, Releasing this week, with up to ten games that come out today or in the next six days,
+  earliest first. Its View all link opens Releases. Home no longer shows the Upcoming releases placeholder.
+- Discover shows Top games of the year, which ranks the ten best rated games of the year, and Popular of all time,
+  the games with the most scores. See all on Popular of all time opens the full list of up to 100 games.
 - A slow or dropped connection while the app renews your sign-in no longer signs you out: the app tries again, up to
   twice. When the server is down, your account says so within about 3 seconds. When the connection hangs without an
   answer, it takes up to 33 seconds instead of 5. Try again on your account always tries again, unless the server

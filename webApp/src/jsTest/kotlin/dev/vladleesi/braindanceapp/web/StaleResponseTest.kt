@@ -162,6 +162,22 @@ internal class StaleResponseTest : FacadeTest() {
         }
 
     @Test
+    fun tryAgainOnALoadedDiscoverSectionSendsNothing() =
+        runFacadeTest {
+            val screen =
+                app { request ->
+                    if (request.url.encodedPath == "/v1/games/top-of-year") json(TOP_GAMES) else json("[]")
+                }.openDiscover().alsoDisposeLater { dispose() }
+            runCurrent()
+            val before = requests.size
+
+            DiscoverSection.entries.forEach(screen::retry)
+            runCurrent()
+
+            assertEquals(before, requests.size)
+        }
+
+    @Test
     fun aListThatFailedToLoadMoreRetriesOnlyOnce() =
         runFacadeTest {
             var pages = 0
@@ -189,7 +205,48 @@ internal class StaleResponseTest : FacadeTest() {
             assertEquals(MoreKind.None, screen.state.get().more)
         }
 
+    @Test
+    fun pressingTryAgainTwiceOnAWeekOrDiscoverSectionSendsOneRequest() =
+        runFacadeTest {
+            val answers = mutableMapOf<String, Int>()
+            val api =
+                app { request ->
+                    val path = request.url.encodedPath
+                    answers[path] = (answers[path] ?: 0) + 1
+                    when {
+                        // Every first answer fails, and the ones after it work.
+                        answers.getValue(path) == 1 -> failure(HttpStatusCode.InternalServerError)
+                        path == "/v1/games/top-of-year" -> json(TOP_GAMES)
+                        else -> json("[]")
+                    }
+                }
+            val home = api.openHome().alsoDisposeLater { dispose() }
+            val discover = api.openDiscover().alsoDisposeLater { dispose() }
+            runCurrent()
+
+            val before = requestsTo("/v1/games/this-week")
+            home.retry(HomeSection.ReleasingThisWeek)
+            home.retry(HomeSection.ReleasingThisWeek)
+            runCurrent()
+            assertEquals(before + 1, requestsTo("/v1/games/this-week"), "the week sends one request")
+            for (
+            (section, path) in
+            mapOf(
+                DiscoverSection.TopOfYear to "/v1/games/top-of-year",
+                DiscoverSection.AllTime to "/v1/games/all-time",
+            )
+            ) {
+                val sent = requestsTo(path)
+                discover.retry(section)
+                discover.retry(section)
+                runCurrent()
+                assertEquals(sent + 1, requestsTo(path), "$section sends one request")
+            }
+        }
+
     private companion object {
+        const val TOP_GAMES = """{"year":2026,"games":[{"id":1,"name":"A"}]}"""
+
         // Slower than the other answers, and within the client's 5-second timeout, so it does arrive late.
         const val SLOW_MS = 3_000L
     }

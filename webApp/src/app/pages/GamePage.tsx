@@ -151,11 +151,22 @@ function GameContent({ game, view, holder }: { game: GameDetails; view: GameView
     );
 }
 
-/** Home, the list the game was opened from when it was Popular or Most anticipated, and the game. */
-function gameCrumbs(routes: { home(): string; list(kind: ListKind): string }, from: string | null, name: string) {
-    const crumbs: Crumb[] = [{ label: strings.navigation.home, to: routes.home() }];
+/** Home or Discover, the list the game was opened from when it was Popular, Most anticipated, or all-time, and the game. */
+function gameCrumbs(
+    routes: { home(): string; discover(): string; list(kind: ListKind): string },
+    from: string | null,
+    name: string,
+) {
+    // Popular of all time is reached from Discover, so its trail starts there.
+    const fromAllTime = from === routes.list(ListKind.AllTime);
+    const crumbs: Crumb[] = [
+        fromAllTime
+            ? { label: strings.navigation.discover, to: routes.discover() }
+            : { label: strings.navigation.home, to: routes.home() },
+    ];
     if (from === routes.list(ListKind.Popular)) crumbs.push({ label: strings.popularRightNow, to: from });
     if (from === routes.list(ListKind.Anticipated)) crumbs.push({ label: strings.mostAnticipated, to: from });
+    if (from === routes.list(ListKind.AllTime)) crumbs.push({ label: strings.popularAllTime, to: from });
     crumbs.push({ label: name });
     return crumbs;
 }

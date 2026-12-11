@@ -113,6 +113,7 @@ function notFoundPages(): Plugin {
         "/anticipated",
         "/events",
         "/giveaways",
+        "/all-time",
         "/discover",
         "/releases",
         "/news",

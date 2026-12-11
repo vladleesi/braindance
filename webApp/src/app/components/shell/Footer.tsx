@@ -41,6 +41,9 @@ export function Footer() {
                         <TextLink to={routes.list(ListKind.Anticipated)} className="bd-footer__link">
                             {strings.mostAnticipated}
                         </TextLink>
+                        <TextLink to={routes.list(ListKind.AllTime)} className="bd-footer__link">
+                            {strings.popularAllTime}
+                        </TextLink>
                         <TextLink to={routes.list(ListKind.Giveaways)} className="bd-footer__link">
                             {strings.giveaways}
                         </TextLink>

@@ -18,18 +18,20 @@ const kinds = {
     Popular: () => ListKind.Popular,
     Anticipated: () => ListKind.Anticipated,
     Giveaways: () => ListKind.Giveaways,
+    AllTime: () => ListKind.AllTime,
 } as const;
 
 type ListName = keyof typeof kinds;
 
 function listName(props: PageProps): ListName {
     const name = props.page?.kind.name;
-    return name === "Anticipated" || name === "Giveaways" ? name : "Popular";
+    return name === "Anticipated" || name === "Giveaways" || name === "AllTime" ? name : "Popular";
 }
 
 /**
- * The full lists behind Home's sections: Popular and Most anticipated page by page with Load more, and every current
- * giveaway. A failed first load takes the page; a failed later page keeps what loaded.
+ * The full lists behind the See all links of Home and Discover: Popular, Most anticipated, and Popular of all time
+ * page by page with Load more, and every current giveaway. A failed first load takes the page, and a failed later page
+ * keeps what loaded.
  */
 export default function ListPage(props: PageProps) {
     const name = listName(props);
@@ -51,10 +53,16 @@ export default function ListPage(props: PageProps) {
                     title={title}
                     note={listNote(view, giveaways)}
                     action={share}
-                    crumbs={[{ label: strings.navigation.home, to: app.routes.home() }, { label: title }]}
+                    crumbs={[
+                        // Popular of all time is reached from Discover.
+                        name === "AllTime"
+                            ? { label: strings.navigation.discover, to: app.routes.discover() }
+                            : { label: strings.navigation.home, to: app.routes.home() },
+                        { label: title },
+                    ]}
                 />
             )}
-            <ListBody view={view} holder={holder} giveaways={giveaways} phone={phone} />
+            <ListBody view={view} holder={holder} giveaways={giveaways} ranked={name !== "AllTime"} phone={phone} />
         </div>
     );
 }
@@ -71,11 +79,14 @@ function ListBody({
     view,
     holder,
     giveaways,
+    ranked,
     phone,
 }: {
     view: ListView;
     holder: ListScreen;
     giveaways: boolean;
+    /** Whether the games carry their place: Popular of all time lists them without one. */
+    ranked: boolean;
     phone: boolean;
 }) {
     const kind = giveaways ? "art" : "covers";
@@ -103,7 +114,7 @@ function ListBody({
                             {(game, index) => (
                                 <GameCover
                                     game={game}
-                                    rank={index + 1}
+                                    {...(ranked ? { rank: index + 1 } : {})}
                                     sizes={cardSizes.gridCover}
                                     lazy={index >= 14}
                                     twoLineTitle

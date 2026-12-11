@@ -7,7 +7,9 @@ import dev.vladleesi.braindanceapp.logger.BLogger
 import dev.vladleesi.braindanceapp.navigation.routes.EventsRoute
 import dev.vladleesi.braindanceapp.ui.auth.platformCredentialsModule
 import dev.vladleesi.braindanceapp.ui.viewmodels.AccountViewModel
+import dev.vladleesi.braindanceapp.ui.viewmodels.AllTimeGamesViewModel
 import dev.vladleesi.braindanceapp.ui.viewmodels.AnticipatedGamesViewModel
+import dev.vladleesi.braindanceapp.ui.viewmodels.DiscoverViewModel
 import dev.vladleesi.braindanceapp.ui.viewmodels.EventsViewModel
 import dev.vladleesi.braindanceapp.ui.viewmodels.GameDetailsViewModel
 import dev.vladleesi.braindanceapp.ui.viewmodels.GameSearchViewModel
@@ -51,9 +53,11 @@ private fun KoinApplication.koinModules(
 private val viewModelModule =
     module {
         viewModel { HomeViewModel(homeRepo = get(), gamerPowerRepo = get()) }
+        viewModelOf(::DiscoverViewModel)
         viewModel { (route: EventsRoute) -> EventsViewModel(id = route.id, homeRepo = get()) }
         viewModelOf(::PopularGamesViewModel)
         viewModelOf(::AnticipatedGamesViewModel)
+        viewModelOf(::AllTimeGamesViewModel)
         viewModelOf(::GiveawaysListViewModel)
         viewModel { GameSearchViewModel(searchRepo = get()) }
         viewModel { (id: Int) -> GameDetailsViewModel(gameId = id, gameDetailsRepo = get()) }

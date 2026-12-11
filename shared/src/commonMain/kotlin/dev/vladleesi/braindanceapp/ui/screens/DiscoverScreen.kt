@@ -55,11 +55,15 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import dev.vladleesi.braindanceapp.navigation.LocalNavigator
+import dev.vladleesi.braindanceapp.navigation.routes.Compilation
+import dev.vladleesi.braindanceapp.navigation.routes.CompilationRoute
 import dev.vladleesi.braindanceapp.navigation.routes.GameDetailsRoute
 import dev.vladleesi.braindanceapp.navigation.routes.ProfileRoute
 import dev.vladleesi.braindanceapp.resources.Res
@@ -69,11 +73,14 @@ import dev.vladleesi.braindanceapp.resources.discover_filter_platform
 import dev.vladleesi.braindanceapp.resources.discover_filter_release_date
 import dev.vladleesi.braindanceapp.resources.discover_genres_description
 import dev.vladleesi.braindanceapp.resources.discover_genres_title
+import dev.vladleesi.braindanceapp.resources.discover_popular_all_time
 import dev.vladleesi.braindanceapp.resources.discover_recommendations_description
 import dev.vladleesi.braindanceapp.resources.discover_recommendations_title
 import dev.vladleesi.braindanceapp.resources.discover_search_clear
 import dev.vladleesi.braindanceapp.resources.discover_search_close
 import dev.vladleesi.braindanceapp.resources.discover_search_placeholder
+import dev.vladleesi.braindanceapp.resources.discover_top_games
+import dev.vladleesi.braindanceapp.resources.discover_top_games_of_year
 import dev.vladleesi.braindanceapp.resources.navigation_discover
 import dev.vladleesi.braindanceapp.ui.components.ComingSoonAction
 import dev.vladleesi.braindanceapp.ui.components.ComingSoonCard
@@ -83,6 +90,10 @@ import dev.vladleesi.braindanceapp.ui.components.SearchBar
 import dev.vladleesi.braindanceapp.ui.components.SearchFieldIcon
 import dev.vladleesi.braindanceapp.ui.components.SpacerStatusBarInsets
 import dev.vladleesi.braindanceapp.ui.components.TopLevelTopAppBar
+import dev.vladleesi.braindanceapp.ui.components.home.GameCardModel
+import dev.vladleesi.braindanceapp.ui.components.home.GamesShelf
+import dev.vladleesi.braindanceapp.ui.components.home.LabelledCardWidth
+import dev.vladleesi.braindanceapp.ui.components.home.TitleCardWidth
 import dev.vladleesi.braindanceapp.ui.components.pageColumn
 import dev.vladleesi.braindanceapp.ui.components.pageGutter
 import dev.vladleesi.braindanceapp.ui.components.pageWidth
@@ -94,8 +105,13 @@ import dev.vladleesi.braindanceapp.ui.components.search.SearchResultsSkeleton
 import dev.vladleesi.braindanceapp.ui.components.search.rememberSearchQuery
 import dev.vladleesi.braindanceapp.ui.style.Dimens
 import dev.vladleesi.braindanceapp.ui.style.secondary
+import dev.vladleesi.braindanceapp.ui.viewmodels.DiscoverViewModel
 import dev.vladleesi.braindanceapp.ui.viewmodels.GameSearchViewModel
 import dev.vladleesi.braindanceapp.ui.viewmodels.SearchState
+import dev.vladleesi.braindanceapp.ui.viewmodels.SectionState
+import dev.vladleesi.braindanceapp.ui.viewmodels.TopGames
+import dev.vladleesi.braindanceapp.ui.viewmodels.cards
+import dev.vladleesi.braindanceapp.ui.viewmodels.year
 import dev.vladleesi.braindanceapp.utils.keyboardPadding
 import dev.vladleesi.braindanceapp.utils.observePointerType
 import kotlinx.coroutines.flow.filter
@@ -104,14 +120,16 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
- * Discover with game search. [search] holds the typed text, which survives recreation, and [viewModel] searches it and
- * holds the results. Without a query that can be searched, Discover shows its own content.
+ * Discover with game search. [search] holds the typed text, which survives recreation, and [searchViewModel] searches
+ * it and holds the results. Without a query that can be searched, Discover shows its own content: the shelves
+ * [discoverViewModel] loads when the screen opens, then the features on the way.
  */
 @Composable
 fun DiscoverScreen(
     modifier: Modifier,
-    viewModel: GameSearchViewModel = koinViewModel(),
+    searchViewModel: GameSearchViewModel = koinViewModel(),
     search: SearchQueryState = rememberSearchQuery(),
+    discoverViewModel: DiscoverViewModel = koinViewModel(),
 ) {
     var query by search::text
     var isFocused by remember { mutableStateOf(false) }
@@ -120,14 +138,21 @@ fun DiscoverScreen(
     val keyboardController = LocalSoftwareKeyboardController.current
     val navigator = LocalNavigator.current
     val scrollState = rememberScrollState()
-    val searchState by viewModel.state.collectAsStateWithLifecycle()
+    val searchState by searchViewModel.state.collectAsStateWithLifecycle()
     // Each search starts at the top; its own position survives leaving the screen, as for a game opened from it.
     val resultsQuery = (searchState as? SearchState.Results)?.query
     val resultsState = rememberSaveable(resultsQuery, saver = LazyGridState.Saver) { LazyGridState() }
 
+    // The shelves load once, when Discover first opens, and a section that failed while the app was away loads again.
+    LaunchedEffect(Unit) { discoverViewModel.load() }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { discoverViewModel.appStopped() }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { discoverViewModel.appResumed() }
+    val topOfYear by discoverViewModel.topOfYear.collectAsStateWithLifecycle()
+    val allTime by discoverViewModel.allTime.collectAsStateWithLifecycle()
+
     // Covers typing, clearing, leaving search, and a query restored with the screen.
     LaunchedEffect(query) {
-        viewModel.onQueryChange(query)
+        searchViewModel.onQueryChange(query)
     }
     DiscoverSearchFocusRequests(focusRequester = searchFocusRequester)
 
@@ -157,7 +182,7 @@ fun DiscoverScreen(
             searchField = search.textField,
             onSubmit = { submitted ->
                 hideKeyboard()
-                viewModel.onSearch(submitted)
+                searchViewModel.onSearch(submitted)
             },
             scrolledContent = if (searchState == SearchState.Idle) scrollState else resultsState,
             focusRequester = searchFocusRequester,
@@ -170,9 +195,16 @@ fun DiscoverScreen(
             searchState = searchState,
             scrollState = scrollState,
             resultsState = resultsState,
+            shelves =
+                DiscoverShelves(
+                    topOfYear = topOfYear,
+                    allTime = allTime,
+                    onRetryTopOfYear = discoverViewModel::loadTopOfYear,
+                    onRetryAllTime = discoverViewModel::loadAllTime,
+                ),
             onGameClick = { id -> navigator.navigate(GameDetailsRoute(id)) },
-            onLoadMore = viewModel::loadMore,
-            onRetry = viewModel::retry,
+            onLoadMore = searchViewModel::loadMore,
+            onRetry = searchViewModel::retry,
             // The keyboard covers half the results on a phone. Scrolling them puts it away, as searching does.
             onResultsTouchScroll = hideKeyboard,
             modifier = Modifier.weight(1f),
@@ -191,6 +223,7 @@ private fun DiscoverContent(
     searchState: SearchState,
     scrollState: ScrollState,
     resultsState: LazyGridState,
+    shelves: DiscoverShelves,
     onGameClick: (id: Int) -> Unit,
     onLoadMore: () -> Unit,
     onRetry: () -> Unit,
@@ -198,7 +231,13 @@ private fun DiscoverContent(
     modifier: Modifier,
 ) {
     when (searchState) {
-        SearchState.Idle -> DiscoverPlaceholders(scrollState = scrollState, modifier = modifier)
+        SearchState.Idle ->
+            DiscoverPlaceholders(
+                shelves = shelves,
+                onGameClick = onGameClick,
+                scrollState = scrollState,
+                modifier = modifier,
+            )
         is SearchState.Loading -> SearchResultsSkeleton(modifier = modifier)
         is SearchState.Results -> {
             var isTouch by remember { mutableStateOf(false) }
@@ -423,11 +462,28 @@ private fun SearchHeader(
     }
 }
 
+/** What Discover's shelves show, and how each tries again. */
+internal class DiscoverShelves(
+    val topOfYear: SectionState<TopGames>,
+    val allTime: SectionState<GameCardModel>,
+    val onRetryTopOfYear: () -> Unit,
+    val onRetryAllTime: () -> Unit,
+)
+
+/**
+ * The filters, the top games of the year, Popular of all time, and the features on the way. The shelves scroll through
+ * the page gutter, so they take the page width and inset their own cards.
+ */
 @Composable
 private fun DiscoverPlaceholders(
+    shelves: DiscoverShelves,
+    onGameClick: (id: Int) -> Unit,
     scrollState: ScrollState,
     modifier: Modifier,
 ) {
+    val navigator = LocalNavigator.current
+    val gutter = pageGutter()
+    val year = shelves.topOfYear.year()
     // Keep the viewport above the keyboard so the content can scroll clear of it.
     Box(modifier.keyboardPadding()) {
         Column(
@@ -435,9 +491,8 @@ private fun DiscoverPlaceholders(
                 Modifier
                     .fillMaxSize()
                     .verticalScroll(scrollState)
-                    .pageColumn(pageGutter())
                     .padding(top = Dimens.space1, bottom = Dimens.space8),
-            verticalArrangement = Arrangement.spacedBy(Dimens.space4),
+            verticalArrangement = Arrangement.spacedBy(Dimens.space8),
         ) {
             PlaceholderChips(
                 labels =
@@ -446,17 +501,51 @@ private fun DiscoverPlaceholders(
                         stringResource(Res.string.discover_filter_genre),
                         stringResource(Res.string.discover_filter_release_date),
                     ),
+                modifier = Modifier.pageColumn(gutter),
             )
-            ComingSoonCard(
-                title = stringResource(Res.string.discover_recommendations_title),
-                description = stringResource(Res.string.discover_recommendations_description),
-                maxWidth = ComingSoonCardMaxWidth,
+            GamesShelf(
+                title =
+                    year?.let { stringResource(Res.string.discover_top_games_of_year, it.toString()) }
+                        ?: stringResource(Res.string.discover_top_games),
+                state = shelves.topOfYear.cards(),
+                cardWidth = LabelledCardWidth,
+                showRank = true,
+                showLabel = false,
+                onRetry = shelves.onRetryTopOfYear,
+                seeAllRoute = null,
+                onSeeAll = navigator::navigate,
+                onGameClick = onGameClick,
+                gutter = gutter,
+                modifier = Modifier.pageWidth(gutter),
             )
-            ComingSoonCard(
-                title = stringResource(Res.string.discover_genres_title),
-                description = stringResource(Res.string.discover_genres_description),
-                maxWidth = ComingSoonCardMaxWidth,
+            GamesShelf(
+                title = stringResource(Res.string.discover_popular_all_time),
+                state = shelves.allTime,
+                cardWidth = TitleCardWidth,
+                showRank = false,
+                showLabel = false,
+                onRetry = shelves.onRetryAllTime,
+                seeAllRoute = CompilationRoute(Compilation.AllTime),
+                onSeeAll = navigator::navigate,
+                onGameClick = onGameClick,
+                gutter = gutter,
+                modifier = Modifier.pageWidth(gutter),
             )
+            Column(
+                modifier = Modifier.pageColumn(gutter),
+                verticalArrangement = Arrangement.spacedBy(Dimens.space4),
+            ) {
+                ComingSoonCard(
+                    title = stringResource(Res.string.discover_recommendations_title),
+                    description = stringResource(Res.string.discover_recommendations_description),
+                    maxWidth = ComingSoonCardMaxWidth,
+                )
+                ComingSoonCard(
+                    title = stringResource(Res.string.discover_genres_title),
+                    description = stringResource(Res.string.discover_genres_description),
+                    maxWidth = ComingSoonCardMaxWidth,
+                )
+            }
         }
     }
 }

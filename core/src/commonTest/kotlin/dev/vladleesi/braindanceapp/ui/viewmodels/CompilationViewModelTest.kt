@@ -282,6 +282,70 @@ class CompilationViewModelTest : ViewModelTest() {
         }
 
     @Test
+    fun popularOfAllTimeSendsNoParametersForItsFirstPageAndPagesToTheMostTheApiServes() =
+        runTest(dispatcher) {
+            val viewModel = AllTimeGamesViewModel(homeRepo { page -> respondJson(games(page, count = 20)) })
+
+            viewModel.load()
+            advanceUntilIdle()
+            repeat(10) {
+                viewModel.loadMore()
+                advanceUntilIdle()
+            }
+
+            assertEquals(
+                listOf(
+                    "/v1/games/all-time?",
+                    "/v1/games/all-time?page=2",
+                    "/v1/games/all-time?page=3",
+                    "/v1/games/all-time?page=4",
+                    "/v1/games/all-time?page=5",
+                ),
+                requests,
+            )
+            val loaded = viewModel.state.value.loaded()
+            assertEquals(HomeRepo.ALL_TIME_MAX_GAMES, loaded.items.size)
+            assertEquals(MoreResults.None, loaded.more)
+        }
+
+    @Test
+    fun aShortAllTimePageIsTheLastAndKeepsTheOrderWithoutLabels() =
+        runTest(dispatcher) {
+            val viewModel = AllTimeGamesViewModel(homeRepo { page -> respondJson(games(page, count = 7)) })
+
+            viewModel.load()
+            advanceUntilIdle()
+
+            val loaded = viewModel.state.value.loaded()
+            assertEquals(MoreResults.None, loaded.more)
+            val cards = loaded.items.map { assertIs<GameCardModel>(it) }
+            assertEquals((0 until 7).map { 1000 + it }, cards.map { it.id })
+            assertTrue(cards.all { it.label == null }, "the list is not ranked by reason")
+            viewModel.loadMore()
+            advanceUntilIdle()
+            assertEquals(1, requests.size)
+        }
+
+    @Test
+    fun aFailedFirstAllTimePageOffersRetryAndAnEmptyAnswerIsEmpty() =
+        runTest(dispatcher) {
+            var answer = HttpStatusCode.ServiceUnavailable
+            val viewModel =
+                AllTimeGamesViewModel(
+                    homeRepo { if (answer == HttpStatusCode.OK) respondJson("[]") else respondJson("", answer) },
+                )
+            viewModel.load()
+            advanceUntilIdle()
+            assertIs<PagedListState.Error>(viewModel.state.value)
+
+            answer = HttpStatusCode.OK
+            viewModel.retry()
+            advanceUntilIdle()
+
+            assertEquals(PagedListState.Empty, viewModel.state.value)
+        }
+
+    @Test
     fun giveawaysAreOnePageAndOpenWithoutAnotherRequest() =
         runTest(dispatcher) {
             val client =

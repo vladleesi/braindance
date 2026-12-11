@@ -18,21 +18,37 @@ import dev.vladleesi.braindanceapp.utils.CoverSize
 import dev.vladleesi.braindanceapp.utils.formatEndDate
 import dev.vladleesi.braindanceapp.utils.giveawayPlatforms
 import dev.vladleesi.braindanceapp.utils.toCoverUrl
+import dev.vladleesi.braindanceapp.utils.utcDateOrNull
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.daysUntil
+import kotlinx.datetime.plus
+import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 
+/**
+ * Home's sections, each loading and failing on its own. [clock] and [zone] decide which release days are this week:
+ * the device's date, read again at every midnight.
+ */
 class HomeViewModel(
     private val homeRepo: HomeRepo,
     private val gamerPowerRepo: GamerPowerRepo,
-    clock: Clock = Clock.System,
-) : ScreenViewModel() {
+    private val clock: Clock = Clock.System,
+    private val zone: () -> TimeZone = { TimeZone.currentSystemDefault() },
+) : SectionsViewModel<HomeSection>() {
     private val _mostAnticipated = MutableStateFlow<SectionState<GameCardModel>>(SectionState.Loading)
     val mostAnticipated: StateFlow<SectionState<GameCardModel>> = _mostAnticipated.asStateFlow()
 
@@ -47,6 +63,16 @@ class HomeViewModel(
     private val _trendingNow = MutableStateFlow<SectionState<GameCardModel>>(SectionState.Loading)
     val trendingNow: StateFlow<SectionState<GameCardModel>> = _trendingNow.asStateFlow()
 
+    private val weekFeed = MutableStateFlow<SectionState<GameItem>>(SectionState.Loading)
+
+    /**
+     * Releasing this week: at most [WEEK_CARD_COUNT] games whose first release is on today's date or the six days
+     * after it, earliest day first. Empty means there is nothing to show, see [showReleasingThisWeek].
+     */
+    val releasingThisWeek =
+        releaseCards(weekFeed, clock, zone)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), SectionState.Loading)
+
     private val _isRefreshing = MutableStateFlow(false)
 
     /** True from a pull-to-refresh until all sections have finished reloading. */
@@ -58,16 +84,15 @@ class HomeViewModel(
     private var mostAnticipatedJob: Job? = null
     private var giveawaysJob: Job? = null
     private var eventsJob: Job? = null
+    private var weekJob: Job? = null
     private var refreshJob: Job? = null
 
-    // Sections whose load was still running when the app went to the background, and whether the app is in front now.
-    // A load that spans a stop can fail only because the connection died while the app was frozen, so when it fails
-    // after the app is back, it is asked for once more.
-    private val loadsAcrossStop = mutableSetOf<HomeSection>()
-    private var inFront = true
+    // The device's date when the week's games were last loaded, to load them again when the app returns on a later day.
+    private var weekLoadedOn: LocalDate? = null
 
     override fun onLoad() {
         loadTrendingNow()
+        loadReleasingThisWeek()
         loadMostAnticipated()
         loadGiveaways()
         loadEvents()
@@ -77,52 +102,67 @@ class HomeViewModel(
         refreshJob?.cancel()
         _isRefreshing.value = true
         onLoad()
-        val sections = listOfNotNull(trendingJob, mostAnticipatedJob, giveawaysJob, eventsJob)
+        val jobs =
+            listOfNotNull(
+                trendingJob,
+                weekJob,
+                mostAnticipatedJob,
+                giveawaysJob,
+                eventsJob,
+            )
         refreshJob =
             viewModelScope.launch {
-                sections.joinAll()
+                jobs.joinAll()
                 _isRefreshing.value = false
             }
     }
 
-    /** The app left the screen: whatever is loading now is remembered, see [loadsAcrossStop]. */
-    fun appStopped() {
-        inFront = false
-        sectionStates.forEach { (section, state) ->
-            if (state.value is SectionState.Loading) loadsAcrossStop += section
-        }
-    }
-
-    /** The app is back: loads again what failed meanwhile ([reloadFailedSections]). */
-    fun appResumed() {
-        inFront = true
-        reloadFailedSections()
+    /**
+     * The app is back: loads again what failed meanwhile ([reloadFailedSections]), and the week's games when the
+     * device's date is later than when they were loaded.
+     */
+    override fun appResumed() {
+        super.appResumed()
+        reloadStaleWeek()
     }
 
     /**
-     * Loads again every section that ended in an error, once, when the app comes back to the screen. A section that is
-     * loading or has its cards is left as it is, and one that is already loading again from an earlier return is not
-     * started a second time, so rapid returns keep one load per section.
+     * Loads the week's games again, keeping the cards on screen, when the device's date is later than when they were
+     * loaded. A failed load changes nothing: the next return asks again. A load that is running is not doubled.
      */
-    fun reloadFailedSections() {
-        sectionStates.forEach { (section, state) -> if (state.value is SectionState.Error) reload(section) }
+    private fun reloadStaleWeek() {
+        val loadedOn = weekLoadedOn ?: return
+        val today = localToday()
+        if (weekFeed.value !is SectionState.Success || today <= loadedOn || weekJob?.isActive == true) return
+        weekJob =
+            viewModelScope.launch {
+                val outcome = homeRepo.releasingThisWeek()
+                if (outcome is Outcome.Success) {
+                    weekFeed.value = SectionState.Success(outcome.value)
+                    weekLoadedOn = today
+                }
+            }
     }
 
-    private fun reload(section: HomeSection) =
+    private fun localToday(): LocalDate = clock.now().toLocalDateTime(zone()).date
+
+    override fun reload(section: HomeSection) =
         when (section) {
             HomeSection.Trending -> loadTrendingNow()
             HomeSection.Anticipated -> loadMostAnticipated()
             HomeSection.Giveaways -> loadGiveaways()
             HomeSection.Events -> loadEvents()
+            HomeSection.ReleasingThisWeek -> loadReleasingThisWeek()
         }
 
-    private val sectionStates: Map<HomeSection, StateFlow<SectionState<*>>>
+    override val sectionStates: Map<HomeSection, StateFlow<SectionState<*>>>
         get() =
             mapOf(
                 HomeSection.Trending to _trendingNow,
                 HomeSection.Anticipated to _mostAnticipated,
                 HomeSection.Giveaways to _giveaways,
                 HomeSection.Events to eventFeed,
+                HomeSection.ReleasingThisWeek to weekFeed,
             )
 
     fun loadMostAnticipated(pageSize: Int = HomeRepo.ANTICIPATED_PAGE_SIZE) {
@@ -148,35 +188,19 @@ class HomeViewModel(
             }
     }
 
+    fun loadReleasingThisWeek() {
+        weekJob =
+            loadSection(HomeSection.ReleasingThisWeek, weekJob, weekFeed) {
+                val today = localToday()
+                homeRepo.releasingThisWeek().also { if (it is Outcome.Success) weekLoadedOn = today }
+            }
+    }
+
     fun loadTrendingNow() {
         trendingJob =
             loadSection(HomeSection.Trending, trendingJob, _trendingNow) {
                 homeRepo.trendingNow().map { items -> items.map { it.toGameCardModel() }.distinctBy { it.id } }
             }
-    }
-
-    private fun <T> loadSection(
-        section: HomeSection,
-        previous: Job?,
-        state: MutableStateFlow<SectionState<T>>,
-        load: suspend () -> Outcome<List<T>>,
-    ): Job {
-        previous?.cancel()
-        return viewModelScope.launch {
-            state.value = SectionState.Loading
-            // A mark from an older load does not belong to this one.
-            loadsAcrossStop.remove(section)
-            val outcome = load()
-            val spannedStop = loadsAcrossStop.remove(section)
-            state.value =
-                when (outcome) {
-                    is Outcome.Success -> SectionState.Success(outcome.value)
-                    is Outcome.Failure -> SectionState.Error(outcome.error)
-                }
-            // Failed after the app came back from a stop: ask once more. The flag was cleared above, so a second
-            // failure stays an error, and the section's job is replaced, never doubled.
-            if (spannedStop && inFront && state.value is SectionState.Error) reload(section)
-        }
     }
 
     // Lazy lists need unique keys.
@@ -186,11 +210,70 @@ class HomeViewModel(
     private companion object {
         private const val PAGE_SIZE = 20
     }
-
-    private fun List<GameItem>.toGameCardModels() = mapNotNull { it.toGameCardModel() }.distinctBy { it.id }
 }
 
-private enum class HomeSection { Trending, Anticipated, Giveaways, Events }
+enum class HomeSection { Trending, Anticipated, Giveaways, Events, ReleasingThisWeek }
+
+// Lazy lists need unique keys.
+internal fun List<GameItem>.toGameCardModels() = mapNotNull { it.toGameCardModel() }.distinctBy { it.id }
+
+/**
+ * Whether Home shows Releasing this week: while it loads, when it failed so it can be retried, and when games release
+ * this week. A week without games hides it.
+ */
+fun SectionState<GameCardModel>.showReleasingThisWeek(): Boolean = this !is SectionState.Success || items.isNotEmpty()
+
+/** How many games Releasing this week shows. */
+internal const val WEEK_CARD_COUNT = 10
+
+/** The days from today the week covers, besides today. */
+private const val WEEK_LAST_DAY_OFFSET = 6
+
+/** The device's date, again whenever it changes. */
+private fun localDates(
+    clock: Clock,
+    zone: () -> TimeZone,
+): Flow<LocalDate> = eventTicks(clock).map { it.toLocalDateTime(zone()).date }.distinctUntilChanged()
+
+internal fun releaseCards(
+    feed: Flow<SectionState<GameItem>>,
+    clock: Clock,
+    zone: () -> TimeZone,
+): Flow<SectionState<GameCardModel>> =
+    combine(feed, localDates(clock, zone)) { state, today ->
+        when (state) {
+            is SectionState.Success -> SectionState.Success(releasesThisWeek(state.items, today))
+            is SectionState.Error -> state
+            SectionState.Loading -> SectionState.Loading
+        }
+    }
+
+/**
+ * The first [WEEK_CARD_COUNT] of [games], in the order the API ranks them, whose first release is [today] or one of
+ * the six days after it, then sorted by day. A release day is the UTC date of the game's timestamp, because the API
+ * stores a day as midnight UTC. [today] is the device's date, so a game is never shown a day early or late for it.
+ */
+internal fun releasesThisWeek(
+    games: List<GameItem>,
+    today: LocalDate,
+): List<GameCardModel> {
+    val lastDay = today.plus(WEEK_LAST_DAY_OFFSET, DateTimeUnit.DAY)
+    return games
+        .mapNotNull { game ->
+            val releaseDay =
+                game.firstReleaseDate?.utcDateOrNull()?.takeIf { it in today..lastDay } ?: return@mapNotNull null
+            val label =
+                when (today.daysUntil(releaseDay)) {
+                    0 -> GameCardLabel.ReleasesToday
+                    1 -> GameCardLabel.ReleasesTomorrow
+                    else -> GameCardLabel.ReleasesOn(releaseDay.dayOfWeek)
+                }
+            game.toGameCardModel(label)?.let { card -> releaseDay to card }
+        }.distinctBy { (_, card) -> card.id }
+        .take(WEEK_CARD_COUNT)
+        .sortedBy { (releaseDay, _) -> releaseDay }
+        .map { (_, card) -> card }
+}
 
 /** Maps a game to its card with an optional [label], or null without an ID, since such a card cannot be opened. */
 internal fun GameItem.toGameCardModel(label: GameCardLabel? = null): GameCardModel? {

@@ -51,6 +51,14 @@ describe("Links", () => {
     });
 });
 
+describe("Footer", () => {
+    it("links to Popular of all time among the lists", async () => {
+        await renderApp("/");
+        const more = within(screen.getByRole("navigation", { name: strings.footerMore }));
+        expect(more.getByRole("link", { name: strings.popularAllTime }).getAttribute("href")).toBe("/all-time");
+    });
+});
+
 describe("Titles", () => {
     it("keep Home's served title", async () => {
         await renderApp("/");
@@ -134,6 +142,21 @@ describe("Semantics", () => {
         expect(tab(strings.navigation.home).getAttribute("aria-current")).toBeNull();
     });
 
+    it("keeps Discover the parent tab of Popular of all time, without a second current page", async () => {
+        media.desktop = false;
+        await renderApp("/all-time");
+        const bar = within(screen.getByRole("navigation", { name: strings.mainNavigation }));
+        expect(bar.getByRole("link", { name: strings.navigation.discover }).getAttribute("aria-current")).toBe("true");
+        expect(bar.getByRole("link", { name: strings.navigation.home }).getAttribute("aria-current")).toBeNull();
+
+        // Desktop: the trail's last item is the one current page, so no header link says "page" as well.
+        act(() => media.set({ desktop: true }));
+        const header = within(screen.getByRole("navigation", { name: strings.mainNavigation }));
+        for (const link of header.getAllByRole("link")) expect(link.getAttribute("aria-current")).not.toBe("page");
+        const trail = within(screen.getByRole("navigation", { name: strings.breadcrumb }));
+        expect(trail.getByText(strings.lists.AllTime).getAttribute("aria-current")).toBe("page");
+    });
+
     it("gives phones the bottom bar, and the sign-in page the minimal header", async () => {
         media.desktop = false;
         await renderApp("/popular");
@@ -160,7 +183,7 @@ describe("Kotlin state through the bridge", () => {
         const home = fake.homes[0];
         if (!home) throw new Error("no Home holder");
         act(() => home.state.set(homeView(LoadStatus.Ready)));
-        await waitFor(() => expect(document.querySelectorAll('[data-shelf-status="Ready"]')).toHaveLength(4));
+        await waitFor(() => expect(document.querySelectorAll('[data-shelf-status="Ready"]')).toHaveLength(5));
         expect(fake.homes).toHaveLength(1);
     });
 

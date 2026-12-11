@@ -139,6 +139,14 @@ val webPages =
             indexed = true,
         ),
         WebPage(
+            path = "/all-time",
+            file = "all-time.html",
+            title = "Popular games of all time | Braindance",
+            description =
+                "The games with the most player and critic scores, up to 100.",
+            indexed = true,
+        ),
+        WebPage(
             path = "/events",
             file = "events.html",
             title = "Gaming events | Braindance",

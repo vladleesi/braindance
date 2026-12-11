@@ -25,6 +25,8 @@ function Placeholders({ shape, count }: { shape: CardShape; count: number }) {
 export interface ShelfProps<T> {
     title: string;
     seeAll?: string;
+    /** A link to another page that shows more, with "View all" in place of "See all". */
+    viewAll?: string;
     status: LoadStatus;
     error: ErrorKind | null | undefined;
     items: readonly T[];
@@ -44,6 +46,7 @@ export interface ShelfProps<T> {
 export function Shelf<T>({
     title,
     seeAll,
+    viewAll,
     status,
     error,
     items,
@@ -57,7 +60,7 @@ export function Shelf<T>({
     const id = useId();
     return (
         <section className="bd-shelf" aria-labelledby={id} data-shelf-status={status.name}>
-            <SectionHeader id={id} title={title} {...(seeAll ? { seeAll } : {})} />
+            <SectionHeader id={id} title={title} {...(seeAll ? { seeAll } : {})} {...(viewAll ? { viewAll } : {})} />
             {status.name === "Loading" && (
                 <div className={classes("bd-shelf__row", `bd-shelf__row--${size}`)} aria-hidden="true">
                     <Placeholders shape={shape} count={placeholders} />

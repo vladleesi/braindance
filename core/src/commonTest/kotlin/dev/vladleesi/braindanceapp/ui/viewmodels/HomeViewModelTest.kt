@@ -3,18 +3,9 @@
 package dev.vladleesi.braindanceapp.ui.viewmodels
 
 import androidx.lifecycle.viewModelScope
-import dev.vladleesi.braindanceapp.data.api.remote.GamerPowerRemote
-import dev.vladleesi.braindanceapp.data.api.remote.GamesRemote
-import dev.vladleesi.braindanceapp.data.repository.GamerPowerRepo
-import dev.vladleesi.braindanceapp.data.repository.HomeRepo
-import dev.vladleesi.braindanceapp.testing.ViewModelTest
-import dev.vladleesi.braindanceapp.testing.mockBackendClient
 import dev.vladleesi.braindanceapp.testing.respondJson
 import dev.vladleesi.braindanceapp.ui.components.giveaways.GiveawayItemModel
 import dev.vladleesi.braindanceapp.ui.components.home.GameCardModel
-import io.ktor.client.engine.mock.MockRequestHandleScope
-import io.ktor.client.request.HttpRequestData
-import io.ktor.client.request.HttpResponseData
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
@@ -30,17 +21,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 
-class HomeViewModelTest : ViewModelTest() {
-    private fun viewModel(
-        handler: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData,
-    ): HomeViewModel {
-        val client = mockBackendClient(dispatcher, handler)
-        return HomeViewModel(HomeRepo(GamesRemote(client)), GamerPowerRepo(GamerPowerRemote(client)))
-    }
-
-    private fun SectionState<GameCardModel>.cardTitles() =
-        assertIs<SectionState.Success<GameCardModel>>(this).items.map { it.title }
-
+class HomeViewModelTest : HomeViewModelTestBase() {
     @Test
     fun loadFillsEverySection() =
         runTest(dispatcher) {
@@ -63,7 +44,11 @@ class HomeViewModelTest : ViewModelTest() {
             assertEquals(listOf("A"), viewModel.trendingNow.value.cardTitles())
             assertIs<SectionState.Success<*>>(viewModel.giveaways.value)
             assertEquals(listOf("A"), viewModel.mostAnticipated.value.cardTitles())
+            // The sample game has no release day, so nothing releases this week.
+            assertEquals(emptyList(), (viewModel.releasingThisWeek.first { it is SectionState.Success }).items())
         }
+
+    private fun SectionState<GameCardModel>.items() = assertIs<SectionState.Success<GameCardModel>>(this).items
 
     @Test
     fun failedSectionShowsErrorWithoutAffectingOthers() =

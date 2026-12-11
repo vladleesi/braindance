@@ -234,6 +234,23 @@ describe("Game page", () => {
         );
     });
 
+    it("names Popular of all time in the trail when the game was opened from it", async () => {
+        const fake = fakeApp();
+        startWith(fake, "openGame", gameView(DetailPhase.Ready, gamePage()));
+        const { router } = await renderApp("/all-time", fake);
+        startWith(fake, "openGame", gameView(DetailPhase.Ready, gamePage()));
+        act(() => router.navigate("/games/42"));
+        const trail = await screen.findByRole("navigation", { name: strings.breadcrumb });
+        expect(within(trail).getByRole("link", { name: strings.popularAllTime }).getAttribute("href")).toBe(
+            "/all-time",
+        );
+        // Popular of all time is reached from Discover, so the trail starts there.
+        expect(within(trail).getByRole("link", { name: strings.navigation.discover }).getAttribute("href")).toBe(
+            "/discover",
+        );
+        expect(within(trail).queryByRole("link", { name: strings.navigation.home })).toBeNull();
+    });
+
     it("shows related releases a category at a time, four at first", async () => {
         const rows = Array.from({ length: 6 }, (_, index) => ({
             id: 100 + index,

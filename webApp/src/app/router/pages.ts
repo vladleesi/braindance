@@ -49,6 +49,7 @@ const specs: Record<PageName, PageSpec> = {
     Popular: { ...own, tab: null, mobileTab: "home", load: () => import("../pages/ListPage") },
     Anticipated: { ...own, tab: null, mobileTab: "home", load: () => import("../pages/ListPage") },
     Giveaways: { ...own, tab: null, mobileTab: "home", load: () => import("../pages/ListPage") },
+    AllTime: { ...own, tab: null, mobileTab: "discover", load: () => import("../pages/ListPage") },
     Events: { ...own, tab: null, mobileTab: "home", load: () => import("../pages/EventsPage") },
     // The detail pages draw Back and Share over their hero (WebMEvent, WebMGame, WebMGiveaway). Only the event keeps
     // the bottom bar, with Home current.

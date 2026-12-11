@@ -47,6 +47,7 @@
                 <data android:path="/popular" />
                 <data android:path="/anticipated" />
                 <data android:path="/giveaways" />
+                <data android:path="/all-time" />
                 <data android:path="/discover" />
                 <data android:path="/releases" />
                 <data android:path="/news" />

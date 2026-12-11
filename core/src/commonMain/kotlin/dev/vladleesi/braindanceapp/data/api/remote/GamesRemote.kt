@@ -6,6 +6,7 @@ import dev.vladleesi.braindanceapp.data.config.ApiConfig
 import dev.vladleesi.braindanceapp.data.models.games.GameItem
 import dev.vladleesi.braindanceapp.data.models.games.GamingEvent
 import dev.vladleesi.braindanceapp.data.models.games.SimilarGame
+import dev.vladleesi.braindanceapp.data.models.games.TopGamesResponse
 import dev.vladleesi.braindanceapp.data.models.games.TrendingGameItem
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
@@ -73,4 +74,23 @@ class GamesRemote(
             .get(ApiConfig.Endpoints.TRENDING) {
                 if (page > 1) parameter("page", page)
             }.body()
+
+    /**
+     * Page [page] (1-based) of Popular of all time, at the API's default page size. The first page sends no
+     * parameters, so Discover and the full list share one edge-cache URL.
+     */
+    suspend fun allTime(page: Int = 1): List<GameItem> =
+        backendHttpClient
+            .get(ApiConfig.Endpoints.ALL_TIME) {
+                if (page > 1) parameter("page", page)
+            }.body()
+
+    /** The best rated games of the current year with that year; the route takes no parameters. */
+    suspend fun topOfYear(): TopGamesResponse = backendHttpClient.get(ApiConfig.Endpoints.TOP_OF_YEAR).body()
+
+    /**
+     * Games with a known first release day from yesterday to a week from today in UTC, most followed first. The
+     * client picks its own local days from them.
+     */
+    suspend fun releasingThisWeek(): List<GameItem> = backendHttpClient.get(ApiConfig.Endpoints.THIS_WEEK).body()
 }

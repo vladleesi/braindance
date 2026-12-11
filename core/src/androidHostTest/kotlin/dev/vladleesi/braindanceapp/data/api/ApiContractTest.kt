@@ -51,6 +51,7 @@ import dev.vladleesi.braindanceapp.data.models.games.ReleaseDate
 import dev.vladleesi.braindanceapp.data.models.games.Screenshot
 import dev.vladleesi.braindanceapp.data.models.games.SimilarGame
 import dev.vladleesi.braindanceapp.data.models.games.TimeToBeat
+import dev.vladleesi.braindanceapp.data.models.games.TopGamesResponse
 import dev.vladleesi.braindanceapp.data.models.games.TrendingGameItem
 import dev.vladleesi.braindanceapp.data.models.games.Video
 import dev.vladleesi.braindanceapp.data.models.games.Websites
@@ -101,6 +102,7 @@ class ApiContractTest {
             mapOf(
                 "TrendingGameItem" to TrendingGameItem.serializer().descriptor,
                 "GameItem" to GameItem.serializer().descriptor,
+                "TopGamesResponse" to TopGamesResponse.serializer().descriptor,
                 "GameFamily" to GameFamily.serializer().descriptor,
                 "FamilyGame" to FamilyGame.serializer().descriptor,
                 "SimilarGame" to SimilarGame.serializer().descriptor,

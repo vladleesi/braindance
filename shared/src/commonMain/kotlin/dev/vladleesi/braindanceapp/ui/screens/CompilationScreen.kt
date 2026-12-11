@@ -21,6 +21,7 @@ import dev.vladleesi.braindanceapp.navigation.routes.Compilation
 import dev.vladleesi.braindanceapp.navigation.routes.GameDetailsRoute
 import dev.vladleesi.braindanceapp.navigation.routes.GiveawayDetailsRoute
 import dev.vladleesi.braindanceapp.resources.Res
+import dev.vladleesi.braindanceapp.resources.discover_popular_all_time
 import dev.vladleesi.braindanceapp.resources.home_screen_popular_latest_giveaways
 import dev.vladleesi.braindanceapp.resources.home_screen_popular_most_anticipated
 import dev.vladleesi.braindanceapp.resources.home_screen_popular_right_now
@@ -44,6 +45,7 @@ import dev.vladleesi.braindanceapp.ui.components.pagedGridMessage
 import dev.vladleesi.braindanceapp.ui.components.userMessage
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.background
+import dev.vladleesi.braindanceapp.ui.viewmodels.AllTimeGamesViewModel
 import dev.vladleesi.braindanceapp.ui.viewmodels.AnticipatedGamesViewModel
 import dev.vladleesi.braindanceapp.ui.viewmodels.GiveawaysListViewModel
 import dev.vladleesi.braindanceapp.ui.viewmodels.MoreResults
@@ -80,6 +82,15 @@ fun CompilationScreen(
                 compilation = compilation,
                 title = stringResource(Res.string.home_screen_popular_most_anticipated),
                 viewModel = koinViewModel<AnticipatedGamesViewModel>(),
+                onBack = onBack,
+                onGameClick = onGameClick,
+                modifier = modifier,
+            )
+        Compilation.AllTime ->
+            GameCompilation(
+                compilation = compilation,
+                title = stringResource(Res.string.discover_popular_all_time),
+                viewModel = koinViewModel<AllTimeGamesViewModel>(),
                 onBack = onBack,
                 onGameClick = onGameClick,
                 modifier = modifier,

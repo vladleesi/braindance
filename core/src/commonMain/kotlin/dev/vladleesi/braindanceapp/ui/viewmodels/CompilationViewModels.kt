@@ -39,3 +39,13 @@ class GiveawaysListViewModel(
             FeedPage(giveaways.mapNotNull { it.toGiveawayItemModel() }, isLast = true)
         }
 }
+
+/** Popular of all time, up to the 100 games the API ranks. */
+class AllTimeGamesViewModel(
+    private val homeRepo: HomeRepo,
+) : PagedListViewModel<GameCardModel>(itemId = GameCardModel::id) {
+    override suspend fun loadPage(page: Int): Outcome<FeedPage<GameCardModel>> =
+        homeRepo.allTimePage(page).map { feed ->
+            FeedPage(feed.items.mapNotNull { it.toGameCardModel() }, feed.isLast)
+        }
+}

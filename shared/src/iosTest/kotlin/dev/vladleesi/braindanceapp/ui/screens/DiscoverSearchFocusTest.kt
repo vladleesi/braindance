@@ -17,6 +17,7 @@ import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import dev.vladleesi.braindanceapp.data.api.remote.GamesRemote
 import dev.vladleesi.braindanceapp.data.repository.GameSearchRepo
+import dev.vladleesi.braindanceapp.data.repository.HomeRepo
 import dev.vladleesi.braindanceapp.navigation.LocalNavigator
 import dev.vladleesi.braindanceapp.navigation.NavigationState
 import dev.vladleesi.braindanceapp.navigation.Navigator
@@ -24,6 +25,7 @@ import dev.vladleesi.braindanceapp.navigation.routes.BottomBarRoute
 import dev.vladleesi.braindanceapp.testing.mockBackendClient
 import dev.vladleesi.braindanceapp.testing.respondJson
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
+import dev.vladleesi.braindanceapp.ui.viewmodels.DiscoverViewModel
 import dev.vladleesi.braindanceapp.ui.viewmodels.GameSearchViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlin.test.Test
@@ -40,7 +42,9 @@ class DiscoverSearchFocusTest {
                 backStacks = BottomBarRoute.routes.associateWith { NavBackStack<NavKey>(it) },
             ),
         )
-    private val viewModel =
+    private val discoverViewModel =
+        DiscoverViewModel(HomeRepo(GamesRemote(mockBackendClient(Dispatchers.Default) { respondJson("[]") })))
+    private val searchViewModel =
         GameSearchViewModel(GameSearchRepo(GamesRemote(mockBackendClient(Dispatchers.Default) { respondJson("[]") })))
     private var focusManager: FocusManager? = null
 
@@ -49,7 +53,7 @@ class DiscoverSearchFocusTest {
             focusManager = LocalFocusManager.current
             CompositionLocalProvider(LocalNavigator provides navigator) {
                 BraindanceTheme {
-                    DiscoverScreen(Modifier, viewModel)
+                    DiscoverScreen(Modifier, searchViewModel, discoverViewModel = discoverViewModel)
                 }
             }
         }

@@ -26,8 +26,8 @@ the web.
 ## ✨ Features
 
 **Discover what to play**
-- **What's hot and what's next.** Home shows Popular Right Now and Most Anticipated, with free giveaways and
-  upcoming gaming events alongside.
+- **What's hot and what's next.** Home shows Popular Right Now, Releasing This Week, and Most Anticipated, with free
+  giveaways and upcoming gaming events alongside. Discover adds the year's top games and Popular of All Time.
 - **Search as you type.** Find any game by title in Discover, with results while you type.
 
 **Decide with everything on one page**

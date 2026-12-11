@@ -344,7 +344,7 @@ to a route (`toRoute` in `RoutePages.kt`):
 | --- | --- |
 | `/`, `/discover`, `/releases`, `/news`, `/library` | A tab, at its root |
 | `/games/{id}` (also the earlier `/game/{id}`), `/giveaway/{id}`, `/events/{id}` | Game, giveaway, or event details |
-| `/popular`, `/anticipated`, `/giveaways`, `/events` | The full list behind a Home section's See all |
+| `/popular`, `/anticipated`, `/giveaways`, `/all-time`, `/events` | The full list behind a See all on Home or Discover |
 | `/profile` | Profile |
 
 A link opens its screen on top of the current tab, and a tab's link switches to that tab, so Back returns to where
@@ -391,7 +391,7 @@ each page's HTML head. Every address therefore gets its own title, description, 
 
 | Pages | Served by | Indexed |
 | --- | --- | --- |
-| `/`, `/popular`, `/anticipated`, `/giveaways`, `/events` | Files written by the build (`popular.html` is served at `/popular`) | Yes, and listed in `sitemap.xml` |
+| `/`, `/popular`, `/anticipated`, `/giveaways`, `/all-time`, `/events` | Files written by the build (`popular.html` is served at `/popular`) | Yes, and listed in `sitemap.xml` |
 | `/discover`, `/releases`, `/news`, `/library`, `/profile` | Files written by the build | No: placeholders or personal pages |
 | `/games/{id}`, `/game/{id}`, `/giveaway/{id}`, `/events/{id}` | `_worker.js`, a Cloudflare Pages Function, from the API | No: previews for shared links |
 | Any other address, or an unknown game or giveaway ID | `404.html` or `_worker.js`, with status 404 | No |

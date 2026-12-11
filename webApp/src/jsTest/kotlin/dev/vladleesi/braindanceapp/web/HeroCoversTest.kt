@@ -68,7 +68,10 @@ internal class HeroCoversTest {
             popular: SectionState<GameCardModel>,
             anticipated: SectionState<GameCardModel>,
         ) = HomeView(
-            HomeInputs(popular, anticipated, SectionState.Loading, SectionState.Loading, refreshing = false),
+            HomeInputs(
+                GameSections(popular, SectionState.Loading, anticipated),
+                OtherSections(SectionState.Loading, SectionState.Loading, refreshing = false),
+            ),
             context,
             coverSeed = 1,
         )

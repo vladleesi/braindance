@@ -167,7 +167,8 @@ internal fun eventStatus(
         else -> EventStatus.LIVE
     }
 
-private fun eventTicks(clock: Clock): Flow<Instant> =
+/** The time now, again at the start of every minute while collected. */
+internal fun eventTicks(clock: Clock): Flow<Instant> =
     flow {
         while (currentCoroutineContext().isActive) {
             val now = clock.now()

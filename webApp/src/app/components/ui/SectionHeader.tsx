@@ -4,8 +4,21 @@ import { Link } from "../../router/Link";
 import { strings } from "../../strings";
 import { Icon } from "./Icon";
 
-/** A section's h2 with an optional "See all" link to its full list. */
-export function SectionHeader({ title, seeAll, id }: { title: string; seeAll?: string; id?: string }) {
+/**
+ * A section's h2 with an optional "See all" link to its full list, or "View all" to another page that shows more, such
+ * as the Releases page for the week's releases.
+ */
+export function SectionHeader({
+    title,
+    seeAll,
+    viewAll,
+    id,
+}: {
+    title: string;
+    seeAll?: string;
+    viewAll?: string;
+    id?: string;
+}) {
     return (
         <div className="bd-section-header">
             <h2 id={id} className="bd-section-header__title">
@@ -14,6 +27,12 @@ export function SectionHeader({ title, seeAll, id }: { title: string; seeAll?: s
             {seeAll && (
                 <Link to={seeAll} className="bd-text-link bd-text-link--right" aria-label={strings.seeAllOf(title)}>
                     {strings.seeAll}
+                    <Icon name="chevronRight" size={16} strokeWidth={2} />
+                </Link>
+            )}
+            {viewAll && (
+                <Link to={viewAll} className="bd-text-link bd-text-link--right" aria-label={strings.viewAllOf(title)}>
+                    {strings.viewAll}
                     <Icon name="chevronRight" size={16} strokeWidth={2} />
                 </Link>
             )}

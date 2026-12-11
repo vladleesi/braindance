@@ -115,6 +115,7 @@ const fixed: Record<string, PageKind> = {
     "/popular": PageKind.Popular,
     "/anticipated": PageKind.Anticipated,
     "/giveaways": PageKind.Giveaways,
+    "/all-time": PageKind.AllTime,
     "/events": PageKind.Events,
     "/releases": PageKind.Releases,
     "/news": PageKind.News,
@@ -157,7 +158,7 @@ export class FakeRoutes implements RouteTable {
 
     home = () => "/";
     discover = () => "/discover";
-    list = (kind: { name: string }) => `/${kind.name.toLowerCase()}`;
+    list = (kind: { name: string }) => (kind.name === "AllTime" ? "/all-time" : `/${kind.name.toLowerCase()}`);
     game = (id: number) => `/games/${id}`;
     giveaway = (id: number) => `/giveaway/${id}`;
     events = () => "/events";
@@ -180,6 +181,7 @@ export function game(
     id: number,
     title = `Game ${id}`,
     label: CardLabelKind | null = CardLabelKind.NewRelease,
+    labelValue: string | null = null,
 ): GameCard {
     return {
         id,
@@ -187,7 +189,7 @@ export function game(
         path: `/games/${id}`,
         image: { src: `https://images.igdb.com/igdb/image/upload/t_720p/cover${id}.webp`, srcSet: null },
         labelKind: label,
-        labelValue: null,
+        labelValue,
     } as unknown as GameCard;
 }
 
@@ -233,6 +235,8 @@ export function eventCard(
 export function homeView(status: LoadStatus = LoadStatus.Loading): HomeView {
     return {
         popular: shelf(status),
+        releasingThisWeek: shelf(status),
+        showReleasingThisWeek: true,
         anticipated: shelf(status),
         giveaways: shelf(status),
         events: shelf(status),
@@ -264,11 +268,13 @@ export function fakeHome(): FakeHome {
 export interface FakeDiscover {
     state: FakeObservable<DiscoverView>;
     dispose: ReturnType<typeof vi.fn>;
+    pageHidden: ReturnType<typeof vi.fn>;
+    pageShown: ReturnType<typeof vi.fn>;
     retry: ReturnType<typeof vi.fn>;
 }
 
 export function discoverView(status: LoadStatus = LoadStatus.Loading): DiscoverView {
-    return { popular: shelf(status), anticipated: shelf(status) } as unknown as DiscoverView;
+    return { topOfYear: shelf(status), topGamesYear: null, allTime: shelf(status) } as unknown as DiscoverView;
 }
 
 /** A list view of [kind] in [phase]; [games] or [giveaways] fill it. */
@@ -916,6 +922,8 @@ export function fakeApp(): FakeApp {
             const discover: FakeDiscover = {
                 state: new FakeObservable(discoverView()),
                 dispose: vi.fn(),
+                pageHidden: vi.fn(),
+                pageShown: vi.fn(),
                 retry: vi.fn(),
             };
             discovers.push(discover);

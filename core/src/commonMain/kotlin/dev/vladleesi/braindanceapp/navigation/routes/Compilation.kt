@@ -15,4 +15,7 @@ enum class Compilation {
 
     /** Latest Giveaways. */
     Giveaways,
+
+    /** Popular of all time. */
+    AllTime,
 }

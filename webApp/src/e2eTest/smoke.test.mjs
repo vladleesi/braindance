@@ -187,9 +187,19 @@ describe(`web app in ${mode} mode`, () => {
 });
 
 function fixtureJourneys() {
-    journey("1. Home shows four shelves with cards", async (page) => {
-        await page.open("/");
-        assert.equal(await page.evaluate(SHELVES_WITH_CARDS), 4);
+    journey("1. Home shows five shelves with cards, in order", async (page) => {
+        await page.open("/", `${SHELVES_WITH_CARDS} === 5`);
+        const titles = await page.evaluate(
+            `[...document.querySelectorAll('main section h2')].map((h) => h.textContent.trim())`,
+        );
+        assert.deepEqual(titles, [
+            "Popular right now",
+            "Releasing this week",
+            "Most anticipated",
+            "Latest giveaways",
+            "Gaming events",
+            "On the way",
+        ]);
     });
 
     journey(
@@ -210,7 +220,7 @@ function fixtureJourneys() {
             await page.back(
                 `location.pathname === "/" && document.querySelector('h1')?.textContent === ${q(HOME_HEADING)}`,
             );
-            assert.equal(await page.evaluate(SHELVES_WITH_CARDS), 4);
+            assert.equal(await page.evaluate(SHELVES_WITH_CARDS), 5);
         },
     );
 
@@ -282,6 +292,41 @@ function fixtureJourneys() {
         }
     });
 
+    journey("6b. Discover shows the top games and Popular of all time, which opens as a list that loads more", async (page) => {
+        const gameLinkCount = `document.querySelectorAll('main a[href^="/games/"]').length`;
+        await page.open("/discover", `${SHELVES_WITH_CARDS} === 2`);
+        const titles = await page.evaluate(
+            `[...document.querySelectorAll('main h2')].map((h) => h.textContent.trim())`,
+        );
+        // The year in the top games' title is the current one, which the fixtures take from the clock.
+        assert.deepEqual(
+            titles.slice(0, 2).map((title) => title.replace(/\d{4}$/, "YYYY")),
+            ["Top games of YYYY", "Popular of all time"],
+        );
+        assert.equal(
+            await page.evaluate(`document.querySelectorAll('main section:first-of-type .bd-card__badge--rank').length`),
+            10,
+        );
+        assert.equal(await page.evaluate(`document.querySelectorAll('a[aria-label^="See all Top games"]').length`), 0);
+        await page.evaluate(`document.querySelector('a[aria-label="See all Popular of all time"]').click()`);
+        await page.settle(
+            `location.pathname === "/all-time" && document.querySelector('h1')?.textContent === "Popular of all time" && ${gameLinkCount} > 0`,
+        );
+        assert.equal(await page.evaluate(`document.querySelectorAll('main .bd-card__badge--rank').length`), 0);
+        const firstCount = await page.evaluate(gameLinkCount);
+        await page.settle(LOAD_MORE);
+        await page.clickButton("Load more");
+        await page.settle(`${gameLinkCount} > ${firstCount}`);
+        // A direct load of the address, as a reload or a shared link does.
+        await page.open("/all-time", `${gameLinkCount} > 0`);
+    });
+
+    journey("6c. Releasing this week opens the Releases page from Home", async (page) => {
+        await page.open("/", `${SHELVES_WITH_CARDS} === 5`);
+        await page.evaluate(`document.querySelector('a[aria-label="View all Releasing this week"]').click()`);
+        await page.settle(`location.pathname === "/releases"`);
+    });
+
     journey("7. The theme choice survives a reload, and storage holds only the app's keys", async (page) => {
         await page.open("/");
         const other = (await page.evaluate("document.documentElement.dataset.theme")) === "light" ? "Dark" : "Light";
@@ -334,8 +379,7 @@ function fixtureJourneys() {
     journey(
         "11. At 390 wide, Home and a game fit the screen",
         async (page) => {
-            await page.open("/");
-            assert.equal(await page.evaluate(SHELVES_WITH_CARDS), 4);
+            await page.open("/", `${SHELVES_WITH_CARDS} === 5`);
             await page.open(GAME);
         },
         { width: 390 },
@@ -347,7 +391,17 @@ function offlineJourneys() {
         "1. Home keeps its shell, and each shelf offers Try again",
         async (page) => {
             await page.open("/");
-            await page.settle(`${TRY_AGAIN_COUNT} >= 4`);
+            await page.settle(`${TRY_AGAIN_COUNT} >= 5`);
+            assert.ok((await page.state()).header);
+        },
+        { allowedErrors: API_FAILURE },
+    );
+
+    journey(
+        "1b. Discover keeps its shell, and both of its shelves offer Try again",
+        async (page) => {
+            await page.open("/discover");
+            await page.settle(`${TRY_AGAIN_COUNT} >= 2`);
             assert.ok((await page.state()).header);
         },
         { allowedErrors: API_FAILURE },

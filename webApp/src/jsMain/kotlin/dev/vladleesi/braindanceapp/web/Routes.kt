@@ -14,6 +14,7 @@ enum class ListKind {
     Popular,
     Anticipated,
     Giveaways,
+    AllTime,
 }
 
 /** Which page an address opens: one entry per page the web app draws. */
@@ -24,6 +25,7 @@ enum class PageKind {
     Popular,
     Anticipated,
     Giveaways,
+    AllTime,
     Game,
     Giveaway,
     Events,
@@ -102,6 +104,7 @@ internal fun ListKind.compilation(): Compilation =
         ListKind.Popular -> Compilation.Popular
         ListKind.Anticipated -> Compilation.Anticipated
         ListKind.Giveaways -> Compilation.Giveaways
+        ListKind.AllTime -> Compilation.AllTime
     }
 
 internal fun AppPage.toRef(): PageRef =
@@ -119,6 +122,7 @@ internal fun AppPage.toRef(): PageRef =
                 Compilation.Popular -> PageRef(PageKind.Popular, null)
                 Compilation.Anticipated -> PageRef(PageKind.Anticipated, null)
                 Compilation.Giveaways -> PageRef(PageKind.Giveaways, null)
+                Compilation.AllTime -> PageRef(PageKind.AllTime, null)
             }
         is AppPage.Events -> PageRef(if (id == null) PageKind.Events else PageKind.Event, id)
         is AppPage.Game -> PageRef(PageKind.Game, id)
@@ -134,6 +138,7 @@ internal fun PageRef.toAppPage(): AppPage? {
         PageKind.Popular -> AppPage.List(Compilation.Popular)
         PageKind.Anticipated -> AppPage.List(Compilation.Anticipated)
         PageKind.Giveaways -> AppPage.List(Compilation.Giveaways)
+        PageKind.AllTime -> AppPage.List(Compilation.AllTime)
         PageKind.Game -> positiveId?.let(AppPage::Game)
         PageKind.Giveaway -> positiveId?.let(AppPage::Giveaway)
         PageKind.Events -> AppPage.Events()

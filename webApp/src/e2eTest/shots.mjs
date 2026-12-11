@@ -24,6 +24,7 @@ const PAGES = {
     home: "/",
     discover: "/discover",
     popular: "/popular",
+    "all-time": "/all-time",
     giveaways: "/giveaways",
     events: "/events",
     game: "/games/101",

@@ -110,7 +110,7 @@ class BraindanceWeb internal constructor(
 
     fun openHome(): HomeScreen = HomeScreen(koin.get<HomeRepo>(), koin.get<GamerPowerRepo>(), context)
 
-    fun openDiscover(): DiscoverScreen = DiscoverScreen(koin.get<HomeRepo>(), koin.get<GamerPowerRepo>())
+    fun openDiscover(): DiscoverScreen = DiscoverScreen(koin.get<HomeRepo>())
 
     fun openList(kind: ListKind): ListScreen =
         ListScreen(kind, koin.get<HomeRepo>(), koin.get<GamerPowerRepo>(), context)

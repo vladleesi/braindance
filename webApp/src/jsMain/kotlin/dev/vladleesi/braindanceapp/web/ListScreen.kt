@@ -8,6 +8,7 @@ import dev.vladleesi.braindanceapp.data.repository.HomeRepo
 import dev.vladleesi.braindanceapp.navigation.AppPage
 import dev.vladleesi.braindanceapp.ui.components.giveaways.GiveawayItemModel
 import dev.vladleesi.braindanceapp.ui.components.home.GameCardModel
+import dev.vladleesi.braindanceapp.ui.viewmodels.AllTimeGamesViewModel
 import dev.vladleesi.braindanceapp.ui.viewmodels.AnticipatedGamesViewModel
 import dev.vladleesi.braindanceapp.ui.viewmodels.GiveawaysListViewModel
 import dev.vladleesi.braindanceapp.ui.viewmodels.MoreResults
@@ -18,8 +19,8 @@ import dev.vladleesi.braindanceapp.utils.withThousandsSeparators
 import kotlin.js.JsExport
 
 /**
- * A full list. [games] holds the Popular and Most anticipated cards and [giveaways] the giveaways; the other is
- * empty. [complete] is true when every item is loaded, which is when a total can be shown.
+ * A full list. [games] holds the cards of the game lists, such as Popular and Popular of all time, and [giveaways]
+ * the giveaways; the other is empty. [complete] is true when every item is loaded, which is when a total can be shown.
  */
 @JsExport
 class ListView internal constructor(
@@ -74,6 +75,7 @@ class ListScreen internal constructor(
             ListKind.Popular -> scope.viewModel("popular") { PopularGamesViewModel(homeRepo) }
             ListKind.Anticipated -> scope.viewModel("anticipated") { AnticipatedGamesViewModel(homeRepo) }
             ListKind.Giveaways -> scope.viewModel("giveaways") { GiveawaysListViewModel(gamerPowerRepo) }
+            ListKind.AllTime -> scope.viewModel("all-time") { AllTimeGamesViewModel(homeRepo) }
         }
     private val view = DerivedView(viewModel.state.value, ::toView)
 

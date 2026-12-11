@@ -22,6 +22,7 @@ class ShareTargetTest {
                 "https://app.example.com/popular",
                 "https://app.example.com/anticipated",
                 "https://app.example.com/giveaways",
+                "https://app.example.com/all-time",
             ),
             Compilation.entries.map { ShareTarget.CompilationList(it, "List").shareUrl(ORIGIN) },
         )

@@ -46,6 +46,7 @@ internal class StartupAndRoutesTest : FacadeTest() {
             "/profile" to "/profile",
             "/sign-in" to "/sign-in",
             "/account" to "/account",
+            "/all-time" to "/all-time",
             "/popular/" to "/popular",
             "/games/1942/" to "/games/1942",
         ).forEach { (path, canonical) ->
@@ -55,6 +56,7 @@ internal class StartupAndRoutesTest : FacadeTest() {
         assertEquals(PageKind.Game, routes.resolve("/game/1942")?.kind)
         assertEquals(1942, routes.resolve("/game/1942")?.id)
         assertEquals(PageKind.Event, routes.resolve("/events/3")?.kind)
+        assertEquals(PageKind.AllTime, routes.resolve("/all-time")?.kind)
     }
 
     @Test
@@ -80,6 +82,7 @@ internal class StartupAndRoutesTest : FacadeTest() {
         assertEquals("/popular", routes.list(ListKind.Popular))
         assertEquals("/anticipated", routes.list(ListKind.Anticipated))
         assertEquals("/giveaways", routes.list(ListKind.Giveaways))
+        assertEquals("/all-time", routes.list(ListKind.AllTime))
         assertEquals("/games/5", routes.game(5))
         assertEquals("/giveaway/5", routes.giveaway(5))
         assertEquals("/events", routes.events())

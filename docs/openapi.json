@@ -2,7 +2,7 @@
     "openapi": "3.1.0",
     "info": {
         "title": "Braindance API (client contract)",
-        "version": "1.1.0",
+        "version": "1.2.0",
         "x-min-backend-version": "0.25.0",
         "description": "JSON API that serves game data from IGDB and giveaways from GamerPower, and the sign-in and account routes the clients use. Sign-in requests are never retried, except a refresh, up to twice, with its retry key. Responses may contain fields not listed here, which clients ignore. Clients retry 502, 503, and 504 and treat 429 as rate limiting. A 429 or 503 may carry Retry-After in seconds, which browsers can read on the sign-in and account routes.",
         "license": {
@@ -73,6 +73,120 @@
                     },
                     "400": {
                         "description": "The page or page size is invalid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/games/all-time": {
+            "get": {
+                "summary": "Popular of all time: games with the most user and critic scores, as compact cards with id, name, and cover only.",
+                "operationId": "popularAllTime",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/FeedPage"
+                    },
+                    {
+                        "name": "pageSize",
+                        "in": "query",
+                        "description": "Maximum number of cards, 1 to 50, 20 when left out. Home and the first list page leave it out, so they share one cached URL.",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 50
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Games in order of their number of scores, up to 100 across pages. A page must start within the first 100 games; a short page is the last one.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/GameItem"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "The page or page size is invalid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/games/top-of-year": {
+            "get": {
+                "summary": "Top games of the year: the best rated games released this year, by a weighted rating that needs at least 10 scores.",
+                "operationId": "topGamesOfYear",
+                "responses": {
+                    "200": {
+                        "description": "Up to 10 games, best first, with the year they were released in. Early in a year with fewer than 10 qualifying games it is the year before. The route takes no parameters.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TopGamesResponse"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "A query parameter was sent; the route takes none.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/games/this-week": {
+            "get": {
+                "summary": "Releasing this week: upcoming games with followers, as cards with id, name, cover, and first release date.",
+                "operationId": "releasingThisWeek",
+                "responses": {
+                    "200": {
+                        "description": "Up to 50 games whose first release is known to the day and falls from the start of yesterday to the end of the seventh day after today, in UTC, most followed first. Clients choose the days in their own time zone. The route takes no parameters and may answer an empty list.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/GameItem"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "A query parameter was sent; the route takes none.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -2234,6 +2348,25 @@
                     "time_to_beat": {
                         "description": "Game details only. Estimated seconds for the canonical game, with the number of responses.",
                         "$ref": "#/components/schemas/TimeToBeat"
+                    }
+                }
+            },
+            "TopGamesResponse": {
+                "type": "object",
+                "required": [
+                    "year",
+                    "games"
+                ],
+                "properties": {
+                    "year": {
+                        "type": "integer",
+                        "description": "The year the games were released in."
+                    },
+                    "games": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/GameItem"
+                        }
                     }
                 }
             },
