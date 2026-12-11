@@ -419,26 +419,14 @@
     @media (max-width: 560px) {
       .road ul { grid-template-columns: minmax(0, 1fr); }
     }
-    /* Screen rhythm. On a wide screen the hero is exactly the first screen and every section is one or two screens tall,
-       so each screen shows one section. Content is top-aligned under the header. The status bar and the sticky header
-       above the hero are 106px tall: the status bar scrolls away and the header stays. */
+    /* Section rhythm. Every section is as tall as its content, so a tall screen shows the next section instead of empty
+       space. The status bar and the sticky header above the hero are 106px tall: the status bar scrolls away and the
+       header stays. */
     :root { --status: 37px; --top: 106px; --padt: 96px; --padb: 56px; }
     section[id] { scroll-margin-top: -88px; }
-    .hero { min-height: 100svh; }
-    .sec, .show { min-height: 100svh; }
-    footer { min-height: 100svh; }
-    @media (min-width: 721px) { :root { --gutter: 64px; } .sec, .show { min-height: calc(var(--h, 1) * 100svh); } }
-    @media (min-width: 1024px) {
-      :root { --padt: 120px; --padb: 72px; }
-      .g2 > .row1 { min-height: 100svh; }
-    }
+    @media (min-width: 721px) { :root { --gutter: 64px; } }
+    @media (min-width: 1024px) { :root { --padt: 120px; --padb: 72px; } }
     @media (min-width: 901px) { .hero-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 47%); } }
-    @media (max-width: 1023px) {
-      /* Without the two-screen layout the second group starts like any other milestone, and the dashed line runs through. */
-      .row2 > .road > li:first-child { --pt: var(--space); background: linear-gradient(var(--line), var(--line)) var(--rail) 0 / calc(100% - var(--rail)) 1px no-repeat; }
-      .row1 > .road > li:last-child { padding-bottom: var(--space); }
-      .row1 > .road > li:last-child::after { content: ""; position: absolute; left: 7.5px; top: calc(var(--pt) + var(--node)); bottom: calc((var(--space) + var(--node)) * -1); width: 1px; background: repeating-linear-gradient(to bottom, var(--line-2) 0 4px, transparent 4px 9px); }
-    }
     @media (min-width: 1100px) { .reel { --h: 190px; } }
     .paused .reel-track, .paused .marquee-track { animation-play-state: paused; }
     /* The pause button stops the cover reel, the running line and the pulsing dots. */
@@ -618,9 +606,8 @@
       </div>
     </section>
 
-    <section class="sec alt" id="roadmap" aria-labelledby="roadmap-title" style="--h: 2">
-      <div class="wrap g2">
-        <div class="row1">
+    <section class="sec alt" id="roadmap" aria-labelledby="roadmap-title">
+      <div class="wrap">
         <div class="sec-head">
           <p class="num label"><span>01</span><i>Roadmap</i></p>
           <h2 id="roadmap-title">What it does and what comes next</h2>
@@ -668,10 +655,6 @@
               <li>Personal library to track games you're playing or have finished</li>
             </ul>
           </li>
-        </ol>
-        </div>
-        <div class="row2">
-        <ol class="road" start="3">
           <li>
             <div>
               <h3>Release Calendar and Discovery</h3>
@@ -702,7 +685,6 @@
             <h3>Targeting Q2 2027 for version 1.0</h3>
             <p class="target-note">Version 1.0 will be the first full release. That's a target, not a fixed date, and work keeps going after it.</p>
           </div>
-        </div>
         </div>
       </div>
     </section>
