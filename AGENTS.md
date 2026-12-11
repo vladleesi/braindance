@@ -1,10 +1,10 @@
 # Working on Braindance
 
-These rules apply to this repository and its descendants. For shared engineering guidance, v3.2.0 supersedes earlier
+These rules apply to this repository and its descendants. For shared engineering guidance, v3.3.0 supersedes earlier
 imports and conflicting local defaults. Braindance-specific requirements supplement it.
 
-One-time import from [agent-guidelines v3.2.0](https://github.com/vladleesi/agent-guidelines/tree/v3.2.0),
-commit `ac451abc79c55d5d5a5c8904b68e0f9eff552d3f`. Selected modules in order: agent-workflow, general, product,
+One-time import from [agent-guidelines v3.3.0](https://github.com/vladleesi/agent-guidelines/tree/v3.3.0),
+commit `0ea1f2a7435ba16dd7c16838bcad9fbac32c5cd3`. Selected modules in order: agent-workflow, general, product,
 testing, security, git, ci, release, deployment, kotlin, compose, python, frontend. The former readable-Action-tag exception is retired.
 Upstream access or refresh requires an explicit request. Retain the [MIT notice](LICENSES/Agent-guidelines-MIT.txt)
 and [attribution](THIRD_PARTY_NOTICES.md#agent-guidelines).
@@ -236,7 +236,8 @@ TypeScript UI on the web. Android and SwiftUI hosts belong in `androidApp` and `
 their platform implementations belong in `core`. Compose UI and its platform code belong in `shared`. The web app, its
 Kotlin/JS facade over `core`, and its static files belong in `webApp`. Only `landing` publishes to braindancegg.com via
 GitHub Pages. Keep developer docs and brand assets in `docs`. Follow .editorconfig and neighboring code (four spaces,
-120 columns, trailing commas); keep the code-style section of `docs/development.md` consistent.
+120 columns, trailing commas), and name every value for what it holds; keep the code-style section of
+`docs/development.md` consistent.
 
 Identify affected work before analysis, edits, or commands. Read all matching guides in `docs/agent-guidance/`
 relative to this root. Combine routes for shared code, workflows, release merges and indirect deployments.

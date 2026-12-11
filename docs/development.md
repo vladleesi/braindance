@@ -103,6 +103,12 @@ or distribution.
 - Follow `.editorconfig`: four-space indentation, 120-character lines, and trailing commas. `./gradlew ktlintFormat
   detekt` applies and checks most rules.
 - Use explicit imports and short names instead of fully qualified ones; use import aliases for name conflicts.
+- Name every parameter, property, local, and lambda parameter for the value it holds, so a reader can tell its type
+  and role from the name alone. A view model parameter is `viewModel` when a function takes one. When it takes several,
+  name each for its type, such as `searchViewModel` and `discoverViewModel`. Name a collection for what it holds, such
+  as `jobs` for a list of `Job`s. Never give a value a domain word that names something else, such as `sections` for a
+  view model, and avoid stutter such as `topOfYearYear`. Booleans read as a statement (`isLoaded`, `showRank`), and
+  test helpers follow the same rules.
 - Declare dependency and plugin versions only in `gradle/libs.versions.toml` and use its aliases in build files.
 - Pass business dependencies through constructors. In suspending code, rethrow `CancellationException`.
 - Name a composable's root `Modifier` parameter `modifier`. Detekt's `ComposableParamOrder` rule checks that
