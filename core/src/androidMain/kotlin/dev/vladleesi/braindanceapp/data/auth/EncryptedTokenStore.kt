@@ -62,7 +62,10 @@ class EncryptedTokenStore internal constructor(
         /** Under `files/datastore/`, which backups exclude. */
         private const val FILE_NAME = "datastore/session.bin"
 
-        /** One store per file per process; tests pass their own [scope] and cancel it to simulate a restart. */
+        /**
+         * One store per file per process; tests pass their own [scope] and cancel it to simulate a restart. The file
+         * is free for another store only once [scope] has finished cancelling, so tests join it before reopening.
+         */
         internal fun create(
             file: File,
             cipher: SessionCipher,

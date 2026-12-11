@@ -7,6 +7,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.job
 import kotlinx.coroutines.test.runTest
 import java.io.File
 import java.nio.file.Files
@@ -30,9 +32,14 @@ class EncryptedTokenStoreTest {
         directory.deleteRecursively()
     }
 
-    /** Opens the file as a fresh app process would, closing the previous store first. */
-    private fun open(key: Int = KEY): EncryptedTokenStore {
-        scopes.forEach { it.cancel() }
+    /**
+     * Opens the file as a fresh app process would, closing the previous store first. DataStore releases its file only
+     * once the store's scope has finished cancelling, so the previous scope is joined: a store opened before that
+     * fails with "multiple DataStores active for the same file".
+     */
+    private suspend fun open(key: Int = KEY): EncryptedTokenStore {
+        scopes.forEach { it.coroutineContext.job.cancelAndJoin() }
+        scopes.clear()
         val scope = CoroutineScope(Dispatchers.IO + SupervisorJob()).also(scopes::add)
         return EncryptedTokenStore(EncryptedTokenStore.create(file, XorCipher(key), scope))
     }
