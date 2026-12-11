@@ -7,7 +7,15 @@
         "root": ".."
     },
     "files": {
-        "includes": ["src/app/**", "scripts/**", "vite.config.ts", "biome.json", "tsconfig.json", "package.json"]
+        "includes": [
+            "src/app/**",
+            ".storybook/**",
+            "scripts/**",
+            "vite.config.ts",
+            "biome.json",
+            "tsconfig.json",
+            "package.json"
+        ]
     },
     "formatter": {
         "enabled": true,

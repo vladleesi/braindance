@@ -2,9 +2,8 @@
 
 import { ListKind } from "braindance";
 import { useApp } from "../../bridge/AppContext";
-import { Link } from "../../router/Link";
 import { strings } from "../../strings";
-import { ExternalTextLink } from "../ui/TextLink";
+import { ExternalTextLink, TextLink } from "../ui/TextLink";
 import { Wordmark } from "./Logo";
 import { navItems } from "./navigation";
 import { ThemeSwitch } from "./Theme";
@@ -29,25 +28,25 @@ export function Footer() {
                     <nav className="bd-footer__column" aria-label={strings.footerBrowse}>
                         <h2 className="bd-footer__heading">{strings.footerBrowse}</h2>
                         {navItems(routes).map((item) => (
-                            <Link key={item.tab} to={item.path} className="bd-text-link bd-footer__link">
+                            <TextLink key={item.tab} to={item.path} className="bd-footer__link">
                                 {item.label}
-                            </Link>
+                            </TextLink>
                         ))}
                     </nav>
                     <nav className="bd-footer__column" aria-label={strings.footerMore}>
                         <h2 className="bd-footer__heading">{strings.footerMore}</h2>
-                        <Link to={routes.list(ListKind.Popular)} className="bd-text-link bd-footer__link">
+                        <TextLink to={routes.list(ListKind.Popular)} className="bd-footer__link">
                             {strings.popularRightNow}
-                        </Link>
-                        <Link to={routes.list(ListKind.Anticipated)} className="bd-text-link bd-footer__link">
+                        </TextLink>
+                        <TextLink to={routes.list(ListKind.Anticipated)} className="bd-footer__link">
                             {strings.mostAnticipated}
-                        </Link>
-                        <Link to={routes.list(ListKind.Giveaways)} className="bd-text-link bd-footer__link">
+                        </TextLink>
+                        <TextLink to={routes.list(ListKind.Giveaways)} className="bd-footer__link">
                             {strings.giveaways}
-                        </Link>
-                        <Link to={routes.events()} className="bd-text-link bd-footer__link">
+                        </TextLink>
+                        <TextLink to={routes.events()} className="bd-footer__link">
                             {strings.gamingEvents}
-                        </Link>
+                        </TextLink>
                     </nav>
                     <nav className="bd-footer__column" aria-label={strings.footerCommunity}>
                         <h2 className="bd-footer__heading">{strings.footerCommunity}</h2>

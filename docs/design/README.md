@@ -275,6 +275,25 @@ Sentence case. Buttons start with a verb ("Add to collection", "Sign in"). Dates
 | Account sections and rows | [`AccountSections.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/screens/AccountSections.kt), [`AccountPanels.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/screens/AccountPanels.kt) |
 | The trail | [`EchoTrail.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/EchoTrail.kt) |
 
+The web app's shared components are in `webApp/src/app/components/ui`. Pages build their controls from them and never
+copy their classes into page markup, so a change to a component reaches every page and its story at once. Run
+`./gradlew :webApp:webStorybook` to see each one with its states in both themes. When you add or change a component,
+add or update its story in the same change. A component the app does not use yet can stay in Storybook for later.
+
+| Component | Source |
+| --- | --- |
+| Buttons: primary, secondary, ink, ghost, outline, text, icon, and links that look like them | [`Button.tsx`](../../webApp/src/app/components/ui/Button.tsx) |
+| Chip, radio chip, and tab chip | [`Chip.tsx`](../../webApp/src/app/components/ui/Chip.tsx) |
+| Tag (static, outlined) | [`Tag.tsx`](../../webApp/src/app/components/ui/Tag.tsx) |
+| Cover card and its badges | [`CoverCard.tsx`](../../webApp/src/app/components/ui/CoverCard.tsx) |
+| Text links and external links | [`TextLink.tsx`](../../webApp/src/app/components/ui/TextLink.tsx) |
+| Breadcrumb and section header | [`Breadcrumb.tsx`](../../webApp/src/app/components/ui/Breadcrumb.tsx), [`SectionHeader.tsx`](../../webApp/src/app/components/ui/SectionHeader.tsx) |
+| Empty and failed notices | [`SectionNotice.tsx`](../../webApp/src/app/components/ui/SectionNotice.tsx) |
+| Loader, page progress, and placeholders | [`Loader.tsx`](../../webApp/src/app/components/ui/Loader.tsx), [`Skeleton.tsx`](../../webApp/src/app/components/ui/Skeleton.tsx), [`CardSkeleton.tsx`](../../webApp/src/app/components/ui/CardSkeleton.tsx) |
+| Text field | [`Field.tsx`](../../webApp/src/app/components/ui/Field.tsx) |
+| Tooltip | [`Tooltip.tsx`](../../webApp/src/app/components/ui/Tooltip.tsx) |
+| Icons | [`Icon.tsx`](../../webApp/src/app/components/ui/Icon.tsx) |
+
 ## Do and don't
 
 | Do | Don't |

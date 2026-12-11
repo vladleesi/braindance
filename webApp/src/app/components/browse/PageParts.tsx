@@ -11,9 +11,9 @@ import { Mark } from "../shell/Logo";
 import { useToast } from "../shell/Toast";
 import { DESKTOP_QUERY, useMediaQuery } from "../shell/useMediaQuery";
 import { Breadcrumb } from "../ui/Breadcrumb";
-import { Button } from "../ui/Button";
-import { classes } from "../ui/classes";
+import { Button, IconButton, IconButtonLink } from "../ui/Button";
 import { Icon, type IconName } from "../ui/Icon";
+import { Tag } from "../ui/Tag";
 
 /** Whether the phone layout shows: below 768 px at the default text size, as the shell decides. */
 export function usePhoneLayout(): boolean {
@@ -38,18 +38,18 @@ export function BackLink() {
     const app = useApp();
     const { from } = useLocation();
     return (
-        <Link
+        <IconButtonLink
             to={from ?? app.routes.home()}
-            className="bd-round-button bd-round-button--filled"
-            aria-label={strings.back}
+            icon="chevronLeft"
+            label={strings.back}
+            tone="filled"
+            iconStrokeWidth={2}
             onClick={(event) => {
                 if (from === null || !isPlainClick(event)) return;
                 event.preventDefault();
                 window.history.back();
             }}
-        >
-            <Icon name="chevronLeft" size={20} strokeWidth={2} />
-        </Link>
+        />
     );
 }
 
@@ -133,7 +133,7 @@ export function SoonNote({ children }: { children: ReactNode }) {
 
 /** The outlined "Coming soon" pill. */
 export function SoonTag({ children = strings.soon.comingSoon }: { children?: ReactNode }) {
-    return <span className="bd-tag bd-tag--sm">{children}</span>;
+    return <Tag size="sm">{children}</Tag>;
 }
 
 /**
@@ -156,16 +156,16 @@ export function SoonButton({
     trailingIcon?: IconName;
 }) {
     const toast = useToast();
-    if (round) {
+    if (round && icon) {
         return (
-            <button
-                type="button"
-                className={classes("bd-round-button", tone === "filled" && "bd-round-button--filled")}
-                aria-label={note}
+            <IconButton
+                icon={icon}
+                label={note}
+                tone={tone}
+                iconSize={19}
+                iconStrokeWidth={1.9}
                 onClick={() => toast(note)}
-            >
-                {icon && <Icon name={icon} size={19} strokeWidth={1.9} />}
-            </button>
+            />
         );
     }
     return (

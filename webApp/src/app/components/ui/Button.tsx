@@ -1,17 +1,19 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import type { ButtonHTMLAttributes, ReactNode, Ref } from "react";
+import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode, Ref } from "react";
 import { Link, type LinkProps } from "../../router/Link";
 import { classes } from "./classes";
 import { Icon, type IconName } from "./Icon";
 import { Loader } from "./Loader";
+import { ExternalLink } from "./TextLink";
 
 /**
  * The button family. `primary` is the one action a screen is for and the only control with the trail. `secondary` is
- * a filled control. `ghost` is bare until hovered, for icon buttons in chrome. `outline` is for external links in
- * rows of links. `text` is a quiet inline action, such as See all.
+ * a filled control. `ink` keeps Ink's colours in both themes, for the quiet action beside the hero's primary one.
+ * `ghost` is bare until hovered. `outline` is for external links in rows of links. `text` is a quiet inline action,
+ * such as See all.
  */
-export type ButtonVariant = "primary" | "secondary" | "ghost" | "outline" | "text";
+export type ButtonVariant = "primary" | "secondary" | "ink" | "ghost" | "outline" | "text";
 
 interface Look {
     variant?: ButtonVariant;
@@ -105,13 +107,68 @@ export function ButtonLink({
     );
 }
 
-export interface IconButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "aria-label"> {
+export interface ExternalButtonLinkProps extends Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "target" | "rel">, Look {
+    /** From Kotlin, which allows only safe addresses. */
+    href: string;
+    children: ReactNode;
+}
+
+/**
+ * A link that leaves the app and looks like a button, such as "Get giveaway" or "Watch". It opens in a new tab, as
+ * every [ExternalLink] does; give it the `external` trailing icon to show that.
+ */
+export function ExternalButtonLink({
+    variant,
+    size,
+    icon,
+    trailingIcon,
+    block,
+    className,
+    children,
+    ...rest
+}: ExternalButtonLinkProps) {
+    const look: Look = { variant: variant ?? "secondary", size: size ?? "md", block: block ?? false };
+    return (
+        <ExternalLink {...rest} className={lookClass(look, className)} arrow={false}>
+            <Content {...(icon ? { icon } : {})} {...(trailingIcon ? { trailingIcon } : {})}>
+                {children}
+            </Content>
+        </ExternalLink>
+    );
+}
+
+interface IconLook {
     icon: IconName;
+    /** "filled" sits on the control fill, as the avatar and Back do. */
+    tone?: "bare" | "filled";
+    /** "sm" is 32 px, as a row's Previous and Next. */
+    size?: "md" | "sm";
+    iconSize?: number;
+    iconStrokeWidth?: number;
+}
+
+function iconLookClass({ tone = "bare", size = "md" }: IconLook, extra?: string): string {
+    return classes(
+        "bd-icon-button",
+        tone === "filled" && "bd-icon-button--filled",
+        size === "sm" && "bd-icon-button--sm",
+        extra,
+    );
+}
+
+function IconLookIcon({ icon, iconSize = 20, iconStrokeWidth }: IconLook) {
+    return (
+        <Icon
+            name={icon}
+            size={iconSize}
+            {...(iconStrokeWidth === undefined ? {} : { strokeWidth: iconStrokeWidth })}
+        />
+    );
+}
+
+export interface IconButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "aria-label">, IconLook {
     /** The button's name for screen readers and its tooltip. */
     label: string;
-    /** "filled" sits on the control fill, as the avatar does. */
-    tone?: "bare" | "filled";
-    iconSize?: number;
     ref?: Ref<HTMLButtonElement>;
 }
 
@@ -119,22 +176,57 @@ export interface IconButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonEle
 export function IconButton({
     icon,
     label,
-    tone = "bare",
-    iconSize = 20,
+    tone,
+    size,
+    iconSize,
+    iconStrokeWidth,
     className,
     type,
     ref,
     ...rest
 }: IconButtonProps) {
+    const look: IconLook = { icon, tone: tone ?? "bare", size: size ?? "md" };
     return (
         <button
             {...rest}
             ref={ref}
             type={type ?? "button"}
             aria-label={label}
-            className={classes("bd-icon-button", tone === "filled" && "bd-icon-button--filled", className)}
+            className={iconLookClass(look, className)}
         >
-            <Icon name={icon} size={iconSize} />
+            <IconLookIcon
+                icon={icon}
+                {...(iconSize === undefined ? {} : { iconSize })}
+                {...(iconStrokeWidth === undefined ? {} : { iconStrokeWidth })}
+            />
         </button>
+    );
+}
+
+export interface IconButtonLinkProps extends Omit<LinkProps, "aria-label" | "children">, IconLook {
+    /** The link's name for screen readers. */
+    label: string;
+}
+
+/** A link to an app page drawn as an [IconButton], such as Back. */
+export function IconButtonLink({
+    icon,
+    label,
+    tone,
+    size,
+    iconSize,
+    iconStrokeWidth,
+    className,
+    ...rest
+}: IconButtonLinkProps) {
+    const look: IconLook = { icon, tone: tone ?? "bare", size: size ?? "md" };
+    return (
+        <Link {...rest} aria-label={label} className={iconLookClass(look, className)}>
+            <IconLookIcon
+                icon={icon}
+                {...(iconSize === undefined ? {} : { iconSize })}
+                {...(iconStrokeWidth === undefined ? {} : { iconStrokeWidth })}
+            />
+        </Link>
     );
 }

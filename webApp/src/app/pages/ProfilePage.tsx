@@ -10,6 +10,7 @@ import { Button, ButtonLink } from "../components/ui/Button";
 import { classes } from "../components/ui/classes";
 import { Icon, type IconName } from "../components/ui/Icon";
 import { Skeleton } from "../components/ui/Skeleton";
+import { Tag } from "../components/ui/Tag";
 import { ExternalLink, ExternalTextLink } from "../components/ui/TextLink";
 import { PageHeading } from "../router/PageHeading";
 import type { PageProps } from "../router/pages";
@@ -165,9 +166,9 @@ function AccountCard({ phone }: { phone: boolean }) {
                 </span>
                 <ul className="bd-account-card__tags">
                     {[page.statistics, page.activity, page.reviews, page.settings].map((feature) => (
-                        <li key={feature} className="bd-tag bd-tag--sm bd-tag--strong">
+                        <Tag key={feature} as="li" size="sm" strong>
                             {feature}
-                        </li>
+                        </Tag>
                     ))}
                 </ul>
             </div>

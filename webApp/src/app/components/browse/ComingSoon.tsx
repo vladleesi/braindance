@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import type { ReactNode } from "react";
-import { Link } from "../../router/Link";
 import { strings } from "../../strings";
 import { classes } from "../ui/classes";
 import { Icon, type IconName } from "../ui/Icon";
+import { Tag } from "../ui/Tag";
+import { TextLink } from "../ui/TextLink";
 import { SoonTag } from "./PageParts";
 
 function IconTile({ name, large = false }: { name: IconName; large?: boolean }) {
@@ -36,10 +37,9 @@ export function OnTheWayCard({
             <h3 className="bd-soon-card__title">{title}</h3>
             <p className="bd-soon-card__text">{description}</p>
             {link && (
-                <Link to={link.to} className="bd-text-link bd-text-link--right bd-soon-card__link">
+                <TextLink to={link.to} chevron className="bd-soon-card__link">
                     {link.label}
-                    <Icon name="chevronRight" size={16} strokeWidth={2} />
-                </Link>
+                </TextLink>
             )}
         </li>
     );
@@ -54,7 +54,7 @@ export function SoonRow({ icon, title, description }: { icon: IconName; title: s
                 <span className="bd-soon-row__title">{title}</span>
                 <span className="bd-soon-row__description">{description}</span>
             </span>
-            <span className="bd-tag bd-tag--xs">{strings.soon.short}</span>
+            <Tag size="xs">{strings.soon.short}</Tag>
         </li>
     );
 }

@@ -7,6 +7,8 @@ import { strings } from "../../strings";
 import { BackLink, usePhoneLayout } from "../browse/PageParts";
 import { Breadcrumb, type Crumb } from "../ui/Breadcrumb";
 import { classes } from "../ui/classes";
+import { Icon } from "../ui/Icon";
+import { Skeleton } from "../ui/Skeleton";
 import { ExternalLink } from "../ui/TextLink";
 
 /**
@@ -176,14 +178,7 @@ export function PillLink({ href, children }: { href: string; children: ReactNode
 export function HeroNote({ id, children }: { id?: string; children: ReactNode }) {
     return (
         <span id={id} className="bd-hero-note">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
-                <path
-                    d="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 7v5l3 2"
-                    stroke="currentColor"
-                    strokeWidth="1.8"
-                    strokeLinecap="round"
-                />
-            </svg>
+            <Icon name="clock" size={15} strokeWidth={1.8} />
             {children}
         </span>
     );
@@ -204,16 +199,14 @@ export function HeroSkeleton({ art }: { art: "cover" | "art" }) {
         <div className={classes("bd-detail-hero", "bd-detail-hero--skeleton", `bd-detail-hero--${art}-art`)}>
             <div className="bd-detail-hero__inner">
                 <div className="bd-detail-top">
-                    <span className="bd-skeleton bd-detail-skeleton__crumbs" />
+                    <Skeleton className="bd-detail-skeleton__crumbs" />
                 </div>
                 <div className="bd-detail-lead">
-                    <span
-                        className={classes("bd-skeleton", "bd-detail-skeleton__art", `bd-detail-skeleton__art--${art}`)}
-                    />
+                    <Skeleton className={`bd-detail-skeleton__art bd-detail-skeleton__art--${art}`} />
                     <div className="bd-detail-lead__text">
-                        <span className="bd-skeleton bd-detail-skeleton__title" />
-                        <span className="bd-skeleton bd-detail-skeleton__facts" />
-                        <span className="bd-skeleton bd-detail-skeleton__action" />
+                        <Skeleton className="bd-detail-skeleton__title" />
+                        <Skeleton className="bd-detail-skeleton__facts" />
+                        <Skeleton className="bd-detail-skeleton__action" />
                     </div>
                 </div>
             </div>

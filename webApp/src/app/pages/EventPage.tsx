@@ -5,16 +5,15 @@ import { useId } from "react";
 import { useApp } from "../bridge/AppContext";
 import { useObservable } from "../bridge/useObservable";
 import { GameCover } from "../components/browse/cards";
-import { CardSkeleton } from "../components/browse/collections";
 import { usePhoneLayout } from "../components/browse/PageParts";
 import { ShareButton } from "../components/browse/ShareButton";
 import { FailedPage, GoneBlock } from "../components/browse/StatusBlock";
 import { DetailHero, type Fact, HeroFacts, HeroSkeleton, HeroTag, HeroTop } from "../components/detail/DetailParts";
-import { classes } from "../components/ui/classes";
+import { ExternalButtonLink } from "../components/ui/Button";
+import { CardSkeleton } from "../components/ui/CardSkeleton";
 import { Icon } from "../components/ui/Icon";
 import { EmptySection, FailedSection } from "../components/ui/SectionNotice";
 import { Skeleton } from "../components/ui/Skeleton";
-import { ExternalLink } from "../components/ui/TextLink";
 import { PageHeading } from "../router/PageHeading";
 import type { PageProps } from "../router/pages";
 import { usePageHolder } from "../router/RouterContext";
@@ -87,21 +86,15 @@ function EventContent({ view, holder }: { view: EventView; holder: EventScreen }
                         {event && <HeroFacts facts={eventFacts(event, phone)} ruled />}
                         {event?.watchUrl && (
                             <div className={phone ? undefined : "bd-detail-actions-row"}>
-                                <ExternalLink
+                                <ExternalButtonLink
                                     href={event.watchUrl}
-                                    className={classes(
-                                        "bd-button bd-button--primary",
-                                        phone && "bd-button--lg bd-button--block",
-                                    )}
-                                    arrow={false}
+                                    variant="primary"
+                                    size={phone ? "lg" : "md"}
+                                    block={phone}
+                                    trailingIcon="external"
                                 >
-                                    <span className="bd-button__label">
-                                        {event.status.name === "Upcoming"
-                                            ? strings.event.openStream
-                                            : strings.event.watch}
-                                    </span>
-                                    <Icon name="external" size={16} strokeWidth={2.2} />
-                                </ExternalLink>
+                                    {event.status.name === "Upcoming" ? strings.event.openStream : strings.event.watch}
+                                </ExternalButtonLink>
                             </div>
                         )}
                     </div>

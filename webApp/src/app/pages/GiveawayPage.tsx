@@ -18,11 +18,9 @@ import {
     HeroTop,
     RailCard,
 } from "../components/detail/DetailParts";
-import { ButtonLink } from "../components/ui/Button";
+import { ButtonLink, ExternalButtonLink } from "../components/ui/Button";
 import { classes } from "../components/ui/classes";
-import { Icon } from "../components/ui/Icon";
 import { Skeleton } from "../components/ui/Skeleton";
-import { ExternalLink } from "../components/ui/TextLink";
 import { PageHeading } from "../router/PageHeading";
 import type { PageProps } from "../router/pages";
 import { usePageHolder } from "../router/RouterContext";
@@ -222,32 +220,31 @@ function ClaimActions({ giveaway, ended, phone }: { giveaway: GiveawayDetails; e
     if (!giveaway.openUrl) return null;
     return (
         <div className={phone ? undefined : "bd-detail-actions-row"}>
-            <ExternalLink
+            <ExternalButtonLink
                 href={giveaway.openUrl}
-                className={classes(
-                    "bd-button bd-button--primary",
-                    phone && "bd-button--lg bd-button--block",
-                    "bd-detail-cta",
-                )}
-                arrow={false}
+                variant="primary"
+                size={phone ? "lg" : "md"}
+                block={phone}
+                trailingIcon="external"
+                className="bd-detail-cta"
             >
-                <span className="bd-button__label">{strings.giveaway.getGiveaway}</span>
-                <Icon name="external" size={16} strokeWidth={2.2} />
-            </ExternalLink>
+                {strings.giveaway.getGiveaway}
+            </ExternalButtonLink>
         </div>
     );
 }
 
 function SourceLink({ href, block = false }: { href: string; block?: boolean }) {
     return (
-        <ExternalLink
+        <ExternalButtonLink
             href={href}
-            className={classes("bd-button bd-button--secondary", block && "bd-button--block bd-source-link")}
-            arrow={false}
+            variant="secondary"
+            block={block}
+            trailingIcon="external"
+            {...(block ? { className: "bd-source-link" } : {})}
         >
-            <span className="bd-button__label">{strings.giveaway.viewOnGamerPower}</span>
-            <Icon name="external" size={15} strokeWidth={2} />
-        </ExternalLink>
+            {strings.giveaway.viewOnGamerPower}
+        </ExternalButtonLink>
     );
 }
 

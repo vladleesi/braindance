@@ -124,6 +124,20 @@
     opacity: 0.8;
 }
 
+/* Ink: keeps Ink's colours in both themes, for the quiet action beside the hero's primary one. */
+.bd-button--ink {
+    min-height: 48px;
+    padding: 0 22px;
+    background: var(--bd-ink-control);
+    color: var(--bd-ink-text);
+    font-size: 0.9375rem;
+}
+
+.bd-button--ink:hover,
+.bd-button--ink:active {
+    background: var(--bd-ink-control-hover);
+}
+
 /* Ghost: bare until hovered. */
 .bd-button--ghost {
     background: transparent;
@@ -263,9 +277,26 @@
     color: var(--bd-text);
 }
 
+.bd-icon-button--filled:hover,
 .bd-icon-button:active {
     background: var(--bd-control-hover);
     color: var(--bd-text);
+}
+
+/* A row's Previous and Next: small beside the section's title, and faded at the row's end. */
+.bd-icon-button--sm {
+    width: 32px;
+    height: 32px;
+}
+
+.bd-icon-button[aria-disabled="true"] {
+    opacity: 0.4;
+    cursor: default;
+}
+
+.bd-icon-button--filled[aria-disabled="true"]:hover,
+.bd-icon-button[aria-disabled="true"]:active {
+    background: var(--bd-control);
 }
 
 /* Field */
@@ -380,6 +411,32 @@
     font-weight: 600;
 }
 
+/* Radio and tab chips: the radio's focus ring sits on its chip, and a tab's count is quieter than its name. */
+.bd-choice:has(input:focus-visible) {
+    outline: 2px solid var(--bd-focus);
+    outline-offset: 3px;
+}
+
+.bd-choice__count {
+    color: var(--bd-muted);
+}
+
+.bd-choice.is-selected .bd-choice__count {
+    color: inherit;
+    font-weight: 500;
+    opacity: 0.6;
+}
+
+@media (width < 48em) {
+    .bd-choice {
+        padding: 0 16px;
+    }
+
+    .bd-choice.is-selected {
+        padding: 0 16px 0 12px;
+    }
+}
+
 .bd-tag {
     padding: 4px 12px;
     border: 1px solid var(--bd-line);
@@ -394,6 +451,17 @@
     padding: 3px 10px;
     font-size: 0.75rem;
     font-weight: 500;
+}
+
+.bd-tag--xs {
+    flex: none;
+    padding: 2px 9px;
+    font-size: 0.6875rem;
+    font-weight: 500;
+}
+
+.bd-tag--strong {
+    color: var(--bd-text);
 }
 
 /* Cover and art cards */
@@ -549,12 +617,6 @@
     height: auto;
     aspect-ratio: 16 / 9;
     border-radius: var(--bd-radius-image);
-}
-
-.bd-cover-skeleton {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
 }
 
 /* Loader and progress */

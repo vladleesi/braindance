@@ -8,6 +8,7 @@ import { PageHeading } from "../../router/PageHeading";
 import { useLocation, useRouter } from "../../router/RouterContext";
 import { strings } from "../../strings";
 import { usePhoneLayout } from "../browse/PageParts";
+import { IconButton } from "../ui/Button";
 import { classes } from "../ui/classes";
 import { Icon } from "../ui/Icon";
 import { ExternalLink } from "../ui/TextLink";
@@ -34,14 +35,7 @@ export function AuthLayout({
 }) {
     const phone = usePhoneLayout();
     const back = (
-        <button
-            type="button"
-            className="bd-round-button bd-round-button--filled"
-            aria-label={strings.back}
-            onClick={onBack}
-        >
-            <Icon name="chevronLeft" size={20} strokeWidth={2} />
-        </button>
+        <IconButton icon="chevronLeft" label={strings.back} tone="filled" iconStrokeWidth={2} onClick={onBack} />
     );
     const heading = (
         <PageHeading className={phone ? "bd-auth-bar__title" : "bd-auth__title"} focusKey={step}>

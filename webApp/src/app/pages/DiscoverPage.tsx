@@ -8,8 +8,7 @@ import { cardSizes, GameCover } from "../components/browse/cards";
 import { CardGrid, GridSkeleton, MoreFooter, Shelf } from "../components/browse/collections";
 import { PageTitleRow, SoonButton, SoonNote, TabBar, usePhoneLayout } from "../components/browse/PageParts";
 import { SearchField } from "../components/shell/SearchField";
-import { Button } from "../components/ui/Button";
-import { Icon } from "../components/ui/Icon";
+import { Button, IconButton } from "../components/ui/Button";
 import { FailedSection } from "../components/ui/SectionNotice";
 import { PageHeading } from "../router/PageHeading";
 import type { PageProps } from "../router/pages";
@@ -37,14 +36,12 @@ export default function DiscoverPage(_: PageProps) {
                     {!searching && <TabBar title={strings.pages.Discover} />}
                     <div className="bd-discover__search">
                         {searching && (
-                            <button
-                                type="button"
-                                className="bd-round-button"
-                                aria-label={strings.discover.closeSearch}
+                            <IconButton
+                                icon="chevronLeft"
+                                label={strings.discover.closeSearch}
+                                iconStrokeWidth={2}
                                 onClick={() => app.search.clear()}
-                            >
-                                <Icon name="chevronLeft" size={20} strokeWidth={2} />
-                            </button>
+                            />
                         )}
                         <SearchField variant="page" />
                         {!searching && (

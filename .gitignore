@@ -26,6 +26,8 @@ xcuserdata
 
 # npm packages of the web app; package-lock.json pins them.
 node_modules/
+# Storybook writes it where it runs when it fails.
+debug-storybook.log
 
 # Personal coding-agent tooling and local state.
 .mcp.json

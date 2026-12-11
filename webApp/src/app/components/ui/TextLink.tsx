@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import type { AnchorHTMLAttributes, ReactNode } from "react";
+import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from "react";
+import { Link, type LinkProps } from "../../router/Link";
 import { strings } from "../../strings";
 import { classes } from "./classes";
 import { Icon } from "./Icon";
@@ -40,11 +41,20 @@ export function ExternalTextLink(props: { href: string; children: ReactNode; arr
     return <ExternalLink {...props} className={classes("bd-text-link", props.className)} />;
 }
 
-/** An external link as an outlined pill, as in About and Community. */
-export function OutlineLink({ href, children }: { href: string; children: ReactNode }) {
+/**
+ * A link to an app page in the quiet text style of the footer. With [chevron] it ends in a chevron that nudges on
+ * hover, as "See all" does.
+ */
+export function TextLink({ chevron = false, className, children, ...rest }: LinkProps & { chevron?: boolean }) {
     return (
-        <ExternalLink href={href} className="bd-button bd-button--outline" arrow={false}>
+        <Link {...rest} className={classes("bd-text-link", chevron && "bd-text-link--right", className)}>
             {children}
-        </ExternalLink>
+            {chevron && <Icon name="chevronRight" size={16} strokeWidth={2} />}
+        </Link>
     );
+}
+
+/** A button in the text style of [TextLink], for an action that sits among links, such as the header's Close. */
+export function TextButton({ className, type, ...rest }: ButtonHTMLAttributes<HTMLButtonElement>) {
+    return <button {...rest} type={type ?? "button"} className={classes("bd-text-link", className)} />;
 }

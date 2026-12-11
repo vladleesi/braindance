@@ -8,6 +8,7 @@ import { strings } from "../../strings";
 import { IconButton } from "../ui/Button";
 import { classes } from "../ui/classes";
 import { Icon } from "../ui/Icon";
+import { TextButton, TextLink } from "../ui/TextLink";
 import { Tooltip } from "../ui/Tooltip";
 import { AccountMenu } from "./AccountMenu";
 import { AvatarFace } from "./AvatarFace";
@@ -45,15 +46,15 @@ export function DesktopHeader({ frame, onClose }: { frame: PageFrame; onClose?: 
                     <>
                         <span className="bd-header__spacer" />
                         {onClose ? (
-                            <button type="button" className="bd-text-link bd-header__close" onClick={onClose}>
+                            <TextButton className="bd-header__close" onClick={onClose}>
                                 <Icon name="close" size={16} strokeWidth={2} />
                                 {strings.close}
-                            </button>
+                            </TextButton>
                         ) : (
-                            <Link to={location.from ?? app.routes.home()} className="bd-text-link bd-header__close">
+                            <TextLink to={location.from ?? app.routes.home()} className="bd-header__close">
                                 <Icon name="close" size={16} strokeWidth={2} />
                                 {strings.close}
-                            </Link>
+                            </TextLink>
                         )}
                     </>
                 ) : (

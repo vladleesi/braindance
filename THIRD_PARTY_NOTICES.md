@@ -48,9 +48,10 @@ kotlinx-browser, the Ktor client, Koin with Stately, Napier, and Lifecycle ViewM
 Collection, all under [Apache-2.0](LICENSES/Apache-2.0.txt).
 
 The web app's build and test tools in `webApp/package-lock.json` (Vite, TypeScript, Biome, Vitest, jsdom, Testing
-Library, and their dependencies) and Kotlin's JavaScript test tooling in `kotlin-js-store/yarn.lock` (Karma, webpack,
-Mocha, and their dependencies) run only during builds and tests and are not shipped. Besides permissive licenses,
-they include packages under MPL-2.0 (`lightningcss`), BlueOak-1.0.0 (`lru-cache`, `graceful-fs`, `minipass`, and
+Library, Storybook with its docs and accessibility add-ons, and their dependencies) and Kotlin's JavaScript test tooling
+in `kotlin-js-store/yarn.lock` (Karma, webpack, Mocha, and their dependencies) run only during builds and tests and are
+not shipped. Besides permissive licenses, they include packages under MPL-2.0 (`lightningcss`, and `axe-core`, which
+Storybook's accessibility add-on uses), 0BSD (`tslib`), BlueOak-1.0.0 (`lru-cache`, `graceful-fs`, `minipass`, and
 others), Python-2.0 (`argparse`), and CC-BY-4.0 (the `caniuse-lite` data).
 
 Adaptive navigation uses JetBrains' Compose Multiplatform Material 3 and navigation suite

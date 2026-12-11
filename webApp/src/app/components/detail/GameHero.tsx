@@ -228,15 +228,14 @@ function LibraryActions({ noteId, phone }: { noteId: string; phone: boolean }) {
     return (
         <div className="bd-detail-actions__buttons bd-detail-actions__buttons--tight">
             {collection}
-            <button
-                type="button"
-                className="bd-button bd-button--ink"
+            <Button
+                variant="ink"
+                icon="heart"
                 aria-describedby={noteId}
                 onClick={() => toast(strings.game.wishlistToast)}
             >
-                <Icon name="heart" size={18} strokeWidth={1.8} />
-                <span className="bd-button__label">{strings.game.wishlist}</span>
-            </button>
+                {strings.game.wishlist}
+            </Button>
         </div>
     );
 }

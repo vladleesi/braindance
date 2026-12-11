@@ -46,6 +46,7 @@ import { Button } from "../components/ui/Button";
 import { classes } from "../components/ui/classes";
 import { Icon } from "../components/ui/Icon";
 import { Skeleton } from "../components/ui/Skeleton";
+import { Tag } from "../components/ui/Tag";
 import type { PageProps } from "../router/pages";
 import { usePageHolder, useRouter } from "../router/RouterContext";
 import { usePageTitle } from "../router/title";
@@ -546,7 +547,7 @@ function DeviceLine({
             detail={detail}
             trailing={
                 device.current ? (
-                    <span className="bd-tag bd-account-row__tag">{text.thisDevice}</span>
+                    <Tag className="bd-account-row__tag">{text.thisDevice}</Tag>
                 ) : (
                     <RowButton label={text.signOutDeviceNamed(name)} busy={busy} running={running} onClick={onSignOut}>
                         {text.signOutDevice}

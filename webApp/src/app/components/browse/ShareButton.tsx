@@ -4,7 +4,7 @@ import { useCallback, useId, useRef, useState } from "react";
 import { useApp } from "../../bridge/AppContext";
 import { strings } from "../../strings";
 import { useToast } from "../shell/Toast";
-import { Button } from "../ui/Button";
+import { Button, IconButton } from "../ui/Button";
 import { Icon, type IconName } from "../ui/Icon";
 import { ExternalLink } from "../ui/TextLink";
 import { useDismiss } from "../ui/useDismiss";
@@ -69,14 +69,14 @@ export function ShareButton({
 
     if (phone) {
         return (
-            <button
-                type="button"
-                className="bd-round-button bd-round-button--filled"
-                aria-label={label}
+            <IconButton
+                icon={phoneIcon}
+                label={label}
+                tone="filled"
+                iconSize={19}
+                iconStrokeWidth={1.9}
                 onClick={() => void share()}
-            >
-                <Icon name={phoneIcon} size={19} strokeWidth={1.9} />
-            </button>
+            />
         );
     }
     const targets = open ? app.share.targets(url, message) : [];

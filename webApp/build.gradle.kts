@@ -26,6 +26,9 @@ val edgeWorkerFile = "_worker.js"
 val basePathPlaceholder = "webBasePath"
 val productionLibraryTask = "jsBrowserProductionLibraryDistribution"
 
+// Where vite.config.ts and .storybook/main.ts find the Kotlin library they bundle.
+val libraryVariable = "BRAINDANCE_LIBRARY"
+
 fun webProperty(name: String): String =
     providers
         .gradleProperty(name)
@@ -523,6 +526,18 @@ val webTypecheck =
         "tsconfig.json",
     ).apply { configure { dependsOn(npmCi, productionLibraryTask) } }
 
+// Storybook's stories and configuration, with the app's rules. Only library declaration files are skipped: those of
+// Storybook 11.0.4 do not compile under exactOptionalPropertyTypes, and the app's own check keeps checking all of them.
+val webTypecheckStorybook =
+    registerNodeTask(
+        "webTypecheckStorybook",
+        "Type-checks Storybook's stories and configuration.",
+        provider { "node_modules/typescript/bin/tsc" },
+        "--noEmit",
+        "-p",
+        "tsconfig.storybook.json",
+    ).apply { configure { dependsOn(npmCi, productionLibraryTask) } }
+
 val webLint =
     registerNodeTask(
         "webLint",
@@ -624,7 +639,7 @@ val viteBuild =
             doFirst { check(originProblem == null) { originProblem.orEmpty() } }
             val environmentValues = viteEnvironment
             environment(environmentValues)
-            environment("BRAINDANCE_LIBRARY", "build/dist/js/productionLibrary")
+            environment(libraryVariable, "build/dist/js/productionLibrary")
             environment("BRAINDANCE_OUT_DIR", "build/web/vite")
             inputs.properties(environmentValues)
             inputs.dir("src/app")
@@ -697,8 +712,9 @@ val webBudget =
 
 tasks.register("webCheck") {
     group = "web"
-    description = "Type-checks, lints, and tests the web app, and checks its production distribution's budget."
-    dependsOn(webTypecheck, webLint, webTest, webBudget)
+    description =
+        "Type-checks, lints, and tests the web app and its stories, and checks its production distribution's budget."
+    dependsOn(webTypecheck, webTypecheckStorybook, webLint, webTest, webBudget)
 }
 
 // The browser smoke test in src/e2eTest, on the distribution this build makes: with the app's sample data when
@@ -782,6 +798,55 @@ registerNodeTask(
         val originProblem = webAppOriginProblem
         doFirst { check(originProblem == null) { originProblem.orEmpty() } }
         environment(viteEnvironment)
-        environment("BRAINDANCE_LIBRARY", "build/dist/js/developmentLibrary")
+        environment(libraryVariable, "build/dist/js/developmentLibrary")
+    }
+}
+
+// Storybook: the design system's tokens and components with the app's own CSS, on http://localhost:6006. A development
+// tool only: the app imports none of it, so the web app's build and bundle stay as they are. It reads the production
+// library, as the type check and tests do, for the components that use the facade's enums. Telemetry and update
+// checks stay off.
+fun registerStorybookTask(
+    name: String,
+    description: String,
+    vararg arguments: String,
+): TaskProvider<Exec> =
+    registerNodeTask(
+        name,
+        description,
+        provider { "node_modules/storybook/dist/bin/dispatcher.js" },
+        *arguments,
+        "--disable-telemetry",
+    ).apply {
+        configure {
+            dependsOn(npmCi, productionLibraryTask)
+            environment(libraryVariable, "build/dist/js/productionLibrary")
+        }
+    }
+
+registerStorybookTask(
+    "webStorybook",
+    "Serves Storybook, the web app's design system, on port 6006.",
+    "dev",
+    "--port",
+    "6006",
+    "--exact-port",
+    "--ci",
+    "--no-version-updates",
+)
+
+// The same Storybook as static files in build/storybook, to check that every story builds or to share it.
+registerStorybookTask(
+    "webStorybookBuild",
+    "Builds Storybook, the web app's design system, into build/storybook.",
+    "build",
+    "--output-dir",
+    "build/storybook",
+    "--quiet",
+).apply {
+    configure {
+        inputs.dir(".storybook")
+        inputs.dir("src/app")
+        outputs.dir("build/storybook")
     }
 }

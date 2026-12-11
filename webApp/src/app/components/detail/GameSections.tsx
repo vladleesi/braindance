@@ -5,13 +5,14 @@ import { type KeyboardEvent, useCallback, useEffect, useId, useLayoutEffect, use
 import { Link } from "../../router/Link";
 import { strings } from "../../strings";
 import { GameCover } from "../browse/cards";
-import { CardSkeleton } from "../browse/collections";
 import { usePhoneLayout } from "../browse/PageParts";
 import { MediaStill } from "../media/MediaStill";
 import { useMediaQuery } from "../shell/useMediaQuery";
+import { Button, ExternalButtonLink, IconButton } from "../ui/Button";
+import { CardSkeleton } from "../ui/CardSkeleton";
+import { RadioChip, TabChip } from "../ui/Chip";
 import { classes } from "../ui/classes";
 import { Icon } from "../ui/Icon";
-import { OutlineLink } from "../ui/TextLink";
 import { DetailSection, PillLink, PlayGlyph, RailCard } from "./DetailParts";
 
 /** How many related releases show before "Show all". */
@@ -55,18 +56,15 @@ export function Versions({ versions, onSelect }: { versions: VersionChip[]; onSe
             <legend className="bd-detail-label">{strings.game.versions}</legend>
             <div className="bd-choices">
                 {versions.map((chip) => (
-                    <label key={chip.id} className={classes("bd-chip", "bd-choice", chip.selected && "is-selected")}>
-                        <input
-                            type="radio"
-                            className="bd-visually-hidden"
-                            name={name}
-                            value={chip.id}
-                            checked={chip.selected}
-                            onChange={() => onSelect(chip)}
-                        />
-                        {chip.selected && <Icon name="check" size={16} strokeWidth={2.2} />}
+                    <RadioChip
+                        key={chip.id}
+                        name={name}
+                        value={chip.id}
+                        checked={chip.selected}
+                        onSelect={() => onSelect(chip)}
+                    >
                         {chip.label ?? strings.game.baseGame}
-                    </label>
+                    </RadioChip>
                 ))}
             </div>
         </fieldset>
@@ -94,15 +92,15 @@ export function ClampedText({ text }: { text: string }) {
                 {text}
             </p>
             {(cut || open) && (
-                <button
-                    type="button"
-                    className="bd-button bd-button--text bd-detail-toggle"
+                <Button
+                    variant="text"
+                    trailingIcon="chevronDown"
+                    className="bd-detail-toggle"
                     aria-expanded={open}
                     onClick={() => setOpen(!open)}
                 >
                     {open ? strings.detail.showLess : strings.detail.readMore}
-                    <Icon name="chevronDown" size={16} strokeWidth={2} />
-                </button>
+                </Button>
             )}
         </>
     );
@@ -196,13 +194,9 @@ export function MediaSection({
                 <span className="bd-media-count">
                     {strings.game.mediaPosition(index + 1, items.length)}
                     {!phone && (
-                        <button
-                            type="button"
-                            className="bd-button bd-button--text"
-                            onClick={() => onOpen(index, false)}
-                        >
+                        <Button variant="text" onClick={() => onOpen(index, false)}>
                             {strings.game.openFullScreen}
-                        </button>
+                        </Button>
                     )}
                 </span>
             }
@@ -316,24 +310,19 @@ export function Related({ groups }: { groups: RelatedGroupView[] }) {
                 onKeyDown={onKeyDown}
             >
                 {groups.map((item, index) => (
-                    <button
+                    <TabChip
                         key={item.category.name}
                         ref={(element) => {
                             tabs.current[index] = element;
                         }}
                         id={`${baseId}-tab-${index}`}
-                        type="button"
-                        role="tab"
-                        aria-selected={index === shown}
+                        selected={index === shown}
+                        count={item.games.length}
                         aria-controls={`${baseId}-panel`}
-                        tabIndex={index === shown ? 0 : -1}
-                        className={classes("bd-chip", "bd-choice", index === shown && "is-selected")}
                         onClick={() => choose(index)}
                     >
-                        {index === shown && <Icon name="check" size={16} strokeWidth={2.2} />}
                         {strings.game.relatedCategories[item.category.name]}
-                        <span className="bd-choice__count">{item.games.length}</span>
-                    </button>
+                    </TabChip>
                 ))}
             </div>
             <div id={`${baseId}-panel`} role="tabpanel" aria-labelledby={`${baseId}-tab-${shown}`}>
@@ -372,16 +361,16 @@ export function Related({ groups }: { groups: RelatedGroupView[] }) {
                 </ul>
             </div>
             {group.games.length > RELATED_SHOWN && (
-                <button
-                    type="button"
-                    className="bd-button bd-button--text bd-detail-toggle"
+                <Button
+                    variant="text"
+                    trailingIcon="chevronDown"
+                    className="bd-detail-toggle"
                     aria-expanded={expanded}
                     aria-controls={`${baseId}-panel`}
                     onClick={() => setExpanded(!expanded)}
                 >
                     {expanded ? strings.game.showFewer : strings.game.showAll(group.games.length)}
-                    <Icon name="chevronDown" size={16} strokeWidth={2} />
-                </button>
+                </Button>
             )}
         </DetailSection>
     );
@@ -468,15 +457,16 @@ function ScrollButton({
     onClick: () => void;
 }) {
     return (
-        <button
-            type="button"
-            className="bd-round-button bd-round-button--filled bd-round-button--sm"
-            aria-label={label}
+        <IconButton
+            icon={icon}
+            label={label}
+            tone="filled"
+            size="sm"
+            iconSize={16}
+            iconStrokeWidth={2}
             aria-disabled={atEdge || undefined}
             onClick={onClick}
-        >
-            <Icon name={icon} size={16} strokeWidth={2} />
-        </button>
+        />
     );
 }
 
@@ -576,9 +566,9 @@ export function GameRail({ game }: { game: GamePage }) {
                         <span className="bd-rail-label">{strings.game.community}</span>
                         <div className="bd-pills">
                             {game.socials.map((site) => (
-                                <OutlineLink key={site.url} href={site.url}>
+                                <ExternalButtonLink key={site.url} href={site.url} variant="outline">
                                     {strings.game.websites[site.kind.name]}
-                                </OutlineLink>
+                                </ExternalButtonLink>
                             ))}
                         </div>
                     </>

@@ -4,36 +4,10 @@ import type { ErrorKind, LoadStatus, MoreKind } from "braindance";
 import { type ReactNode, useId } from "react";
 import { strings } from "../../strings";
 import { Button } from "../ui/Button";
+import { type CardShape, CardSkeleton } from "../ui/CardSkeleton";
 import { classes } from "../ui/classes";
 import { SectionHeader } from "../ui/SectionHeader";
 import { EmptySection, FailedSection } from "../ui/SectionNotice";
-import { Skeleton } from "../ui/Skeleton";
-
-/**
- * The shape of a card while it loads. "cover" is a game cover with its title and label, "coverTitle" one with only a
- * title, "art" a 16:9 giveaway card with two title lines and a meta line, and "event" a 16:9 event card with one title
- * line and its date. Each takes the final card's height, so nothing below moves when the cards arrive.
- */
-export type CardShape = "cover" | "coverTitle" | "art" | "event";
-
-export function CardSkeleton({ shape }: { shape: CardShape }) {
-    return (
-        <span
-            className={classes(
-                "bd-card-skeleton",
-                `bd-card-skeleton--${shape}`,
-                shape === "event" && "bd-card-skeleton--art",
-            )}
-            aria-hidden="true"
-        >
-            <Skeleton shape={shape === "art" || shape === "event" ? "art" : "cover"} />
-            <span className="bd-card-skeleton__text">
-                <Skeleton className="bd-card-skeleton__title" />
-                {shape !== "coverTitle" && <Skeleton className="bd-card-skeleton__meta" />}
-            </span>
-        </span>
-    );
-}
 
 /** The width class of a shelf's cards: Popular's covers, Most anticipated's smaller ones, or 16:9 art. */
 export type ShelfSize = "cover" | "coverSmall" | "art";

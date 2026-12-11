@@ -250,7 +250,7 @@ Only a narrow set of prose and landing changes can skip client builds. Hotfix an
 | Android device/emulator | `./gradlew -PAPI_FIXTURES=true -PSTAGING_WEB_APP_URL=https://app.example.test :androidApp:connectedCheck` (the journeys read the fixture data and open links to that placeholder web app) |
 | Android baseline profile | `./gradlew :androidApp:generateReleaseBaselineProfile` (rooted emulator or API 33+ device, backend reachable); commit the regenerated `androidApp/src/release/generated/baselineProfiles/` |
 | Web logic and facade tests | `./gradlew :core:jsBrowserTest :webApp:jsBrowserTest` (headless Chrome) |
-| Web app checks | `./gradlew :webApp:webCheck` (TypeScript, Biome, Vitest, and the size budget of a production build) |
+| Web app checks | `./gradlew :webApp:webCheck` (TypeScript, including the stories, Biome, Vitest, and the size budget of a production build) |
 | Production Web distribution | `./gradlew :webApp:webDistribution`, written to `webApp/build/dist/web` |
 | Link-preview worker | `node --test webApp/src/edgeTest/*.test.mjs` |
 | Web browser smoke test | `./gradlew -PAPI_FIXTURES=true :webApp:webE2e` walks the main journeys on the fixture data, and `./gradlew :webApp:webE2e` checks the build with an API that cannot be reached, or with none (headless Chrome, or `CHROME_BIN`) |
@@ -440,7 +440,8 @@ The web app is a React and TypeScript UI (`webApp/src/app`) over a Kotlin/JS fac
 (`webApp/src/jsMain/kotlin/dev/vladleesi/braindanceapp/web`), which exports `core`'s logic with generated typings
 (`webApp/build/dist/js/productionLibrary/braindance.d.mts`, the authoritative API). Vite bundles both. Gradle runs every
 web command with the Node.js the Kotlin plugin downloads (`webApp/build.gradle.kts`): `npmCi`, `webTypecheck`,
-`webLint` (Biome), `webTest` (Vitest), `webBudget`, `webCheck` (those four), `webDistribution`, and `webDev`.
+`webLint` (Biome), `webTest` (Vitest), `webBudget`, `webTypecheckStorybook`, `webCheck` (those five),
+`webDistribution`, `webDev`, `webStorybook`, and `webStorybookBuild`.
 
 - **Boundary:** Kotlin owns every request, browser storage, validation, the rules for when an action is available,
   everything computed from API data, the route table, and sign-in. TypeScript lays out, styles, and animates, and
@@ -474,6 +475,17 @@ web command with the Node.js the Kotlin plugin downloads (`webApp/build.gradle.k
   you edit it. Restart it after a Kotlin change. Only the development page's policy allows the inline scripts and
   styles of hot reload and its WebSocket. The production build carries the strict policy, and
   `:webApp:webDistribution` fails unless the page has exactly that policy.
+- **Design system:** `./gradlew :webApp:webStorybook` serves Storybook on `http://localhost:6006/`. It shows the tokens,
+  read from `styles/tokens.css`, the type and the trail, the logo, and the shared components, in either theme from the
+  toolbar, with the accessibility panel. Stories sit next to their components (`*.stories.tsx`), and the token pages are
+  in `src/app/design`. Storybook has its own configuration in `webApp/.storybook` and never reads `vite.config.ts`, and
+  the app imports none of its files, so the web app's build and bundle are the same with or without it. Pages draw their
+  controls with the components in `src/app/components/ui`, as the [product design guide](design/README.md#components)
+  describes, so the stories show what users see. `:webApp:webStorybookBuild` writes the static Storybook to
+  `webApp/build/storybook`. Stories use the app's components and strings, never copies, and a link in a story only logs
+  where it would go. The stories have their own type check (`tsconfig.storybook.json`), which skips library declaration
+  files because Storybook 11.0.4's do not compile under `exactOptionalPropertyTypes`. Prop tables are off, since they
+  need TypeScript's compiler API, which TypeScript 7 does not have.
 
 ### Coding-agent tools (optional)
 

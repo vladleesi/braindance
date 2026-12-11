@@ -152,7 +152,7 @@ function Hero({ covers, phone }: { covers: ImageSources[]; phone: boolean }) {
                         {strings.home.exploreGames}
                     </ButtonLink>
                     {!phone && (
-                        <ButtonLink to={app.routes.list(ListKind.Giveaways)} className="bd-button--ink">
+                        <ButtonLink to={app.routes.list(ListKind.Giveaways)} variant="ink">
                             {strings.home.seeGiveaways}
                         </ButtonLink>
                     )}

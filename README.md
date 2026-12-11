@@ -65,6 +65,7 @@ API_FIXTURES=true
 | Platform | Run locally |
 | --- | --- |
 | Web | Run `./gradlew :webApp:webDev` and open `http://localhost:8080/`. |
+| Web design system | Run `./gradlew :webApp:webStorybook` and open `http://localhost:6006/`. |
 | Android | Run `androidApp` in Android Studio or build a debug APK with `./gradlew :androidApp:assembleDebug`. |
 | iOS | On macOS, open `iosApp/iosApp.xcodeproj` in Xcode and run `iosApp` on an iOS Simulator. |
 

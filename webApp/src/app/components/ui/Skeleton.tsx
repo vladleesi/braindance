@@ -23,13 +23,3 @@ export function Skeleton({
         />
     );
 }
-
-/** A cover card's placeholder: the 3:4 cover and a title line. */
-export function CoverSkeleton({ aspect = "cover" }: { aspect?: "cover" | "art" }) {
-    return (
-        <span className="bd-cover-skeleton" aria-hidden="true">
-            <Skeleton shape={aspect} />
-            <Skeleton shape="line" width="76%" />
-        </span>
-    );
-}

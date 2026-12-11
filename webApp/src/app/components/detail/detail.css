@@ -85,13 +85,13 @@
 
 /* Share and Back keep Ink's colours over the hero in both themes. */
 .bd-detail-hero .bd-button--secondary,
-.bd-detail-hero .bd-round-button--filled {
+.bd-detail-hero .bd-icon-button--filled {
     background: var(--bd-ink-control);
     color: var(--bd-ink-text);
 }
 
 .bd-detail-hero--backdrop .bd-button--secondary,
-.bd-detail-hero--backdrop .bd-round-button--filled {
+.bd-detail-hero--backdrop .bd-icon-button--filled {
     background: var(--bd-ink-glass);
 }
 
@@ -101,8 +101,8 @@
 }
 
 .bd-detail-hero .bd-button--secondary:hover,
-.bd-detail-hero .bd-round-button--filled:hover,
-.bd-detail-hero .bd-round-button--filled:active {
+.bd-detail-hero .bd-icon-button--filled:hover,
+.bd-detail-hero .bd-icon-button--filled:active {
     background: var(--bd-ink-control-hover);
 }
 
@@ -570,7 +570,7 @@
     font-size: 0.8125rem;
 }
 
-/* Choice chips: versions and related tabs */
+/* Versions and related tabs, drawn as chips */
 
 .bd-versions {
     margin: 0;
@@ -584,32 +584,10 @@
     padding: 0;
 }
 
-.bd-choice:has(input:focus-visible) {
-    outline: 2px solid var(--bd-focus);
-    outline-offset: 3px;
-}
-
 .bd-choices {
     display: flex;
     flex-wrap: wrap;
     gap: 12px;
-}
-
-.bd-choice.is-selected {
-    padding: 0 18px 0 14px;
-    background: var(--bd-inverse);
-    color: var(--bd-inverse-text);
-    font-weight: 600;
-}
-
-.bd-choice__count {
-    color: var(--bd-muted);
-}
-
-.bd-choice.is-selected .bd-choice__count {
-    color: inherit;
-    font-weight: 500;
-    opacity: 0.6;
 }
 
 /* Media */
@@ -1396,14 +1374,6 @@
     .bd-highlight {
         padding: 3px 10px;
         font-size: 0.75rem;
-    }
-
-    .bd-choice {
-        padding: 0 16px;
-    }
-
-    .bd-choice.is-selected {
-        padding: 0 16px 0 12px;
     }
 
     .bd-choices--tabs {

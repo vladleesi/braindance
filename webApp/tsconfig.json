@@ -23,5 +23,6 @@
         },
         "typeRoots": ["./node_modules/@types"]
     },
-    "include": ["src/app", "vite.config.ts"]
+    "include": ["src/app", "vite.config.ts"],
+    "exclude": ["src/app/**/*.stories.tsx", "src/app/design"]
 }

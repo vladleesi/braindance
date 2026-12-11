@@ -4,79 +4,6 @@
 
 /* Shared pieces */
 
-.bd-round-button {
-    flex: none;
-    width: 44px;
-    height: 44px;
-    padding: 0;
-    border: 0;
-    border-radius: 50%;
-    background: transparent;
-    color: var(--bd-muted);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    transition:
-        background-color var(--bd-motion) ease,
-        color var(--bd-motion) ease;
-}
-
-.bd-round-button:hover {
-    background: var(--bd-control);
-    color: var(--bd-text);
-}
-
-.bd-round-button--filled {
-    background: var(--bd-control);
-    color: var(--bd-text);
-}
-
-.bd-round-button--filled:hover,
-.bd-round-button:active {
-    background: var(--bd-control-hover);
-}
-
-/* A row's Previous and Next: small beside the section's title, and faded at the row's end. */
-.bd-round-button--sm {
-    width: 32px;
-    height: 32px;
-}
-
-.bd-round-button[aria-disabled="true"] {
-    opacity: 0.4;
-    cursor: default;
-}
-
-.bd-round-button--filled[aria-disabled="true"]:hover,
-.bd-round-button[aria-disabled="true"]:active {
-    background: var(--bd-control);
-}
-
-/* The hero's secondary button keeps Ink's colours in both themes. */
-.bd-button--ink {
-    min-height: 48px;
-    padding: 0 22px;
-    background: var(--bd-ink-control);
-    color: var(--bd-ink-text);
-    font-size: 0.9375rem;
-}
-
-.bd-button--ink:hover,
-.bd-button--ink:active {
-    background: var(--bd-ink-control-hover);
-}
-
-.bd-tag--xs {
-    flex: none;
-    padding: 2px 9px;
-    font-size: 0.6875rem;
-    font-weight: 500;
-}
-
-.bd-tag--strong {
-    color: var(--bd-text);
-}
-
 .bd-soon-note {
     display: inline-flex;
     align-items: center;
@@ -875,7 +802,7 @@
     gap: 8px;
 }
 
-.bd-month .bd-round-button {
+.bd-month .bd-icon-button {
     background: var(--bd-control);
     color: var(--bd-text);
 }
