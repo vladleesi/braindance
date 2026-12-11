@@ -475,6 +475,71 @@ web command with the Node.js the Kotlin plugin downloads (`webApp/build.gradle.k
   styles of hot reload and its WebSocket. The production build carries the strict policy, and
   `:webApp:webDistribution` fails unless the page has exactly that policy.
 
+### Coding-agent tools (optional)
+
+[Chrome DevTools MCP](https://github.com/ChromeDevTools/chrome-devtools-mcp) gives a coding agent an isolated Chrome
+for console, network, performance, and Lighthouse evidence. No build, test, or CI step needs it. Before installing it,
+write the config to `$XDG_CONFIG_HOME/cd4a/config.json` if that variable is set to an absolute path and otherwise to
+`~/.config/cd4a/config.json`, because a session that starts without it runs with the defaults. It keeps the browser
+headless and private, and unable to run scripts the agent supplies or open `file:` URLs, which is deliberate. Page
+scripts still run.
+
+```json
+{
+  "isolated": true,
+  "headless": true,
+  "usageStatistics": false,
+  "performanceCrux": false,
+  "javascriptEvaluation": false,
+  "fileNavigations": false
+}
+```
+
+The server uses the first of `$PLUGIN_DATA/cd4a.config.json` and that file, without merging, so a file in the plugin
+data folder replaces these settings. Then install the plugin per user from its own marketplace, and update or remove it
+the same way:
+
+```sh
+# Install
+claude plugin marketplace add ChromeDevTools/chrome-devtools-mcp
+claude plugin install chrome-devtools-mcp@chrome-devtools-plugins
+codex plugin marketplace add ChromeDevTools/chrome-devtools-mcp
+codex plugin add chrome-devtools-mcp@chrome-devtools-plugins
+# Update
+claude plugin marketplace update && claude plugin update chrome-devtools-mcp@chrome-devtools-plugins
+codex plugin marketplace upgrade && codex plugin add chrome-devtools-mcp@chrome-devtools-plugins
+# Remove
+claude plugin uninstall chrome-devtools-mcp@chrome-devtools-plugins
+claude plugin marketplace remove chrome-devtools-plugins
+codex plugin remove chrome-devtools-mcp@chrome-devtools-plugins
+codex plugin marketplace remove chrome-devtools-plugins
+```
+
+Removal leaves the config file and any Claude Code tool approvals you added, which are the
+`mcp__plugin_chrome-devtools-mcp_chrome-devtools__*` entries in `permissions.allow` of `~/.claude/settings.json`. Delete
+them by hand. `codex plugin remove` deletes the plugin's tool approvals in `~/.codex/config.toml` together with the
+plugin.
+
+If an update misbehaves, go back to a release tag such as `chrome-devtools-mcp-v1.16.0`. The installed plugin decides
+the server version, so remove both the plugin and its marketplace, add the marketplace pinned, and install again.
+Because `codex plugin remove` deletes the Codex tool approvals, copy the plugin's `tools` tables out of
+`~/.codex/config.toml` first and restore them after `codex plugin add`. Without them Codex asks before each tool, and
+`codex exec` cancels those calls.
+
+```sh
+claude plugin uninstall chrome-devtools-mcp@chrome-devtools-plugins
+claude plugin marketplace remove chrome-devtools-plugins
+claude plugin marketplace add ChromeDevTools/chrome-devtools-mcp#chrome-devtools-mcp-v1.16.0
+claude plugin install chrome-devtools-mcp@chrome-devtools-plugins
+codex plugin remove chrome-devtools-mcp@chrome-devtools-plugins
+codex plugin marketplace remove chrome-devtools-plugins
+codex plugin marketplace add ChromeDevTools/chrome-devtools-mcp --ref chrome-devtools-mcp-v1.16.0
+codex plugin add chrome-devtools-mcp@chrome-devtools-plugins
+```
+
+These steps were exercised only in scratch homes, by adding the pinned marketplaces and, for Codex, removing and adding
+the plugin and restoring a copied approval. No real downgrade was run.
+
 ## Optional independent hosting
 
 Hosting your own Web build needs your own API that implements [openapi.json](openapi.json); this repository does

@@ -26,3 +26,9 @@ xcuserdata
 
 # npm packages of the web app; package-lock.json pins them.
 node_modules/
+
+# Personal coding-agent tooling and local state.
+.mcp.json
+skills-lock.json
+.claude/settings.local.json
+.claude/*.lock

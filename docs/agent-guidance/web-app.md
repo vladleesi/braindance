@@ -56,3 +56,13 @@
   cached that way, because other files keep their names when they change. If the page ever loads a file from outside
   `assets/` that changes between builds, or a file in `assets/` without a content hash in its name, fix the build
   before deploying.
+
+## Runtime evidence
+- For console, network, performance, Lighthouse, or memory evidence, use the isolated Chrome DevTools browser when the
+  agent has it. Point it at a fixture production distribution (`./gradlew -PAPI_FIXTURES=true :webApp:webDistribution`,
+  then `node webApp/src/e2eTest/serve.mjs webApp/build/dist/web <port>`), at `:webApp:webDev` on port 8080 with a
+  locally run API on port 8081 (see `docs/development.md#configure-client-builds`), or at public pages. Never point it
+  at production with a sign-in.
+- Use Claude in Chrome only when the owner asks for work in their signed-in browser.
+- Without DevTools, use `webE2e`, `webShots`, or a CDP script, and name the evidence that is missing.
+- State headless mode, throttling, and the number of runs with every performance claim.
