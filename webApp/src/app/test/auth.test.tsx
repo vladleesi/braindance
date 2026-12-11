@@ -9,7 +9,6 @@ import {
     AuthProblemCode,
     MethodKind,
     SecondFactorKind,
-    type SessionView,
     SignInStageKind,
 } from "braindance";
 import { describe, expect, it, vi } from "vitest";
@@ -25,6 +24,7 @@ import {
     fakeApp,
     panelView,
     problem,
+    sessionView,
     signInView,
 } from "../testing/fakes";
 import { media } from "../testing/media";
@@ -539,21 +539,60 @@ describe("Account", () => {
 
     it("leaves when the session ends, and the header shows a guest", async () => {
         const fake = fakeApp();
-        fake.session.set({ signedIn: true, name: "Player", resolving: false } as unknown as SessionView);
+        fake.session.set(sessionView({ signedIn: true, label: "Player", initial: "P" }));
         await renderApp("/", fake);
         await userEvent.click(screen.getByRole("button", { name: strings.account }));
-        await userEvent.click(screen.getByRole("link", { name: strings.account }));
+        await userEvent.click(screen.getByRole("link", { name: strings.accountAndSecurity }));
         await screen.findByRole("heading", { level: 1, name: authStrings.accountPage.title });
         const holder = account(fake);
         act(() => holder.state.set(accountView()));
         act(() => {
-            fake.session.set({ signedIn: false, name: null, resolving: false } as unknown as SessionView);
+            fake.session.set(sessionView());
             holder.state.set(accountView(AccountPhase.Ready, { signedOut: true }));
         });
         await waitFor(() => expect(window.location.pathname).toBe("/"));
         await userEvent.click(screen.getByRole("button", { name: strings.account }));
         expect(screen.getByText(strings.guest)).toBeTruthy();
         expect(screen.queryByText(authStrings.authErrors.Network)).toBeNull();
+    });
+
+    it("shows nothing of the account once the session ended, and leaves", async () => {
+        await openAccount(accountView(AccountPhase.Ready, { signedOut: true }));
+
+        await waitFor(() => expect(window.location.pathname).toBe("/"));
+        expect(screen.queryByText("player@example.com")).toBeNull();
+        expect(screen.queryByText(authStrings.accountPage.methods)).toBeNull();
+        expect(screen.queryByText(authStrings.accountPage.devices)).toBeNull();
+        expect(screen.queryByText(authStrings.accountPage.passkeys)).toBeNull();
+        expect(screen.queryByRole("button", { name: authStrings.accountPage.signOut })).toBeNull();
+    });
+
+    it("leaves a cached Account entry reached again after the session ended, without showing it", async () => {
+        const fake = fakeApp();
+        fake.session.set(sessionView({ signedIn: true, label: "Player", initial: "P" }));
+        const { router } = await renderApp("/", fake);
+        await userEvent.click(screen.getByRole("button", { name: strings.account }));
+        await userEvent.click(screen.getByRole("link", { name: strings.accountAndSecurity }));
+        await screen.findByRole("heading", { level: 1, name: authStrings.accountPage.title });
+        const holder = account(fake);
+        act(() => holder.state.set(accountView()));
+        expect(main().getAllByText("player@example.com").length).toBeGreaterThan(0);
+
+        router.navigate(fake.app.routes.profile());
+        await screen.findByRole("heading", { level: 1, name: strings.pages.Profile });
+        act(() => {
+            fake.session.set(sessionView());
+            holder.state.set(accountView(AccountPhase.Ready, { signedOut: true }));
+        });
+        const shown: string[] = [];
+        const watch = new MutationObserver(() => shown.push(document.body.textContent ?? ""));
+        watch.observe(document.body, { childList: true, subtree: true, characterData: true });
+        window.history.back();
+
+        await waitFor(() => expect(window.location.pathname).toBe("/"));
+        watch.disconnect();
+        expect(shown.some((text) => text.includes("player@example.com"))).toBe(false);
+        expect(fake.accounts).toHaveLength(1);
     });
 
     it("asks before deleting: Delete stays off until ticked and runs once; Close and Keep end the step", async () => {

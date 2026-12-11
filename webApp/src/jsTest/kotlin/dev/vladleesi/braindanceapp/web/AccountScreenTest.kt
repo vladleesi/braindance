@@ -219,6 +219,68 @@ internal class AccountScreenTest : FacadeTest() {
             assertTrue(view.signedOut, "${view.phase} ${view.loadProblem?.code} ${view.problem?.code} $requests")
         }
 
+    /** D7: the session ending anywhere in the page, not only on this screen, makes the page leave, for good. */
+    @Test
+    fun theSessionEndingElsewhereLeavesThePageAndStaysLeft() =
+        runFacadeTest {
+            val app = signedInApp()
+            val screen = app.openAccount().alsoDisposeLater { dispose() }
+            advanceUntilIdle()
+            assertFalse(screen.state.get().signedOut, "the session is on")
+            assertNotNull(screen.state.get().account, "and its details show")
+
+            app.session.signOut()
+            advanceUntilIdle()
+
+            assertTrue(screen.state.get().signedOut)
+            signIn(app)
+            assertTrue(
+                app.session.state
+                    .get()
+                    .signedIn,
+                "someone signed in again",
+            )
+            assertTrue(screen.state.get().signedOut, "the page that left does not come back")
+        }
+
+    @Test
+    fun anotherAccountSigningInLeavesThePage() =
+        runFacadeTest {
+            var user = "u"
+            val app =
+                app { request ->
+                    when (request.url.encodedPath) {
+                        "/v1/auth/password" -> json(TOKENS.replace("\"u\"", "\"$user\""))
+                        "/v1/me" -> json(meResponse("[]").replace("\"id\":\"u\"", "\"id\":\"$user\""))
+                        "/v1/me/sessions" -> json(SESSIONS)
+                        "/v1/me/passkeys" -> json("[]")
+                        else -> json("{}")
+                    }
+                }
+            signIn(app)
+            val screen = app.openAccount().alsoDisposeLater { dispose() }
+            advanceUntilIdle()
+            assertFalse(screen.state.get().signedOut)
+
+            // Another person takes the browser over without this page being told.
+            user = "v"
+            signIn(app)
+
+            assertTrue(screen.state.get().signedOut)
+        }
+
+    @Test
+    fun aGuestOpeningAccountLeaves() =
+        runFacadeTest {
+            val app = app { json("{}") }
+            val screen = app.openAccount().alsoDisposeLater { dispose() }
+
+            advanceUntilIdle()
+
+            assertTrue(screen.state.get().signedOut)
+            assertNull(screen.state.get().account, "and no detail shows")
+        }
+
     /** T-C21: opening Account in a reloaded, signed-in page while the API answers 503 costs a refresh and its retry. */
     @Test
     fun anAccountLoadInAnOutageSendsTwoRefreshes() =
@@ -285,6 +347,17 @@ internal class AccountScreenTest : FacadeTest() {
         identities: String = "[]",
         answer: MockRequestHandleScope.(path: String) -> HttpResponseData?,
     ): AccountScreen {
+        val app = signedInApp(identities, answer)
+        val screen = app.openAccount().alsoDisposeLater { dispose() }
+        advanceUntilIdle()
+        return screen
+    }
+
+    /** A page signed in as user "u" through the password step. */
+    private fun TestScope.signedInApp(
+        identities: String = "[]",
+        answer: MockRequestHandleScope.(path: String) -> HttpResponseData? = { null },
+    ): BraindanceWeb {
         val app =
             app { request ->
                 val path = request.url.encodedPath
@@ -296,14 +369,17 @@ internal class AccountScreenTest : FacadeTest() {
                     else -> json("{}")
                 }
             }
+        signIn(app)
+        return app
+    }
+
+    private fun TestScope.signIn(app: BraindanceWeb) {
         val signIn = app.openSignIn(null).alsoDisposeLater { dispose() }
         signIn.setEmail("ann@example.com")
         signIn.continueWithEmail()
         signIn.signIn("a password")
         advanceUntilIdle()
-        val screen = app.openAccount().alsoDisposeLater { dispose() }
-        advanceUntilIdle()
-        return screen
+        signIn.dispose()
     }
 
     private companion object {

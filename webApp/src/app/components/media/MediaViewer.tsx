@@ -11,6 +11,7 @@ import { MediaThumb, mediaLabel } from "../detail/GameSections";
 import { classes } from "../ui/classes";
 import { Icon, type IconName } from "../ui/Icon";
 import { ExternalTextLink } from "../ui/TextLink";
+import { MediaStill } from "./MediaStill";
 
 export interface MediaViewerProps {
     gameName: string;
@@ -231,15 +232,13 @@ export default function MediaViewer({ gameName, items, index, onIndex, autoplay,
                             />
                         ) : (
                             <>
-                                <img
+                                <MediaStill
                                     key={item.key}
-                                    src={item.preview.src}
-                                    srcSet={item.preview.srcSet ?? undefined}
-                                    sizes={item.preview.srcSet ? "(width < 48em) 100vw, 1136px" : undefined}
+                                    item={item}
+                                    sizes="(width < 48em) 100vw, 1136px"
                                     alt={imageAlt}
                                     width={1920}
                                     height={1080}
-                                    decoding="async"
                                 />
                                 {video && (
                                     <button

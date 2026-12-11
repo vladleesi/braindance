@@ -36,6 +36,22 @@
     background: var(--bd-control-hover);
 }
 
+/* A row's Previous and Next: small beside the section's title, and faded at the row's end. */
+.bd-round-button--sm {
+    width: 32px;
+    height: 32px;
+}
+
+.bd-round-button[aria-disabled="true"] {
+    opacity: 0.4;
+    cursor: default;
+}
+
+.bd-round-button--filled[aria-disabled="true"]:hover,
+.bd-round-button[aria-disabled="true"]:active {
+    background: var(--bd-control);
+}
+
 /* The hero's secondary button keeps Ink's colours in both themes. */
 .bd-button--ink {
     min-height: 48px;
@@ -976,7 +992,7 @@
 
 .bd-profile__aside {
     position: sticky;
-    top: 24px;
+    top: calc(var(--bd-sticky-top) + 24px);
     flex: 0 0 200px;
     display: flex;
     flex-direction: column;
@@ -1036,10 +1052,17 @@
     height: 64px;
     border-radius: 50%;
     background: var(--bd-control);
-    color: var(--bd-muted);
+    color: var(--bd-text);
     display: flex;
     align-items: center;
     justify-content: center;
+    font-size: 1.5rem;
+    font-weight: 600;
+    line-height: 1;
+}
+
+.bd-account-card__avatar > svg {
+    color: var(--bd-muted);
 }
 
 .bd-account-card__text {
@@ -1050,11 +1073,19 @@
     gap: 4px;
 }
 
+.bd-account-card__eyebrow {
+    font-size: 0.8125rem;
+    color: var(--bd-muted);
+}
+
+/* One line: a long name or address ends in an ellipsis, and its title carries the rest. */
 .bd-account-card__name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     font-size: 1.25rem;
     font-weight: 700;
     letter-spacing: -0.02em;
-    overflow-wrap: anywhere;
 }
 
 .bd-account-card__note {
@@ -1072,6 +1103,16 @@
 
 .bd-account-card__actions .bd-button--primary {
     padding: 0 28px;
+}
+
+/* Signed in: Account and security carries the trail, and Sign out beside it is the same height. */
+.bd-account-card__actions .bd-account-card__account {
+    padding: 0 26px 0 22px;
+}
+
+.bd-account-card__sign-out {
+    min-height: 48px;
+    font-size: 0.9375rem;
 }
 
 .bd-account-card__coming {
@@ -1099,7 +1140,7 @@
 }
 
 .bd-theme-cards {
-    padding: 0 6px 6px 0;
+    padding: 0 9px 9px 0;
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 16px;
@@ -1134,8 +1175,17 @@
     outline-color: var(--bd-muted);
 }
 
+/* The chosen theme wears the trail, static and with no hover change: the same one a primary button lifts into. */
 .bd-theme-card.is-checked .bd-theme-card__preview {
-    box-shadow: 0 0 0 2px var(--bd-text);
+    outline-color: var(--bd-line);
+    box-shadow: var(--bd-trail-md);
+}
+
+/* Forced colours drop shadows, so the chosen preview is outlined instead. */
+@media (forced-colors: active) {
+    .bd-theme-card.is-checked .bd-theme-card__preview {
+        outline: 2px solid CanvasText;
+    }
 }
 
 .bd-theme-card__input:focus-visible + .bd-theme-card__preview {
@@ -1181,6 +1231,14 @@
 
 .bd-theme-card.is-checked .bd-theme-card__dot::after {
     opacity: 1;
+}
+
+/* Forced colours drop backgrounds, so the chosen dot is drawn in the system's text colour. */
+@media (forced-colors: active) {
+    .bd-theme-card__dot::after {
+        forced-color-adjust: none;
+        background: CanvasText;
+    }
 }
 
 /* The previews draw each theme's own colours, whatever theme shows. */
@@ -1321,6 +1379,7 @@
 }
 
 .bd-about__brand {
+    --bd-wordmark-width: 112px;
     padding: 16px 16px 18px;
     margin-bottom: 4px;
     border-bottom: 1px solid var(--bd-line);
@@ -1710,23 +1769,17 @@
         gap: 14px;
     }
 
-    .bd-account-card__avatar {
-        width: 52px;
-        height: 52px;
-    }
-
-    .bd-account-card__name {
-        font-size: 1.125rem;
-    }
-
     .bd-account-card__note {
         font-size: 0.8125rem;
         line-height: 1.5;
     }
 
+    /* Stacked and full width, with room at the right for the primary button's trail. */
     .bd-account-card__actions {
         margin-right: 6px;
-        display: block;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
     }
 
     .bd-account-card__coming {

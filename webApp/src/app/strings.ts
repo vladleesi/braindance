@@ -35,8 +35,13 @@ export const strings = {
 
     guest: "Guest",
     guestDescription: "Sign in to keep your library, stats, and reviews in sync on every device.",
+    menuGuestNote: "Sign in to keep your library on every device.",
     signedIn: "Signed in",
+    signedInAs: "Signed in as",
     signIn: "Sign in",
+    signOut: "Sign out",
+    signedOut: "Signed out",
+    accountAndSecurity: "Account and security",
     profileAndSettings: "Profile and settings",
     theme: "Theme",
     themeLight: "Light",
@@ -164,6 +169,8 @@ export const strings = {
     shareList: (title: string) => `Share ${title}`,
     shareMessage: (title: string) => `${title} on Braindance`,
     linkCopied: "Link copied",
+    copyLink: "Copy link",
+    shareTargets: { Email: "Email", X: "X", Bluesky: "Bluesky", Reddit: "Reddit" },
     linkNotCopied: "The link could not be copied.",
 
     lists: {
@@ -250,9 +257,8 @@ export const strings = {
         community: "Community",
         about: "About",
         guestDescriptionShort: "Sign in to keep your library, stats, and reviews in sync.",
-        signedInDescription: "Your library, stats, and reviews will sync on every device you sign in on.",
-        openAccount: "Account and security",
         comingWithAccounts: "Coming with accounts",
+        comingSoon: "Coming soon",
         statistics: "Gaming statistics",
         activity: "Activity",
         reviews: "Reviews",

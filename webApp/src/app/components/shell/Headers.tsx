@@ -10,6 +10,7 @@ import { classes } from "../ui/classes";
 import { Icon } from "../ui/Icon";
 import { Tooltip } from "../ui/Tooltip";
 import { AccountMenu } from "./AccountMenu";
+import { AvatarFace } from "./AvatarFace";
 import { HeaderLogo, Mark } from "./Logo";
 import { navItems } from "./navigation";
 import { SearchField } from "./SearchField";
@@ -67,7 +68,9 @@ export function DesktopHeader({ frame, onClose }: { frame: PageFrame; onClose?: 
                                         className={classes("bd-nav__link", current && "is-current")}
                                         aria-current={current ? "page" : undefined}
                                     >
-                                        {item.label}
+                                        <span className="bd-nav__label" data-label={item.label}>
+                                            {item.label}
+                                        </span>
                                         <TrailMarker className="bd-nav__marker" />
                                     </Link>
                                 );
@@ -100,7 +103,7 @@ export function MobileHeader({ frame }: { frame: PageFrame }) {
                 aria-label={strings.profile}
                 aria-current={frame.account ? "page" : undefined}
             >
-                <Icon name="user" size={20} />
+                <AvatarFace />
             </Link>
         </header>
     );

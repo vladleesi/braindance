@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useApp } from "../../bridge/AppContext";
+import { useObservable } from "../../bridge/useObservable";
 import { pageFrame } from "../../router/pages";
 import { useLocation } from "../../router/RouterContext";
 import { RouteView } from "../../router/RouteView";
@@ -8,6 +10,7 @@ import { strings } from "../../strings";
 import { type FocusedStep, FocusedStepContext } from "./FocusedStep";
 import { Footer } from "./Footer";
 import { BottomNav, DesktopHeader, MobileHeader } from "./Headers";
+import { useToast } from "./Toast";
 import { DESKTOP_QUERY, useMediaQuery } from "./useMediaQuery";
 
 /**
@@ -25,6 +28,7 @@ export function Shell() {
         <FocusedStepContext.Provider value={setStep}>
             <div className="bd-app">
                 <SkipLink />
+                <SignedOutNotice />
                 {desktop ? (
                     <DesktopHeader frame={frame} onClose={step?.close} />
                 ) : (
@@ -37,6 +41,22 @@ export function Shell() {
             </div>
         </FocusedStepContext.Provider>
     );
+}
+
+/**
+ * Says "Signed out" once, with the toast, when a sign-out this page started ends with the browser signed out. It sits
+ * in the shell so the note follows the person to any page, and it fires on the change, never on a render.
+ */
+function SignedOutNotice() {
+    const app = useApp();
+    const toast = useToast();
+    const { signingOut, signedIn } = useObservable(app.session.state);
+    const was = useRef(false);
+    useEffect(() => {
+        if (was.current && !signingOut && !signedIn) toast(strings.signedOut, "check");
+        was.current = signingOut;
+    }, [signingOut, signedIn, toast]);
+    return null;
 }
 
 /**

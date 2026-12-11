@@ -185,6 +185,17 @@
     text-underline-offset: 4px;
 }
 
+/* In the dark theme a link's underline turns cyan on hover, as on the landing site, and links that are always underlined
+   rest on a quiet line. */
+:root:not([data-theme="light"]) :is(.bd-button--text, .bd-text-link, .bd-auth-link, .bd-credit, .bd-detail-origin a) {
+    text-decoration-color: var(--bd-divider);
+}
+
+:root:not([data-theme="light"])
+    :is(.bd-button--text, .bd-text-link, .bd-auth-link, .bd-credit, .bd-detail-origin a):hover {
+    text-decoration-color: var(--bd-cyan);
+}
+
 .bd-button--text:active,
 .bd-text-link:active {
     opacity: 0.7;

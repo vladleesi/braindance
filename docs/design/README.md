@@ -38,6 +38,13 @@ step. No blur, glow, gradient, or gap. Draw it with `Modifier.echoTrail(step, ra
 - The active navigation item: a three-stripe mark (`NavMarker`, 7 × 3 dp bars). The parent tab stays selected when
   a child screen opens.
 - The logo.
+- The web header's avatar ring, a deliberate exception to "no gradient rings" in the table at the end of this guide.
+  It is not a gradient but three equal flat arcs in cyan, magenta, and yellow, clockwise from the top. The ring is 2 px
+  wide with a 2 px gap, so it takes the room the outline had, and it shows while the account menu is open and on
+  Profile and Account. It marks where you are, not data. The keyboard focus ring then moves out to 6 px so the two
+  stay apart. In forced-colors mode the arcs give way to a plain 2 px outline. On the light theme the cyan arc
+  (about 1.5:1 on white) and the yellow arc (about 1.2:1) are too faint to carry the state alone, and the magenta arc
+  reaches 3.5:1. The state is therefore also in `aria-expanded` and `aria-current`, never in the ring alone.
 
 **Where it never goes:** headings and text, secondary buttons, cards, tags, badges, data (bars, scores), icons, a
 carousel's current item (use a 2 dp outline in the text color).

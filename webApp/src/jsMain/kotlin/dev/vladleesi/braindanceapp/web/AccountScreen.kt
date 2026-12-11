@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import dev.vladleesi.braindanceapp.data.auth.Account
 import dev.vladleesi.braindanceapp.data.auth.AccountReadMaxAge
 import dev.vladleesi.braindanceapp.data.auth.AuthRepository
+import dev.vladleesi.braindanceapp.data.auth.AuthState
 import dev.vladleesi.braindanceapp.data.auth.DeviceSession
 import dev.vladleesi.braindanceapp.data.auth.IdentityProvider
 import dev.vladleesi.braindanceapp.data.auth.MAX_EMAIL_LENGTH
@@ -25,6 +26,10 @@ import dev.vladleesi.braindanceapp.ui.viewmodels.AccountViewModel
 import dev.vladleesi.braindanceapp.ui.viewmodels.PasskeyStep
 import dev.vladleesi.braindanceapp.utils.QrCode
 import dev.vladleesi.braindanceapp.utils.formatShortDate
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.js.JsExport
@@ -229,7 +234,8 @@ class QrMatrix internal constructor(
 
 /**
  * The Account page. Something already loaded shows at once and is read again in the background; a failed background
- * read keeps the page and sets [problem]. [signedOut] means the session ended and the page leaves.
+ * read keeps the page and sets [problem]. [signedOut] means the session ended, here or anywhere else in this page,
+ * and the page leaves. It stays true once set, even when someone signs in again.
  */
 @JsExport
 class AccountView internal constructor(
@@ -294,18 +300,50 @@ class AccountView internal constructor(
             AccountNotice.ProviderConnected -> AccountNoticeKind.ProviderConnected
             null -> null
         }
-    val signedOut: Boolean = inputs.state.signedOut
+    val signedOut: Boolean = inputs.state.signedOut || inputs.sessionEnded
 }
 
 /** The view model's state and what this browser can do, which the Account view is built from. */
 internal class AccountViewInputs(
     val state: AccountUiState,
+    val sessionEnded: Boolean,
     val addPasskeyOffered: Boolean,
     val stepUpOffersPasskey: Boolean,
     val googleLinkable: Boolean,
 ) {
     fun loaded(): AccountLoad.Loaded? = state.load as? AccountLoad.Loaded
 }
+
+/**
+ * Whether the session an Account page was opened for has ended: signed out, here or anywhere in this page, or replaced
+ * by another account's. Once it has, it stays ended, even when someone signs in again. Still reading the session
+ * ([AuthState.Unknown]) is not the end of it.
+ */
+internal class SessionEndLatch {
+    private var owner: String? = null
+
+    var ended: Boolean = false
+        private set
+
+    fun observe(state: AuthState) {
+        when (state) {
+            AuthState.Unknown -> Unit
+            AuthState.SignedOut -> ended = true
+            is AuthState.SignedIn ->
+                if (owner == null) {
+                    owner = state.userId
+                } else if (owner != state.userId) {
+                    ended = true
+                }
+        }
+    }
+}
+
+/** What the Account view is made of: the view model's state and whether the session ended. */
+private data class AccountSource(
+    val state: AccountUiState,
+    val sessionEnded: Boolean,
+)
 
 /**
  * The Account page and its focused steps. One change runs at a time; a command that arrives while one runs, or with
@@ -321,12 +359,14 @@ class AccountScreen internal constructor(
     private val scope = HolderScope()
     private val credentials = services.credentials
     private val viewModel = scope.viewModel("account") { AccountViewModel(repository) }
-    private val view = DerivedView(viewModel.state.value, ::toView)
+    private val sessionEnded = MutableStateFlow(false)
+    private val view = DerivedView(AccountSource(viewModel.state.value, sessionEnded = false), ::toView)
 
     val state: Observable<AccountView> = view.observable
 
     init {
-        view.follow(viewModel.viewModelScope, viewModel.state)
+        view.follow(viewModel.viewModelScope, combine(viewModel.state, sessionEnded, ::AccountSource))
+        viewModel.viewModelScope.launch { latchWhenSessionEnds(repository.state) }
         linkReturn?.let(viewModel::showLinkReturn)
         viewModel.load(maxAge = AccountReadMaxAge)
         scope.onDispose(services.onPageRestored(viewModel::pageRestored))
@@ -504,12 +544,22 @@ class AccountScreen internal constructor(
     private fun offersStepUpPasskey(state: AccountUiState): Boolean =
         credentials.supportsPasskeys && (state.load as? AccountLoad.Loaded)?.account?.passkeys != 0
 
-    private fun toView(state: AccountUiState): AccountView =
+    /** Sets [sessionEnded] once the session this page was opened for is gone. See [SessionEndLatch]. */
+    private suspend fun latchWhenSessionEnds(states: Flow<AuthState>) {
+        val latch = SessionEndLatch()
+        states.collect { state ->
+            latch.observe(state)
+            sessionEnded.value = latch.ended
+        }
+    }
+
+    private fun toView(source: AccountSource): AccountView =
         AccountView(
             AccountViewInputs(
-                state = state,
-                addPasskeyOffered = addPasskeyOffered(state),
-                stepUpOffersPasskey = offersStepUpPasskey(state),
+                state = source.state,
+                sessionEnded = source.sessionEnded,
+                addPasskeyOffered = addPasskeyOffered(source.state),
+                stepUpOffersPasskey = offersStepUpPasskey(source.state),
                 googleLinkable = NativeProvider.Google in credentials.redirectProviders,
             ),
         )

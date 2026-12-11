@@ -29,6 +29,29 @@
     background: var(--bd-scrim-side);
 }
 
+/* Parallax: while the hero scrolls away, its backdrop moves at a little over half the page's speed. The browser runs it
+   from the scroll position on the compositor, with no script. Browsers without scroll-driven animations, and anyone who
+   asks for less motion, see the backdrop still. */
+@supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+        .bd-detail-hero {
+            view-timeline: --bd-hero block;
+        }
+
+        .bd-detail-hero__backdrop {
+            animation: bd-hero-parallax linear both;
+            animation-timeline: --bd-hero;
+            animation-range: exit 0% exit 100%;
+        }
+    }
+}
+
+@keyframes bd-hero-parallax {
+    to {
+        transform: translateY(45%);
+    }
+}
+
 .bd-detail-hero--cover .bd-detail-hero__backdrop {
     left: auto;
     right: 0;
@@ -287,9 +310,11 @@
     color: var(--bd-ink-muted);
 }
 
+/* Taller than the line it sits in, so it overlaps the line's spacing instead of growing it: the facts keep one height
+   whether a game has more platforms than fit or not. */
 .bd-more-toggle {
     min-height: 24px;
-    margin-left: 4px;
+    margin: -4px 0 -4px 4px;
     padding: 0 9px;
     border: 1px solid var(--bd-ink-line);
     border-radius: var(--bd-radius-pill);
@@ -303,6 +328,16 @@
 
 .bd-more-toggle:hover {
     background: var(--bd-ink-control);
+}
+
+.bd-platforms__rest:not([hidden]) {
+    animation: bd-reveal 200ms ease-out;
+}
+
+@keyframes bd-reveal {
+    from {
+        opacity: 0;
+    }
 }
 
 /* Scores and actions */
@@ -408,6 +443,39 @@
 
 .bd-detail-body[aria-busy="true"] {
     opacity: 0.6;
+}
+
+/* A version switch: a light sweeps across the hero's text and the sections under the version chips until the new
+   version shows. The hero keeps Ink in both themes, so its sweep is always the dark theme's. */
+/* The visually hidden status keeps its own position: placed in the column, it would add a gap and push the page
+   down. */
+.bd-detail-page--switching :is(.bd-detail-lead, .bd-detail-main > :not(.bd-versions, .bd-visually-hidden)) {
+    position: relative;
+}
+
+.bd-detail-page--switching :is(.bd-detail-lead, .bd-detail-main > :not(.bd-versions, .bd-visually-hidden))::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: var(--bd-radius-image);
+    background: linear-gradient(100deg, transparent 30%, var(--bd-shimmer) 50%, transparent 70%) 0 0 / 300% 100%;
+    pointer-events: none;
+    animation: bd-shimmer 1.1s ease-in-out infinite;
+}
+
+.bd-detail-page--switching .bd-detail-lead::after {
+    --bd-shimmer: rgb(255 255 255 / 0.1);
+}
+
+@keyframes bd-shimmer {
+    from {
+        background-position: 100% 0;
+    }
+
+    to {
+        background-position: 0 0;
+    }
 }
 
 .bd-detail-main {
@@ -558,10 +626,12 @@
     min-height: 44px;
 }
 
+/* The thumbnails run in a strip under the preview, and beside it from 120em. The strip's padding holds the selected
+   thumbnail's ring, which sits 4px outside it, so its scroll box never cuts the ring off. */
 .bd-media-layout {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 164px;
-    gap: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
 }
 
 .bd-media-preview {
@@ -618,19 +688,45 @@
 
 .bd-media-thumbs {
     position: relative;
+    margin: 0 -4px;
 }
 
 .bd-media-thumbs__list {
-    position: absolute;
-    inset: 0;
     margin: 0;
-    padding: 2px 4px;
+    padding: 4px;
     list-style: none;
     display: flex;
-    flex-direction: column;
     gap: 12px;
-    overflow-y: auto;
+    overflow-x: auto;
     scrollbar-width: none;
+}
+
+.bd-media-thumbs__list > li {
+    flex: none;
+    width: 164px;
+}
+
+@media (width >= 120em) {
+    .bd-media-layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 164px;
+        gap: 16px;
+    }
+
+    .bd-media-thumbs {
+        margin: 0;
+    }
+
+    .bd-media-thumbs__list {
+        position: absolute;
+        inset: 0 -4px 0 -4px;
+        flex-direction: column;
+        overflow: hidden auto;
+    }
+
+    .bd-media-thumbs__list > li {
+        width: auto;
+    }
 }
 
 .bd-thumb {
@@ -1215,6 +1311,7 @@
     .bd-more-toggle {
         min-width: 44px;
         min-height: 28px;
+        margin-block: -6px;
         padding: 0 10px;
     }
 
@@ -1313,12 +1410,6 @@
         gap: 10px;
     }
 
-    .bd-media-layout {
-        display: flex;
-        flex-direction: column;
-        gap: 12px;
-    }
-
     .bd-play {
         width: 56px;
         height: 56px;
@@ -1332,16 +1423,12 @@
     }
 
     .bd-media-thumbs {
-        margin: 0 calc(-1 * var(--bd-gutter)) 0 -3px;
+        margin: 0 calc(-1 * var(--bd-gutter));
     }
 
     .bd-media-thumbs__list {
-        position: static;
-        padding: 3px var(--bd-gutter) 3px 3px;
-        flex-direction: row;
+        padding: 4px var(--bd-gutter);
         gap: 10px;
-        overflow-x: auto;
-        overflow-y: visible;
     }
 
     .bd-media-thumbs__list > li {
@@ -1353,10 +1440,11 @@
         opacity: 0.65;
     }
 
+    /* Rows that scroll sideways run to both edges of the screen, and start and end at the gutter. */
     .bd-side-scroll {
         gap: 12px;
-        margin: -4px calc(-1 * var(--bd-gutter)) -12px -4px;
-        padding: 4px var(--bd-gutter) 12px 4px;
+        margin: -4px calc(-1 * var(--bd-gutter)) -12px;
+        padding: 4px var(--bd-gutter) 12px;
     }
 
     .bd-similar .bd-card {

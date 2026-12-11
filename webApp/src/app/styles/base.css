@@ -6,7 +6,10 @@
     box-sizing: border-box;
 }
 
+/* On desktop the header stays at the top of the window, so anchors and keyboard focus scroll clear of it. */
 html {
+    --bd-sticky-top: 0px;
+    scroll-padding-top: var(--bd-sticky-top);
     background: var(--bd-bg);
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
@@ -95,5 +98,11 @@ p {
     :not(#bd-motion)::after {
         transition: none;
         animation: none;
+    }
+}
+
+@media (min-width: 48em) {
+    html {
+        --bd-sticky-top: 73px;
     }
 }

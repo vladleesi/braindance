@@ -6,6 +6,7 @@ import { isPlainClick, Link } from "../../router/Link";
 import { PageHeading } from "../../router/PageHeading";
 import { useLocation } from "../../router/RouterContext";
 import { strings } from "../../strings";
+import { AvatarFace } from "../shell/AvatarFace";
 import { Mark } from "../shell/Logo";
 import { useToast } from "../shell/Toast";
 import { DESKTOP_QUERY, useMediaQuery } from "../shell/useMediaQuery";
@@ -24,7 +25,7 @@ export function AvatarLink() {
     const app = useApp();
     return (
         <Link to={app.routes.profile()} className="bd-avatar" aria-label={strings.profile}>
-            <Icon name="user" size={20} />
+            <AvatarFace />
         </Link>
     );
 }

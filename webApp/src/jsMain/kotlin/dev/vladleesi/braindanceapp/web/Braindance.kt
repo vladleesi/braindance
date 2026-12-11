@@ -105,6 +105,7 @@ class BraindanceWeb internal constructor(
     val theme: ThemeHolder = ThemeHolder(services.preferences)
     val authRules: AuthRules = AuthRules()
     val links: ProjectLinks = ProjectLinks()
+    val share: ShareLinks = ShareLinks(config.webOrigin)
     val build: BuildInfo = BuildInfo(config.appVersion, config.staging, config.sourceCommit)
 
     fun openHome(): HomeScreen = HomeScreen(koin.get<HomeRepo>(), koin.get<GamerPowerRepo>(), context)

@@ -2,16 +2,7 @@
 
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import {
-    ErrorKind,
-    EventStatusKey,
-    HomeSection,
-    ListKind,
-    LoadStatus,
-    MoreKind,
-    SearchPhase,
-    type SessionView,
-} from "braindance";
+import { ErrorKind, EventStatusKey, HomeSection, ListKind, LoadStatus, MoreKind, SearchPhase } from "braindance";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { strings } from "../strings";
 import {
@@ -25,6 +16,7 @@ import {
     homeView,
     listView,
     searchView,
+    sessionView,
     shelf,
 } from "../testing/fakes";
 import { media } from "../testing/media";
@@ -338,11 +330,12 @@ describe("Lists", () => {
         expect(screen.getByText(strings.sectionEmpty)).toBeTruthy();
     });
 
-    it("copies the Kotlin link on Share and confirms it", async () => {
+    it("copies the Kotlin link from Share's menu and confirms it", async () => {
         const writeText = vi.fn(() => Promise.resolve());
-        vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
+        vi.stubGlobal("navigator", { ...navigator, share: undefined, clipboard: { writeText } });
         await renderApp("/popular");
         await userEvent.click(screen.getByRole("button", { name: strings.shareList(strings.lists.Popular) }));
+        await userEvent.click(screen.getByRole("button", { name: strings.copyLink }));
         expect(writeText).toHaveBeenCalledWith("https://app.test/popular");
         await waitFor(() => expect(document.querySelector(".bd-toast")?.textContent).toContain(strings.linkCopied));
     });
@@ -449,11 +442,9 @@ describe("Profile", () => {
     it("names the signed-in person and links to Account", async () => {
         const fake = fakeApp();
         await renderApp("/profile", fake);
-        act(() => fake.session.set({ signedIn: true, name: "Ada", resolving: false } as unknown as SessionView));
+        act(() => fake.session.set(sessionView({ signedIn: true, label: "Ada", initial: "A" })));
         expect(screen.getByRole("heading", { level: 2, name: "Ada" })).toBeTruthy();
-        expect(screen.getByRole("link", { name: strings.profilePage.openAccount }).getAttribute("href")).toBe(
-            "/account",
-        );
+        expect(screen.getByRole("link", { name: strings.accountAndSecurity }).getAttribute("href")).toBe("/account");
     });
 
     it("chooses the theme through Kotlin", async () => {

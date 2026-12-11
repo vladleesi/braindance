@@ -12,6 +12,7 @@ import dev.vladleesi.braindanceapp.ui.viewmodels.HomeViewModel
 import dev.vladleesi.braindanceapp.ui.viewmodels.SectionState
 import kotlinx.coroutines.flow.combine
 import kotlin.js.JsExport
+import kotlin.random.Random
 
 /** A section of Home, and of Discover for the two game rows. */
 @JsExport
@@ -22,11 +23,15 @@ enum class HomeSection {
     Events,
 }
 
-/** What Home shows. [heroCovers] are the first three Popular covers once they are loaded, for the hero's collage. */
+/**
+ * What Home shows. [heroCovers] are three covers for the hero's collage, picked at random from Popular and Most
+ * anticipated once both have finished loading (see [heroCoverPicks]).
+ */
 @JsExport
 class HomeView internal constructor(
     inputs: HomeInputs,
     context: ViewContext,
+    coverSeed: Int,
 ) {
     val popular: Shelf<GameCard> = inputs.popular.toShelf(GameCardModel::toCard)
     val anticipated: Shelf<GameCard> = inputs.anticipated.toShelf(GameCardModel::toCard)
@@ -36,15 +41,32 @@ class HomeView internal constructor(
     /** True from [HomeScreen.refresh] until every section has finished. */
     val refreshing: Boolean = inputs.refreshing
     val heroCovers: Array<ImageSources> =
-        popular.items
-            .mapNotNull { it.image }
-            .take(HERO_COVERS)
-            .toTypedArray()
-
-    private companion object {
-        const val HERO_COVERS = 3
-    }
+        if (inputs.popular is SectionState.Loading || inputs.anticipated is SectionState.Loading) {
+            emptyArray()
+        } else {
+            heroCoverPicks(popular.items, anticipated.items, coverSeed)
+        }
 }
+
+private const val HERO_COVERS = 3
+
+/**
+ * Three covers from [popular] and [anticipated] together, each game once, in an order [seed] decides. The same seed
+ * picks the same covers from the same games, so the collage holds still while other sections load, and a new seed
+ * on the next visit picks others.
+ */
+internal fun heroCoverPicks(
+    popular: Array<GameCard>,
+    anticipated: Array<GameCard>,
+    seed: Int,
+): Array<ImageSources> =
+    (popular + anticipated)
+        .filter { it.image != null }
+        .distinctBy { it.id }
+        .shuffled(Random(seed))
+        .take(HERO_COVERS)
+        .mapNotNull { it.image }
+        .toTypedArray()
 
 /** Home's four sections, each loading and failing on its own. */
 @JsExport
@@ -52,7 +74,10 @@ class HomeScreen internal constructor(
     homeRepo: HomeRepo,
     gamerPowerRepo: GamerPowerRepo,
     private val context: ViewContext,
+    random: Random = Random.Default,
 ) {
+    // One seed for the page's life: the hero's covers change on the next visit, not while this one is open.
+    private val coverSeed = random.nextInt()
     private val scope = HolderScope()
     private val viewModel = scope.viewModel("home") { HomeViewModel(homeRepo, gamerPowerRepo) }
     private val view = DerivedView(currentInputs(), ::toView)
@@ -114,7 +139,7 @@ class HomeScreen internal constructor(
             viewModel.isRefreshing.value,
         )
 
-    private fun toView(inputs: HomeInputs): HomeView = HomeView(inputs, context)
+    private fun toView(inputs: HomeInputs): HomeView = HomeView(inputs, context, coverSeed)
 }
 
 internal data class HomeInputs(

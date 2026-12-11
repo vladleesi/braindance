@@ -1,11 +1,17 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 
-/* Poppins, Latin subset, self-hosted (SIL OFL 1.1, see fonts/OFL.txt). Text shows in the fallback until it loads. */
+/*
+ * Poppins, Latin subset, self-hosted (SIL OFL 1.1, see fonts/OFL.txt). A browser asks for a font only when text first
+ * uses it, which here is once the app has rendered, so each load briefly waits for these 8 KB files. "fallback" holds
+ * the text back for up to 100 ms so it paints once, in Poppins, instead of painting in the fallback and moving when
+ * Poppins swaps in. A slower connection shows the size-matched fallback below, and Poppins replaces it if it arrives
+ * within about 3 seconds.
+ */
 @font-face {
     font-family: Poppins;
     font-style: normal;
     font-weight: 400;
-    font-display: swap;
+    font-display: fallback;
     src: url("../fonts/poppins-v24-400.woff2") format("woff2");
 }
 
@@ -13,7 +19,7 @@
     font-family: Poppins;
     font-style: normal;
     font-weight: 500;
-    font-display: swap;
+    font-display: fallback;
     src: url("../fonts/poppins-v24-500.woff2") format("woff2");
 }
 
@@ -21,7 +27,7 @@
     font-family: Poppins;
     font-style: normal;
     font-weight: 600;
-    font-display: swap;
+    font-display: fallback;
     src: url("../fonts/poppins-v24-600.woff2") format("woff2");
 }
 
@@ -29,6 +35,56 @@
     font-family: Poppins;
     font-style: normal;
     font-weight: 700;
-    font-display: swap;
+    font-display: fallback;
     src: url("../fonts/poppins-v24-700.woff2") format("woff2");
+}
+
+/*
+ * Arial, and the fonts drawn to its metrics, scaled to Poppins: each weight takes Poppins's average letter width
+ * (weighted by English letter frequency) and its ascender, descender and line gap. Until Poppins arrives, text in this
+ * fallback takes the same room, so the page does not reflow when it swaps. Where none of these fonts is installed
+ * (Android), the next family in --bd-font shows instead.
+ */
+@font-face {
+    font-family: "Poppins Fallback";
+    font-style: normal;
+    font-weight: 400;
+    src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("Arimo");
+    size-adjust: 113.65%;
+    ascent-override: 92.39%;
+    descent-override: 30.80%;
+    line-gap-override: 8.80%;
+}
+
+@font-face {
+    font-family: "Poppins Fallback";
+    font-style: normal;
+    font-weight: 500;
+    src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("Arimo");
+    size-adjust: 114.56%;
+    ascent-override: 91.65%;
+    descent-override: 30.55%;
+    line-gap-override: 8.73%;
+}
+
+@font-face {
+    font-family: "Poppins Fallback";
+    font-style: normal;
+    font-weight: 600;
+    src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("Arimo Bold");
+    size-adjust: 106.60%;
+    ascent-override: 98.50%;
+    descent-override: 32.83%;
+    line-gap-override: 9.38%;
+}
+
+@font-face {
+    font-family: "Poppins Fallback";
+    font-style: normal;
+    font-weight: 700;
+    src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("Arimo Bold");
+    size-adjust: 107.34%;
+    ascent-override: 97.82%;
+    descent-override: 32.61%;
+    line-gap-override: 9.32%;
 }

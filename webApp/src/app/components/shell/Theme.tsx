@@ -44,6 +44,12 @@ const options: ReadonlyArray<{ kind: () => ThemeKind; icon: IconName; label: str
     { kind: () => ThemeKind.Dark, icon: "moon", label: strings.themeDark },
 ];
 
+/** The icon and name of the chosen theme, for the row in the account menu that shows it. */
+export function themeChoice(mode: ThemeKind): { icon: IconName; label: string } {
+    const found = options.find((option) => option.kind().name === mode.name);
+    return { icon: found?.icon ?? "monitor", label: found?.label ?? strings.themeSystem };
+}
+
 /**
  * The theme picker: three radios that move with the arrow keys and apply at once. [compact] shows icons with
  * tooltips, as in the account menu; otherwise each shows its label, as in the footer.

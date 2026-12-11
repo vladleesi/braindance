@@ -27,6 +27,12 @@ The Braindance API is versioned and released separately.
 - On a computer, a header holds the navigation, search, and your account, and a footer holds the theme, every page,
   the community and legal links, and the version. Phones get a compact header and a bottom bar.
 - Press Enter in the header's search to see the results. The media viewer plays trailers as well as screenshots.
+- Share opens your device's share sheet. Where there is none, it offers Copy link, Email, X, Bluesky, and Reddit.
+  Home's banner shows three games picked at random from Popular right now and Most anticipated.
+- The account menu shows who is signed in by name, with Profile and settings, Account and security, the theme, release
+  notes, support, and Sign out. The header's avatar shows your initial, and on a computer a ring of the three brand
+  colors marks it while the menu is open and on Profile and Account. Sign out also works from Profile and says "Signed
+  out". The chosen theme on Profile wears the trail.
 - The web app keeps less in your browser: your theme, that you are signed in, and the IDs of your passkeys. It no
   longer keeps whether the sidebar was collapsed or the screen a tab was on.
 

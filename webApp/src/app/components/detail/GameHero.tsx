@@ -140,14 +140,20 @@ function gameFacts(game: GamePage): Fact[] {
     return facts;
 }
 
-/** The first platforms by name, and "+N" for the rest, which opens them in place. */
+/**
+ * The first platforms by name, and "+N" for the rest, which opens them in place. The rest stay in the page while
+ * closed, so opening only reveals them: the line keeps its first names and its button, and the new names fade in.
+ */
 function Platforms({ names }: { names: string[] }) {
     const [open, setOpen] = useState(false);
     const extra = names.length - PLATFORMS_SHOWN;
     if (extra <= 0) return <>{names.join(", ")}</>;
     return (
         <>
-            {(open ? names : names.slice(0, PLATFORMS_SHOWN)).join(", ")}{" "}
+            {names.slice(0, PLATFORMS_SHOWN).join(", ")}
+            <span className="bd-platforms__rest" hidden={!open}>
+                , {names.slice(PLATFORMS_SHOWN).join(", ")}
+            </span>{" "}
             <button
                 type="button"
                 className="bd-more-toggle"

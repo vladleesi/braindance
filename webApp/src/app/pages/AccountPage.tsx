@@ -84,8 +84,11 @@ export default function AccountPage(_: PageProps) {
         else leave();
     }, [view.signedOut, leave, router, app]);
 
+    // Once the session has ended nothing about the account shows, only the way out.
     let body: ReactNode;
-    if (panel) {
+    if (view.signedOut) {
+        body = null;
+    } else if (panel) {
         body = (
             <Panel
                 key={panel.kind.name}

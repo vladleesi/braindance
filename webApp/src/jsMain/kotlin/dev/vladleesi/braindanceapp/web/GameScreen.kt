@@ -31,6 +31,7 @@ import dev.vladleesi.braindanceapp.ui.viewmodels.RelatedGame
 import dev.vladleesi.braindanceapp.ui.viewmodels.RelatedGroup
 import dev.vladleesi.braindanceapp.ui.viewmodels.ScoreLabel
 import dev.vladleesi.braindanceapp.ui.viewmodels.VersionSelector
+import dev.vladleesi.braindanceapp.utils.CoverSize
 import dev.vladleesi.braindanceapp.utils.toSafeExternalUrl
 import dev.vladleesi.braindanceapp.utils.withThousandsSeparators
 import kotlinx.coroutines.flow.combine
@@ -544,13 +545,22 @@ private fun OverviewHighlight.toView(): HighlightView =
         is OverviewHighlight.Perspective -> HighlightView(HighlightKind.Perspective, null, null, name)
     }
 
-// The widths of IGDB's screenshot sizes: 569 (med), 889 (big), 1280 (720p), and 1920 (1080p).
+// The widths of IGDB's screenshot sizes: 569 (med), 889 (big), 1280 (720p), 1920 (1080p), and 3840 (1080p at IGDB's
+// documented double density, `_2x`), which a large or high-density window needs to show the backdrop sharp.
 private fun BackdropImage.toSources(): ImageSources =
     FixtureImages.dataUrlOrNull(wideUrl)?.let { ImageSources(it, null) }
         ?: ImageSources(
             src = wideUrl,
-            srcSet = "$compactUrl 569w, $wideUrl 889w, $hdUrl 1280w, $fullHdUrl 1920w",
+            srcSet =
+                "$compactUrl 569w, $wideUrl 889w, $hdUrl 1280w, $fullHdUrl 1920w" +
+                    fullHdUrl.doubleDensityOrNull()?.let { ", $it 3840w" }.orEmpty(),
         )
+
+/** IGDB's double-density form of a 1080p image address, or null when [this] is not one. */
+private fun String.doubleDensityOrNull(): String? {
+    val size = "/${CoverSize.P_1080.size}/"
+    return takeIf { size in it }?.replace(size, "/${CoverSize.P_1080.size}_2x/")
+}
 
 /** A fixture build's drawn sample for [url], or [url] itself in any other build. */
 private fun fixtureOr(url: String): String = FixtureImages.dataUrlOrNull(url) ?: url

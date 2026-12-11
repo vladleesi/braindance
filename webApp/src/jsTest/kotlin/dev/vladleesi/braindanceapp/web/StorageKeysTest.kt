@@ -66,6 +66,34 @@ internal class StorageKeysTest : FacadeTest() {
             )
         }
 
+    /** The header's Sign out ends the session the same way: it leaves the theme and nothing of the account. */
+    @Test
+    fun signingOutFromTheHeaderRemovesTheSignInAndThePasskeysButKeepsTheTheme() =
+        runFacadeTest {
+            val app = app(handler = { request -> backend(request.url.encodedPath) })
+            app.theme.choose(ThemeKind.Dark)
+            val password = app.openSignIn(null).alsoDisposeLater { dispose() }
+            password.setEmail("ann@example.com")
+            password.continueWithEmail()
+            password.signIn("correct horse battery staple")
+            advanceUntilIdle()
+            val account = app.openAccount().alsoDisposeLater { dispose() }
+            advanceUntilIdle()
+            account.addPasskey()
+            advanceUntilIdle()
+            assertEquals(
+                setOf("braindance.theme", "braindance.signedIn", "braindance.passkeys"),
+                window.localStorage.keys(),
+            )
+
+            app.session.signOut()
+            advanceUntilIdle()
+
+            assertEquals(setOf("braindance.theme"), window.localStorage.keys())
+            assertEquals(1, requestsTo("/v1/auth/logout"))
+            assertTrue(account.state.get().signedOut, "an open Account page leaves too")
+        }
+
     /**
      * A refresh whose answers are lost keeps its retry key in this page's memory: never in storage, the address, a
      * cookie, or a view.

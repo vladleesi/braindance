@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import type { GameCard, GamePage, MediaItem, RelatedGroupView, Shelf, VersionChip } from "braindance";
-import { type KeyboardEvent, useId, useLayoutEffect, useRef, useState } from "react";
+import { type KeyboardEvent, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "../../router/Link";
 import { strings } from "../../strings";
 import { GameCover } from "../browse/cards";
 import { CardSkeleton } from "../browse/collections";
 import { usePhoneLayout } from "../browse/PageParts";
+import { MediaStill } from "../media/MediaStill";
 import { useMediaQuery } from "../shell/useMediaQuery";
 import { classes } from "../ui/classes";
 import { Icon } from "../ui/Icon";
@@ -15,6 +16,12 @@ import { DetailSection, PillLink, PlayGlyph, RailCard } from "./DetailParts";
 
 /** How many related releases show before "Show all". */
 const RELATED_SHOWN = 4;
+
+/**
+ * The preview's width: the whole column on phones, the column (at most 960 px) with the thumbnails below it, and the
+ * column less the thumbnails beside it from 120em.
+ */
+const PREVIEW_SIZES = "(width < 48em) 100vw, (width < 120em) 960px, 780px";
 
 /**
  * Moves through a row of tabs with the arrow keys, Home, and End, as the role promises, and returns the index to
@@ -161,8 +168,24 @@ export function MediaSection({
     onOpen: (index: number, play: boolean) => void;
 }) {
     const phone = usePhoneLayout();
+    const list = useRef<HTMLUListElement>(null);
+    const reduced = useMediaQuery("(prefers-reduced-motion: reduce)");
     const items = game.media;
     const item = items[selected] ?? items[0];
+    const position = item ? items.indexOf(item) : -1;
+    // A selection made elsewhere, such as in the viewer, brings its thumbnail into view. Only the strip scrolls.
+    useEffect(() => {
+        const strip = list.current;
+        const thumb = strip?.children[position];
+        if (!strip || !thumb) return;
+        const box = strip.getBoundingClientRect();
+        const at = thumb.getBoundingClientRect();
+        strip.scrollBy?.({
+            left: strip.scrollWidth > strip.clientWidth ? at.left - box.left - (box.width - at.width) / 2 : 0,
+            top: strip.scrollHeight > strip.clientHeight ? at.top - box.top - (box.height - at.height) / 2 : 0,
+            behavior: reduced ? "auto" : "smooth",
+        });
+    }, [position, reduced]);
     if (!item) return null;
     const video = item.kind.name === "Video";
     const index = items.indexOf(item);
@@ -195,16 +218,14 @@ export function MediaSection({
                     }
                     onClick={() => onOpen(index, video)}
                 >
-                    <img
+                    <MediaStill
                         key={item.key}
-                        src={item.preview.src}
-                        srcSet={item.preview.srcSet ?? undefined}
-                        sizes={item.preview.srcSet ? "(width < 48em) 100vw, 780px" : undefined}
+                        item={item}
+                        sizes={PREVIEW_SIZES}
                         alt=""
                         width={1280}
                         height={720}
-                        loading="lazy"
-                        decoding="async"
+                        lazy
                     />
                     {video && (
                         <>
@@ -218,7 +239,7 @@ export function MediaSection({
                     )}
                 </button>
                 <div className="bd-media-thumbs">
-                    <ul className="bd-media-thumbs__list">
+                    <ul ref={list} className="bd-media-thumbs__list">
                         {items.map((thumb, position) => (
                             <li key={thumb.key}>
                                 <MediaThumb
@@ -369,13 +390,21 @@ export function Related({ groups }: { groups: RelatedGroupView[] }) {
 /** Similar games in a row that scrolls sideways, with Previous and Next on desktop. Hidden when there are none. */
 export function SimilarGames({ similar }: { similar: Shelf<GameCard> }) {
     const phone = usePhoneLayout();
-    const row = useRef<HTMLUListElement>(null);
+    const row = useRef<HTMLUListElement | null>(null);
     const reduced = useMediaQuery("(prefers-reduced-motion: reduce)");
+    const [observe, edges] = useScrollEdges();
+    const rowRef = useCallback(
+        (element: HTMLUListElement | null) => {
+            row.current = element;
+            observe(element);
+        },
+        [observe],
+    );
     const status = similar.status.name;
     if (status === "Empty" || status === "Failed") return null;
     const scroll = (direction: 1 | -1) => {
         const element = row.current;
-        if (!element) return;
+        if (!element || (direction < 0 ? edges.start : edges.end)) return;
         element.scrollBy({ left: direction * element.clientWidth * 0.8, behavior: reduced ? "auto" : "smooth" });
     };
     return (
@@ -386,22 +415,18 @@ export function SimilarGames({ similar }: { similar: Shelf<GameCard> }) {
                 !phone &&
                 status === "Ready" && (
                     <div className="bd-scroll-buttons">
-                        <button
-                            type="button"
-                            className="bd-round-button bd-round-button--filled"
-                            aria-label={strings.game.previous}
+                        <ScrollButton
+                            icon="chevronLeft"
+                            label={strings.game.previous}
+                            atEdge={edges.start}
                             onClick={() => scroll(-1)}
-                        >
-                            <Icon name="chevronLeft" size={18} strokeWidth={2} />
-                        </button>
-                        <button
-                            type="button"
-                            className="bd-round-button bd-round-button--filled"
-                            aria-label={strings.game.next}
+                        />
+                        <ScrollButton
+                            icon="chevronRight"
+                            label={strings.game.next}
+                            atEdge={edges.end}
                             onClick={() => scroll(1)}
-                        >
-                            <Icon name="chevronRight" size={18} strokeWidth={2} />
-                        </button>
+                        />
                     </div>
                 )
             }
@@ -415,7 +440,7 @@ export function SimilarGames({ similar }: { similar: Shelf<GameCard> }) {
                     ))}
                 </div>
             ) : (
-                <ul ref={row} className="bd-side-scroll">
+                <ul ref={rowRef} className="bd-side-scroll">
                     {similar.items.map((game) => (
                         <li key={game.id}>
                             <GameCover game={game} sizes="128px" showLabel={false} />
@@ -425,6 +450,63 @@ export function SimilarGames({ similar }: { similar: Shelf<GameCard> }) {
             )}
         </DetailSection>
     );
+}
+
+/**
+ * Previous or Next for a row that scrolls sideways. At the row's end it reads as unavailable but keeps focus, so a
+ * keyboard user who pressed it to the end is not dropped to the top of the page.
+ */
+function ScrollButton({
+    icon,
+    label,
+    atEdge,
+    onClick,
+}: {
+    icon: "chevronLeft" | "chevronRight";
+    label: string;
+    atEdge: boolean;
+    onClick: () => void;
+}) {
+    return (
+        <button
+            type="button"
+            className="bd-round-button bd-round-button--filled bd-round-button--sm"
+            aria-label={label}
+            aria-disabled={atEdge || undefined}
+            onClick={onClick}
+        >
+            <Icon name={icon} size={16} strokeWidth={2} />
+        </button>
+    );
+}
+
+/**
+ * Whether a row that scrolls sideways shows its start and its end, kept current as it scrolls, resizes, or gains and
+ * loses items. Give the returned function the row element from its `ref`.
+ */
+function useScrollEdges() {
+    const [element, setElement] = useState<HTMLElement | null>(null);
+    const [edges, setEdges] = useState({ start: true, end: true });
+    useEffect(() => {
+        if (!element) return;
+        const update = () => {
+            const start = element.scrollLeft <= 1;
+            const end = element.scrollLeft + element.clientWidth >= element.scrollWidth - 1;
+            setEdges((shown) => (shown.start === start && shown.end === end ? shown : { start, end }));
+        };
+        update();
+        element.addEventListener("scroll", update, { passive: true });
+        const resize = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(update);
+        resize?.observe(element);
+        const items = new MutationObserver(update);
+        items.observe(element, { childList: true });
+        return () => {
+            element.removeEventListener("scroll", update);
+            resize?.disconnect();
+            items.disconnect();
+        };
+    }, [element]);
+    return [setElement, edges] as const;
 }
 
 /** The rail: where to buy, time to beat, and the facts with the game's links. Each shows only with something in it. */

@@ -1,31 +1,72 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { act, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { SessionView } from "braindance";
 import { describe, expect, it } from "vitest";
+import { AppProvider } from "../bridge/AppContext";
+import { MobileHeader } from "../components/shell/Headers";
+import { ToastProvider } from "../components/shell/Toast";
+import { pageFrame } from "../router/pages";
+import { RouterProvider } from "../router/RouterContext";
+import { Router } from "../router/router";
 import { strings } from "../strings";
-import { fakeApp } from "../testing/fakes";
+import { type FakeApp, fakeApp, sessionView } from "../testing/fakes";
+import { media } from "../testing/media";
 import { renderApp } from "../testing/render";
 
 function accountButton(): HTMLElement {
     return screen.getByRole("button", { name: strings.account });
 }
 
-describe("Account menu", () => {
-    it("opens for a guest with Sign in, Profile, the theme, and the project links", async () => {
-        await renderApp("/");
-        expect(accountButton().getAttribute("aria-expanded")).toBe("false");
-        await userEvent.click(accountButton());
-        expect(accountButton().getAttribute("aria-expanded")).toBe("true");
+function menu(): HTMLElement {
+    const panel = document.getElementById(accountButton().getAttribute("aria-controls") ?? "");
+    if (!panel) throw new Error("no menu");
+    return panel;
+}
 
-        const menu = document.getElementById(accountButton().getAttribute("aria-controls") ?? "");
-        if (!menu) throw new Error("no menu");
-        const inMenu = within(menu);
+function isOpen(): boolean {
+    return accountButton().getAttribute("aria-expanded") === "true";
+}
+
+/** The accessible names of the menu's keyboard stops, in order. */
+function stops(): string[] {
+    return Array.from(menu().querySelectorAll<HTMLElement>("a[href], button, input[type=radio]:checked")).map(
+        (element) =>
+            element instanceof HTMLInputElement
+                ? `theme:${element.value}`
+                : (element.textContent ?? "").replace(/\s*\(opens in a new tab\)/, "").trim(),
+    );
+}
+
+const ada = { signedIn: true, label: "Ada", initial: "A" };
+
+function signIn(fake: FakeApp, overrides: Parameters<typeof sessionView>[0] = {}) {
+    act(() => fake.session.set(sessionView({ ...ada, ...overrides })));
+}
+
+async function openMenu(path = "/", fake: FakeApp = fakeApp()) {
+    await renderApp(path, fake);
+    await userEvent.click(accountButton());
+    return fake;
+}
+
+describe("Account menu for a guest", () => {
+    it("shows who they are, Sign in, Profile, the theme, and the project links, in that order", async () => {
+        await openMenu();
+        const inMenu = within(menu());
         expect(inMenu.getByText(strings.guest)).toBeTruthy();
+        expect(inMenu.getByText(strings.menuGuestNote)).toBeTruthy();
         expect(inMenu.getByRole("link", { name: strings.signIn }).getAttribute("href")).toBe("/sign-in");
+        expect(stops()).toEqual([
+            strings.signIn,
+            strings.profileAndSettings,
+            "theme:Dark",
+            strings.releaseNotes,
+            strings.contactSupport,
+        ]);
+        expect(inMenu.queryByText(strings.accountAndSecurity)).toBeNull();
+        expect(inMenu.queryByText(strings.signOut)).toBeNull();
         expect(inMenu.getByRole("link", { name: strings.profileAndSettings }).getAttribute("href")).toBe("/profile");
-        expect(inMenu.getByRole("radiogroup", { name: strings.theme })).toBeTruthy();
         const support = inMenu.getByRole("link", { name: new RegExp(strings.contactSupport) });
         expect(support.getAttribute("href")).toBe("mailto:support@example.com");
         expect(support.getAttribute("target")).toBeNull();
@@ -33,56 +74,352 @@ describe("Account menu", () => {
         expect(notes.getAttribute("rel")).toBe("noopener noreferrer");
     });
 
-    it("closes on Escape and gives focus back to the button", async () => {
+    it("is a plain disclosure: closed at rest, no menu role, no popup promise", async () => {
         await renderApp("/");
+        const button = accountButton();
+        expect(button.getAttribute("aria-expanded")).toBe("false");
+        expect(button.hasAttribute("aria-haspopup")).toBe(false);
+        expect(button.getAttribute("aria-controls")).toBeTruthy();
+        await userEvent.click(button);
+        expect(document.querySelector("[role=menu], [role=menuitem]")).toBeNull();
+        expect(button.hasAttribute("aria-haspopup")).toBe(false);
+    });
+
+    it("has the user icon in the button, and no initial", async () => {
+        await renderApp("/");
+        expect(accountButton().querySelector("svg")).toBeTruthy();
+        expect(accountButton().textContent).toBe("");
+    });
+});
+
+describe("Account menu for someone signed in", () => {
+    it("lists Profile, Account and security, the theme, the links, and Sign out, with no Sign in", async () => {
+        const fake = fakeApp();
+        await renderApp("/", fake);
+        signIn(fake);
         await userEvent.click(accountButton());
+
+        expect(stops()).toEqual([
+            strings.profileAndSettings,
+            strings.accountAndSecurity,
+            "theme:Dark",
+            strings.releaseNotes,
+            strings.contactSupport,
+            strings.signOut,
+        ]);
+        const inMenu = within(menu());
+        expect(inMenu.getByRole("link", { name: strings.accountAndSecurity }).getAttribute("href")).toBe("/account");
+        expect(inMenu.queryByRole("link", { name: strings.signIn })).toBeNull();
+        expect(inMenu.queryByRole("link", { name: strings.account })).toBeNull();
+        expect(inMenu.queryByText(strings.guest)).toBeNull();
+    });
+
+    it("names the account first by its label, with the label in a title for long ones", async () => {
+        const fake = fakeApp();
+        await renderApp("/", fake);
+        const long = "a.very.long.address.that.does.not.fit.on.one.line@example.com";
+        signIn(fake, { label: long, initial: "A" });
+        await userEvent.click(accountButton());
+
+        const label = within(menu()).getByText(long);
+        expect(label.getAttribute("title")).toBe(long);
+        expect(within(menu()).getByText(strings.signedInAs)).toBeTruthy();
+    });
+
+    it("shows a bar and never the word Signed in while the label is read", async () => {
+        const fake = fakeApp();
+        await renderApp("/", fake);
+        signIn(fake, { label: null, initial: null, resolving: true });
+        await userEvent.click(accountButton());
+
+        expect(within(menu()).getByText(strings.signedInAs)).toBeTruthy();
+        expect(within(menu()).queryByText(strings.signedIn)).toBeNull();
+        expect(menu().querySelector(".bd-skeleton")).toBeTruthy();
+        expect(menu().querySelector(".bd-menu__avatar svg")).toBeTruthy();
+    });
+
+    it("says only Signed in when no label can be read", async () => {
+        const fake = fakeApp();
+        await renderApp("/", fake);
+        signIn(fake, { label: null, initial: null, resolving: false });
+        await userEvent.click(accountButton());
+
+        expect(within(menu()).getByText(strings.signedIn)).toBeTruthy();
+        expect(within(menu()).queryByText(strings.signedInAs)).toBeNull();
+    });
+
+    it("keeps the identity out of the keyboard's way", async () => {
+        const fake = fakeApp();
+        await renderApp("/", fake);
+        signIn(fake);
+        await userEvent.click(accountButton());
+        const identity = menu().querySelector(".bd-menu__identity");
+        expect(identity?.querySelector("a, button, input, [tabindex]")).toBeNull();
+    });
+});
+
+describe("Header avatar", () => {
+    it("shows the initial, hidden from screen readers, and keeps the account's name", async () => {
+        const fake = fakeApp();
+        await renderApp("/", fake);
+        signIn(fake);
+
+        const button = accountButton();
+        expect(button.textContent).toBe("A");
+        expect(button.querySelector("[aria-hidden=true]")?.textContent).toBe("A");
+        expect(button.getAttribute("aria-label")).toBe(strings.account);
+        expect(button.getAttribute("title")).toBeNull();
+        expect(button.textContent).not.toContain("Ada");
+    });
+
+    it("shows the user icon while the account is not known", async () => {
+        const fake = fakeApp();
+        await renderApp("/", fake);
+        signIn(fake, { label: null, initial: null, resolving: true });
+
+        expect(accountButton().querySelector("svg")).toBeTruthy();
+        expect(accountButton().textContent).toBe("");
+    });
+
+    it("wears the ring while its menu is open and on Profile, then not", async () => {
+        await renderApp("/");
+        expect(accountButton().classList.contains("is-current")).toBe(false);
+        await userEvent.click(accountButton());
+        expect(accountButton().classList.contains("is-current")).toBe(true);
+        await userEvent.keyboard("{Escape}");
+        expect(accountButton().classList.contains("is-current")).toBe(false);
+    });
+
+    it.each(["/profile", "/account"])("wears the ring on %s", async (path) => {
+        await renderApp(path);
+        expect(accountButton().classList.contains("is-current")).toBe(true);
+    });
+
+    it("wears the ring on the phone's Profile link when its page is the account's, with the initial", async () => {
+        // Phones draw their own bar on Profile and Account, so the shell's header is drawn here as the frame says.
+        media.desktop = false;
+        const fake = fakeApp();
+        await renderApp("/", fake);
+        signIn(fake);
+        const router = new Router(fake.app.routes, window, "/", null);
+        render(
+            <AppProvider app={fake.app}>
+                <RouterProvider router={router}>
+                    <ToastProvider>
+                        <MobileHeader frame={{ ...pageFrame(null), account: true, mobileHeader: true }} />
+                    </ToastProvider>
+                </RouterProvider>
+            </AppProvider>,
+        );
+        const link = screen.getAllByRole("link", { name: strings.profile }).at(-1) as HTMLElement;
+        expect(link.classList.contains("is-current")).toBe(true);
+        expect(link.getAttribute("aria-current")).toBe("page");
+        expect(link.textContent).toBe("A");
+    });
+
+    it("does not wear the ring elsewhere on the phone", async () => {
+        media.desktop = false;
+        await renderApp("/");
+        const link = screen.getByRole("link", { name: strings.profile });
+        expect(link.classList.contains("is-current")).toBe(false);
+    });
+});
+
+describe("Account menu theme", () => {
+    it("shows the chosen theme and chooses another through Kotlin once, updating its icon and value", async () => {
+        const fake = await openMenu();
+        const value = () => menu().querySelector(".bd-menu__theme-value")?.textContent;
+        expect(value()).toBe(strings.themeDark);
+        expect(menu().querySelector(".bd-menu__theme > svg")).toBeTruthy();
+
+        const group = within(menu()).getByRole("radiogroup", { name: strings.theme });
+        await userEvent.click(within(group).getByRole("radio", { name: strings.themeLight }));
+
+        expect(fake.choose).toHaveBeenCalledTimes(1);
+        expect(value()).toBe(strings.themeLight);
+        expect(within(group).getByRole("radio", { name: strings.themeLight })).toHaveProperty("checked", true);
+    });
+
+    it("hides the value from screen readers", async () => {
+        await openMenu();
+        expect(menu().querySelector(".bd-menu__theme-value")?.getAttribute("aria-hidden")).toBe("true");
+    });
+});
+
+describe("Account menu keyboard", () => {
+    it("goes to the first and last stop from the button with the arrows", async () => {
+        const fake = fakeApp();
+        await renderApp("/", fake);
+        signIn(fake);
+        await userEvent.click(accountButton());
+        accountButton().focus();
+
+        await userEvent.keyboard("{ArrowDown}");
+        expect(document.activeElement?.textContent).toContain(strings.profileAndSettings);
+
+        accountButton().focus();
+        await userEvent.keyboard("{ArrowUp}");
+        expect(document.activeElement?.textContent).toContain(strings.signOut);
+    });
+
+    it("moves between stops with the arrows and wraps around", async () => {
+        const fake = fakeApp();
+        await renderApp("/", fake);
+        signIn(fake);
+        await userEvent.click(accountButton());
+        within(menu()).getByRole("link", { name: strings.profileAndSettings }).focus();
+
+        await userEvent.keyboard("{ArrowDown}");
+        expect(document.activeElement?.textContent).toContain(strings.accountAndSecurity);
+        await userEvent.keyboard("{ArrowUp}{ArrowUp}");
+        expect(document.activeElement?.textContent).toContain(strings.signOut);
+        await userEvent.keyboard("{ArrowDown}");
+        expect(document.activeElement?.textContent).toContain(strings.profileAndSettings);
+    });
+
+    it("treats the theme group as one stop that the arrows pass through without choosing", async () => {
+        const fake = fakeApp();
+        await renderApp("/", fake);
+        signIn(fake);
+        await userEvent.click(accountButton());
+        const checked = within(menu()).getByRole("radio", { name: strings.themeDark });
+        checked.focus();
+
+        await userEvent.keyboard("{ArrowDown}");
+        expect(document.activeElement?.textContent).toContain(strings.releaseNotes);
+        expect(fake.choose).not.toHaveBeenCalled();
+
+        await userEvent.keyboard("{ArrowUp}");
+        expect(document.activeElement).toBe(checked);
+        await userEvent.keyboard("{ArrowUp}");
+        expect(document.activeElement?.textContent).toContain(strings.accountAndSecurity);
+        expect(fake.choose).not.toHaveBeenCalled();
+    });
+
+    it("still chooses a theme with Left and Right", async () => {
+        const fake = await openMenu();
+        within(menu()).getByRole("radio", { name: strings.themeDark }).focus();
+
+        await userEvent.keyboard("{ArrowLeft}");
+
+        expect(fake.choose).toHaveBeenCalledTimes(1);
+        expect(within(menu()).getByRole("radio", { name: strings.themeSystem })).toHaveProperty("checked", true);
+    });
+
+    it("tabs through the theme group as one stop", async () => {
+        await openMenu();
+        within(menu()).getByRole("link", { name: strings.profileAndSettings }).focus();
+        await userEvent.tab();
+        expect((document.activeElement as HTMLInputElement).type).toBe("radio");
+        expect((document.activeElement as HTMLInputElement).value).toBe("Dark");
+        await userEvent.tab();
+        expect(document.activeElement?.textContent).toContain(strings.releaseNotes);
+    });
+
+    it("closes on Escape and gives focus back to the button", async () => {
+        await openMenu();
         await userEvent.tab();
         await userEvent.keyboard("{Escape}");
-        expect(accountButton().getAttribute("aria-expanded")).toBe("false");
+        expect(isOpen()).toBe(false);
         expect(document.activeElement).toBe(accountButton());
     });
 
     it("traps nothing: tabbing past its last item closes it", async () => {
-        await renderApp("/");
-        await userEvent.click(accountButton());
-        for (let step = 0; step < 12 && accountButton().getAttribute("aria-expanded") === "true"; step++) {
-            await userEvent.tab();
-        }
-        expect(accountButton().getAttribute("aria-expanded")).toBe("false");
+        await openMenu();
+        for (let step = 0; step < 12 && isOpen(); step++) await userEvent.tab();
+        expect(isOpen()).toBe(false);
     });
+});
 
+describe("Account menu dismissal", () => {
     it("closes on a press outside and when a page opens", async () => {
         await renderApp("/");
         await userEvent.click(accountButton());
         await userEvent.click(screen.getByRole("main"));
-        expect(accountButton().getAttribute("aria-expanded")).toBe("false");
+        expect(isOpen()).toBe(false);
 
         await userEvent.click(accountButton());
         await userEvent.click(screen.getByRole("link", { name: strings.profileAndSettings }));
         expect(window.location.pathname).toBe("/profile");
-        expect(accountButton().getAttribute("aria-expanded")).toBe("false");
+        expect(isOpen()).toBe(false);
     });
 
-    it("shows the signed-in name with Account in place of Sign in", async () => {
-        const fake = fakeApp();
-        await renderApp("/", fake);
-        act(() => fake.session.set({ signedIn: true, name: "Ada", resolving: false } as unknown as SessionView));
-        await userEvent.click(accountButton());
+    it("closes when an external row is pressed", async () => {
+        await openMenu();
+        await userEvent.click(within(menu()).getByRole("link", { name: new RegExp(strings.releaseNotes) }));
+        expect(isOpen()).toBe(false);
 
-        expect(screen.getByText("Ada")).toBeTruthy();
-        expect(screen.getByRole("link", { name: strings.account }).getAttribute("href")).toBe("/account");
-        expect(screen.queryByRole("link", { name: strings.signIn })).toBeNull();
-        expect(screen.queryByText(strings.guest)).toBeNull();
+        await userEvent.click(accountButton());
+        await userEvent.click(within(menu()).getByRole("link", { name: new RegExp(strings.contactSupport) }));
+        expect(isOpen()).toBe(false);
     });
 
-    it("never shows a generic word that later becomes a name", async () => {
+    it("closes when the session changes under it, and keeps the focus it had", async () => {
+        const fake = await openMenu();
+        within(menu()).getByRole("link", { name: strings.profileAndSettings }).focus();
+
+        signIn(fake);
+
+        expect(isOpen()).toBe(false);
+        expect(document.activeElement).toBe(accountButton());
+    });
+});
+
+describe("Sign out from the menu", () => {
+    it("signs out through Kotlin once, closes the menu, and focuses the button", async () => {
         const fake = fakeApp();
         await renderApp("/", fake);
-        act(() => fake.session.set({ signedIn: true, name: null, resolving: true } as unknown as SessionView));
+        signIn(fake);
         await userEvent.click(accountButton());
-        expect(screen.queryByText(strings.signedIn)).toBeNull();
 
-        act(() => fake.session.set({ signedIn: true, name: null, resolving: false } as unknown as SessionView));
-        expect(screen.getByText(strings.signedIn)).toBeTruthy();
+        await userEvent.dblClick(within(menu()).getByRole("button", { name: strings.signOut }));
+
+        expect(fake.signOut).toHaveBeenCalledTimes(1);
+        expect(isOpen()).toBe(false);
+        expect(document.activeElement).toBe(accountButton());
+    });
+
+    it("shows Sign out as disabled and ignores it while a sign-out runs", async () => {
+        const fake = fakeApp();
+        await renderApp("/", fake);
+        signIn(fake, { signingOut: true });
+        await userEvent.click(accountButton());
+
+        const row = within(menu()).getByRole("button", { name: strings.signOut });
+        expect(row.getAttribute("aria-disabled")).toBe("true");
+        await userEvent.click(row);
+        expect(fake.signOut).not.toHaveBeenCalled();
+        expect(isOpen()).toBe(true);
+    });
+
+    it("says Signed out once when the sign-out ends, and stays on the page", async () => {
+        const fake = fakeApp();
+        await renderApp("/discover", fake);
+        signIn(fake);
+        await userEvent.click(accountButton());
+        await userEvent.click(within(menu()).getByRole("button", { name: strings.signOut }));
+        expect(screen.queryByText(strings.signedOut)).toBeNull();
+
+        signIn(fake, { signingOut: true });
+        expect(screen.queryByText(strings.signedOut)).toBeNull();
+        act(() => fake.session.set(sessionView()));
+
+        expect(screen.getAllByText(strings.signedOut)).toHaveLength(1);
+        expect(window.location.pathname).toBe("/discover");
+        expect(screen.getByRole("heading", { level: 1, name: strings.pages.Discover })).toBeTruthy();
+
+        // Closing it and drawing again does not bring it back.
+        await userEvent.click(screen.getByRole("button", { name: strings.dismiss }));
+        act(() => fake.session.set(sessionView()));
+        await userEvent.click(accountButton());
+        expect(screen.queryByText(strings.signedOut)).toBeNull();
+    });
+
+    it("says nothing on a page that starts as a guest, and nothing for a sign-in", async () => {
+        const fake = fakeApp();
+        await renderApp("/", fake);
+        expect(screen.queryByText(strings.signedOut)).toBeNull();
+        signIn(fake);
+        expect(screen.queryByText(strings.signedOut)).toBeNull();
     });
 });

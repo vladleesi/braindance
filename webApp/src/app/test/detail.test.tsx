@@ -96,14 +96,45 @@ describe("Game page", () => {
         expect(screen.getByText("Based on 2 players")).toBeTruthy();
     });
 
-    it("shares the Kotlin link", async () => {
+    it("shares the Kotlin link from a menu where the browser has no share sheet", async () => {
         const writeText = vi.fn(() => Promise.resolve());
-        vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
+        vi.stubGlobal("navigator", { ...navigator, share: undefined, clipboard: { writeText } });
         const fake = fakeApp();
         startWith(fake, "openGame", gameView(DetailPhase.Ready, gamePage()));
         await renderApp("/games/42", fake);
-        await userEvent.click(screen.getByRole("button", { name: "Share Phantom Blade Zero" }));
+        const share = screen.getByRole("button", { name: "Share Phantom Blade Zero" });
+        await userEvent.click(share);
+        expect(share.getAttribute("aria-expanded")).toBe("true");
+        expect(fake.app.share.targets).toHaveBeenCalledWith(
+            "https://app.test/games/42",
+            strings.shareMessage("Phantom Blade Zero"),
+        );
+        const menu = document.getElementById(share.getAttribute("aria-controls") ?? "") as HTMLElement;
+        expect(within(menu).getByRole("link", { name: /Email/ }).getAttribute("href")).toMatch(/^mailto:/);
+        expect(within(menu).getByRole("link", { name: /^X/ }).getAttribute("rel")).toBe("noopener noreferrer");
+        await userEvent.keyboard("{Escape}");
+        expect(share.getAttribute("aria-expanded")).toBe("false");
+        expect(document.activeElement).toBe(share);
+
+        await userEvent.click(share);
+        await userEvent.click(screen.getByRole("button", { name: strings.copyLink }));
         expect(writeText).toHaveBeenCalledWith("https://app.test/games/42");
+        expect(share.getAttribute("aria-expanded")).toBe("false");
+    });
+
+    it("opens the system's share sheet on a large screen where the browser has one", async () => {
+        const shareSheet = vi.fn(() => Promise.resolve());
+        vi.stubGlobal("navigator", { ...navigator, share: shareSheet, canShare: () => true });
+        const fake = fakeApp();
+        startWith(fake, "openGame", gameView(DetailPhase.Ready, gamePage()));
+        await renderApp("/games/42", fake);
+        const share = screen.getByRole("button", { name: "Share Phantom Blade Zero" });
+        await userEvent.click(share);
+        expect(shareSheet).toHaveBeenCalledWith({
+            title: strings.shareMessage("Phantom Blade Zero"),
+            url: "https://app.test/games/42",
+        });
+        expect(share.getAttribute("aria-expanded")).toBe("false");
     });
 
     it("says what failed and retries through Kotlin, with the offline message for no connection", async () => {
@@ -162,8 +193,20 @@ describe("Game page", () => {
             }),
         );
         await renderApp("/games/43", fake);
+        vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
         expect(document.querySelector('.bd-detail-body[aria-busy="true"]')).toBeTruthy();
         expect(screen.getByText(strings.detail.updating)).toBeTruthy();
+        const shimmer = () => document.querySelector(".bd-detail-page--switching");
+        expect(shimmer()).toBeTruthy();
+
+        // A version that loads at once keeps the shimmer on long enough to be seen.
+        const done = gameView(DetailPhase.Ready, gamePage("Phantom Blade Zero", { versions: versionChips(43) }));
+        act(() => last(fake.games).state.set(done));
+        expect(document.querySelector('.bd-detail-body[aria-busy="true"]')).toBeFalsy();
+        expect(shimmer()).toBeTruthy();
+        act(() => vi.advanceTimersByTime(600));
+        expect(shimmer()).toBeFalsy();
+        vi.useRealTimers();
     });
 
     it("replaces a legacy /game/ address with /games/ without a new entry", async () => {
@@ -414,11 +457,12 @@ describe("Giveaway page", () => {
 
     it("shares the Kotlin link", async () => {
         const writeText = vi.fn(() => Promise.resolve());
-        vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
+        vi.stubGlobal("navigator", { ...navigator, share: undefined, clipboard: { writeText } });
         const fake = fakeApp();
         startWith(fake, "openGiveaway", giveawayView(DetailPhase.Ready, giveawayPage()));
         await renderApp("/giveaway/7", fake);
         await userEvent.click(screen.getByRole("button", { name: "Share this giveaway" }));
+        await userEvent.click(screen.getByRole("button", { name: strings.copyLink }));
         expect(writeText).toHaveBeenCalledWith("https://app.test/giveaway/7");
     });
 

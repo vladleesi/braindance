@@ -794,9 +794,30 @@ function fakeAccount(): FakeAccount {
     };
 }
 
+/** What the session holder gives: a guest unless a test says who is signed in. */
+export function sessionView(
+    overrides: Partial<{
+        signedIn: boolean;
+        label: string | null;
+        initial: string | null;
+        resolving: boolean;
+        signingOut: boolean;
+    }> = {},
+): SessionView {
+    return {
+        signedIn: false,
+        label: null,
+        initial: null,
+        resolving: false,
+        signingOut: false,
+        ...overrides,
+    } as unknown as SessionView;
+}
+
 export interface FakeApp {
     app: BraindanceWeb;
     session: FakeObservable<SessionView>;
+    signOut: ReturnType<typeof vi.fn>;
     search: FakeObservable<SearchView> & { text: string };
     searchCalls: {
         setText: ReturnType<typeof vi.fn>;
@@ -818,7 +839,17 @@ export interface FakeApp {
 
 /** A started app with Kotlin's shape: a guest, an idle search, the dark theme, and Home holders the test can drive. */
 export function fakeApp(): FakeApp {
-    const session = new FakeObservable({ signedIn: false, name: null, resolving: false } as unknown as SessionView);
+    const session = new FakeObservable(sessionView());
+    // As Kotlin does: only someone signed in starts a sign-out, and it ends when a test says so.
+    const signOut = vi.fn(() => {
+        const current = session.get();
+        if (current.signedIn && !current.signingOut) {
+            const { signedIn, label, initial, resolving } = current;
+            session.set(
+                sessionView({ signedIn, label: label ?? null, initial: initial ?? null, resolving, signingOut: true }),
+            );
+        }
+    });
     const searchState = new FakeObservable(searchView("")) as FakeObservable<SearchView> & { text: string };
     const theme = new FakeObservable(themeView(ThemeKind.Dark));
     const choose = vi.fn((kind: ThemeKind) => theme.set(themeView(kind)));
@@ -839,7 +870,7 @@ export function fakeApp(): FakeApp {
     const app = {
         startPath: null,
         routes: new FakeRoutes(),
-        session: { state: session },
+        session: { state: session, signOut },
         search: { state: searchState, maxLength: 128, ...searchCalls, loadMore: vi.fn(), retry: vi.fn() },
         theme: { state: theme, choose },
         links: {
@@ -857,6 +888,12 @@ export function fakeApp(): FakeApp {
             gamerPower: "https://gamerpower.example",
             supportEmail: "support@example.com",
             supportMail: "mailto:support@example.com",
+        },
+        share: {
+            targets: vi.fn((url: string, text: string) => [
+                { kind: { name: "Email" }, url: `mailto:?subject=${text}&body=${url}` },
+                { kind: { name: "X" }, url: `https://x.example/post?url=${url}` },
+            ]),
         },
         build: { version: "0.39.0", staging: false, sourceCommit: null },
         authRules: fakeAuthRules(),
@@ -942,6 +979,7 @@ export function fakeApp(): FakeApp {
     return {
         app,
         session,
+        signOut,
         search: searchState,
         searchCalls,
         theme,

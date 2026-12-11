@@ -22,6 +22,7 @@
     --bd-inverse-text: #0a0d14;
     --bd-hero-line: #12161f;
     --bd-skeleton: #1b202b;
+    --bd-shimmer: rgb(255 255 255 / 0.1);
     --bd-scrim: rgb(4 6 10 / 72%);
     --bd-danger: #ff3046;
     --bd-on-danger: #0a0d14;
@@ -54,7 +55,7 @@
     --bd-trail-sm: 2px 2px 0 var(--bd-cyan), 4px 4px 0 var(--bd-magenta), 6px 6px 0 var(--bd-yellow);
     --bd-trail-md: 3px 3px 0 var(--bd-cyan), 6px 6px 0 var(--bd-magenta), 9px 9px 0 var(--bd-yellow);
 
-    --bd-font: Poppins, ui-sans-serif, system-ui, sans-serif;
+    --bd-font: Poppins, "Poppins Fallback", ui-sans-serif, system-ui, sans-serif;
     --bd-motion: 120ms;
 
     --bd-radius-thumb: 6px;
@@ -86,6 +87,7 @@
     --bd-inverse-text: #f4f6fa;
     --bd-hero-line: #0a0d14;
     --bd-skeleton: #e1e5ec;
+    --bd-shimmer: rgb(255 255 255 / 0.55);
     --bd-scrim: rgb(10 13 20 / 55%);
 }
 

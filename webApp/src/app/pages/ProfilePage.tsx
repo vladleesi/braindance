@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import { ThemeKind } from "braindance";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import { useApp } from "../bridge/AppContext";
 import { useObservable } from "../bridge/useObservable";
 import { BackBar, usePhoneLayout } from "../components/browse/PageParts";
 import { Wordmark } from "../components/shell/Logo";
-import { ButtonLink } from "../components/ui/Button";
+import { Button, ButtonLink } from "../components/ui/Button";
 import { classes } from "../components/ui/classes";
 import { Icon, type IconName } from "../components/ui/Icon";
 import { Skeleton } from "../components/ui/Skeleton";
@@ -67,44 +67,102 @@ export default function ProfilePage(_: PageProps) {
     );
 }
 
-/** The guest's invitation to sign in, or the signed-in person's name and a way to Account. */
+/**
+ * The guest's invitation to sign in, or who is signed in with the way to Account and Sign out. The name is the
+ * label Kotlin gives: a bar while it is read, and "Signed in" only when it cannot be.
+ */
 function AccountCard({ phone }: { phone: boolean }) {
     const app = useApp();
     const session = useObservable(app.session.state);
     const page = strings.profilePage;
-    let name: ReactNode;
-    let note: string;
+    const signInLink = useRef<HTMLAnchorElement>(null);
+    const focusSignIn = useRef(false);
+    const card = useRef<HTMLElement>(null);
+    // Sign out takes the button the focus was on, so the focus goes to what the card offers next.
+    useEffect(() => {
+        if (session.signedIn || !focusSignIn.current) return;
+        focusSignIn.current = false;
+        // Only when the focus was lost with the Sign out button, or is still in the card, never from elsewhere.
+        const focused = document.activeElement;
+        if (focused === document.body || card.current?.contains(focused ?? null)) signInLink.current?.focus();
+    }, [session.signedIn]);
+    let who: ReactNode;
     if (!session.signedIn) {
-        name = strings.guest;
-        note = phone ? page.guestDescriptionShort : strings.guestDescription;
+        who = (
+            <div className="bd-account-card__text">
+                <h2 className="bd-account-card__name">{strings.guest}</h2>
+                <p className="bd-account-card__note">{phone ? page.guestDescriptionShort : strings.guestDescription}</p>
+            </div>
+        );
+    } else if (session.label === null && !session.resolving) {
+        who = (
+            <div className="bd-account-card__text">
+                <h2 className="bd-account-card__name">{strings.signedIn}</h2>
+            </div>
+        );
     } else {
-        name = session.name ?? (session.resolving ? <Skeleton width="60%" /> : strings.signedIn);
-        note = page.signedInDescription;
+        who = (
+            <div className="bd-account-card__text">
+                <p className="bd-account-card__eyebrow">{strings.signedInAs}</p>
+                {session.label === null ? (
+                    <h2 className="bd-account-card__name">
+                        <Skeleton width="60%" />
+                    </h2>
+                ) : (
+                    <h2 className="bd-account-card__name" title={session.label}>
+                        {session.label}
+                    </h2>
+                )}
+            </div>
+        );
     }
     return (
-        <section id={sections.account} className="bd-account-card" aria-label={page.account}>
+        <section ref={card} id={sections.account} className="bd-account-card" aria-label={page.account}>
             <div className="bd-account-card__who">
                 <span className="bd-account-card__avatar" aria-hidden="true">
-                    <Icon name="user" size={phone ? 26 : 30} strokeWidth={1.6} />
+                    {session.initial ?? <Icon name="user" size={phone ? 26 : 30} strokeWidth={1.6} />}
                 </span>
-                <div className="bd-account-card__text">
-                    <h2 className="bd-account-card__name">{name}</h2>
-                    <p className="bd-account-card__note">{note}</p>
-                </div>
+                {who}
             </div>
             <div className="bd-account-card__actions">
                 {session.signedIn ? (
-                    <ButtonLink to={app.routes.account()} variant="secondary" size={phone ? "lg" : "md"} block={phone}>
-                        {page.openAccount}
-                    </ButtonLink>
+                    <>
+                        <ButtonLink
+                            to={app.routes.account()}
+                            variant="primary"
+                            icon="shield"
+                            className="bd-account-card__account"
+                        >
+                            {strings.accountAndSecurity}
+                        </ButtonLink>
+                        <Button
+                            variant="secondary"
+                            className="bd-account-card__sign-out"
+                            busy={session.signingOut}
+                            onClick={() => {
+                                focusSignIn.current = true;
+                                app.session.signOut();
+                            }}
+                        >
+                            {strings.signOut}
+                        </Button>
+                    </>
                 ) : (
-                    <ButtonLink to={app.routes.signIn()} variant="primary" size={phone ? "lg" : "md"} block={phone}>
+                    <ButtonLink
+                        ref={signInLink}
+                        to={app.routes.signIn()}
+                        variant="primary"
+                        size={phone ? "lg" : "md"}
+                        block={phone}
+                    >
                         {strings.signIn}
                     </ButtonLink>
                 )}
             </div>
             <div className="bd-account-card__coming">
-                <span className="bd-account-card__coming-label">{page.comingWithAccounts}</span>
+                <span className="bd-account-card__coming-label">
+                    {session.signedIn ? page.comingSoon : page.comingWithAccounts}
+                </span>
                 <ul className="bd-account-card__tags">
                     {[page.statistics, page.activity, page.reviews, page.settings].map((feature) => (
                         <li key={feature} className="bd-tag bd-tag--sm bd-tag--strong">

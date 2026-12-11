@@ -1,14 +1,44 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import markOnInk from "../../../../../docs/branding/logo/svg/mark-echo-on-ink.svg";
-import wordmarkOnInk from "../../../../../docs/branding/logo/svg/wordmark-echo-on-ink.svg";
+import wordmarkEcho from "../../../../../docs/branding/logo/svg/wordmark-echo.svg";
 import wordmarkInk from "../../../../../docs/branding/logo/svg/wordmark-ink.svg";
+import { classes } from "../ui/classes";
 import { useLightTheme } from "./Theme";
 
-/** The wordmark from the brand kit: with its trail on Ink in the dark theme, in ink without it in the light theme. */
-export function Wordmark({ alt = "" }: { alt?: string }) {
+/**
+ * The wordmark from the brand kit, as the landing site shows it: white with its trail in the dark theme, in ink without
+ * it in the light theme. Both files place the letters identically, so the two themes put them on the same pixels. The
+ * box is cropped to the letters, and each place sets its width in CSS.
+ */
+export function Wordmark({ alt = "", className }: { alt?: string; className?: string }) {
     const light = useLightTheme();
-    return <img className="bd-wordmark" src={light ? wordmarkInk : wordmarkOnInk} alt={alt} width={147} height={28} />;
+    return (
+        <span className={classes("bd-wordmark", className)}>
+            <picture>
+                <ForcedColorsWordmarks />
+                <img src={light ? wordmarkInk : wordmarkEcho} alt={alt} width={2480} height={720} />
+            </picture>
+        </span>
+    );
+}
+
+/**
+ * Forced colours paint the page in the system's palette but leave images alone, so there the wordmark follows that
+ * palette's scheme instead of the chosen theme: ink on a light palette, white on a dark one.
+ */
+function ForcedColorsWordmarks() {
+    return (
+        <>
+            <source
+                media="(forced-colors: active) and (prefers-color-scheme: dark)"
+                srcSet={wordmarkEcho}
+                width={2480}
+                height={720}
+            />
+            <source media="(forced-colors: active)" srcSet={wordmarkInk} width={2480} height={720} />
+        </>
+    );
 }
 
 /**
@@ -18,10 +48,13 @@ export function Wordmark({ alt = "" }: { alt?: string }) {
 export function HeaderLogo() {
     const light = useLightTheme();
     return (
-        <picture>
-            <source media="(max-width: 63.99em)" srcSet={markOnInk} width={36} height={36} />
-            <img className="bd-wordmark" src={light ? wordmarkInk : wordmarkOnInk} alt="" width={147} height={28} />
-        </picture>
+        <span className="bd-wordmark bd-wordmark--header">
+            <picture>
+                <source media="(max-width: 63.99em)" srcSet={markOnInk} width={36} height={36} />
+                <ForcedColorsWordmarks />
+                <img src={light ? wordmarkInk : wordmarkEcho} alt="" width={2480} height={720} />
+            </picture>
+        </span>
     );
 }
 

@@ -22,7 +22,9 @@ import {
 import { ErrorBoundary } from "../components/shell/ErrorBoundary";
 import { useToast } from "../components/shell/Toast";
 import type { Crumb } from "../components/ui/Breadcrumb";
+import { classes } from "../components/ui/classes";
 import { Skeleton } from "../components/ui/Skeleton";
+import { useLingering } from "../components/ui/useLingering";
 import type { PageProps } from "../router/pages";
 import { useLocation, useOverlay, usePageHolder, useRouter } from "../router/RouterContext";
 import { retryableLazy } from "../router/retryableLazy";
@@ -31,6 +33,9 @@ import { strings } from "../strings";
 
 // The viewer is its own chunk, loaded the first time it opens, and again on the next open after a failed load.
 const mediaViewer = retryableLazy(() => import("../components/media/MediaViewer"));
+
+/** How long a version switch's shimmer shows at least, so a switch that is quick still shows that it happened. */
+const SWITCH_SHOWN_MS = 600;
 
 /** The overlay name of the media viewer in history. */
 const MEDIA_OVERLAY = "media";
@@ -66,6 +71,7 @@ function GameContent({ game, view, holder }: { game: GameDetails; view: GameView
     const [selected, setSelected] = useState(0);
     const [autoplay, setAutoplay] = useState(false);
     const index = selected < game.media.length ? selected : 0;
+    const switching = useLingering(view.switchingVersion, SWITCH_SHOWN_MS);
     // Only a press of play starts a video: reopening the viewer with Forward shows its still again.
     useEffect(() => {
         if (overlay !== MEDIA_OVERLAY) setAutoplay(false);
@@ -105,7 +111,7 @@ function GameContent({ game, view, holder }: { game: GameDetails; view: GameView
         <MediaSection game={game} selected={index} onSelect={setSelected} onOpen={openViewer} />
     );
     return (
-        <div className="bd-detail-page">
+        <div className={classes("bd-detail-page", switching && "bd-detail-page--switching")}>
             <GameHero game={game} crumbs={gameCrumbs(app.routes, from, game.name)} share={share} />
             <DetailBody
                 busy={view.switchingVersion}
