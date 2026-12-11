@@ -2,7 +2,7 @@
 name: change-architect
 description: Read-only Architect for specifying a repository change in team delivery.
 model: opus
-effort: high
+effort: xhigh
 disallowedTools: Write, Edit, NotebookEdit
 ---
 
