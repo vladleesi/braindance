@@ -18,15 +18,16 @@
   again. Test both sides: the Kotlin rules in `BridgeTest` (`:webApp:jsBrowserTest`), and the compiled library through
   React in `kotlinBridge.test.tsx` (`:webApp:webTest`), never only against `FakeObservable`. Prove each new test fails
   under a named deliberate bug in a disposable copy.
-- Keep HTML metadata, favicons, `theme.js`, and the site's static files in `webApp` (`index.html`,
+- Keep HTML metadata, favicons, the inline theme script, and the site's static files in `webApp` (`index.html`,
   `src/jsMain/resources`). Put logic and rules that Android and iOS also need in `core`.
 - Give every element that opens a page a real link through `Link` or `ButtonLink` with a path from Kotlin, so
   modified and middle clicks reach the browser.
 - Give every page a browser tab title with `usePageTitle(name)` once its name is known. Home keeps "Braindance".
-- Keep the content security policy strict: scripts and styles only from the site's files (no inline script, inline
-  `<style>`, or `style=""` in HTML), requests only to this environment's API, images only from the API, IGDB, and
-  YouTube's thumbnails, and YouTube's privacy-enhanced player only after a click. Change `webContentSecurityPolicy`
-  and the CI policy check together.
+- Keep the content security policy strict: scripts and styles only from the site's files, with one inline script, the
+  theme script of `index.html`, allowed by a hash the build computes (nothing else inline, no inline `<style>` or
+  `style=""` in HTML, and never `unsafe-inline`), requests only to this environment's API, images only from the API,
+  IGDB, and YouTube's thumbnails, and YouTube's privacy-enhanced player only after a click. Change
+  `webContentSecurityPolicy` and the CI policy check together.
 - Pin npm packages exactly in `package-lock.json` and install them only through Gradle (`npm ci --ignore-scripts`).
   Never add `ws`: Ktor imports it only in Node, and Vite replaces it with an empty module. Keep `@js-joda/core` at the
   version kotlinx-datetime declares.
@@ -46,7 +47,9 @@
   chunk, all CSS, and the fonts. Inspect production output before accepting a material dependency, large font, or
   image, and remove unused variants. Never raise a limit to make a change fit without the owner's approval.
 - Add no hand-written `preload`, `modulepreload`, `preconnect`, or `dns-prefetch` links. Preload only measured,
-  startup-critical fonts or images.
+  startup-critical fonts or images. The one exception is what `webDistribution` generates: a `modulepreload` of a fixed
+  page's own lazy chunk and its static imports, between that page's `page-code` markers. The worker removes them from
+  game, giveaway, and event pages. Never name another page's code, and keep sign-in and account code to their pages.
 - Keep each page in its own chunk, loaded when it first opens, and keep sign-in and account code out of the initial
   load.
 - Keep verbose HTTP logging and development diagnostics out of production builds. Preserve source maps only according

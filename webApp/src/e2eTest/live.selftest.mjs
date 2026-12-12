@@ -80,6 +80,9 @@ function apiAnswer(request, response) {
     const answers = {
         "/v1/games/trending": GAMES.map(({ id, name }) => ({ id, name, reason: "new_release" })),
         "/v1/games/anticipated": GAMES,
+        "/v1/games/this-week": [],
+        "/v1/games/top-of-year": { year: 2026, games: GAMES },
+        "/v1/games/all-time": GAMES,
         "/v1/giveaways": [{ id: 7, title: "Selftest Giveaway", type: "Game", status: "Active" }],
         "/v1/giveaways/7": { id: 7, title: "Selftest Giveaway", type: "Game", status: "Active" },
         "/v1/events": [{ id: 3, name: "Selftest Showcase", start_time: 4102444800 }],
@@ -231,7 +234,7 @@ describe("the live mode on local servers", () => {
         clearRequests();
         const run = await runLiveMode();
         assert.equal(run.code, 0, run.output);
-        for (const journey of [1, 2, 3, 4, 5, 6, 7])
+        for (const journey of [1, 2, 3, 4, 5, 6, 7, 8])
             assert.match(run.output, new RegExp(`\\bok \\d+ - L${journey}\\.`));
         assert.doesNotMatch(run.output, /\bnot ok\b/);
         assertRedacted(run.output, "the output");

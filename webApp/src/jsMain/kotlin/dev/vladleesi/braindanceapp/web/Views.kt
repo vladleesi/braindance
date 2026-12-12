@@ -66,12 +66,15 @@ class Shelf<T> internal constructor(
 
 /**
  * An image as `src` and, where the image host serves several sizes, a `srcset` of width descriptors from the smallest.
- * Every address is HTTPS, or the configured API's own origin.
+ * [compactSrcSet] is that list up to IGDB's 264 px cover, for compact phone layouts where the web app lets a cover's
+ * density fall to about 2x, and is null whenever [srcSet] is null. Every address is HTTPS, or the configured API's own
+ * origin.
  */
 @JsExport
 class ImageSources internal constructor(
     val src: String,
     val srcSet: String?,
+    val compactSrcSet: String? = null,
 )
 
 /** Why a game card stands out, shown under its title. */

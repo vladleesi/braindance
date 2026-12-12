@@ -151,7 +151,8 @@ default content color.
   System is the default and follows changes to device or browser appearance. The app stores the choice locally and
   the platform hosts apply it to browser chrome and native system bars.
   The web app has its own copy of the palette in `webApp/src/app/styles/tokens.css`. Keep it, the colors and storage
-  key in `theme.js`, and `THEME_KEY` in `core` in step with `Colors.kt` and the preference.
+  key in the inline theme script of `webApp/index.html`, and `THEME_KEY` in `core` in step with `Colors.kt` and the
+  preference.
 
 | Piece | Where | Use |
 | --- | --- | --- |
@@ -279,7 +280,10 @@ Documentation-only changes need link and accuracy checks, not an app build.
 
 `webE2e` builds the distribution, serves it on this computer through its own `_worker.js` and `_headers`, and lets no
 request leave the computer. After every step it checks for policy violations, uncaught errors, unexpected status
-codes, one `h1`, alt text, named links and buttons, and sideways scrolling. The run without fixtures takes the build's
+codes, one `h1`, alt text, named links and buttons, and sideways scrolling. Beyond the journeys, it loads Home with
+every file in `assets/` blocked to prove that the inline theme script alone applies the stored theme, checks that every
+page carries the script that its policy's hash allows and its own page code, and that a direct load of a fixed page
+requests only scripts its HTML names. The run without fixtures takes the build's
 API URL (`STAGING_BACKEND_BASE_URL`, or `BACKEND_BASE_URL` for `WEB_ENVIRONMENT=production`), which it never reaches,
 or none, as in pull request builds. A failed
 journey leaves its screenshot, DOM, and log in `webApp/build/e2e/`. The same test's live mode (`:webApp:webE2eLive`),
@@ -396,9 +400,25 @@ each page's HTML head. Every address therefore gets its own title, description, 
 | `/games/{id}`, `/game/{id}`, `/giveaway/{id}`, `/events/{id}` | `_worker.js`, a Cloudflare Pages Function, from the API | No: previews for shared links |
 | Any other address, or an unknown game or giveaway ID | `404.html` or `_worker.js`, with status 404 | No |
 
-- **Fixed pages:** `webPages` in `webApp/build.gradle.kts` holds their titles and descriptions. The build copies the
-  final `index.html` for each, replacing the tags between its `page-meta` markers, and writes `sitemap.xml`.
-  `WEB_PUBLIC_URL` (default `https://app.braindancegg.com`) sets the canonical and image addresses.
+- **Fixed pages:** `webPages` in `webApp/build.gradle.kts` holds their titles and descriptions, and the module of the
+  page code each opens (`pageModule`). The build copies the final `index.html` for each, replacing the tags between its
+  `page-meta` markers, and writes `sitemap.xml`. `WEB_PUBLIC_URL` (default `https://app.braindancegg.com`) sets the
+  canonical and image addresses.
+- **Page code:** each fixed page also names its own code. `webDistribution` reads Vite's manifest, which it does not
+  deploy, and writes `<link rel="modulepreload">` links between `page-code` markers right before the end of the head:
+  the page's lazy chunk first, then every chunk it imports statically that the entry does not already load. The
+  browser fetches them with the entry instead of after it starts, and Vite's loader finds them already there. No
+  other kind of hint, CSS, or other page's code goes in a block, and sign-in and account code appears only on those two
+  pages. `webBudget` checks that each page's block starts with its own page's chunk and holds no other page's code,
+  and `webE2e` checks the pages as served. Game, giveaway, and event pages open other code, so the worker empties
+  the block of the copy it serves, and Pages' `Link` header made from it. The degraded paths serve Home's page as it is,
+  with Home's code: the worker's own failure and `_redirects` when the Function does not run. That costs those visitors
+  one small download, and nothing breaks, so it is accepted. A visit to `/account` without a session moves on to Home,
+  whose code then loads after Account's own.
+- **Theme script:** the one inline script every app page carries applies the stored theme before the first paint,
+  without a request of its own. The page's policy allows it by the hash of its text, which the build computes from
+  `index.html` (`webContentSecurityPolicy`). Edit it only in `index.html`, keep it ASCII, restart `webDev` to pick up
+  the new hash, and note that `webDistribution` fails unless every page carries exactly that script.
 - **Missing pages:** The standalone `404.html` links to Home and Discover and loads no app bundle. Pages serves it
   for unmatched addresses. The worker serves it with a specific heading for a confirmed missing game or giveaway.
 - **Game, giveaway, and event pages:** `_routes.json` runs `_worker.js` only on their paths; every other request stays a free
@@ -471,6 +491,11 @@ web command with the Node.js the Kotlin plugin downloads (`webApp/build.gradle.k
   initial load.
 - **Media:** a video is a still with a play button until the user presses it. Only then does the privacy-enhanced
   YouTube player load, from the address Kotlin built (`components/media/MediaViewer.tsx`).
+- **Cover sizes:** Kotlin gives an IGDB cover as `ImageSources` with `srcSet` (180, 264, and 540 px wide) and
+  `compactSrcSet` (180 and 264 px). `CoverPicture` (`components/ui/CoverCard.tsx`) draws a `<picture>` whose source
+  takes the compact list below 48em, so a phone downloads the 264 px cover where its density would ask for the 540 px
+  one, which looks slightly softer on the sharpest screens. Only covers carry the compact list. A cover drawn large on
+  phones, such as the event page's games, opts out with `fullSizeOnPhones`. The `bd-picture` element adds no box.
 - **Failures:** each page's code, and the media viewer's, loads when it first opens (`router/retryableLazy.ts`). When
   it cannot load, because the connection dropped or a new deployment replaced the file, the header and navigation stay
   and the page's place offers Try again and Reload page. The viewer closes through history and says so instead.
@@ -478,9 +503,10 @@ web command with the Node.js the Kotlin plugin downloads (`webApp/build.gradle.k
 - **Styles:** the tokens are CSS custom properties in `styles/tokens.css`. Font sizes are in `rem`, every transition
   uses `var(--bd-motion)` so reduced motion can stop it, and windows narrower than 48em get the phone layout.
 - **Development:** `./gradlew :webApp:webDev` serves the development library on port 8080 and reloads React code as
-  you edit it. Restart it after a Kotlin change. Only the development page's policy allows the inline scripts and
-  styles of hot reload and its WebSocket. The production build carries the strict policy, and
-  `:webApp:webDistribution` fails unless the page has exactly that policy.
+  you edit it. Restart it after a Kotlin change or an edit of the theme script in `index.html`, whose hash the
+  policy carries. Only the development page's policy allows the inline scripts and styles of hot reload and its
+  WebSocket. The production build carries the strict policy, and `:webApp:webDistribution` fails unless every page has
+  exactly that policy and the one inline script whose hash it names.
 - **Design system:** `./gradlew :webApp:webStorybook` serves Storybook on `http://localhost:6006/`. It shows the tokens,
   read from `styles/tokens.css`, the type and the trail, the logo, and the shared components, in either theme from the
   toolbar, with the accessibility panel. Stories sit next to their components (`*.stories.tsx`), and the token pages are

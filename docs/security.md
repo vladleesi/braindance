@@ -32,8 +32,11 @@ To report a vulnerability, see the [security policy](../SECURITY.md).
   - Snapshots also refresh weekly.
 - **Web page policy:** the web build fails unless `index.html`, which every fixed page copies, carries exactly the
   content security policy that `webContentSecurityPolicy` in `webApp/build.gradle.kts` writes: scripts and styles only
-  from the site's own files, requests only to this environment's API, and no inline code. The validation workflow also
-  fails unless the production page sets `script-src 'self'`, `style-src 'self'`, `default-src 'self'`,
+  from the site's own files, plus one inline script that applies the theme before the first paint, allowed by the
+  hash the build computes from its text and never by `unsafe-inline`, a nonce, or `strict-dynamic`. The policy allows
+  requests only to this environment's API, and nothing else is inline. The build also fails unless every page carries
+  exactly that one script and the module entry. The validation workflow also fails unless the production page sets
+  `script-src 'self'` with one `sha256` source, `style-src 'self'`, `default-src 'self'`,
   `object-src 'none'`, and `base-uri 'self'`, allows no `unsafe-eval` or wildcard source, and `_headers` sends
   `frame-ancestors 'none'`, `X-Frame-Options`, `nosniff`, and HSTS for every page. The web app's npm packages install
   from `webApp/package-lock.json` with `npm ci --ignore-scripts`.

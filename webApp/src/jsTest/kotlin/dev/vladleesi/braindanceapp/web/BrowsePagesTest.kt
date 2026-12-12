@@ -245,6 +245,20 @@ internal class BrowsePagesTest : FacadeTest() {
     }
 
     @Test
+    fun aCardsCoverOffersCompactPhonesOnlyTheTwoSmallerSizes() {
+        val cover = "https://images.igdb.com/igdb/image/upload/t_720p/c3.jpg"
+        val image = GameCard(GameCardModel(3, "G", cover)).image
+
+        assertEquals(
+            "https://images.igdb.com/igdb/image/upload/t_cover_small_2x/c3.jpg 180w, " +
+                "https://images.igdb.com/igdb/image/upload/t_cover_big/c3.jpg 264w",
+            image?.compactSrcSet,
+        )
+        assertEquals("${image?.compactSrcSet}, $cover 540w", image?.srcSet)
+        assertNull(GameCard(GameCardModel(4, "G", "")).image)
+    }
+
+    @Test
     fun aFixtureBuildDrawsSampleImagesAndNoOtherBuildDoes() {
         val sample = "https://fixtures.invalid/igdb/image/upload/t_720p/cover-102.webp"
         try {
@@ -253,6 +267,7 @@ internal class BrowsePagesTest : FacadeTest() {
             assertTrue(drawn?.startsWith("data:image/svg+xml,") == true, drawn)
             assertEquals(drawn, coverSources(sample)?.src)
             assertNull(coverSources(sample)?.srcSet)
+            assertNull(coverSources(sample)?.compactSrcSet)
             assertNull(FixtureImages.dataUrlOrNull("https://images.igdb.com/igdb/image/upload/t_720p/cover-102.webp"))
             assertNull(FixtureImages.dataUrlOrNull("https://fixtures.invalid.example.com/cover-102.webp"))
 

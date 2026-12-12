@@ -2,7 +2,9 @@
 
 // Checks a production distribution against the web performance budget (items P1 to P5 of the web app plan), with no
 // dependencies. Sizes are gzip at level 9, as a CDN serves them at best.
-// Usage: node scripts/check-budget.mjs <dist directory>
+// Usage: node scripts/check-budget.mjs <dist directory> <page file>=<page module>...
+// Gradle passes the page module each page file opens (webPages in build.gradle.kts), such as
+// index.html=src/app/pages/HomePage.tsx, which P5 checks the page's code links against.
 
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
@@ -24,6 +26,19 @@ const LIMITS = {
 };
 
 const dist = resolve(process.argv[2] ?? "build/dist/web");
+// The name Vite gives a page module's chunk, by page file: HomePage for src/app/pages/HomePage.tsx.
+const pageChunkNames = new Map(
+    process.argv.slice(3).map((pair) => {
+        const [file = "", module = ""] = pair.split("=");
+        return [
+            file,
+            module
+                .split("/")
+                .pop()
+                ?.replace(/\.tsx?$/, "") ?? "",
+        ];
+    }),
+);
 const html = readFileSync(join(dist, "index.html"), "utf8");
 const failures = [];
 const rows = [];
@@ -38,9 +53,11 @@ function measure(group, file) {
     return row;
 }
 
-/** The distribution path of [url] from index.html, which carries the base path. */
+// The base path, which every file the page names starts with.
+const base = html.match(/<script type="module" crossorigin src="([^"]*?)assets\//)?.[1] ?? "/";
+
+/** The distribution path of [url] from a page, which carries the base path. */
 function fromPage(url) {
-    const base = html.match(/<script type="module" crossorigin src="([^"]*?)assets\//)?.[1] ?? "/";
     return url.startsWith(base) ? url.slice(base.length) : url.replace(/^\//, "");
 }
 
@@ -114,17 +131,109 @@ for (const file of walk(dist)) {
     }
 }
 
-// P5: no hints added by hand. Vite's own modulepreload links name only files the entry imports statically.
-for (const match of html.matchAll(/<link\b[^>]*\brel="([^"]+)"[^>]*>/g)) {
-    const rel = match[1] ?? "";
-    if (/\b(preload|preconnect|dns-prefetch|prefetch|prerender)\b/.test(rel)) {
-        failures.push(`P5: index.html has a ${rel} link: ${match[0]}`);
+// P5: no hints added by hand. Vite's own modulepreload links name only files the entry imports statically. Each fixed
+// page also carries, between page-code markers right before the end of its head, a modulepreload link for its own lazy
+// page chunk and then for every file that chunk imports statically beyond the entry's. Nothing else is hinted: no
+// other kind of link, no CSS, no dynamic import, and no other page's code: the first link must be the chunk of the page
+// module the page file opens, and sign-in and account code appears only in the two pages that open it.
+const MARKER_START = "<!-- page-code:start -->";
+const MARKER_END = "<!-- page-code:end -->";
+const pageCodeLink = /^<link rel="modulepreload" crossorigin href="([^"]+)">$/;
+// The pages whose own code, by chunk name, may include each sign-in chunk.
+const AUTH_CHUNK_PAGES = {
+    SignInPage: ["SignInPage"],
+    AccountPage: ["AccountPage"],
+    AuthParts: ["SignInPage", "AccountPage"],
+};
+const pageCode = [];
+
+function checkHints(name) {
+    const page = readFileSync(join(dist, name), "utf8");
+    const pageEntries = [...page.matchAll(/<script type="module" crossorigin src="([^"]+)"/g)].map((m) =>
+        fromPage(m[1]),
+    );
+    const pageStyles = [...page.matchAll(/<link rel="stylesheet" crossorigin href="([^"]+)"/g)].map((m) =>
+        fromPage(m[1]),
+    );
+    const pageInitial = staticGraph([...pageEntries, ...pageStyles]);
+    const starts = page.split(MARKER_START).length - 1;
+    const ends = page.split(MARKER_END).length - 1;
+    const startIndex = page.indexOf(MARKER_START);
+    const endIndex = page.indexOf(MARKER_END);
+    const hasBlock =
+        starts === 1 &&
+        ends === 1 &&
+        startIndex < endIndex &&
+        /^\s*<\/head>/.test(page.slice(endIndex + MARKER_END.length));
+    if (!hasBlock) failures.push(`P5: ${name} needs one page-code block right before the end of its head`);
+    const blockLinks = hasBlock
+        ? [...page.slice(startIndex + MARKER_START.length, endIndex).matchAll(/<[^>]*>/g)].map((m) => m[0])
+        : [];
+
+    for (const match of page.matchAll(/<link\b[^>]*\brel="([^"]+)"[^>]*>/g)) {
+        const rel = match[1] ?? "";
+        const inBlock = hasBlock && match.index > startIndex && match.index < endIndex;
+        if (/\b(preload|preconnect|dns-prefetch|prefetch|prerender)\b/.test(rel)) {
+            failures.push(`P5: ${name} has a ${rel} link: ${match[0]}`);
+        }
+        if (rel === "modulepreload" && !inBlock) {
+            const href = match[0].match(/href="([^"]+)"/)?.[1] ?? "";
+            if (!pageInitial.has(fromPage(href)))
+                failures.push(`P5: ${name} has a modulepreload of a file the entry does not import: ${href}`);
+        }
     }
-    if (rel === "modulepreload") {
-        const href = match[0].match(/href="([^"]+)"/)?.[1] ?? "";
-        if (!initial.has(fromPage(href)))
-            failures.push(`P5: modulepreload of a file the entry does not import: ${href}`);
+
+    if (!hasBlock || blockLinks.length === 0) {
+        if (hasBlock) failures.push(`P5: the page-code block of ${name} is empty`);
+        return;
     }
+    const files = [];
+    for (const tag of blockLinks) {
+        const href = tag.match(pageCodeLink)?.[1];
+        if (href === undefined || !href.startsWith(base)) {
+            failures.push(`P5: the page-code block of ${name} holds ${tag}, not a modulepreload link under ${base}`);
+            continue;
+        }
+        files.push(href.slice(base.length));
+    }
+    const expectedChunk = pageChunkNames.get(name);
+    if (expectedChunk === undefined) failures.push(`P5: no page module is known for ${name}`);
+    for (const file of files) {
+        const authChunk = file.match(/^assets\/(SignInPage|AccountPage|AuthParts)-/)?.[1];
+        if (authChunk !== undefined && !AUTH_CHUNK_PAGES[authChunk]?.includes(expectedChunk ?? "")) {
+            failures.push(
+                `P5: the page-code block of ${name} names ${file}, which only the sign-in and account pages may name`,
+            );
+        }
+    }
+    const [root, ...rest] = files;
+    if (
+        expectedChunk !== undefined &&
+        !new RegExp(`^assets/${expectedChunk}-[A-Za-z0-9_-]{8,}\\.js$`).test(root ?? "")
+    ) {
+        failures.push(`P5: the page-code block of ${name} starts with ${root}, not the chunk of ${expectedChunk}`);
+    }
+    if (root === undefined || !lazyRoots.has(root)) {
+        failures.push(`P5: the page-code block of ${name} starts with ${root}, which is not a lazy page chunk`);
+        return;
+    }
+    const closure = [...staticGraph([root])].filter((file) => file.endsWith(".js") && !pageInitial.has(file));
+    for (const file of rest) {
+        if (!closure.includes(file))
+            failures.push(`P5: the page-code block of ${name} names ${file}, which ${root} does not need`);
+    }
+    for (const file of closure) {
+        if (!files.includes(file))
+            failures.push(`P5: the page-code block of ${name} lacks ${file}, which ${root} needs`);
+    }
+    if (new Set(files).size !== files.length) failures.push(`P5: the page-code block of ${name} names a file twice`);
+    pageCode.push({ name, files, size: files.reduce((sum, file) => sum + gzip(file), 0) });
+}
+
+for (const name of readdirSync(dist)
+    .filter((file) => file.endsWith(".html") && file !== "404.html")
+    .sort()) {
+    checkHints(name);
 }
 
 function* walk(folder) {
@@ -150,6 +259,9 @@ for (const chunk of lazy) {
     );
 }
 console.log(`P3 all CSS: ${kb(cssGzip)} (limit ${kb(LIMITS.css)})`);
+for (const entry of pageCode) {
+    console.log(`P5 page code ${entry.name}: ${kb(entry.size)} with ${entry.files.length} file(s) preloaded`);
+}
 
 if (initialGzip > LIMITS.initial) failures.push(`P1: initial load ${kb(initialGzip)} is over ${kb(LIMITS.initial)}`);
 if (kotlinGzip > LIMITS.kotlin) failures.push(`P2: Kotlin chunk ${kb(kotlinGzip)} is over ${kb(LIMITS.kotlin)}`);

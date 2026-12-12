@@ -11,6 +11,8 @@
  * - Data comes from the public API, through the edge cache. The extracted preview is kept per data center for a day
  *   (games) or an hour (giveaways and unknown IDs), so repeated previews rarely leave the edge.
  * - The page itself is never cached here: it names the current deployment's bundle, which a later deployment replaces.
+ * - The page is Home's, which links the code of Home alone. These pages open other code, so their copy of that block is
+ *   emptied, and so is the Link header Pages makes from it, instead of loading Home's code for nothing.
  * - Any API failure serves the app's page with a generic preview. An address the app cannot open, or an unknown ID,
  *   gets the standalone error page with status 404.
  * - Game and giveaway pages ask not to be indexed: they are for previews, while the fixed pages carry search traffic.
@@ -25,6 +27,8 @@ const PUBLIC_ORIGIN = "__PUBLIC_ORIGIN__";
 const SITE_NAME = "Braindance";
 const META_START = "<!-- page-meta:start -->";
 const META_END = "<!-- page-meta:end -->";
+const PAGE_CODE_START = "<!-- page-code:start -->";
+const PAGE_CODE_END = "<!-- page-code:end -->";
 const DEFAULT_DESCRIPTION =
     "Discover popular and upcoming games, explore similar titles, and find free game giveaways in one place.";
 const DEFAULT_IMAGE_PATH = "/og-image.png";
@@ -88,7 +92,7 @@ async function previewPage(request, url, env, context) {
 
     const shell = await env.ASSETS.fetch(new URL("/", url));
     if (!shell.ok) return shell;
-    const body = request.method === "HEAD" ? null : withMeta(await shell.text(), renderMeta(meta));
+    const body = request.method === "HEAD" ? null : withoutPageCode(withMeta(await shell.text(), renderMeta(meta)));
     return htmlResponse(body, 200, shell.headers, url);
 }
 
@@ -106,6 +110,8 @@ function htmlResponse(body, status, assetHeaders, url) {
     headers.delete("content-length");
     headers.delete("etag");
     headers.delete("last-modified");
+    // Pages turns the page's code links into this header, which would name Home's code for every other page.
+    headers.delete("link");
     headers.set("content-type", "text/html; charset=utf-8");
     headers.set("cache-control", "public, max-age=0, must-revalidate");
     if (url.hostname.endsWith(".pages.dev")) headers.set("x-robots-tag", "noindex");
@@ -311,6 +317,14 @@ function withMeta(page, tags) {
     const end = page.indexOf(META_END, start);
     if (start === -1 || end === -1) return page;
     return `${page.slice(0, start + META_START.length)}\n${tags}\n    ${page.slice(end)}`;
+}
+
+/** [page] with nothing between the page-code markers, or unchanged when it has no such block. */
+function withoutPageCode(page) {
+    const start = page.indexOf(PAGE_CODE_START);
+    const end = page.indexOf(PAGE_CODE_END, start);
+    if (start === -1 || end === -1) return page;
+    return `${page.slice(0, start + PAGE_CODE_START.length)}\n    ${page.slice(end)}`;
 }
 
 function escapeHtml(value) {

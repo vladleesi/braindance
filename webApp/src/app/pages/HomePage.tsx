@@ -9,6 +9,7 @@ import { cardSizes, EventArt, GameCover, GiveawayArt } from "../components/brows
 import { Shelf } from "../components/browse/collections";
 import { usePhoneLayout } from "../components/browse/PageParts";
 import { ButtonLink } from "../components/ui/Button";
+import { CoverPicture } from "../components/ui/CoverCard";
 import { PageHeading } from "../router/PageHeading";
 import type { PageProps } from "../router/pages";
 import { usePageHolder } from "../router/RouterContext";
@@ -169,12 +170,11 @@ function Hero({ covers, phone }: { covers: ImageSources[]; phone: boolean }) {
                     .slice(0, 3)
                     .reverse()
                     .map((cover, index, all) => (
-                        <img
+                        <CoverPicture
                             key={cover.src}
+                            image={cover}
+                            sizes="(width < 48em) 94px, 168px"
                             className={`bd-hero__cover bd-hero__cover--${all.length - index}`}
-                            src={cover.src}
-                            srcSet={cover.srcSet ?? undefined}
-                            sizes={cover.srcSet ? "(width < 48em) 94px, 168px" : undefined}
                             alt=""
                             width={168}
                             height={224}

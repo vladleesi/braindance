@@ -30,10 +30,12 @@ import {
     gameView,
     giveawayPage,
     giveawayView,
+    igdbCover,
     shelf,
     versionChips,
 } from "../testing/fakes";
 import { media } from "../testing/media";
+import { expectCompactPicture, expectPlainImage } from "../testing/pictures";
 import { nextPopState, renderApp } from "../testing/render";
 
 type Opener = "openGame" | "openGiveaway" | "openEvent";
@@ -295,6 +297,51 @@ describe("Game page", () => {
         expect(screen.queryByRole("heading", { name: strings.game.similar })).toBeNull();
     });
 
+    it("gives the hero's cover and the similar games the compact list for phones, and the backdrop none", async () => {
+        const fake = fakeApp();
+        const cover = igdbCover("hero");
+        const similarCover = igdbCover("c7");
+        startWith(
+            fake,
+            "openGame",
+            gameView(DetailPhase.Ready, gamePage("Phantom Blade Zero", { cover }), {
+                similar: shelf(LoadStatus.Ready, [game(7, "Time Soul", null, null, similarCover)]),
+            }),
+        );
+        await renderApp("/games/42", fake);
+
+        expectCompactPicture(
+            screen.getByRole("img", { name: "Phantom Blade Zero cover" }),
+            cover,
+            "(width < 48em) 112px, 204px",
+        );
+        expect(screen.getByRole("img", { name: "Phantom Blade Zero cover" }).getAttribute("class")).toBe(
+            "bd-detail-cover",
+        );
+        expectCompactPicture(
+            screen.getByRole("link", { name: /Time Soul/ }).querySelector("img"),
+            similarCover,
+            "128px",
+        );
+        expect(document.querySelectorAll(".bd-picture")).toHaveLength(2);
+    });
+
+    it("keeps the cover that stands in for a missing backdrop a plain image", async () => {
+        const fake = fakeApp();
+        const cover = igdbCover("hero");
+        startWith(
+            fake,
+            "openGame",
+            gameView(DetailPhase.Ready, gamePage("Phantom Blade Zero", { cover, backdrop: null })),
+        );
+        await renderApp("/games/42", fake);
+
+        const backdrop = document.querySelector(".bd-detail-hero__backdrop");
+        expect(backdrop).toBeTruthy();
+        expectPlainImage(backdrop, cover, "100vw");
+        expect(document.querySelectorAll(".bd-picture")).toHaveLength(1);
+    });
+
     it("on phones draws Back and Share over the hero, without the bars", async () => {
         media.desktop = false;
         const fake = fakeApp();
@@ -512,6 +559,20 @@ describe("Event page", () => {
         expect(screen.getByText("2")).toBeTruthy();
         const trail = screen.getByRole("navigation", { name: strings.breadcrumb });
         expect(within(trail).getByRole("link", { name: strings.gamingEvents }).getAttribute("href")).toBe("/events");
+    });
+
+    it("keeps its games' covers at full size on phones, since two fill the screen", async () => {
+        const fake = fakeApp();
+        const cover = igdbCover("c7");
+        startWith(fake, "openEvent", eventView(EventPhase.Ready, ended, [game(7, "Replaced", null, null, cover)]));
+        await renderApp("/events/1", fake);
+
+        expect(document.querySelectorAll(".bd-picture, .bd-event-games source")).toHaveLength(0);
+        expectPlainImage(
+            screen.getByRole("link", { name: /Replaced/ }).querySelector("img"),
+            cover,
+            "(width < 48em) 50vw, 180px",
+        );
     });
 
     it("says games come after the show for an upcoming event, and that a live one is live", async () => {

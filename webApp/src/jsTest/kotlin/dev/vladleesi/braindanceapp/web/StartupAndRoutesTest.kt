@@ -327,9 +327,16 @@ internal class StartupAndRoutesTest : FacadeTest() {
                 "https://images.igdb.com/igdb/image/upload/t_720p/abc.webp 540w",
             cover?.srcSet,
         )
+        assertEquals(
+            "https://images.igdb.com/igdb/image/upload/t_cover_small_2x/abc.webp 180w, " +
+                "https://images.igdb.com/igdb/image/upload/t_cover_big/abc.webp 264w",
+            cover?.compactSrcSet,
+            "the compact list never offers the 540w size",
+        )
         assertNull(coverSources(""))
         assertNull(coverSources("http://images.igdb.com/t_720p/abc.webp"))
         assertNull(coverSources("https://elsewhere.example/a.webp")?.srcSet)
+        assertNull(coverSources("https://elsewhere.example/a.webp")?.compactSrcSet)
     }
 }
 

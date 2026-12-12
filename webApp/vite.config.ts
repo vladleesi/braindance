@@ -37,6 +37,8 @@ export default defineConfig({
         target: "es2022",
         // Every asset is a file, since the content security policy allows no data: URLs.
         assetsInlineLimit: 0,
+        // webDistribution reads which chunks each page's code needs from the manifest and does not deploy it.
+        manifest: true,
         sourcemap: true,
         rolldownOptions: {
             output: {

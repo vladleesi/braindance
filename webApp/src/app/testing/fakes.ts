@@ -41,6 +41,7 @@ import {
     type GiveawayView,
     type HomeScreen,
     type HomeView,
+    type ImageSources,
     type ListKind,
     type ListScreen,
     type ListView,
@@ -176,18 +177,34 @@ export function shelf<T>(status: LoadStatus = LoadStatus.Loading, items: T[] = [
     return { status, items, error } as unknown as Shelf<T>;
 }
 
+/** An IGDB cover as Kotlin gives one: the 720p size with the smaller sizes in the full list and the compact list. */
+export function igdbCover(id: string): ImageSources {
+    const size = (name: string) => `https://images.igdb.com/igdb/image/upload/${name}/${id}.webp`;
+    const compactSrcSet = `${size("t_cover_small_2x")} 180w, ${size("t_cover_big")} 264w`;
+    return {
+        src: size("t_720p"),
+        srcSet: `${compactSrcSet}, ${size("t_720p")} 540w`,
+        compactSrcSet,
+    } as unknown as ImageSources;
+}
+
 /** A game card that opens /games/[id]. */
 export function game(
     id: number,
     title = `Game ${id}`,
     label: CardLabelKind | null = CardLabelKind.NewRelease,
     labelValue: string | null = null,
+    image: ImageSources = {
+        src: `https://images.igdb.com/igdb/image/upload/t_720p/cover${id}.webp`,
+        srcSet: null,
+        compactSrcSet: null,
+    },
 ): GameCard {
     return {
         id,
         title,
         path: `/games/${id}`,
-        image: { src: `https://images.igdb.com/igdb/image/upload/t_720p/cover${id}.webp`, srcSet: null },
+        image,
         labelKind: label,
         labelValue,
     } as unknown as GameCard;
@@ -356,7 +373,7 @@ export function mediaItem(number: number, kind: MediaKind = MediaKind.Screenshot
         kind,
         key: `${video ? "video" : "shot"}-${number}`,
         thumb: `https://images.test/thumb-${number}.jpg`,
-        preview: { src: `https://images.test/preview-${number}.jpg`, srcSet: null },
+        preview: { src: `https://images.test/preview-${number}.jpg`, srcSet: null, compactSrcSet: null },
         hdPoster: video ? `https://images.test/poster-${number}.jpg` : null,
         original: video ? null : `https://images.test/original-${number}.jpg`,
         embedUrl: video ? `https://www.youtube-nocookie.com/embed/vid${number}?autoplay=1` : null,
@@ -377,8 +394,8 @@ export function gamePage(
         name,
         summary: "A swordsman has sixty-six days to live.",
         storyline: null,
-        cover: { src: "https://images.test/cover.jpg", srcSet: null },
-        backdrop: { src: "https://images.test/backdrop.jpg", srcSet: null },
+        cover: { src: "https://images.test/cover.jpg", srcSet: null, compactSrcSet: null },
+        backdrop: { src: "https://images.test/backdrop.jpg", srcSet: null, compactSrcSet: null },
         releaseDate: "Oct 29, 2026",
         platforms: [PlatformKey.PC],
         platformNames: ["PC", "PlayStation 5"],
@@ -447,7 +464,7 @@ export interface FakeGame {
 export function giveawayPage(overrides: Partial<Record<keyof GiveawayPage, unknown>> = {}): GiveawayPage {
     return {
         title: "Untitled Goose Game (Epic Games) Giveaway",
-        image: { src: "https://api.test/images/giveaway.png", srcSet: null },
+        image: { src: "https://api.test/images/giveaway.png", srcSet: null, compactSrcSet: null },
         worth: "$19.99",
         type: "Game",
         claimedCount: 12480,

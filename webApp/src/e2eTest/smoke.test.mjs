@@ -9,6 +9,10 @@
 // WEB_E2E_ACCESS_ID and WEB_E2E_ACCESS_SECRET its Cloudflare Access service token, which is added to the site's own
 // requests and nothing else. It reaches only the site and the hosts the served page's policy names, sends nothing but
 // GET requests, never signs in, and redacts the site, the API and the token from its output and artefacts.
+// The theme journey loads Home with every file of the app blocked and checks that the inline theme script alone applies
+// the stored theme under the page's own policy. A route-vector test checks that every page's one inline script matches
+// the hash its policy allows. Every fixed page names the lazy page code it needs, and a direct load requests no other
+// script.
 // After every navigation each journey checks the page: no policy violation, uncaught exception or console error,
 // only expected status codes, one h1, a language, alt text, named links and buttons, and no sideways scrolling. No
 // request leaves this computer (see cdp.mjs), and any request to a host the mode does not allow fails the run. A
@@ -16,6 +20,7 @@
 
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
+import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import http from "node:http";
 import https from "node:https";
@@ -182,6 +187,53 @@ describe(`web app in ${mode} mode`, () => {
         }
     });
 
+    it("gives every page one inline script that its policy allows by hash, and no separate theme file", async () => {
+        for (const path of [...vectors.fixed, ...Object.keys(vectors.ids)]) {
+            const { text } = await get(path);
+            const policy = text.match(/<meta http-equiv="Content-Security-Policy"\s+content="([^"]*)"/)?.[1] ?? "";
+            const hash = policy.match(/(?:^|; )script-src 'self' 'sha256-([A-Za-z0-9+/]{43}=)'(?:;|$)/)?.[1];
+            assert.ok(hash, `${path}: the policy allows 'self' and one hash for scripts`);
+            assert.doesNotMatch(policy, /unsafe-|nonce-|strict-dynamic/, `${path}: nothing else loosens scripts`);
+            const inlineScripts = [...text.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((match) => match[1]);
+            assert.equal(inlineScripts.length, 1, `${path}: one inline script`);
+            assert.equal(text.match(/<script\b/g).length, 2, `${path}: the inline script and the module entry only`);
+            const scriptText = (inlineScripts[0] ?? "").replace(/\r\n?/g, "\n");
+            assert.equal(createHash("sha256").update(scriptText).digest("base64"), hash, `${path}: the script's hash`);
+            assert.ok(!text.includes("/theme.js"), `${path} names no separate theme file`);
+        }
+        assert.equal((await get("/theme.js")).status, 404, "there is no theme file");
+    });
+
+    it("names each fixed page's own code, none on ID pages, and deploys no build manifest", async () => {
+        const block = /<!-- page-code:start -->([\s\S]*?)<!-- page-code:end -->\s*<\/head>/;
+        const codeLink = /<link rel="modulepreload" crossorigin href="(\/assets\/[^"]+\.js)">/g;
+        const links = (text) => [...text.matchAll(codeLink)];
+        for (const path of vectors.fixed) {
+            const { text } = await get(path);
+            assert.equal(text.split("<!-- page-code:start -->").length, 2, `${path}: one block`);
+            const inBlock = links(text.match(block)?.[1] ?? "").map((match) => match[1]);
+            assert.ok(inBlock.length > 0, `${path}: a block right before the end of the head, with links`);
+            assert.equal(text.match(block)?.[1]?.match(/<link /g)?.length, inBlock.length, `${path}: only such links`);
+            for (const file of inBlock) assert.equal((await get(file)).status, 200, `${path}: ${file} exists`);
+            const names = (name) => inBlock.some((file) => file.includes(`/${name}-`));
+            assert.equal(names("SignInPage"), path === "/sign-in", `${path}: SignInPage`);
+            assert.equal(names("AccountPage"), path === "/account", `${path}: AccountPage`);
+            assert.equal(names("AuthParts"), path === "/sign-in" || path === "/account", `${path}: AuthParts`);
+            if (path !== "/sign-in" && path !== "/account") {
+                assert.doesNotMatch(text, /SignInPage-|AccountPage-|AuthParts-/, `${path} carries no sign-in code`);
+            }
+        }
+        for (const path of Object.keys(vectors.ids)) {
+            const { text } = await get(path);
+            assert.ok(text.includes("<!-- page-code:start -->\n    <!-- page-code:end -->"), `${path}: an empty block`);
+            assert.doesNotMatch(text, /HomePage-/, `${path}: none of Home's code`);
+        }
+        assert.equal((await get("/.vite/manifest.json")).status, 404, "Vite's manifest is not deployed");
+        assert.equal((await get("/.vite/")).status, 404, "nor its folder");
+    });
+
+    themeJourney();
+    pictureJourney();
     if (mode === "fixtures") fixtureJourneys();
     else offlineJourneys();
 });
@@ -384,6 +436,137 @@ function fixtureJourneys() {
         },
         { width: 390 },
     );
+
+    journey(
+        "12. A fixed page whose preloaded code failed to load offers Try again and shows once it loads",
+        async (page) => {
+            await page.send("Network.setBlockedURLs", { urls: ["*/NewsPage-*"] });
+            await page.send("Page.navigate", { url: `${base}/news` });
+            await page.settle(
+                "[...document.querySelectorAll('main button')].some((b) => b.textContent.trim() === 'Try again')",
+            );
+            assert.ok((await page.state()).header, "the header stays");
+            await page.send("Network.setBlockedURLs", { urls: [] });
+            await page.clickButton("Try again");
+            await page.settle(`location.pathname === "/news" && document.querySelector('h1')?.textContent === "News"`);
+        },
+        { allowedErrors: /ERR_BLOCKED_BY_CLIENT|could not be drawn|Failed to fetch dynamically imported module/ },
+    );
+}
+
+/** What the page's inline theme script does for each stored value and system scheme, without any other script. */
+const THEME_CASES = [
+    {
+        name: "a stored light theme on a dark system",
+        stored: { "braindance.theme": "light" },
+        system: "dark",
+        light: true,
+    },
+    {
+        name: "the earlier light key alone, on a dark system",
+        stored: { "braindance.lightTheme": "true" },
+        system: "dark",
+        light: true,
+    },
+    {
+        name: "the earlier dark key alone, on a light system",
+        stored: { "braindance.lightTheme": "false" },
+        system: "light",
+        light: false,
+    },
+    {
+        name: "'system' wins over the earlier key, on a light system",
+        stored: { "braindance.theme": "system", "braindance.lightTheme": "false" },
+        system: "light",
+        light: true,
+    },
+    {
+        name: "a stored dark theme on a light system",
+        stored: { "braindance.theme": "dark" },
+        system: "light",
+        light: false,
+    },
+    { name: "nothing stored, on a dark system", stored: {}, system: "dark", light: false },
+    { name: "nothing stored, on a light system", stored: {}, system: "light", light: true },
+];
+
+/**
+ * Loads "/" with the stored values and system scheme of [themeCase] and every file in assets/ blocked, so only the
+ * page's inline script can have set the theme, and checks what it set and that its policy did not refuse it.
+ */
+async function checkThemeCase(page, themeCase) {
+    await page.send("Network.setBlockedURLs", { urls: [] });
+    await page.open("/");
+    await page.evaluate(
+        `localStorage.clear();
+        for (const [key, value] of Object.entries(${q(themeCase.stored)})) localStorage.setItem(key, value);`,
+    );
+    await page.send("Emulation.setEmulatedMedia", {
+        features: [{ name: "prefers-color-scheme", value: themeCase.system }],
+    });
+    await page.send("Network.setBlockedURLs", { urls: ["*/assets/*"] });
+    await page.send("Page.navigate", { url: `${base}/` });
+    await page.waitFor("document.readyState === 'complete' && !document.getElementById('root')?.hasChildNodes()");
+    const seen = await page.evaluate(`({
+        theme: document.documentElement.dataset.theme ?? null,
+        color: document.querySelector('meta[name="theme-color"]').content,
+        violations: window.__violations,
+    })`);
+    assert.deepEqual(seen.violations, [], `${themeCase.name}: the policy refused something`);
+    assert.deepEqual(
+        { theme: seen.theme, color: seen.color },
+        themeCase.light ? { theme: "light", color: "#FFFFFF" } : { theme: null, color: "#070A10" },
+        themeCase.name,
+    );
+}
+
+/** Runs [themeCases], then lets the app start again, so the page ends in a state the invariants can check. */
+async function checkThemeCases(page, themeCases) {
+    for (const themeCase of themeCases) await checkThemeCase(page, themeCase);
+    await page.send("Network.setBlockedURLs", { urls: [] });
+    await page.send("Emulation.setEmulatedMedia", { features: [] });
+    await page.evaluate("localStorage.clear()");
+    await page.open("/");
+}
+
+/**
+ * The picture around a cover must add no box of its own. Fixture builds have no cover with a compact list, so the
+ * app's stylesheet is tried on the same markup in a flex row, as the game's hero is, next to a plain image.
+ */
+function pictureJourney() {
+    journey(
+        "P. A cover's picture lays out its image as a plain image lays out, in a flex row too",
+        async (page) => {
+            await page.open("/");
+            const [plain, wrapped] = await page.evaluate(`(() => {
+                const image = '<img class="bd-detail-cover" alt="" width="40" height="40">';
+                const source = '<source media="not all" srcset="unused.png 1w" sizes="40px">';
+                const rows = [image, '<picture class="bd-picture">' + source + image + '</picture>'].map((html) => {
+                    const row = document.createElement('div');
+                    row.style.cssText = 'display: flex; gap: 16px; position: absolute; top: 0; left: 0';
+                    row.innerHTML = html + '<span>text</span>';
+                    document.body.append(row);
+                    const rect = row.querySelector('img').getBoundingClientRect();
+                    const text = row.querySelector('span').getBoundingClientRect();
+                    row.remove();
+                    return [rect.x, rect.y, rect.width, rect.height, text.x];
+                });
+                return rows;
+            })()`);
+            assert.deepEqual(wrapped, plain, "the wrapped image and its neighbour sit where the plain ones do");
+        },
+        { allowedErrors: mode === "offline" ? API_FAILURE : null },
+    );
+}
+
+/** The theme journey, in both builds: the app's own scripts are blocked, and the page still paints the theme. */
+function themeJourney() {
+    journey(
+        "T. The stored theme is applied by the page itself, before any file of the app loads",
+        (page) => checkThemeCases(page, THEME_CASES),
+        // The blocked files are the point. Offline, the app's own start between the cases also finds no API.
+        { allowedErrors: mode === "offline" ? API_FAILURE : /ERR_BLOCKED_BY_CLIENT/ },
+    );
 }
 
 function offlineJourneys() {
@@ -428,11 +611,14 @@ function offlineJourneys() {
     );
 
     journey(
-        "4. Every fixed page opens with its own title, at 1440 and 390 wide",
+        "4. Every fixed page opens with its own title and requests only the code its page names, at 1440 and 390 wide",
         async (page) => {
             for (const width of [1440, 390]) {
                 await page.resize(width);
-                for (const path of vectors.fixed) await page.open(path);
+                for (const path of vectors.fixed) {
+                    await page.open(path);
+                    await loadsOnlyTheCodeItsPageNames(width, path);
+                }
             }
         },
         { allowedErrors: API_FAILURE },
@@ -513,6 +699,42 @@ function liveJourneys() {
         assert.equal(await page.open(path, undefined, 404), 404, path);
         assert.equal(await page.evaluate("document.getElementById('root')"), null, "the static page");
     });
+
+    // The deployed policy and page must agree: a hash the deployment's policy does not allow would leave every
+    // visitor's first paint in the wrong theme.
+    journey(
+        "L8. The stored theme is applied by the page itself, before any file of the app loads",
+        (page) => checkThemeCases(page, THEME_CASES.slice(0, 1)),
+        { allowedErrors: /ERR_BLOCKED_BY_CLIENT/ },
+    );
+}
+
+/** The scripts [path]'s HTML, as the server sends it, names: its entry and its links to its own page code. */
+async function scriptsNamedBy(path) {
+    const { text } = await get(path);
+    const reference = /<(?:script|link)\b[^>]*\b(?:src|href)="(\/assets\/[^"]+\.js)"/g;
+    return [...text.matchAll(reference)].map((match) => match[1]);
+}
+
+/**
+ * Loads [path] directly in a page of its own, whose cache is empty, and checks that every script it requested before
+ * it settled is one the page's HTML, as the server sends it, names: its entry or a link to its own page code. A page
+ * that sends the visitor elsewhere, as Account does without a sign-in, opens that page next, and its HTML counts too.
+ */
+async function loadsOnlyTheCodeItsPageNames(width, path) {
+    const named = new Set(await scriptsNamedBy(path));
+    const fresh = await openPage(width, API_FAILURE);
+    try {
+        await fresh.open(path);
+        const shown = await fresh.evaluate("location.pathname");
+        if (shown !== path) for (const script of await scriptsNamedBy(shown)) named.add(script);
+        const unnamed = fresh.scripts.filter((script) => !named.has(script));
+        assert.deepEqual(unnamed, [], `${path} at ${width}: scripts its page does not name`);
+        assert.ok(fresh.scripts.length >= named.size, `${path} at ${width}: its named code loaded`);
+        await fresh.checkInvariants();
+    } finally {
+        await fresh.close();
+    }
 }
 
 async function signInWithInvalidAddress(page) {
@@ -612,6 +834,8 @@ async function openPage(width, allowedErrors) {
     let problems = [];
     let expectedStatus = new Map();
     page.requests = [];
+    // The site's scripts the page asked for, by path, in the order of the requests.
+    page.scripts = [];
     page.allowHost = (host) => allowedHosts.add(host);
 
     page.on(({ method, params }) => {
@@ -623,6 +847,7 @@ async function openPage(width, allowedErrors) {
                 problems.push(`a ${params.request.method} request, which the live mode never sends`);
             }
             if (url.host !== siteHost) page.requests.push(url.host === apiHost() ? "API" : "elsewhere");
+            else if (/^\/assets\/.*\.js$/.test(url.pathname)) page.scripts.push(url.pathname);
             log.push(
                 `request ${url.host === siteHost ? url.pathname : url.host === apiHost() ? "<API>" : "<other host>"}`,
             );

@@ -145,6 +145,15 @@ jobs:
           for page in *.html; do
             [ "$(grep -c '<title>' "$page")" -eq 1 ] || fail "$page must have exactly one title."
           done
+          # The theme is an inline script of each page, Vite's manifest stays out, and each app page names its own code.
+          [ ! -e theme.js ] || fail "theme.js must not be deployed: the pages carry the theme script inline."
+          [ ! -e .vite ] || fail "Vite's manifest must not be deployed."
+          for page in *.html; do
+            [ "$page" = 404.html ] && continue
+            [ "$(grep -c '<!-- page-code:start -->' "$page")" -eq 1 ] || fail "$page must have one page-code block."
+            sed -n '/<!-- page-code:start -->/,/<!-- page-code:end -->/p' "$page" \
+              | grep -q 'rel="modulepreload" crossorigin href="[^"]*assets/[^"]*\.js"' || fail "$page names no code."
+          done
           grep -q '<meta name="robots" content="noindex">' 404.html || fail "404.html must not be indexed."
 
       # The page's content security policy and the Cloudflare Pages headers are the browser's main defenses. Fail when
@@ -159,7 +168,11 @@ jobs:
           [ "$(printf '%s\n' "$policies" | grep -c .)" -eq 1 ] \
             || fail "index.html must set exactly one content security policy."
           directive() { printf '%s' "$policies" | tr ';' '\n' | sed -n "s/^ *$1 //p"; }
-          [ "$(directive script-src)" = "'self'" ] || fail "script-src must stay 'self'."
+          # Scripts come from this site and from the one inline theme script, allowed by its hash and nothing looser.
+          printf '%s' "$(directive script-src)" | grep -Eqx "'self' 'sha256-[A-Za-z0-9+/]{43}='" \
+            || fail "script-src must stay 'self' plus the theme script's hash."
+          [ "$(grep -o '<script>' index.html | grep -c .)" -eq 1 ] || fail "index.html must have one inline script."
+          [ "$(grep -o '<script' index.html | grep -c .)" -eq 2 ] || fail "index.html must have two scripts in all."
           [ "$(directive style-src)" = "'self'" ] || fail "style-src must stay 'self'."
           [ "$(directive default-src)" = "'self'" ] || fail "default-src must stay 'self'."
           [ "$(directive object-src)" = "'none'" ] || fail "object-src must stay 'none'."

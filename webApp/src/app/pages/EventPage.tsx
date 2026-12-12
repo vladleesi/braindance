@@ -165,6 +165,9 @@ function FeaturedGames({ view, onRetry }: { view: EventView; onRetry: () => void
                             <GameCover
                                 game={game}
                                 sizes="(width < 48em) 50vw, 180px"
+                                // Two covers fill a phone's width here, twice the size of a shelf's, so the 540 px
+                                // size stays: a 264 px cover would show soft.
+                                fullSizeOnPhones
                                 showLabel={false}
                                 lazy={index >= 8}
                             />

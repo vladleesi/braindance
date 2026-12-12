@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: MPL-2.0
 
+import groovy.json.JsonSlurper
 import org.jetbrains.kotlin.gradle.plugin.KotlinCompilation
 import org.jetbrains.kotlin.gradle.targets.js.nodejs.NodeJsPlugin.Companion.kotlinNodeJsEnvSpec
 import java.io.StringReader
 import java.net.URI
+import java.security.MessageDigest
+import java.util.Base64
 import java.util.Properties
 
 plugins {
@@ -99,14 +102,21 @@ val edgeWorkerBackend: String =
 val edgeWorkerValues: Map<String, String> =
     mapOf("__BACKEND_BASE_URL__" to edgeWorkerBackend, "__PUBLIC_ORIGIN__" to webPublicOrigin)
 
-/** A fixed page of the Web app: its address, file, and what search engines and link previews show for it. */
+/**
+ * A fixed page of the Web app: its address, file, the module of the page code it opens (its key in Vite's manifest),
+ * and what search engines and link previews show for it.
+ */
 data class WebPage(
     val path: String,
     val file: String,
+    val pageModule: String,
     val title: String,
     val description: String,
     val indexed: Boolean,
 )
+
+// Popular, Most anticipated, Popular of all time, and Giveaways are one page module with four lists.
+val webListPageModule = "src/app/pages/ListPage.tsx"
 
 // Every fixed address the app opens (see fixedPaths in AppPage.kt). Pages with real public content are indexed
 // and listed in the sitemap; placeholders for planned features and personal pages are not. Game and giveaway pages
@@ -116,6 +126,7 @@ val webPages =
         WebPage(
             path = "/",
             file = webPageFile,
+            pageModule = "src/app/pages/HomePage.tsx",
             title = "Braindance: find what to play next",
             description =
                 "Discover popular and upcoming games, explore similar titles, and find free game giveaways in one " +
@@ -125,6 +136,7 @@ val webPages =
         WebPage(
             path = "/popular",
             file = "popular.html",
+            pageModule = webListPageModule,
             title = "Popular games right now | Braindance",
             description =
                 "The games players are paying attention to right now, with new releases, full launches, and games " +
@@ -134,6 +146,7 @@ val webPages =
         WebPage(
             path = "/anticipated",
             file = "anticipated.html",
+            pageModule = webListPageModule,
             title = "Most anticipated upcoming games | Braindance",
             description = "Upcoming games ranked by how many players are looking forward to them.",
             indexed = true,
@@ -141,6 +154,7 @@ val webPages =
         WebPage(
             path = "/all-time",
             file = "all-time.html",
+            pageModule = webListPageModule,
             title = "Popular games of all time | Braindance",
             description =
                 "The games with the most player and critic scores, up to 100.",
@@ -149,6 +163,7 @@ val webPages =
         WebPage(
             path = "/events",
             file = "events.html",
+            pageModule = "src/app/pages/EventsPage.tsx",
             title = "Gaming events | Braindance",
             description = "Browse gaming showcases, find their streams, and explore the games they featured.",
             indexed = true,
@@ -156,6 +171,7 @@ val webPages =
         WebPage(
             path = "/giveaways",
             file = "giveaways.html",
+            pageModule = webListPageModule,
             title = "Free game giveaways | Braindance",
             description =
                 "Current free games, DLC, and early access giveaways, with when each one ends and how to claim it.",
@@ -164,6 +180,7 @@ val webPages =
         WebPage(
             path = "/discover",
             file = "discover.html",
+            pageModule = "src/app/pages/DiscoverPage.tsx",
             title = "Discover games | Braindance",
             description = "Search games by title and find what to play next.",
             indexed = false,
@@ -171,6 +188,7 @@ val webPages =
         WebPage(
             path = "/releases",
             file = "releases.html",
+            pageModule = "src/app/pages/ReleasesPage.tsx",
             title = "Release calendar | Braindance",
             description = "A calendar of upcoming game releases is coming to Braindance.",
             indexed = false,
@@ -178,6 +196,7 @@ val webPages =
         WebPage(
             path = "/news",
             file = "news.html",
+            pageModule = "src/app/pages/NewsPage.tsx",
             title = "Game news | Braindance",
             description = "A game news feed is coming to Braindance.",
             indexed = false,
@@ -185,6 +204,7 @@ val webPages =
         WebPage(
             path = "/library",
             file = "library.html",
+            pageModule = "src/app/pages/LibraryPage.tsx",
             title = "Your library | Braindance",
             description = "Track the games you are playing, have finished, and plan to play.",
             indexed = false,
@@ -192,6 +212,7 @@ val webPages =
         WebPage(
             path = "/profile",
             file = "profile.html",
+            pageModule = "src/app/pages/ProfilePage.tsx",
             title = "Profile | Braindance",
             description = "Your Braindance profile, community links, and app information.",
             indexed = false,
@@ -199,6 +220,7 @@ val webPages =
         WebPage(
             path = "/sign-in",
             file = "sign-in.html",
+            pageModule = "src/app/pages/SignInPage.tsx",
             title = "Sign in | Braindance",
             description = "Sign in to keep your Braindance library and ratings on every device.",
             indexed = false,
@@ -206,6 +228,7 @@ val webPages =
         WebPage(
             path = "/account",
             file = "account.html",
+            pageModule = "src/app/pages/AccountPage.tsx",
             title = "Account | Braindance",
             description = "Your Braindance sign-in methods, security settings, and devices.",
             indexed = false,
@@ -256,6 +279,7 @@ fun escapeHtml(value: String): String =
 
 // Rendered while configuring, so the distribution task only splices strings into the page.
 val webPageMetaBlocks: Map<String, String> = webPages.associate { page -> page.file to pageMeta(page, webSiteUrl) }
+val webPageModules: Map<String, String> = webPages.associate { page -> page.file to page.pageModule }
 val webSitemap: String =
     webPages
         .filter(WebPage::indexed)
@@ -394,8 +418,7 @@ fun assetLinks(
 // the Kotlin plugin downloads, builds the Kotlin facade library, and runs TypeScript, Biome, Vitest, and Vite with this
 // environment's settings. The distribution is build/dist/web.
 
-// The site's static files: response headers, edge worker and its routes, the standalone 404 page, icons, and the script
-// that applies the theme before the page paints.
+// The site's static files: response headers, edge worker and its routes, the standalone 404 page, and icons.
 val webStaticDir = "src/jsMain/resources"
 val webOutput = layout.buildDirectory.dir("dist/web")
 
@@ -441,13 +464,34 @@ val webSourceCommit: String =
         .takeIf { commit -> commit.all { it in '0'..'9' || it in 'a'..'f' } }
         .orEmpty()
 
-// Scripts and styles only from this site's files, requests only to this environment's API, and images from the API's
-// image proxy, IGDB, and YouTube's thumbnails. Fixture builds draw their sample images as data: URLs and are never
-// deployed. The YouTube frame loads only after the user presses play.
+/** The hash a browser checks an inline script against: SHA-256 of its text with every line break read as LF. */
+fun inlineScriptHash(text: String): String {
+    val normalized = text.replace(Regex("\r\n?"), "\n")
+    return Base64.getEncoder().encodeToString(
+        MessageDigest.getInstance("SHA-256").digest(normalized.toByteArray(Charsets.UTF_8)),
+    )
+}
+
+// The page's one inline script, which applies the stored theme before the first paint, is the only inline code the
+// policy allows, and only by this hash. A missing or second script fails viteBuild and webDev (the build never fails
+// while configuring, since Android and iOS builds configure this project too).
+val webInlineScripts: List<String> =
+    Regex("<script>(.*?)</script>", RegexOption.DOT_MATCHES_ALL)
+        .findAll(providers.fileContents(layout.projectDirectory.file(webPageFile)).asText.get())
+        .map { it.groupValues[1] }
+        .toList()
+val webThemeScriptProblem: String? =
+    "$webPageFile needs exactly one inline script without attributes, the theme script, not ${webInlineScripts.size}."
+        .takeUnless { webInlineScripts.size == 1 }
+val webThemeScriptHash: String = webInlineScripts.singleOrNull()?.let(::inlineScriptHash).orEmpty()
+
+// Scripts and styles only from this site's files, except the inline theme script by its hash. Requests only to this
+// environment's API, and images from the API's image proxy, IGDB, and YouTube's thumbnails. Fixture builds draw their
+// sample images as data: URLs and are never deployed. The YouTube frame loads only after the user presses play.
 val webContentSecurityPolicy: String =
     listOf(
         "default-src 'self'",
-        "script-src 'self'",
+        "script-src 'self' 'sha256-$webThemeScriptHash'",
         "style-src 'self'",
         listOfNotNull(
             "img-src 'self'",
@@ -644,7 +688,11 @@ val viteBuild =
         configure {
             dependsOn(npmCi, productionLibraryTask, webStatic)
             val originProblem = webAppOriginProblem
-            doFirst { check(originProblem == null) { originProblem.orEmpty() } }
+            val scriptProblem = webThemeScriptProblem
+            doFirst {
+                check(originProblem == null) { originProblem.orEmpty() }
+                check(scriptProblem == null) { scriptProblem.orEmpty() }
+            }
             val environmentValues = viteEnvironment
             environment(environmentValues)
             environment(libraryVariable, "build/dist/js/productionLibrary")
@@ -659,25 +707,32 @@ val viteBuild =
         }
     }
 
-// The deployable site: Vite's output with a copy of the page for every fixed address, each with its own head tags,
-// and the sitemap. The build fails unless the page has one page-meta block, the exact content security policy, and a
-// module script with a content hash that exists.
+// The deployable site: Vite's output with a copy of the page for every fixed address, each with its own head tags and
+// links to its own page code, and the sitemap. The build fails unless the page has one page-meta block, the exact
+// content security policy, one inline script that matches the policy's hash, and a module script with a content hash
+// that exists. Vite's manifest, which names the chunks each page's code needs, is read here and not deployed.
 val webDistribution =
     tasks.register<Sync>("webDistribution") {
         group = "web"
         description = "Builds the web app's deployable distribution in build/dist/web."
         dependsOn(viteBuild)
-        from(layout.buildDirectory.dir("web/vite"))
+        from(layout.buildDirectory.dir("web/vite")) { exclude(".vite/**") }
         into(webOutput)
         val pageFile = webPageFile
         val metaBlocks = webPageMetaBlocks
+        val pageModules = webPageModules
         val sitemap = webSitemap
         val policy = webContentSecurityPolicy
+        val scriptProblem = webThemeScriptProblem
         val basePath = webBasePath
+        val manifestFile = layout.buildDirectory.file("web/vite/.vite/manifest.json")
         val hashedModule = """(assets/[A-Za-z0-9_.-]+-[A-Za-z0-9_-]{8,}\.js)">"""
         inputs.property("webPageMetaBlocks", metaBlocks)
+        inputs.property("webPageModules", pageModules)
         inputs.property("webSitemap", sitemap)
         inputs.property("webContentSecurityPolicy", policy)
+        inputs.file(manifestFile)
+        doFirst { check(scriptProblem == null) { scriptProblem.orEmpty() } }
         doLast {
             val shell = destinationDir.resolve(pageFile).readText()
             val policyTag = Regex("""<meta http-equiv="Content-Security-Policy"\s+content="([^"]*)"""")
@@ -685,10 +740,8 @@ val webDistribution =
             check(policies.size == 1 && policies.single().groupValues[1] == policy) {
                 "index.html must carry exactly this content security policy: $policy"
             }
-            val entry =
-                Regex("""<script type="module" crossorigin src="""" + Regex.escape(basePath) + hashedModule)
-                    .findAll(shell)
-                    .toList()
+            val entryTag = Regex("""<script type="module" crossorigin src="""" + Regex.escape(basePath) + hashedModule)
+            val entry = entryTag.findAll(shell).toList()
             check(entry.size == 1 && destinationDir.resolve(entry.single().groupValues[1]).isFile) {
                 "index.html must load one content-hashed module script from assets/"
             }
@@ -699,13 +752,77 @@ val webDistribution =
             check(startIndex >= 0 && endIndex > startIndex && shell.indexOf(start, startIndex + 1) == -1) {
                 "index.html needs one page-meta block"
             }
+
+            // The chunks each page's code needs: its own module and everything that module imports statically, minus
+            // what the entry already loads. Dynamic imports, such as the media viewer, and CSS are left out.
+            @Suppress("UNCHECKED_CAST")
+            val manifest =
+                JsonSlurper().parseText(
+                    manifestFile.get().asFile.readText(),
+                ) as Map<String, Map<String, Any?>>
+
+            fun staticFiles(
+                key: String,
+                seen: MutableSet<String> = mutableSetOf(),
+            ): List<String> {
+                if (!seen.add(key)) return emptyList()
+                val item = checkNotNull(manifest[key]) { "Vite's manifest has no entry for $key" }
+                val imported = (item["imports"] as List<*>?).orEmpty().map { it as String }
+                return listOf(item["file"] as String) + imported.flatMap { staticFiles(it, seen) }
+            }
+            val entryKey = manifest.filterValues { it["isEntry"] == true }.keys.single()
+            val entryFiles = staticFiles(entryKey).toSet()
+            val pageCodeFile = Regex("^assets/[A-Za-z0-9_.-]+\\.js$")
+            val pageCodeBlocks =
+                pageModules.mapValues { (file, module) ->
+                    check(manifest[module]?.get("isDynamicEntry") == true) {
+                        "$file needs $module, which Vite's manifest does not list as a lazily loaded page"
+                    }
+                    staticFiles(module)
+                        .filter { it.endsWith(".js") && it !in entryFiles }
+                        .onEach { chunk ->
+                            check(pageCodeFile.matches(chunk) && destinationDir.resolve(chunk).isFile) {
+                                "$file's page code names $chunk, which is not a script in assets/"
+                            }
+                        }.joinToString(
+                            separator = "\n",
+                            prefix = "    <!-- page-code:start -->\n",
+                            postfix = "\n    <!-- page-code:end -->\n",
+                        ) { chunk -> """    <link rel="modulepreload" crossorigin href="$basePath$chunk">""" }
+                }
+            val closingHead = "</head>"
             metaBlocks.forEach { (file, tags) ->
                 val head = shell.substring(0, startIndex + start.length)
-                destinationDir.resolve(file).writeText(head + "\n" + tags + "\n    " + shell.substring(endIndex))
+                val pageWithMeta = head + "\n" + tags + "\n    " + shell.substring(endIndex)
+                check(pageWithMeta.split(closingHead).size == 2 && "<!-- page-code:" !in pageWithMeta) {
+                    "$file needs one closing head tag and no page-code markers of its own"
+                }
+                destinationDir.resolve(file).writeText(
+                    pageWithMeta.replace(
+                        closingHead,
+                        pageCodeBlocks.getValue(file) + closingHead,
+                    ),
+                )
             }
             destinationDir.resolve("sitemap.xml").writeText(sitemap)
-            destinationDir.listFiles { file -> file.extension == "html" }.orEmpty().forEach { page ->
-                check(Regex("<title>").findAll(page.readText()).count() == 1) { "${page.name} needs exactly one title" }
+
+            // Every page carries the policy's one inline script, and no other, unchanged by the steps above.
+            val allowedHash = Regex("script-src 'self' 'sha256-([A-Za-z0-9+/]{43}=)'").find(policy)?.groupValues?.get(1)
+            val inlineScript = Regex("<script>(.*?)</script>", RegexOption.DOT_MATCHES_ALL)
+            destinationDir.listFiles { file -> file.extension == "html" }.orEmpty().forEach { writtenPage ->
+                val text = writtenPage.readText()
+                check(Regex("<title>").findAll(text).count() == 1) { "${writtenPage.name} needs exactly one title" }
+                if (writtenPage.name !in metaBlocks) return@forEach
+                val inlineScripts = inlineScript.findAll(text).toList()
+                val scriptCount = Regex("<script\\b").findAll(text).count()
+                check(inlineScripts.size == 1 && entryTag.findAll(text).count() == 1 && scriptCount == 2) {
+                    "${writtenPage.name} needs exactly the inline theme script and the module entry, no other script"
+                }
+                val normalized = inlineScripts.single().groupValues[1].replace(Regex("\r\n?"), "\n")
+                val digest = MessageDigest.getInstance("SHA-256").digest(normalized.toByteArray(Charsets.UTF_8))
+                check(Base64.getEncoder().encodeToString(digest) == allowedHash) {
+                    "${writtenPage.name}'s inline script does not match the content security policy's hash"
+                }
             }
         }
     }
@@ -716,6 +833,8 @@ val webBudget =
         "Checks the distribution's sizes and head against the web performance budget.",
         provider { "scripts/check-budget.mjs" },
         "build/dist/web",
+        // The page module each page file opens, from the data webDistribution writes the page code links from.
+        *webPageModules.map { (file, module) -> "$file=$module" }.toTypedArray(),
     ).apply { configure { dependsOn(webDistribution) } }
 
 tasks.register("webCheck") {
@@ -804,7 +923,11 @@ registerNodeTask(
     configure {
         dependsOn(npmCi, "jsBrowserDevelopmentLibraryDistribution", webStatic)
         val originProblem = webAppOriginProblem
-        doFirst { check(originProblem == null) { originProblem.orEmpty() } }
+        val scriptProblem = webThemeScriptProblem
+        doFirst {
+            check(originProblem == null) { originProblem.orEmpty() }
+            check(scriptProblem == null) { scriptProblem.orEmpty() }
+        }
         environment(viteEnvironment)
         environment(libraryVariable, "build/dist/js/developmentLibrary")
     }

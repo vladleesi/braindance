@@ -92,13 +92,19 @@ private val coverLadder =
         CoverSize.COVER_BIG to COVER_BIG_WIDTH,
     )
 
-/** An IGDB cover at the 720p size the app requests, with IGDB's smaller sizes for narrow cards. */
+/**
+ * An IGDB cover at the 720p size the app requests, with IGDB's smaller sizes for narrow cards. The compact list stops
+ * at the 264 px size, so a phone's cover density can fall to about 2x instead of loading the 540 px size.
+ */
 internal fun coverSources(url: String?): ImageSources? {
     val src = url?.takeIf(String::isNotEmpty)?.toSafeExternalUrl() ?: return null
     FixtureImages.dataUrlOrNull(src)?.let { return ImageSources(it, null) }
-    val smaller = coverLadder.mapNotNull { (size, width) -> src.largeCoverUrlAtOrNull(size)?.let { "$it ${width}w" } }
-    val srcSet = smaller.takeIf { it.size == coverLadder.size }?.plus("$src ${P_720_COVER_WIDTH}w")?.joinToString(", ")
-    return ImageSources(src, srcSet)
+    val smaller =
+        coverLadder
+            .mapNotNull { (size, width) -> src.largeCoverUrlAtOrNull(size)?.let { "$it ${width}w" } }
+            .takeIf { it.size == coverLadder.size }
+    val srcSet = smaller?.plus("$src ${P_720_COVER_WIDTH}w")?.joinToString(", ")
+    return ImageSources(src, srcSet, smaller?.joinToString(", "))
 }
 
 /** An image with one size, such as a giveaway's from the API. */

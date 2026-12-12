@@ -6,7 +6,10 @@ import { strings } from "../../strings";
 import { CardBadge, CoverCard } from "../ui/CoverCard";
 import { Icon } from "../ui/Icon";
 
-/** The browser's `sizes` for each card width, phone first. Kotlin gives covers in widths from 180 to 540 px. */
+/**
+ * The browser's `sizes` for each card width, phone first. Kotlin gives covers in widths from 180 to 540 px. Below 48em
+ * a cover comes from its compact list, 180 and 264 px, so a phone never downloads the 540 px size.
+ */
 export const cardSizes = {
     shelfCover: "(width < 48em) 140px, 168px",
     shelfCoverSmall: "(width < 48em) 118px, 144px",
@@ -38,6 +41,7 @@ export function GameCover({
     lazy = true,
     twoLineTitle = false,
     showLabel = true,
+    fullSizeOnPhones = false,
 }: {
     game: GameCard;
     rank?: number;
@@ -45,6 +49,8 @@ export function GameCover({
     lazy?: boolean;
     twoLineTitle?: boolean;
     showLabel?: boolean;
+    /** Keeps phones on the cover's full sizes, for a grid that draws it larger than the shelves do. */
+    fullSizeOnPhones?: boolean;
 }) {
     const label = showLabel ? gameLabel(game) : null;
     return (
@@ -56,6 +62,7 @@ export function GameCover({
             sizes={sizes}
             lazy={lazy}
             twoLineTitle={twoLineTitle}
+            fullSizeOnPhones={fullSizeOnPhones}
             badges={
                 rank === undefined ? undefined : (
                     <span className="bd-card__badge bd-card__badge--rank">

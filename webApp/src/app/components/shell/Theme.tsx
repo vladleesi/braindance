@@ -18,8 +18,8 @@ const DARK_CHROME = "#070A10";
 const LightContext = createContext(false);
 
 /**
- * Applies the chosen theme to the page: the stored choice from Kotlin, or the system's when it is System. theme.js
- * applies the same before the first paint, so the page never flashes the other theme.
+ * Applies the chosen theme to the page: the stored choice from Kotlin, or the system's when it is System. The inline
+ * script of index.html applies the same before the first paint, so the page never flashes the other theme.
  */
 export function ThemeProvider({ children }: { children: ReactNode }) {
     const app = useApp();

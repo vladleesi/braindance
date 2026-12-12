@@ -9,6 +9,7 @@ import { usePhoneLayout } from "../browse/PageParts";
 import { useToast } from "../shell/Toast";
 import type { Crumb } from "../ui/Breadcrumb";
 import { Button } from "../ui/Button";
+import { CoverPicture } from "../ui/CoverCard";
 import { Icon } from "../ui/Icon";
 import { DetailHero, type Fact, HeroFacts, HeroNote, HeroTag, HeroTop } from "./DetailParts";
 
@@ -95,11 +96,10 @@ export function GameHero({ game, crumbs, share }: { game: GamePage; crumbs: Crum
 function GameCoverImage({ game }: { game: GamePage }) {
     if (!game.cover) return <span className="bd-detail-cover" aria-hidden="true" />;
     return (
-        <img
+        <CoverPicture
+            image={game.cover}
+            sizes="(width < 48em) 112px, 204px"
             className="bd-detail-cover"
-            src={game.cover.src}
-            srcSet={game.cover.srcSet ?? undefined}
-            sizes={game.cover.srcSet ? "(width < 48em) 112px, 204px" : undefined}
             alt={`${game.name} cover`}
             width={204}
             height={272}

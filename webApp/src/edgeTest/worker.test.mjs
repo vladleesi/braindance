@@ -6,21 +6,41 @@
 // for the static assets, the API, and the edge cache.
 
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { afterEach, beforeEach, describe, it } from "node:test";
 
 const PUBLIC_ORIGIN = "https://app.example.com";
 const API = "https://api.example.com";
-const SHELL = `<!DOCTYPE html>
-<html lang="en">
-<head>
+// The build's page: a policy that allows one inline script by its hash, that script, and the page code of Home between
+// its markers. The worker serves this page for game, giveaway, and event pages, which open other code.
+const THEME_SCRIPT = `
+        {
+            document.documentElement.dataset.theme = "light";
+        }
+    `;
+const THEME_HASH = createHash("sha256").update(THEME_SCRIPT).digest("base64");
+const SHELL_POLICY = `default-src 'self'; script-src 'self' 'sha256-${THEME_HASH}'; connect-src 'self' ${API}`;
+const HOME_CODE_LINK = '<link rel="modulepreload" crossorigin href="/assets/HomePage-0123abcd.js">';
+const PAGE_CODE_HEADER = '</assets/HomePage-0123abcd.js>; rel="modulepreload"; as="script"';
+const SHELL_HEAD = `<meta http-equiv="Content-Security-Policy" content="${SHELL_POLICY}">
     <!-- page-meta:start -->
     <title>Braindance: find what to play next</title>
     <meta name="description" content="Home">
     <link rel="canonical" href="${PUBLIC_ORIGIN}/">
     <!-- page-meta:end -->
+    <meta name="theme-color" content="#070A10">
+    <script>${THEME_SCRIPT}</script>`;
+const SHELL = `<!DOCTYPE html>
+<html lang="en">
+<head>
+    ${SHELL_HEAD}
+    <script type="module" crossorigin src="/assets/index-0123abcd.js"></script>
+    <!-- page-code:start -->
+    ${HOME_CODE_LINK}
+    <!-- page-code:end -->
 </head>
-<body><script src="webApp.0123abcd.js"></script></body>
+<body></body>
 </html>`;
 
 const source = await readFile(new URL("../jsMain/resources/_worker.js", import.meta.url), "utf8");
@@ -76,6 +96,7 @@ function env(shell = SHELL) {
                         "content-length": String(html.length),
                         etag: '"static"',
                         "x-frame-options": "DENY",
+                        link: PAGE_CODE_HEADER,
                     },
                 });
             },
@@ -97,6 +118,21 @@ const meta = (html, name) =>
     html.match(new RegExp(`<meta (?:name|property)="${name}" content="([^"]*)">`))?.[1] ?? null;
 const title = (html) => html.match(/<title>([^<]*)<\/title>/)?.[1] ?? null;
 const canonical = (html) => html.match(/<link rel="canonical" href="([^"]*)">/)?.[1] ?? null;
+const policy = (html) => html.match(/<meta http-equiv="Content-Security-Policy" content="([^"]*)">/)?.[1] ?? null;
+const inlineScript = (html) => html.match(/<script>([\s\S]*?)<\/script>/)?.[1] ?? null;
+const EMPTY_PAGE_CODE = "<!-- page-code:start -->\n    <!-- page-code:end -->";
+
+/** What a page the worker serves for another page must keep of the build's shell, and must not take of Home's code. */
+function assertShellsPolicyAndScriptWithoutHomeCode(html, response, label) {
+    assert.equal(policy(html), SHELL_POLICY, `${label}: the shell's policy`);
+    assert.equal(inlineScript(html), THEME_SCRIPT, `${label}: the shell's inline script, byte for byte`);
+    const allowed = policy(html).match(/script-src 'self' 'sha256-([^']+)'/)?.[1];
+    assert.equal(createHash("sha256").update(inlineScript(html)).digest("base64"), allowed, `${label}: its hash`);
+    assert.equal(html.match(/<script\b/g).length, 2, `${label}: the inline script and the module entry only`);
+    assert.ok(html.includes(EMPTY_PAGE_CODE), `${label}: an empty page-code block`);
+    assert.doesNotMatch(html, /modulepreload|HomePage/, `${label}: no code of Home`);
+    assert.equal(response.headers.get("link"), null, `${label}: no Link header for Home's code`);
+}
 
 const witcher = {
     id: 1942,
@@ -124,7 +160,7 @@ describe("game pages", () => {
         assert.equal(meta(html, "twitter:card"), "summary");
         assert.equal(meta(html, "robots"), "noindex");
         assert.equal(canonical(html), `${PUBLIC_ORIGIN}/games/1942`);
-        assert.match(html, /<script src="webApp\.0123abcd\.js"><\/script>/);
+        assert.match(html, /<script type="module" crossorigin src="\/assets\/index-0123abcd\.js"><\/script>/);
         assert.equal(html.match(/<title>/g).length, 1, "the start page's own tags are replaced");
         assert.equal(response.headers.get("x-frame-options"), "DENY");
         assert.equal(response.headers.get("etag"), null);
@@ -303,6 +339,60 @@ describe("unavailable data", () => {
     });
 });
 
+describe("the app's page for game, giveaway, and event pages", () => {
+    const giveawayData = { id: 3850, title: "Knightica (Epic Games) Giveaway", status: "Active" };
+
+    for (const [name, path, respond] of [
+        ["a game", "/games/1942", [`${API}/v1/games/details?id=1942`, json([witcher])]],
+        ["a game after an API failure", "/games/1942", [`${API}/v1/games/details?id=1942`, json({}, 503)]],
+        ["a game the API cannot be asked about", "/games/1942", null],
+        ["a giveaway", "/giveaway/3850", [`${API}/v1/giveaways/3850`, json(giveawayData)]],
+        ["a giveaway after an API failure", "/giveaway/3850", [`${API}/v1/giveaways/3850`, json({}, 503)]],
+        ["an event", "/events/4", [`${API}/v1/events`, json([{ id: 4, name: "Sample Showcase" }])]],
+        ["an event outside the feed", "/events/9", [`${API}/v1/events`, json([{ id: 4, name: "Sample Showcase" }])]],
+        ["an event after an API failure", "/events/4", [`${API}/v1/events`, json({}, 503)]],
+    ]) {
+        it(`keep the build's policy and theme script and drop Home's page code for ${name}`, async () => {
+            if (respond) apiResponses.set(...respond);
+            const { response, html } = await open(path);
+
+            assert.equal(response.status, 200);
+            assertShellsPolicyAndScriptWithoutHomeCode(html, response, name);
+        });
+    }
+
+    it("serve a missing page without the app's script, code, or Link header", async () => {
+        apiResponses.set(`${API}/v1/games/details?id=5`, json([]));
+        const { response, html } = await open("/games/5");
+
+        assert.equal(response.status, 404);
+        assert.doesNotMatch(html, /<script|modulepreload|page-code/);
+        assert.equal(response.headers.get("link"), null);
+    });
+
+    it("leave a page without the page-code markers as it is", async () => {
+        apiResponses.set(`${API}/v1/games/details?id=1942`, json([witcher]));
+        const worker = await loadWorker();
+        const unmarked = `<html><head>${SHELL_HEAD}</head><body></body></html>`;
+        const response = await worker.fetch(new Request(`${PUBLIC_ORIGIN}/games/1942`), env(unmarked), {});
+        const html = await response.text();
+
+        assert.equal(title(html), "The Witcher 3: Wild Hunt | Braindance");
+        assert.equal(inlineScript(html), THEME_SCRIPT);
+        assert.doesNotMatch(html, /page-code/);
+    });
+
+    it("serve the raw page, with its page code, when the worker itself fails", async () => {
+        globalThis.caches.default.match = async () => {
+            throw new Error("the edge cache is down");
+        };
+        const { response, html } = await open("/games/1942");
+
+        assert.equal(html, SHELL, "Home's page, as the host serves it");
+        assert.equal(response.headers.get("link"), PAGE_CODE_HEADER);
+    });
+});
+
 describe("event pages", () => {
     it("shows the event name and a canonical URL", async () => {
         apiResponses.set(`${API}/v1/events`, json([{ id: 4, name: "Sample Showcase" }]));
@@ -422,7 +512,9 @@ describe("route sources", () => {
                         const { pathname } = new URL(input instanceof Request ? input.url : input);
                         assets.push(pathname);
                         const body = { "/": SHELL, "/404": notFound }[pathname] ?? `asset ${pathname}`;
-                        return new Response(body, { headers: { "content-type": "text/html; charset=utf-8" } });
+                        return new Response(body, {
+                            headers: { "content-type": "text/html; charset=utf-8", link: PAGE_CODE_HEADER },
+                        });
                     },
                 },
             },
@@ -461,6 +553,7 @@ describe("route sources", () => {
             assert.equal(response.status, 200);
             assert.deepEqual(assets, ["/"]);
             assert.equal(canonical(html), `${PUBLIC_ORIGIN}${canonicalPath}`);
+            assertShellsPolicyAndScriptWithoutHomeCode(html, response, path);
         });
     }
 

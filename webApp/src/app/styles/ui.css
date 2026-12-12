@@ -518,6 +518,16 @@
 
 /* Cover and art cards */
 
+/* The picture of a cover with a compact list adds no box, so its image lays out as it does without one. */
+.bd-picture {
+    display: contents;
+}
+
+/* Its source draws nothing, but as a block it would still be an empty flex item in a row such as the game's hero. */
+.bd-picture > source {
+    display: none;
+}
+
 .bd-card {
     min-width: 0;
     display: flex;

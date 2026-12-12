@@ -1,9 +1,50 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import type { ImageSources } from "braindance";
-import type { ReactNode } from "react";
+import type { ImgHTMLAttributes, ReactNode } from "react";
 import { Link } from "../../router/Link";
 import { classes } from "./classes";
+
+/** Below this width the layout is the compact one, where the browser takes a cover from the compact list. */
+const COMPACT_LAYOUT = "(width < 48em)";
+
+export interface CoverPictureProps
+    extends Omit<ImgHTMLAttributes<HTMLImageElement>, "src" | "srcSet" | "sizes" | "children" | "alt"> {
+    image: ImageSources;
+    /** Text for the image. Empty for a decorative one. */
+    alt: string;
+    /** The browser's `sizes` for the image's width descriptors. */
+    sizes: string;
+    /**
+     * Keeps the full list on phones, for a cover drawn so large there that the smaller sizes would show as soft. The
+     * rest of the app lets a phone's cover fall to about 2x density.
+     */
+    fullSizeOnPhones?: boolean;
+}
+
+/**
+ * A cover from Kotlin's sources. On compact layouts the browser picks from the compact list, which stops at IGDB's
+ * 264 px cover, so a phone never downloads the 540 px size its density would otherwise ask for. A cover without a
+ * compact list is a plain image.
+ */
+export function CoverPicture({ image, alt, sizes, fullSizeOnPhones = false, ...imageProps }: CoverPictureProps) {
+    const coverImage = (
+        <img
+            {...imageProps}
+            alt={alt}
+            src={image.src}
+            srcSet={image.srcSet ?? undefined}
+            sizes={image.srcSet ? sizes : undefined}
+        />
+    );
+    if (fullSizeOnPhones || !image.compactSrcSet) return coverImage;
+    return (
+        <picture className="bd-picture">
+            <source media={COMPACT_LAYOUT} srcSet={image.compactSrcSet} sizes={sizes} />
+            {coverImage}
+        </picture>
+    );
+}
 
 export interface CoverCardProps {
     /** The app path from Kotlin, such as a GameCard's `path`. */
@@ -28,6 +69,8 @@ export interface CoverCardProps {
     placeholder?: ReactNode;
     /** Wraps the title onto two lines and keeps room for both, so cards in a row line up. */
     twoLineTitle?: boolean;
+    /** Keeps phones on the cover's full list of sizes, as {@link CoverPicture} does. */
+    fullSizeOnPhones?: boolean;
     className?: string;
 }
 
@@ -49,6 +92,7 @@ export function CoverCard({
     corsImage = false,
     placeholder,
     twoLineTitle = false,
+    fullSizeOnPhones = false,
     className,
 }: CoverCardProps) {
     return (
@@ -59,11 +103,11 @@ export function CoverCard({
             <span className="bd-card__media">
                 {!image && placeholder}
                 {image && (
-                    <img
+                    <CoverPicture
+                        image={image}
+                        sizes={sizes}
+                        fullSizeOnPhones={fullSizeOnPhones}
                         className="bd-card__image"
-                        src={image.src}
-                        srcSet={image.srcSet ?? undefined}
-                        sizes={image.srcSet ? sizes : undefined}
                         alt={alt}
                         loading={lazy ? "lazy" : "eager"}
                         decoding="async"

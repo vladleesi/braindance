@@ -39,6 +39,9 @@ The Braindance API is versioned and released separately.
   out". The chosen theme on Profile wears the trail.
 - The web app keeps less in your browser: your theme, that you are signed in, and the IDs of your passkeys. It no
   longer keeps whether the sidebar was collapsed or the screen a tab was on.
+- Pages start sooner, especially on slow connections: each page names the code it needs, and the theme applies without
+  waiting for a separate file. On phones, covers download at a smaller size, which can look slightly softer on the
+  sharpest screens.
 
 ### Website and documentation
 

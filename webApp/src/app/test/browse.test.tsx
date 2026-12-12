@@ -14,6 +14,7 @@ import {
     SearchPhase,
 } from "braindance";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { cardSizes } from "../components/browse/cards";
 import { strings } from "../strings";
 import {
     discoverView,
@@ -24,12 +25,14 @@ import {
     game,
     giveaway,
     homeView,
+    igdbCover,
     listView,
     searchView,
     sessionView,
     shelf,
 } from "../testing/fakes";
 import { media } from "../testing/media";
+import { expectCompactPicture, expectPlainImage } from "../testing/pictures";
 import { nextPopState, renderApp } from "../testing/render";
 
 afterEach(() => {
@@ -558,6 +561,120 @@ describe("Events", () => {
         act(() => events.state.set(eventsView(LoadStatus.Failed, [], [], ErrorKind.Unknown)));
         await userEvent.click(screen.getByRole("button", { name: strings.tryAgain }));
         expect(events.retry).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe("Cover pictures", () => {
+    /** A game whose cover is an IGDB cover, as Kotlin gives one, with a compact list for phones. */
+    const coverGame = (id: number) => game(id, `Game ${id}`, null, null, igdbCover(`c${id}`));
+    const cover = (id: number) => igdbCover(`c${id}`);
+    const coverOf = (container: HTMLElement, id: number) =>
+        within(container)
+            .getByRole("link", { name: new RegExp(`Game ${id}`) })
+            .querySelector("img");
+
+    it("gives Home's three game shelves and its hero collage the compact list for phones", async () => {
+        const fake = fakeApp();
+        await renderApp("/", fake);
+        const [first, second, third] = [coverGame(1), coverGame(2), coverGame(3)];
+        act(() =>
+            only(fake.homes).state.set({
+                ...homeView(LoadStatus.Ready),
+                popular: shelf(LoadStatus.Ready, [first]),
+                releasingThisWeek: shelf(LoadStatus.Ready, [second]),
+                anticipated: shelf(LoadStatus.Ready, [third]),
+                heroCovers: [cover(1), cover(2), cover(3)],
+            } as never),
+        );
+
+        expectCompactPicture(coverOf(section(strings.popularRightNow), 1), cover(1), cardSizes.shelfCover);
+        expectCompactPicture(coverOf(section(strings.releasingThisWeek), 2), cover(2), cardSizes.shelfCover);
+        expectCompactPicture(coverOf(section(strings.mostAnticipated), 3), cover(3), cardSizes.shelfCoverSmall);
+        const collage = [...document.querySelectorAll(".bd-hero__cover")];
+        expect(collage).toHaveLength(3);
+        for (const image of collage) {
+            expect(image.tagName).toBe("IMG");
+            expect(image.getAttribute("alt")).toBe("");
+        }
+        expectCompactPicture(collage[0] ?? null, cover(3), "(width < 48em) 94px, 168px");
+        expectCompactPicture(collage[2] ?? null, cover(1), "(width < 48em) 94px, 168px");
+        // A shelf card keeps what its image had without a picture.
+        const image = coverOf(section(strings.releasingThisWeek), 2);
+        expect(image?.getAttribute("class")).toBe("bd-card__image");
+        expect(image?.getAttribute("loading")).toBe("lazy");
+        expect(image?.getAttribute("alt")).toBe("");
+    });
+
+    it("gives Discover's two shelves, its search results, and the full lists the compact list", async () => {
+        const fake = fakeApp();
+        await renderApp("/discover", fake);
+        act(() =>
+            only(fake.discovers).state.set({
+                ...discoverView(LoadStatus.Ready),
+                topOfYear: shelf(LoadStatus.Ready, [coverGame(1)]),
+                topGamesYear: 2026,
+                allTime: shelf(LoadStatus.Ready, [coverGame(2)]),
+            } as never),
+        );
+        expectCompactPicture(coverOf(section(strings.topGamesOfYear(2026)), 1), cover(1), cardSizes.shelfCover);
+        expectCompactPicture(coverOf(section(strings.popularAllTime), 2), cover(2), cardSizes.shelfCoverSmall);
+
+        act(() => fake.search.set(searchView("zel", SearchPhase.Results, [coverGame(3)], { complete: true })));
+        expectCompactPicture(coverOf(screen.getByRole("main"), 3), cover(3), cardSizes.gridCover);
+    });
+
+    it("gives a full list's grid the compact list", async () => {
+        const fake = fakeApp();
+        await renderApp("/popular", fake);
+        act(() =>
+            only(fake.lists).state.set(
+                listView(ListKind.Popular, LoadStatus.Ready, { games: [coverGame(1)] }, { complete: true }),
+            ),
+        );
+        expectCompactPicture(coverOf(screen.getByRole("main"), 1), cover(1), cardSizes.gridCover);
+    });
+
+    it("draws a plain image for a cover without a compact list", async () => {
+        const fake = fakeApp();
+        await renderApp("/popular", fake);
+        const sampleCover = { src: "https://images.test/sample.webp", srcSet: null, compactSrcSet: null };
+        const withoutCompact = { ...cover(2), compactSrcSet: null };
+        act(() =>
+            only(fake.lists).state.set(
+                listView(
+                    ListKind.Popular,
+                    LoadStatus.Ready,
+                    {
+                        games: [
+                            game(1, "Game 1", null, null, sampleCover as never),
+                            game(2, "Game 2", null, null, withoutCompact as never),
+                        ],
+                    },
+                    { complete: true },
+                ),
+            ),
+        );
+
+        expect(document.querySelectorAll(".bd-picture, main source")).toHaveLength(0);
+        expectPlainImage(coverOf(screen.getByRole("main"), 1), sampleCover as never, null);
+        expectPlainImage(coverOf(screen.getByRole("main"), 2), withoutCompact as never, cardSizes.gridCover);
+    });
+
+    it("leaves a giveaway's art and an event's logo as plain images", async () => {
+        const fake = fakeApp();
+        await renderApp("/", fake);
+        const art = { src: "https://images.test/art.png", srcSet: null, compactSrcSet: null };
+        act(() =>
+            only(fake.homes).state.set({
+                ...homeView(LoadStatus.Ready),
+                giveaways: shelf(LoadStatus.Ready, [{ ...giveaway(4, "Free Delta"), image: art } as never]),
+                events: shelf(LoadStatus.Ready, [
+                    { ...eventCard(5, EventStatusKey.Live, "Show Epsilon"), logo: art } as never,
+                ]),
+            } as never),
+        );
+        expect(document.querySelectorAll(".bd-card--giveaway img, .bd-card--event img")).toHaveLength(2);
+        expect(document.querySelectorAll(".bd-picture")).toHaveLength(0);
     });
 });
 
