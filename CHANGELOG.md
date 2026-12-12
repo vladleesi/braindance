@@ -12,15 +12,15 @@ The Braindance API is versioned and released separately.
 - New on Home: Releasing this week, with up to ten games coming out in the next seven days. View all opens Releases.
 - New on Discover: Top games of the year, the ten best rated games this year, and Popular of all time, the games with
   the most scores. See all shows up to 100.
-- A slow or dropped connection no longer signs you out. The app tries again first, and tells you sooner when the
-  server is down.
+- A slow or dropped connection no longer signs you out: the app tries again first. If the server is down, the app says
+  so within about 3 seconds. If the connection hangs, it now waits up to 33 seconds before giving up, instead of 5.
 - Going back to an edition of a game you have already opened shows it at once.
 - After a quiet period, the first page you open can take a few seconds while the server starts.
 
 ### Web
 
 - The web app is rebuilt with a new design. It loads much faster, with Home downloading about a tenth of the data it
-  did, and it works in older browsers that could not open it before.
+  did. It no longer needs WebAssembly GC, a browser feature some older browsers lack.
 - Links work like links anywhere else: open a game in a new tab, copy its address, or select text. Pages follow your
   browser's text size.
 - A header holds navigation, search, and your account, and a footer holds the theme and every page. Phones get a
@@ -28,14 +28,15 @@ The Braindance API is versioned and released separately.
 - Press Enter in search to see all results. The media viewer plays trailers as well as screenshots.
 - Share opens your device's share sheet, or offers Copy link, Email, X, Bluesky, and Reddit.
 - The account menu shows your name, with Profile, Account and security, the theme, release notes, support, and
-  Sign out.
+  Sign out. Sign out also works from Profile.
+- Home's banner shows three games picked from Popular right now and Most anticipated.
 - On large screens, game banners grow with the window, and shelves that scroll sideways get Previous and Next buttons.
 - The web app keeps less in your browser: only your theme, that you are signed in, and which passkeys this device has.
 - On phones, covers load at a smaller size, so they can look slightly softer on very sharp screens.
 
 ### Website and documentation
 
-- The privacy policy describes what the new web app keeps in your browser.
+- The privacy policy describes what the new web app keeps in your browser and no longer mentions a font from Google.
 - For developers: the guides cover the new web app, and tests check the apps against the API contract in
   `docs/openapi.json`.
 
