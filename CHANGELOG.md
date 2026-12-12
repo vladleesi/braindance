@@ -9,55 +9,35 @@ The Braindance API is versioned and released separately.
 
 ### Android, iOS, and Web
 
-- The apps no longer send a warm-up request to the server when they start. After a quiet period, the first request
-  that is not served from the cache can take a few seconds while the server starts.
-- A link whose game, event, or giveaway number starts with a zero or uses other digits, such as `/games/007`, opens
-  nothing in the apps, as on the web, instead of opening that game.
-- Home has a new shelf, Releasing this week, with up to ten games that come out today or in the next six days,
-  earliest first. Its View all link opens Releases. Home no longer shows the Upcoming releases placeholder.
-- Discover shows Top games of the year, which ranks the ten best rated games of the year, and Popular of all time,
-  the games with the most scores. See all on Popular of all time opens the full list of up to 100 games.
-- A slow or dropped connection while the app renews your sign-in no longer signs you out: the app tries again, up to
-  twice. When the server is down, your account says so within about 3 seconds. When the connection hangs without an
-  answer, it takes up to 33 seconds instead of 5. Try again on your account always tries again, unless the server
-  asked to wait.
-- On a game's page, switching back to an edition or update you have already looked at shows it at once, without
-  loading it again. Refreshing the page loads it fresh.
+- New on Home: Releasing this week, with up to ten games coming out in the next seven days. View all opens Releases.
+- New on Discover: Top games of the year, the ten best rated games this year, and Popular of all time, the games with
+  the most scores. See all shows up to 100.
+- A slow or dropped connection no longer signs you out. The app tries again first, and tells you sooner when the
+  server is down.
+- Going back to an edition of a game you have already opened shows it at once.
+- After a quiet period, the first page you open can take a few seconds while the server starts.
 
 ### Web
 
-- The web app is rebuilt with a new design. Home downloads about a tenth of the data it did (about 0.5 MB instead of
-  5.6 MB) and starts loading games several times sooner. The browser no longer needs WebAssembly GC support.
-- Links work like any other link: open a game, list, or page in a new tab, copy its address, or see where it leads
-  before you click. Text can be selected, and pages follow your browser's text size.
-- On a computer, a header holds the navigation, search, and your account, and a footer holds the theme, every page,
-  the community and legal links, and the version. Phones get a compact header and a bottom bar.
-- Press Enter in the header's search to see the results. The media viewer plays trailers as well as screenshots.
-- Share opens your device's share sheet. Where there is none, it offers Copy link, Email, X, Bluesky, and Reddit.
-  Home's banner shows three games picked at random from Popular right now and Most anticipated.
-- The account menu shows who is signed in by name, with Profile and settings, Account and security, the theme, release
-  notes, support, and Sign out. The header's avatar shows your initial, and on a computer a ring of the three brand
-  colors marks it while the menu is open and on Profile and Account. Sign out also works from Profile and says "Signed
-  out". The chosen theme on Profile wears the trail.
-- The web app keeps less in your browser: your theme, that you are signed in, and the IDs of your passkeys. It no
-  longer keeps whether the sidebar was collapsed or the screen a tab was on.
-- Pages start sooner, especially on slow connections: each page names the code it needs, and the theme applies without
-  waiting for a separate file. On phones, covers download at a smaller size, which can look slightly softer on the
-  sharpest screens.
-- On a computer, a game's banner grows with the window, so a large monitor shows as much of the art as a laptop.
-  Shelves that scroll sideways, such as Home's and Similar games, get Previous and Next buttons when a mouse or
-  trackpad is in use, and a game's media strip shows a thin scrollbar. Similar games now runs across the page below
-  the store links, like Home's shelves.
-- Switching to an edition you have already looked at fades over to it, or swaps at once if you have asked your system
-  for less motion. A switch that loads quickly no longer flashes the loading shimmer: it appears only after a moment.
+- The web app is rebuilt with a new design. It loads much faster, with Home downloading about a tenth of the data it
+  did, and it works in older browsers that could not open it before.
+- Links work like links anywhere else: open a game in a new tab, copy its address, or select text. Pages follow your
+  browser's text size.
+- A header holds navigation, search, and your account, and a footer holds the theme and every page. Phones get a
+  compact header and a bottom bar.
+- Press Enter in search to see all results. The media viewer plays trailers as well as screenshots.
+- Share opens your device's share sheet, or offers Copy link, Email, X, Bluesky, and Reddit.
+- The account menu shows your name, with Profile, Account and security, the theme, release notes, support, and
+  Sign out.
+- On large screens, game banners grow with the window, and shelves that scroll sideways get Previous and Next buttons.
+- The web app keeps less in your browser: only your theme, that you are signed in, and which passkeys this device has.
+- On phones, covers load at a smaller size, so they can look slightly softer on very sharp screens.
 
 ### Website and documentation
 
-- The privacy policy and its services list describe what the new web app keeps and no longer mention a font from
-  Google.
-- The developer guides describe the new web app, the `core` module, and their checks.
-- The API contract is now `docs/openapi.json`. Tests check the apps' requests and answers and the offline sample data
-  against it, and fail on a change that could break an installed app.
+- The privacy policy describes what the new web app keeps in your browser.
+- For developers: the guides cover the new web app, and tests check the apps against the API contract in
+  `docs/openapi.json`.
 
 ## 0.38.1 — 2026-12-08
 
