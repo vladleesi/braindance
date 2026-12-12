@@ -3,7 +3,6 @@
 package dev.vladleesi.braindanceapp.navigation
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -11,7 +10,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSerializable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.runtime.toMutableStateList
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
@@ -25,8 +23,8 @@ import androidx.savedstate.serialization.SavedStateConfiguration
 import kotlinx.serialization.PolymorphicSerializer
 
 /**
- * Create a navigation state that persists config changes and process death, and browser page reloads on the web.
- * [launchRoute] is the screen of the link that launched the app, if any; it opens on top of the start screen.
+ * Create a navigation state that persists config changes and process death. [launchRoute] is the screen of the link
+ * that launched the app, if any. It opens on top of the start screen.
  */
 @Composable
 fun rememberNavigationState(
@@ -34,15 +32,9 @@ fun rememberNavigationState(
     topLevelRoutes: Set<NavKey>,
     launchRoute: NavKey? = null,
 ): NavigationState {
-    // Only used as initial values; platform saved state, where it exists, still takes precedence, so a recreated app
-    // never opens its launch link again. In a browser, the address the page opened at wins over the stored
-    // navigation, so shared and bookmarked links open their screen.
-    val restored =
-        remember(topLevelRoutes) {
-            val stored = decodeNavigationSnapshot(navigationPersistence?.read(), topLevelRoutes)
-            val linked = browserLocation?.let { webPathToRoute(it.read()) } ?: launchRoute
-            applyDeepLink(stored, linked, startRoute, topLevelRoutes)
-        }
+    // Only used as initial values. Platform saved state still takes precedence, so a recreated app never opens its
+    // launch link again.
+    val restored = remember(topLevelRoutes) { applyDeepLink(null, launchRoute, startRoute, topLevelRoutes) }
 
     val topLevelRoute =
         rememberSerializable(
@@ -69,14 +61,6 @@ fun rememberNavigationState(
         remember(startRoute, topLevelRoutes) {
             NavigationState(startRoute, topLevelRoute, backStacks)
         }
-    navigationPersistence?.let { persistence ->
-        LaunchedEffect(state, persistence) {
-            // snapshotFlow skips unchanged text, so only real navigation changes are written.
-            snapshotFlow {
-                encodeNavigationSnapshot(state.topLevelRoute, topLevelRoutes, state.backStacks)
-            }.collect(persistence::write)
-        }
-    }
     return state
 }
 
@@ -93,18 +77,6 @@ class NavigationState(
     val backStacks: Map<NavKey, NavBackStack<NavKey>>,
 ) {
     var topLevelRoute: NavKey by topLevelRoute
-
-    /** Shows [snapshot] exactly: every tab's back stack and the selected tab, as Back and Forward in a browser need. */
-    internal fun restore(snapshot: NavigationSnapshot) {
-        for ((tab, stack) in backStacks) {
-            val target = snapshot.backStack(tab) ?: listOf(tab)
-            if (stack.toList() != target) {
-                stack.clear()
-                stack.addAll(target)
-            }
-        }
-        topLevelRoute = snapshot.topLevelRoute
-    }
 
     val stacksInUse: List<NavKey>
         get() =

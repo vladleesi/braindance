@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
 
-@file:OptIn(org.jetbrains.kotlin.gradle.ExperimentalWasmDsl::class)
-
 import com.codingfeline.buildkonfig.compiler.FieldSpec
 import io.gitlab.arturbosch.detekt.Detekt
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
@@ -13,7 +11,7 @@ val appNamespace = "dev.vladleesi.braindanceapp"
 val backendBaseUrlProperty = "BACKEND_BASE_URL"
 val apiFixturesProperty = "API_FIXTURES"
 
-// Must match API_FIXTURES_BASE_URL in src/apiFixtures. The reserved .invalid domain never resolves.
+// Must match API_FIXTURES_BASE_URL in core/src/apiFixtures. The reserved .invalid domain never resolves.
 val apiFixturesBaseUrl = "https://fixtures.invalid"
 
 plugins {
@@ -66,16 +64,12 @@ val staging =
         googleKey to configuredProperty("STAGING_GOOGLE_WEB_CLIENT_ID"),
     )
 
-// Only two builds may use production: the production web app (`WEB_ENVIRONMENT=production`) and an Xcode Release
-// build (the App Store app). Every other build of this module, including every Android build, gets staging: Android
-// builds all their types in one invocation, so the store app's production values reach only its own `release`
-// BuildConfig (see androidApp), never the shared library.
-val webEnvironment = configuredProperty("WEB_ENVIRONMENT")
-require(webEnvironment in setOf("", "staging", "production")) {
-    "WEB_ENVIRONMENT must be production or staging, not '$webEnvironment'."
-}
+// Only an Xcode Release build (the App Store app) of this module uses production. Every other build, including every
+// Android build, gets staging: Android builds all their types in one invocation, so the store app's production values
+// reach only its own `release` BuildConfig (see androidApp), never the shared library. The production web app is built
+// by the webApp module, which does not use this one.
 val xcodeConfiguration = providers.environmentVariable("CONFIGURATION").orNull.orEmpty()
-val productionBuild = webEnvironment == "production" || "Release" in xcodeConfiguration
+val productionBuild = "Release" in xcodeConfiguration
 val environment = if (productionBuild) production else staging
 
 // Production values must be HTTPS. An API on this computer, over plain HTTP, is only for the staging slot of a
@@ -105,7 +99,8 @@ val sourceCommit: String =
         .orEmpty()
 
 // Offline sample data for developer builds. Off unless explicitly enabled, and never combined with a real API, so a
-// build that talks to an API can never contain or serve fixtures. Disabled builds do not compile the fixture code.
+// build that talks to an API can never contain or serve fixtures. The core module compiles the fixture code only when
+// it is enabled.
 val apiFixtures =
     when (val value = configuredProperty(apiFixturesProperty)) {
         "", "false" -> false
@@ -145,22 +140,12 @@ kotlin {
         }
     }
 
-    wasmJs {
-        browser()
-        binaries.executable()
-    }
-
     sourceSets {
-        commonMain {
-            kotlin.srcDir(if (apiFixtures) "src/apiFixturesEnabled/kotlin" else "src/apiFixturesDisabled/kotlin")
-            if (apiFixtures) {
-                kotlin.srcDir("src/apiFixtures/kotlin")
-                dependencies { implementation(libs.ktor.client.mock) }
-            }
-        }
-        // Tests always cover the fixtures, so they keep working while the app build leaves them out.
-        if (!apiFixtures) commonTest { kotlin.srcDir("src/apiFixtures/kotlin") }
+        // The core module's test harness, which UI tests here use too.
+        commonTest { kotlin.srcDir(rootProject.layout.projectDirectory.dir("core/src/testSupport/kotlin")) }
         commonMain.dependencies {
+            // Data, sign-in, and view models without Compose
+            api(project(":core"))
             // Compose
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)
@@ -175,12 +160,8 @@ kotlin {
             // View Model
             implementation(libs.compose.viewmodel)
             implementation(libs.compose.lifecycle)
-            // Ktor
+            // Ktor's client types, which the image loader passes from core's image client to Coil
             implementation(libs.ktor.client.core)
-            implementation(libs.ktor.client.logging)
-            implementation(libs.ktor.client.serialization)
-            implementation(libs.ktor.client.content.negotiation)
-            implementation(libs.ktor.serialization.kotlinx.json)
             // Datetime
             implementation(libs.kotlinx.datetime)
             // Serialization
@@ -190,15 +171,12 @@ kotlin {
             // Coil
             implementation(libs.coil.compose)
             implementation(libs.coil.network.ktor)
-            // Logger
-            implementation(libs.logging.napier)
             // Sharing
             implementation(libs.sharekit)
             // Koin
             implementation(libs.koin.core)
             implementation(libs.koin.compose)
             implementation(libs.koin.compose.viewmodel)
-            implementation(libs.koin.compose.viewmodel.navigation)
         }
         commonTest.dependencies {
             implementation(libs.unit.tests.kotlin)
@@ -206,10 +184,7 @@ kotlin {
             implementation(libs.ktor.client.mock)
         }
         androidMain.dependencies {
-            // Network
-            implementation(libs.ktor.client.okhttp)
-            // Sign-in: session storage, Google and passkeys through Credential Manager
-            implementation(libs.androidx.datastore)
+            // Sign-in: Google and passkeys through Credential Manager
             implementation(libs.androidx.credentials)
             implementation(libs.androidx.credentials.play.services)
             implementation(libs.googleid)
@@ -219,22 +194,10 @@ kotlin {
                 implementation(libs.unit.tests.junit)
             }
         }
-        val iosArm64Main = getByName("iosArm64Main")
-        val iosSimulatorArm64Main = getByName("iosSimulatorArm64Main")
-        iosMain.dependencies {
-            // Network
-            implementation(libs.ktor.client.darwin)
-        }
         // Compose UI tests run natively on iOS; Android host tests would need Robolectric.
         iosTest.dependencies {
             implementation(libs.compose.ui.test)
         }
-        wasmJsMain.dependencies {
-            // Network
-            implementation(libs.ktor.client.js)
-        }
-        val iosArm64Test = getByName("iosArm64Test")
-        val iosSimulatorArm64Test = getByName("iosSimulatorArm64Test")
     }
 }
 
@@ -258,13 +221,7 @@ buildkonfig {
             "APP_VERSION",
             frontendVersionProperties.getProperty("MARKETING_VERSION"),
         )
-        // The `v` query of Compose resource URLs on Web; the root build script computes it from their content.
-        buildConfigField(
-            FieldSpec.Type.STRING,
-            "WEB_RESOURCES_FINGERPRINT",
-            rootProject.extra["webResourcesFingerprint"] as String,
-        )
-        // This invocation's environment: production only for the production web app and Xcode Release builds.
+        // This invocation's environment: production only for Xcode Release builds.
         buildConfigField(
             FieldSpec.Type.STRING,
             "API_BASE_URL",
@@ -279,16 +236,6 @@ buildkonfig {
 
 tasks.named("detekt") {
     dependsOn("detektAndroidMain")
-}
-
-// ApiContractTest (Android host tests) compares the published API contract with the client's endpoints and models.
-val apiContractFile =
-    rootProject.layout.projectDirectory
-        .file("docs/openapi.yaml")
-        .asFile
-tasks.withType<Test>().configureEach {
-    inputs.file(apiContractFile).withPathSensitivity(PathSensitivity.RELATIVE)
-    systemProperty("apiContractFile", apiContractFile.absolutePath)
 }
 
 // CI passes an iPhone simulator that exists on its runner; locally the Kotlin plugin's default device is used.
@@ -308,4 +255,19 @@ if (providers.gradleProperty("composeCompilerReports").orNull == "true") {
 tasks.named<Detekt>("detektAndroidMain") {
     setSource(files("src/commonMain/kotlin", "src/androidMain/kotlin"))
     config.setFrom(rootProject.files("config/detekt-type-resolution.yml"))
+    // The core module offers several Android artifacts, so ask for the classes jars, as the Kotlin compilation does.
+    val main =
+        kotlin.targets
+            .getByName("android")
+            .compilations
+            .getByName("main")
+    classpath.setFrom(
+        main.output.classesDirs,
+        configurations
+            .getByName(main.compileDependencyConfigurationName)
+            .incoming
+            .artifactView {
+                attributes { attribute(Attribute.of("artifactType", String::class.java), "android-classes-jar") }
+            }.files,
+    )
 }

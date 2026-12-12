@@ -1,0 +1,78 @@
+{
+    "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+    "vcs": {
+        "enabled": true,
+        "clientKind": "git",
+        "useIgnoreFile": true,
+        "root": ".."
+    },
+    "files": {
+        "includes": [
+            "src/app/**",
+            ".storybook/**",
+            "scripts/**",
+            "vite.config.ts",
+            "biome.json",
+            "tsconfig.json",
+            "package.json"
+        ]
+    },
+    "formatter": {
+        "enabled": true,
+        "indentStyle": "space",
+        "indentWidth": 4,
+        "lineWidth": 120,
+        "lineEnding": "lf"
+    },
+    "javascript": {
+        "formatter": {
+            "quoteStyle": "double",
+            "trailingCommas": "all",
+            "semicolons": "always"
+        }
+    },
+    "css": {
+        "formatter": {
+            "enabled": true
+        },
+        "linter": {
+            "enabled": true
+        }
+    },
+    "linter": {
+        "enabled": true,
+        "rules": {
+            "preset": "recommended",
+            "a11y": {
+                "preset": "recommended"
+            },
+            "correctness": {
+                "useExhaustiveDependencies": "error",
+                "useHookAtTopLevel": "error"
+            },
+            "security": {
+                "noDangerouslySetInnerHtml": "error",
+                "noDangerouslySetInnerHtmlWithChildren": "error",
+                "noGlobalEval": "error"
+            },
+            "nursery": {
+                "noImpliedEval": "error"
+            },
+            "style": {
+                "noRestrictedGlobals": {
+                    "level": "error",
+                    "options": {
+                        "deniedGlobals": {
+                            "fetch": "Network requests belong to the Kotlin core.",
+                            "XMLHttpRequest": "Network requests belong to the Kotlin core.",
+                            "WebSocket": "Network requests belong to the Kotlin core.",
+                            "localStorage": "Browser storage belongs to the Kotlin core.",
+                            "sessionStorage": "Browser storage belongs to the Kotlin core.",
+                            "indexedDB": "Browser storage belongs to the Kotlin core."
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

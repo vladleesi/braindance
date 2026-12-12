@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="back_button_content_description">Back</string>
-    <string name="horizontal_list_previous">Previous items</string>
-    <string name="horizontal_list_next">Next items</string>
 
     <string name="coming_soon">Coming soon</string>
 
@@ -36,10 +34,6 @@
     <string name="profile_privacy_policy">Privacy policy</string>
     <string name="terms_of_use">Terms of use</string>
     <string name="profile_licenses">Open-source licenses</string>
-    <string name="sidebar_collapse">Collapse sidebar</string>
-    <string name="sidebar_expand">Expand sidebar</string>
-    <string name="sidebar_help">Help &amp; links</string>
-    <string name="sidebar_theme_menu">Theme (%1$s)</string>
     <string name="data_attribution_igdb">Game data by %1$s</string>
     <string name="data_attribution_gamerpower">Giveaways by %1$s</string>
     <string name="profile_support_share">Share</string>
@@ -70,15 +64,17 @@
     <string name="home_screen_popular_right_now">Popular right now</string>
     <string name="home_screen_popular_most_anticipated">Most anticipated</string>
     <string name="home_screen_popular_latest_giveaways">Latest Giveaways</string>
+    <string name="home_screen_releasing_this_week">Releasing this week</string>
     <string name="home_notifications_coming_soon">Notifications, coming soon</string>
     <string name="home_recommendations_title">Recommended for you</string>
-    <string name="home_recommendations_description">Recommendations based on the games you play and like.</string>
-    <string name="home_upcoming_releases_description">A preview of your release calendar will appear here.</string>
     <string name="home_events_title">Gaming events</string>
     <string name="home_section_empty">Nothing to show here right now.</string>
     <string name="home_see_all">See all</string>
     <!-- Read by screen readers instead of "See all", naming the section: "See all Popular Right Now" -->
     <string name="home_see_all_description">See all %1$s</string>
+    <!-- Opens the Releases tab from Releasing this week -->
+    <string name="home_view_all">View all</string>
+    <string name="home_view_all_description">View all %1$s</string>
 
     <!-- Desktop Web Home and navigation -->
     <string name="app_name">Braindance</string>
@@ -86,15 +82,16 @@
     <string name="desktop_hero_description">Popular and upcoming games, similar titles, and free giveaways in one place.</string>
     <string name="desktop_hero_action">Explore games</string>
     <string name="home_hero_eyebrow">Find what to play next</string>
-    <string name="home_hero_giveaways">See giveaways</string>
-    <string name="home_upcoming_releases_short">Your release calendar</string>
     <string name="home_recommendations_short">Based on what you play</string>
     <string name="coming_soon_short">Soon</string>
 
     <!-- Discover screen -->
+    <!-- The title while the year is not known: loading or failed -->
+    <string name="discover_top_games">Top games of the year</string>
+    <string name="discover_top_games_of_year">Top games of %1$s</string>
+    <string name="discover_popular_all_time">Popular of all time</string>
     <string name="discover_advanced_filters_coming_soon">Advanced filters, coming soon</string>
     <string name="discover_search_placeholder">Search games</string>
-    <string name="discover_results_for">Results for “%1$s”</string>
     <string name="discover_search_close">Close search</string>
     <string name="discover_search_clear">Clear search</string>
     <string name="discover_search_no_results">No games found. Check the spelling or try another title.</string>
@@ -142,6 +139,17 @@
     <string name="trending_reason_showcased">Showcased</string>
     <string name="trending_reason_new_platform">New platform</string>
     <string name="trending_reason_now_on_platform">Now on %1$s</string>
+
+    <!-- Release days shown under the games releasing this week -->
+    <string name="release_day_today">Today</string>
+    <string name="release_day_tomorrow">Tomorrow</string>
+    <string name="weekday_monday">Monday</string>
+    <string name="weekday_tuesday">Tuesday</string>
+    <string name="weekday_wednesday">Wednesday</string>
+    <string name="weekday_thursday">Thursday</string>
+    <string name="weekday_friday">Friday</string>
+    <string name="weekday_saturday">Saturday</string>
+    <string name="weekday_sunday">Sunday</string>
 
     <!-- Error screen -->
     <string name="error_screen_title">Oops!</string>
@@ -194,8 +202,6 @@
     <string name="game_media_play">Play video %1$d of %2$d from YouTube</string>
     <string name="game_media_youtube">YouTube</string>
     <string name="game_media_watch_on_youtube">Watch on YouTube</string>
-    <string name="game_media_previous">Previous media</string>
-    <string name="game_media_next">Next media</string>
     <string name="game_media_unavailable">This image could not be loaded.</string>
     <string name="game_media_video_unavailable">This video can't be played here.</string>
     <string name="game_media_video_loading">Loading video…</string>
@@ -206,8 +212,6 @@
     <string name="game_media_fit">Fit</string>
     <string name="game_media_fill_description">Fill the screen</string>
     <string name="game_media_fit_description">Show the whole image</string>
-    <string name="game_media_window_fullscreen">Enter browser full screen</string>
-    <string name="game_media_exit_window_fullscreen">Exit browser full screen</string>
     <string name="game_relation_for">%1$s for %2$s</string>
     <string name="game_relation_of">%1$s of %2$s</string>
     <string name="game_relation_part_of">Part of %1$s</string>

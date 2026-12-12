@@ -1,10 +1,10 @@
 # Working on Braindance
 
-These rules apply to this repository and its descendants. For shared engineering guidance, v3.0.0 supersedes earlier
+These rules apply to this repository and its descendants. For shared engineering guidance, v3.3.0 supersedes earlier
 imports and conflicting local defaults. Braindance-specific requirements supplement it.
 
-One-time import from [agent-guidelines v3.0.0](https://github.com/vladleesi/agent-guidelines/tree/v3.0.0),
-commit `9b61e70ed2a1fd6985e0587c281772d930054452`. Selected modules in order: agent-workflow, general, product,
+One-time import from [agent-guidelines v3.3.0](https://github.com/vladleesi/agent-guidelines/tree/v3.3.0),
+commit `0ea1f2a7435ba16dd7c16838bcad9fbac32c5cd3`. Selected modules in order: agent-workflow, general, product,
 testing, security, git, ci, release, deployment, kotlin, compose, python, frontend. The former readable-Action-tag exception is retired.
 Upstream access or refresh requires an explicit request. Retain the [MIT notice](LICENSES/Agent-guidelines-MIT.txt)
 and [attribution](THIRD_PARTY_NOTICES.md#agent-guidelines).
@@ -223,18 +223,21 @@ and [attribution](THIRD_PARTY_NOTICES.md#agent-guidelines).
   impact of inconclusive checks. Check stale references and accidental edits before delivery.
 - Keep contributor and support information, compatibility and security limitations. Preserve agent instructions
   during routine documentation cleanup.
-- Before proposing a commit, run `./gradlew ktlintFormat detekt` and `python3 .github/scripts/check-licenses.py`.
-  Inspect formatter changes. Follow ignored `.local-docs/reviews/README.md` when present. Pass its review gate before
-  every code commit and remove fixed findings and completed steps from the register.
+- Before proposing a commit, run `./gradlew ktlintFormat detekt` and `python3 .github/scripts/check-licenses.py`, and
+  for web app changes also `./gradlew :webApp:webCheck`. Inspect formatter changes. Follow ignored
+  `.local-docs/reviews/README.md` when present. Pass its review gate before every code commit and remove fixed findings
+  and completed steps from the register.
 - For changed files, suggest a concise commit message and state any required user action.
 
 ## Project and task routes
 
-Braindance uses Kotlin Multiplatform, shared Compose UI, Clean Architecture, and MVVM. Android, SwiftUI, and browser
-hosts belong in `androidApp`, `iosApp`, and `webApp` respectively; shared logic, UI, and platform implementations
-belong in `shared`. Only `landing` publishes to braindancegg.com via GitHub Pages. Keep developer docs and brand assets
-in `docs`. Follow .editorconfig and neighboring code (four spaces, 120 columns, trailing commas); keep the code-style
-section of `docs/development.md` consistent.
+Braindance uses Kotlin Multiplatform, Clean Architecture, and MVVM, with Compose UI on Android and iOS and a React and
+TypeScript UI on the web. Android and SwiftUI hosts belong in `androidApp` and `iosApp`. Data, sign-in, view models, and
+their platform implementations belong in `core`. Compose UI and its platform code belong in `shared`. The web app, its
+Kotlin/JS facade over `core`, and its static files belong in `webApp`. Only `landing` publishes to braindancegg.com via
+GitHub Pages. Keep developer docs and brand assets in `docs`. Follow .editorconfig and neighboring code (four spaces,
+120 columns, trailing commas), and name every value for what it holds; keep the code-style section of
+`docs/development.md` consistent.
 
 Identify affected work before analysis, edits, or commands. Read all matching guides in `docs/agent-guidance/`
 relative to this root. Combine routes for shared code, workflows, release merges and indirect deployments.
@@ -250,7 +253,7 @@ If required guidance is unavailable, stop the affected action and report the gap
 | Kotlin, Gradle, Android, or Multiplatform | kotlin.md |
 | Compose UI, rendering, Baseline Profiles, or host integration | compose.md; for UI read `docs/design/README.md`, for brand work also `docs/branding/README.md` |
 | Python code, interpreter, packaging, or dependencies | python.md |
-| Browser UI (including shared UI), navigation, assets, or public pages | frontend.md; for web app code, resources, builds, upgrades affecting resources, or delivery also web-app.md |
+| Browser UI (the web app's React UI and Kotlin facade), navigation, assets, or public pages | frontend.md; for web app code, static files, builds, npm or Kotlin/JS upgrades, or delivery also web-app.md |
 | Landing, user-visible frontend versions, platform/feature/milestone changes, or privacy and service changes | landing.md |
 | README introduction or badge inputs (status, platforms, technology, license, tag conventions, CI or publishing) | readme.md |
 | Browser security (including browser UI), auth, trust boundaries, sensitive data, scanners, new source files, third-party assets/dependencies, licensing or distribution | security.md; for security coverage, backup policy or Android YouTube WebView read `docs/security.md` |

@@ -1,0 +1,150 @@
+// SPDX-License-Identifier: MPL-2.0
+
+// Builds and serves the web app. Gradle runs every command here (see webApp/build.gradle.kts) and passes the build's
+// settings as environment variables: the Kotlin library to bundle, the static files, the base path, the content
+// security policy, and the VITE_* values the app reads.
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import react from "@vitejs/plugin-react";
+import type { Plugin, ViteDevServer } from "vite";
+import { defineConfig } from "vitest/config";
+
+const root = import.meta.dirname;
+const env = process.env;
+const library = resolve(root, env.BRAINDANCE_LIBRARY ?? "build/dist/js/productionLibrary");
+const publicDir = env.BRAINDANCE_PUBLIC_DIR ? resolve(root, env.BRAINDANCE_PUBLIC_DIR) : false;
+const outDir = resolve(root, env.BRAINDANCE_OUT_DIR ?? "build/vite/web");
+const base = env.BRAINDANCE_BASE ?? "/";
+
+export default defineConfig({
+    root,
+    base,
+    publicDir,
+    // Only the VITE_* values Gradle sets reach the app; no .env file is read.
+    envDir: false,
+    plugins: [react(), developmentPolicy(), notFoundPages()],
+    resolve: {
+        alias: [
+            { find: /^braindance$/, replacement: resolve(library, "braindance.mjs") },
+            // Ktor imports `ws` only when it runs in Node, never in a browser, so no copy of it ships.
+            { find: /^ws$/, replacement: resolve(root, "src/app/bridge/noWebSocketModule.ts") },
+        ],
+    },
+    build: {
+        outDir,
+        emptyOutDir: true,
+        target: "es2022",
+        // Every asset is a file, since the content security policy allows no data: URLs.
+        assetsInlineLimit: 0,
+        // webDistribution reads which chunks each page's code needs from the manifest and does not deploy it.
+        manifest: true,
+        sourcemap: true,
+        rolldownOptions: {
+            output: {
+                // Keep the libraries' licence comments (React, @js-joda/core), which minifying would otherwise drop.
+                comments: { legal: true },
+                codeSplitting: {
+                    groups: [
+                        // The Kotlin library's own output in a chunk of its own, so its size can be checked on its own.
+                        // The npm package kotlinx-datetime imports is not Kotlin output and gets its own chunk.
+                        { name: "js-joda", test: /node_modules[\\/]@js-joda[\\/]/, priority: 3 },
+                        { name: "kotlin", test: (id: string) => id.startsWith(library), priority: 2 },
+                        { name: "react", test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/, priority: 1 },
+                    ],
+                },
+            },
+        },
+    },
+    server: {
+        port: 8080,
+        strictPort: true,
+        fs: { allow: [root, resolve(root, "../docs/branding/logo/svg")] },
+    },
+    test: {
+        environment: "jsdom",
+        include: ["src/app/**/*.test.{ts,tsx}"],
+        setupFiles: ["src/app/testing/setup.ts"],
+        restoreMocks: true,
+    },
+});
+
+/**
+ * The development server's page needs what production never does: React's refresh preamble and Vite's client run
+ * inline scripts and styles and talk to the server over a WebSocket. The policy grows only here, by the inline
+ * scripts' hashes, inline styles, and the server's own WebSocket.
+ */
+function developmentPolicy(): Plugin {
+    return {
+        name: "braindance-development-policy",
+        apply: "serve",
+        transformIndexHtml: {
+            order: "post",
+            handler(html, context) {
+                const server = context.server;
+                const hashes = [...html.matchAll(/<script type="module">([\s\S]*?)<\/script>/g)].map(
+                    (match) =>
+                        `'sha256-${createHash("sha256")
+                            .update(match[1] ?? "")
+                            .digest("base64")}'`,
+                );
+                const socket = server ? `ws://localhost:${server.config.server.port}` : "";
+                return html.replace(
+                    /(<meta http-equiv="Content-Security-Policy"\s+content=")([^"]*)(")/,
+                    (_, start, policy, end) => {
+                        const relaxed = String(policy)
+                            .replace("script-src 'self'", `script-src 'self' ${hashes.join(" ")}`)
+                            .replace("style-src 'self'", "style-src 'self' 'unsafe-inline'")
+                            .replace("connect-src 'self'", `connect-src 'self' ${socket}`);
+                        return `${start}${relaxed}${end}`;
+                    },
+                );
+            },
+        },
+    };
+}
+
+/**
+ * The development server answers like the hosted site: the app's page for the addresses it serves, and the static
+ * 404 page with status 404 for the rest. The app itself still decides what an address shows.
+ */
+function notFoundPages(): Plugin {
+    const screens = new Set([
+        "/",
+        "/popular",
+        "/anticipated",
+        "/events",
+        "/giveaways",
+        "/all-time",
+        "/discover",
+        "/releases",
+        "/news",
+        "/library",
+        "/profile",
+        "/sign-in",
+        "/account",
+    ]);
+    const detail = /^\/(?:games|game|events|giveaway)\/([1-9][0-9]{0,9})$/;
+    return {
+        name: "braindance-not-found-pages",
+        apply: "serve",
+        configureServer(server: ViteDevServer) {
+            server.middlewares.use((request, response, next) => {
+                if (request.method !== "GET" && request.method !== "HEAD") return next();
+                const accept = request.headers.accept ?? "";
+                if (!accept.includes("text/html")) return next();
+                const url = new URL(request.url ?? "/", "http://localhost");
+                const prefix = base.replace(/\/$/, "");
+                if (!url.pathname.startsWith(`${prefix}/`)) return next();
+                const path = url.pathname.slice(prefix.length) || "/";
+                const id = detail.exec(path)?.[1];
+                if (screens.has(path) || (id && Number(id) <= 2147483647)) return next();
+                const page = publicDir ? resolve(publicDir, "404.html") : "";
+                if (!page || !existsSync(page)) return next();
+                response.statusCode = 404;
+                response.setHeader("Content-Type", "text/html; charset=utf-8");
+                response.end(readFileSync(page));
+            });
+        },
+    };
+}

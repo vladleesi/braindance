@@ -73,6 +73,10 @@ jobs:
       - name: Exercise weekly release tooling offline
         run: python3 -B .github/scripts/test_weekly_release.py
 
+      - name: Exercise deployment scripts offline
+        # Local fakes only: HTTP servers on 127.0.0.1 standing in for the site, the API, Cloudflare and Discord.
+        run: python3 -B -m unittest discover -s .github/scripts -p 'test_deploy_*.py'
+
       - name: Check Repository License Notices
         run: python3 .github/scripts/check-licenses.py
 
@@ -123,6 +127,7 @@ jobs:
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       CLOUDFLARE_ACCESS_CLIENT_ID: ${{ secrets.CLOUDFLARE_ACCESS_CLIENT_ID }}
       CLOUDFLARE_ACCESS_CLIENT_SECRET: ${{ secrets.CLOUDFLARE_ACCESS_CLIENT_SECRET }}
+      DISCORD_OPS_WEBHOOK_URL: ${{ secrets.DISCORD_OPS_WEBHOOK_URL }}
 
   validated:
     name: Validation
@@ -162,6 +167,21 @@ jobs:
         run: |
           git merge-base --is-ancestor origin/master HEAD
           python3 .github/scripts/weekly_release.py candidate "${GITHUB_REF_NAME#*/}"
+      - name: Check the API Contract Baseline
+        # docs/openapi-released.json must be the contract of the release it names, byte for byte. Releases before
+        # 0.39.0 kept a YAML contract, which the repository holds converted, so those are not compared.
+        run: |
+          tag="$(jq -r '.baseline.release' docs/openapi-accepted-changes.json)"
+          [[ "$tag" =~ ^app-v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "The baseline names no release tag." >&2; exit 1; }
+          git rev-parse --verify --quiet "refs/tags/$tag" > /dev/null || { echo "$tag does not exist." >&2; exit 1; }
+          if git cat-file -e "$tag:docs/openapi.json" 2>/dev/null; then
+            git show "$tag:docs/openapi.json" | cmp -s - docs/openapi-released.json ||
+              { echo "docs/openapi-released.json differs from the contract of $tag." >&2; exit 1; }
+          elif git cat-file -e "$tag:docs/openapi.yaml" 2>/dev/null; then
+            echo "::notice::$tag predates the JSON contract, so its converted copy is not compared."
+          else
+            echo "$tag has no API contract." >&2; exit 1
+          fi
 
   source-release:
     name: Publish Validated Master Frontend Release
@@ -188,6 +208,7 @@ jobs:
     secrets:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      DISCORD_OPS_WEBHOOK_URL: ${{ secrets.DISCORD_OPS_WEBHOOK_URL }}
 
   production-android:
     # The store build of each validated production release goes to the production Firebase app's testers.
@@ -216,3 +237,5 @@ jobs:
       pages: write
       id-token: write
     uses: ./.github/workflows/publish-landing.yml
+    secrets:
+      DISCORD_OPS_WEBHOOK_URL: ${{ secrets.DISCORD_OPS_WEBHOOK_URL }}

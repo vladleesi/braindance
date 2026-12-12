@@ -1,0 +1,268 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+
+/* The full-screen media viewer, from the WebMedia and WebMMedia artboards. Ink in both themes. */
+
+.bd-scroll-locked {
+    overflow: hidden;
+}
+
+.bd-viewer {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    overflow-y: auto;
+    background: var(--bd-ink-deep);
+    color: var(--bd-ink-text);
+    font-family: var(--bd-font);
+    display: flex;
+    flex-direction: column;
+}
+
+.bd-viewer__bar {
+    min-height: 72px;
+    padding: 12px 24px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+}
+
+.bd-viewer__titles {
+    flex: 1 1 240px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.bd-viewer__title {
+    font-size: 0.9375rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.bd-viewer__sub {
+    font-size: 0.8125rem;
+    color: var(--bd-ink-muted);
+}
+
+.bd-viewer .bd-viewer__watch {
+    padding: 0 8px;
+    gap: 6px;
+    color: var(--bd-ink-muted);
+}
+
+.bd-viewer--phone .bd-viewer__watch {
+    align-self: center;
+}
+
+.bd-viewer .bd-viewer__watch:hover {
+    color: var(--bd-ink-text);
+}
+
+.bd-segmented {
+    margin: 0;
+    padding: 3px;
+    border: 0;
+    border-radius: var(--bd-radius-pill);
+    background: var(--bd-ink-control);
+    display: flex;
+    gap: 2px;
+}
+
+.bd-segmented label {
+    min-height: 38px;
+    padding: 0 16px;
+    border-radius: var(--bd-radius-pill);
+    color: var(--bd-ink-muted);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    transition:
+        background-color var(--bd-motion) ease,
+        color var(--bd-motion) ease;
+}
+
+.bd-viewer--phone .bd-segmented label {
+    padding: 0 14px;
+}
+
+.bd-segmented label:hover {
+    background: var(--bd-ink-control-hover);
+    color: var(--bd-ink-text);
+}
+
+.bd-segmented label.is-selected {
+    background: var(--bd-ink-text);
+    color: var(--bd-ink);
+    font-weight: 600;
+}
+
+.bd-segmented label:has(input:focus-visible) {
+    outline: 2px solid var(--bd-focus);
+    outline-offset: 3px;
+}
+
+.bd-viewer__button {
+    flex: none;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--bd-ink-control);
+    color: var(--bd-ink-text);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background-color var(--bd-motion) ease;
+}
+
+.bd-viewer__button:hover {
+    background: var(--bd-ink-control-hover);
+}
+
+.bd-viewer__button[aria-disabled="true"] {
+    opacity: 0.4;
+    cursor: default;
+}
+
+.bd-viewer__button[aria-disabled="true"]:hover {
+    background: var(--bd-ink-control);
+}
+
+.bd-viewer__stage {
+    flex: 1;
+    min-height: 0;
+    padding: 0 24px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.bd-viewer__center {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    justify-content: center;
+}
+
+/* Never taller than the screen leaves room for: the image keeps 16:9 and its space before it loads. */
+.bd-viewer__media {
+    position: relative;
+    width: min(100%, 1136px, calc((100dvh - 236px) * 16 / 9));
+    aspect-ratio: 16 / 9;
+    border-radius: var(--bd-radius-image);
+    background: var(--bd-ink);
+    overflow: hidden;
+}
+
+.bd-viewer__media img,
+.bd-viewer__media iframe {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+}
+
+.bd-viewer__media img {
+    object-fit: contain;
+}
+
+.bd-viewer__media.is-fill img {
+    object-fit: cover;
+}
+
+.bd-viewer .bd-play {
+    width: 72px;
+    height: 72px;
+    padding: 0;
+    border: 0;
+}
+
+.bd-viewer--phone .bd-play {
+    width: 60px;
+    height: 60px;
+}
+
+.bd-viewer .bd-play:hover {
+    transform: translate(-50%, -50%) scale(1.08);
+}
+
+.bd-viewer__foot {
+    padding: 20px 24px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.bd-viewer__strip {
+    margin: 0;
+    padding: 4px;
+    list-style: none;
+    display: flex;
+    justify-content: safe center;
+    gap: 12px;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.bd-viewer__strip > li {
+    flex: 0 0 128px;
+}
+
+.bd-viewer .bd-thumb[aria-current="true"] {
+    outline-color: var(--bd-ink-text);
+}
+
+.bd-viewer .bd-thumb[aria-current="true"]:focus-visible {
+    outline-color: var(--bd-focus);
+}
+
+/* Phones: Close first, the image edge to edge, and the strip under it. */
+.bd-viewer--phone .bd-viewer__bar {
+    min-height: 64px;
+    padding: 0 16px;
+    flex-wrap: nowrap;
+}
+
+.bd-viewer--phone .bd-viewer__title {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.bd-viewer--phone .bd-viewer__sub {
+    font-size: 0.75rem;
+}
+
+.bd-viewer--phone .bd-viewer__stage {
+    padding: 0;
+}
+
+.bd-viewer--phone .bd-viewer__media {
+    width: 100%;
+    border-radius: 0;
+}
+
+.bd-viewer--phone .bd-viewer__foot {
+    padding: 0 16px 32px;
+}
+
+.bd-viewer--phone .bd-viewer__strip {
+    margin: 0 -16px;
+    padding: 4px 16px;
+    justify-content: flex-start;
+    gap: 8px;
+}
+
+.bd-viewer--phone .bd-viewer__strip > li {
+    flex-basis: 96px;
+}
+
+.bd-viewer--phone .bd-thumb,
+.bd-viewer--phone .bd-thumb img {
+    border-radius: var(--bd-radius-thumb);
+}

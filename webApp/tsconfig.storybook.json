@@ -1,0 +1,8 @@
+{
+    "extends": "./tsconfig.json",
+    "compilerOptions": {
+        "skipLibCheck": true
+    },
+    "include": [".storybook", "src/app/**/*.stories.tsx", "src/app/design", "src/app/vite-env.d.ts"],
+    "exclude": []
+}

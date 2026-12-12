@@ -1,0 +1,9 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+
+@import "./fonts.css";
+@import "./tokens.css";
+@import "./base.css";
+/* The patterns first, so the shell can adjust them where they sit in the header or footer. */
+@import "./ui.css";
+@import "./shell.css";
+@import "./browse.css";

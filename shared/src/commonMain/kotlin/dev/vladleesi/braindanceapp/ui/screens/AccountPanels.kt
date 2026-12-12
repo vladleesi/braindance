@@ -38,6 +38,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import dev.vladleesi.braindanceapp.data.auth.AuthProblem
+import dev.vladleesi.braindanceapp.data.auth.CODE_LENGTH
+import dev.vladleesi.braindanceapp.data.auth.MIN_PASSWORD_LENGTH
 import dev.vladleesi.braindanceapp.resources.Res
 import dev.vladleesi.braindanceapp.resources.account_add_email
 import dev.vladleesi.braindanceapp.resources.account_authenticator
@@ -94,7 +96,6 @@ import dev.vladleesi.braindanceapp.ui.auth.AuthField
 import dev.vladleesi.braindanceapp.ui.auth.AuthLink
 import dev.vladleesi.braindanceapp.ui.auth.AuthLinkGroup
 import dev.vladleesi.braindanceapp.ui.auth.AuthTextField
-import dev.vladleesi.braindanceapp.ui.auth.CODE_LENGTH
 import dev.vladleesi.braindanceapp.ui.auth.CodeField
 import dev.vladleesi.braindanceapp.ui.auth.PasswordRequirement
 import dev.vladleesi.braindanceapp.ui.auth.ProblemText
@@ -347,7 +348,7 @@ private fun SetPasswordPanel(
         PasswordRequirement(
             stringResource(Res.string.auth_password_rule_length),
             met =
-                password.text.length >= MIN_PASSWORD,
+                password.text.length >= MIN_PASSWORD_LENGTH,
         )
         Text(
             text = stringResource(Res.string.auth_password_rule_hint),
@@ -649,6 +650,3 @@ private val StepDiscSize = 28.dp
 /** Wide enough for the code beside its steps: the QR column, the gap, and a right column that still fits a field. */
 private val SideBySideMinWidth = QrColumnWidth + Dimens.space8 + 288.dp
 private const val OTPAUTH_SCHEME = "otpauth://"
-
-/** The backend's minimum, for the live check; it counts after normalizing and is the one that decides. */
-private const val MIN_PASSWORD = 15

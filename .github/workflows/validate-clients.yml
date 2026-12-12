@@ -57,7 +57,7 @@ jobs:
         run: android sdk install platforms/android-37.1
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
         with:
           cache-disabled: ${{ inputs.production || inputs.candidate }}
 
@@ -68,12 +68,12 @@ jobs:
       - name: Build Baseline Profile Module
         run: ./gradlew :baselineprofile:assemble :baselineprofile:ktlintCheck :baselineprofile:detekt --stacktrace
 
-      # The shared module holds most app code; :androidApp:build lints only its own module.
+      # The shared and core modules hold most app code; :androidApp:build lints only its own module.
       - name: Lint Shared Module
-        run: ./gradlew :shared:ktlintCheck :shared:detekt --stacktrace
+        run: ./gradlew :shared:ktlintCheck :shared:detekt :core:ktlintCheck :core:detekt --stacktrace
 
       - name: Run Android Unit Tests
-        run: ./gradlew :androidApp:testDebugUnitTest :shared:testAndroidHostTest --stacktrace
+        run: ./gradlew :androidApp:testDebugUnitTest :shared:testAndroidHostTest :core:testAndroidHostTest --stacktrace
 
       - name: Store Android candidate for manual testing
         if: inputs.candidate
@@ -109,7 +109,7 @@ jobs:
           java-version: '21'
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
         with:
           cache-disabled: ${{ inputs.production || inputs.candidate }}
 
@@ -129,12 +129,12 @@ jobs:
         run: node --test webApp/src/edgeTest/*.test.mjs
 
       - name: Build Web App
-        run: ./gradlew :webApp:wasmJsBrowserDistribution --stacktrace
+        run: ./gradlew :webApp:webDistribution --stacktrace
 
       # Cloudflare Pages serves the fixed pages as files, game and giveaway pages through _worker.js, and 404.html with
       # status 404 for every other address. Fail when the build leaves out one of them or a worker placeholder.
       - name: Check Web Pages
-        working-directory: webApp/build/dist/wasmJs/productionExecutable
+        working-directory: webApp/build/dist/web
         run: |
           fail() { echo "$1" >&2; exit 1; }
           for file in index.html 404.html popular.html anticipated.html giveaways.html sitemap.xml robots.txt \
@@ -145,12 +145,21 @@ jobs:
           for page in *.html; do
             [ "$(grep -c '<title>' "$page")" -eq 1 ] || fail "$page must have exactly one title."
           done
+          # The theme is an inline script of each page, Vite's manifest stays out, and each app page names its own code.
+          [ ! -e theme.js ] || fail "theme.js must not be deployed: the pages carry the theme script inline."
+          [ ! -e .vite ] || fail "Vite's manifest must not be deployed."
+          for page in *.html; do
+            [ "$page" = 404.html ] && continue
+            [ "$(grep -c '<!-- page-code:start -->' "$page")" -eq 1 ] || fail "$page must have one page-code block."
+            sed -n '/<!-- page-code:start -->/,/<!-- page-code:end -->/p' "$page" \
+              | grep -q 'rel="modulepreload" crossorigin href="[^"]*assets/[^"]*\.js"' || fail "$page names no code."
+          done
           grep -q '<meta name="robots" content="noindex">' 404.html || fail "404.html must not be indexed."
 
       # The page's content security policy and the Cloudflare Pages headers are the browser's main defenses. Fail when
       # a change weakens them; a deliberate change updates this check together with the policy.
       - name: Check Web Security Policy
-        working-directory: webApp/build/dist/wasmJs/productionExecutable
+        working-directory: webApp/build/dist/web
         run: |
           fail() { echo "$1" >&2; exit 1; }
           policies="$(tr '\n' ' ' < index.html \
@@ -159,8 +168,12 @@ jobs:
           [ "$(printf '%s\n' "$policies" | grep -c .)" -eq 1 ] \
             || fail "index.html must set exactly one content security policy."
           directive() { printf '%s' "$policies" | tr ';' '\n' | sed -n "s/^ *$1 //p"; }
-          [ "$(directive script-src)" = "'self' 'wasm-unsafe-eval'" ] \
-            || fail "script-src must stay 'self' 'wasm-unsafe-eval'."
+          # Scripts come from this site and from the one inline theme script, allowed by its hash and nothing looser.
+          printf '%s' "$(directive script-src)" | grep -Eqx "'self' 'sha256-[A-Za-z0-9+/]{43}='" \
+            || fail "script-src must stay 'self' plus the theme script's hash."
+          [ "$(grep -o '<script>' index.html | grep -c .)" -eq 1 ] || fail "index.html must have one inline script."
+          [ "$(grep -o '<script' index.html | grep -c .)" -eq 2 ] || fail "index.html must have two scripts in all."
+          [ "$(directive style-src)" = "'self'" ] || fail "style-src must stay 'self'."
           [ "$(directive default-src)" = "'self'" ] || fail "default-src must stay 'self'."
           [ "$(directive object-src)" = "'none'" ] || fail "object-src must stay 'none'."
           [ "$(directive base-uri)" = "'self'" ] || fail "base-uri must stay 'self'."
@@ -172,9 +185,17 @@ jobs:
             grep -qxF "  $header" _headers || fail "_headers must send $header for every page."
           done
 
-      # Runs the common tests in headless Chrome, which the Ubuntu runner provides.
-      - name: Run Shared Web Tests
-        run: ./gradlew :shared:wasmJsBrowserTest --stacktrace
+      # Runs the core module's and the web facade's tests in headless Chrome, which the Ubuntu runner provides, the web
+      # app's type check, lint, tests, and size budget, and the facade's ktlint and Detekt checks.
+      - name: Run Web Tests
+        run: >-
+          ./gradlew :core:jsBrowserTest :webApp:jsBrowserTest :webApp:webCheck :webApp:ktlintCheck :webApp:detekt
+          --stacktrace
+
+      # Loads this production build in headless Chrome with its API out of reach, or with none in pull request builds:
+      # the shell, its failure states, and every page file.
+      - name: Smoke Test Web App
+        run: ./gradlew :webApp:webE2e --stacktrace
 
       - name: Store Validated Web App
         id: archive
@@ -182,11 +203,30 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: web-app-${{ github.sha }}-${{ github.run_attempt }}
-          path: webApp/build/dist/wasmJs/productionExecutable
+          path: webApp/build/dist/web
           # .well-known/assetlinks.json verifies Android App Links; artifacts leave out hidden files by default.
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 1
+
+      # The main journeys on the app's sample data. The fixtures build replaces the production one in the build
+      # directory, so it runs after the production build was stored.
+      - name: Test Web Journeys
+        env:
+          ORG_GRADLE_PROJECT_API_FIXTURES: 'true'
+          ORG_GRADLE_PROJECT_WEB_ENVIRONMENT: staging
+          ORG_GRADLE_PROJECT_BACKEND_BASE_URL: ''
+          ORG_GRADLE_PROJECT_WEB_APP_URL: ''
+        run: ./gradlew :webApp:webE2e --stacktrace
+
+      - name: Store Web Journey Failures
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: web-e2e-${{ github.sha }}-${{ github.run_attempt }}
+          path: webApp/build/e2e
+          if-no-files-found: ignore
+          retention-days: 3
 
   android-instrumented-tests:
     name: Android Instrumented Tests (API ${{ matrix.api-level }})
@@ -224,7 +264,7 @@ jobs:
         run: android sdk install platforms/android-37.1
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
         with:
           cache-disabled: ${{ inputs.production || inputs.candidate }}
 
@@ -235,7 +275,9 @@ jobs:
           target: default
           arch: x86_64
           profile: Nexus 6
-          script: ./gradlew :androidApp:connectedCheck --stacktrace
+          script: >-
+            ./gradlew -PAPI_FIXTURES=true -PSTAGING_WEB_APP_URL=https://app.example.test :androidApp:connectedCheck
+            --stacktrace
 
   ios-framework-validation:
     name: iOS Framework Validation
@@ -255,7 +297,7 @@ jobs:
           java-version: '21'
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
         with:
           cache-disabled: ${{ inputs.production || inputs.candidate }}
 
@@ -268,4 +310,4 @@ jobs:
           # awk reads the whole list, so xcrun never sees a closed pipe.
           simulator="$(xcrun simctl list devices available | awk '/iPhone/ && !found { sub(/^ +/, ""); sub(/ \(.*/, ""); print; found = 1 }')"
           test -n "$simulator"
-          ./gradlew :shared:iosSimulatorArm64Test -PiosTestSimulator="$simulator" --stacktrace
+          ./gradlew :shared:iosSimulatorArm64Test :core:iosSimulatorArm64Test -PiosTestSimulator="$simulator" --stacktrace

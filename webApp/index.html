@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- The policy is set here so the development server enforces it too, and _headers adds frame-ancestors, which a
+         meta tag cannot set. The build writes it (webContentSecurityPolicy in build.gradle.kts): scripts and styles
+         only from files of this site, plus the one inline theme script below by its hash, requests only to this
+         environment's API, and images from the API, IGDB, and YouTube. The game gallery frames YouTube's
+         privacy-enhanced player only after the user presses play. -->
+    <meta http-equiv="Content-Security-Policy" content="%VITE_CSP%">
+    <!-- What search engines and link previews read. The production build writes this block for every fixed page, and
+         the edge worker for game and giveaway pages, so keep both markers. -->
+    <!-- page-meta:start -->
+    <title>Braindance</title>
+    <meta name="description" content="Discover popular and upcoming games, explore similar titles, and find free game giveaways in one place.">
+    <!-- page-meta:end -->
+    <meta name="color-scheme" content="dark light">
+    <meta name="theme-color" content="#070A10">
+    <!-- Applies the theme the app stored (ThemeHolder in the web module's facade) before the page paints, without a
+         request of its own. The content security policy allows only this script, by the hash of its text, which the
+         build computes (webContentSecurityPolicy in build.gradle.kts). Keep it ASCII, and restart the development
+         server after editing it. -->
+    <script>
+        {
+            let light;
+            try {
+                const theme = localStorage.getItem("braindance.theme");
+                if (theme === "light" || theme === "dark") {
+                    light = theme === "light";
+                } else if (theme !== "system") {
+                    const legacyLight = localStorage.getItem("braindance.lightTheme");
+                    if (legacyLight === "true" || legacyLight === "false") {
+                        light = legacyLight === "true";
+                    }
+                }
+            } catch {
+                // Follow the system when storage is blocked.
+            }
+            if (light ?? !matchMedia("(prefers-color-scheme: dark)").matches) {
+                document.documentElement.dataset.theme = "light";
+                document.querySelector('meta[name="theme-color"]').content = "#FFFFFF";
+            }
+        }
+    </script>
+    <link rel="icon" href="/favicon.ico" sizes="48x48">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="/favicon.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon-180.png">
+    <!-- The production build adds links to each fixed page's own code right before the end of the head, after Vite's
+         tags and between page-code markers. -->
+    <script type="module" src="/src/app/main.tsx"></script>
+</head>
+<body>
+    <noscript>Braindance needs JavaScript to run.</noscript>
+    <div id="root"></div>
+</body>
+</html>

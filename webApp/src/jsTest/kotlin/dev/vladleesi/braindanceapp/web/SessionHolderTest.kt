@@ -1,0 +1,265 @@
+// SPDX-License-Identifier: MPL-2.0
+
+package dev.vladleesi.braindanceapp.web
+
+import io.ktor.client.engine.mock.MockRequestHandleScope
+import io.ktor.client.request.HttpResponseData
+import io.ktor.http.HttpStatusCode
+import kotlinx.browser.window
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
+import org.w3c.dom.Storage
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/** The session the header, its menu, and Profile follow: who is signed in, the label shown, and signing out. */
+@OptIn(ExperimentalCoroutinesApi::class)
+internal class SessionHolderTest : FacadeTest() {
+    private var userId = "u"
+    private var displayName: String? = "Ann"
+    private var me: (MockRequestHandleScope.() -> HttpResponseData)? = null
+    private var logout: suspend MockRequestHandleScope.() -> HttpResponseData = { json("{}") }
+
+    @Test
+    fun aGuestHasNoLabelAndNothingToSignOutOf() =
+        runFacadeTest {
+            val app = backendApp()
+            advanceUntilIdle()
+
+            assertGuest(app)
+            app.session.signOut()
+            advanceUntilIdle()
+
+            assertEquals(0, requestsTo("/v1/auth/logout"), "a guest sends nothing")
+            assertGuest(app)
+        }
+
+    @Test
+    fun theLabelIsTheDisplayNameFirst() =
+        runFacadeTest {
+            val app = signedInApp()
+
+            val view = app.session.state.get()
+            assertTrue(view.signedIn)
+            assertEquals("Ann", view.label)
+            assertEquals("A", view.initial)
+            assertFalse(view.resolving)
+            assertFalse(view.signingOut)
+        }
+
+    @Test
+    fun withoutADisplayNameTheLabelIsTheFirstAddress() =
+        runFacadeTest {
+            displayName = null
+            val app = signedInApp()
+
+            val view = app.session.state.get()
+            assertEquals("ann@example.com", view.label)
+            assertEquals("A", view.initial)
+        }
+
+    @Test
+    fun theLabelIsReadBehindAPlaceholderAndAFailedReadLeavesNone() =
+        runFacadeTest {
+            var answers = 0
+            val app =
+                backendApp(meOverride = {
+                    answers++
+                    delay(1_000)
+                    failure(HttpStatusCode.ServiceUnavailable)
+                })
+            signIn(app, settle = false)
+            advanceTimeBy(500)
+            runCurrent()
+
+            val reading = app.session.state.get()
+            assertTrue(reading.signedIn)
+            assertNull(reading.label)
+            assertNull(reading.initial)
+            assertTrue(reading.resolving, "a bar shows while the name is read")
+
+            advanceUntilIdle()
+
+            val failed = app.session.state.get()
+            assertTrue(answers > 0)
+            assertTrue(failed.signedIn)
+            assertNull(failed.label)
+            assertFalse(failed.resolving, "a failed read ends the wait and shows no name")
+        }
+
+    @Test
+    fun aLaterSignInAsSomeoneElseNeverShowsThePreviousLabel() =
+        runFacadeTest {
+            val app = signedInApp()
+            assertEquals(
+                "Ann",
+                app.session.state
+                    .get()
+                    .label,
+            )
+            app.session.signOut()
+            advanceUntilIdle()
+
+            userId = "v"
+            displayName = null
+            me = { failure(HttpStatusCode.ServiceUnavailable) }
+            signIn(app)
+
+            val other = app.session.state.get()
+            assertTrue(other.signedIn)
+            assertNull(other.label, "Ann is not the new account's name")
+            assertNull(other.initial)
+        }
+
+    @Test
+    fun twoPressesSendOneRequestAndTheViewNeverShowsTheOldAccountAgain() =
+        runFacadeTest {
+            logout = {
+                delay(1_000)
+                json("{}")
+            }
+            val app = signedInApp()
+            window.localStorage.setItem("braindance.theme", "light")
+            val seen = mutableListOf<String>()
+            app.session.state.subscribe {
+                val view = app.session.state.get()
+                seen += "${view.signedIn}/${view.signingOut}"
+            }
+
+            app.session.signOut()
+            app.session.signOut()
+            advanceTimeBy(500)
+            runCurrent()
+
+            val during = app.session.state.get()
+            assertTrue(during.signingOut)
+            assertTrue(during.signedIn, "the account stays until the sign-out is done")
+            app.session.signOut()
+
+            advanceUntilIdle()
+
+            assertEquals(1, requestsTo("/v1/auth/logout"), "$requests")
+            val after = app.session.state.get()
+            assertFalse(after.signedIn)
+            assertFalse(after.signingOut)
+            assertNull(after.label)
+            assertNull(after.initial)
+            assertEquals("true/true", seen.first(), "$seen")
+            assertEquals("false/false", seen.last(), "$seen")
+            assertFalse("true/false" in seen, "the old account never shows without the sign-out running: $seen")
+            assertEquals(setOf("braindance.theme"), window.localStorage.keys(), "only the theme is kept")
+        }
+
+    @Test
+    fun aDisposedHolderDoesNotSignOut() =
+        runFacadeTest {
+            val app = signedInApp()
+
+            app.session.dispose()
+            app.session.signOut()
+            advanceUntilIdle()
+
+            assertEquals(0, requestsTo("/v1/auth/logout"))
+        }
+
+    @Test
+    fun aBackendThatNoLongerKnowsTheSessionLeavesTheBrowserSignedOut() =
+        endsSignedOut { failure(HttpStatusCode.Unauthorized) }
+
+    @Test
+    fun aSessionTheBackendAlreadyEndedLeavesTheBrowserSignedOut() = endsSignedOut { failure(HttpStatusCode.NotFound) }
+
+    @Test
+    fun aBackendTellingUsToWaitLeavesTheBrowserSignedOut() = endsSignedOut { failure(HttpStatusCode.TooManyRequests) }
+
+    @Test
+    fun aBackendThatIsDownLeavesTheBrowserSignedOut() = endsSignedOut { failure(HttpStatusCode.ServiceUnavailable) }
+
+    @Test
+    fun aDroppedConnectionLeavesTheBrowserSignedOut() = endsSignedOut { error("The connection dropped") }
+
+    /** Signs out against a logout that answers with [answer], then signs in and out once more. */
+    private fun endsSignedOut(answer: suspend MockRequestHandleScope.() -> HttpResponseData) =
+        runFacadeTest {
+            logout = answer
+            val app = signedInApp()
+            window.localStorage.setItem("braindance.theme", "dark")
+
+            app.session.signOut()
+            advanceUntilIdle()
+
+            assertGuest(app)
+            assertEquals(setOf("braindance.theme"), window.localStorage.keys())
+            assertEquals(1, requestsTo("/v1/auth/logout"))
+
+            logout = { json("{}") }
+            signIn(app)
+            assertTrue(
+                app.session.state
+                    .get()
+                    .signedIn,
+                "signing in works again",
+            )
+            app.session.signOut()
+            advanceUntilIdle()
+
+            assertGuest(app)
+            assertEquals(2, requestsTo("/v1/auth/logout"), "and so does signing out")
+        }
+
+    private fun assertGuest(app: BraindanceWeb) {
+        val view = app.session.state.get()
+        assertFalse(view.signedIn)
+        assertNull(view.label)
+        assertNull(view.initial)
+        assertFalse(view.resolving)
+        assertFalse(view.signingOut)
+    }
+
+    private fun TestScope.signedInApp(): BraindanceWeb {
+        val app = backendApp()
+        signIn(app)
+        return app
+    }
+
+    private fun TestScope.signIn(
+        app: BraindanceWeb,
+        settle: Boolean = true,
+    ) {
+        val signIn = app.openSignIn(null).alsoDisposeLater { dispose() }
+        signIn.setEmail("ann@example.com")
+        signIn.continueWithEmail()
+        signIn.signIn("a password")
+        if (settle) advanceUntilIdle() else runCurrent()
+    }
+
+    private fun backendApp(meOverride: (suspend MockRequestHandleScope.() -> HttpResponseData)? = null): BraindanceWeb =
+        app { request ->
+            when (request.url.encodedPath) {
+                "/v1/auth/password" ->
+                    json("""{"access_token":"a","expires_in":900,"session_id":"s","user_id":"$userId"}""")
+                "/v1/auth/logout" -> logout()
+                "/v1/auth/refresh" -> failure(HttpStatusCode.Unauthorized)
+                "/v1/me" -> meOverride?.invoke(this) ?: me?.invoke(this) ?: json(meResponse())
+                "/v1/me/sessions" -> json("[]")
+                "/v1/me/passkeys" -> json("[]")
+                else -> json("{}")
+            }
+        }
+
+    private fun meResponse(): String {
+        val name = displayName?.let { "\"$it\"" } ?: "null"
+        return """{"id":"$userId","display_name":$name,"created_at":"2026-12-01T00:00:00Z","identities":""" +
+            """[{"id":"i","provider":"email","email":"ann@example.com","linked_at":"2026-12-01T00:00:00Z"}],""" +
+            """"second_factors":{"authenticator_app":false,"recovery_codes_left":0,"passkeys":0}}"""
+    }
+
+    private fun Storage.keys(): Set<String> = (0 until length).mapNotNull(::key).toSet()
+}

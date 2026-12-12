@@ -15,13 +15,15 @@ LUCIDE_ICONS = {
     "IconBell.kt", "IconCalendarDays.kt", "IconChevronLeft.kt", "IconCompass.kt",
     "IconGithub.kt", "IconHouse.kt", "IconLibrary.kt", "IconNewspaper.kt", "IconPlus.kt", "IconRss.kt",
     "IconSearch.kt", "IconSlidersHorizontal.kt", "IconClose.kt", "IconHeart.kt", "IconCheck.kt",
-    "IconPanelLeft.kt", "IconWebsiteLinks.kt",
+    "IconWebsiteLinks.kt",
 }
 SIMPLE_ICONS = {
     "IconBlueskyLogo.kt", "IconDiscordLogo.kt", "IconRedditLogo.kt", "IconSocialLogos.kt",
     "IconThreadsLogo.kt",
 }
-SOURCE_SUFFIXES = {".kt", ".kts", ".swift", ".py", ".sh"}
+SOURCE_SUFFIXES = {".kt", ".kts", ".swift", ".py", ".sh", ".ts", ".tsx", ".js", ".mjs", ".cjs", ".css", ".html"}
+# Each format's comment around the identifier. Every other suffix uses a line comment.
+COMMENT_DELIMITERS = {".py": ("#", ""), ".sh": ("#", ""), ".css": ("/*", " */"), ".html": ("<!--", " -->")}
 # Official Mozilla plain text and the upstream copies linked in THIRD_PARTY_NOTICES.md.
 LICENSE_HASHES = {
     "LICENSE": "3f3d9e0024b1921b067d6f7f88deb4a60cbe7a78e76c64e3f1d7fc3b779b9d04",
@@ -30,7 +32,13 @@ LICENSE_HASHES = {
     "LICENSES/Feather-MIT.txt": "308028e93fcf84972523cdf6e616f73168546b4953895f516d01287f16fe7bee",
     "LICENSES/Lucide-ISC.txt": "1e7290b35280a048667bbf0ebabac1c7fd52a75300e8b2946ac165715997f2bc",
     "LICENSES/Poppins-OFL-1.1.txt": "8503c30a4d7e09c4c09015fee42f829f18acbe6330755e9930ba50ea44eaa157",
+    "LICENSES/React-MIT.txt": "da6d3703ed11cbe42bd212c725957c98da23cbff1998c05fa4b3d976d1a58e93",
+    "LICENSES/desugar_jdk_libs-GPL-2.0-with-Classpath-exception.txt": (
+        "4b9abebc4338048a7c2dc184e9f800deb349366bdf28eb23c2677a77b4c87726"
+    ),
+    "LICENSES/js-joda-BSD-3-Clause.txt": "3475a7cd7ad52f4b3b9fd63633273f8032070a70b94ec46fd4b96497baae1a4e",
     "landing/fonts/OFL.txt": "8503c30a4d7e09c4c09015fee42f829f18acbe6330755e9930ba50ea44eaa157",
+    "webApp/src/app/fonts/OFL.txt": "8503c30a4d7e09c4c09015fee42f829f18acbe6330755e9930ba50ea44eaa157",
 }
 
 
@@ -60,10 +68,12 @@ def main():
             identifier = "ISC AND MIT"
         elif path.parent == ICON_DIR and path.name in SIMPLE_ICONS:
             identifier = "CC0-1.0"
-        prefix = "#" if path.suffix in {".py", ".sh"} else "//"
+        prefix, suffix = COMMENT_DELIMITERS.get(path.suffix, ("//", ""))
         lines = (ROOT / path).read_text().splitlines()
-        index = 1 if lines and lines[0].startswith("#!") else 0
-        expected = f"{prefix} SPDX-License-Identifier: {identifier}"
+        # A script's interpreter line and a page's document type come first.
+        first = lines[0] if lines else ""
+        index = 1 if first.startswith("#!") or first.lower().startswith("<!doctype") else 0
+        expected = f"{prefix} SPDX-License-Identifier: {identifier}{suffix}"
         if len(lines) <= index or lines[index] != expected:
             errors.append(f"{name}: expected {expected}")
         checked += 1

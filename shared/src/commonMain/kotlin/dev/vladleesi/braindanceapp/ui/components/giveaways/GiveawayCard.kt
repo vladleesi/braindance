@@ -21,7 +21,6 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import dev.vladleesi.braindanceapp.navigation.routes.GiveawayDetailsRoute
 import dev.vladleesi.braindanceapp.resources.Res
 import dev.vladleesi.braindanceapp.resources.giveaway_details_screen_free
 import dev.vladleesi.braindanceapp.ui.components.CardCover
@@ -39,6 +38,7 @@ import dev.vladleesi.braindanceapp.ui.style.overlayWhiteWith80Alpha
 import dev.vladleesi.braindanceapp.ui.style.secondaryText
 import dev.vladleesi.braindanceapp.ui.style.void
 import dev.vladleesi.braindanceapp.utils.ParentPlatformType
+import dev.vladleesi.braindanceapp.utils.iconRes
 import dev.vladleesi.braindanceapp.utils.toContentDescription
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -59,7 +59,7 @@ fun GiveawayCard(
     modifier: Modifier = Modifier,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
-    Column(modifier = modifier.cardClickable(interactionSource, GiveawayDetailsRoute(item.id)) { onClick(item.id) }) {
+    Column(modifier = modifier.cardClickable(interactionSource) { onClick(item.id) }) {
         CardCover(
             imageUrl = item.image,
             memoryCacheKey = "gwc-${item.id}",
@@ -168,16 +168,6 @@ private fun GiveawayPlatforms(
         }
     }
 }
-
-data class GiveawayItemModel(
-    val id: Int,
-    val image: String,
-    val title: String,
-    val worth: String,
-    val endDate: String,
-    val platforms: List<ParentPlatformType>,
-    val type: String,
-)
 
 @Preview
 @Composable

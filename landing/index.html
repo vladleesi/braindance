@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- SPDX-License-Identifier: MPL-2.0 -->
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -418,26 +419,14 @@
     @media (max-width: 560px) {
       .road ul { grid-template-columns: minmax(0, 1fr); }
     }
-    /* Screen rhythm. On a wide screen the hero is exactly the first screen and every section is one or two screens tall,
-       so each screen shows one section. Content is top-aligned under the header. The status bar and the sticky header
-       above the hero are 106px tall: the status bar scrolls away and the header stays. */
+    /* Section rhythm. Every section is as tall as its content, so a tall screen shows the next section instead of empty
+       space. The status bar and the sticky header above the hero are 106px tall: the status bar scrolls away and the
+       header stays. */
     :root { --status: 37px; --top: 106px; --padt: 96px; --padb: 56px; }
     section[id] { scroll-margin-top: -88px; }
-    .hero { min-height: 100svh; }
-    .sec, .show { min-height: 100svh; }
-    footer { min-height: 100svh; }
-    @media (min-width: 721px) { :root { --gutter: 64px; } .sec, .show { min-height: calc(var(--h, 1) * 100svh); } }
-    @media (min-width: 1024px) {
-      :root { --padt: 120px; --padb: 72px; }
-      .g2 > .row1 { min-height: 100svh; }
-    }
+    @media (min-width: 721px) { :root { --gutter: 64px; } }
+    @media (min-width: 1024px) { :root { --padt: 120px; --padb: 72px; } }
     @media (min-width: 901px) { .hero-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 47%); } }
-    @media (max-width: 1023px) {
-      /* Without the two-screen layout the second group starts like any other milestone, and the dashed line runs through. */
-      .row2 > .road > li:first-child { --pt: var(--space); background: linear-gradient(var(--line), var(--line)) var(--rail) 0 / calc(100% - var(--rail)) 1px no-repeat; }
-      .row1 > .road > li:last-child { padding-bottom: var(--space); }
-      .row1 > .road > li:last-child::after { content: ""; position: absolute; left: 7.5px; top: calc(var(--pt) + var(--node)); bottom: calc((var(--space) + var(--node)) * -1); width: 1px; background: repeating-linear-gradient(to bottom, var(--line-2) 0 4px, transparent 4px 9px); }
-    }
     @media (min-width: 1100px) { .reel { --h: 190px; } }
     .paused .reel-track, .paused .marquee-track { animation-play-state: paused; }
     /* The pause button stops the cover reel, the running line and the pulsing dots. */
@@ -492,14 +481,14 @@
         "description": "Braindance helps you pick your next game. It shows what people are playing right now and what's coming out soon, finds games like the ones you already love, and keeps a list of free game giveaways. The Android, iOS and Web apps are open source.",
         "applicationCategory": "GameApplication",
         "operatingSystem": "Android, iOS, Web",
-        "browserRequirements": "The web app requires a modern browser with WebAssembly GC (WasmGC) support",
+        "browserRequirements": "The web app works in an up-to-date Chrome, Edge, Firefox or Safari",
         "license": "https://www.mozilla.org/MPL/2.0/",
         "isAccessibleForFree": true,
         "codeRepository": "https://github.com/vladleesi/braindance",
         "author": { "@type": "Person", "name": "vladleesi", "url": "https://github.com/vladleesi" },
         "publisher": { "@id": "https://braindancegg.com/#organization" },
         "featureList": [
-          "Popular and upcoming games",
+          "Popular, top-rated, and upcoming games, and this week's releases",
           "Game pages with credits, scores, play times, screenshots, trailers, and links to game websites and socials",
           "Editions, DLC, and similar games",
           "Search with results as you type",
@@ -617,9 +606,8 @@
       </div>
     </section>
 
-    <section class="sec alt" id="roadmap" aria-labelledby="roadmap-title" style="--h: 2">
-      <div class="wrap g2">
-        <div class="row1">
+    <section class="sec alt" id="roadmap" aria-labelledby="roadmap-title">
+      <div class="wrap">
         <div class="sec-head">
           <p class="num label"><span>01</span><i>Roadmap</i></p>
           <h2 id="roadmap-title">What it does and what comes next</h2>
@@ -645,7 +633,7 @@
               <p class="state label">In testing</p>
             </div>
             <ul>
-              <li>Popular and upcoming games</li>
+              <li>Popular, top-rated, and upcoming games, and this week's releases</li>
               <li>Editions, DLC, and similar games</li>
               <li>Search with results as you type</li>
               <li>Free game giveaways</li>
@@ -667,10 +655,6 @@
               <li>Personal library to track games you're playing or have finished</li>
             </ul>
           </li>
-        </ol>
-        </div>
-        <div class="row2">
-        <ol class="road" start="3">
           <li>
             <div>
               <h3>Release Calendar and Discovery</h3>
@@ -702,7 +686,6 @@
             <p class="target-note">Version 1.0 will be the first full release. That's a target, not a fixed date, and work keeps going after it.</p>
           </div>
         </div>
-        </div>
       </div>
     </section>
 
@@ -716,24 +699,24 @@
         <!-- The three latest meaningful product updates from CHANGELOG.md: add the newest first, then drop the oldest. -->
         <ol class="log">
           <li>
-            <p class="label"><time datetime="2026-12-02">Dec 2, 2026</time> &middot; 0.37.1</p>
+            <p class="label"><time datetime="2026-12-12">Dec 12, 2026</time> &middot; 0.39.0</p>
             <div>
-              <h3>Event pages and game editions</h3>
-              <p>Event cards shimmer while they load and the Watch button is easier to spot. Game pages show more artwork in wider windows, and a checkmark marks the current edition or Related tab.</p>
+              <h3>A faster, rebuilt web app</h3>
+              <p>The web app has a new design and downloads about a tenth of the data it did on Home. Links work like any other link, so you can open a game in a new tab, and Share opens your device's share sheet.</p>
             </div>
           </li>
           <li>
-            <p class="label"><time datetime="2026-11-30">Nov 30, 2026</time> &middot; 0.37.0</p>
+            <p class="label"><time datetime="2026-12-12">Dec 12, 2026</time> &middot; 0.39.0</p>
             <div>
-              <h3>A calmer, redesigned app</h3>
-              <p>Home, game pages, and Profile have a new look with plain type, neutral surfaces, and a colorful trail on the main button.</p>
+              <h3>New shelves on Home and Discover</h3>
+              <p>Home shows the games releasing this week. Discover ranks the best rated games of the year and the games with the most scores of all time.</p>
             </div>
           </li>
           <li>
-            <p class="label"><time datetime="2026-11-29">Nov 29, 2026</time> &middot; 0.36.0</p>
+            <p class="label"><time datetime="2026-12-08">Dec 8, 2026</time> &middot; 0.38.0</p>
             <div>
-              <h3>Websites and socials on game pages</h3>
-              <p>Each game page now links to where to buy it, its official site, Wikipedia, and its community pages such as YouTube and Discord.</p>
+              <h3>Sign in to Braindance</h3>
+              <p>Create an account with your email, or continue with Google or a passkey. Add two-step verification and manage your signed-in devices from Profile.</p>
             </div>
           </li>
         </ol>

@@ -1,0 +1,28 @@
+{
+    "compilerOptions": {
+        "target": "ES2022",
+        "lib": ["ESNext", "DOM", "DOM.Iterable"],
+        "module": "ESNext",
+        "moduleResolution": "Bundler",
+        "jsx": "react-jsx",
+        "strict": true,
+        "noUncheckedIndexedAccess": true,
+        "exactOptionalPropertyTypes": true,
+        "noImplicitOverride": true,
+        "noFallthroughCasesInSwitch": true,
+        "noUnusedLocals": true,
+        "noUnusedParameters": true,
+        "isolatedModules": true,
+        "verbatimModuleSyntax": true,
+        "allowImportingTsExtensions": false,
+        "skipLibCheck": false,
+        "noEmit": true,
+        "types": ["node"],
+        "paths": {
+            "braindance": ["./build/dist/js/productionLibrary/braindance.d.mts"]
+        },
+        "typeRoots": ["./node_modules/@types"]
+    },
+    "include": ["src/app", "vite.config.ts"],
+    "exclude": ["src/app/**/*.stories.tsx", "src/app/design"]
+}

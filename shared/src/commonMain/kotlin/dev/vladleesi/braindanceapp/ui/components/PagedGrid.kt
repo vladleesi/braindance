@@ -82,8 +82,7 @@ data class PagedGridCardWidth(
  * [items] as a grid of cards in order, for lists that load page by page. While [more] items are available,
  * [skeleton] placeholders complete the last row and add one more, and the next page is requested through [onLoadMore]
  * as the grid nears its end, so scrolling rarely waits for it. A failed page shows its error with [onRetry] below the
- * loaded cards, which stay in place. Cards need unique, stable keys from [itemKey]. [contentTopInset] leaves room
- * above the cards for a bar that scrolls away with them (see [ScrollAwayBarLayout]).
+ * loaded cards, which stay in place. Cards need unique, stable keys from [itemKey].
  */
 @Suppress("LongParameterList")
 @Composable
@@ -98,7 +97,6 @@ fun <T> PagedGrid(
     state: LazyGridState = rememberLazyGridState(),
     cacheWindow: LazyLayoutCacheWindow = rememberLazyCacheWindow(),
     cardWidth: PagedGridCardWidth = PagedGridCardWidth.Games,
-    contentTopInset: Dp = 0.dp,
     itemContent: @Composable (T) -> Unit,
 ) {
     val loadMore by rememberUpdatedState(onLoadMore)
@@ -120,7 +118,7 @@ fun <T> PagedGrid(
         cardWidth = cardWidth,
         state = state,
         cacheWindow = cacheWindow,
-        topPadding = GridTopPadding + contentTopInset,
+        topPadding = GridTopPadding,
     ) { columns ->
         items(items, key = itemKey, contentType = { CARD_CONTENT_TYPE }) { item -> itemContent(item) }
         when (more) {
@@ -149,13 +147,12 @@ fun PagedGridSkeleton(
     skeleton: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     cardWidth: PagedGridCardWidth = PagedGridCardWidth.Games,
-    contentTopInset: Dp = 0.dp,
 ) {
     CardGrid(
         modifier = modifier,
         cardWidth = cardWidth,
         userScrollEnabled = false,
-        topPadding = GridTopPadding + contentTopInset,
+        topPadding = GridTopPadding,
     ) { columns ->
         items(columns * LOADING_ROWS, contentType = { SKELETON_CONTENT_TYPE }) { skeleton() }
     }
@@ -175,7 +172,6 @@ internal fun CardGrid(
     cacheWindow: LazyLayoutCacheWindow = LazyGridDefaults.cacheWindow(state),
     userScrollEnabled: Boolean = true,
     topPadding: Dp = GridTopPadding,
-    scrollbarTopInset: Dp = 0.dp,
     content: LazyGridScope.(columns: Int) -> Unit,
 ) {
     val minCardWidth = if (isLargeWindow()) cardWidth.large else cardWidth.compact
@@ -196,7 +192,6 @@ internal fun CardGrid(
         ) {
             content(columns)
         }
-        if (userScrollEnabled) PageScrollbar(state, topInset = scrollbarTopInset)
     }
 }
 

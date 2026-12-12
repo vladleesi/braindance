@@ -6,9 +6,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import dev.vladleesi.braindanceapp.data.auth.AuthException
 import dev.vladleesi.braindanceapp.data.auth.AuthProblem
+import dev.vladleesi.braindanceapp.data.auth.ClientAttestation
 import dev.vladleesi.braindanceapp.data.auth.NativeProvider
 import dev.vladleesi.braindanceapp.data.auth.ProviderCredential
 import kotlinx.coroutines.suspendCancellableCoroutine
+import org.koin.core.module.Module
+import org.koin.dsl.module
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
@@ -53,6 +56,20 @@ interface IosCredentialBridge {
 object IosCredentials {
     var bridge: IosCredentialBridge? = null
 }
+
+internal actual fun platformCredentialsModule(): Module =
+    module {
+        // The iOS app registers its bridge before Koin starts; App Check tokens come through it.
+        IosCredentials.bridge?.let { bridge ->
+            single<ClientAttestation> {
+                ClientAttestation { limitedUse ->
+                    suspendCancellableCoroutine { continuation ->
+                        bridge.appCheckToken(limitedUse) { token -> continuation.resume(token) }
+                    }
+                }
+            }
+        }
+    }
 
 @Composable
 internal actual fun rememberPlatformCredentials(): PlatformCredentials =

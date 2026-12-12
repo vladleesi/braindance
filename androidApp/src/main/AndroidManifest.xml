@@ -30,8 +30,8 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
             <!-- Android App Links: links to the Web app's screens open here once Android has verified the domain
-                 through webApp/src/wasmJsMain/resources/.well-known/assetlinks.json; otherwise they stay in the
-                 browser. Keep the paths in step with webPathToRoute in shared BrowserHistory.kt. -->
+                 through webApp/src/jsMain/resources/.well-known/assetlinks.json; otherwise they stay in the
+                 browser. Keep the paths in step with webPathToPage in core AppPage.kt. -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -47,6 +47,7 @@
                 <data android:path="/popular" />
                 <data android:path="/anticipated" />
                 <data android:path="/giveaways" />
+                <data android:path="/all-time" />
                 <data android:path="/discover" />
                 <data android:path="/releases" />
                 <data android:path="/news" />

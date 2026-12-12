@@ -36,6 +36,7 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import dev.vladleesi.braindanceapp.data.api.remote.GamesRemote
 import dev.vladleesi.braindanceapp.data.repository.GameSearchRepo
+import dev.vladleesi.braindanceapp.data.repository.HomeRepo
 import dev.vladleesi.braindanceapp.navigation.LocalNavigator
 import dev.vladleesi.braindanceapp.navigation.NavigationState
 import dev.vladleesi.braindanceapp.navigation.Navigator
@@ -43,6 +44,7 @@ import dev.vladleesi.braindanceapp.navigation.routes.BottomBarRoute
 import dev.vladleesi.braindanceapp.testing.mockBackendClient
 import dev.vladleesi.braindanceapp.testing.respondJson
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
+import dev.vladleesi.braindanceapp.ui.viewmodels.DiscoverViewModel
 import dev.vladleesi.braindanceapp.ui.viewmodels.GameSearchViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlin.test.Test
@@ -55,7 +57,9 @@ class DiscoverSearchBackTest {
     private var screenBacks = 0
 
     // A page of games released in 2020, so the year labels identify result cards and the grid can scroll.
-    private val viewModel =
+    private val discoverViewModel =
+        DiscoverViewModel(HomeRepo(GamesRemote(mockBackendClient(Dispatchers.Default) { respondJson("[]") })))
+    private val searchViewModel =
         GameSearchViewModel(
             GameSearchRepo(
                 GamesRemote(
@@ -95,7 +99,7 @@ class DiscoverSearchBackTest {
                         state = rememberNavigationEventState(NavigationEventInfo.None),
                         onBackCompleted = { screenBacks++ },
                     )
-                    DiscoverScreen(Modifier, viewModel)
+                    DiscoverScreen(Modifier, searchViewModel, discoverViewModel = discoverViewModel)
                 }
             }
         }

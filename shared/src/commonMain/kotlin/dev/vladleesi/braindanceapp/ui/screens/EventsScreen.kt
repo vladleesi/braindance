@@ -35,7 +35,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.vladleesi.braindanceapp.navigation.LocalNavigator
-import dev.vladleesi.braindanceapp.navigation.PageTitle
 import dev.vladleesi.braindanceapp.navigation.ShareTarget
 import dev.vladleesi.braindanceapp.navigation.routes.EventsRoute
 import dev.vladleesi.braindanceapp.navigation.routes.GameDetailsRoute
@@ -50,15 +49,14 @@ import dev.vladleesi.braindanceapp.resources.home_events_title
 import dev.vladleesi.braindanceapp.ui.components.CardGrid
 import dev.vladleesi.braindanceapp.ui.components.HeroTopAppBar
 import dev.vladleesi.braindanceapp.ui.components.LOADING_ROWS
-import dev.vladleesi.braindanceapp.ui.components.PageScrollbar
 import dev.vladleesi.braindanceapp.ui.components.PagedGridCardWidth
-import dev.vladleesi.braindanceapp.ui.components.ScrollAwayBarLayout
 import dev.vladleesi.braindanceapp.ui.components.SectionEmpty
 import dev.vladleesi.braindanceapp.ui.components.SectionError
 import dev.vladleesi.braindanceapp.ui.components.SpacerStatusBarInsets
 import dev.vladleesi.braindanceapp.ui.components.StatusBarOverlay
 import dev.vladleesi.braindanceapp.ui.components.TextLineSkeleton
 import dev.vladleesi.braindanceapp.ui.components.TopAppBar
+import dev.vladleesi.braindanceapp.ui.components.TopBarLayout
 import dev.vladleesi.braindanceapp.ui.components.bleedPast
 import dev.vladleesi.braindanceapp.ui.components.events.EventHero
 import dev.vladleesi.braindanceapp.ui.components.events.EventHeroSkeleton
@@ -71,7 +69,6 @@ import dev.vladleesi.braindanceapp.ui.components.home.PreviewEvent
 import dev.vladleesi.braindanceapp.ui.components.pageContentWidth
 import dev.vladleesi.braindanceapp.ui.components.pageGutter
 import dev.vladleesi.braindanceapp.ui.components.pageSidePadding
-import dev.vladleesi.braindanceapp.ui.components.rememberContentScrollPosition
 import dev.vladleesi.braindanceapp.ui.components.userMessage
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.Dimens
@@ -105,11 +102,9 @@ internal fun EventsScreen(
     LaunchedEffect(viewModel) { viewModel.load() }
 
     if (route.id == null) {
-        PageTitle(route, stringResource(Res.string.home_events_title))
         val events by viewModel.events.collectAsStateWithLifecycle()
         val grid = rememberLazyGridState()
-        ScrollAwayBarLayout(
-            position = rememberContentScrollPosition(grid),
+        TopBarLayout(
             bar = {
                 Column {
                     SpacerStatusBarInsets()
@@ -122,19 +117,16 @@ internal fun EventsScreen(
                 }
             },
             modifier = modifier,
-            barHeight = Dimens.backTopBarHeight,
-        ) { topInset ->
+        ) {
             EventsList(
                 state = events,
                 onRetry = viewModel::refresh,
                 onOpenEvent = { navigator.navigate(EventsRoute(it)) },
                 grid = grid,
-                topInset = topInset,
             )
         }
     } else {
         val detail by viewModel.detail.collectAsStateWithLifecycle()
-        PageTitle(route, (detail as? EventDetail.Ready)?.event?.name ?: (detail as? EventDetail.Error)?.event?.name)
         val uriHandler = LocalUriHandler.current
         EventDetails(
             detail = detail,
@@ -153,7 +145,6 @@ private fun EventsList(
     onRetry: () -> Unit,
     onOpenEvent: (Int) -> Unit,
     grid: LazyGridState,
-    topInset: Dp,
 ) {
     val gutter = pageGutter()
     val loading = state == SectionState.Loading
@@ -179,7 +170,7 @@ private fun EventsList(
             contentPadding =
                 PaddingValues(
                     start = sidePadding,
-                    top = topInset + Dimens.space4,
+                    top = Dimens.space4,
                     end = sidePadding,
                     bottom = Dimens.space4,
                 ),
@@ -204,7 +195,6 @@ private fun EventsList(
                 }
             }
         }
-        if (!loading) PageScrollbar(grid)
     }
 }
 
@@ -242,7 +232,6 @@ private fun EventDetails(
                 cacheWindow = rememberLazyCacheWindow(),
                 // The hero starts under the top bar; without an event there is no hero, so the content starts below it.
                 topPadding = if (event != null) 0.dp else topInset,
-                scrollbarTopInset = topInset,
             ) {
                 if (event != null) {
                     item(key = HEADER_KEY, span = { GridItemSpan(maxLineSpan) }, contentType = HEADER_KEY) {
@@ -386,7 +375,7 @@ private fun eventDates(
 @Composable
 internal fun EventsListPreview() {
     BraindanceTheme {
-        EventsList(SectionState.Success(listOf(PreviewEvent)), {}, {}, grid = rememberLazyGridState(), topInset = 0.dp)
+        EventsList(SectionState.Success(listOf(PreviewEvent)), {}, {}, grid = rememberLazyGridState())
     }
 }
 
@@ -394,7 +383,7 @@ internal fun EventsListPreview() {
 @Composable
 internal fun EventsListLoadingPreview() {
     BraindanceTheme {
-        EventsList(SectionState.Loading, {}, {}, grid = rememberLazyGridState(), topInset = 0.dp)
+        EventsList(SectionState.Loading, {}, {}, grid = rememberLazyGridState())
     }
 }
 

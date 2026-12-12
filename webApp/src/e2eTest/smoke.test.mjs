@@ -1,0 +1,1025 @@
+// SPDX-License-Identifier: MPL-2.0
+
+// The browser smoke test: loads a built web distribution in headless Chrome and walks its main journeys.
+// Run through Gradle, which builds the distribution and passes the mode:
+//   ./gradlew :webApp:webE2e                       offline: a production-form build whose API cannot be reached
+//   ./gradlew -PAPI_FIXTURES=true :webApp:webE2e   fixtures: a build with the app's sample data
+// Or directly: WEB_E2E_MODE=<fixtures|offline> WEB_E2E_DIST=<dir> node --test webApp/src/e2eTest/smoke.test.mjs
+// The live mode walks a deployed staging site instead (./gradlew :webApp:webE2eLive): WEB_E2E_BASE_URL names it, and
+// WEB_E2E_ACCESS_ID and WEB_E2E_ACCESS_SECRET its Cloudflare Access service token, which is added to the site's own
+// requests and nothing else. It reaches only the site and the hosts the served page's policy names, sends nothing but
+// GET requests, never signs in, and redacts the site, the API and the token from its output and artefacts.
+// The theme journey loads Home with every file of the app blocked and checks that the inline theme script alone applies
+// the stored theme under the page's own policy. A route-vector test checks that every page's one inline script matches
+// the hash its policy allows. Every fixed page names the lazy page code it needs, and a direct load requests no other
+// script.
+// After every navigation each journey checks the page: no policy violation, uncaught exception or console error,
+// only expected status codes, one h1, a language, alt text, named links and buttons, and no sideways scrolling. No
+// request leaves this computer (see cdp.mjs), and any request to a host the mode does not allow fails the run. A
+// failed journey leaves a screenshot, the DOM and its log in WEB_E2E_ARTIFACTS (default webApp/build/e2e).
+
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { createHash } from "node:crypto";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import http from "node:http";
+import https from "node:https";
+import { join } from "node:path";
+import { after, before, describe, it } from "node:test";
+import { fileURLToPath } from "node:url";
+import { launchChrome, sleep } from "./cdp.mjs";
+
+const here = fileURLToPath(new URL(".", import.meta.url));
+const mode = process.env.WEB_E2E_MODE;
+const dist = process.env.WEB_E2E_DIST ?? join(here, "../../build/dist/web");
+const artifacts = join(process.env.WEB_E2E_ARTIFACTS ?? join(here, "../../build/e2e"), mode ?? "unknown");
+const vectors = JSON.parse(readFileSync(join(here, "../edgeTest/route-vectors.json"), "utf8"));
+
+// Records from the fixture data (core/src/apiFixtures): a game with videos, a giveaway, and an event.
+const GAME = "/games/101";
+const HOME_HEADING = "Discover your next obsession.";
+// The only keys the app may keep in browser storage.
+const STORAGE_KEYS = ["braindance.theme", "braindance.signedIn", "braindance.passkeys", "braindance.returnTo"];
+
+const SHELVES_WITH_CARDS = `[...document.querySelectorAll('main section')]
+    .filter((s) => s.querySelector('a[href^="/games/"], a[href^="/giveaway/"], a[href^="/events/"]')).length`;
+const LOAD_MORE = `[...document.querySelectorAll('main button')].some((b) => b.textContent.trim() === 'Load more')`;
+const TRY_AGAIN_COUNT = `[...document.querySelectorAll('main button')]
+    .filter((b) => b.textContent.trim() === 'Try again').length`;
+// What the browser logs when the API cannot be reached.
+const API_FAILURE = /Failed to load resource: net::ERR_/;
+// The live mode waits longer for real data, and searches once for a fixed word.
+const live = mode === "live";
+const LIVE_WAIT = 30_000;
+const LIVE_SEARCH_WORD = "zelda";
+
+let server;
+let chrome;
+let base;
+let apiOrigin = null;
+const requestedHosts = new Map();
+// Live mode only: the service token's headers, the hosts the served policy allows, and the origins to redact with
+// what replaces them: the site, its public address in the page's canonical link, and the API.
+let access = {};
+let policyHosts = [];
+let liveOrigins = [];
+let redactedOrigins = [];
+
+/** The distribution's content security policy, which tells a fixtures build from one that names an API. */
+function checkMode() {
+    if (live) return checkLive();
+    assert.ok(["fixtures", "offline"].includes(mode), `WEB_E2E_MODE must be fixtures, offline or live, not ${mode}`);
+    const html = readFileSync(join(dist, "index.html"), "utf8");
+    const policy = html.match(/<meta http-equiv="Content-Security-Policy"\s+content="([^"]*)"/)?.[1] ?? "";
+    const connect = policy.split("; ").find((part) => part.startsWith("connect-src")) ?? "";
+    const origins = connect.split(" ").slice(2);
+    const fixtures = /img-src [^;]*data:/.test(policy) && origins.length === 0;
+    if (mode === "fixtures") {
+        assert.ok(fixtures, `${dist} is not a fixtures build: build it with -PAPI_FIXTURES=true and no API URL`);
+    } else {
+        assert.ok(!fixtures && origins.length <= 1, `${dist} is a fixtures build: build it without API_FIXTURES`);
+        apiOrigin = origins[0] ?? null;
+    }
+}
+
+/** The live mode's site and token, from the environment. Messages name neither. */
+function checkLive() {
+    let url = null;
+    try {
+        url = new URL(process.env.WEB_E2E_BASE_URL ?? "");
+    } catch {}
+    const local = url?.protocol === "http:" && (url.hostname === "localhost" || url.hostname.endsWith(".localhost"));
+    assert.ok(
+        url &&
+            (url.protocol === "https:" || local) &&
+            url.pathname === "/" &&
+            !url.search &&
+            !url.hash &&
+            !url.username,
+        "WEB_E2E_BASE_URL must be an https:// origin, or http:// on a .localhost name for the self-test",
+    );
+    base = url.origin;
+    const id = process.env.WEB_E2E_ACCESS_ID ?? "";
+    const secret = process.env.WEB_E2E_ACCESS_SECRET ?? "";
+    assert.ok(Boolean(id) === Boolean(secret), "Set both WEB_E2E_ACCESS_ID and WEB_E2E_ACCESS_SECRET, or neither");
+    access = id ? { "CF-Access-Client-Id": id, "CF-Access-Client-Secret": secret } : {};
+    liveOrigins = [base];
+    redactedOrigins = [[base, "site.invalid"]];
+}
+
+/** Reads the served page's policy: the API is the origin connect-src names, and img-src adds the image hosts. */
+async function readLivePolicy() {
+    const page = await get("/");
+    assert.equal(page.status, 200, "the site's page");
+    const policy = page.text.match(/<meta http-equiv="Content-Security-Policy"\s+content="([^"]*)"/)?.[1] ?? "";
+    const sources = (name) =>
+        (policy.split(";").find((part) => part.trim().startsWith(`${name} `)) ?? "")
+            .trim()
+            .split(/\s+/)
+            .slice(1)
+            .filter((source) => /^https?:\/\/[^/*]+$/.test(source));
+    const apis = sources("connect-src");
+    apiOrigin = apis[0] ?? null;
+    liveOrigins = [base, ...apis];
+    const canonical = page.text.match(/<link rel="canonical" href="(https?:\/\/[^/"]+)/)?.[1];
+    redactedOrigins = [
+        [base, "site.invalid"],
+        ...(canonical ? [[canonical, "site.invalid"]] : []),
+        ...apis.map((origin) => [origin, "api.invalid"]),
+    ];
+    policyHosts = [...new Set([...apis, ...sources("img-src")].map((source) => new URL(source).host))];
+}
+
+async function startServer() {
+    server = spawn(process.execPath, [join(here, "serve.mjs"), dist], { stdio: ["ignore", "pipe", "inherit"] });
+    base = await new Promise((resolve, reject) => {
+        server.stdout.once("data", (data) => resolve(String(data).trim()));
+        server.once("exit", (code) => reject(new Error(`The test server stopped (${code})`)));
+    });
+}
+
+describe(`web app in ${mode} mode`, () => {
+    before(async () => {
+        checkMode();
+        rmSync(artifacts, { recursive: true, force: true });
+        if (live) {
+            await redacting(readLivePolicy)();
+            const hosts = [base, ...liveOrigins, ...policyHosts.map((host) => `http://${host}`)];
+            chrome = await launchChrome([], {
+                reachableHosts: [...new Set(hosts.map((url) => new URL(url).hostname))],
+            });
+            return;
+        }
+        await startServer();
+        chrome = await launchChrome();
+    });
+
+    after(async () => {
+        await chrome?.close();
+        server?.kill();
+        const counts = [...requestedHosts].map(([host, count]) =>
+            host === new URL(base ?? "http://localhost").host
+                ? `${count} to this site`
+                : live
+                  ? `${count} to ${liveHostName(host)}`
+                  : `${count} to ${host === apiHost() ? "the API (refused)" : "a host the test refused"}`,
+        );
+        console.log(`Requests: ${counts.join(", ") || "none"}.`);
+    });
+
+    if (live) {
+        liveJourneys();
+        return;
+    }
+
+    it("answers every route vector and serves the site's files", async () => {
+        for (const path of vectors.fixed) assert.equal((await get(path)).status, 200, path);
+        for (const path of Object.keys(vectors.ids)) assert.equal((await get(path)).status, 200, path);
+        for (const path of vectors.rejected) assert.equal((await get(path)).status, 404, path);
+        const titles = new Set();
+        for (const path of vectors.fixed) titles.add((await get(path)).text.match(/<title>([^<]*)<\/title>/)?.[1]);
+        assert.equal(titles.size, vectors.fixed.length, "every fixed page file has its own title");
+        for (const path of ["/sitemap.xml", "/robots.txt", "/.well-known/assetlinks.json", "/404.html"]) {
+            assert.equal((await get(path)).status, 200, path);
+        }
+        for (const path of ["/_worker.js", "/_headers", "/_routes.json", "/_redirects"]) {
+            assert.equal((await get(path)).status, 404, `${path} stays private`);
+        }
+    });
+
+    it("gives every page one inline script that its policy allows by hash, and no separate theme file", async () => {
+        for (const path of [...vectors.fixed, ...Object.keys(vectors.ids)]) {
+            const { text } = await get(path);
+            const policy = text.match(/<meta http-equiv="Content-Security-Policy"\s+content="([^"]*)"/)?.[1] ?? "";
+            const hash = policy.match(/(?:^|; )script-src 'self' 'sha256-([A-Za-z0-9+/]{43}=)'(?:;|$)/)?.[1];
+            assert.ok(hash, `${path}: the policy allows 'self' and one hash for scripts`);
+            assert.doesNotMatch(policy, /unsafe-|nonce-|strict-dynamic/, `${path}: nothing else loosens scripts`);
+            const inlineScripts = [...text.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((match) => match[1]);
+            assert.equal(inlineScripts.length, 1, `${path}: one inline script`);
+            assert.equal(text.match(/<script\b/g).length, 2, `${path}: the inline script and the module entry only`);
+            const scriptText = (inlineScripts[0] ?? "").replace(/\r\n?/g, "\n");
+            assert.equal(createHash("sha256").update(scriptText).digest("base64"), hash, `${path}: the script's hash`);
+            assert.ok(!text.includes("/theme.js"), `${path} names no separate theme file`);
+        }
+        assert.equal((await get("/theme.js")).status, 404, "there is no theme file");
+    });
+
+    it("names each fixed page's own code, none on ID pages, and deploys no build manifest", async () => {
+        const block = /<!-- page-code:start -->([\s\S]*?)<!-- page-code:end -->\s*<\/head>/;
+        const codeLink = /<link rel="modulepreload" crossorigin href="(\/assets\/[^"]+\.js)">/g;
+        const links = (text) => [...text.matchAll(codeLink)];
+        for (const path of vectors.fixed) {
+            const { text } = await get(path);
+            assert.equal(text.split("<!-- page-code:start -->").length, 2, `${path}: one block`);
+            const inBlock = links(text.match(block)?.[1] ?? "").map((match) => match[1]);
+            assert.ok(inBlock.length > 0, `${path}: a block right before the end of the head, with links`);
+            assert.equal(text.match(block)?.[1]?.match(/<link /g)?.length, inBlock.length, `${path}: only such links`);
+            for (const file of inBlock) assert.equal((await get(file)).status, 200, `${path}: ${file} exists`);
+            const names = (name) => inBlock.some((file) => file.includes(`/${name}-`));
+            assert.equal(names("SignInPage"), path === "/sign-in", `${path}: SignInPage`);
+            assert.equal(names("AccountPage"), path === "/account", `${path}: AccountPage`);
+            assert.equal(names("AuthParts"), path === "/sign-in" || path === "/account", `${path}: AuthParts`);
+            if (path !== "/sign-in" && path !== "/account") {
+                assert.doesNotMatch(text, /SignInPage-|AccountPage-|AuthParts-/, `${path} carries no sign-in code`);
+            }
+        }
+        for (const path of Object.keys(vectors.ids)) {
+            const { text } = await get(path);
+            assert.ok(text.includes("<!-- page-code:start -->\n    <!-- page-code:end -->"), `${path}: an empty block`);
+            assert.doesNotMatch(text, /HomePage-/, `${path}: none of Home's code`);
+        }
+        assert.equal((await get("/.vite/manifest.json")).status, 404, "Vite's manifest is not deployed");
+        assert.equal((await get("/.vite/")).status, 404, "nor its folder");
+    });
+
+    themeJourney();
+    pictureJourney();
+    if (mode === "fixtures") fixtureJourneys();
+    else offlineJourneys();
+});
+
+function fixtureJourneys() {
+    journey("1. Home shows five shelves with cards, in order", async (page) => {
+        await page.open("/", `${SHELVES_WITH_CARDS} === 5`);
+        const titles = await page.evaluate(
+            `[...document.querySelectorAll('main section h2')].map((h) => h.textContent.trim())`,
+        );
+        assert.deepEqual(titles, [
+            "Popular right now",
+            "Releasing this week",
+            "Most anticipated",
+            "Latest giveaways",
+            "Gaming events",
+            "On the way",
+        ]);
+    });
+
+    journey(
+        "2. A card opens its game, with its title and focus on the heading, and Back returns Home",
+        async (page) => {
+            await page.open("/");
+            const href = await page.evaluate(
+                `document.querySelector('main section a[href^="/games/"]').getAttribute('href')`,
+            );
+            await page.evaluate(`document.querySelector('main section a[href="${href}"]').click()`);
+            await page.settle(
+                `location.pathname === "${href}" && document.querySelector('h1')?.textContent !== ${q(HOME_HEADING)}`,
+            );
+            const game = await page.state();
+            assert.ok(game.h1, "the game has a heading");
+            assert.equal(game.title, `${game.h1} | Braindance`);
+            assert.equal(game.focus, "H1");
+            await page.back(
+                `location.pathname === "/" && document.querySelector('h1')?.textContent === ${q(HOME_HEADING)}`,
+            );
+            assert.equal(await page.evaluate(SHELVES_WITH_CARDS), 5);
+        },
+    );
+
+    journey("3. Game addresses load directly, and the earlier address is rewritten in place", async (page) => {
+        await page.open(GAME);
+        const name = (await page.state()).h1;
+        const entries = await page.historyLength();
+        await page.open("/game/101", `location.pathname === "${GAME}"`);
+        assert.equal((await page.state()).h1, name);
+        assert.equal(await page.historyLength(), entries + 1, "the earlier address leaves no entry of its own");
+    });
+
+    journey(
+        "4. The media viewer has its own history entry, Back and Escape close it, and YouTube loads only on play",
+        async (page) => {
+            await page.open(GAME);
+            const entries = await page.historyLength();
+            const open = async () => {
+                await page.clickButton("Open full screen");
+                await page.settle("!!document.querySelector('[role=dialog]')");
+            };
+            await open();
+            assert.equal(await page.historyLength(), entries + 1);
+            assert.equal(await page.evaluate("document.querySelectorAll('iframe').length"), 0, "no player before play");
+            await page.key("Escape");
+            await page.settle(`!document.querySelector('[role=dialog]') && location.pathname === "${GAME}"`);
+            await open();
+            await page.back(`!document.querySelector('[role=dialog]') && location.pathname === "${GAME}"`);
+            await open();
+            page.allowHost("www.youtube-nocookie.com");
+            await page.evaluate("document.querySelector('[role=dialog] .bd-play').click()");
+            await page.settle("!!document.querySelector('[role=dialog] iframe')");
+            const src = await page.evaluate("document.querySelector('[role=dialog] iframe').getAttribute('src')");
+            assert.match(src, /^https:\/\/www\.youtube-nocookie\.com\/embed\//);
+        },
+        { allowedErrors: /youtube-nocookie\.com/ },
+    );
+
+    journey("5. Header search shows results on Discover, loads more, and has an empty state", async (page) => {
+        const results = `document.querySelectorAll('main a[href^="/games/"]').length`;
+        await page.open("/");
+        await page.type("header input[type=search]", "sample");
+        await page.key("Enter");
+        await page.settle(
+            `location.pathname === "/discover" && document.querySelector('main').innerText.includes("sample")`,
+        );
+        await page.settle(`${LOAD_MORE} && ${results} > 0`);
+        const first = await page.evaluate(results);
+        await page.clickButton("Load more");
+        await page.settle(`${results} > ${first}`);
+        await page.evaluate("document.querySelector('header input[type=search]').select()");
+        await page.type("header input[type=search]", "zzzzzz");
+        await page.key("Enter");
+        await page.settle("document.querySelector('main').innerText.includes('No games found')");
+    });
+
+    journey("6. A full list, a giveaway and an event open from their lists", async (page) => {
+        await page.open("/popular", `document.querySelectorAll('main a[href^="/games/"]').length > 0`);
+        for (const [list, prefix] of [
+            ["/giveaways", "/giveaway/"],
+            ["/events", "/events/"],
+        ]) {
+            await page.open(list);
+            const href = await page.evaluate(
+                `document.querySelector('main a[href^="${prefix}"]').getAttribute('href')`,
+            );
+            await page.evaluate(`document.querySelector('main a[href="${href}"]').click()`);
+            await page.settle(`location.pathname === "${href}" && document.activeElement?.tagName === "H1"`);
+        }
+    });
+
+    journey("6b. Discover shows the top games and Popular of all time, which opens as a list that loads more", async (page) => {
+        const gameLinkCount = `document.querySelectorAll('main a[href^="/games/"]').length`;
+        await page.open("/discover", `${SHELVES_WITH_CARDS} === 2`);
+        const titles = await page.evaluate(
+            `[...document.querySelectorAll('main h2')].map((h) => h.textContent.trim())`,
+        );
+        // The year in the top games' title is the current one, which the fixtures take from the clock.
+        assert.deepEqual(
+            titles.slice(0, 2).map((title) => title.replace(/\d{4}$/, "YYYY")),
+            ["Top games of YYYY", "Popular of all time"],
+        );
+        assert.equal(
+            await page.evaluate(`document.querySelectorAll('main section:first-of-type .bd-card__badge--rank').length`),
+            10,
+        );
+        assert.equal(await page.evaluate(`document.querySelectorAll('a[aria-label^="See all Top games"]').length`), 0);
+        await page.evaluate(`document.querySelector('a[aria-label="See all Popular of all time"]').click()`);
+        await page.settle(
+            `location.pathname === "/all-time" && document.querySelector('h1')?.textContent === "Popular of all time" && ${gameLinkCount} > 0`,
+        );
+        assert.equal(await page.evaluate(`document.querySelectorAll('main .bd-card__badge--rank').length`), 0);
+        const firstCount = await page.evaluate(gameLinkCount);
+        await page.settle(LOAD_MORE);
+        await page.clickButton("Load more");
+        await page.settle(`${gameLinkCount} > ${firstCount}`);
+        // A direct load of the address, as a reload or a shared link does.
+        await page.open("/all-time", `${gameLinkCount} > 0`);
+    });
+
+    journey("6c. Releasing this week opens the Releases page from Home", async (page) => {
+        await page.open("/", `${SHELVES_WITH_CARDS} === 5`);
+        await page.evaluate(`document.querySelector('a[aria-label="View all Releasing this week"]').click()`);
+        await page.settle(`location.pathname === "/releases"`);
+    });
+
+    journey("7. The theme choice survives a reload, and storage holds only the app's keys", async (page) => {
+        await page.open("/");
+        const other = (await page.evaluate("document.documentElement.dataset.theme")) === "light" ? "Dark" : "Light";
+        await page.evaluate(
+            `[...document.querySelectorAll('footer label')].find((l) => l.textContent.trim() === "${other}").click()`,
+        );
+        await page.settle(`document.documentElement.dataset.theme === "${other.toLowerCase()}"`);
+        await page.reload();
+        assert.equal(await page.evaluate("document.documentElement.dataset.theme"), other.toLowerCase());
+        const keys = await page.evaluate("[...Object.keys(localStorage), ...Object.keys(sessionStorage)]");
+        assert.deepEqual(
+            keys.filter((key) => !STORAGE_KEYS.includes(key)),
+            [],
+        );
+    });
+
+    journey("8. Unknown addresses get the static 404, and an unknown ID the app's not-found page", async (page) => {
+        for (const path of ["/nope", "/games/0"]) {
+            assert.equal(await page.open(path, undefined, 404), 404, path);
+            assert.equal(await page.evaluate("document.getElementById('root')"), null, "the static page");
+        }
+        await page.open("/games/99999");
+        const state = await page.state();
+        assert.ok(state.header && state.h1 === "Page not found", JSON.stringify(state));
+    });
+
+    journey(
+        "9. A page whose code cannot load offers Try again in the shell, which loads it once it can",
+        async (page) => {
+            await page.open("/");
+            await page.send("Network.setBlockedURLs", { urls: ["*/assets/*.js"] });
+            await page.evaluate(
+                `[...document.querySelectorAll('header a')].find((a) => a.textContent.trim() === "News").click()`,
+            );
+            await page.settle(
+                "[...document.querySelectorAll('main button')].some((b) => b.textContent.trim() === 'Try again')",
+            );
+            assert.ok((await page.state()).header, "the header stays");
+            await page.send("Network.setBlockedURLs", { urls: [] });
+            await page.clickButton("Try again");
+            await page.settle(`location.pathname === "/news" && document.querySelector('h1')?.textContent === "News"`);
+        },
+        { allowedErrors: /ERR_BLOCKED_BY_CLIENT|could not be drawn|Failed to fetch dynamically imported module/ },
+    );
+
+    journey("10. Sign-in ties an invalid address to its field, focuses it, and sends nothing", async (page) => {
+        await signInWithInvalidAddress(page);
+    });
+
+    journey(
+        "11. At 390 wide, Home and a game fit the screen",
+        async (page) => {
+            await page.open("/", `${SHELVES_WITH_CARDS} === 5`);
+            await page.open(GAME);
+        },
+        { width: 390 },
+    );
+
+    journey(
+        "12. A fixed page whose preloaded code failed to load offers Try again and shows once it loads",
+        async (page) => {
+            await page.send("Network.setBlockedURLs", { urls: ["*/NewsPage-*"] });
+            await page.send("Page.navigate", { url: `${base}/news` });
+            await page.settle(
+                "[...document.querySelectorAll('main button')].some((b) => b.textContent.trim() === 'Try again')",
+            );
+            assert.ok((await page.state()).header, "the header stays");
+            await page.send("Network.setBlockedURLs", { urls: [] });
+            await page.clickButton("Try again");
+            await page.settle(`location.pathname === "/news" && document.querySelector('h1')?.textContent === "News"`);
+        },
+        { allowedErrors: /ERR_BLOCKED_BY_CLIENT|could not be drawn|Failed to fetch dynamically imported module/ },
+    );
+}
+
+/** What the page's inline theme script does for each stored value and system scheme, without any other script. */
+const THEME_CASES = [
+    {
+        name: "a stored light theme on a dark system",
+        stored: { "braindance.theme": "light" },
+        system: "dark",
+        light: true,
+    },
+    {
+        name: "the earlier light key alone, on a dark system",
+        stored: { "braindance.lightTheme": "true" },
+        system: "dark",
+        light: true,
+    },
+    {
+        name: "the earlier dark key alone, on a light system",
+        stored: { "braindance.lightTheme": "false" },
+        system: "light",
+        light: false,
+    },
+    {
+        name: "'system' wins over the earlier key, on a light system",
+        stored: { "braindance.theme": "system", "braindance.lightTheme": "false" },
+        system: "light",
+        light: true,
+    },
+    {
+        name: "a stored dark theme on a light system",
+        stored: { "braindance.theme": "dark" },
+        system: "light",
+        light: false,
+    },
+    { name: "nothing stored, on a dark system", stored: {}, system: "dark", light: false },
+    { name: "nothing stored, on a light system", stored: {}, system: "light", light: true },
+];
+
+/**
+ * Loads "/" with the stored values and system scheme of [themeCase] and every file in assets/ blocked, so only the
+ * page's inline script can have set the theme, and checks what it set and that its policy did not refuse it.
+ */
+async function checkThemeCase(page, themeCase) {
+    await page.send("Network.setBlockedURLs", { urls: [] });
+    await page.open("/");
+    await page.evaluate(
+        `localStorage.clear();
+        for (const [key, value] of Object.entries(${q(themeCase.stored)})) localStorage.setItem(key, value);`,
+    );
+    await page.send("Emulation.setEmulatedMedia", {
+        features: [{ name: "prefers-color-scheme", value: themeCase.system }],
+    });
+    await page.send("Network.setBlockedURLs", { urls: ["*/assets/*"] });
+    await page.send("Page.navigate", { url: `${base}/` });
+    await page.waitFor("document.readyState === 'complete' && !document.getElementById('root')?.hasChildNodes()");
+    const seen = await page.evaluate(`({
+        theme: document.documentElement.dataset.theme ?? null,
+        color: document.querySelector('meta[name="theme-color"]').content,
+        violations: window.__violations,
+    })`);
+    assert.deepEqual(seen.violations, [], `${themeCase.name}: the policy refused something`);
+    assert.deepEqual(
+        { theme: seen.theme, color: seen.color },
+        themeCase.light ? { theme: "light", color: "#FFFFFF" } : { theme: null, color: "#070A10" },
+        themeCase.name,
+    );
+}
+
+/** Runs [themeCases], then lets the app start again, so the page ends in a state the invariants can check. */
+async function checkThemeCases(page, themeCases) {
+    for (const themeCase of themeCases) await checkThemeCase(page, themeCase);
+    await page.send("Network.setBlockedURLs", { urls: [] });
+    await page.send("Emulation.setEmulatedMedia", { features: [] });
+    await page.evaluate("localStorage.clear()");
+    await page.open("/");
+}
+
+/**
+ * The picture around a cover must add no box of its own. Fixture builds have no cover with a compact list, so the
+ * app's stylesheet is tried on the same markup in a flex row, as the game's hero is, next to a plain image.
+ */
+function pictureJourney() {
+    journey(
+        "P. A cover's picture lays out its image as a plain image lays out, in a flex row too",
+        async (page) => {
+            await page.open("/");
+            const [plain, wrapped] = await page.evaluate(`(() => {
+                const image = '<img class="bd-detail-cover" alt="" width="40" height="40">';
+                const source = '<source media="not all" srcset="unused.png 1w" sizes="40px">';
+                const rows = [image, '<picture class="bd-picture">' + source + image + '</picture>'].map((html) => {
+                    const row = document.createElement('div');
+                    row.style.cssText = 'display: flex; gap: 16px; position: absolute; top: 0; left: 0';
+                    row.innerHTML = html + '<span>text</span>';
+                    document.body.append(row);
+                    const rect = row.querySelector('img').getBoundingClientRect();
+                    const text = row.querySelector('span').getBoundingClientRect();
+                    row.remove();
+                    return [rect.x, rect.y, rect.width, rect.height, text.x];
+                });
+                return rows;
+            })()`);
+            assert.deepEqual(wrapped, plain, "the wrapped image and its neighbour sit where the plain ones do");
+        },
+        { allowedErrors: mode === "offline" ? API_FAILURE : null },
+    );
+}
+
+/** The theme journey, in both builds: the app's own scripts are blocked, and the page still paints the theme. */
+function themeJourney() {
+    journey(
+        "T. The stored theme is applied by the page itself, before any file of the app loads",
+        (page) => checkThemeCases(page, THEME_CASES),
+        // The blocked files are the point. Offline, the app's own start between the cases also finds no API.
+        { allowedErrors: mode === "offline" ? API_FAILURE : /ERR_BLOCKED_BY_CLIENT/ },
+    );
+}
+
+function offlineJourneys() {
+    journey(
+        "1. Home keeps its shell, and each shelf offers Try again",
+        async (page) => {
+            await page.open("/");
+            await page.settle(`${TRY_AGAIN_COUNT} >= 5`);
+            assert.ok((await page.state()).header);
+        },
+        { allowedErrors: API_FAILURE },
+    );
+
+    journey(
+        "1b. Discover keeps its shell, and both of its shelves offer Try again",
+        async (page) => {
+            await page.open("/discover");
+            await page.settle(`${TRY_AGAIN_COUNT} >= 2`);
+            assert.ok((await page.state()).header);
+        },
+        { allowedErrors: API_FAILURE },
+    );
+
+    journey(
+        "2. A game shows the error page with the header",
+        async (page) => {
+            await page.open(
+                "/games/1",
+                "[...document.querySelectorAll('main button')].some((b) => b.textContent.trim() === 'Try again')",
+            );
+            assert.ok((await page.state()).header);
+        },
+        { allowedErrors: API_FAILURE },
+    );
+
+    journey(
+        "3. Sign-in refuses an invalid address without asking the API",
+        async (page) => {
+            await signInWithInvalidAddress(page);
+        },
+        { allowedErrors: API_FAILURE },
+    );
+
+    journey(
+        "4. Every fixed page opens with its own title and requests only the code its page names, at 1440 and 390 wide",
+        async (page) => {
+            for (const width of [1440, 390]) {
+                await page.resize(width);
+                for (const path of vectors.fixed) {
+                    await page.open(path);
+                    await loadsOnlyTheCodeItsPageNames(width, path);
+                }
+            }
+        },
+        { allowedErrors: API_FAILURE },
+    );
+}
+
+/**
+ * The live mode's journeys on a deployed staging site with real data: read-only, without signing in. The ID vectors are
+ * left out because their status depends on the data, and an empty giveaway list is valid.
+ */
+function liveJourneys() {
+    it(
+        "L1. Fixed addresses answer 200 and rejected ones 404",
+        redacting(async () => {
+            for (const path of vectors.fixed) assert.equal((await get(path)).status, 200, path);
+            for (const path of vectors.rejected) assert.equal((await get(path)).status, 404, path);
+        }),
+    );
+
+    journey("L2. Home keeps its shell and shows a shelf with cards", async (page) => {
+        await page.open("/");
+        await page.settle(`${SHELVES_WITH_CARDS} >= 1`, LIVE_WAIT);
+        assert.ok((await page.state()).header);
+    });
+
+    journey("L3. The first game card opens its page with a heading and title", async (page) => {
+        await page.open("/");
+        await page.settle(`!!document.querySelector('main section a[href^="/games/"]')`, LIVE_WAIT);
+        const href = await page.evaluate(
+            `document.querySelector('main section a[href^="/games/"]').getAttribute('href')`,
+        );
+        await page.evaluate(`document.querySelector('main section a[href="${href}"]').click()`);
+        await page.settle(
+            `(() => {
+                const heading = document.querySelector('h1')?.textContent;
+                return location.pathname === ${q(href)} && !!heading && heading !== ${q(HOME_HEADING)}
+                    && document.title === heading + " | Braindance";
+            })()`,
+            LIVE_WAIT,
+        );
+    });
+
+    journey("L4. The giveaways list opens, and its first item when there is one", async (page) => {
+        await page.open("/giveaways");
+        await page.settle(
+            `!!document.querySelector('main a[href^="/giveaway/"]') || !!document.querySelector('main .bd-notice')`,
+            LIVE_WAIT,
+        );
+        assert.equal(await page.evaluate("document.querySelectorAll('main [role=alert]').length"), 0, "the list loads");
+        const href = await page.evaluate(
+            `document.querySelector('main a[href^="/giveaway/"]')?.getAttribute('href') ?? null`,
+        );
+        if (href === null) return;
+        await page.evaluate(`document.querySelector('main a[href="${href}"]').click()`);
+        await page.settle(`location.pathname === ${q(href)} && document.activeElement?.tagName === "H1"`, LIVE_WAIT);
+    });
+
+    journey("L5. A search ends in results or the empty state, never the error state", async (page) => {
+        const results = `document.querySelectorAll('main a[href^="/games/"]').length`;
+        await page.open("/");
+        await page.type("header input[type=search]", LIVE_SEARCH_WORD);
+        await page.key("Enter");
+        await page.settle(
+            `location.pathname === "/discover" && (${results} > 0
+                || document.querySelector('main').innerText.includes('No games found')
+                || !!document.querySelector('main [role=alert]'))`,
+            LIVE_WAIT,
+        );
+        assert.equal(await page.evaluate("document.querySelectorAll('main [role=alert]').length"), 0, "no error");
+    });
+
+    journey("L6. Sign-in refuses an invalid address and sends nothing", async (page) => {
+        await signInWithInvalidAddress(page);
+    });
+
+    journey("L7. An unknown address gets the static 404", async (page) => {
+        const path = "/deploy-journey-check";
+        assert.equal(await page.open(path, undefined, 404), 404, path);
+        assert.equal(await page.evaluate("document.getElementById('root')"), null, "the static page");
+    });
+
+    // The deployed policy and page must agree: a hash the deployment's policy does not allow would leave every
+    // visitor's first paint in the wrong theme.
+    journey(
+        "L8. The stored theme is applied by the page itself, before any file of the app loads",
+        (page) => checkThemeCases(page, THEME_CASES.slice(0, 1)),
+        { allowedErrors: /ERR_BLOCKED_BY_CLIENT/ },
+    );
+}
+
+/** The scripts [path]'s HTML, as the server sends it, names: its entry and its links to its own page code. */
+async function scriptsNamedBy(path) {
+    const { text } = await get(path);
+    const reference = /<(?:script|link)\b[^>]*\b(?:src|href)="(\/assets\/[^"]+\.js)"/g;
+    return [...text.matchAll(reference)].map((match) => match[1]);
+}
+
+/**
+ * Loads [path] directly in a page of its own, whose cache is empty, and checks that every script it requested before
+ * it settled is one the page's HTML, as the server sends it, names: its entry or a link to its own page code. A page
+ * that sends the visitor elsewhere, as Account does without a sign-in, opens that page next, and its HTML counts too.
+ */
+async function loadsOnlyTheCodeItsPageNames(width, path) {
+    const named = new Set(await scriptsNamedBy(path));
+    const fresh = await openPage(width, API_FAILURE);
+    try {
+        await fresh.open(path);
+        const shown = await fresh.evaluate("location.pathname");
+        if (shown !== path) for (const script of await scriptsNamedBy(shown)) named.add(script);
+        const unnamed = fresh.scripts.filter((script) => !named.has(script));
+        assert.deepEqual(unnamed, [], `${path} at ${width}: scripts its page does not name`);
+        assert.ok(fresh.scripts.length >= named.size, `${path} at ${width}: its named code loaded`);
+        await fresh.checkInvariants();
+    } finally {
+        await fresh.close();
+    }
+}
+
+async function signInWithInvalidAddress(page) {
+    await page.open("/sign-in");
+    await page.type("main input[type=email]", "not-an-address");
+    const before = page.requests.length;
+    await page.clickButton("Continue");
+    await page.settle("document.querySelector('main input[type=email]').getAttribute('aria-invalid') === 'true'");
+    const field = await page.evaluate(`(() => {
+        const input = document.querySelector('main input[type=email]');
+        const described = (input.getAttribute('aria-describedby') ?? '')
+            .split(' ')
+            .map((id) => document.getElementById(id)?.textContent ?? '');
+        return { focused: document.activeElement === input, described: described.join(' ').trim() };
+    })()`);
+    assert.ok(field.focused, "the field has focus");
+    assert.ok(field.described, "the field is described by the problem");
+    assert.deepEqual(page.requests.slice(before), [], "nothing was sent");
+}
+
+const q = (value) => JSON.stringify(value);
+/** What the live mode's request summary calls a host, which it never names. */
+const liveHostName = (host) =>
+    host === apiHost() ? "the API" : policyHosts.includes(host) ? "an image host" : "a host the test refused";
+const apiHost = () => (apiOrigin ? new URL(apiOrigin).host : null);
+
+async function get(path) {
+    if (live) return liveGet(base + path);
+    const response = await fetch(base + path, { redirect: "manual" });
+    return { status: response.status, text: await response.text() };
+}
+
+/**
+ * A GET to the live site with the service token, which only the site receives. A .localhost name (the self-test)
+ * resolves to this computer without asking DNS.
+ */
+function liveGet(url) {
+    const target = new URL(url);
+    assert.equal(target.origin, base, "the token goes only to the site");
+    const local = target.hostname === "localhost" || target.hostname.endsWith(".localhost");
+    const lookup = (hostname, options, callback) =>
+        options.all ? callback(null, [{ address: "127.0.0.1", family: 4 }]) : callback(null, "127.0.0.1", 4);
+    const client = target.protocol === "https:" ? https : http;
+    return new Promise((resolve, reject) => {
+        const request = client.get(
+            target,
+            { headers: { ...access, "User-Agent": "braindance-e2e" }, timeout: 30_000, ...(local ? { lookup } : {}) },
+            (response) => {
+                const chunks = [];
+                response.on("data", (chunk) => chunks.push(chunk));
+                response.on("end", () =>
+                    resolve({ status: response.statusCode, text: Buffer.concat(chunks).toString("utf8") }),
+                );
+                response.on("error", reject);
+            },
+        );
+        request.on("timeout", () => request.destroy(new Error("The site did not answer in time")));
+        request.on("error", reject);
+    });
+}
+
+/** [body], with the site, the API and the token taken out of any error it throws, since CI prints the message. */
+function redacting(body) {
+    return async (...args) => {
+        try {
+            return await body(...args);
+        } catch (error) {
+            throw new Error(redact(String(error?.stack ?? error)));
+        }
+    };
+}
+
+/**
+ * A journey on a fresh page. [allowedErrors] names the console errors the journey causes on purpose. When it fails,
+ * its screenshot, DOM, and log are written to the artefact directory.
+ */
+function journey(name, body, { width = 1440, allowedErrors = null } = {}) {
+    it(name, async () => {
+        const page = await openPage(width, allowedErrors);
+        try {
+            await body(page);
+            await page.checkInvariants();
+        } catch (error) {
+            await saveArtifacts(name, page, error);
+            throw live ? new Error(redact(String(error?.stack ?? error))) : error;
+        } finally {
+            await page.close();
+        }
+    });
+}
+
+async function openPage(width, allowedErrors) {
+    const page = await chrome.newPage({ width, height: 900 });
+    const siteHost = new URL(base).host;
+    const allowedHosts = new Set([siteHost, apiHost(), ...policyHosts].filter(Boolean));
+    const log = [];
+    let problems = [];
+    let expectedStatus = new Map();
+    page.requests = [];
+    // The site's scripts the page asked for, by path, in the order of the requests.
+    page.scripts = [];
+    page.allowHost = (host) => allowedHosts.add(host);
+
+    page.on(({ method, params }) => {
+        if (method === "Network.requestWillBeSent") {
+            const url = new URL(params.request.url);
+            if (!url.protocol.startsWith("http")) return;
+            requestedHosts.set(url.host, (requestedHosts.get(url.host) ?? 0) + 1);
+            if (live && params.request.method !== "GET") {
+                problems.push(`a ${params.request.method} request, which the live mode never sends`);
+            }
+            if (url.host !== siteHost) page.requests.push(url.host === apiHost() ? "API" : "elsewhere");
+            else if (/^\/assets\/.*\.js$/.test(url.pathname)) page.scripts.push(url.pathname);
+            log.push(
+                `request ${url.host === siteHost ? url.pathname : url.host === apiHost() ? "<API>" : "<other host>"}`,
+            );
+            if (!allowedHosts.has(url.host))
+                problems.push(`a request to a host this mode does not allow (${url.protocol})`);
+        } else if (method === "Network.responseReceived") {
+            const url = new URL(params.response.url);
+            if (url.host !== siteHost) return;
+            const expected = expectedStatus.get(url.pathname) ?? 200;
+            log.push(`response ${params.response.status} ${url.pathname}`);
+            if (params.response.status !== expected)
+                problems.push(`status ${params.response.status} for ${url.pathname}`);
+        } else if (method === "Runtime.exceptionThrown") {
+            const text = params.exceptionDetails.exception?.description ?? params.exceptionDetails.text;
+            log.push(`exception ${text}`);
+            problems.push(`uncaught ${text.split("\n")[0]}`);
+        } else if (method === "Runtime.consoleAPICalled" || method === "Log.entryAdded") {
+            const level = params.type ?? params.entry.level;
+            const text = params.entry?.text ?? params.args.map((arg) => arg.value ?? arg.description ?? "").join(" ");
+            const url = params.entry?.url ?? "";
+            const local = !url || new URL(url).host === siteHost;
+            log.push(`console ${level}: ${text} ${local ? url : "<API or other host>"}`.trim());
+            const expectedLoad =
+                /status of 404/.test(text) && expectedStatus.get(new URL(url || base).pathname) === 404;
+            if (level === "error" && !expectedLoad && !allowedErrors?.test(`${text} ${url}`)) {
+                problems.push(`console error: ${text.slice(0, 200)}`);
+            }
+        }
+    });
+    if (live && Object.keys(access).length) {
+        // The service token joins the site's own requests here, never as a header for every request, so the API and
+        // the image hosts never receive it.
+        page.on(({ method, params }) => {
+            if (method !== "Fetch.requestPaused") return;
+            const own = new URL(params.request.url).origin === base;
+            const headers = own
+                ? Object.entries({ ...params.request.headers, ...access }).map(([name, value]) => ({ name, value }))
+                : undefined;
+            page.send("Fetch.continueRequest", { requestId: params.requestId, ...(headers ? { headers } : {}) }).catch(
+                () => {},
+            );
+        });
+        await page.send("Fetch.enable", { patterns: [{ urlPattern: `${base}/*`, requestStage: "Request" }] });
+    }
+    for (const domain of ["Page", "Runtime", "Log", "Network"]) await page.send(`${domain}.enable`);
+    await page.send("Emulation.setFocusEmulationEnabled", { enabled: true });
+    await page.send("Page.addScriptToEvaluateOnNewDocument", {
+        source: `window.__violations = [];
+            document.addEventListener('securitypolicyviolation', (e) =>
+                window.__violations.push(e.violatedDirective + ' ' + e.blockedURI));`,
+    });
+
+    /** Waits for [condition], then checks the page's invariants. */
+    page.settle = async (condition = "true", timeout = 10_000) => {
+        await page.waitFor(condition, timeout).catch((error) => {
+            // What went wrong on the way usually explains the wait.
+            throw new Error([error.message, ...problems].join("\n"));
+        });
+        await sleep(150);
+        await page.checkInvariants();
+    };
+    page.open = async (path, condition = "true", status = 200) => {
+        expectedStatus = new Map([[new URL(path, base).pathname, status]]);
+        await page.send("Page.navigate", { url: base + path });
+        await page.settle(`!!document.querySelector('h1') && (${condition})`);
+        return status;
+    };
+    page.reload = async () => {
+        await page.send("Page.reload");
+        await sleep(100);
+        await page.settle("!!document.querySelector('h1')");
+    };
+    page.back = async (condition) => {
+        await page.evaluate("history.back()");
+        await page.settle(condition);
+    };
+    page.historyLength = async () => (await page.send("Page.getNavigationHistory")).entries.length;
+    page.state = () =>
+        page.evaluate(`({
+            h1: document.querySelector('h1')?.textContent ?? null,
+            title: document.title,
+            focus: document.activeElement?.tagName ?? null,
+            header: !!document.querySelector('header'),
+        })`);
+    page.clickButton = (label) =>
+        page.evaluate(`(() => {
+            const button = [...document.querySelectorAll('button')]
+                .find((b) => b.textContent.trim() === ${q(label)} || b.getAttribute('aria-label') === ${q(label)});
+            if (!button) throw new Error('No button ' + ${q(label)});
+            button.click();
+        })()`);
+    page.type = async (selector, text) => {
+        await page.evaluate(`document.querySelector(${q(selector)}).focus()`);
+        await page.send("Input.insertText", { text });
+    };
+    page.key = async (key) => {
+        const codes = { Enter: 13, Escape: 27 };
+        const text = key === "Enter" ? { text: "\r" } : {};
+        await page.send("Input.dispatchKeyEvent", {
+            type: "keyDown",
+            key,
+            code: key,
+            windowsVirtualKeyCode: codes[key],
+            ...text,
+        });
+        await page.send("Input.dispatchKeyEvent", { type: "keyUp", key, code: key, windowsVirtualKeyCode: codes[key] });
+    };
+    page.checkInvariants = async () => {
+        const found = await page.evaluate(PAGE_INVARIANTS);
+        const all = [...problems, ...found];
+        problems = [];
+        assert.deepEqual(all, [], `on ${await page.evaluate("location.pathname")}`);
+    };
+    page.log = log;
+    return page;
+}
+
+// The page's own checks, as a list of problems.
+const PAGE_INVARIANTS = `(() => {
+    const problems = [];
+    const visible = (el) => el.getClientRects().length > 0 && !el.closest('[aria-hidden="true"], [inert]');
+    const name = (el) => (el.getAttribute('aria-label')
+        || (el.getAttribute('aria-labelledby') ?? '').split(' ')
+            .map((id) => document.getElementById(id)?.textContent ?? '').join(' ')
+        || el.textContent
+        || el.getAttribute('title')
+        || [...el.querySelectorAll('img[alt]')].map((img) => img.alt).join(' ')).trim();
+    const headings = document.querySelectorAll('h1').length;
+    if (headings !== 1) problems.push(headings + ' h1 elements');
+    if (!document.documentElement.lang) problems.push('no html lang');
+    for (const img of document.images) {
+        if (!img.hasAttribute('alt')) problems.push('img without alt: ' + img.outerHTML.slice(0, 100));
+    }
+    for (const el of document.querySelectorAll('a[href], button')) {
+        if (visible(el) && !name(el)) problems.push('no accessible name: ' + el.outerHTML.slice(0, 100));
+    }
+    const overflow = document.documentElement.scrollWidth - document.documentElement.clientWidth;
+    if (overflow > 0) problems.push('scrolls sideways by ' + overflow + ' px');
+    for (const violation of window.__violations ?? []) problems.push('policy violation: ' + violation);
+    return problems;
+})()`;
+
+// CI builds the page with its deployment's API address, which stays out of uploaded artefacts. The live mode also takes
+// out the site's address and the service token.
+const redact = (text) =>
+    live ? redactLive(text) : apiOrigin ? text.replaceAll(apiOrigin, "https://api.invalid") : text;
+
+function redactLive(text) {
+    let out = text;
+    for (const value of Object.values(access)) out = out.replaceAll(value, "<redacted>");
+    const names = redactedOrigins.flatMap(([origin, stand]) => {
+        const url = new URL(origin);
+        return [
+            [origin, `https://${stand}`],
+            [url.host, stand],
+            [url.hostname, stand],
+        ];
+    });
+    for (const [value, replacement] of names) out = out.replaceAll(value, replacement);
+    return out;
+}
+
+async function saveArtifacts(name, page, error) {
+    const dir = join(artifacts, name.replace(/[^A-Za-z0-9]+/g, "-").replace(/-$/, ""));
+    mkdirSync(dir, { recursive: true });
+    try {
+        const { data } = await page.send("Page.captureScreenshot", { format: "png" });
+        writeFileSync(join(dir, "screenshot.png"), Buffer.from(data, "base64"));
+        writeFileSync(join(dir, "dom.html"), redact(await page.evaluate("document.documentElement.outerHTML")));
+    } catch (captureError) {
+        page.log.push(`artefacts incomplete: ${captureError.message}`);
+    }
+    writeFileSync(join(dir, "log.txt"), redact(`${error.stack ?? error}\n\n${page.log.join("\n")}\n`));
+    console.log(`Artefacts of the failed journey: ${dir}`);
+}

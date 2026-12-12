@@ -38,7 +38,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import dev.vladleesi.braindanceapp.system.desktopLayout
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.CornerShapes
 import dev.vladleesi.braindanceapp.ui.style.DarkAppColors
@@ -69,18 +68,15 @@ private val ButtonContentPadding = PaddingValues(horizontal = Dimens.space6, ver
 // A secondary button pads 20 dp at the sides; the primary one 24 dp.
 private val SecondaryContentPadding = PaddingValues(horizontal = Dimens.space5, vertical = Dimens.space3)
 
-/**
- * A button's label: 15 dp on desktop and 16 dp on phones, SemiBold on the primary button and Medium on the others.
- */
+/** A button's label: 16 dp, SemiBold on the primary button and Medium on the others. */
 @Composable
 internal fun buttonTextStyle(weight: FontWeight): TextStyle =
     productType.label.copy(
-        fontSize = if (desktopLayout() == null) ButtonTextCompact else ButtonTextDesktop,
+        fontSize = ButtonText,
         fontWeight = weight,
     )
 
-private val ButtonTextDesktop = 15.sp
-private val ButtonTextCompact = 16.sp
+private val ButtonText = 16.sp
 private val TrailingIconSize = 18.dp
 
 /**
@@ -151,7 +147,7 @@ fun PrimaryButton(
         onClick = onClick,
         modifier =
             modifier
-                .heightIn(min = if (desktopLayout() == null) Dimens.controlXl else ButtonMinHeight)
+                .heightIn(min = Dimens.controlXl)
                 .focusRing(interactionSource.isFocusVisible(), CornerShapes.pill)
                 .echoMovement(shift)
                 .echoTrail(

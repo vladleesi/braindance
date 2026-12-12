@@ -400,7 +400,7 @@ internal fun PasskeysSection(
             stringResource(Res.string.account_passkeys),
             listOf {
                 SettingRow(title = stringResource(Res.string.account_passkeys_unread), detail = null) {
-                    RowAction(stringResource(Res.string.auth_try_again), { viewModel?.load() }, !busy)
+                    RowAction(stringResource(Res.string.auth_try_again), { viewModel?.reload() }, !busy)
                 }
             },
         )

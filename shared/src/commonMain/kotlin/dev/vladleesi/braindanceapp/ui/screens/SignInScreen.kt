@@ -20,10 +20,10 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.vladleesi.braindanceapp.data.auth.AuthProblem
+import dev.vladleesi.braindanceapp.data.auth.CODE_LENGTH
+import dev.vladleesi.braindanceapp.data.auth.MIN_PASSWORD_LENGTH
 import dev.vladleesi.braindanceapp.data.auth.NativeProvider
 import dev.vladleesi.braindanceapp.data.auth.SecondFactorMethod
-import dev.vladleesi.braindanceapp.navigation.PageTitle
-import dev.vladleesi.braindanceapp.navigation.routes.SignInRoute
 import dev.vladleesi.braindanceapp.resources.Res
 import dev.vladleesi.braindanceapp.resources.auth_code_ready
 import dev.vladleesi.braindanceapp.resources.auth_code_sent
@@ -76,9 +76,6 @@ import dev.vladleesi.braindanceapp.ui.auth.AuthLinkGroup
 import dev.vladleesi.braindanceapp.ui.auth.AuthPage
 import dev.vladleesi.braindanceapp.ui.auth.AuthTextField
 import dev.vladleesi.braindanceapp.ui.auth.BROWSER_SIGN_IN_RETURN
-import dev.vladleesi.braindanceapp.ui.auth.BrowserAuthReturn
-import dev.vladleesi.braindanceapp.ui.auth.BrowserPageRestoredEffect
-import dev.vladleesi.braindanceapp.ui.auth.CODE_LENGTH
 import dev.vladleesi.braindanceapp.ui.auth.CodeField
 import dev.vladleesi.braindanceapp.ui.auth.EmailChip
 import dev.vladleesi.braindanceapp.ui.auth.GoogleSignInButton
@@ -86,13 +83,11 @@ import dev.vladleesi.braindanceapp.ui.auth.LegalNote
 import dev.vladleesi.braindanceapp.ui.auth.NoticeText
 import dev.vladleesi.braindanceapp.ui.auth.OrDivider
 import dev.vladleesi.braindanceapp.ui.auth.PasswordRequirement
-import dev.vladleesi.braindanceapp.ui.auth.PendingBrowserAuthReturn
 import dev.vladleesi.braindanceapp.ui.auth.PlatformCredentials
 import dev.vladleesi.braindanceapp.ui.auth.ProblemText
 import dev.vladleesi.braindanceapp.ui.auth.SupportNote
 import dev.vladleesi.braindanceapp.ui.auth.rememberPlatformCredentials
 import dev.vladleesi.braindanceapp.ui.auth.rememberReportedTextFieldState
-import dev.vladleesi.braindanceapp.ui.auth.usableWith
 import dev.vladleesi.braindanceapp.ui.auth.withEmphasis
 import dev.vladleesi.braindanceapp.ui.components.PrimaryButton
 import dev.vladleesi.braindanceapp.ui.components.ProjectLinks
@@ -108,7 +103,6 @@ import dev.vladleesi.braindanceapp.ui.viewmodels.SignInUiState
 import dev.vladleesi.braindanceapp.ui.viewmodels.SignInViewModel
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
-import org.koin.core.parameter.parametersOf
 
 @Composable
 fun SignInScreen(
@@ -116,26 +110,10 @@ fun SignInScreen(
     onSignedIn: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // BrowserAuthReturnHandler reads the address while BraindanceApp composes, before this screen, so a page that
-    // opened at the return address finds the marker here.
     val credentials = rememberPlatformCredentials()
-    val browserReturn =
-        remember {
-            PendingBrowserAuthReturn.take()?.let { marker ->
-                // The address only hints at the methods. This platform shows the ones it can use.
-                if (marker is BrowserAuthReturn.SecondFactor) {
-                    marker.copy(methods = marker.methods.usableWith(credentials.supportsPasskeys))
-                } else {
-                    marker
-                }
-            }
-        }
-    val viewModel =
-        koinViewModel<SignInViewModel> { if (browserReturn != null) parametersOf(browserReturn) else parametersOf() }
+    val viewModel = koinViewModel<SignInViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(state.stage) { if (state.stage is SignInStage.Done) onSignedIn() }
-    BrowserPageRestoredEffect(viewModel::pageRestored)
-    PageTitle(SignInRoute, stringResource(Res.string.auth_sign_in_title))
     SignInContent(
         state = state,
         actions = rememberSignInActions(viewModel, credentials),
@@ -489,8 +467,6 @@ private fun NewPasswordField(
     ProblemText(state.problem)
 }
 
-/** The backend's minimum, for the live check; it counts after normalizing and is the one that decides. */
-private const val MIN_PASSWORD_LENGTH = 15
 private const val PREVIEW_EMAIL = "you@example.com"
 
 @Composable

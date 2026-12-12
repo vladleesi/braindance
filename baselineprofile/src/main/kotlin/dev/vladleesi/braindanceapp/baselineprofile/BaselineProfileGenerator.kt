@@ -12,9 +12,11 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Records the code paths of a cold start, of browsing Home and a section's full list, and of searching games
- * on Discover, which the release build then precompiles. The journeys wait for live data, so run them with the
- * backend reachable.
+ * Records the code paths of a cold start, of browsing Home and a section's full list, of Discover's shelves and the
+ * full list behind them, and of searching games on Discover, which the release build then precompiles. The journeys
+ * wait for live data, so run them with the backend reachable. The two journeys that go further down a screen than the
+ * first fling fail loudly when what they look for never shows, because a profile recorded without it would miss the
+ * path silently.
  */
 @RunWith(AndroidJUnit4::class)
 class BaselineProfileGenerator {
@@ -59,15 +61,49 @@ class BaselineProfileGenerator {
         rule.collect(packageName = PACKAGE_NAME) {
             pressHome()
             startActivityAndWait()
-            val link = By.desc(SEE_ALL_PREFIX + "Gaming events")
+            val description = SEE_ALL_PREFIX + "Gaming events"
+            val seeAllSelector = By.desc(description)
             device.wait(Until.hasObject(By.scrollable(true)), CONTENT_TIMEOUT_MILLIS)
-            repeat(MAX_HOME_SCROLLS) {
-                if (!device.hasObject(link)) {
+            repeat(MAX_SHELF_SCROLLS) {
+                if (!device.hasObject(seeAllSelector)) {
                     device.findObject(By.scrollable(true))?.scroll(Direction.DOWN, VIEWPORT_FRACTION)
                 }
             }
-            device.findObject(link)?.click() ?: return@collect
+            val seeAllButton =
+                device.findObject(seeAllSelector)
+                    ?: error("Home never showed \"$description\" in $MAX_SHELF_SCROLLS scrolls")
+            seeAllButton.click()
             device.wait(Until.findObject(By.desc("Button: Back")), CONTENT_TIMEOUT_MILLIS)
+        }
+
+    @Test
+    fun browseDiscoverShelves() =
+        rule.collect(packageName = PACKAGE_NAME) {
+            pressHome()
+            startActivityAndWait()
+            device.wait(Until.findObject(By.text(DISCOVER_LABEL)), CONTENT_TIMEOUT_MILLIS)?.click()
+                ?: error("The $DISCOVER_LABEL tab never showed")
+            // The shelves hold the screen's cover cards; they replace their placeholders once both have loaded.
+            device.wait(Until.hasObject(By.descStartsWith(COVER_DESCRIPTION_PREFIX)), CONTENT_TIMEOUT_MILLIS)
+            val description = SEE_ALL_PREFIX + "Popular of all time"
+            val seeAllSelector = By.desc(description)
+            repeat(MAX_SHELF_SCROLLS) {
+                if (!device.hasObject(seeAllSelector)) {
+                    device.findObject(By.scrollable(true))?.scroll(Direction.DOWN, VIEWPORT_FRACTION)
+                }
+            }
+            val seeAllButton =
+                device.findObject(seeAllSelector)
+                    ?: error("Discover never showed \"$description\" in $MAX_SHELF_SCROLLS scrolls")
+            seeAllButton.click()
+            // The list's cards describe their covers, and a back button leaves it.
+            device.wait(Until.hasObject(By.desc("Button: Back")), CONTENT_TIMEOUT_MILLIS)
+            device.wait(Until.hasObject(By.descStartsWith(COVER_DESCRIPTION_PREFIX)), CONTENT_TIMEOUT_MILLIS)
+            for (direction in listOf(Direction.DOWN, Direction.UP)) {
+                val list = device.findObject(By.scrollable(true)) ?: return@collect
+                list.fling(direction)
+                device.waitForIdle()
+            }
         }
 
     @Test
@@ -91,7 +127,8 @@ class BaselineProfileGenerator {
         }
 
     private companion object {
-        const val MAX_HOME_SCROLLS = 4
+        // Home holds four shelves above its events, and Discover two above Popular of all time.
+        const val MAX_SHELF_SCROLLS = 6
         const val VIEWPORT_FRACTION = 0.8f
         const val PACKAGE_NAME = "dev.vladleesi.braindanceapp"
         const val CONTENT_TIMEOUT_MILLIS = 15_000L

@@ -71,7 +71,7 @@ jobs:
         run: android sdk install platforms/android-37.1
 
       - name: Set up Gradle Dependency Reporting
-        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
         with:
           dependency-graph: generate
           dependency-graph-report-dir: dependency-graph-reports/${{ matrix.revision }}

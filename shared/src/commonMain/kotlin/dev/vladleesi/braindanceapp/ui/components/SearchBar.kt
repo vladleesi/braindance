@@ -40,11 +40,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import dev.vladleesi.braindanceapp.navigation.routeLink
-import dev.vladleesi.braindanceapp.navigation.routes.BottomBarRoute
 import dev.vladleesi.braindanceapp.resources.Res
 import dev.vladleesi.braindanceapp.resources.discover_search_placeholder
-import dev.vladleesi.braindanceapp.system.desktopLayout
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.CornerShapes
 import dev.vladleesi.braindanceapp.ui.style.Dimens
@@ -163,19 +160,16 @@ fun SearchFieldIcon(
 
 /**
  * The search button of a top bar. It always searches games, wherever it appears, so it means the same thing on every
- * screen. Pass [Navigator.openSearch][dev.vladleesi.braindanceapp.navigation.Navigator.openSearch] as [onClick]. The
- * desktop layout leaves it out: its header's search field is on every screen.
+ * screen. Pass [Navigator.openSearch][dev.vladleesi.braindanceapp.navigation.Navigator.openSearch] as [onClick].
  */
 @Composable
 fun SearchAction(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    if (desktopLayout() != null) return
-    // Search lives on Discover, so the action links to it.
     IconButton(
         onClick = onClick,
-        modifier = modifier.pointerHoverIcon(PointerIcon.Hand).routeLink(BottomBarRoute.DiscoverRoute),
+        modifier = modifier.pointerHoverIcon(PointerIcon.Hand),
     ) {
         Icon(
             imageVector = Search,

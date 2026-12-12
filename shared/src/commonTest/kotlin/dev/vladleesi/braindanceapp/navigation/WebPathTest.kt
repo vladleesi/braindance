@@ -15,6 +15,15 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 
+/**
+ * The address of a route, as share links write it: through the page it shows ([toAppPage]) to that page's path. Equal
+ * routes always produce the same path, and unknown routes map to Home.
+ */
+internal fun NavKey.toWebPath(): String = toAppPage()?.toWebPath() ?: "/"
+
+/** The route at an address, as app links read it, or null for an address this app does not serve. */
+internal fun webPathToRoute(path: String?): NavKey? = webPathToPage(path)?.toRoute()
+
 class WebPathTest {
     private val tabs: Set<NavKey> = BottomBarRoute.routes.toSet()
     private val home = BottomBarRoute.HomeRoute
@@ -26,7 +35,10 @@ class WebPathTest {
         for (route in routes) {
             assertEquals(route, webPathToRoute(route.toWebPath()), route.toWebPath())
         }
-        assertEquals(listOf("/popular", "/anticipated", "/giveaways"), compilations.map { it.toWebPath() })
+        assertEquals(
+            listOf("/popular", "/anticipated", "/giveaways", "/all-time"),
+            compilations.map { it.toWebPath() },
+        )
         assertEquals(
             listOf("/", "/discover", "/releases", "/news", "/library", "/profile"),
             (BottomBarRoute.routes + ProfileRoute).map { it.toWebPath() },

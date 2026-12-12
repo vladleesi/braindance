@@ -20,30 +20,75 @@ Open-source clients for **Android · iOS · Web**.
 ---
 
 Braindance is a game discovery app in active development. This repository contains the open-source Android, iOS, and
-Web clients, built with Kotlin Multiplatform and Compose Multiplatform.
+Web clients, built with Kotlin Multiplatform: Compose Multiplatform on Android and iOS, and React with TypeScript on
+the web.
 
 ## ✨ Features
 
-- Browse **Popular Right Now** and **Most Anticipated**, or search for a game by title in Discover.
-- Explore a game's release dates, platforms, editions, DLC, and similar games. Game pages also show trailers,
-  screenshots, play times, and store links when available.
-- Find free game giveaways and follow upcoming gaming events from Home.
-- Choose Light, Dark, or System appearance in Profile.
+**Discover what to play**
+- **What's hot and what's next.** Home shows Popular Right Now, Releasing This Week, and Most Anticipated, with free
+  giveaways and upcoming gaming events alongside. Discover adds the year's top games and Popular of All Time.
+- **Search as you type.** Find any game by title in Discover, with results while you type.
 
-This checkout also includes sign-in with email and password, passkeys, and supported providers. Account settings
-cover two-factor authentication, signed-in devices, and account deletion. The public Web preview follows published
-releases. Game tracking, collections, wishlist, advanced search filters, and news are planned.
+**Decide with everything on one page**
+- **The whole picture.** Release dates, platforms, scores, credits, play times, trailers, and screenshots, with
+  links to stores, websites, and socials when available.
+- **The right version.** See every edition and DLC, and jump to similar games.
+
+**Share it, make it yours**
+- **Shareable links.** Send any game or list through your device's share sheet, or copy the link.
+- **Your look.** Choose Light, Dark, or System appearance.
+
+**Your account**
+- **Sign in your way.** Use email and password, a passkey, or Google.
+- **Stay in control.** Add two-step verification, review signed-in devices, or delete your account.
+
+Accounts are part of this checkout. The [public web preview](https://app.braindancegg.com/) follows published
+releases.
+
+**Coming next:** a wishlist, a personal library, store library sync, a release calendar, tag filters, and a news
+feed you can customize. See the [roadmap](https://braindancegg.com/#roadmap).
 
 ## 📱 Platforms
 
 | Platform | Availability |
 | --- | --- |
-| **Web (experimental)** | [Open the preview](https://app.braindancegg.com/) in a current browser with WasmGC support. |
+| **Web (experimental)** | [Open the preview](https://app.braindancegg.com/) in an up-to-date browser. |
 | **Android and iOS** | Build from source. Store releases are planned. |
 
-The version of this checkout is [0.38.1](https://github.com/vladleesi/braindance/releases/tag/app-v0.38.1).
+The version of this checkout is [0.39.0](https://github.com/vladleesi/braindance/releases/tag/app-v0.39.0).
 [GitHub releases](https://github.com/vladleesi/braindance/releases) provide source code. See
 [CHANGELOG.md](CHANGELOG.md) for changes by version.
+
+## 🧩 Architecture
+
+<img src="docs/architecture.svg"
+  alt="Braindance architecture: Android and iOS share Compose Multiplatform UI in shared, the React and TypeScript web app uses a Kotlin/JS facade, and all three build on the Kotlin Multiplatform core module, which calls the Braindance API. A Cloudflare edge worker reads the API for page metadata and link previews."
+  width="100%">
+
+| Directory | What it owns |
+| --- | --- |
+| `core/` | Data, sign-in, ViewModels, and application logic shared by every client, without UI. |
+| `shared/` | Compose UI for Android and iOS, built on `core`. |
+| `androidApp/`, `iosApp/` | Android and iOS entry points and integration. |
+| `webApp/` | The web app: a React and TypeScript UI over a Kotlin/JS facade of `core`, with the HTML shell and browser assets. |
+| `landing/` | The public website at [braindancegg.com](https://braindancegg.com/). |
+
+The clients use a separately maintained, private Braindance API. The
+[OpenAPI contract](docs/openapi.json) documents the endpoints the clients depend on. The API serves game data
+from [IGDB](https://www.igdb.com/) and giveaways from [GamerPower](https://www.gamerpower.com/), and keeps provider
+credentials on the server.
+
+## 📚 Documentation
+
+| Guide | Covers |
+| --- | --- |
+| [Development](docs/development.md) | Setup, code style, validation, and distribution. |
+| [Product design](docs/design/README.md) | Shared layouts, theme, and interface components. |
+| [Brand assets](docs/branding/README.md) | Logos, icons, banners, palette, and usage. |
+| [Releases](docs/releases.md) | Versioning, staging, publication, and recovery. |
+| [Firebase](docs/firebase.md) | Crash reporting and tester distribution. |
+| [Security checks](docs/security.md) | CI security checks, repository settings, and Android backups. |
 
 ## 🚀 Quick start
 
@@ -63,36 +108,13 @@ API_FIXTURES=true
 
 | Platform | Run locally |
 | --- | --- |
-| Web | Run `./gradlew :webApp:wasmJsBrowserDevelopmentRun` and open the printed URL. |
+| Web | Run `./gradlew :webApp:webDev` and open `http://localhost:8080/`. |
+| Web design system | Run `./gradlew :webApp:webStorybook` and open `http://localhost:6006/`. |
 | Android | Run `androidApp` in Android Studio or build a debug APK with `./gradlew :androidApp:assembleDebug`. |
 | iOS | On macOS, open `iosApp/iosApp.xcodeproj` in Xcode and run `iosApp` on an iOS Simulator. |
 
 To exercise account flows, configure a development build with a staging API. The
 [development guide](docs/development.md) covers platform requirements, API settings, and validation.
-
-## 🧩 Architecture
-
-| Directory | What it owns |
-| --- | --- |
-| `shared/` | Compose UI, ViewModels, application logic, and tests shared across the clients. |
-| `androidApp/`, `iosApp/`, `webApp/` | Platform entry points and integration. The Web host also owns the HTML shell and browser assets. |
-| `landing/` | The public website at [braindancegg.com](https://braindancegg.com/). |
-
-The clients use a separately maintained, private Braindance API. The
-[OpenAPI contract](docs/openapi.yaml) documents the endpoints the clients depend on. The API serves game data
-from [IGDB](https://www.igdb.com/) and giveaways from [GamerPower](https://www.gamerpower.com/), and keeps provider
-credentials on the server.
-
-## 📚 Documentation
-
-| Guide | Covers |
-| --- | --- |
-| [Development](docs/development.md) | Setup, code style, validation, and distribution. |
-| [Product design](docs/design/README.md) | Shared layouts, theme, and interface components. |
-| [Brand assets](docs/branding/README.md) | Logos, icons, banners, palette, and usage. |
-| [Releases](docs/releases.md) | Versioning, staging, publication, and recovery. |
-| [Firebase](docs/firebase.md) | Crash reporting and tester distribution. |
-| [Security checks](docs/security.md) | CI security checks, repository settings, and Android backups. |
 
 ## 🤝 Contributing
 

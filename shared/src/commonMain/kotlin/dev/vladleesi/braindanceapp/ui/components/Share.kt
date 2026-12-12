@@ -41,8 +41,6 @@ import dev.vladleesi.braindanceapp.resources.share_event_message
 import dev.vladleesi.braindanceapp.resources.share_game_message
 import dev.vladleesi.braindanceapp.resources.share_giveaway_message
 import dev.vladleesi.braindanceapp.resources.share_link_copied
-import dev.vladleesi.braindanceapp.system.desktopLayout
-import dev.vladleesi.braindanceapp.system.hasTouchScreen
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.background
 import dev.vladleesi.braindanceapp.ui.style.foreground
@@ -95,18 +93,6 @@ private object PlatformShareSheet : ShareSheet {
 /** The [ShareSheet] that share actions use. */
 val LocalShareSheet = staticCompositionLocalOf<ShareSheet> { PlatformShareSheet }
 
-/**
- * Whether share buttons for content are shown. Touch-screen devices always show them: Android and iOS, and on the Web
- * phones, tablets, and foldables at any width, whose browsers often hide the address bar and offer a share sheet.
- * Narrow windows, in the standard layout, follow mobile conventions and show them too. Only the Web desktop layout on
- * a device without a touch screen leaves them out, because its address bar already holds the link of every screen.
- */
-@Composable
-fun showsShareActions(): Boolean {
-    val touchScreen = remember { hasTouchScreen() }
-    return touchScreen || desktopLayout() == null
-}
-
 /** Opens the sheet with [text], or returns false when it could not open; nothing has been shown then. */
 private fun ShareSheet.tryShare(text: String): Boolean =
     try {
@@ -152,15 +138,15 @@ internal fun rememberShareAction(message: String): ShareAction {
 /**
  * The share button for [target]: it shares a short message with the content's link ([shareUrl]), or copies it where
  * there is no share sheet and shows a check mark for a moment. It belongs in a screen's top bar, not on cards or list
- * rows. It renders only when [visible], by default in layouts that [showsShareActions], and not at all for content
- * without a valid link. [backgroundColor] gives the icon a circular backdrop, as over artwork.
+ * rows. It renders only when [visible], and not at all for content without a valid link. [backgroundColor] gives the
+ * icon a circular backdrop, as over artwork.
  */
 @Composable
 fun ShareButton(
     target: ShareTarget,
     modifier: Modifier = Modifier,
     backgroundColor: Color = Color.Transparent,
-    visible: Boolean = showsShareActions(),
+    visible: Boolean = true,
     iconColor: Color = foreground,
 ) {
     if (!visible) return

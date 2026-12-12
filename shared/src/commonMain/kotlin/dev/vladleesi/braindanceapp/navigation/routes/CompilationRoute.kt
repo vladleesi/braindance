@@ -9,19 +9,6 @@ import androidx.compose.ui.Modifier
 import dev.vladleesi.braindanceapp.ui.screens.CompilationScreen
 import kotlinx.serialization.Serializable
 
-/** A Home section that has a full list behind its See All action. */
-@Serializable
-enum class Compilation {
-    /** Popular Right Now. */
-    Popular,
-
-    /** Most Anticipated. */
-    Anticipated,
-
-    /** Latest Giveaways. */
-    Giveaways,
-}
-
 /** The whole list of a [compilation], page by page. */
 @Serializable
 data class CompilationRoute(

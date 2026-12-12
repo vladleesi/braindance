@@ -30,7 +30,6 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
-import dev.vladleesi.braindanceapp.navigation.externalLink
 import dev.vladleesi.braindanceapp.resources.Res
 import dev.vladleesi.braindanceapp.resources.giveaway_details_ended
 import dev.vladleesi.braindanceapp.resources.giveaway_details_ended_action
@@ -57,6 +56,7 @@ import dev.vladleesi.braindanceapp.ui.style.icons.ArrowUpRight
 import dev.vladleesi.braindanceapp.ui.viewmodels.GiveawayDetails
 import dev.vladleesi.braindanceapp.ui.viewmodels.GiveawayEnding
 import dev.vladleesi.braindanceapp.utils.ParentPlatformType
+import dev.vladleesi.braindanceapp.utils.iconRes
 import dev.vladleesi.braindanceapp.utils.rememberCachedImageRequest
 import dev.vladleesi.braindanceapp.utils.toContentDescription
 import kotlinx.datetime.LocalDate
@@ -167,8 +167,7 @@ private fun HeroText(
                 modifier =
                     Modifier
                         .padding(top = Dimens.space3)
-                        .then(if (expanded) Modifier else Modifier.fillMaxWidth())
-                        .then(onGetGiveaway?.takeUnless { ended }?.let { Modifier.externalLink(it) } ?: Modifier),
+                        .then(if (expanded) Modifier else Modifier.fillMaxWidth()),
             )
         }
     }

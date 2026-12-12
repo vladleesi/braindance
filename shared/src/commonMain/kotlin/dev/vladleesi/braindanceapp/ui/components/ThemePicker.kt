@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
@@ -33,8 +32,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import dev.vladleesi.braindanceapp.resources.Res
+import dev.vladleesi.braindanceapp.resources.theme_dark
+import dev.vladleesi.braindanceapp.resources.theme_light
+import dev.vladleesi.braindanceapp.resources.theme_system
 import dev.vladleesi.braindanceapp.system.ThemeMode
-import dev.vladleesi.braindanceapp.system.desktopLayout
 import dev.vladleesi.braindanceapp.ui.style.AppColors
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.CornerShapes
@@ -47,17 +49,23 @@ import dev.vladleesi.braindanceapp.ui.style.productType
 import dev.vladleesi.braindanceapp.ui.style.text
 import dev.vladleesi.braindanceapp.utils.focusRing
 import dev.vladleesi.braindanceapp.utils.isFocusVisible
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
-private const val MINI_TILES = 3
-private const val MINI_TILES_COMPACT = 2
+private const val MINI_TILES = 2
 private const val MINI_BAR_FRACTION = 0.7f
-private val PreviewHeightDesktop = 120.dp
-private val PreviewHeightCompact = 132.dp
+private val PreviewHeight = 132.dp
 private val RadioSize = 18.dp
 private val RadioDotSize = 8.dp
-private val SidebarStripWidth = 14.dp
 private val MiniCardHeight = 22.dp
+
+private val ThemeMode.label: StringResource
+    get() =
+        when (this) {
+            ThemeMode.Light -> Res.string.theme_light
+            ThemeMode.System -> Res.string.theme_system
+            ThemeMode.Dark -> Res.string.theme_dark
+        }
 
 /**
  * Light, System and Dark as three preview cards in a radio group: a miniature of the app in each theme, System showing
@@ -70,7 +78,6 @@ fun ThemePicker(
     onSelect: (ThemeMode) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val desktop = desktopLayout() != null
     Row(
         // Room on the right and below for the selected card's trail.
         modifier =
@@ -80,14 +87,13 @@ fun ThemePicker(
                     end = Dimens.trailMd * 3,
                     bottom = Dimens.trailMd * 3,
                 ).selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(if (desktop) Dimens.space4 else Dimens.space3),
+        horizontalArrangement = Arrangement.spacedBy(Dimens.space3),
     ) {
         ThemeMode.entries.forEach { mode ->
             ThemeOption(
                 mode = mode,
                 selected = mode == selectedMode,
                 onSelect = { onSelect(mode) },
-                compact = !desktop,
                 modifier = Modifier.weight(1f),
             )
         }
@@ -99,7 +105,6 @@ private fun ThemeOption(
     mode: ThemeMode,
     selected: Boolean,
     onSelect: () -> Unit,
-    compact: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -115,37 +120,37 @@ private fun ThemeOption(
                     role = Role.RadioButton,
                     onClick = onSelect,
                 ),
-        verticalArrangement = Arrangement.spacedBy(if (compact) Dimens.space2 + Dimens.micro else Dimens.space3),
-        horizontalAlignment = if (compact) Alignment.CenterHorizontally else Alignment.Start,
+        verticalArrangement = Arrangement.spacedBy(Dimens.space2 + Dimens.micro),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Row(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .height(if (compact) PreviewHeightCompact else PreviewHeightDesktop)
+                    .height(PreviewHeight)
                     .echoTrail(Dimens.trailMd, Dimens.radiusLg, visible = selected)
                     .clip(CornerShapes.row)
                     .indication(interactionSource, LocalIndication.current)
                     .border(Dimens.one, line, CornerShapes.row),
         ) {
             when (mode) {
-                ThemeMode.Light -> Miniature(LightAppColors, compact, Modifier.weight(1f))
-                ThemeMode.Dark -> Miniature(DarkAppColors, compact, Modifier.weight(1f))
+                ThemeMode.Light -> Miniature(LightAppColors, Modifier.weight(1f))
+                ThemeMode.Dark -> Miniature(DarkAppColors, Modifier.weight(1f))
                 ThemeMode.System -> {
-                    Miniature(LightAppColors, compact, Modifier.weight(1f))
-                    Miniature(DarkAppColors, compact, Modifier.weight(1f))
+                    Miniature(LightAppColors, Modifier.weight(1f))
+                    Miniature(DarkAppColors, Modifier.weight(1f))
                 }
             }
         }
         Row(
-            horizontalArrangement = Arrangement.spacedBy(if (compact) Dimens.space2 else Dimens.space3 - Dimens.micro),
+            horizontalArrangement = Arrangement.spacedBy(Dimens.space2),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Radio(selected)
             Text(
                 text = stringResource(mode.label),
                 style =
-                    (if (compact) productType.meta else productType.label)
+                    productType.meta
                         .copy(fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium),
                 color = text,
             )
@@ -153,26 +158,19 @@ private fun ThemeOption(
     }
 }
 
-/** A miniature of the app in [palette]: a sidebar strip, a bar, an Ink hero and a row of cards. */
+/** A miniature of the app in [palette]: a bar, an Ink hero and a row of cards. */
 @Composable
 private fun Miniature(
     palette: AppColors,
-    compact: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    // The light theme's chrome is white, which would vanish on its canvas, so the miniature shows its edge color.
-    val chromeColor = if (palette.isLight) palette.chromeLine else palette.chrome
-    val tileCount = if (compact) MINI_TILES_COMPACT else MINI_TILES
     Row(
-        modifier = modifier.fillMaxHeight().background(palette.canvas).padding(if (compact) Dimens.space2 else 10.dp),
+        modifier = modifier.fillMaxHeight().background(palette.canvas).padding(Dimens.space2),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        if (!compact) {
-            Box(Modifier.fillMaxHeight().width(SidebarStripWidth).background(chromeColor, RoundedCornerShape(4.dp)))
-        }
         Column(
             modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(if (compact) 5.dp else 6.dp),
+            verticalArrangement = Arrangement.spacedBy(5.dp),
         ) {
             Box(
                 Modifier
@@ -188,8 +186,8 @@ private fun Miniature(
                     .background(hero, RoundedCornerShape(6.dp))
                     .border(Dimens.one, palette.control, RoundedCornerShape(6.dp)),
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 5.dp)) {
-                repeat(tileCount) {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                repeat(MINI_TILES) {
                     Box(
                         Modifier
                             .weight(

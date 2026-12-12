@@ -8,7 +8,6 @@ import dev.vladleesi.braindanceapp.navigation.routes.BottomBarRoute
 import dev.vladleesi.braindanceapp.navigation.routes.GameDetailsRoute
 import dev.vladleesi.braindanceapp.navigation.routes.Route
 import dev.vladleesi.braindanceapp.navigation.routes.SingleInstanceRoute
-import dev.vladleesi.braindanceapp.system.prepareSoftwareKeyboard
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -69,8 +68,8 @@ class Navigator(
      * of a game: the switch adds no Back step, so Back leaves the subject, and switching back and forth never grows
      * the stack. If [route] is the screen right under the current one, that screen is returned to instead. A tab's
      * root screen is never replaced: tabs and single-instance screens, or a switch from a root, open as [navigate]
-     * opens them. On the web, the browser's current history entry is replaced too (see [HistoryMirror]). A route with
-     * the current one's [Route.contentKey] updates the same screen in place, without a transition.
+     * opens them. A route with the current one's [Route.contentKey] updates the same screen in place, without a
+     * transition.
      */
     fun replace(route: NavKey) {
         val stack = state.backStacks[state.topLevelRoute] ?: return
@@ -89,8 +88,8 @@ class Navigator(
     }
 
     /**
-     * Opens a screen from a link, as an address typed into the browser does: a tab's link switches to that tab, and
-     * any other screen opens on top of the current tab, unless it is already showing there.
+     * Opens a screen from a link: a tab's link switches to that tab, and any other screen opens on top of the current
+     * tab, unless it is already showing there.
      */
     fun openLink(route: NavKey) {
         val current = state.backStacks[state.topLevelRoute]?.lastOrNull()
@@ -123,8 +122,6 @@ class Navigator(
      * single screen, so repeating the action only focuses the field again.
      */
     fun openSearch() {
-        // Still inside the tap, so iOS Safari opens the keyboard for the field that takes focus once Discover shows.
-        prepareSoftwareKeyboard()
         val discover = BottomBarRoute.DiscoverRoute
         state.backStacks[discover]?.let { stack ->
             if (stack.singleOrNull() != discover) {

@@ -17,7 +17,6 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
-import dev.vladleesi.braindanceapp.navigation.externalLink
 import dev.vladleesi.braindanceapp.resources.Res
 import dev.vladleesi.braindanceapp.resources.data_attribution_gamerpower
 import dev.vladleesi.braindanceapp.resources.data_attribution_igdb
@@ -38,7 +37,6 @@ private fun FooterLink(
         style = MaterialTheme.typography.caption,
         color = secondaryText,
         onClick = onClick,
-        modifier = Modifier.externalLink(onClick),
     )
 }
 

@@ -30,7 +30,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
-import dev.vladleesi.braindanceapp.navigation.externalLink
 import dev.vladleesi.braindanceapp.resources.Res
 import dev.vladleesi.braindanceapp.resources.event_dates_range
 import dev.vladleesi.braindanceapp.resources.event_fact_date
@@ -60,6 +59,7 @@ import dev.vladleesi.braindanceapp.ui.style.icons.ArrowUpRight
 import dev.vladleesi.braindanceapp.ui.style.productType
 import dev.vladleesi.braindanceapp.ui.viewmodels.EventCardModel
 import dev.vladleesi.braindanceapp.ui.viewmodels.EventStatus
+import dev.vladleesi.braindanceapp.ui.viewmodels.label
 import dev.vladleesi.braindanceapp.utils.eventTimeRange
 import dev.vladleesi.braindanceapp.utils.rememberCachedImageRequest
 import org.jetbrains.compose.resources.stringResource
@@ -241,8 +241,7 @@ private fun EventWatchButton(
             Modifier
                 // Leave room around the button for its trail and keyboard focus ring.
                 .padding(top = Dimens.space1, end = Dimens.space2, bottom = Dimens.space2)
-                .then(if (fullWidth) Modifier.fillMaxWidth() else Modifier)
-                .externalLink(onClick),
+                .then(if (fullWidth) Modifier.fillMaxWidth() else Modifier),
     )
 }
 

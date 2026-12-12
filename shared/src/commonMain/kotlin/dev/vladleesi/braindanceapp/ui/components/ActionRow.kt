@@ -35,7 +35,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import dev.vladleesi.braindanceapp.navigation.externalLink
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.CornerShapes
 import dev.vladleesi.braindanceapp.ui.style.Dimens
@@ -43,7 +42,6 @@ import dev.vladleesi.braindanceapp.ui.style.control
 import dev.vladleesi.braindanceapp.ui.style.divider
 import dev.vladleesi.braindanceapp.ui.style.icons.ArrowUpRight
 import dev.vladleesi.braindanceapp.ui.style.productType
-import dev.vladleesi.braindanceapp.ui.style.surface
 import dev.vladleesi.braindanceapp.ui.style.text
 import dev.vladleesi.braindanceapp.ui.style.textMuted
 import dev.vladleesi.braindanceapp.utils.focusRing
@@ -67,9 +65,8 @@ fun LinkDivider(inset: Dp = Dimens.space4) {
 
 /**
  * A full-width pressable row: an optional icon tile, a [title] with [supportingText] under it, and, when [external],
- * an arrow that says the page opens outside the app. Hover and keyboard focus
- * fill it with the control color, and it is at least 44 dp tall. With [filled] it sits on its own surface card, for
- * rows that stand alone in a grid. On the Web an external row is also a real link, so it opens in a new tab.
+ * an arrow that says the page opens outside the app. Hover and keyboard focus fill it with the control color, and it
+ * is at least 44 dp tall.
  */
 @Composable
 fun ActionRow(
@@ -79,14 +76,12 @@ fun ActionRow(
     supportingText: String? = null,
     icon: ImageVector? = null,
     external: Boolean = true,
-    filled: Boolean = false,
     minHeight: Dp = Dimens.touchMin,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val hovered by interactionSource.collectIsHoveredAsState()
     val focused = interactionSource.isFocusVisible()
-    val shape = if (filled) CornerShapes.row else CornerShapes.small
-    val base = if (filled) surface else Color.Transparent
+    val shape = CornerShapes.small
     Row(
         modifier =
             modifier
@@ -94,9 +89,8 @@ fun ActionRow(
                 .heightIn(min = minHeight)
                 .focusRing(focused, shape)
                 .clip(shape)
-                .background(if (hovered || focused) control else base)
+                .background(if (hovered || focused) control else Color.Transparent)
                 .pointerHoverIcon(PointerIcon.Hand)
-                .then(if (external) Modifier.externalLink(onClick) else Modifier)
                 .clickable(
                     interactionSource = interactionSource,
                     indication = LocalIndication.current,
@@ -104,10 +98,10 @@ fun ActionRow(
                     onClick = onClick,
                 ).padding(
                     horizontal = Dimens.space4,
-                    vertical = if (filled) Dimens.space3 + Dimens.micro else Dimens.space2 - Dimens.micro,
+                    vertical = Dimens.space2 - Dimens.micro,
                 ),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(if (filled) Dimens.space3 + Dimens.micro else Dimens.space3),
+        horizontalArrangement = Arrangement.spacedBy(Dimens.space3),
     ) {
         if (icon != null) {
             Box(
@@ -154,8 +148,12 @@ fun ActionRow(
 internal fun ActionRowPreview() {
     BraindanceTheme {
         Column(Modifier.padding(Dimens.space4), verticalArrangement = Arrangement.spacedBy(Dimens.space2)) {
-            ActionRow(title = "Star on GitHub", supportingText = "Braindance is open source", icon = Github, onClick = {
-            }, filled = true)
+            ActionRow(
+                title = "Star on GitHub",
+                supportingText = "Braindance is open source",
+                icon = Github,
+                onClick = {},
+            )
             ActionRow(title = "Contact support", supportingText = "support@example.com", onClick = {})
             Box(Modifier.fillMaxWidth())
         }

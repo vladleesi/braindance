@@ -21,14 +21,21 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import dev.vladleesi.braindanceapp.navigation.routes.GameDetailsRoute
 import dev.vladleesi.braindanceapp.resources.Res
+import dev.vladleesi.braindanceapp.resources.release_day_today
+import dev.vladleesi.braindanceapp.resources.release_day_tomorrow
 import dev.vladleesi.braindanceapp.resources.trending_reason_full_release
 import dev.vladleesi.braindanceapp.resources.trending_reason_new_platform
 import dev.vladleesi.braindanceapp.resources.trending_reason_new_release
 import dev.vladleesi.braindanceapp.resources.trending_reason_now_on_platform
 import dev.vladleesi.braindanceapp.resources.trending_reason_showcased
-import dev.vladleesi.braindanceapp.system.desktopLayout
+import dev.vladleesi.braindanceapp.resources.weekday_friday
+import dev.vladleesi.braindanceapp.resources.weekday_monday
+import dev.vladleesi.braindanceapp.resources.weekday_saturday
+import dev.vladleesi.braindanceapp.resources.weekday_sunday
+import dev.vladleesi.braindanceapp.resources.weekday_thursday
+import dev.vladleesi.braindanceapp.resources.weekday_tuesday
+import dev.vladleesi.braindanceapp.resources.weekday_wednesday
 import dev.vladleesi.braindanceapp.ui.components.COVER_ASPECT_RATIO
 import dev.vladleesi.braindanceapp.ui.components.CardCover
 import dev.vladleesi.braindanceapp.ui.components.CardCoverSkeleton
@@ -41,13 +48,13 @@ import dev.vladleesi.braindanceapp.ui.style.background
 import dev.vladleesi.braindanceapp.ui.style.hero
 import dev.vladleesi.braindanceapp.ui.style.heroText
 import dev.vladleesi.braindanceapp.ui.style.productType
+import kotlinx.datetime.DayOfWeek
 import org.jetbrains.compose.resources.stringResource
 
 private val RankTileSize = 28.dp
 
-// The art to its title: 10 dp on desktop, 8 dp on phones.
-private val CoverToTitleGapDesktop = Dimens.space2 + Dimens.micro
-private val CoverToTitleGapCompact = Dimens.space2
+// The art to its title.
+private val CoverToTitleGap = Dimens.space2
 
 private const val SKELETON_TITLE_FRACTION = 0.7f
 private const val SKELETON_CAPTION_FRACTION = 0.4f
@@ -55,9 +62,9 @@ private const val SKELETON_FULL_LINE_FRACTION = 0.9f
 
 /**
  * A game card for every platform: the cover, and with [showTitle] the title and its label, such as the trending
- * reason, below it. The title always takes [titleLines] lines, so cards in a row keep one height. The caller sets the
- * width, such as a fixed width in a carousel or a weighted cell in a desktop row; the cover keeps the 3:4 ratio inside
- * it. The cover's image description names the game either way.
+ * reason or the day it releases, below it. The title always takes [titleLines] lines, so cards in a row keep one
+ * height. The caller sets the width, such as a fixed width in a carousel or a weighted cell in a desktop row; the
+ * cover keeps the 3:4 ratio inside it. The cover's image description names the game either way.
  */
 @Composable
 fun GameCard(
@@ -70,7 +77,7 @@ fun GameCard(
     showLabel: Boolean = true,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
-    Column(modifier = modifier.cardClickable(interactionSource, GameDetailsRoute(card.id)) { onClick(card.id) }) {
+    Column(modifier = modifier.cardClickable(interactionSource) { onClick(card.id) }) {
         CardCover(
             imageUrl = card.backgroundImageUrl,
             // Each style has its own key: a desktop row shows them at different sizes, and a shared key would make
@@ -106,7 +113,7 @@ fun GameCard(
                 maxLines = titleLines,
                 minLines = titleLines,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = coverToTitleGap()),
+                modifier = Modifier.padding(top = CoverToTitleGap),
             )
             // Always present when shown, so cards with and without a reason keep the same height.
             if (showLabel) {
@@ -144,7 +151,7 @@ fun GameCardSkeleton(
                         } else {
                             SKELETON_FULL_LINE_FRACTION
                         },
-                    modifier = if (line == 0) Modifier.padding(top = coverToTitleGap()) else Modifier,
+                    modifier = if (line == 0) Modifier.padding(top = CoverToTitleGap) else Modifier,
                 )
             }
             if (showLabel) {
@@ -168,33 +175,21 @@ internal fun GameCardLabel.text(): String =
             platform?.let { stringResource(Res.string.trending_reason_now_on_platform, it) }
                 ?: stringResource(Res.string.trending_reason_new_platform)
         is GameCardLabel.ReleaseYear -> year.toString()
+        GameCardLabel.ReleasesToday -> stringResource(Res.string.release_day_today)
+        GameCardLabel.ReleasesTomorrow -> stringResource(Res.string.release_day_tomorrow)
+        is GameCardLabel.ReleasesOn ->
+            stringResource(
+                when (weekday) {
+                    DayOfWeek.MONDAY -> Res.string.weekday_monday
+                    DayOfWeek.TUESDAY -> Res.string.weekday_tuesday
+                    DayOfWeek.WEDNESDAY -> Res.string.weekday_wednesday
+                    DayOfWeek.THURSDAY -> Res.string.weekday_thursday
+                    DayOfWeek.FRIDAY -> Res.string.weekday_friday
+                    DayOfWeek.SATURDAY -> Res.string.weekday_saturday
+                    DayOfWeek.SUNDAY -> Res.string.weekday_sunday
+                },
+            )
     }
-
-data class GameCardModel(
-    val id: Int,
-    val title: String,
-    val backgroundImageUrl: String,
-    val label: GameCardLabel? = null,
-)
-
-/** A short verified fact shown under a card's title, such as why a game is trending. */
-sealed interface GameCardLabel {
-    data object NewRelease : GameCardLabel
-
-    data object FullRelease : GameCardLabel
-
-    data object Showcased : GameCardLabel
-
-    /** [platform] is a short platform name, or null when the backend did not provide one. */
-    data class NewPlatform(
-        val platform: String?,
-    ) : GameCardLabel
-
-    /** The year of the game's first release, which tells apart games that share a title in search results. */
-    data class ReleaseYear(
-        val year: Int,
-    ) : GameCardLabel
-}
 
 private val PreviewGame =
     GameCardModel(id = 1, title = "Sample game", backgroundImageUrl = "", label = GameCardLabel.NewRelease)
@@ -219,10 +214,13 @@ internal fun GameCardPreview() {
                 showTitle = false,
                 modifier = Modifier.width(Dimens.gameCardWidth),
             )
+            GameCard(
+                card = PreviewGame.copy(label = GameCardLabel.ReleasesOn(DayOfWeek.FRIDAY)),
+                onClick = {},
+                showTitle = true,
+                modifier = Modifier.width(Dimens.gameCardWidth),
+            )
             GameCardSkeleton(showTitle = true, modifier = Modifier.width(Dimens.gameCardWidth))
         }
     }
 }
-
-@Composable
-private fun coverToTitleGap() = if (desktopLayout() == null) CoverToTitleGapCompact else CoverToTitleGapDesktop

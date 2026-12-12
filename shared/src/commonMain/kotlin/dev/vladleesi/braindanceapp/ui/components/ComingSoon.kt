@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -30,7 +29,6 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -38,7 +36,6 @@ import androidx.compose.ui.unit.sp
 import dev.vladleesi.braindanceapp.resources.Res
 import dev.vladleesi.braindanceapp.resources.coming_soon
 import dev.vladleesi.braindanceapp.resources.coming_soon_short
-import dev.vladleesi.braindanceapp.system.desktopLayout
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.CornerShapes
 import dev.vladleesi.braindanceapp.ui.style.Dimens
@@ -51,11 +48,8 @@ import dev.vladleesi.braindanceapp.ui.style.inverseText
 import dev.vladleesi.braindanceapp.ui.style.productType
 import dev.vladleesi.braindanceapp.ui.style.secondary
 import dev.vladleesi.braindanceapp.ui.style.secondaryText
-import dev.vladleesi.braindanceapp.utils.designLineHeight
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
-
-private const val DESCRIPTION_LINE_HEIGHT = 1.55f
 
 /*
  * Placeholders for planned features. They are visibly marked or disabled, never clickable without an effect, and
@@ -72,12 +66,12 @@ fun ComingSoonLabel(modifier: Modifier = Modifier) {
 }
 
 /**
- * A preview of a planned feature: its [title] and [description] under a [ComingSoonLabel]. [action], when given,
- * sits at the end, for example a link to the destination that will host the feature.
+ * A preview of a planned feature: one row with its [title] and [description] and a short "Soon" badge at the end.
+ * [action], when given, sits before the badge, for example a link to the destination that will host the feature.
  *
  * On its own the card keeps a [maxWidth] that suits its couple of lines. Where it takes the place of content that
- * fills the page, such as a feed in the desktop layout, or of a cell in a grid, pass [Dp.Unspecified] so it fills its
- * space like the content it stands for. [dense] uses a single compact row for Home widgets.
+ * fills the page, or of a cell in a grid, pass [Dp.Unspecified] so it fills its space like the content it stands for.
+ * [dense] makes the row tighter for Home widgets.
  */
 @Composable
 fun ComingSoonCard(
@@ -89,56 +83,24 @@ fun ComingSoonCard(
     icon: ImageVector? = null,
     dense: Boolean = false,
 ) {
-    val compact = dense || desktopLayout() == null
     SurfaceCard(modifier = modifier.widthIn(max = maxWidth).fillMaxWidth()) {
-        if (compact) {
-            val verticalPadding = if (dense) Dimens.space2 else Dimens.space3 + Dimens.micro
-            Row(
-                modifier = Modifier.padding(horizontal = Dimens.space4, vertical = verticalPadding),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Dimens.space3 + Dimens.micro),
-            ) {
-                icon?.let { PlaceholderIcon(it, size = if (dense) Dimens.controlSm else Dimens.touchMin) }
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Dimens.micro)) {
-                    Text(
-                        text = title,
-                        modifier = Modifier.semantics { heading() },
-                        style = productType.h3Mobile.copy(fontSize = 15.sp),
-                    )
-                    Text(text = description, style = productType.caption, color = secondaryText)
-                }
-                action?.invoke()
-                StatusBadge(text = stringResource(Res.string.coming_soon_short), small = true)
-            }
-        } else {
-            Column(
-                modifier = Modifier.padding(Dimens.space6),
-                verticalArrangement = Arrangement.spacedBy(Dimens.space2),
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(bottom = Dimens.space2),
-                    verticalAlignment = Alignment.Top,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    if (icon != null) PlaceholderIcon(icon) else Spacer(Modifier.size(Dimens.touchMin))
-                    ComingSoonLabel()
-                }
+        val verticalPadding = if (dense) Dimens.space2 else Dimens.space3 + Dimens.micro
+        Row(
+            modifier = Modifier.padding(horizontal = Dimens.space4, vertical = verticalPadding),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Dimens.space3 + Dimens.micro),
+        ) {
+            icon?.let { PlaceholderIcon(it, size = if (dense) Dimens.controlSm else Dimens.touchMin) }
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Dimens.micro)) {
                 Text(
                     text = title,
                     modifier = Modifier.semantics { heading() },
-                    style = productType.h3,
+                    style = productType.h3Mobile.copy(fontSize = 15.sp),
                 )
-                Text(
-                    text = description,
-                    style =
-                        productType.label.copy(
-                            fontWeight = FontWeight.Normal,
-                            lineHeight = designLineHeight(DESCRIPTION_LINE_HEIGHT),
-                        ),
-                    color = secondaryText,
-                )
-                action?.invoke()
+                Text(text = description, style = productType.caption, color = secondaryText)
             }
+            action?.invoke()
+            StatusBadge(text = stringResource(Res.string.coming_soon_short), small = true)
         }
     }
 }

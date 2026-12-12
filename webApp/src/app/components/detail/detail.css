@@ -1,0 +1,1567 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+
+/*
+ * The detail pages: a game, a giveaway, and an event. Values follow the WebGame, WebGameVariants, WebGiveaway,
+ * WebEvent artboards and their phone forms. Loaded with the first detail page, not with Home.
+ */
+
+/* Hero: Ink in both themes */
+
+.bd-detail-hero {
+    position: relative;
+    overflow: hidden;
+    background: var(--bd-ink);
+    color: var(--bd-ink-text);
+}
+
+.bd-detail-hero__backdrop {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 70% 30%;
+}
+
+.bd-detail-hero__scrim {
+    position: absolute;
+    inset: 0;
+    background: var(--bd-scrim-side);
+}
+
+/* Parallax: while the hero scrolls away, its backdrop moves at a little over half the page's speed. The browser runs it
+   from the scroll position on the compositor, with no script. Browsers without scroll-driven animations, and anyone who
+   asks for less motion, see the backdrop still. */
+@supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+        .bd-detail-hero {
+            view-timeline: --bd-hero block;
+        }
+
+        .bd-detail-hero__backdrop {
+            animation: bd-hero-parallax linear both;
+            animation-timeline: --bd-hero;
+            animation-range: exit 0% exit 100%;
+        }
+    }
+}
+
+@keyframes bd-hero-parallax {
+    to {
+        transform: translateY(45%);
+    }
+}
+
+.bd-detail-hero--cover .bd-detail-hero__backdrop {
+    left: auto;
+    right: 0;
+    width: 62%;
+    object-position: 50% 25%;
+    opacity: 0.55;
+}
+
+.bd-detail-hero--cover .bd-detail-hero__scrim {
+    background: var(--bd-scrim-cover-side);
+}
+
+.bd-detail-hero__inner {
+    position: relative;
+    max-width: var(--bd-page-width);
+    margin: 0 auto;
+    padding: 20px var(--bd-gutter) 48px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+/* On larger screens the hero grows with the window's width, so a wide monitor shows as much of the art as a laptop
+   does: the same share of the width, up to about three fifths of the window's height so the page below stays in reach,
+   and never less than its content. The trail stays on top, and what follows it sits at the bottom, over the darkest
+   part of the scrim. The loading hero takes the same height, so nothing moves when the page arrives. */
+@media (width >= 48em) {
+    .bd-detail-hero {
+        display: flex;
+        flex-direction: column;
+        min-height: min(31vw, 62vh);
+    }
+
+    .bd-detail-hero__inner {
+        flex: 1;
+        width: 100%;
+    }
+
+    .bd-detail-hero__inner > .bd-detail-top + * {
+        margin-top: auto;
+    }
+}
+
+.bd-detail-top {
+    min-height: 44px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+}
+
+/* Share and Back keep Ink's colours over the hero in both themes. */
+.bd-detail-hero .bd-button--secondary,
+.bd-detail-hero .bd-icon-button--filled {
+    background: var(--bd-ink-control);
+    color: var(--bd-ink-text);
+}
+
+.bd-detail-hero--backdrop .bd-button--secondary,
+.bd-detail-hero--backdrop .bd-icon-button--filled {
+    background: var(--bd-ink-glass);
+}
+
+.bd-detail-hero .bd-button--secondary {
+    min-height: 40px;
+    padding: 0 16px 0 14px;
+}
+
+.bd-detail-hero .bd-button--secondary:hover,
+.bd-detail-hero .bd-icon-button--filled:hover,
+.bd-detail-hero .bd-icon-button--filled:active {
+    background: var(--bd-ink-control-hover);
+}
+
+.bd-detail-hero .bd-button--primary {
+    background: var(--bd-ink-text);
+    color: var(--bd-ink);
+}
+
+.bd-detail-hero .bd-button--ink {
+    min-height: 48px;
+    padding: 0 20px;
+}
+
+/* The image and the text beside it. */
+.bd-detail-lead {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 40px;
+}
+
+.bd-detail-lead--art {
+    align-items: center;
+}
+
+.bd-detail-lead__text {
+    flex: 1 1 440px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.bd-detail-lead--art .bd-detail-lead__text {
+    flex-basis: 420px;
+}
+
+.bd-detail-cover {
+    flex: none;
+    width: 204px;
+    height: 272px;
+    border-radius: var(--bd-radius-image);
+    background: var(--bd-ink-control);
+    object-fit: cover;
+}
+
+.bd-detail-art {
+    position: relative;
+    flex: none;
+    width: 448px;
+    max-width: 100%;
+    aspect-ratio: 16 / 9;
+    border-radius: var(--bd-radius-image);
+    outline: 1px solid var(--bd-ink-rule);
+    background: var(--bd-ink-surface);
+    overflow: hidden;
+}
+
+.bd-detail-art img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.bd-detail-art--ended {
+    opacity: 0.55;
+}
+
+.bd-detail-art__placeholder {
+    position: absolute;
+    inset: 0;
+    padding: 0 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    color: var(--bd-ink-muted);
+    text-align: center;
+}
+
+.bd-detail-art__name {
+    font-size: 0.9375rem;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--bd-ink-text);
+}
+
+.bd-detail-title {
+    font-size: 3rem;
+    line-height: 1.05;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+}
+
+.bd-detail-title--giveaway {
+    font-size: 2.5rem;
+    line-height: 1.1;
+}
+
+.bd-detail-title--event {
+    font-size: 2.75rem;
+    line-height: 1.08;
+}
+
+.bd-detail-heading {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.bd-detail-origin {
+    font-size: 0.9375rem;
+    color: var(--bd-ink-muted);
+}
+
+.bd-detail-origin a {
+    color: var(--bd-ink-text);
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+}
+
+.bd-hero-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.bd-hero-tag {
+    align-self: flex-start;
+    padding: 3px 10px;
+    border: 1px solid var(--bd-ink-line);
+    border-radius: var(--bd-radius-pill);
+    font-size: 0.75rem;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.bd-genres {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.bd-genre {
+    padding: 4px 12px;
+    border: 1px solid var(--bd-ink-line);
+    border-radius: var(--bd-radius-pill);
+    font-size: 0.8125rem;
+}
+
+/* Facts under the title */
+
+.bd-detail-facts {
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 40px;
+}
+
+.bd-detail-fact {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.bd-detail-fact dt {
+    font-size: 0.75rem;
+    color: var(--bd-ink-muted);
+}
+
+.bd-detail-fact dd {
+    margin: 0;
+    font-size: 0.875rem;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+}
+
+.bd-detail-fact--clip {
+    max-width: 280px;
+}
+
+.bd-detail-fact--clip dd {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.bd-detail-fact--wide {
+    max-width: 520px;
+}
+
+.bd-detail-fact--wide dd {
+    line-height: 1.6;
+}
+
+.bd-detail-fact s {
+    margin-left: 6px;
+    font-weight: 400;
+    color: var(--bd-ink-muted);
+}
+
+/* Taller than the line it sits in, so it overlaps the line's spacing instead of growing it: the facts keep one height
+   whether a game has more platforms than fit or not. */
+.bd-more-toggle {
+    min-height: 24px;
+    margin: -4px 0 -4px 4px;
+    padding: 0 9px;
+    border: 1px solid var(--bd-ink-line);
+    border-radius: var(--bd-radius-pill);
+    background: transparent;
+    color: var(--bd-ink-text);
+    font-size: 0.75rem;
+    font-weight: 600;
+    vertical-align: 1px;
+    transition: background-color var(--bd-motion) ease;
+}
+
+.bd-more-toggle:hover {
+    background: var(--bd-ink-control);
+}
+
+.bd-platforms__rest:not([hidden]) {
+    animation: bd-reveal 200ms ease-out;
+}
+
+@keyframes bd-reveal {
+    from {
+        opacity: 0;
+    }
+}
+
+/* Scores and actions */
+
+.bd-detail-actions-row {
+    margin-top: 8px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 24px 32px;
+}
+
+.bd-scores {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+}
+
+.bd-score {
+    display: flex;
+    flex-direction: column;
+}
+
+.bd-score__value {
+    font-size: 1.75rem;
+    line-height: 1.1;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+}
+
+.bd-score__label {
+    font-size: 0.75rem;
+    color: var(--bd-ink-muted);
+}
+
+.bd-scores__rule {
+    width: 1px;
+    height: 36px;
+    background: var(--bd-ink-line);
+}
+
+.bd-detail-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.bd-detail-actions__buttons {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 16px;
+}
+
+.bd-detail-actions__buttons--tight {
+    gap: 12px;
+}
+
+.bd-hero-note {
+    font-size: 0.8125rem;
+    color: var(--bd-ink-muted);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.bd-hero-note svg {
+    flex: none;
+}
+
+.bd-ended-action {
+    min-height: 48px;
+    padding: 0 22px;
+    border-radius: var(--bd-radius-pill);
+    background: var(--bd-ink-control);
+    color: var(--bd-ink-muted);
+    font-size: 0.9375rem;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+}
+
+.bd-detail-hero .bd-text-link--right {
+    color: var(--bd-ink-muted);
+}
+
+.bd-detail-hero .bd-text-link--right:hover {
+    color: var(--bd-ink-text);
+}
+
+/* The page under the hero */
+
+.bd-detail-body {
+    max-width: var(--bd-page-width);
+    margin: 0 auto;
+    padding: 40px var(--bd-gutter) 72px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 48px 32px;
+    transition: opacity var(--bd-motion) ease;
+}
+
+.bd-detail-body[aria-busy="true"] {
+    opacity: 0.6;
+}
+
+/* A version switch: a light sweeps across the hero's text and the sections under the version chips until the new
+   version shows. The hero keeps Ink in both themes, so its sweep is always the dark theme's. */
+/* The visually hidden status keeps its own position: placed in the column, it would add a gap and push the page
+   down. */
+.bd-detail-page--switching :is(.bd-detail-lead, .bd-detail-main > :not(.bd-versions, .bd-visually-hidden)) {
+    position: relative;
+}
+
+.bd-detail-page--switching :is(.bd-detail-lead, .bd-detail-main > :not(.bd-versions, .bd-visually-hidden))::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: var(--bd-radius-image);
+    background: linear-gradient(100deg, transparent 30%, var(--bd-shimmer) 50%, transparent 70%) 0 0 / 300% 100%;
+    pointer-events: none;
+    animation: bd-shimmer 1.1s ease-in-out infinite;
+}
+
+.bd-detail-page--switching .bd-detail-lead::after {
+    --bd-shimmer: rgb(255 255 255 / 0.1);
+}
+
+@keyframes bd-shimmer {
+    from {
+        background-position: 100% 0;
+    }
+
+    to {
+        background-position: 0 0;
+    }
+}
+
+.bd-detail-main {
+    flex: 999 1 600px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 48px;
+}
+
+/* What follows both columns, across the page's width: the wrapping body puts it on its own line. */
+.bd-detail-after {
+    flex: 1 1 100%;
+    min-width: 0;
+}
+
+.bd-detail-aside {
+    flex: 1 1 300px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.bd-detail-section {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.bd-detail-section__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+}
+
+.bd-detail-section--text {
+    max-width: var(--bd-reading-width);
+    gap: 12px;
+}
+
+.bd-detail-label {
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--bd-muted);
+}
+
+.bd-detail-prose {
+    font-size: 1rem;
+    line-height: 1.7;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+.bd-detail-prose--clamped {
+    display: -webkit-box;
+    -webkit-line-clamp: 4;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.bd-detail-toggle {
+    align-self: flex-start;
+    min-height: 44px;
+    color: var(--bd-text);
+    font-weight: 600;
+}
+
+.bd-detail-toggle svg {
+    transition: transform var(--bd-motion) ease;
+}
+
+.bd-detail-toggle:hover svg {
+    transform: translateY(2px);
+}
+
+.bd-detail-toggle[aria-expanded="true"] svg {
+    transform: rotate(180deg);
+}
+
+.bd-highlights {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.bd-highlight {
+    padding: 4px 12px;
+    border: 1px solid var(--bd-line);
+    border-radius: var(--bd-radius-pill);
+    color: var(--bd-muted);
+    font-size: 0.8125rem;
+}
+
+/* Versions and related tabs, drawn as chips */
+
+.bd-versions {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+}
+
+.bd-versions legend {
+    margin-bottom: 12px;
+    padding: 0;
+}
+
+.bd-choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+/* Media */
+
+.bd-media-count {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    font-size: 0.8125rem;
+    color: var(--bd-muted);
+}
+
+.bd-media-count .bd-button--text {
+    min-height: 44px;
+}
+
+/* The thumbnails run in a strip under the preview, and beside it from 120em. The strip's padding holds the selected
+   thumbnail's ring, which sits 4px outside it, so its scroll box never cuts the ring off. */
+.bd-media-layout {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.bd-media-preview {
+    position: relative;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    aspect-ratio: 16 / 9;
+    border-radius: var(--bd-radius-image);
+    background: var(--bd-ink);
+    overflow: hidden;
+    display: block;
+}
+
+.bd-media-preview img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.bd-play {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: var(--bd-ink-text);
+    color: var(--bd-ink);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transform: translate(-50%, -50%);
+    transition: transform var(--bd-motion) ease;
+}
+
+.bd-media-preview:hover .bd-play {
+    transform: translate(-50%, -50%) scale(1.08);
+}
+
+.bd-media-source {
+    position: absolute;
+    left: 12px;
+    bottom: 12px;
+    padding: 3px 10px;
+    border-radius: var(--bd-radius-pill);
+    background: var(--bd-ink-badge);
+    color: var(--bd-ink-text);
+    font-size: 0.75rem;
+    font-weight: 500;
+}
+
+.bd-media-thumbs {
+    position: relative;
+    margin: 0 -4px;
+}
+
+/* The strip shows a thin scrollbar, in a quiet colour that firms up while the pointer is over it, so the media past its
+   edge is visibly there and can be dragged to, across or down. Chrome, Edge, and Safari draw it from the -webkit-
+   scrollbar parts, which stay on screen even where the system hides scrollbars until something scrolls; Firefox,
+   which has no such parts, draws its own thin one. The padding after the thumbnails keeps the bar clear of the
+   selected one's ring. */
+.bd-media-thumbs__list {
+    margin: 0;
+    padding: 4px 4px 12px;
+    list-style: none;
+    display: flex;
+    gap: 12px;
+    overflow-x: auto;
+}
+
+.bd-media-thumbs__list::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+.bd-media-thumbs__list::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.bd-media-thumbs__list::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background: var(--bd-divider);
+}
+
+.bd-media-thumbs__list:hover::-webkit-scrollbar-thumb {
+    background: var(--bd-muted);
+}
+
+@supports not selector(::-webkit-scrollbar) {
+    .bd-media-thumbs__list {
+        scrollbar-width: thin;
+        scrollbar-color: var(--bd-divider) transparent;
+    }
+
+    .bd-media-thumbs__list:hover {
+        scrollbar-color: var(--bd-muted) transparent;
+    }
+}
+
+.bd-media-thumbs__list > li {
+    flex: none;
+    width: 164px;
+}
+
+@media (width >= 120em) {
+    .bd-media-layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 164px;
+        gap: 16px;
+    }
+
+    .bd-media-thumbs {
+        margin: 0;
+    }
+
+    .bd-media-thumbs__list {
+        position: absolute;
+        inset: 0 -4px 0 -4px;
+        padding: 4px 12px 4px 4px;
+        flex-direction: column;
+        overflow: hidden auto;
+    }
+
+    .bd-media-thumbs__list > li {
+        width: auto;
+    }
+}
+
+.bd-thumb {
+    position: relative;
+    flex: none;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    aspect-ratio: 16 / 9;
+    border-radius: var(--bd-radius-image);
+    background: var(--bd-control);
+    display: block;
+}
+
+.bd-thumb img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: var(--bd-radius-image);
+    opacity: 0.75;
+    transition: opacity var(--bd-motion) ease;
+}
+
+.bd-thumb:hover img,
+.bd-thumb[aria-current="true"] img {
+    opacity: 1;
+}
+
+.bd-thumb[aria-current="true"] {
+    outline: 2px solid var(--bd-text);
+    outline-offset: 2px;
+}
+
+.bd-thumb[aria-current="true"]:focus-visible {
+    outline-color: var(--bd-focus);
+}
+
+.bd-thumb__play {
+    position: absolute;
+    left: 6px;
+    bottom: 6px;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--bd-ink-badge);
+    color: var(--bd-ink-text);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Related releases */
+
+.bd-related {
+    max-width: 900px;
+    padding-top: 12px;
+}
+
+.bd-related__rows {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr));
+    gap: 4px 24px;
+}
+
+.bd-related-row {
+    margin: 0 -8px;
+    padding: 8px;
+    border-radius: var(--bd-radius-row);
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    transition: background-color var(--bd-motion) ease;
+}
+
+.bd-related-row:hover {
+    background: var(--bd-control);
+}
+
+.bd-related-row__cover {
+    flex: none;
+    width: 48px;
+    height: 64px;
+    border-radius: var(--bd-radius-thumb);
+    background: var(--bd-control);
+    object-fit: cover;
+}
+
+.bd-related-row__text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.bd-related-row__title {
+    font-size: 0.875rem;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.bd-related-row__meta {
+    font-size: 0.75rem;
+    color: var(--bd-muted);
+}
+
+.bd-related-row__chevron {
+    flex: none;
+    color: var(--bd-muted);
+}
+
+/* Side rail cards */
+
+.bd-rail-card {
+    padding: 24px;
+    border-radius: var(--bd-radius-card);
+    background: var(--bd-surface);
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.bd-rail-card__title {
+    font-size: 1.0625rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+}
+
+.bd-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.bd-pill-link {
+    min-height: 40px;
+    padding: 0 14px 0 16px;
+    border-radius: var(--bd-radius-pill);
+    background: var(--bd-control);
+    font-size: 0.875rem;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: background-color var(--bd-motion) ease;
+}
+
+.bd-pill-link:hover {
+    background: var(--bd-control-hover);
+}
+
+.bd-pill-link:active {
+    opacity: 0.8;
+}
+
+.bd-rail-card .bd-button--outline {
+    font-weight: 500;
+}
+
+.bd-play-time {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.bd-play-time__line {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 0.875rem;
+}
+
+.bd-play-time__label {
+    color: var(--bd-muted);
+}
+
+.bd-play-time__value {
+    font-weight: 600;
+}
+
+.bd-play-time__bar {
+    height: 6px;
+    border-radius: 3px;
+    background: var(--bd-control);
+    overflow: hidden;
+}
+
+.bd-play-time__fill {
+    height: 100%;
+    border-radius: 3px;
+    background: var(--bd-text);
+    transform-origin: left;
+}
+
+.bd-rail-note {
+    font-size: 0.75rem;
+    color: var(--bd-muted);
+}
+
+.bd-about-facts {
+    margin: 0;
+    display: grid;
+    grid-template-columns: 112px minmax(0, 1fr);
+    gap: 10px 12px;
+    font-size: 0.875rem;
+}
+
+.bd-about-facts__row {
+    display: contents;
+}
+
+.bd-about-facts dt {
+    color: var(--bd-muted);
+}
+
+.bd-about-facts dd {
+    margin: 0;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+}
+
+.bd-rail-rule {
+    height: 1px;
+    background: var(--bd-line);
+}
+
+.bd-rail-label {
+    margin-top: 4px;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--bd-muted);
+}
+
+/* Giveaway: details and claim steps */
+
+.bd-detail-rows {
+    margin: 0;
+}
+
+.bd-detail-row {
+    padding: 14px 0;
+    border-top: 1px solid var(--bd-line);
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    font-size: 0.875rem;
+}
+
+.bd-detail-row dt {
+    color: var(--bd-muted);
+}
+
+.bd-detail-row dd {
+    margin: 0;
+    font-weight: 500;
+    text-align: right;
+    overflow-wrap: anywhere;
+}
+
+.bd-detail-row__sub {
+    display: block;
+    font-size: 0.75rem;
+    font-weight: 400;
+    color: var(--bd-muted);
+}
+
+.bd-rail-card--rows {
+    gap: 0;
+}
+
+.bd-rail-card--rows .bd-rail-card__title {
+    margin-bottom: 14px;
+}
+
+.bd-rail-card--rows .bd-button {
+    margin-top: 10px;
+}
+
+.bd-steps {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.bd-step {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    font-size: 1rem;
+    line-height: 1.6;
+}
+
+.bd-step__number {
+    flex: none;
+    width: 28px;
+    height: 28px;
+    margin-top: -1px;
+    border-radius: 50%;
+    background: var(--bd-control);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.bd-step__text {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.bd-detail-body--giveaway .bd-detail-main {
+    gap: 40px;
+}
+
+/* Event: featured games */
+
+.bd-event-body {
+    max-width: var(--bd-page-width);
+    margin: 0 auto;
+    padding: 40px var(--bd-gutter) 72px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.bd-event-games {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+    gap: 24px 16px;
+}
+
+.bd-empty-panel {
+    padding: 40px 24px;
+    border-radius: var(--bd-radius-card);
+    background: var(--bd-surface);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    text-align: center;
+}
+
+.bd-empty-panel__icon {
+    width: 56px;
+    height: 56px;
+    margin-bottom: 8px;
+    border-radius: var(--bd-radius-row);
+    background: var(--bd-control);
+    color: var(--bd-muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.bd-empty-panel__title {
+    font-size: 1.0625rem;
+    font-weight: 600;
+}
+
+.bd-empty-panel__text {
+    max-width: 420px;
+    font-size: 0.875rem;
+    line-height: 1.55;
+    color: var(--bd-muted);
+}
+
+/* Loading */
+
+.bd-detail-hero--skeleton .bd-skeleton {
+    background: var(--bd-ink-control);
+}
+
+.bd-detail-skeleton__crumbs {
+    width: 260px;
+    max-width: 60%;
+}
+
+.bd-detail-skeleton__art {
+    flex: none;
+}
+
+.bd-detail-skeleton__art--cover {
+    width: 204px;
+    height: 272px;
+    border-radius: var(--bd-radius-image);
+}
+
+.bd-detail-skeleton__art--art {
+    width: 448px;
+    max-width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    border-radius: var(--bd-radius-image);
+}
+
+.bd-detail-skeleton__title {
+    width: 70%;
+    height: 48px;
+    border-radius: 8px;
+}
+
+.bd-detail-skeleton__facts {
+    width: 50%;
+    height: 36px;
+}
+
+.bd-detail-skeleton__action {
+    width: 200px;
+    height: 48px;
+    margin-top: 8px;
+    border-radius: var(--bd-radius-pill);
+}
+
+.bd-detail-skeleton-block {
+    height: 120px;
+    border-radius: var(--bd-radius-card);
+}
+
+/* Phones */
+
+@media (width < 48em) {
+    .bd-detail-hero__inner {
+        padding: 12px var(--bd-gutter) 32px;
+        gap: 16px;
+    }
+
+    .bd-detail-hero__backdrop {
+        height: 280px;
+        object-position: 60% 30%;
+    }
+
+    .bd-detail-hero__scrim {
+        background: var(--bd-scrim-down);
+    }
+
+    .bd-detail-hero--cover .bd-detail-hero__backdrop {
+        right: auto;
+        left: 0;
+        width: 100%;
+        height: 220px;
+        object-position: 50% 20%;
+        opacity: 0.5;
+    }
+
+    .bd-detail-hero--cover .bd-detail-hero__scrim {
+        background: var(--bd-scrim-cover-down);
+    }
+
+    .bd-detail-hero--art .bd-detail-hero__inner {
+        padding-bottom: 28px;
+    }
+
+    .bd-detail-top {
+        flex-wrap: nowrap;
+    }
+
+    .bd-detail-lead {
+        flex-wrap: nowrap;
+        gap: 16px;
+    }
+
+    .bd-detail-lead--game {
+        margin-top: 56px;
+    }
+
+    .bd-detail-lead--art {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .bd-detail-lead__text {
+        flex: 1;
+        gap: 8px;
+    }
+
+    .bd-detail-lead--art .bd-detail-lead__text {
+        flex: none;
+        gap: 16px;
+    }
+
+    .bd-detail-cover {
+        width: 112px;
+        height: 149px;
+    }
+
+    .bd-detail-art {
+        width: 100%;
+    }
+
+    .bd-detail-title,
+    .bd-detail-title--giveaway,
+    .bd-detail-title--event {
+        font-size: 1.75rem;
+        line-height: 1.1;
+    }
+
+    .bd-detail-title--giveaway {
+        line-height: 1.15;
+    }
+
+    .bd-detail-origin {
+        font-size: 0.875rem;
+        line-height: 1.5;
+    }
+
+    .bd-hero-tag--phone-small {
+        padding: 2px 9px;
+        font-size: 0.6875rem;
+    }
+
+    .bd-detail-facts {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px 16px;
+    }
+
+    .bd-detail-facts--ruled {
+        padding: 14px 0;
+        border-top: 1px solid var(--bd-ink-rule);
+        border-bottom: 1px solid var(--bd-ink-rule);
+    }
+
+    .bd-detail-fact--wide {
+        grid-column: 1 / -1;
+        max-width: none;
+    }
+
+    .bd-detail-fact--clip {
+        max-width: none;
+    }
+
+    .bd-detail-fact--clip dd {
+        white-space: normal;
+        line-height: 1.4;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+    }
+
+    .bd-more-toggle {
+        min-width: 44px;
+        min-height: 28px;
+        margin-block: -6px;
+        padding: 0 10px;
+    }
+
+    .bd-genre {
+        padding: 3px 10px;
+        font-size: 0.75rem;
+    }
+
+    .bd-scores {
+        gap: 20px;
+    }
+
+    .bd-score__value {
+        font-size: 1.5rem;
+    }
+
+    .bd-scores__rule {
+        height: 32px;
+    }
+
+    .bd-detail-phone-actions {
+        margin-top: 4px;
+        padding-right: 6px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .bd-detail-phone-actions .bd-button--primary {
+        flex: 1;
+    }
+
+    .bd-wish-round {
+        flex: none;
+        width: 52px;
+        height: 52px;
+        border: 0;
+        border-radius: 50%;
+        background: var(--bd-ink-control);
+        color: var(--bd-ink-text);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .bd-hero-note {
+        justify-content: center;
+        margin-top: -4px;
+        font-size: 0.75rem;
+    }
+
+    .bd-detail-hero .bd-button--primary.bd-button--block {
+        margin: 4px 6px 0 0;
+        width: auto;
+    }
+
+    .bd-detail-body {
+        padding: 28px var(--bd-gutter) 48px;
+        flex-direction: column;
+        flex-wrap: nowrap;
+        align-items: stretch;
+    }
+
+    .bd-detail-main {
+        flex: none;
+        gap: 40px;
+    }
+
+    .bd-detail-section {
+        gap: 12px;
+    }
+
+    .bd-detail-section--text {
+        gap: 10px;
+    }
+
+    .bd-detail-prose {
+        font-size: 0.9375rem;
+        line-height: 1.65;
+    }
+
+    .bd-highlight {
+        padding: 3px 10px;
+        font-size: 0.75rem;
+    }
+
+    .bd-choices--tabs {
+        gap: 10px;
+    }
+
+    .bd-play {
+        width: 56px;
+        height: 56px;
+    }
+
+    .bd-media-source {
+        left: 10px;
+        bottom: 10px;
+        padding: 2px 9px;
+        font-size: 0.6875rem;
+    }
+
+    .bd-media-thumbs {
+        margin: 0 calc(-1 * var(--bd-gutter));
+    }
+
+    .bd-media-thumbs__list {
+        padding: 4px var(--bd-gutter) 12px;
+        gap: 10px;
+    }
+
+    .bd-media-thumbs__list > li {
+        flex: none;
+        width: 112px;
+    }
+
+    .bd-thumb img {
+        opacity: 0.65;
+    }
+
+    .bd-related {
+        padding-top: 8px;
+    }
+
+    .bd-related__rows {
+        display: flex;
+        flex-direction: column;
+        gap: 0;
+        margin-top: 4px;
+    }
+
+    .bd-related__rows > li + li {
+        border-top: 1px solid var(--bd-line);
+    }
+
+    .bd-related-row {
+        margin: 0;
+        padding: 8px 0;
+        border-radius: 0;
+    }
+
+    .bd-related-row:hover {
+        background: transparent;
+    }
+
+    .bd-related-row__title {
+        white-space: normal;
+        line-height: 1.35;
+    }
+
+    .bd-rail {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .bd-rail-card {
+        padding: 20px;
+        gap: 14px;
+    }
+
+    .bd-rail-card__title {
+        font-size: 1rem;
+    }
+
+    .bd-pill-link,
+    .bd-rail-card .bd-button--outline {
+        min-height: 44px;
+    }
+
+    .bd-play-time {
+        gap: 7px;
+    }
+
+    .bd-about-facts {
+        grid-template-columns: 104px minmax(0, 1fr);
+    }
+
+    .bd-rail-card--rows {
+        padding: 20px 20px 8px;
+        gap: 0;
+    }
+
+    .bd-rail-card--rows .bd-rail-card__title {
+        margin-bottom: 12px;
+    }
+
+    .bd-detail-row {
+        padding: 13px 0;
+    }
+
+    .bd-detail-body--giveaway {
+        padding-top: 24px;
+    }
+
+    .bd-detail-body--giveaway .bd-detail-main {
+        gap: 32px;
+    }
+
+    .bd-step {
+        gap: 14px;
+        font-size: 0.9375rem;
+    }
+
+    .bd-step__number {
+        margin-top: -2px;
+    }
+
+    .bd-steps--phone {
+        gap: 12px;
+    }
+
+    .bd-event-body {
+        padding: 28px var(--bd-gutter) 40px;
+        gap: 14px;
+    }
+
+    .bd-event-body .bd-count-header {
+        gap: 8px;
+    }
+
+    .bd-event-games {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 20px 12px;
+    }
+
+    .bd-detail-skeleton__art--cover {
+        width: 112px;
+        height: 149px;
+    }
+
+    .bd-detail-skeleton__title {
+        height: 32px;
+    }
+}
+
+.bd-detail-skeleton__heading {
+    width: 220px;
+    height: 28px;
+}

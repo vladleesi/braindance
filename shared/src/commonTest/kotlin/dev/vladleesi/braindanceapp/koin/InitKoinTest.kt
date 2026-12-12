@@ -18,7 +18,7 @@ class InitKoinTest {
 
     @Test
     fun aSecondHostReusesTheRunningKoin() {
-        // Stands in for the first host's start, so this test makes no backend warm-up request.
+        // Stands in for the first host's start.
         val running = startKoin {}.koin
 
         initKoin(endpoints = AppEndpoints("https://api.test", "https://app.test", "", staging = true))

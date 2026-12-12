@@ -2,6 +2,9 @@ name: Landing Site Publication
 
 on:
   workflow_call:
+    secrets:
+      DISCORD_OPS_WEBHOOK_URL:
+        required: false
 
 permissions: {}
 
@@ -15,7 +18,8 @@ jobs:
     name: Deploy Landing Site to GitHub Pages
     if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # The verification after the deploy waits up to 11 minutes for caches.
+    timeout-minutes: 20
     permissions:
       contents: read
       pages: write
@@ -23,6 +27,9 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
+    outputs:
+      # Set when this job's own failure report ran, so the report job does not send a second message.
+      reported: ${{ steps.report.outputs.reported }}
 
     steps:
       - name: Checkout Code
@@ -56,3 +63,54 @@ jobs:
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5
         with:
           artifact_name: github-pages-${{ github.run_attempt }}
+
+      - name: Verify the Served Landing Site
+        # The home page, robots.txt, sitemap.xml and the App Links file equal the published files, and an unused
+        # address answers 404. GitHub Pages lets caches keep a page for ten minutes, so this waits up to 11.
+        id: verify
+        env:
+          PAGE_URL: ${{ steps.deploy.outputs.page_url }}
+        run: python3 -B .github/scripts/verify_landing_deploy.py --base-url "$PAGE_URL" --site landing
+
+      - name: Report a Failed Publication
+        # Any failed step of this job. There is no rollback: recovery is a revert commit. Always exits 0.
+        id: report
+        if: failure()
+        env:
+          DISCORD_OPS_WEBHOOK_URL: ${{ secrets.DISCORD_OPS_WEBHOOK_URL }}
+          DEPLOY_OUTCOME: ${{ steps.deploy.outcome }}
+          FAILED_CHECKS: ${{ steps.verify.outputs.failed }}
+        run: >-
+          python3 -B .github/scripts/notify_discord.py --deployable "Landing site"
+          --commit "${GITHUB_SHA:0:7}" --run-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          --recover-first "docs/releases.md#hotfixes" --recover-second "docs/releases.md#production-and-recovery"
+          && echo "reported=true" >> "$GITHUB_OUTPUT"
+
+  report:
+    # A run this job could not report itself: cancelled or timed out. If its output does not arrive, the worst case is a
+    # second message for the same failure, never none.
+    name: Report a Stopped Landing Publication
+    needs: publish-landing
+    if: >-
+      always() && contains(fromJSON('["failure","cancelled"]'), needs.publish-landing.result) &&
+      needs.publish-landing.outputs.reported != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Report
+        env:
+          DISCORD_OPS_WEBHOOK_URL: ${{ secrets.DISCORD_OPS_WEBHOOK_URL }}
+          DEPLOY_JOB_RESULT: ${{ needs.publish-landing.result }}
+        run: >-
+          python3 -B .github/scripts/notify_discord.py --deployable "Landing site"
+          --commit "${GITHUB_SHA:0:7}" --run-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          --recover-first "docs/releases.md#hotfixes" --recover-second "docs/releases.md#production-and-recovery"

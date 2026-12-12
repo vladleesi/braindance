@@ -31,6 +31,11 @@ import dev.vladleesi.braindanceapp.data.auth.AuthProblem
 import dev.vladleesi.braindanceapp.data.auth.NativeProvider
 import dev.vladleesi.braindanceapp.data.auth.ProviderCredential
 import dev.vladleesi.braindanceapp.data.config.LocalAppEndpoints
+import org.koin.core.module.Module
+import org.koin.dsl.module
+
+/** The Android app registers its App Check provider itself (see `initKoin`), so the bridge adds nothing. */
+internal actual fun platformCredentialsModule(): Module = module { }
 
 @Composable
 internal actual fun rememberPlatformCredentials(): PlatformCredentials {

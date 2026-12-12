@@ -57,7 +57,11 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
+import dev.vladleesi.braindanceapp.data.auth.CODE_LENGTH
 import dev.vladleesi.braindanceapp.data.auth.MAX_EMAIL_LENGTH
+import dev.vladleesi.braindanceapp.data.auth.MAX_NAME_LENGTH
+import dev.vladleesi.braindanceapp.data.auth.MAX_RECOVERY_CODE_LENGTH
+import dev.vladleesi.braindanceapp.data.auth.MAX_SECRET_LENGTH
 import dev.vladleesi.braindanceapp.resources.Res
 import dev.vladleesi.braindanceapp.resources.auth_code
 import dev.vladleesi.braindanceapp.resources.auth_hide_password
@@ -93,14 +97,6 @@ enum class AuthField(
     RecoveryCode(MAX_RECOVERY_CODE_LENGTH),
     Name(MAX_NAME_LENGTH),
 }
-
-/** Digits in an email or authenticator code. */
-internal const val CODE_LENGTH = 6
-
-/** The backend accepts 128; the field allows more so its own "too long" answer can explain, not silent truncation. */
-private const val MAX_SECRET_LENGTH = 256
-private const val MAX_RECOVERY_CODE_LENGTH = 64
-private const val MAX_NAME_LENGTH = 100
 
 /**
  * A labelled single-line field in the Echo style: a filled, rounded box that gets a 2 dp outline in the text color

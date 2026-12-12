@@ -20,40 +20,6 @@ class YouTubeEmbedTest {
     }
 
     @Test
-    fun embedMessagesDistinguishPausedVideosFromUnstartedOrEndedVideos() {
-        assertEquals(EmbedEvent.READY, embedEventOf("""{"event":"onReady","id":1}"""))
-        assertEquals(EmbedEvent.AUTOPLAY_BLOCKED, embedEventOf("""{"event":"onAutoplayBlocked","id":1}"""))
-        assertEquals(EmbedEvent.FAILED, embedEventOf("""{"event":"onError","info":101}"""))
-        assertEquals(EmbedEvent.PLAYING, embedEventOf("""{"event":"onStateChange","info":1}"""))
-        assertEquals(EmbedEvent.BUFFERING, embedEventOf("""{"event":"infoDelivery","info":{"playerState":3}}"""))
-        assertEquals(EmbedEvent.PAUSED, embedEventOf("""{"event":"onStateChange","info":2}"""))
-        assertEquals(EmbedEvent.PAUSED, embedEventOf("""{"event":"infoDelivery","info":{"playerState":2}}"""))
-        assertEquals(EmbedEvent.STOPPED, embedEventOf("""{"event":"onStateChange","info":0}"""))
-        assertEquals(EmbedEvent.STOPPED, embedEventOf("""{"event":"initialDelivery","info":{"playerState":-1}}"""))
-    }
-
-    @Test
-    fun otherEmbedMessagesAreIgnored() {
-        assertEquals(null, embedEventOf("""{"event":"infoDelivery","info":{"currentTime":12.5}}"""))
-        assertEquals(null, embedEventOf("""{"event":"onStateChange","info":"playing"}"""))
-        assertEquals(null, embedEventOf("""["onReady"]"""))
-        assertEquals(null, embedEventOf("not json"))
-        assertEquals(null, embedEventOf(""))
-    }
-
-    @Test
-    fun embedCommandsCallThePlayersFunction() {
-        assertEquals(
-            """{"event":"command","func":"pauseVideo","args":[],"id":1,"channel":"widget"}""",
-            embedCommand("pauseVideo"),
-        )
-        assertEquals(
-            """{"event":"command","func":"addEventListener","args":["onStateChange"],"id":1,"channel":"widget"}""",
-            embedCommand("addEventListener", "onStateChange"),
-        )
-    }
-
-    @Test
     fun thePlayerPageLoadsOnlyYouTubesApiAndPrivacyEnhancedPlayer() {
         val page = video.playerPageHtml()
 

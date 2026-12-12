@@ -1,0 +1,60 @@
+{
+    "baseline": {
+        "release": "app-v0.38.1",
+        "sha256": "19d74854f48a0fe76b42b984bfab9f457ff486ecb25a01a4119083dda1c70ace"
+    },
+    "accepted": [
+        {
+            "id": "operation-removed GET /health",
+            "reason": "0.39.0 no longer calls it. The API keeps serving it for 0.38.x and for Cloud Run, outside this contract."
+        },
+        {
+            "id": "response-status-removed GET /v1/giveaways/{id} 400",
+            "reason": "Contract correction: since backend 0.24.0, which served 0.38.x, an ID that is not a positive integer matches no route and answers 404, never 400. 0.38.x sends only integer IDs and handles 404."
+        },
+        {
+            "id": "response-status-removed PATCH /v1/me/passkeys/{id} 204",
+            "reason": "Contract correction: since backend 0.24.0, which served 0.38.x, a rename answers 200 with the passkey. 0.38.x accepts any 2xx and reads no body."
+        },
+        {
+            "id": "response-type-widened GET /v1/me 200 /avatar_url",
+            "reason": "Contract correction: the API has sent null here since backend 0.24.0, which served 0.38.x, and 0.38.x reads the field as nullable."
+        },
+        {
+            "id": "response-type-widened GET /v1/me 200 /display_name",
+            "reason": "Contract correction: the API has sent null here since backend 0.24.0, which served 0.38.x, and 0.38.x reads the field as nullable."
+        },
+        {
+            "id": "response-type-widened GET /v1/me 200 /identities/[]/email",
+            "reason": "Contract correction: the API has sent null here since backend 0.24.0, which served 0.38.x, and 0.38.x reads the field as nullable."
+        },
+        {
+            "id": "response-type-widened GET /v1/me/passkeys 200 /[]/last_used_at",
+            "reason": "Contract correction: the API has sent null here since backend 0.24.0, which served 0.38.x, and 0.38.x reads the field as nullable."
+        },
+        {
+            "id": "response-type-widened GET /v1/me/sessions 200 /[]/device_name",
+            "reason": "Contract correction: the API has sent null here since backend 0.24.0, which served 0.38.x, and 0.38.x reads the field as nullable."
+        },
+        {
+            "id": "response-type-widened GET /v1/me/sessions 200 /[]/user_agent",
+            "reason": "Contract correction: the API has sent null here since backend 0.24.0, which served 0.38.x, and 0.38.x reads the field as nullable."
+        },
+        {
+            "id": "response-type-widened POST /v1/auth/email/verify 200",
+            "reason": "Contract correction: since backend 0.24.0, which served 0.38.x, a sign-in that needs a second factor answers 200 with MfaRequiredResponse, as the old contract's text said, and 0.38.x reads mfa_required before it reads tokens."
+        },
+        {
+            "id": "response-type-widened POST /v1/auth/password 200",
+            "reason": "Contract correction: since backend 0.24.0, which served 0.38.x, a sign-in that needs a second factor answers 200 with MfaRequiredResponse, as the old contract's text said, and 0.38.x reads mfa_required before it reads tokens."
+        },
+        {
+            "id": "response-type-widened POST /v1/auth/{provider}/token 200",
+            "reason": "Contract correction: since backend 0.24.0, which served 0.38.x, a sign-in that needs a second factor answers 200 with MfaRequiredResponse, as the old contract's text said, and 0.38.x reads mfa_required before it reads tokens."
+        },
+        {
+            "id": "response-type-widened POST /v1/me/passkeys/register/verify 201 /last_used_at",
+            "reason": "Contract correction: the API has sent null here since backend 0.24.0, which served 0.38.x, and 0.38.x reads the field as nullable."
+        }
+    ]
+}

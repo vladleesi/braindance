@@ -1,0 +1,99 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+
+/*
+ * The design's tokens, from the web artboards' theme objects and docs/design/README.md. Read colours through these
+ * names, never as values in a component. Error and success use the recorded digital red and green in both themes.
+ */
+:root {
+    color-scheme: dark;
+
+    --bd-bg: #0a0d14;
+    --bd-chrome: #070a10;
+    --bd-chrome-line: #1b202b;
+    --bd-bar-line: #070a10;
+    --bd-surface: #12161f;
+    --bd-control: #1b202b;
+    --bd-control-hover: #262c39;
+    --bd-line: #262c39;
+    --bd-divider: #38404e;
+    --bd-text: #f4f6fa;
+    --bd-muted: #a9b1c2;
+    --bd-inverse: #f4f6fa;
+    --bd-inverse-text: #0a0d14;
+    --bd-hero-line: #12161f;
+    --bd-skeleton: #1b202b;
+    --bd-shimmer: rgb(255 255 255 / 0.1);
+    --bd-scrim: rgb(4 6 10 / 72%);
+    --bd-danger: #ff3046;
+    --bd-on-danger: #0a0d14;
+    --bd-success: #009f6b;
+    --bd-on-success: #0a0d14;
+    --bd-menu-shadow: 0 16px 40px rgb(4 6 10 / 35%);
+
+    /* The same in both themes: the hero and labels over artwork stay Ink. */
+    --bd-ink: #0a0d14;
+    --bd-ink-text: #f4f6fa;
+    --bd-ink-muted: #a9b1c2;
+    --bd-ink-surface: #12161f;
+    --bd-ink-control: #1b202b;
+    --bd-ink-control-hover: #262c39;
+    --bd-ink-badge: rgb(10 13 20 / 85%);
+    --bd-ink-line: #39414f;
+    --bd-ink-rule: #262c39;
+    --bd-ink-glass: rgb(27 32 43 / 85%);
+    --bd-ink-deep: #070a10;
+    /* Detail heroes: Ink over the backdrop, from the side on desktop and from below on phones. */
+    --bd-scrim-side: linear-gradient(90deg, #0a0d14 0%, rgb(10 13 20 / 90%) 38%, rgb(10 13 20 / 45%) 100%);
+    --bd-scrim-down: linear-gradient(180deg, rgb(10 13 20 / 30%) 0, rgb(10 13 20 / 75%) 150px, #0a0d14 270px);
+    --bd-scrim-cover-side: linear-gradient(90deg, #0a0d14 0%, #0a0d14 38%, rgb(10 13 20 / 55%) 100%);
+    --bd-scrim-cover-down: linear-gradient(180deg, rgb(10 13 20 / 40%) 0, #0a0d14 210px);
+
+    --bd-cyan: #22e4ff;
+    --bd-magenta: #ff2e88;
+    --bd-yellow: #ffee0a;
+    --bd-focus: var(--bd-cyan);
+    --bd-trail-sm: 2px 2px 0 var(--bd-cyan), 4px 4px 0 var(--bd-magenta), 6px 6px 0 var(--bd-yellow);
+    --bd-trail-md: 3px 3px 0 var(--bd-cyan), 6px 6px 0 var(--bd-magenta), 9px 9px 0 var(--bd-yellow);
+
+    --bd-font: Poppins, "Poppins Fallback", ui-sans-serif, system-ui, sans-serif;
+    --bd-motion: 120ms;
+
+    --bd-radius-thumb: 6px;
+    --bd-radius-image: 8px;
+    --bd-radius-row: 12px;
+    --bd-radius-card: 16px;
+    --bd-radius-pill: 999px;
+
+    --bd-page-width: 1360px;
+    --bd-gutter: 40px;
+    --bd-reading-width: 720px;
+}
+
+:root[data-theme="light"] {
+    color-scheme: light;
+
+    --bd-bg: #f4f6fa;
+    --bd-chrome: #fff;
+    --bd-chrome-line: #e1e5ec;
+    --bd-bar-line: #e1e5ec;
+    --bd-surface: #fff;
+    --bd-control: #e8ebf1;
+    --bd-control-hover: #dadfe8;
+    --bd-line: #d5dae3;
+    --bd-divider: #c2c8d4;
+    --bd-text: #0a0d14;
+    --bd-muted: #586174;
+    --bd-inverse: #0a0d14;
+    --bd-inverse-text: #f4f6fa;
+    --bd-hero-line: #0a0d14;
+    --bd-skeleton: #e1e5ec;
+    --bd-shimmer: rgb(255 255 255 / 0.55);
+    --bd-scrim: rgb(10 13 20 / 55%);
+}
+
+/* Phones and narrow windows: the phone gutter. */
+@media (width < 48em) {
+    :root {
+        --bd-gutter: 16px;
+    }
+}

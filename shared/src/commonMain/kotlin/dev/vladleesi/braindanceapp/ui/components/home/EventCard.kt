@@ -45,6 +45,7 @@ import dev.vladleesi.braindanceapp.ui.viewmodels.EventCardModel
 import dev.vladleesi.braindanceapp.ui.viewmodels.EventDateLabel
 import dev.vladleesi.braindanceapp.ui.viewmodels.EventStatus
 import dev.vladleesi.braindanceapp.ui.viewmodels.SectionState
+import dev.vladleesi.braindanceapp.ui.viewmodels.label
 import dev.vladleesi.braindanceapp.utils.focusRing
 import dev.vladleesi.braindanceapp.utils.isFocusVisible
 import org.jetbrains.compose.resources.pluralStringResource
@@ -68,7 +69,6 @@ internal fun EventsCarousel(
         state = events,
         onRetry = onRetry,
         onSeeAll = { navigate(EventsRoute()) },
-        seeAllRoute = EventsRoute(),
         skeleton = { EventCardSkeleton(width) },
         modifier = modifier,
     ) { events ->
@@ -100,7 +100,7 @@ internal fun EventCard(
                 .background(surface)
                 .focusRing(interaction.isFocusVisible(), CornerShapes.large)
                 .semantics { contentDescription = "${event.name}, $date, $status" }
-                .cardClickable(interaction, EventsRoute(event.id), onClick)
+                .cardClickable(interaction, onClick)
                 .padding(Dimens.space3),
         verticalArrangement = Arrangement.spacedBy(Dimens.space2),
     ) {

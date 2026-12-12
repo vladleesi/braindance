@@ -1,0 +1,136 @@
+// SPDX-License-Identifier: MPL-2.0
+
+import { useApp } from "../../bridge/AppContext";
+import { Link } from "../../router/Link";
+import type { PageFrame } from "../../router/pages";
+import { useLocation } from "../../router/RouterContext";
+import { strings } from "../../strings";
+import { IconButton } from "../ui/Button";
+import { classes } from "../ui/classes";
+import { Icon } from "../ui/Icon";
+import { TextButton, TextLink } from "../ui/TextLink";
+import { Tooltip } from "../ui/Tooltip";
+import { AccountMenu } from "./AccountMenu";
+import { AvatarFace } from "./AvatarFace";
+import { HeaderLogo, Mark } from "./Logo";
+import { navItems } from "./navigation";
+import { SearchField } from "./SearchField";
+import { useToast } from "./Toast";
+import { TrailMarker } from "./TrailMarker";
+
+/** The notifications button: an enabled control that says the feature is coming. */
+function NotificationsButton() {
+    const toast = useToast();
+    return (
+        <Tooltip label={strings.notifications}>
+            <IconButton icon="bell" label={strings.notifications} onClick={() => toast(strings.notifications)} />
+        </Tooltip>
+    );
+}
+
+/**
+ * The desktop header: the wordmark, the five tabs with the current one marked by the trail stripes, search,
+ * notifications, and the account menu. The minimal form, for sign-in, has only the wordmark and a way out: back to the
+ * page before, or the end of a page's focused step when [onClose] is given.
+ */
+export function DesktopHeader({ frame, onClose }: { frame: PageFrame; onClose?: (() => void) | undefined }) {
+    const app = useApp();
+    const location = useLocation();
+    return (
+        <header className="bd-header">
+            <div className="bd-header__inner">
+                <Link to={app.routes.home()} className="bd-header__logo" aria-label={strings.homeLink}>
+                    <HeaderLogo />
+                </Link>
+                {frame.chrome === "minimal" ? (
+                    <>
+                        <span className="bd-header__spacer" />
+                        {onClose ? (
+                            <TextButton className="bd-header__close" onClick={onClose}>
+                                <Icon name="close" size={16} strokeWidth={2} />
+                                {strings.close}
+                            </TextButton>
+                        ) : (
+                            <TextLink to={location.from ?? app.routes.home()} className="bd-header__close">
+                                <Icon name="close" size={16} strokeWidth={2} />
+                                {strings.close}
+                            </TextLink>
+                        )}
+                    </>
+                ) : (
+                    <>
+                        <nav className="bd-nav" aria-label={strings.mainNavigation}>
+                            {navItems(app.routes).map((item) => {
+                                const current = frame.tab === item.tab;
+                                return (
+                                    <Link
+                                        key={item.tab}
+                                        to={item.path}
+                                        className={classes("bd-nav__link", current && "is-current")}
+                                        aria-current={current ? "page" : undefined}
+                                    >
+                                        <span className="bd-nav__label" data-label={item.label}>
+                                            {item.label}
+                                        </span>
+                                        <TrailMarker className="bd-nav__marker" />
+                                    </Link>
+                                );
+                            })}
+                        </nav>
+                        <span className="bd-header__spacer" />
+                        <SearchField variant="desktop" />
+                        <NotificationsButton />
+                        <AccountMenu current={frame.account} />
+                    </>
+                )}
+            </div>
+        </header>
+    );
+}
+
+/** The phone header: the mark, search, notifications, and Profile. */
+export function MobileHeader({ frame }: { frame: PageFrame }) {
+    const app = useApp();
+    return (
+        <header className="bd-mobile-header">
+            <Link to={app.routes.home()} className="bd-mobile-header__logo" aria-label={strings.homeLink}>
+                <Mark />
+            </Link>
+            <SearchField variant="mobile" />
+            <NotificationsButton />
+            <Link
+                to={app.routes.profile()}
+                className={classes("bd-avatar", frame.account && "is-current")}
+                aria-label={strings.profile}
+                aria-current={frame.account ? "page" : undefined}
+            >
+                <AvatarFace />
+            </Link>
+        </header>
+    );
+}
+
+/** The phone's bottom bar with the five tabs. A list opened from Home keeps Home selected. */
+export function BottomNav({ frame }: { frame: PageFrame }) {
+    const app = useApp();
+    return (
+        <nav className="bd-bottom-nav" aria-label={strings.mainNavigation}>
+            {navItems(app.routes).map((item) => {
+                const exact = frame.tab === item.tab;
+                const selected = frame.mobileTab === item.tab;
+                return (
+                    <Link
+                        key={item.tab}
+                        to={item.path}
+                        className={classes("bd-bottom-nav__link", selected && "is-current")}
+                        aria-current={exact ? "page" : selected ? "true" : undefined}
+                    >
+                        <Icon name={item.icon} size={22} />
+                        <span className="bd-bottom-nav__label">{item.label}</span>
+                        <TrailMarker className="bd-bottom-nav__marker" />
+                    </Link>
+                );
+            })}
+        </nav>
+    );
+}

@@ -21,8 +21,6 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import dev.vladleesi.braindanceapp.resources.Res
-import dev.vladleesi.braindanceapp.resources.about_critic
-import dev.vladleesi.braindanceapp.resources.about_user
 import dev.vladleesi.braindanceapp.resources.badge_adult
 import dev.vladleesi.braindanceapp.resources.game_score_accessibility
 import dev.vladleesi.braindanceapp.ui.components.StatusBadge
@@ -35,6 +33,8 @@ import dev.vladleesi.braindanceapp.ui.style.heroText
 import dev.vladleesi.braindanceapp.ui.style.heroTextMuted
 import dev.vladleesi.braindanceapp.ui.style.productType
 import dev.vladleesi.braindanceapp.ui.viewmodels.GameBadge
+import dev.vladleesi.braindanceapp.ui.viewmodels.ScoreLabel
+import dev.vladleesi.braindanceapp.ui.viewmodels.label
 import dev.vladleesi.braindanceapp.utils.placeholder
 import dev.vladleesi.braindanceapp.utils.placeholderSemantics
 import org.jetbrains.compose.resources.stringResource
@@ -141,8 +141,8 @@ internal fun GameScoresPreview() {
             GameScores(
                 scores =
                     listOf(
-                        GameBadge.Score(Res.string.about_critic, PREVIEW_CRITIC_SCORE),
-                        GameBadge.Score(Res.string.about_user, PREVIEW_PLAYER_SCORE),
+                        GameBadge.Score(ScoreLabel.Critic, PREVIEW_CRITIC_SCORE),
+                        GameBadge.Score(ScoreLabel.User, PREVIEW_PLAYER_SCORE),
                     ),
                 compact = false,
             )

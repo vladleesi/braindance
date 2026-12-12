@@ -59,7 +59,4 @@ sealed interface ShareTarget {
  * a third-party URL. Null when the link would not open the same content again, such as for an ID no screen accepts, so
  * a broken link is never shared.
  */
-fun ShareTarget.shareUrl(webOrigin: String): String? {
-    val url = webOrigin + route.toWebPath()
-    return url.takeIf { appLinkRoute(it, webOrigin) == route }
-}
+fun ShareTarget.shareUrl(webOrigin: String): String? = route.toAppPage()?.shareUrl(webOrigin)

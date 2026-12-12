@@ -11,6 +11,8 @@ on:
         required: false
       CLOUDFLARE_ACCOUNT_ID:
         required: false
+      DISCORD_OPS_WEBHOOK_URL:
+        required: false
 
 permissions: {}
 
@@ -24,11 +26,18 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # Serializes this job itself. The key above sits at the top of a called workflow.
+    concurrency:
+      group: web-app-production-deploy
+      cancel-in-progress: false
     permissions:
       actions: read
       contents: read
+    outputs:
+      # Set when this job's own failure report ran, so the report job does not send a second message.
+      reported: ${{ steps.report.outputs.reported }}
     env:
-      DIST_DIR: webApp/build/dist/wasmJs/productionExecutable
+      DIST_DIR: webApp/build/dist/web
 
     steps:
       - name: Checkout Validated Revision
@@ -42,6 +51,7 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_PAGES_PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT }}
+          WEB_APP_URL: ${{ vars.WEB_APP_URL }}
         run: |
           missing=0
           for name in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID; do
@@ -52,6 +62,11 @@ jobs:
           done
           if [ -z "$CLOUDFLARE_PAGES_PROJECT" ]; then
             echo "Repository variable CLOUDFLARE_PAGES_PROJECT is required." >&2
+            missing=1
+          fi
+          # The verification after the deploy asks this address, so a missing value stops the job before deploying.
+          if [ -z "$WEB_APP_URL" ]; then
+            echo "Repository variable WEB_APP_URL is required." >&2
             missing=1
           fi
           exit "$missing"
@@ -65,34 +80,153 @@ jobs:
 
       # Pages serves the fixed pages as files, game and giveaway pages through _worker.js (only on the paths in
       # _routes.json, with _redirects as the fallback when it does not run), and 404.html with status 404 for every
-      # other address. The page must load the content-hashed bundle that _headers lets browsers cache forever. Android
-      # verifies App Links against .well-known/assetlinks.json, which an artifact without hidden files would lose.
+      # other address. The page must load one content-hashed module script from assets/, which _headers lets browsers
+      # cache forever. Android verifies App Links against .well-known/assetlinks.json, which an artifact without hidden
+      # files would lose.
       - name: Check Web App Files
         run: |
           cd "$DIST_DIR"
           for file in index.html 404.html _headers _redirects _worker.js _routes.json .well-known/assetlinks.json; do
             test -f "$file" || { echo "$file is missing." >&2; exit 1; }
           done
-          bundle="$(grep -o 'src="webApp\.[0-9a-f]*\.js"' index.html | sed 's/^src="//; s/"$//')"
-          if [ -z "$bundle" ] || [ ! -f "$bundle" ]; then
-            echo "index.html must load an existing content-hashed webApp bundle." >&2
+          scripts="$(grep -o '<script type="module" crossorigin src="[^"]*"' index.html | sed 's/.*src="//; s/"$//')"
+          entry="$(printf '%s\n' "$scripts" | sed -n 's/^.*\(assets\/[A-Za-z0-9_.-]*-[A-Za-z0-9_-]\{8,\}\.js\)$/\1/p')"
+          if [ "$(printf '%s\n' "$scripts" | grep -c .)" -ne 1 ] || [ -z "$entry" ] || [ ! -f "$entry" ]; then
+            echo "index.html must load one existing content-hashed module script from assets/." >&2
             exit 1
           fi
+
+      # What the verification below reads to know which revision serves, as staging already has. The repository is
+      # public, so the commit is not private.
+      - name: Name the Revision in the Site
+        run: |
+          version="$(sed -n 's/^MARKETING_VERSION = //p' version.xcconfig)"
+          printf '{"environment":"production","version":"%s","commit":"%s"}\n' "$version" "$GITHUB_SHA" \
+            > "$DIST_DIR/build-info.json"
 
       - name: Refuse a superseded deployment
         env:
           GH_TOKEN: ${{ github.token }}
         run: test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/master" --jq .object.sha)" = "$GITHUB_SHA"
 
+      - name: Check the API Version
+        # The API this distribution calls must report at least the x-min-backend-version of docs/openapi.json, or the
+        # job stops before deploying. An API without a usable answer stops it too, unless the repository variable
+        # WEB_API_VERSION_GATE_OVERRIDE holds this commit's full hash. Nothing accepts an older API.
+        id: api_version
+        env:
+          GATE_OVERRIDE: ${{ vars.WEB_API_VERSION_GATE_OVERRIDE }}
+        run: >-
+          python3 -B .github/scripts/verify_web_deploy.py api-version --contract docs/openapi.json
+          --dist "$DIST_DIR" --expect-commit "$GITHUB_SHA" --override "$GATE_OVERRIDE"
+
+      # [D3] begin: automatic rollback. To leave it out, delete each block from "[D3] begin" to "[D3] end" and each
+      # line tagged [D3].
+      - name: Record the Live Deployment
+        # The commit, page and entry module the live site serves, the production deployment they came from, and the
+        # checks that already fail before this deployment (one attempt each). Never fails the job.
+        id: previous
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WEB_APP_URL: ${{ vars.WEB_APP_URL }}
+          PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT }}
+        run: >-
+          python3 -B .github/scripts/pages_rollback.py record --base-url "$WEB_APP_URL" --dist "$DIST_DIR"
+          --expect-commit "$GITHUB_SHA" --project "$PROJECT" --out "$RUNNER_TEMP/pages-previous.json"
+      # [D3] end
+
       - name: Deploy to Cloudflare Pages
+        id: deploy
         uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          wranglerVersion: '4.168.0'
+          wranglerVersion: '4.172.1'
           command: >-
             pages deploy ${{ env.DIST_DIR }}
             --project-name=${{ vars.CLOUDFLARE_PAGES_PROJECT }}
             --branch=master
             --commit-hash=${{ github.sha }}
             --commit-dirty=true
+
+      - name: Verify the Served Web App
+        # The served commit, page, entry module and headers equal this distribution's, then a fixed page, a game page,
+        # the 404 page, the App Links file, Pages' own files and the robots rules. At most 5 minutes while the edge
+        # catches up.
+        id: verify
+        env:
+          WEB_APP_URL: ${{ vars.WEB_APP_URL }}
+        run: >-
+          python3 -B .github/scripts/verify_web_deploy.py site --mode production
+          --base-url "$WEB_APP_URL" --dist "$DIST_DIR" --expect-commit "$GITHUB_SHA" --deadline 300
+
+      # [D3] begin: automatic rollback. At most once per job, only for a regression against the recorded baseline, never
+      # to a preview or to the deployment being verified. The job stays failed either way.
+      - name: Restore the Previous Deployment
+        id: rollback
+        if: failure() && steps.deploy.outcome == 'success' && steps.verify.outcome == 'failure'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT }}
+          FAILED_CHECKS: ${{ steps.verify.outputs.failed }}
+        run: >-
+          python3 -B .github/scripts/pages_rollback.py rollback --record "$RUNNER_TEMP/pages-previous.json"
+          --failed "$FAILED_CHECKS" --project "$PROJECT"
+
+      - name: Verify After the Rollback
+        # The recorded commit, page and entry module serve again, and the checks that need no distribution pass.
+        id: after
+        if: failure() && steps.rollback.outputs.outcome == 'rolled-back'
+        env:
+          WEB_APP_URL: ${{ vars.WEB_APP_URL }}
+        run: >-
+          python3 -B .github/scripts/verify_web_deploy.py site --mode production
+          --base-url "$WEB_APP_URL" --after-rollback "$RUNNER_TEMP/pages-previous.json" --deadline 300
+      # [D3] end
+
+      - name: Report a Failed Publication
+        # Any failed step of this job, before or after the deploy. Always exits 0.
+        id: report
+        if: failure()
+        env:
+          DISCORD_OPS_WEBHOOK_URL: ${{ secrets.DISCORD_OPS_WEBHOOK_URL }}
+          DEPLOY_OUTCOME: ${{ steps.deploy.outcome }}
+          FAILED_CHECKS: ${{ steps.api_version.outputs.failed }},${{ steps.verify.outputs.failed }}
+          ROLLBACK_OUTCOME: ${{ steps.rollback.outputs.outcome }} # [D3]
+          AFTER_ROLLBACK: ${{ steps.after.outcome }} # [D3]
+        run: >-
+          python3 -B .github/scripts/notify_discord.py --deployable "Web app (production)"
+          --commit "${GITHUB_SHA:0:7}" --run-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          --recover-first "docs/releases.md#hotfixes" --recover-second "docs/releases.md#production-and-recovery"
+          && echo "reported=true" >> "$GITHUB_OUTPUT"
+
+  report:
+    # A run this job could not report itself: cancelled or timed out. If its output does not arrive, the worst case is a
+    # second message for the same failure, never none.
+    name: Report a Stopped Web App Publication
+    needs: publish-web-app
+    if: >-
+      always() && contains(fromJSON('["failure","cancelled"]'), needs.publish-web-app.result) &&
+      needs.publish-web-app.outputs.reported != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout Validated Revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Report
+        env:
+          DISCORD_OPS_WEBHOOK_URL: ${{ secrets.DISCORD_OPS_WEBHOOK_URL }}
+          DEPLOY_JOB_RESULT: ${{ needs.publish-web-app.result }}
+        run: >-
+          python3 -B .github/scripts/notify_discord.py --deployable "Web app (production)"
+          --commit "${GITHUB_SHA:0:7}" --run-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          --recover-first "docs/releases.md#hotfixes" --recover-second "docs/releases.md#production-and-recovery"

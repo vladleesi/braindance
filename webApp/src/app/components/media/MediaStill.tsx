@@ -1,0 +1,49 @@
+// SPDX-License-Identifier: MPL-2.0
+
+import type { MediaItem } from "braindance";
+import { type SyntheticEvent, useState } from "react";
+
+/** The widest image YouTube sends in place of a poster it does not have. */
+const YOUTUBE_PLACEHOLDER_WIDTH = 120;
+
+/**
+ * A gallery item's still for a large frame. A screenshot's sources let the browser pick the size the frame needs. A
+ * video shows YouTube's 1280x720 poster, which only HD uploads have. For any other video YouTube answers with a small
+ * placeholder, and the still falls back to the 480x360 poster, which every video has and the frame crops to 16:9.
+ * Give each item its own still with a `key`, so a fallback never carries over to the next one.
+ */
+export function MediaStill({
+    item,
+    sizes,
+    alt,
+    width,
+    height,
+    lazy = false,
+}: {
+    item: MediaItem;
+    sizes: string;
+    alt: string;
+    width: number;
+    height: number;
+    lazy?: boolean;
+}) {
+    const [hdFailed, setHdFailed] = useState(false);
+    const hd = item.hdPoster && !hdFailed ? item.hdPoster : null;
+    const onLoad = (event: SyntheticEvent<HTMLImageElement>) => {
+        if (hd && event.currentTarget.naturalWidth <= YOUTUBE_PLACEHOLDER_WIDTH) setHdFailed(true);
+    };
+    return (
+        <img
+            src={hd ?? item.preview.src}
+            srcSet={hd ? undefined : (item.preview.srcSet ?? undefined)}
+            sizes={!hd && item.preview.srcSet ? sizes : undefined}
+            alt={alt}
+            width={width}
+            height={height}
+            loading={lazy ? "lazy" : undefined}
+            decoding="async"
+            onLoad={onLoad}
+            onError={() => hd && setHdFailed(true)}
+        />
+    );
+}

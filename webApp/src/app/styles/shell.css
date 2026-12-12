@@ -1,0 +1,939 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+
+/* The frame around every page: header, main, footer, and the phone's bars. Values follow the web artboards. */
+
+.bd-app {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+.bd-main {
+    flex: 1 0 auto;
+    min-width: 0;
+}
+
+.bd-main:focus {
+    outline: none;
+}
+
+/* Skip link: off screen until it has focus. */
+.bd-skip {
+    position: absolute;
+    left: -9999px;
+    top: 14px;
+    z-index: 9;
+    min-height: 44px;
+    padding: 0 18px;
+    border-radius: var(--bd-radius-pill);
+    background: #f4f6fa;
+    color: #0a0d14;
+    font-size: 0.875rem;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+}
+
+.bd-skip:focus {
+    left: 16px;
+}
+
+/* Desktop header: it stays at the top of the window, 72px tall with its 1px line (--bd-sticky-top). */
+
+.bd-header {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    background: var(--bd-chrome);
+    border-bottom: 1px solid var(--bd-chrome-line);
+}
+
+.bd-header__inner {
+    position: relative;
+    max-width: var(--bd-page-width);
+    min-height: 72px;
+    margin: 0 auto;
+    padding: 0 var(--bd-gutter);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.bd-header__logo {
+    flex: none;
+    display: flex;
+    align-items: center;
+    height: 44px;
+    margin-right: 20px;
+}
+
+/* The brand kit's wordmark keeps clear space around its letters, which with their trail fill 2116 x 344 of the
+   2480 x 720 canvas, as on the landing site. The box takes the letters' proportions, and the image is enlarged and
+   offset inside it, so the box edge is the letters' edge. The header matches the landing site's size. */
+.bd-wordmark {
+    position: relative;
+    display: block;
+    flex: none;
+    width: var(--bd-wordmark-width, 130px);
+    aspect-ratio: 2116 / 344;
+    overflow: hidden;
+}
+
+.bd-wordmark img {
+    position: absolute;
+    left: -8.64%;
+    top: -51.79%;
+    width: 117.21%;
+    max-width: none;
+    height: auto;
+}
+
+.bd-header__spacer {
+    flex: 1;
+}
+
+.bd-header__close {
+    min-height: 44px;
+    gap: 6px;
+}
+
+.bd-nav {
+    align-self: stretch;
+    display: flex;
+}
+
+.bd-nav__link {
+    position: relative;
+    display: flex;
+    align-items: center;
+    padding: 0 14px;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--bd-muted);
+    transition: color var(--bd-motion) ease;
+}
+
+/* Hover is a grey echo of the current page's marker: a bar that draws in from the left. */
+.bd-nav__link::after {
+    content: "";
+    position: absolute;
+    left: 14px;
+    right: 14px;
+    bottom: -1px;
+    height: 3px;
+    background: var(--bd-muted);
+    opacity: 0.45;
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 160ms ease;
+}
+
+.bd-nav__link:hover {
+    color: var(--bd-text);
+}
+
+.bd-nav__link:hover::after {
+    transform: scaleX(1);
+}
+
+.bd-nav__link.is-current {
+    color: var(--bd-text);
+    font-weight: 600;
+}
+
+/* Each label is as wide as its bold form, so the current tab's heavier weight moves none of the tabs beside it. The
+   copy is hidden and has empty alternative text, so assistive technology reads the label once. */
+.bd-nav__label {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.bd-nav__label::after {
+    content: attr(data-label) / "";
+    height: 0;
+    overflow: hidden;
+    visibility: hidden;
+    font-weight: 600;
+    user-select: none;
+    pointer-events: none;
+}
+
+.bd-nav__link.is-current::after {
+    display: none;
+}
+
+.bd-nav__marker {
+    position: absolute;
+    left: 14px;
+    right: 14px;
+    bottom: -1px;
+    height: 3px;
+    display: flex;
+    opacity: 0;
+}
+
+.bd-nav__marker i,
+.bd-progress i {
+    flex: 1;
+}
+
+.bd-bottom-nav__marker i {
+    flex: none;
+    width: 6px;
+}
+
+.bd-nav__marker i:nth-child(1),
+.bd-bottom-nav__marker i:nth-child(1),
+.bd-progress i:nth-child(1) {
+    background: var(--bd-cyan);
+}
+
+.bd-nav__marker i:nth-child(2),
+.bd-bottom-nav__marker i:nth-child(2),
+.bd-progress i:nth-child(2) {
+    background: var(--bd-magenta);
+}
+
+.bd-nav__marker i:nth-child(3),
+.bd-bottom-nav__marker i:nth-child(3),
+.bd-progress i:nth-child(3) {
+    background: var(--bd-yellow);
+}
+
+.bd-nav__link.is-current .bd-nav__marker {
+    opacity: 1;
+}
+
+/* Between 768 and 1024 px the header keeps every part by tightening: the mark for the wordmark, narrower tabs. */
+@media (width < 64em) {
+    .bd-header__inner {
+        --bd-gutter: 24px;
+    }
+
+    .bd-header__logo {
+        margin-right: 8px;
+    }
+
+    .bd-header__logo .bd-wordmark {
+        width: 36px;
+        aspect-ratio: 1;
+        border-radius: 9px;
+    }
+
+    .bd-header__logo .bd-wordmark img {
+        position: static;
+        width: 36px;
+        height: 36px;
+    }
+
+    .bd-nav__link {
+        padding: 0 10px;
+    }
+
+    .bd-nav__link::after,
+    .bd-nav__marker {
+        left: 10px;
+        right: 10px;
+    }
+}
+
+/* Search field */
+
+.bd-search {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 0 6px 0 14px;
+    border: 2px solid transparent;
+    border-radius: var(--bd-radius-pill);
+    background: var(--bd-control);
+    color: var(--bd-muted);
+    font-size: 0.875rem;
+    transition: border-color var(--bd-motion) ease;
+}
+
+.bd-search--desktop {
+    flex: 0 1 340px;
+    min-width: 160px;
+}
+
+.bd-search--mobile {
+    flex: 1;
+    min-width: 0;
+    gap: 8px;
+}
+
+.bd-search:hover {
+    border-color: var(--bd-muted);
+}
+
+.bd-search:focus-within {
+    border-color: var(--bd-text);
+}
+
+.bd-search svg {
+    flex: none;
+}
+
+.bd-search__input {
+    flex: 1;
+    min-width: 0;
+    /* The browser's own inset for text fields, which the design keeps. */
+    padding: 1px 2px;
+    border: 0;
+    background: transparent;
+    color: var(--bd-text);
+    font-size: 0.875rem;
+    outline: none;
+    appearance: none;
+}
+
+.bd-search__input::placeholder {
+    color: var(--bd-muted);
+    opacity: 1;
+}
+
+.bd-search__input::-webkit-search-cancel-button {
+    appearance: none;
+}
+
+.bd-search__key {
+    margin-right: 8px;
+    padding: 0 7px;
+    border: 1px solid var(--bd-line);
+    border-radius: 6px;
+    font-family: inherit;
+    font-size: 0.75rem;
+}
+
+.bd-search__clear {
+    flex: none;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--bd-muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition:
+        background-color var(--bd-motion) ease,
+        color var(--bd-motion) ease;
+}
+
+.bd-search__clear:hover {
+    background: var(--bd-control-hover);
+    color: var(--bd-text);
+}
+
+/* Account button and menu */
+
+.bd-avatar {
+    position: relative;
+    flex: none;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--bd-control);
+    color: var(--bd-muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    outline-offset: 2px;
+    transition: background-color var(--bd-motion) ease;
+}
+
+.bd-avatar:hover {
+    background: var(--bd-control-hover);
+}
+
+.bd-avatar:active {
+    opacity: 0.8;
+}
+
+/* The account's initial, in the text colour: the icon is muted, a name is not. */
+.bd-avatar__initial {
+    color: var(--bd-text);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    line-height: 1;
+}
+
+/*
+ * The avatar of the open menu, of Profile, and of Account wears a ring of the three brand colours: three equal flat
+ * arcs, cyan, magenta, yellow, clockwise from the top. It is 2px wide with a 2px gap, the footprint the outline had, so
+ * nothing moves. It is a deliberate exception to "no gradient rings" in docs/design/README.md: it is a state, not data.
+ */
+.bd-avatar.is-current::before {
+    content: "";
+    position: absolute;
+    inset: -4px;
+    border-radius: 50%;
+    background: conic-gradient(
+        var(--bd-cyan) 0deg 120deg,
+        var(--bd-magenta) 120deg 240deg,
+        var(--bd-yellow) 240deg 360deg
+    );
+    -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 2px));
+    mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 2px));
+    pointer-events: none;
+}
+
+.bd-avatar:focus-visible {
+    outline: 2px solid var(--bd-focus);
+    outline-offset: 3px;
+}
+
+/* Beside the ring, the focus ring keeps its own place. */
+.bd-avatar.is-current:focus-visible {
+    outline-offset: 6px;
+}
+
+@media (forced-colors: active) {
+    .bd-avatar.is-current::before {
+        display: none;
+    }
+
+    .bd-avatar.is-current {
+        outline: 2px solid CanvasText;
+        outline-offset: 2px;
+    }
+
+    .bd-avatar.is-current:focus-visible {
+        outline-offset: 6px;
+    }
+}
+
+/* The account menu hangs 64px below the top of the window, because the header is sticky, so on a short window it
+   scrolls inside itself instead of running off the bottom. Focus still scrolls a row into view. */
+.bd-menu {
+    position: absolute;
+    top: 64px;
+    right: var(--bd-gutter);
+    width: 20rem;
+    max-width: calc(100vw - 32px);
+    max-height: calc(100dvh - 80px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 8px;
+    border: 1px solid var(--bd-line);
+    border-radius: var(--bd-radius-card);
+    background: var(--bd-surface);
+    box-shadow: var(--bd-menu-shadow);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.bd-menu[hidden] {
+    display: none;
+}
+
+/* Who the menu is for. It is not a control, so it is never a keyboard stop. */
+.bd-menu__identity {
+    padding: 12px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.bd-menu__avatar {
+    flex: none;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--bd-control);
+    color: var(--bd-text);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    line-height: 1;
+}
+
+.bd-menu__avatar--guest {
+    color: var(--bd-muted);
+}
+
+.bd-menu__who {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.bd-menu__eyebrow {
+    font-size: 0.75rem;
+    color: var(--bd-muted);
+}
+
+.bd-menu__label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+.bd-menu__note {
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    color: var(--bd-muted);
+}
+
+/* Sign in: the one primary action, clear of its trail. */
+.bd-menu__action {
+    padding: 4px 18px 10px 12px;
+}
+
+.bd-menu__action .bd-button {
+    min-height: 44px;
+}
+
+.bd-menu__divider {
+    flex: none;
+    height: 1px;
+    margin: 4px 12px;
+    background: var(--bd-line);
+}
+
+.bd-menu__theme {
+    min-height: 48px;
+    padding: 0 4px 0 12px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.bd-menu__theme > svg {
+    flex: none;
+    color: var(--bd-muted);
+}
+
+.bd-menu__theme-text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.bd-menu__theme-label {
+    font-size: 0.875rem;
+    font-weight: 500;
+}
+
+.bd-menu__theme-value {
+    font-size: 0.8125rem;
+    font-weight: 400;
+    color: var(--bd-muted);
+}
+
+/* A list row: menus, About links, related items. */
+.bd-row {
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 0.875rem;
+    font-weight: 500;
+    transition: background-color var(--bd-motion) ease;
+}
+
+.bd-row:hover {
+    background: var(--bd-control);
+}
+
+.bd-row:active {
+    background: var(--bd-control-hover);
+}
+
+.bd-row__label {
+    flex: 1;
+}
+
+.bd-row--external .bd-arrow {
+    width: 15px;
+    height: 15px;
+    color: var(--bd-muted);
+    transition: transform var(--bd-motion) ease;
+}
+
+.bd-row:hover .bd-arrow {
+    transform: translateX(2px);
+}
+
+/* Share's menu, under its button and aligned to its right edge, above the hero. */
+.bd-share {
+    position: relative;
+}
+
+.bd-share__menu {
+    top: calc(100% + 8px);
+    right: 0;
+    z-index: 4;
+    width: 220px;
+    max-height: none;
+    overflow: visible;
+    color: var(--bd-text);
+}
+
+/* Theme switch */
+
+.bd-theme {
+    display: flex;
+    gap: 2px;
+    padding: 3px;
+    border-radius: var(--bd-radius-pill);
+    background: var(--bd-control);
+}
+
+.bd-theme__option {
+    position: relative;
+    min-height: 34px;
+    padding: 0 14px 0 10px;
+    border-radius: var(--bd-radius-pill);
+    color: var(--bd-muted);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    transition:
+        background-color var(--bd-motion) ease,
+        color var(--bd-motion) ease;
+}
+
+.bd-theme--compact .bd-theme__option {
+    width: 36px;
+    height: 36px;
+    min-height: 0;
+    padding: 0;
+    justify-content: center;
+}
+
+.bd-theme__option:hover {
+    color: var(--bd-text);
+}
+
+.bd-theme__option.is-checked {
+    background: var(--bd-inverse);
+    color: var(--bd-inverse-text);
+}
+
+.bd-theme__option:has(:focus-visible) {
+    outline: 2px solid var(--bd-focus);
+    outline-offset: 3px;
+}
+
+/* The native radio keeps its keyboard behaviour and its place in the accessibility tree, without showing. */
+.bd-theme__input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.bd-theme__slot {
+    display: flex;
+}
+
+/* Tooltip */
+
+.bd-tooltip-anchor {
+    position: relative;
+    display: inline-flex;
+}
+
+.bd-tooltip {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 50%;
+    z-index: 20;
+    min-height: 32px;
+    padding: 0 12px;
+    border-radius: var(--bd-radius-image);
+    background: var(--bd-inverse);
+    color: var(--bd-inverse-text);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    transform: translateX(-50%);
+    pointer-events: none;
+}
+
+/* Footer */
+
+.bd-footer {
+    background: var(--bd-chrome);
+    border-top: 1px solid var(--bd-chrome-line);
+}
+
+.bd-footer__inner {
+    max-width: var(--bd-page-width);
+    margin: 0 auto;
+    padding: 48px var(--bd-gutter) 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+}
+
+.bd-footer__columns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 40px 48px;
+}
+
+.bd-footer__brand {
+    --bd-wordmark-width: 130px;
+    flex: 1 1 300px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+}
+
+.bd-footer__tagline {
+    max-width: 320px;
+    font-size: 0.875rem;
+    line-height: 1.6;
+    color: var(--bd-muted);
+}
+
+.bd-footer__column {
+    flex: 0 1 176px;
+    min-width: 140px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+}
+
+.bd-footer__heading {
+    margin: 0 0 8px;
+    font-size: 0.8125rem;
+    font-weight: 600;
+}
+
+.bd-footer__link {
+    min-height: 28px;
+    gap: 6px;
+    font-size: 0.875rem;
+    font-weight: 400;
+}
+
+.bd-footer__bottom {
+    padding-top: 20px;
+    border-top: 1px solid var(--bd-line);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 24px;
+    font-size: 0.75rem;
+    color: var(--bd-muted);
+}
+
+.bd-credit {
+    display: inline;
+    color: var(--bd-text);
+    font-size: inherit;
+    font-weight: inherit;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.bd-footer__version {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.bd-footer__status {
+    padding: 2px 10px;
+    border: 1px solid var(--bd-line);
+    border-radius: var(--bd-radius-pill);
+    font-weight: 500;
+}
+
+/* Phone header */
+
+.bd-mobile-header {
+    min-height: 64px;
+    padding: 0 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.bd-mobile-header__logo {
+    flex: none;
+    display: flex;
+    border-radius: 9px;
+}
+
+.bd-mark {
+    width: 36px;
+    height: 36px;
+    border-radius: 9px;
+}
+
+/* Phone bottom bar: it stays at the bottom of the screen and ends the page. */
+.bd-bottom-nav {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    padding: 6px 8px 24px;
+    border-top: 1px solid var(--bd-bar-line);
+    background: var(--bd-chrome);
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.bd-bottom-nav__link {
+    min-height: 56px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    color: var(--bd-muted);
+    font-size: 0.6875rem;
+    text-align: center;
+}
+
+.bd-bottom-nav__label {
+    max-width: 100%;
+    font-weight: 400;
+    overflow-wrap: anywhere;
+}
+
+.bd-bottom-nav__link.is-current {
+    color: var(--bd-text);
+}
+
+.bd-bottom-nav__link.is-current .bd-bottom-nav__label {
+    font-weight: 600;
+}
+
+.bd-bottom-nav__marker {
+    display: flex;
+    gap: 2px;
+    height: 3px;
+    opacity: 0;
+}
+
+.bd-bottom-nav__link.is-current .bd-bottom-nav__marker {
+    opacity: 1;
+}
+
+/* Toast */
+
+/* As wide as its text up to the screen less 16px a side: left: 50% alone would shrink it to half the screen. */
+.bd-toast-region {
+    position: fixed;
+    left: 50%;
+    bottom: 24px;
+    z-index: 30;
+    width: max-content;
+    max-width: calc(100vw - 32px);
+    transform: translateX(-50%);
+}
+
+@media (width < 48em) {
+    /* Near the bottom of the screen, and 8px above the bottom bar on the pages that have it (87px with its line). */
+    .bd-toast-region {
+        bottom: 16px;
+    }
+
+    body:has(.bd-bottom-nav) .bd-toast-region {
+        bottom: 95px;
+    }
+}
+
+.bd-toast {
+    min-height: 48px;
+    padding: 0 8px 0 16px;
+    border-radius: var(--bd-radius-row);
+    background: var(--bd-inverse);
+    color: var(--bd-inverse-text);
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 0.875rem;
+    font-weight: 500;
+}
+
+.bd-toast svg {
+    flex: none;
+}
+
+.bd-toast__close {
+    flex: none;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: inherit;
+    opacity: 0.7;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.bd-toast__close:hover {
+    opacity: 1;
+}
+
+/* Menu rows: a muted icon before the label, and the keyboard's place drawn inside the row. */
+.bd-menu .bd-row > svg:first-child {
+    flex: none;
+    color: var(--bd-muted);
+}
+
+.bd-menu .bd-row:focus-visible {
+    outline: 2px solid var(--bd-focus);
+    outline-offset: -2px;
+}
+
+/* A menu row that is a button: Copy link, Sign out. */
+.bd-menu button.bd-row {
+    width: 100%;
+    border: 0;
+    background: transparent;
+    text-align: start;
+}
+
+.bd-menu button.bd-row:hover {
+    background: var(--bd-control);
+}
+
+.bd-menu button.bd-row:active {
+    background: var(--bd-control-hover);
+}
+
+.bd-menu .bd-row[aria-disabled="true"] {
+    opacity: 0.5;
+    cursor: default;
+}
+
+/* The account menu's icon-only choices: the others fill with the hover colour, the chosen one stays inverse. */
+.bd-theme--compact .bd-theme__option:hover:not(.is-checked) {
+    background: var(--bd-control-hover);
+}

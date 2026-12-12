@@ -19,12 +19,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import dev.vladleesi.braindanceapp.resources.Res
-import dev.vladleesi.braindanceapp.resources.about_developer
-import dev.vladleesi.braindanceapp.resources.about_perspective
-import dev.vladleesi.braindanceapp.resources.about_series
 import dev.vladleesi.braindanceapp.resources.about_storyline
 import dev.vladleesi.braindanceapp.resources.game_facts_title
-import dev.vladleesi.braindanceapp.system.desktopLayout
 import dev.vladleesi.braindanceapp.ui.components.ExpandableText
 import dev.vladleesi.braindanceapp.ui.components.InfoCard
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
@@ -34,14 +30,15 @@ import dev.vladleesi.braindanceapp.ui.style.divider
 import dev.vladleesi.braindanceapp.ui.style.productType
 import dev.vladleesi.braindanceapp.ui.style.text
 import dev.vladleesi.braindanceapp.ui.style.textMuted
+import dev.vladleesi.braindanceapp.ui.viewmodels.FactLabel
 import dev.vladleesi.braindanceapp.ui.viewmodels.GameFact
 import dev.vladleesi.braindanceapp.ui.viewmodels.GameFactsModel
 import dev.vladleesi.braindanceapp.ui.viewmodels.GameWebsiteLinks
+import dev.vladleesi.braindanceapp.ui.viewmodels.label
 import dev.vladleesi.braindanceapp.utils.placeholder
 import org.jetbrains.compose.resources.stringResource
 
-private val LabelWidthDesktop = 112.dp
-private val LabelWidthCompact = 104.dp
+private val LabelWidth = 104.dp
 
 /**
  * The About card: the game's credits and modes as a definition list, then its websites and community pages. A fact the
@@ -67,7 +64,7 @@ internal fun GameAbout(
         if (!facts.isEmpty && !websiteLinks.isEmpty) {
             Row(Modifier.fillMaxWidth().height(Dimens.one).background(divider)) {}
         }
-        AboutLinks(websiteLinks = websiteLinks, onOpenLink = onOpenLink, placeholder = placeholder)
+        AboutLinks(websiteLinks = websiteLinks, onOpenLink = onOpenLink)
     }
 }
 
@@ -78,7 +75,7 @@ private fun FactRow(fact: GameFact) {
             text = stringResource(fact.label),
             style = productType.label.copy(fontWeight = FontWeight.Normal),
             color = textMuted,
-            modifier = Modifier.width(if (desktopLayout() != null) LabelWidthDesktop else LabelWidthCompact),
+            modifier = Modifier.width(LabelWidth),
         )
         Text(
             text = fact.value,
@@ -94,15 +91,14 @@ internal fun GameStoryline(
     storyline: String,
     modifier: Modifier = Modifier,
     placeholder: Boolean = false,
-    onCollapse: (suspend (Int) -> Boolean)? = null,
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(Dimens.space3)) {
         Text(
             stringResource(Res.string.about_storyline),
-            style = if (desktopLayout() != null) productType.h2 else productType.h2Mobile,
+            style = productType.h2Mobile,
             modifier = Modifier.semantics { heading() },
         )
-        ExpandableText(text = storyline, placeholder = placeholder, onCollapse = onCollapse)
+        ExpandableText(text = storyline, placeholder = placeholder)
     }
 }
 
@@ -115,9 +111,9 @@ internal fun GameAboutPreview() {
                 GameFactsModel(
                     rows =
                         listOf(
-                            GameFact(Res.string.about_developer, "CD Projekt Red"),
-                            GameFact(Res.string.about_series, "The Witcher"),
-                            GameFact(Res.string.about_perspective, "Third person"),
+                            GameFact(FactLabel.Developer, "CD Projekt Red"),
+                            GameFact(FactLabel.Series, "The Witcher"),
+                            GameFact(FactLabel.Perspective, "Third person"),
                         ),
                 ),
             websiteLinks = GameWebsiteLinks(),
