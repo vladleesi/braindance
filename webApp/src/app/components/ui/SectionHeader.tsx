@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
+import type { ReactNode } from "react";
 import { Link } from "../../router/Link";
 import { strings } from "../../strings";
 import { Icon } from "./Icon";
@@ -13,11 +14,14 @@ export function SectionHeader({
     seeAll,
     viewAll,
     id,
+    controls,
 }: {
     title: string;
     seeAll?: string;
     viewAll?: string;
     id?: string;
+    /** Controls for what the header introduces, such as a row's Previous and Next, after its links. */
+    controls?: ReactNode;
 }) {
     return (
         <div className="bd-section-header">
@@ -36,6 +40,7 @@ export function SectionHeader({
                     <Icon name="chevronRight" size={16} strokeWidth={2} />
                 </Link>
             )}
+            {controls}
         </div>
     );
 }

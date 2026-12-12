@@ -86,6 +86,8 @@ export const strings = {
     seeAllOf: (section: string) => `See all ${section}`,
     // The link of a section that opens another page rather than its own list.
     viewAll: "View all",
+    /** A sideways row's buttons, inside its section, which names the row. */
+    scrollRow: { previous: "Previous", next: "Next" },
     viewAllOf: (section: string) => `View all ${section}`,
     breadcrumb: "Breadcrumb",
     loading: "Loading",
@@ -327,8 +329,6 @@ export const strings = {
         showAll: (count: number) => `Show all ${count}`,
         showFewer: "Show fewer",
         similar: "Similar games",
-        previous: "Previous",
-        next: "Next",
         whereToBuy: "Where to buy",
         timeToBeat: "Time to beat",
         hours: (text: string) => `~${text} h`,

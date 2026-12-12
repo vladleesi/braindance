@@ -384,9 +384,11 @@ system share sheet through ShareKit:
 Android's chooser or iOS's activity sheet. Where there is no sheet,
 or it cannot open, the button copies the message and shows a check mark for two seconds; cancelling the sheet is not
 an error. UI tests provide their own `ShareSheet` through `LocalShareSheet`, because the real sheet needs a running
-app. The web app's `ShareButton.tsx` shares the same link, which Kotlin builds (`shareUrl` in `core`). Phones open the
-system share sheet where the browser has one. Elsewhere, and when there is no sheet, the link is copied and a toast
-confirms it. A cancelled share says nothing.
+app. The web app's `ShareButton.tsx` shares the same link, which Kotlin builds (`shareUrl` in `core`), and opens the
+system share sheet through ShareKit too (`ShareLinks.openSheet` in the web facade). It calls it from the click itself,
+since browsers open the sheet only during that gesture. Where the browser has no sheet, phones copy the link and a toast
+confirms it, and larger screens open a menu with Copy link and the places `ShareLinks.targets` gives. A cancelled share
+says nothing.
 
 ### Search and link previews
 

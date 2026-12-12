@@ -90,6 +90,79 @@ describe("Home", () => {
         expect(screen.queryByText(strings.home.loading)).toBeNull();
     });
 
+    describe("a shelf wider than its space", () => {
+        /** Home with Popular ready, its row given the layout jsdom lacks: [width] wide, showing part of [content]. */
+        async function renderPopular(layout: { width: number; content: number }) {
+            const fake = fakeApp();
+            await renderApp("/", fake);
+            act(() =>
+                only(fake.homes).state.set({
+                    ...homeView(LoadStatus.Ready),
+                    popular: shelf(LoadStatus.Ready, [game(1, "Alpha"), game(2, "Beta")]),
+                } as never),
+            );
+            const popular = section(strings.popularRightNow);
+            const row = popular.querySelector(".bd-shelf__row") as HTMLElement;
+            const scrollBy = vi.fn();
+            Object.defineProperties(row, {
+                clientWidth: { configurable: true, value: layout.width },
+                scrollWidth: { configurable: true, value: layout.content },
+                scrollLeft: { configurable: true, writable: true, value: 0 },
+                scrollBy: { configurable: true, value: scrollBy },
+            });
+            act(() => {
+                row.dispatchEvent(new Event("scroll"));
+            });
+            return { popular, row, scrollBy };
+        }
+
+        const button = (scope: HTMLElement, name: string) => scope.querySelector(`button[aria-label="${name}"]`);
+
+        it("gets Previous and Next in its header with a mouse, unavailable at each end", async () => {
+            const { popular, row, scrollBy } = await renderPopular({ width: 400, content: 1000 });
+            const previous = within(popular).getByRole("button", { name: strings.scrollRow.previous });
+            const next = within(popular).getByRole("button", { name: strings.scrollRow.next });
+            expect(previous.closest(".bd-section-header")).toBeTruthy();
+            expect(previous.getAttribute("aria-disabled")).toBe("true");
+            expect(next.getAttribute("aria-disabled")).toBeNull();
+
+            await userEvent.click(next);
+            expect(scrollBy).toHaveBeenCalledWith({ left: 320, behavior: "smooth" });
+            await userEvent.click(previous);
+            expect(scrollBy).toHaveBeenCalledTimes(1);
+
+            row.scrollLeft = 600;
+            act(() => {
+                row.dispatchEvent(new Event("scroll"));
+            });
+            expect(next.getAttribute("aria-disabled")).toBe("true");
+            expect(previous.getAttribute("aria-disabled")).toBeNull();
+            await userEvent.click(next);
+            expect(scrollBy).toHaveBeenCalledTimes(1);
+            await userEvent.click(previous);
+            expect(scrollBy).toHaveBeenLastCalledWith({ left: -320, behavior: "smooth" });
+        });
+
+        it("jumps instead of gliding when the user asks for less motion", async () => {
+            media.set({ reducedMotion: true });
+            const { popular, scrollBy } = await renderPopular({ width: 400, content: 1000 });
+            await userEvent.click(within(popular).getByRole("button", { name: strings.scrollRow.next }));
+            expect(scrollBy).toHaveBeenCalledWith({ left: 320, behavior: "auto" });
+        });
+
+        it("gets no buttons on a touch screen, which swipes instead", async () => {
+            media.set({ precisePointer: false });
+            const { popular } = await renderPopular({ width: 400, content: 1000 });
+            expect(button(popular, strings.scrollRow.next)).toBeNull();
+        });
+
+        it("gets no buttons when its cards fit", async () => {
+            const { popular } = await renderPopular({ width: 1000, content: 1000 });
+            expect(button(popular, strings.scrollRow.previous)).toBeNull();
+            expect(button(popular, strings.scrollRow.next)).toBeNull();
+        });
+    });
+
     it("links See all to each full list, and View all of the week to Releases", async () => {
         await renderApp("/");
         const seeAll = screen.getAllByRole("link", { name: /^See all/ }).map((link) => link.getAttribute("href"));

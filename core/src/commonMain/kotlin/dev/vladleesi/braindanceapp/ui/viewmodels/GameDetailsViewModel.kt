@@ -55,6 +55,11 @@ class GameDetailsViewModel(
     // The entry or version the page shows: the screen's game at first, then each version switched to in place.
     private var shownId = gameId
 
+    // The details this page has loaded, by the ID they were requested for, so switching back to a version shows it at
+    // once with no request. It holds only the versions the selector offers, so it never outgrows the selector, and a
+    // refresh starts over.
+    private val loadedDetails = mutableMapOf<Int, GameDetails>()
+
     // The game similar games were last requested for, so switching versions of one game requests them once.
     private var recommendationsFor: Int? = null
 
@@ -63,17 +68,42 @@ class GameDetailsViewModel(
     }
 
     override fun onRefresh() {
+        loadedDetails.clear()
         loadDetails(shownId, inPlace = false)
     }
 
+    /** Keeps [details] for a later switch back to [id], with only the loaded versions its selector still offers. */
+    private fun keepLoaded(
+        id: Int,
+        details: GameDetails,
+    ) {
+        val offered =
+            details.relations.versions
+                ?.options
+                .orEmpty()
+                .mapTo(mutableSetOf()) { it.id }
+        loadedDetails.keys.retainAll(offered)
+        if (id in offered) loadedDetails[id] = details
+    }
+
+    /** Whether [id] has loaded on this page, so [showVersion] would show it at once. */
+    fun hasLoaded(id: Int): Boolean = id in loadedDetails
+
     /**
-     * Shows [id], the page's game or one of its versions, in place, as the version selector switches them: the page
-     * stays on screen, with [id] selected at once, until its details replace it. Before the page has loaded, or after
-     * it failed, [id] loads as a page of its own.
+     * Shows [id], the page's game or one of its versions, in place, as the version selector switches them. A
+     * version this page has loaded shows at once, with no request and no loading state. Otherwise the page stays on
+     * screen, with [id] selected at once, until its details replace it. Before the page has loaded, or after it
+     * failed, [id] loads as a page of its own.
      */
     fun showVersion(id: Int) {
         if (id == shownId) return
         shownId = id
+        loadedDetails[id]?.let { details ->
+            detailsJob?.cancel()
+            detailsState.value = GameDetailsState.Success(details)
+            if (details.id != recommendationsFor) loadRecommendations(details.id)
+            return
+        }
         val shown = (detailsState.value as? GameDetailsState.Success)?.gameDetails
         if (shown == null) {
             loadDetails(id, inPlace = false)
@@ -98,6 +128,7 @@ class GameDetailsViewModel(
                     when (val outcome = gameDetailsRepo.gameDetails(id)) {
                         is Outcome.Success -> {
                             val details = outcome.value.toGameDetails()
+                            keepLoaded(id, details)
                             // An edition or update shows its game's relations, so similar games follow the game.
                             if (details.id != recommendationsFor) loadRecommendations(details.id)
                             GameDetailsState.Success(details)

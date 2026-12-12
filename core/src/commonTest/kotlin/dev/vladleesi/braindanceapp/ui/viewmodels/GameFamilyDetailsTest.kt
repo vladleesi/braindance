@@ -337,6 +337,66 @@ class GameFamilyDetailsTest : ViewModelTest() {
         }
 
     @Test
+    fun aVersionThePageHasLoadedShowsAtOnceWithoutARequest() =
+        runTest(dispatcher) {
+            val requestedDetails = mutableListOf<String>()
+            val update =
+                """[{"id":230102,"name":"The Witcher 3: Wild Hunt - Free Next-Gen Update","kind":"update",""" +
+                    """"canonical_id":1942,"canonical":$witcher,$witcherFamily}]"""
+            val game = """[${witcher.dropLast(1)},"canonical_id":1942,$witcherFamily}]"""
+            val viewModel =
+                viewModel(
+                    1942,
+                    { id ->
+                        requestedDetails += id
+                        if (id == "230102") update else game
+                    },
+                    mutableListOf(),
+                )
+            viewModel.load()
+            advanceUntilIdle()
+            assertFalse(viewModel.hasLoaded(230102))
+            viewModel.showVersion(230102)
+            advanceUntilIdle()
+            assertTrue(viewModel.hasLoaded(1942))
+            assertTrue(viewModel.hasLoaded(230102))
+
+            // Back to the game and over to the update again: each shows at once, before anything runs, with no
+            // loading state.
+            viewModel.showVersion(1942)
+            val game1942 = viewModel.gameDetailsState.value as GameDetailsState.Success
+            assertFalse(game1942.isSwitchingVersion)
+            assertEquals("The Witcher 3: Wild Hunt", game1942.gameDetails.name)
+            assertEquals(
+                1942,
+                game1942.gameDetails.relations.versions
+                    ?.selectedId,
+            )
+            viewModel.showVersion(230102)
+            val update230102 = viewModel.gameDetailsState.value as GameDetailsState.Success
+            assertFalse(update230102.isSwitchingVersion)
+            assertEquals("The Witcher 3: Wild Hunt - Free Next-Gen Update", update230102.gameDetails.name)
+            advanceUntilIdle()
+            assertEquals(listOf("1942", "230102"), requestedDetails)
+
+            // Only versions the selector offers are kept: an expansion is not one of them.
+            viewModel.showVersion(12503)
+            advanceUntilIdle()
+            assertFalse(viewModel.hasLoaded(12503))
+            assertTrue(viewModel.hasLoaded(1942))
+            viewModel.showVersion(230102)
+            advanceUntilIdle()
+            assertEquals(listOf("1942", "230102", "12503"), requestedDetails)
+
+            // A refresh starts over: the shown version loads again, and the other one is no longer kept.
+            viewModel.refresh()
+            advanceUntilIdle()
+            assertEquals(listOf("1942", "230102", "12503", "230102"), requestedDetails)
+            assertFalse(viewModel.hasLoaded(1942))
+            assertTrue(viewModel.hasLoaded(230102))
+        }
+
+    @Test
     fun aSelectedVersionTheListLacksIsStillShown() =
         runTest(dispatcher) {
             // An edition of an edition resolves to the game, but the API lists only the game's direct editions.

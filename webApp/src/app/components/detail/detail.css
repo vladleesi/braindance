@@ -74,6 +74,27 @@
     gap: 20px;
 }
 
+/* On larger screens the hero grows with the window's width, so a wide monitor shows as much of the art as a laptop
+   does: the same share of the width, up to about three fifths of the window's height so the page below stays in reach,
+   and never less than its content. The trail stays on top, and what follows it sits at the bottom, over the darkest
+   part of the scrim. The loading hero takes the same height, so nothing moves when the page arrives. */
+@media (width >= 48em) {
+    .bd-detail-hero {
+        display: flex;
+        flex-direction: column;
+        min-height: min(31vw, 62vh);
+    }
+
+    .bd-detail-hero__inner {
+        flex: 1;
+        width: 100%;
+    }
+
+    .bd-detail-hero__inner > .bd-detail-top + * {
+        margin-top: auto;
+    }
+}
+
 .bd-detail-top {
     min-height: 44px;
     display: flex;
@@ -486,6 +507,12 @@
     gap: 48px;
 }
 
+/* What follows both columns, across the page's width: the wrapping body puts it on its own line. */
+.bd-detail-after {
+    flex: 1 1 100%;
+    min-width: 0;
+}
+
 .bd-detail-aside {
     flex: 1 1 300px;
     min-width: 0;
@@ -669,14 +696,47 @@
     margin: 0 -4px;
 }
 
+/* The strip shows a thin scrollbar, in a quiet colour that firms up while the pointer is over it, so the media past its
+   edge is visibly there and can be dragged to, across or down. Chrome, Edge, and Safari draw it from the -webkit-
+   scrollbar parts, which stay on screen even where the system hides scrollbars until something scrolls; Firefox,
+   which has no such parts, draws its own thin one. The padding after the thumbnails keeps the bar clear of the
+   selected one's ring. */
 .bd-media-thumbs__list {
     margin: 0;
-    padding: 4px;
+    padding: 4px 4px 12px;
     list-style: none;
     display: flex;
     gap: 12px;
     overflow-x: auto;
-    scrollbar-width: none;
+}
+
+.bd-media-thumbs__list::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+.bd-media-thumbs__list::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.bd-media-thumbs__list::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background: var(--bd-divider);
+}
+
+.bd-media-thumbs__list:hover::-webkit-scrollbar-thumb {
+    background: var(--bd-muted);
+}
+
+@supports not selector(::-webkit-scrollbar) {
+    .bd-media-thumbs__list {
+        scrollbar-width: thin;
+        scrollbar-color: var(--bd-divider) transparent;
+    }
+
+    .bd-media-thumbs__list:hover {
+        scrollbar-color: var(--bd-muted) transparent;
+    }
 }
 
 .bd-media-thumbs__list > li {
@@ -698,6 +758,7 @@
     .bd-media-thumbs__list {
         position: absolute;
         inset: 0 -4px 0 -4px;
+        padding: 4px 12px 4px 4px;
         flex-direction: column;
         overflow: hidden auto;
     }
@@ -756,32 +817,6 @@
     display: flex;
     align-items: center;
     justify-content: center;
-}
-
-/* Rows that scroll sideways */
-
-.bd-side-scroll {
-    display: flex;
-    gap: 16px;
-    margin: -4px -12px -12px -4px;
-    padding: 4px 12px 12px 4px;
-    overflow-x: auto;
-    scrollbar-width: none;
-    list-style: none;
-}
-
-.bd-side-scroll > li {
-    flex: 0 0 128px;
-    min-width: 0;
-}
-
-.bd-similar .bd-card__title {
-    font-size: 0.8125rem;
-}
-
-.bd-scroll-buttons {
-    display: flex;
-    gap: 8px;
 }
 
 /* Related releases */
@@ -1397,7 +1432,7 @@
     }
 
     .bd-media-thumbs__list {
-        padding: 4px var(--bd-gutter);
+        padding: 4px var(--bd-gutter) 12px;
         gap: 10px;
     }
 
@@ -1408,17 +1443,6 @@
 
     .bd-thumb img {
         opacity: 0.65;
-    }
-
-    /* Rows that scroll sideways run to both edges of the screen, and start and end at the gutter. */
-    .bd-side-scroll {
-        gap: 12px;
-        margin: -4px calc(-1 * var(--bd-gutter)) -12px;
-        padding: 4px var(--bd-gutter) 12px;
-    }
-
-    .bd-similar .bd-card {
-        gap: 8px;
     }
 
     .bd-related {

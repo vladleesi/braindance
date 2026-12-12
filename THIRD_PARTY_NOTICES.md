@@ -44,8 +44,8 @@ The web app's JavaScript bundle includes React and React DOM 19.3.1 and Schedule
 under the [BSD-3-Clause license](LICENSES/js-joda-BSD-3-Clause.txt). `webApp/package-lock.json` pins them, and the
 bundle keeps their license comments. Its Kotlin part, compiled from the `core` and `webApp` modules, includes the
 Kotlin standard library, kotlinx.coroutines, kotlinx.serialization, kotlinx-datetime, kotlinx-io, atomicfu,
-kotlinx-browser, the Ktor client, Koin with Stately, Napier, and Lifecycle ViewModel with AndroidX Annotation and
-Collection, all under [Apache-2.0](LICENSES/Apache-2.0.txt).
+kotlinx-browser, the Ktor client, Koin with Stately, Napier, ShareKit, and Lifecycle ViewModel with AndroidX Annotation
+and Collection, all under [Apache-2.0](LICENSES/Apache-2.0.txt).
 
 The web app's build and test tools in `webApp/package-lock.json` (Vite, TypeScript, Biome, Vitest, jsdom, Testing
 Library, Storybook with its docs and accessibility add-ons, and their dependencies) and Kotlin's JavaScript test tooling

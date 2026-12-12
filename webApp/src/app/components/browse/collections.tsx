@@ -8,6 +8,7 @@ import { type CardShape, CardSkeleton } from "../ui/CardSkeleton";
 import { classes } from "../ui/classes";
 import { SectionHeader } from "../ui/SectionHeader";
 import { EmptySection, FailedSection } from "../ui/SectionNotice";
+import { useSideScroll } from "../ui/SideScroll";
 
 /** The width class of a shelf's cards: Popular's covers, Most anticipated's smaller ones, or 16:9 art. */
 export type ShelfSize = "cover" | "coverSmall" | "art";
@@ -58,9 +59,16 @@ export function Shelf<T>({
     children,
 }: ShelfProps<T>) {
     const id = useId();
+    const { rowRef, controls } = useSideScroll(strings.scrollRow);
     return (
         <section className="bd-shelf" aria-labelledby={id} data-shelf-status={status.name}>
-            <SectionHeader id={id} title={title} {...(seeAll ? { seeAll } : {})} {...(viewAll ? { viewAll } : {})} />
+            <SectionHeader
+                id={id}
+                title={title}
+                {...(seeAll ? { seeAll } : {})}
+                {...(viewAll ? { viewAll } : {})}
+                controls={controls}
+            />
             {status.name === "Loading" && (
                 <div className={classes("bd-shelf__row", `bd-shelf__row--${size}`)} aria-hidden="true">
                     <Placeholders shape={shape} count={placeholders} />
@@ -69,7 +77,7 @@ export function Shelf<T>({
             {status.name === "Failed" && <FailedSection error={error} onRetry={onRetry} />}
             {status.name === "Empty" && <EmptySection />}
             {status.name === "Ready" && (
-                <ul className={classes("bd-shelf__row", `bd-shelf__row--${size}`)}>
+                <ul ref={rowRef} className={classes("bd-shelf__row", `bd-shelf__row--${size}`)}>
                     {items.map((item, index) => (
                         <li key={itemKey(item)} className="bd-shelf__item">
                             {children(item, index)}

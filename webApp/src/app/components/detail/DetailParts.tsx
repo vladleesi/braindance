@@ -105,15 +105,20 @@ export function HeroFacts({ facts, ruled = false }: { facts: Fact[]; ruled?: boo
     );
 }
 
-/** The page under the hero: the main column and, on desktop, the side rail. */
+/**
+ * The page under the hero: the main column and, on desktop, the side rail, then [after] across the page's full width,
+ * such as a shelf of other games.
+ */
 export function DetailBody({
     main,
     aside,
+    after,
     busy = false,
     className,
 }: {
     main: ReactNode;
     aside?: ReactNode;
+    after?: ReactNode;
     busy?: boolean;
     className?: string;
 }) {
@@ -121,6 +126,7 @@ export function DetailBody({
         <div className={classes("bd-detail-body", className)} aria-busy={busy || undefined}>
             <div className="bd-detail-main">{main}</div>
             {aside && <aside className="bd-detail-aside">{aside}</aside>}
+            {after && <div className="bd-detail-after">{after}</div>}
         </div>
     );
 }

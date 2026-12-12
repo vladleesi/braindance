@@ -155,7 +155,12 @@ data is hidden, never "Unknown" or "—". With one score, show one.
 
 **Shelves.** A shelf is one line of cover cards. On Home's desktop layout the row fits as many cards as the page
 column holds and never scrolls. On phones, and for Similar games on Game details, a shelf scrolls sideways, edge to
-edge through the gutter, with previous and next buttons on desktop. A shelf never wraps into a grid.
+edge through the gutter. A shelf never wraps into a grid. On the web, Similar games is the same shelf as Home's Most
+anticipated and runs across the page below the main column and the side rail, never inside the main column. Any
+shelf on the web that is wider than its space gets Previous and Next at the end of its header when a mouse or trackpad
+is the pointer (`useSideScroll`). Touch screens swipe instead, and a row that fits shows no buttons. The media strip on
+Game details is not a shelf: across under the preview, or down beside it on the widest screens, it shows a thin
+scrollbar instead of buttons.
 
 **Coming soon is about features, not games.** Keep the control enabled, put a `ComingSoonNote` under it, and show a
 short snackbar when it is pressed. Never grey it out and never write "Coming soon" in a game's own facts. List unbuilt

@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import type { GameCard, GamePage, MediaItem, RelatedGroupView, Shelf, VersionChip } from "braindance";
-import { type KeyboardEvent, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import type { GameCard, GamePage, Shelf as GameShelf, MediaItem, RelatedGroupView, VersionChip } from "braindance";
+import { type KeyboardEvent, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "../../router/Link";
 import { strings } from "../../strings";
-import { GameCover } from "../browse/cards";
+import { cardSizes, GameCover } from "../browse/cards";
+import { Shelf } from "../browse/collections";
 import { usePhoneLayout } from "../browse/PageParts";
 import { MediaStill } from "../media/MediaStill";
 import { useMediaQuery } from "../shell/useMediaQuery";
-import { Button, ExternalButtonLink, IconButton } from "../ui/Button";
-import { CardSkeleton } from "../ui/CardSkeleton";
+import { Button, ExternalButtonLink } from "../ui/Button";
 import { RadioChip, TabChip } from "../ui/Chip";
 import { classes } from "../ui/classes";
 import { Icon } from "../ui/Icon";
@@ -376,127 +376,30 @@ export function Related({ groups }: { groups: RelatedGroupView[] }) {
     );
 }
 
-/** Similar games in a row that scrolls sideways, with Previous and Next on desktop. Hidden when there are none. */
-export function SimilarGames({ similar }: { similar: Shelf<GameCard> }) {
-    const phone = usePhoneLayout();
-    const row = useRef<HTMLUListElement | null>(null);
-    const reduced = useMediaQuery("(prefers-reduced-motion: reduce)");
-    const [observe, edges] = useScrollEdges();
-    const rowRef = useCallback(
-        (element: HTMLUListElement | null) => {
-            row.current = element;
-            observe(element);
-        },
-        [observe],
-    );
+/**
+ * Similar games as a shelf across the page, the same as Home's: Most anticipated's cover size, and Previous and Next
+ * where the row is wider than the page. Hidden when there are none, and when they fail, since the page is complete
+ * without them.
+ */
+export function SimilarGames({ similar }: { similar: GameShelf<GameCard> }) {
     const status = similar.status.name;
     if (status === "Empty" || status === "Failed") return null;
-    const scroll = (direction: 1 | -1) => {
-        const element = row.current;
-        if (!element || (direction < 0 ? edges.start : edges.end)) return;
-        element.scrollBy({ left: direction * element.clientWidth * 0.8, behavior: reduced ? "auto" : "smooth" });
-    };
     return (
-        <DetailSection
+        <Shelf
             title={strings.game.similar}
-            className="bd-similar"
-            after={
-                !phone &&
-                status === "Ready" && (
-                    <div className="bd-scroll-buttons">
-                        <ScrollButton
-                            icon="chevronLeft"
-                            label={strings.game.previous}
-                            atEdge={edges.start}
-                            onClick={() => scroll(-1)}
-                        />
-                        <ScrollButton
-                            icon="chevronRight"
-                            label={strings.game.next}
-                            atEdge={edges.end}
-                            onClick={() => scroll(1)}
-                        />
-                    </div>
-                )
-            }
+            status={similar.status}
+            error={similar.error}
+            items={similar.items}
+            itemKey={(game) => game.id}
+            // A failed shelf is hidden above, so it never offers Try again.
+            onRetry={() => undefined}
+            size="coverSmall"
+            shape="coverTitle"
+            placeholders={8}
         >
-            {status === "Loading" ? (
-                <div className="bd-side-scroll" aria-hidden="true">
-                    {["a", "b", "c", "d", "e", "f", "g"].map((key) => (
-                        <span key={key} className="bd-side-scroll__placeholder">
-                            <CardSkeleton shape="coverTitle" />
-                        </span>
-                    ))}
-                </div>
-            ) : (
-                <ul ref={rowRef} className="bd-side-scroll">
-                    {similar.items.map((game) => (
-                        <li key={game.id}>
-                            <GameCover game={game} sizes="128px" showLabel={false} />
-                        </li>
-                    ))}
-                </ul>
-            )}
-        </DetailSection>
+            {(game) => <GameCover game={game} sizes={cardSizes.shelfCoverSmall} showLabel={false} />}
+        </Shelf>
     );
-}
-
-/**
- * Previous or Next for a row that scrolls sideways. At the row's end it reads as unavailable but keeps focus, so a
- * keyboard user who pressed it to the end is not dropped to the top of the page.
- */
-function ScrollButton({
-    icon,
-    label,
-    atEdge,
-    onClick,
-}: {
-    icon: "chevronLeft" | "chevronRight";
-    label: string;
-    atEdge: boolean;
-    onClick: () => void;
-}) {
-    return (
-        <IconButton
-            icon={icon}
-            label={label}
-            tone="filled"
-            size="sm"
-            iconSize={16}
-            iconStrokeWidth={2}
-            aria-disabled={atEdge || undefined}
-            onClick={onClick}
-        />
-    );
-}
-
-/**
- * Whether a row that scrolls sideways shows its start and its end, kept current as it scrolls, resizes, or gains and
- * loses items. Give the returned function the row element from its `ref`.
- */
-function useScrollEdges() {
-    const [element, setElement] = useState<HTMLElement | null>(null);
-    const [edges, setEdges] = useState({ start: true, end: true });
-    useEffect(() => {
-        if (!element) return;
-        const update = () => {
-            const start = element.scrollLeft <= 1;
-            const end = element.scrollLeft + element.clientWidth >= element.scrollWidth - 1;
-            setEdges((shown) => (shown.start === start && shown.end === end ? shown : { start, end }));
-        };
-        update();
-        element.addEventListener("scroll", update, { passive: true });
-        const resize = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(update);
-        resize?.observe(element);
-        const items = new MutationObserver(update);
-        items.observe(element, { childList: true });
-        return () => {
-            element.removeEventListener("scroll", update);
-            resize?.disconnect();
-            items.disconnect();
-        };
-    }, [element]);
-    return [setElement, edges] as const;
 }
 
 /** The rail: where to buy, time to beat, and the facts with the game's links. Each shows only with something in it. */

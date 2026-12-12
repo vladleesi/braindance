@@ -21,6 +21,8 @@ The Braindance API is versioned and released separately.
   twice. When the server is down, your account says so within about 3 seconds. When the connection hangs without an
   answer, it takes up to 33 seconds instead of 5. Try again on your account always tries again, unless the server
   asked to wait.
+- On a game's page, switching back to an edition or update you have already looked at shows it at once, without
+  loading it again. Refreshing the page loads it fresh.
 
 ### Web
 
@@ -42,6 +44,12 @@ The Braindance API is versioned and released separately.
 - Pages start sooner, especially on slow connections: each page names the code it needs, and the theme applies without
   waiting for a separate file. On phones, covers download at a smaller size, which can look slightly softer on the
   sharpest screens.
+- On a computer, a game's banner grows with the window, so a large monitor shows as much of the art as a laptop.
+  Shelves that scroll sideways, such as Home's and Similar games, get Previous and Next buttons when a mouse or
+  trackpad is in use, and a game's media strip shows a thin scrollbar. Similar games now runs across the page below
+  the store links, like Home's shelves.
+- Switching to an edition you have already looked at fades over to it, or swaps at once if you have asked your system
+  for less motion. A switch that loads quickly no longer flashes the loading shimmer: it appears only after a moment.
 
 ### Website and documentation
 

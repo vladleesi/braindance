@@ -10,6 +10,8 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 /** An older response never replaces newer state, and repeated presses never double a request. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -111,6 +113,50 @@ internal class StaleResponseTest : FacadeTest() {
                     .game
                     ?.name,
             )
+        }
+
+    @Test
+    fun switchingBackToALoadedVersionShowsItAtOnceWithoutARequest() =
+        runFacadeTest {
+            val family =
+                """"family":{"variants":[{"id":43,"name":"Base game - Deluxe Edition","kind":"edition",""" +
+                    """"label":"Deluxe Edition"}],"extras":[],"other_versions":[],"included_in":[],"contents":[]}"""
+            val base = """{"id":42,"name":"Base game","kind":"game"}"""
+            val screen =
+                app { request ->
+                    when (request.url.parameters["id"]) {
+                        "43" ->
+                            json(
+                                """[{"id":43,"name":"Deluxe Edition","kind":"edition","canonical_id":42,""" +
+                                    """"canonical":$base,$family}]""",
+                            )
+                        else -> json("""[{"id":42,"name":"Base game","kind":"game","canonical_id":42,$family}]""")
+                    }
+                }.openGame(42).alsoDisposeLater { dispose() }
+            advanceUntilIdle()
+            assertFalse(screen.isVersionLoaded(43))
+            screen.showVersion(43)
+            advanceUntilIdle()
+            assertTrue(screen.isVersionLoaded(42))
+            assertEquals(2, requestsTo("/v1/games/details"))
+
+            val published = mutableListOf<GameView>()
+            val stop = screen.state.subscribe { published += screen.state.get() }
+            screen.showVersion(42)
+            advanceUntilIdle()
+            stop()
+
+            // The game comes back at once, never through a busy state, and its details are not requested again.
+            assertTrue(published.isNotEmpty())
+            published.forEach { view ->
+                assertEquals("Base game", view.game?.name)
+                assertFalse(view.switchingVersion)
+            }
+            assertEquals(2, requestsTo("/v1/games/details"))
+            assertFalse(screen.isVersionLoaded(-1))
+            assertFalse(screen.isVersionLoaded(1.5.unsafeCast<Int>()))
+            screen.dispose()
+            assertFalse(screen.isVersionLoaded(43))
         }
 
     @Test

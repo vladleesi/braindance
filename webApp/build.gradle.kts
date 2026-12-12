@@ -329,6 +329,7 @@ kotlin {
             implementation(libs.ktor.client.core)
             implementation(libs.kotlinx.datetime)
             implementation(libs.kotlinx.browser)
+            implementation(libs.sharekit)
         }
         jsTest.dependencies {
             implementation(libs.unit.tests.kotlin)

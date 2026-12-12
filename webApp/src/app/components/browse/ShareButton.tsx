@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
+import { ShareSheetResult } from "braindance";
 import { useCallback, useId, useRef, useState } from "react";
 import { useApp } from "../../bridge/AppContext";
 import { strings } from "../../strings";
@@ -10,13 +11,9 @@ import { ExternalLink } from "../ui/TextLink";
 import { useDismiss } from "../ui/useDismiss";
 import { usePhoneLayout } from "./PageParts";
 
-/** Whether the browser has a share sheet that takes [data]: most phones, Safari, and Chrome and Edge on Windows. */
-function hasShareSheet(data: ShareData): boolean {
-    return typeof navigator.share === "function" && (navigator.canShare?.(data) ?? true);
-}
-
 /**
- * Shares a page's public link from Kotlin through the system's share sheet wherever the browser has one. Without one,
+ * Shares a page's public link from Kotlin through the system's share sheet, which Kotlin opens with ShareKit wherever
+ * the browser has one: most phones, Safari, and Chrome and Edge on Windows. Without one,
  * a phone copies the link and a toast confirms it, and a larger screen opens a menu with Copy link and the places
  * Kotlin gives for the link, such as an email draft. A cancelled share says nothing.
  */
@@ -53,18 +50,13 @@ export function ShareButton({
             toast(strings.linkNotCopied);
         }
     };
-    const share = async () => {
-        const data = { title: message, url };
-        if (hasShareSheet(data)) {
-            try {
-                await navigator.share(data);
-                return;
-            } catch (error) {
-                if (error instanceof DOMException && error.name === "AbortError") return;
-            }
-        }
-        if (phone) await copy();
-        else setOpen((shown) => !shown);
+    // Called straight from the click: browsers open the sheet only during the gesture that asks for it.
+    const share = () => {
+        app.share.openSheet(url, message, (result) => {
+            if (result !== ShareSheetResult.Unavailable) return;
+            if (phone) void copy();
+            else setOpen((shown) => !shown);
+        });
     };
 
     if (phone) {
@@ -75,7 +67,7 @@ export function ShareButton({
                 tone="filled"
                 iconSize={19}
                 iconStrokeWidth={1.9}
-                onClick={() => void share()}
+                onClick={share}
             />
         );
     }
@@ -89,7 +81,7 @@ export function ShareButton({
                 aria-label={label}
                 aria-expanded={open}
                 aria-controls={panelId}
-                onClick={() => void share()}
+                onClick={share}
             >
                 {strings.share}
             </Button>

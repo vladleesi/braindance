@@ -437,6 +437,9 @@ class GameScreen internal constructor(
         if (!scope.disposed && id.isWholeId()) viewModel.showVersion(id)
     }
 
+    /** Whether the version [id] has loaded on this page, so [showVersion] shows it at once, with no request. */
+    fun isVersionLoaded(id: Int): Boolean = !scope.disposed && id.isWholeId() && viewModel.hasLoaded(id)
+
     /** Loads the page again after it failed. */
     fun retry() {
         if (!scope.disposed && viewModel.gameDetailsState.value is GameDetailsState.Error) viewModel.refresh()

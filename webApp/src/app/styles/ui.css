@@ -635,6 +635,12 @@
     gap: 16px;
 }
 
+/* Previous and Next for a row that scrolls sideways, at the end of its header. */
+.bd-scroll-buttons {
+    display: flex;
+    gap: 8px;
+}
+
 .bd-section-header__title {
     font-size: 1.375rem;
     font-weight: 700;
@@ -645,6 +651,11 @@
     .bd-section-header__title {
         font-size: 1.25rem;
     }
+}
+
+/* The title takes the free space, so links and controls after it stay together at the end. */
+.bd-section-header > .bd-section-header__title {
+    margin-inline-end: auto;
 }
 
 /* Skeleton */

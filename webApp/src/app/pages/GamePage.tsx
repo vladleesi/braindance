@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import { type GamePage as GameDetails, type GameScreen, type GameView, ListKind, type VersionChip } from "braindance";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useApp } from "../bridge/AppContext";
 import { useObservable } from "../bridge/useObservable";
 import { usePhoneLayout } from "../components/browse/PageParts";
@@ -24,6 +24,7 @@ import { useToast } from "../components/shell/Toast";
 import type { Crumb } from "../components/ui/Breadcrumb";
 import { classes } from "../components/ui/classes";
 import { Skeleton } from "../components/ui/Skeleton";
+import { useDelayed } from "../components/ui/useDelayed";
 import { useLingering } from "../components/ui/useLingering";
 import type { PageProps } from "../router/pages";
 import { useLocation, useOverlay, usePageHolder, useRouter } from "../router/RouterContext";
@@ -34,8 +35,24 @@ import { strings } from "../strings";
 // The viewer is its own chunk, loaded the first time it opens, and again on the next open after a failed load.
 const mediaViewer = retryableLazy(() => import("../components/media/MediaViewer"));
 
-/** How long a version switch's shimmer shows at least, so a switch that is quick still shows that it happened. */
+/**
+ * How long a version switch may take before the page shows that it is loading: a version the browser has cached
+ * arrives sooner and swaps in with no busy state. The same delay as the apps' release skeleton.
+ */
+const SWITCH_BUSY_AFTER_MS = 150;
+
+/** How long a version switch's shimmer shows at least once it shows, so it never flashes for a frame. */
 const SWITCH_SHOWN_MS = 600;
+
+/** The longest a version swap holds the old page on screen for its transition, if the new one never renders. */
+const SWAP_TRANSITION_TIMEOUT_MS = 300;
+
+/** Whether a change can cross-fade: the browser has view transitions and the user has not asked for less motion. */
+function canCrossFade(): boolean {
+    return (
+        typeof document.startViewTransition === "function" && !matchMedia("(prefers-reduced-motion: reduce)").matches
+    );
+}
 
 /** The overlay name of the media viewer in history. */
 const MEDIA_OVERLAY = "media";
@@ -71,7 +88,13 @@ function GameContent({ game, view, holder }: { game: GameDetails; view: GameView
     const [selected, setSelected] = useState(0);
     const [autoplay, setAutoplay] = useState(false);
     const index = selected < game.media.length ? selected : 0;
-    const switching = useLingering(view.switchingVersion, SWITCH_SHOWN_MS);
+    const loadingVersion = useDelayed(view.switchingVersion, SWITCH_BUSY_AFTER_MS);
+    const switching = useLingering(loadingVersion, SWITCH_SHOWN_MS);
+    // A loaded version's swap in progress: the release it shows and the end of its transition, once React renders it.
+    const pendingSwap = useRef<{ releaseId: number; finish: () => void } | null>(null);
+    useLayoutEffect(() => {
+        if (pendingSwap.current?.releaseId === game.releaseId) pendingSwap.current.finish();
+    }, [game.releaseId]);
     // Only a press of play starts a video: reopening the viewer with Forward shows its still again.
     useEffect(() => {
         if (overlay !== MEDIA_OVERLAY) setAutoplay(false);
@@ -79,8 +102,28 @@ function GameContent({ game, view, holder }: { game: GameDetails; view: GameView
 
     const selectVersion = (chip: VersionChip) => {
         if (chip.selected) return;
-        holder.showVersion(chip.id);
         router.replaceAddress(chip.path);
+        if (!holder.isVersionLoaded(chip.id) || !canCrossFade()) {
+            holder.showVersion(chip.id);
+            return;
+        }
+        // A version this page has loaded shows at once, so it cross-fades in instead of flashing a busy state. The
+        // browser keeps the old page on screen until React has rendered the new one, or the timeout passes.
+        document.startViewTransition(
+            () =>
+                new Promise<void>((resolve) => {
+                    const timer = setTimeout(resolve, SWAP_TRANSITION_TIMEOUT_MS);
+                    pendingSwap.current = {
+                        releaseId: chip.id,
+                        finish: () => {
+                            clearTimeout(timer);
+                            pendingSwap.current = null;
+                            resolve();
+                        },
+                    };
+                    holder.showVersion(chip.id);
+                }),
+        );
     };
     const openViewer = (at: number, play: boolean) => {
         setSelected(at);
@@ -114,10 +157,10 @@ function GameContent({ game, view, holder }: { game: GameDetails; view: GameView
         <div className={classes("bd-detail-page", switching && "bd-detail-page--switching")}>
             <GameHero game={game} crumbs={gameCrumbs(app.routes, from, game.name)} share={share} />
             <DetailBody
-                busy={view.switchingVersion}
+                busy={loadingVersion}
                 main={
                     <>
-                        {view.switchingVersion && (
+                        {loadingVersion && (
                             <p className="bd-visually-hidden" role="status">
                                 {strings.detail.updating}
                             </p>
@@ -128,10 +171,10 @@ function GameContent({ game, view, holder }: { game: GameDetails; view: GameView
                         {phone && rail && <div className="bd-rail">{rail}</div>}
                         {game.storyline && <Storyline text={game.storyline} />}
                         {game.related.length > 0 && <Related key={game.releaseId} groups={game.related} />}
-                        <SimilarGames similar={view.similar} />
                     </>
                 }
                 aside={phone ? undefined : rail}
+                after={<SimilarGames similar={view.similar} />}
             />
             {overlay === MEDIA_OVERLAY && game.media.length > 0 && (
                 <ErrorBoundary fallback={() => null} onError={viewerFailed}>

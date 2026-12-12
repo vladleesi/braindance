@@ -64,6 +64,7 @@ import {
     type SecurityRow,
     SecurityRowKind,
     type SessionView,
+    ShareSheetResult,
     type Shelf,
     SignInMethodKind,
     type SignInScreen,
@@ -457,6 +458,7 @@ export interface FakeGame {
     state: FakeObservable<GameView>;
     dispose: ReturnType<typeof vi.fn>;
     showVersion: ReturnType<typeof vi.fn>;
+    isVersionLoaded: ReturnType<typeof vi.fn>;
     retry: ReturnType<typeof vi.fn>;
 }
 
@@ -913,6 +915,10 @@ export function fakeApp(): FakeApp {
             supportMail: "mailto:support@example.com",
         },
         share: {
+            // No share sheet unless a test opens one, as in a desktop browser without Web Share.
+            openSheet: vi.fn((_url: string, _text: string, onResult: (result: ShareSheetResult) => void) =>
+                onResult(ShareSheetResult.Unavailable),
+            ),
             targets: vi.fn((url: string, text: string) => [
                 { kind: { name: "Email" }, url: `mailto:?subject=${text}&body=${url}` },
                 { kind: { name: "X" }, url: `https://x.example/post?url=${url}` },
@@ -968,6 +974,7 @@ export function fakeApp(): FakeApp {
                 state: new FakeObservable(gameView()),
                 dispose: vi.fn(),
                 showVersion: vi.fn(),
+                isVersionLoaded: vi.fn(() => false),
                 retry: vi.fn(),
             };
             games.push(screen);

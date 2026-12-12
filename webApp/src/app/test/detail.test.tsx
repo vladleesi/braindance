@@ -11,10 +11,11 @@ import {
     EventStatusKey,
     GiveawayEndingKind,
     LoadStatus,
+    ShareSheetResult,
 } from "braindance";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "../App";
-import { eventDate } from "../components/browse/cards";
+import { cardSizes, eventDate } from "../components/browse/cards";
 import { Router } from "../router/router";
 import { strings } from "../strings";
 import {
@@ -124,19 +125,38 @@ describe("Game page", () => {
         expect(share.getAttribute("aria-expanded")).toBe("false");
     });
 
-    it("opens the system's share sheet on a large screen where the browser has one", async () => {
-        const shareSheet = vi.fn(() => Promise.resolve());
-        vi.stubGlobal("navigator", { ...navigator, share: shareSheet, canShare: () => true });
+    it("opens the system's share sheet through Kotlin on a large screen where the browser has one", async () => {
         const fake = fakeApp();
+        vi.mocked(fake.app.share.openSheet).mockImplementation((_url, _text, onResult) =>
+            onResult(ShareSheetResult.Shared),
+        );
         startWith(fake, "openGame", gameView(DetailPhase.Ready, gamePage()));
         await renderApp("/games/42", fake);
         const share = screen.getByRole("button", { name: "Share Phantom Blade Zero" });
         await userEvent.click(share);
-        expect(shareSheet).toHaveBeenCalledWith({
-            title: strings.shareMessage("Phantom Blade Zero"),
-            url: "https://app.test/games/42",
-        });
+        expect(fake.app.share.openSheet).toHaveBeenCalledWith(
+            "https://app.test/games/42",
+            strings.shareMessage("Phantom Blade Zero"),
+            expect.any(Function),
+        );
         expect(share.getAttribute("aria-expanded")).toBe("false");
+        expect(fake.app.share.targets).not.toHaveBeenCalled();
+    });
+
+    it("stays quiet when the share sheet is closed without sharing", async () => {
+        const writeText = vi.fn(() => Promise.resolve());
+        vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
+        const fake = fakeApp();
+        vi.mocked(fake.app.share.openSheet).mockImplementation((_url, _text, onResult) =>
+            onResult(ShareSheetResult.Cancelled),
+        );
+        startWith(fake, "openGame", gameView(DetailPhase.Ready, gamePage()));
+        await renderApp("/games/42", fake);
+        const share = screen.getByRole("button", { name: "Share Phantom Blade Zero" });
+        await userEvent.click(share);
+        expect(share.getAttribute("aria-expanded")).toBe("false");
+        expect(writeText).not.toHaveBeenCalled();
+        expect(screen.queryByRole("status", { name: strings.linkCopied })).toBeNull();
     });
 
     it("says what failed and retries through Kotlin, with the offline message for no connection", async () => {
@@ -185,30 +205,120 @@ describe("Game page", () => {
         expect(fake.app.openGame).toHaveBeenCalledTimes(1);
     });
 
-    it("marks the page busy while a version loads in place", async () => {
+    it("marks the page busy once a version takes a moment to load in place", async () => {
         const fake = fakeApp();
-        startWith(
-            fake,
-            "openGame",
-            gameView(DetailPhase.Ready, gamePage("Phantom Blade Zero", { versions: versionChips(43) }), {
-                switching: true,
-            }),
-        );
-        await renderApp("/games/43", fake);
+        const page = (selected: number) => gamePage("Phantom Blade Zero", { versions: versionChips(selected) });
+        startWith(fake, "openGame", gameView(DetailPhase.Ready, page(42)));
+        await renderApp("/games/42", fake);
         vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
-        expect(document.querySelector('.bd-detail-body[aria-busy="true"]')).toBeTruthy();
-        expect(screen.getByText(strings.detail.updating)).toBeTruthy();
+        const busy = () => document.querySelector('.bd-detail-body[aria-busy="true"]');
         const shimmer = () => document.querySelector(".bd-detail-page--switching");
+        act(() => last(fake.games).state.set(gameView(DetailPhase.Ready, page(43), { switching: true })));
+        expect(busy()).toBeFalsy();
+        expect(shimmer()).toBeFalsy();
+        act(() => vi.advanceTimersByTime(150));
+        expect(busy()).toBeTruthy();
+        expect(screen.getByText(strings.detail.updating)).toBeTruthy();
         expect(shimmer()).toBeTruthy();
 
-        // A version that loads at once keeps the shimmer on long enough to be seen.
-        const done = gameView(DetailPhase.Ready, gamePage("Phantom Blade Zero", { versions: versionChips(43) }));
-        act(() => last(fake.games).state.set(done));
-        expect(document.querySelector('.bd-detail-body[aria-busy="true"]')).toBeFalsy();
+        // Once it shows, the shimmer stays long enough to be seen, even if the version arrives right after.
+        act(() => last(fake.games).state.set(gameView(DetailPhase.Ready, page(43))));
+        expect(busy()).toBeFalsy();
         expect(shimmer()).toBeTruthy();
         act(() => vi.advanceTimersByTime(600));
         expect(shimmer()).toBeFalsy();
         vi.useRealTimers();
+    });
+
+    it("shows no busy state for a version that loads quickly", async () => {
+        const fake = fakeApp();
+        const page = (selected: number) => gamePage("Phantom Blade Zero", { versions: versionChips(selected) });
+        startWith(fake, "openGame", gameView(DetailPhase.Ready, page(42)));
+        await renderApp("/games/42", fake);
+        vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+        act(() => last(fake.games).state.set(gameView(DetailPhase.Ready, page(43), { switching: true })));
+        act(() => vi.advanceTimersByTime(100));
+        act(() => last(fake.games).state.set(gameView(DetailPhase.Ready, page(43))));
+        act(() => vi.advanceTimersByTime(1000));
+        expect(document.querySelector('.bd-detail-body[aria-busy="true"]')).toBeFalsy();
+        expect(document.querySelector(".bd-detail-page--switching")).toBeFalsy();
+        expect(screen.queryByText(strings.detail.updating)).toBeNull();
+        vi.useRealTimers();
+    });
+
+    describe("a version the page has loaded", () => {
+        const page = (selected: number) =>
+            gamePage(selected === 43 ? "Phantom Blade Zero Deluxe" : "Phantom Blade Zero", {
+                releaseId: selected,
+                versions: versionChips(selected),
+            });
+
+        /** A page whose Kotlin shows the version at once, as it does for one it has loaded, and a browser [transition]. */
+        async function renderLoadedVersions(transition: ((update: () => Promise<void>) => unknown) | undefined) {
+            // jsdom has no view transitions, so the test gives the document its own.
+            Object.assign(document, { startViewTransition: transition });
+            const fake = fakeApp();
+            startWith(fake, "openGame", gameView(DetailPhase.Ready, page(42)));
+            await renderApp("/games/42", fake);
+            const game = last(fake.games);
+            game.isVersionLoaded.mockReturnValue(true);
+            game.showVersion.mockImplementation((id: number) => game.state.set(gameView(DetailPhase.Ready, page(id))));
+            return game;
+        }
+
+        afterEach(() => {
+            delete (document as { startViewTransition?: unknown }).startViewTransition;
+        });
+
+        it("cross-fades in, and the transition ends once the version has rendered", async () => {
+            let updated: Promise<void> | undefined;
+            const transition = vi.fn((update: () => Promise<void>) => {
+                updated = update();
+                return {};
+            });
+            const game = await renderLoadedVersions(transition);
+            await userEvent.click(screen.getByRole("radio", { name: "Deluxe Edition" }));
+            expect(transition).toHaveBeenCalledTimes(1);
+            expect(game.isVersionLoaded).toHaveBeenCalledWith(43);
+            expect(game.showVersion).toHaveBeenCalledWith(43);
+            // The browser holds the old page until this settles: it does once the version renders, well before the
+            // fallback timeout.
+            let settled = false;
+            void updated?.then(() => {
+                settled = true;
+            });
+            await Promise.resolve();
+            expect(settled).toBe(true);
+            expect(screen.getByRole("heading", { level: 1, name: "Phantom Blade Zero Deluxe" })).toBeTruthy();
+            expect(window.location.pathname).toBe("/games/43");
+            expect(document.querySelector(".bd-detail-page--switching")).toBeFalsy();
+        });
+
+        it("swaps at once without a transition when the user asks for less motion", async () => {
+            media.set({ reducedMotion: true });
+            const transition = vi.fn();
+            const game = await renderLoadedVersions(transition);
+            await userEvent.click(screen.getByRole("radio", { name: "Deluxe Edition" }));
+            expect(transition).not.toHaveBeenCalled();
+            expect(game.showVersion).toHaveBeenCalledWith(43);
+            expect(screen.getByRole("heading", { level: 1, name: "Phantom Blade Zero Deluxe" })).toBeTruthy();
+        });
+
+        it("swaps at once in a browser without view transitions", async () => {
+            const game = await renderLoadedVersions(undefined);
+            await userEvent.click(screen.getByRole("radio", { name: "Deluxe Edition" }));
+            expect(game.showVersion).toHaveBeenCalledWith(43);
+            expect(screen.getByRole("heading", { level: 1, name: "Phantom Blade Zero Deluxe" })).toBeTruthy();
+        });
+
+        it("does not cross-fade a version that still has to load", async () => {
+            const transition = vi.fn();
+            const game = await renderLoadedVersions(transition);
+            game.isVersionLoaded.mockReturnValue(false);
+            await userEvent.click(screen.getByRole("radio", { name: "Deluxe Edition" }));
+            expect(transition).not.toHaveBeenCalled();
+            expect(game.showVersion).toHaveBeenCalledWith(43);
+        });
     });
 
     it("replaces a legacy /game/ address with /games/ without a new entry", async () => {
@@ -282,7 +392,7 @@ describe("Game page", () => {
         expect(within(screen.getByRole("tabpanel")).getAllByRole("link")).toHaveLength(1);
     });
 
-    it("shows similar games as links and hides the row when Kotlin has none", async () => {
+    it("shows similar games as a shelf across the page, after the rail, and hides it when Kotlin has none", async () => {
         const fake = fakeApp();
         startWith(
             fake,
@@ -291,10 +401,50 @@ describe("Game page", () => {
         );
         await renderApp("/games/42", fake);
         expect(screen.getByRole("link", { name: /Time Soul/ }).getAttribute("href")).toBe("/games/7");
+        const similar = screen.getByRole("region", { name: strings.game.similar });
+        expect(similar.closest(".bd-detail-after")).toBeTruthy();
+        expect(similar.closest(".bd-detail-main")).toBeNull();
+        expect(similar.querySelector(".bd-shelf__row--coverSmall")).toBeTruthy();
         act(() =>
             last(fake.games).state.set(gameView(DetailPhase.Ready, gamePage(), { similar: shelf(LoadStatus.Failed) })),
         );
         expect(screen.queryByRole("heading", { name: strings.game.similar })).toBeNull();
+    });
+
+    it("gives Similar games Previous and Next once it is wider than its space, and the media strip none", async () => {
+        const fake = fakeApp();
+        startWith(
+            fake,
+            "openGame",
+            gameView(DetailPhase.Ready, gamePage(), { similar: shelf(LoadStatus.Ready, [game(7, "Time Soul")]) }),
+        );
+        await renderApp("/games/42", fake);
+        /** Gives [row] the overflowing layout jsdom lacks, and returns what scrolling it is asked to do. */
+        const overflow = (row: HTMLElement) => {
+            const scrollBy = vi.fn();
+            Object.defineProperties(row, {
+                clientWidth: { configurable: true, value: 300 },
+                scrollWidth: { configurable: true, value: 900 },
+                scrollBy: { configurable: true, value: scrollBy },
+            });
+            act(() => {
+                row.dispatchEvent(new Event("scroll"));
+            });
+            return scrollBy;
+        };
+        const section = (title: string) =>
+            screen.getByRole("heading", { name: title }).closest("section") as HTMLElement;
+
+        const similar = section(strings.game.similar);
+        expect(within(similar).queryByRole("button", { name: strings.scrollRow.next })).toBeNull();
+        const scrollBy = overflow(similar.querySelector(".bd-shelf__row") as HTMLElement);
+        await userEvent.click(within(similar).getByRole("button", { name: strings.scrollRow.next }));
+        expect(scrollBy).toHaveBeenCalledWith({ left: 240, behavior: "smooth" });
+
+        // The media strip shows its own scrollbar instead, across or down, however far it runs.
+        const media = section(strings.game.media);
+        overflow(media.querySelector(".bd-media-thumbs__list") as HTMLElement);
+        expect(within(media).queryByRole("button", { name: strings.scrollRow.next })).toBeNull();
     });
 
     it("gives the hero's cover and the similar games the compact list for phones, and the backdrop none", async () => {
@@ -321,7 +471,7 @@ describe("Game page", () => {
         expectCompactPicture(
             screen.getByRole("link", { name: /Time Soul/ }).querySelector("img"),
             similarCover,
-            "128px",
+            cardSizes.shelfCoverSmall,
         );
         expect(document.querySelectorAll(".bd-picture")).toHaveLength(2);
     });

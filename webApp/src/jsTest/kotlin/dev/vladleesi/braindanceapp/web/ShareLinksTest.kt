@@ -44,4 +44,24 @@ internal class ShareLinksTest {
         ).forEach { url -> assertTrue(share.targets(url, "Text").isEmpty(), url) }
         assertTrue(ShareLinks("").targets("/games/42", "Text").isEmpty())
     }
+
+    @Test
+    fun theSheetNeverOpensForALinkOutsideTheWebApp() {
+        val results = mutableListOf<ShareSheetResult>()
+
+        share.openSheet("https://evil.example/games/42", "Text") { result -> results += result }
+
+        assertEquals(listOf(ShareSheetResult.Unavailable), results)
+    }
+
+    @Test
+    fun withoutAClickTheSheetIsUnavailableAtOnceSoThePageOffersItsOwnWays() {
+        val results = mutableListOf<ShareSheetResult>()
+
+        // A test runs outside any user gesture, so the browser cannot open the sheet. ShareKit reports that before it
+        // calls the browser, and the result arrives during the call.
+        share.openSheet("https://app.example.com/games/42", "Text") { result -> results += result }
+
+        assertEquals(listOf(ShareSheetResult.Unavailable), results)
+    }
 }
