@@ -2,6 +2,8 @@
 
 - When the user makes or rejects a project-level decision and the project keeps a
   decision record, add it there with the reason. Create no record unasked.
+- When approaches differ, choose the one with fewer security and performance
+  risks, and state the trade-off.
 - Before adding a dependency, service, or abstraction, identify the concrete
   constraint the existing implementation cannot meet.
 - Preserve distinctions callers rely on between absent, empty, invalid, and
@@ -16,6 +18,9 @@
   Name a collection for its elements, and when a scope holds several values of
   one kind, name each for its role. Never reuse a domain term for a different
   kind of value. Check every name you add or change before handing work back.
+- Name a source file for the type it declares or for what its functions have
+  in common. Put helpers that no feature depends on in a generically named
+  file at the lowest level that uses them, never in a feature's file.
 - In code comments and API docs, state why the code exists or departs from the
   obvious, such as the failure it prevents or the platform behavior it works
   around. Describe how only where the code cannot show it.
@@ -36,7 +41,4 @@
   `docs/openapi.json`, the client models and `ApiConfig`, and the fixtures in `core/src/apiFixtures` in the
   same change. Fixtures must match the contract's endpoints, fields, and status codes; `ApiContractTest` checks the
   contract against the client.
-- Name a source file for the type it declares or for what its functions have in common, and put helpers no feature
-  depends on in a generically named file at the lowest level that uses them: `persistence/JsonColumns.kt`, not
-  `LibraryJson.kt`.
-- When approaches differ, choose the one with fewer security and performance risks, and state the trade-off.
+- Apply the file-naming rule above as in `persistence/JsonColumns.kt`, not `LibraryJson.kt`.

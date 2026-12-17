@@ -7,7 +7,9 @@
   assets, and data using existing project mechanisms. Verify intended use and
   redistribution permissions; the project license need not cover third-party work.
 - Prioritize exploitable vulnerabilities and affected deployment paths; scope,
-  justify, and revisit exceptions. Reuse checks; propose scanners only for concrete
+  justify, and revisit exceptions. Accept a scanner finding only with the user's
+  approval, as an entry for that one finding with its reason and an expiry the
+  scanner enforces. State the last day it covers. Reuse checks; propose scanners only for concrete
   risks or coverage gaps without overlapping checks/config noise.
 
 ## Braindance licensing and future development

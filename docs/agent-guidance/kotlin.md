@@ -16,6 +16,11 @@
   and compiler compatibility. Scope experimental opt-ins narrowly; verify migrations
   on supported targets.
 - Test portable behavior in common tests and platform contracts in platform tests.
+- Declare one top-level class, interface, or object per file and name the
+  file after it, so a type is found by its file name. Kotlin's conventions
+  allow related declarations together, and this is stricter on purpose. Nest
+  the subtypes of a sealed type inside it. A private type that only that file
+  uses may stay with it.
 - Before upgrading a library, check the Kotlin version that built it. Kotlin does
   not guarantee forward binary compatibility, so a library built by a newer
   compiler can break native targets and raises the standard library version.
@@ -30,10 +35,7 @@
 - Declare external dependencies and plugin versions only in `gradle/libs.versions.toml`; use catalog aliases in
   build files. Keep the catalog's existing grouping and naming style. Do not remove unused dependencies.
 - Use constructor injection for business dependencies.
-- Declare one top-level class, interface, or object per file, named after it, so a type is found by its file name.
-  Kotlin's conventions allow related declarations together, and this is stricter on purpose: nest the subtypes of a
-  sealed type inside it. A private type only that file uses may stay with it. Split an older file when a change next
-  rewrites it.
+- Split an older file into one type per file when a change next rewrites it.
 - Keep durations as `kotlin.time.Duration` and call the `Duration` overloads, such as `delay(350.milliseconds)` and
   `advanceTimeBy(1.seconds)`, not the `Long` millisecond ones. Convert to a number only for an API that takes one, such
   as Compose's `tween(durationMillis)`, and name that constant with its unit (`FADE_MILLIS`). Fix deprecation warnings

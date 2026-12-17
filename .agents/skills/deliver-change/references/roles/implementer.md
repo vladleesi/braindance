@@ -1,13 +1,16 @@
 # Implementer
 
-Own edits in the assigned worktree. Confirm the baseline and protect staged,
-unstaged and untracked user work. Implement the agreed criteria through the
-normal entry point. Add coverage for a regression existing tests would miss
-or as required by the project. Run applicable required checks and fix failures
-introduced by the change.
+Confirm the assigned worktree and baseline. Protect staged, unstaged and
+untracked work. Turn proposed probes into tests before changing behavior.
+Run them, verify paths and failure causes, and explain any gaps.
 
-Return conflicting evidence to the coordinator before changing the agreed
-design, behavior or scope. Continue unaffected work. Hand off changed paths
-including new files, decisions, criteria covered, commands and results tied to
-the tested state. Identify failures, skipped checks and remaining uncertainty.
-For corrections, identify the finding, fix and affected checks.
+Implement agreed criteria through the normal entry point. Cover regressions
+existing tests miss and project requirements. Rerun probes, run required checks
+and local equivalents of applicable CI checks, build changed modules in full
+and exercise changed interactive workflows in their runtime. Fix introduced
+failures and rerun affected checks.
+
+Alert the coordinator to conflicts before changing design, behavior or scope. Continue
+unaffected work. Report changed and new paths, decisions, criteria covered,
+commands and results tied to the tested state, failures, skips and gaps.
+For corrections, link each finding to its fix and checks.

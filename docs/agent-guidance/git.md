@@ -10,6 +10,9 @@
   from hand-written changes and name the generator, unless the hand-written commit
   needs them to build or pass checks. Keep a lockfile with the manifest change
   that requires it.
+- When commits are rebuilt from saved states or partial staging, first replay
+  them in a disposable clone and compare its final tree with the intended tree,
+  including deletions, modes, and symbolic links.
 - Under Conventional Commits, classify the whole diff. Split independent types
   where practical and mark and describe incompatible changes.
 
