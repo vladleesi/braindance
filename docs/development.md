@@ -281,9 +281,9 @@ Only a narrow set of prose and landing changes can skip client builds. Hotfix an
 | Live journey self-test | `WEB_E2E_DIST=webApp/build/dist/web node --test webApp/src/e2eTest/live.selftest.mjs` (a production-form distribution, local servers only) |
 | Landing site | `python3 .github/scripts/check-landing.py` (pages, tags, links, structured data, sitemap) |
 
-Android connected checks need a device/emulator. CI covers API 24, 28, 31, 35 and 37.0, including packaged backup rules.
-Use an emulator of your own for them (`ANDROID_SERIAL` picks one), because they install the debug app over the one on
-the device. Fixture builds cannot also name an API: with API URLs in `local.properties`, add
+Android connected checks need a device/emulator. CI covers API 24, 28, 31, 34, 35, 36 and 37.0, including packaged
+backup rules. Use an emulator of your own for them (`ANDROID_SERIAL` picks one), because they install the debug app over
+the one on the device. Fixture builds cannot also name an API: with API URLs in `local.properties`, add
 `-PBACKEND_BASE_URL= -PSTAGING_BACKEND_BASE_URL=` to the fixture commands.
 
 The app packages native code for `arm64-v8a`, `armeabi-v7a`, and `x86_64` only (`abiFilters` in

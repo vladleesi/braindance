@@ -233,12 +233,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
+      # Each level reports its own result, so one failing level does not hide another.
+      fail-fast: false
       matrix:
         # The minimum supported version, then each version where the app or its tests behave differently: Android 9
         # (API 28) turns on passkeys and the encrypted backup includes, Android 12 (API 31) reads the data extraction
-        # rules and verifies App Links its own way, 35 is a modern runtime, and 37.0 is the target SDK, the only one
-        # where behavior the target SDK switches on applies.
-        api-level: [24, 28, 31, 35, '37.0']
+        # rules and verifies App Links its own way, Android 14 (API 34) moves Credential Manager into the system, and
+        # 37.0 is the target SDK, the only one where behavior the target SDK switches on applies. 35 and 36 cover each
+        # recent runtime on the way to it.
+        api-level: [24, 28, 31, 34, 35, 36, '37.0']
 
     steps:
       - name: Checkout Code
@@ -281,6 +284,16 @@ jobs:
           script: >-
             ./gradlew -PAPI_FIXTURES=true -PSTAGING_WEB_APP_URL=https://app.example.test :androidApp:connectedCheck :persistence:connectedAndroidDeviceTest
             --stacktrace
+
+      - name: Upload Android Instrumented Test Results
+        # Gradle names only the failed task, so the results say which test failed and why. Fixture builds only.
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: android-device-tests-api-${{ matrix.api-level }}-${{ github.run_attempt }}
+          path: '*/build/outputs/androidTest-results/connected/**/*.xml'
+          if-no-files-found: ignore
+          retention-days: 3
 
   ios-framework-validation:
     name: iOS Framework Validation
