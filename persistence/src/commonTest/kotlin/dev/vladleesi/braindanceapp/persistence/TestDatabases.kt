@@ -22,5 +22,8 @@ internal expect fun overwriteWithGarbage(path: String)
 /** The directory with the recorded answers of the library API (`recordings/library-sync`). */
 internal expect fun recordingsDirectory(): String
 
+/** The client's API contract, `docs/openapi.json`. */
+internal expect fun contractFile(): String
+
 /** The text of the file at [path]. */
 internal expect fun readTextFile(path: String): String

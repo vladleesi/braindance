@@ -48,6 +48,7 @@ import dev.vladleesi.braindanceapp.data.library.LibraryGame
 import dev.vladleesi.braindanceapp.data.library.LibraryLimits
 import dev.vladleesi.braindanceapp.data.library.LibraryList
 import dev.vladleesi.braindanceapp.data.library.LibraryOverview
+import dev.vladleesi.braindanceapp.data.library.LibraryRules
 import dev.vladleesi.braindanceapp.data.library.ListChange
 import dev.vladleesi.braindanceapp.data.library.ListGame
 import dev.vladleesi.braindanceapp.data.library.ListGameAdded
@@ -264,6 +265,40 @@ class ApiContractTest {
         assertTrue(
             minimum != null && minimum.isString && Regex("""\d+\.\d+\.\d+""").matches(minimum.content),
             "info.$MIN_BACKEND_VERSION must be a MAJOR.MINOR.PATCH string, not $minimum",
+        )
+    }
+
+    @Test
+    fun listTextLimitsAreTheContractsMaxLength() {
+        fun maxLength(
+            schema: String,
+            vararg property: String,
+        ): Int? {
+            val leaf =
+                property.fold(contract.schemas.getValue(schema)) { parent, name ->
+                    parent
+                        .getValue("properties")
+                        .jsonObject
+                        .getValue(name)
+                        .jsonObject
+                }
+            return leaf["maxLength"]?.jsonPrimitive?.content?.toInt()
+        }
+        assertEquals(
+            List(3) { LibraryRules.MAX_NAME_LENGTH },
+            listOf(
+                maxLength("NewList", "name"),
+                maxLength("ListChange", "name"),
+                maxLength("SyncChange", "fields", "name"),
+            ),
+        )
+        assertEquals(
+            List(3) { LibraryRules.MAX_DESCRIPTION_LENGTH },
+            listOf(
+                maxLength("NewList", "description"),
+                maxLength("ListChange", "description"),
+                maxLength("SyncChange", "fields", "description"),
+            ),
         )
     }
 }

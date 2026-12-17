@@ -68,6 +68,11 @@ class ContractBody(
 class ContractRequest(
     val parameters: List<ContractParameter>,
     val body: ContractBody?,
+    /**
+     * The largest body this operation accepts, in bytes: its requestBody's `x-max-body-bytes`, else the document's,
+     * null when neither names one.
+     */
+    val maxBodyBytes: Long?,
 )
 
 class ContractOperation(
@@ -167,12 +172,16 @@ class Contract private constructor(
         mode: ContractMode,
     ): List<ContractViolation> = SchemaCheck(this, mode).run(value, schema)
 
-    /** Checks a request a client sends: its operation, path and query parameters, and body. */
+    /**
+     * Checks a request a client sends: its operation, path and query parameters, and body. [bodyBytes] is the body's
+     * length in bytes as sent, when known.
+     */
     fun checkRequest(
         method: String,
         path: String,
         query: List<Pair<String, String>>,
         body: JsonElement?,
+        bodyBytes: Long? = null,
     ): RequestCheck {
         val operation = match(method, path)
         if (operation == null) {
@@ -207,7 +216,20 @@ class Contract private constructor(
             declaredBody != null && body != null -> violations += check.run(body, declaredBody.schema)
             declaredBody?.required == true -> violations += ContractViolation("", "requestBody", "missing")
         }
+        violations += bodyLengthViolations(operation, bodyBytes)
         return RequestCheck(operation, violations)
+    }
+
+    private fun bodyLengthViolations(
+        operation: ContractOperation,
+        bodyBytes: Long?,
+    ): List<ContractViolation> {
+        val limit = operation.request.maxBodyBytes
+        return if (bodyBytes != null && limit != null && bodyBytes > limit) {
+            listOf(ContractViolation("", MAX_BODY_BYTES_KEY, "$bodyBytes bytes > $limit"))
+        } else {
+            emptyList()
+        }
     }
 
     /** Checks an answer the API sends: a documented status, and a body that fits its schema. */
@@ -233,8 +255,9 @@ class Contract private constructor(
         return branches.map { branch -> ExampleMaker(this, example).make(branch, emptyList(), "") }
     }
 
-    private fun readOperations(): List<ContractOperation> =
-        document.objectAt("paths").flatMap { (path, item) ->
+    private fun readOperations(): List<ContractOperation> {
+        val documentLimit = document[MAX_BODY_BYTES_KEY]?.jsonPrimitive?.content?.toLong()
+        return document.objectAt("paths").flatMap { (path, item) ->
             item.jsonObject.map { (method, value) ->
                 val operation = value.jsonObject
                 val body = operation["requestBody"]?.jsonObject
@@ -252,6 +275,12 @@ class Contract private constructor(
                                         required = it["required"]?.jsonPrimitive?.booleanOrNull == true,
                                     )
                                 },
+                            maxBodyBytes =
+                                body
+                                    ?.get(MAX_BODY_BYTES_KEY)
+                                    ?.jsonPrimitive
+                                    ?.content
+                                    ?.toLong() ?: documentLimit,
                         ),
                     responses =
                         operation.objectAt("responses").mapValues { (status, response) ->
@@ -260,6 +289,7 @@ class Contract private constructor(
                 )
             }
         }
+    }
 
     private fun parameter(element: JsonObject): ContractParameter {
         val parameter = element.resolveComponent("parameters")
@@ -555,7 +585,8 @@ private class ContractShape(
     private val schemaNames = document.objectAt("components").objectAt("schemas").keys
 
     fun check() {
-        document.allowOnly("", setOf("openapi", "info", "servers", "paths", "components"))
+        document.allowOnly("", setOf("openapi", "info", "servers", "paths", "components", MAX_BODY_BYTES_KEY))
+        document[MAX_BODY_BYTES_KEY]?.let { bodyLimit(it, "".child(MAX_BODY_BYTES_KEY)) }
         val version = document.stringAt("openapi")
         if (version != "3.1.0") throw UnsupportedContractFeature("/openapi", "version $version")
         document.objectAt("info").allowOnly(
@@ -623,7 +654,11 @@ private class ContractShape(
         val inPath = parameters.filter { it.stringAt("in") == PATH }.map { it.stringAt("name") }.toSet()
         if (templated != inPath) throw UnsupportedContractFeature(pointer, "path parameters $inPath for $templated")
         operation["requestBody"]?.jsonObject?.let { body ->
-            body.allowOnly(pointer.child("requestBody"), setOf("required", "content", "description"))
+            body.allowOnly(
+                pointer.child("requestBody"),
+                setOf("required", "content", "description", MAX_BODY_BYTES_KEY),
+            )
+            body[MAX_BODY_BYTES_KEY]?.let { bodyLimit(it, pointer.child("requestBody").child(MAX_BODY_BYTES_KEY)) }
             content(body.objectAt("content"), pointer.child("requestBody").child("content"))
         }
         val responses = operation.objectAt("responses")
@@ -649,6 +684,15 @@ private class ContractShape(
             }
         }
         return id
+    }
+
+    /** A body limit is a positive whole number of bytes: `"10"`, `0`, `-1` and `1.5` fail when the document loads. */
+    private fun bodyLimit(
+        value: JsonElement,
+        pointer: String,
+    ) {
+        val bytes = (value as? JsonPrimitive)?.takeIf { !it.isString }?.content?.toLongOrNull()
+        if (bytes == null || bytes <= 0) throw UnsupportedContractFeature(pointer, "a body limit $value")
     }
 
     private fun parameter(
@@ -812,6 +856,12 @@ const val EXTENSIBLE_ENUM = "x-extensible-enum"
 
 /** The oldest API version the clients built from this contract work with; the web deployment checks it first. */
 const val MIN_BACKEND_VERSION = "x-min-backend-version"
+
+/**
+ * The largest request body in bytes: at the document's root for every operation, and on a requestBody that names its
+ * own.
+ */
+const val MAX_BODY_BYTES_KEY = "x-max-body-bytes"
 private const val REF = "\$ref"
 private const val DEFAULT_RESPONSE = "default"
 private const val FIRST_ERROR_STATUS = 400

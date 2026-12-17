@@ -4,7 +4,7 @@
         "title": "Braindance API (client contract)",
         "version": "1.3.0",
         "x-min-backend-version": "0.26.0",
-        "description": "JSON API that serves game data from IGDB and giveaways from GamerPower, the sign-in and account routes, and the library and lists the clients use. Sign-in requests are never retried, except a refresh, up to twice, with its retry key. Responses may contain fields not listed here, which clients ignore. Clients retry 502, 503, and 504 and treat 429 as rate limiting. A 429 or 503 may carry Retry-After in seconds, which browsers can read on the sign-in and account routes.",
+        "description": "JSON API that serves game data from IGDB and giveaways from GamerPower, the sign-in and account routes, and the library and lists the clients use. Sign-in requests are never retried, except a refresh, up to twice, with its retry key. Responses may contain fields not listed here, which clients ignore. Clients retry 502, 503, and 504 and treat 429 as rate limiting. A 429 or 503 may carry Retry-After in seconds, which browsers can read on the sign-in and account routes. A request body may hold at most x-max-body-bytes bytes: 16,384 (16 KiB) as the document sets it, or what its operation's requestBody sets. A longer one is refused with 413 payload_too_large, and nothing in it applies. Text lengths (minLength, maxLength) count UTF-16 code units, as Kotlin and JavaScript strings do, so a character outside the Basic Multilingual Plane, such as most emoji, counts as two.",
         "license": {
             "name": "MPL-2.0",
             "identifier": "MPL-2.0"
@@ -15,6 +15,7 @@
             "url": "https://api.example.com"
         }
     ],
+    "x-max-body-bytes": 16384,
     "paths": {
         "/v1/games/trending": {
             "get": {
@@ -1932,9 +1933,10 @@
                         "bearer": []
                     }
                 ],
-                "description": "Games IGDB has not been asked about are looked up once before the changes apply; a change that needs a game IGDB could not answer for comes back deferred.",
+                "description": "Games IGDB has not been asked about are looked up once before the changes apply. A change that needs a game IGDB could not answer for comes back deferred. A batch holds at most 100 changes and 262,144 bytes (256 KiB), whichever it reaches first, so a device with more sends several batches. A refused batch (400 or 413) applies none of its changes, so they can be sent again in smaller batches.",
                 "requestBody": {
                     "required": true,
+                    "x-max-body-bytes": 262144,
                     "content": {
                         "application/json": {
                             "schema": {
@@ -1953,6 +1955,19 @@
                                 }
                             }
                         }
+                    },
+                    "400": {
+                        "description": "invalid_request: the body is not an object with changes and nothing else, or it holds more than 100 changes. Any other code, such as unknown_field or invalid_modified_at, says why the server cannot read one of the changes. Nothing in the batch applies.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "413": {
+                        "$ref": "#/components/responses/PayloadTooLarge"
                     },
                     "default": {
                         "$ref": "#/components/responses/Error"
@@ -2589,6 +2604,16 @@
             },
             "Error": {
                 "description": "An error. Clients branch on its code, and on its status when the code is unknown to them.",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/Error"
+                        }
+                    }
+                }
+            },
+            "PayloadTooLarge": {
+                "description": "payload_too_large: the body is longer than its operation's x-max-body-bytes, whether or not Content-Length declared its length. Nothing in it applies.",
                 "content": {
                     "application/json": {
                         "schema": {
@@ -4044,7 +4069,8 @@
                             "string",
                             "null"
                         ],
-                        "description": "Up to 2000 characters."
+                        "description": "Line breaks and tabs are the only control characters it may hold.",
+                        "maxLength": 2000
                     }
                 }
             },
@@ -4683,16 +4709,20 @@
                                 "type": [
                                     "string",
                                     "null"
-                                ]
+                                ],
+                                "maxLength": 2000
                             },
                             "name": {
-                                "type": "string"
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 60
                             },
                             "description": {
                                 "type": [
                                     "string",
                                     "null"
-                                ]
+                                ],
+                                "maxLength": 300
                             }
                         }
                     },
@@ -4707,6 +4737,7 @@
             },
             "SyncRequest": {
                 "type": "object",
+                "description": "A batch: changes and nothing else.",
                 "required": [
                     "changes"
                 ],

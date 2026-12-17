@@ -7,7 +7,9 @@ import kotlin.time.Duration.Companion.seconds
 
 private const val BYTES_PER_KIBIBYTE = 1024
 
-// Below the contract's 256 KiB request limit.
+// The contract lets a sync request carry 256 KiB (its x-max-body-bytes). A batch is measured change by change, without
+// the request's envelope and the known flags added when it is sent, so 16 KiB stays free for them
+// (RunLimitsContractTest).
 private const val MAX_BODY_KIBIBYTES = 240
 
 /** The bounds of one run. Tests lower them to reach a bound with little data. */

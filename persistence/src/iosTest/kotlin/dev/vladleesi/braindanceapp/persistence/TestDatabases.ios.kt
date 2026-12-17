@@ -48,6 +48,10 @@ internal actual fun overwriteWithGarbage(path: String) {
 internal actual fun recordingsDirectory(): String =
     checkNotNull(getenv("PERSISTENCE_RECORDINGS_DIR")?.toKString()) { "The test task passes the recordings directory." }
 
+@OptIn(ExperimentalForeignApi::class)
+internal actual fun contractFile(): String =
+    checkNotNull(getenv("PERSISTENCE_CONTRACT_FILE")?.toKString()) { "The test task passes the contract file." }
+
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 internal actual fun readTextFile(path: String): String =
     checkNotNull(NSString.stringWithContentsOfFile(path, encoding = NSUTF8StringEncoding, error = null)) {

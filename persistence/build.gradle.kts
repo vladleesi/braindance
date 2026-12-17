@@ -97,9 +97,10 @@ providers.gradleProperty("iosTestSimulator").orNull?.let { simulator ->
     tasks.withType<KotlinNativeSimulatorTest>().configureEach { device.set(simulator) }
 }
 
-// The migration test reads the exported schemas, and the recording tests the recorded answers of the library API,
-// which they find through these variables. `simctl spawn` hands the simulator process only the variables that have its
-// prefix. The recordings are declared as inputs, because the task reads them without a dependency Gradle can see.
+// The migration test reads the exported schemas, the recording tests the recorded answers of the library API, and the
+// run limits test the API contract, which they find through these variables. `simctl spawn` hands the simulator
+// process only the variables that have its prefix. The recordings and the contract are declared as inputs, because the
+// task reads them without a dependency Gradle can see.
 tasks.withType<KotlinNativeSimulatorTest>().configureEach {
     environment(
         "SIMCTL_CHILD_PERSISTENCE_SCHEMA_DIR",
@@ -113,10 +114,20 @@ tasks.withType<KotlinNativeSimulatorTest>().configureEach {
             .dir("src/commonTest/recordings/library-sync")
             .asFile.absolutePath,
     )
+    environment(
+        "SIMCTL_CHILD_PERSISTENCE_CONTRACT_FILE",
+        rootProject.layout.projectDirectory
+            .file("docs/openapi.json")
+            .asFile.absolutePath,
+    )
     inputs
         .dir(layout.projectDirectory.dir("src/commonTest/recordings"))
         .withPathSensitivity(PathSensitivity.RELATIVE)
         .withPropertyName("libraryRecordings")
+    inputs
+        .file(rootProject.layout.projectDirectory.file("docs/openapi.json"))
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+        .withPropertyName("apiContract")
 }
 
 tasks.named<Detekt>("detektAndroidMain") {

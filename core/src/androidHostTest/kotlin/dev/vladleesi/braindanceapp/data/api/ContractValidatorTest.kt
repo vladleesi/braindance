@@ -132,9 +132,57 @@ class ContractValidatorTest {
                 "an unknown info key" to
                     """{"openapi": "3.1.0", "info": {"title": "t", "version": "1", "x-other": "1"}, "paths": {},
                        "components": {"schemas": {}}}""",
-            )
+                "a body limit on a response" to
+                    operation("", response = """{"description": "x", "$MAX_BODY_BYTES_KEY": 10}"""),
+                "a body limit on a media type" to
+                    operation(
+                        "",
+                        response =
+                            """{"description": "x", "content": {"application/json":
+                                {"$MAX_BODY_BYTES_KEY": 10, "schema": {"type": "object"}}}}""",
+                    ),
+            ) +
+                badBodyLimits.flatMap { value ->
+                    listOf(
+                        "a root body limit of $value" to operation("", root = """"$MAX_BODY_BYTES_KEY": $value,"""),
+                        "a requestBody limit of $value" to
+                            operation(
+                                """"requestBody": {"$MAX_BODY_BYTES_KEY": $value, "content":
+                                {"application/json": {"schema": {"type": "object"}}}},""",
+                            ),
+                    )
+                }
         refused.forEach { (what, text) -> assertFailsWith<UnsupportedContractFeature>(what) { Contract.parse(text) } }
         Contract.parse(operation(""))
+    }
+
+    @Test
+    fun bodyLimitsAreReadAndChecked() {
+        val contract = Contract.parse(bodyLimitsContract(rootLimit = 10))
+        // A requestBody's own limit beats the document's, one without a limit gets the document's, and so does a GET.
+        assertEquals(20, contract.operation("limited").request.maxBodyBytes)
+        assertEquals(10, contract.operation("unlimited").request.maxBodyBytes)
+        assertEquals(10, contract.operation("readOnly").request.maxBodyBytes)
+
+        fun oversize(
+            path: String,
+            bodyBytes: Long,
+        ) = contract.checkRequest("POST", path, emptyList(), json("{}"), bodyBytes).violations.filter {
+            it.rule == MAX_BODY_BYTES_KEY
+        }
+        assertEquals(emptyList(), oversize("/v1/limited", 20))
+        assertEquals(1, oversize("/v1/limited", 21).size)
+        assertEquals(emptyList(), oversize("/v1/unlimited", 10))
+        assertEquals(1, oversize("/v1/unlimited", 11).size)
+        val unknownLength = contract.checkRequest("POST", "/v1/unlimited", emptyList(), json("{}"))
+        assertEquals(emptyList(), unknownLength.violations, "a body of unknown length is not checked")
+        // No limit anywhere means nothing to check.
+        val unbounded = Contract.parse(bodyLimitsContract(rootLimit = null))
+        assertEquals(null, unbounded.operation("unlimited").request.maxBodyBytes)
+        assertEquals(
+            emptyList(),
+            unbounded.checkRequest("POST", "/v1/unlimited", emptyList(), json("{}"), 1_000_000L).violations,
+        )
     }
 
     @Test
@@ -207,7 +255,25 @@ class ContractValidatorTest {
         assertTrue("canonical" !in canonical, "GameItem.canonical stops after one level")
     }
 
+    private val badBodyLimits = listOf(""""10"""", "0", "-1", "1.5")
+
     private fun json(text: String) = Json.parseToJsonElement(text)
+
+    /** Three operations: one whose requestBody sets a limit of 20, one that sets none, and a GET without a body. */
+    private fun bodyLimitsContract(rootLimit: Long?): String {
+        val root = rootLimit?.let { """"$MAX_BODY_BYTES_KEY": $it,""" }.orEmpty()
+        val body = """"content": {"application/json": {"schema": {"type": "object"}}}"""
+        val answers = """"responses": {"200": {"description": "x"}, "default": {"description": "error"}}"""
+        return """
+            {"openapi": "3.1.0", "info": {"title": "t", "version": "1"}, $root
+             "paths": {
+               "/v1/limited": {"post": {"operationId": "limited", "requestBody": {"$MAX_BODY_BYTES_KEY": 20, $body},
+                 $answers}},
+               "/v1/unlimited": {"post": {"operationId": "unlimited", "requestBody": {$body}, $answers}},
+               "/v1/read": {"get": {"operationId": "readOnly", $answers}}},
+             "components": {"schemas": {}}}
+            """.trimIndent()
+    }
 
     private fun contractWith(schema: String): Contract = Contract.parse(contractText(schema))
 
@@ -223,10 +289,11 @@ class ContractValidatorTest {
         response: String = """{"description": "x"}""",
         default: Boolean = true,
         path: String = "/v1/things",
+        root: String = "",
     ): String {
         val defaultAnswer = if (default) """, "default": {"description": "error"}""" else ""
         return """
-            {"openapi": "3.1.0", "info": {"title": "t", "version": "1"},
+            {"openapi": "3.1.0", "info": {"title": "t", "version": "1"}, $root
              "paths": {"$path": {"get": {"operationId": "things", $extra
                "responses": {"200": $response$defaultAnswer}}}},
              "components": {"schemas": {}}}

@@ -336,10 +336,11 @@ until the API reports that version (see [releases.md](releases.md#hotfixes)). Th
 (which the shared unit task runs) check it without an OpenAPI library:
 
 - `ApiContractTest`: the paths equal the client's endpoints, each schema has exactly its model's fields, the game
-  kinds and sign-in providers equal the contract's lists, and the minimum API version is `MAJOR.MINOR.PATCH`.
-- `ApiClientConformanceTest`: every request the app's remotes send fits its operation, and the app reads each success
-  answer with only the required fields, with every field, and with nullable fields null and unknown values in open
-  lists (`x-extensible-enum`).
+  kinds and sign-in providers equal the contract's lists, the list name and description limits equal the contract's
+  `maxLength`, and the minimum API version is `MAJOR.MINOR.PATCH`.
+- `ApiClientConformanceTest`: every request the app's remotes send fits its operation, its body within
+  `x-max-body-bytes`, and the app reads each success answer with only the required fields, with every field, and with
+  nullable fields null and unknown values in open lists (`x-extensible-enum`).
 - `ApiFixtureContractTest`: every answer of the offline fixtures fits the contract, and every error status they use
   is documented.
   The fixtures hold no library or list answers: a fixture build has no sign-in routes, so it is always signed out. The
@@ -351,14 +352,19 @@ until the API reports that version (see [releases.md](releases.md#hotfixes)). Th
   uses and refuse any other when the contract loads. Add support there, and in the API's copy of that file, before
   the contract uses a new keyword.
 
-A change that could break an installed app, such as a removed field or status, a field that can now be null, or a
-new required request field, fails the compatibility test, which prints the change's ID. If the break is intended, add
-that ID with a reason to [openapi-accepted-changes.json](openapi-accepted-changes.json). The release pull request
-shows these records, and reviewing it approves them. A new value in an open list needs no record. Request bodies are
-compared only where the baseline lists their properties. Contracts before 0.39.0 describe bodies in prose, so while
-the baseline is `app-v0.38.1`, a changed request body passes every check and needs review by eye. The API's tests
-check a pinned copy of this file, so deploy a changed API before the clients that need it. The first change on each
-new branch moves the baseline ([releases.md](releases.md#version-changes)).
+Size limits are machine-readable: `maxItems` and `maxLength` in the schemas, with text lengths in UTF-16 code units, and
+`x-max-body-bytes`, the largest request body in bytes. It is set at the document's root for every operation, and on a
+`requestBody` that allows more, such as sync's 256 KiB. The API's tests check that each limit equals what it enforces,
+and the persistence tests check that a sync batch with its envelope stays within them.
+
+A change that could break an installed app, such as a removed field or status, a field that can now be null, a new
+required request field, or a lower body limit, fails the compatibility test, which prints the change's ID. If the break
+is intended, add that ID with a reason to [openapi-accepted-changes.json](openapi-accepted-changes.json). The release
+pull request shows these records, and reviewing it approves them. A new value in an open list needs no record. Request
+bodies are compared only where the baseline lists their properties. Contracts before 0.39.0 describe bodies in prose, so
+while the baseline is `app-v0.38.1`, a changed request body passes every check and needs review by eye. The API's tests
+check a pinned copy of this file, so deploy a changed API before the clients that need it. The first change on each new
+branch moves the baseline ([releases.md](releases.md#version-changes)).
 
 Version and changelog rules are in [releases.md](releases.md#version-changes).
 

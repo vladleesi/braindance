@@ -287,7 +287,8 @@ class ApiClientConformanceTest {
         if (body != null && content.contentType?.match(ContentType.Application.Json) != true) {
             problems += "a body of type ${content.contentType}"
         }
-        val check = contract.checkRequest(request.method.value, request.url.encodedPath, query, body)
+        val check =
+            contract.checkRequest(request.method.value, request.url.encodedPath, query, body, content.contentLength)
         if (check.operation?.id != operation.id) problems += "matched ${check.operation?.id}"
         problems += check.violations.map { "request $it" }
         return problems
