@@ -234,8 +234,11 @@ jobs:
     timeout-minutes: 30
     strategy:
       matrix:
-        # Cover the minimum supported version and a modern Android runtime.
-        api-level: [24, 35]
+        # The minimum supported version, then each version where the app or its tests behave differently: Android 9
+        # (API 28) turns on passkeys and the encrypted backup includes, Android 12 (API 31) reads the data extraction
+        # rules and verifies App Links its own way, 35 is a modern runtime, and 37.0 is the target SDK, the only one
+        # where behavior the target SDK switches on applies.
+        api-level: [24, 28, 31, 35, '37.0']
 
     steps:
       - name: Checkout Code
