@@ -15,9 +15,11 @@ import androidx.test.uiautomator.Until
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.ByteArrayOutputStream
 
 /**
  * The app's main journeys on a device: start, app links, and a recreated activity. They read the fixture data and
@@ -80,7 +82,19 @@ class AppJourneyTest {
         Intent(Intent.ACTION_VIEW, Uri.parse(url)).setClass(instrumentation.targetContext, MainActivity::class.java)
 
     private fun await(selector: BySelector) {
-        assertTrue("Not shown: $selector", device.wait(Until.hasObject(selector), CONTENT_TIMEOUT_MILLIS))
+        if (!device.wait(Until.hasObject(selector), CONTENT_TIMEOUT_MILLIS)) fail("Not shown: $selector. ${screen()}")
+    }
+
+    // The app in front and the first labels on screen, to tell a slow start from a dialog or a crash.
+    private fun screen(): String {
+        val hierarchy = ByteArrayOutputStream().also { device.dumpWindowHierarchy(it) }.toString()
+        val labels =
+            LABEL
+                .findAll(hierarchy)
+                .map { it.groupValues[1] }
+                .distinct()
+                .take(SHOWN_LABELS)
+        return "In front: ${device.currentPackageName}, showing: ${labels.joinToString(" | ")}"
     }
 
     private companion object {
@@ -93,6 +107,8 @@ class AppJourneyTest {
         const val GAME_NAME = "Sample Game One"
         const val CONTENT_TIMEOUT_MILLIS = 15_000L
         const val NOTHING_OPENS_MILLIS = 2_000L
+        const val SHOWN_LABELS = 30
+        val LABEL = Regex("""(?:text|content-desc)="([^"]+)"""")
 
         val home: BySelector = By.text("Discover your next obsession.")
         val game: BySelector = By.desc("Share $GAME_NAME")

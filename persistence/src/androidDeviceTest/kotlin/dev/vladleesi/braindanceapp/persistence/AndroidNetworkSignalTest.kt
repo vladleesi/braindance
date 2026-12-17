@@ -6,6 +6,7 @@ import android.Manifest
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.pm.PackageManager
+import android.net.ConnectivityManager
 import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
@@ -104,25 +105,26 @@ class AndroidNetworkSignalTest {
             }
         if (hasAirplaneModeCommand) instrumentation.uiAutomation.adoptShellPermissionIdentity()
         try {
-            waitUntil(10_000) { states.any { it.usable } }
+            val seen = { "states $states, default network ${defaultNetwork()}" }
+            waitUntil(10_000, seen) { states.any { it.usable } }
             cutNetwork()
-            waitUntil(20_000) { states.any { !it.usable } }
+            waitUntil(20_000, seen) { states.any { !it.usable } }
             val lostAt = states.indexOfLast { !it.usable }
             restoreNetwork()
-            waitUntil(60_000) { states.drop(lostAt + 1).any { it.usable } }
+            waitUntil(60_000, seen) { states.drop(lostAt + 1).any { it.usable } }
             // The emulator may switch its default network once more as the radios come back.
             Thread.sleep(3_000)
 
-            val seen = states.toList()
+            val delivered = states.toList()
             val arrivals =
-                seen.indices.count { index ->
-                    val state = seen[index]
-                    val before = seen.getOrNull(index - 1)
+                delivered.indices.count { index ->
+                    val state = delivered[index]
+                    val before = delivered.getOrNull(index - 1)
                     state.usable && (before?.usable != true || before.identity != state.identity)
                 }
-            assertTrue("the network was lost and came back: $seen", arrivals >= 2)
+            assertTrue("the network was lost and came back: $delivered", arrivals >= 2)
             assertEquals(
-                "the idle connections go when a usable network arrives or changes, not for each callback: $seen",
+                "the idle connections go when a usable network arrives or changes, not for each callback: $delivered",
                 arrivals,
                 evictions.get(),
             )
@@ -144,12 +146,20 @@ class AndroidNetworkSignalTest {
             assertEquals(emptyList<NetworkState>(), AndroidNetworkSignal(noService, evictIdle = {}).states().toList())
         }
 
+    // What the device itself takes as its network, to tell a cut the emulator ignored from a loss the signal missed.
+    private fun defaultNetwork(): String {
+        val manager = context.getSystemService(ConnectivityManager::class.java)
+        val network = manager.activeNetwork ?: return "none"
+        return "$network ${manager.getNetworkCapabilities(network)}"
+    }
+
     private fun waitUntil(
         millis: Long,
+        seen: () -> String,
         condition: () -> Boolean,
     ) {
         val end = SystemClock.elapsedRealtime() + millis
         while (SystemClock.elapsedRealtime() < end && !condition()) Thread.sleep(100)
-        assertTrue("timed out after $millis ms", condition())
+        assertTrue("timed out after $millis ms: ${seen()}", condition())
     }
 }

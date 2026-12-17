@@ -283,15 +283,18 @@ jobs:
           profile: Nexus 6
           script: >-
             ./gradlew -PAPI_FIXTURES=true -PSTAGING_WEB_APP_URL=https://app.example.test :androidApp:connectedCheck :persistence:connectedAndroidDeviceTest
-            --stacktrace
+            --stacktrace || { adb logcat -d > device-logcat.txt; exit 1; }
 
       - name: Upload Android Instrumented Test Results
-        # Gradle names only the failed task, so the results say which test failed and why. Fixture builds only.
+        # Gradle names only the failed task, so the results and the device log say which test failed and why. The
+        # emulator holds fixture data only.
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: android-device-tests-api-${{ matrix.api-level }}-${{ github.run_attempt }}
-          path: '*/build/outputs/androidTest-results/connected/**/*.xml'
+          path: |
+            */build/outputs/androidTest-results/connected/**/*.xml
+            device-logcat.txt
           if-no-files-found: ignore
           retention-days: 3
 
