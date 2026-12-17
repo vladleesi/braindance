@@ -7,6 +7,7 @@ import dev.vladleesi.braindanceapp.data.auth.AccountReadMaxAge
 import dev.vladleesi.braindanceapp.data.auth.AuthRemote
 import dev.vladleesi.braindanceapp.data.auth.AuthRepository
 import dev.vladleesi.braindanceapp.data.auth.DeviceName
+import dev.vladleesi.braindanceapp.data.auth.FailingTokenStore
 import dev.vladleesi.braindanceapp.data.auth.FixedClock
 import dev.vladleesi.braindanceapp.data.auth.MemoryTokenStore
 import dev.vladleesi.braindanceapp.data.auth.SessionManager
@@ -114,6 +115,32 @@ class ProfileAccountViewModelTest : ViewModelTest() {
             assertTrue(calls.size > requests, "Try again and reloads after a change still read")
         }
 
+    /**
+     * A session store that cannot be read, as a Keychain is that is locked or that lacks its entitlement, must not end
+     * the app (C5-iOS-crash): the view model's own launch is the only thing that reads it here, and nothing catches
+     * what a launch throws. The card stays a guest, and the store is read again when it works.
+     */
+    @Test
+    fun aSessionStoreThatCannotBeReadLeavesTheCardAGuestAndDoesNotThrow() =
+        runTest(dispatcher) {
+            val store = FailingTokenStore()
+            val repository = repository(mutableListOf(), stored = session(label = "Ann"), store = store)
+            val viewModel = ProfileAccountViewModel(repository)
+            advanceUntilIdle()
+
+            assertEquals(ProfileAccount.Guest, viewModel.account.value)
+            assertEquals(1, store.reads, "the failed read was the only one")
+
+            store.failure = null
+            repository.restore()
+            advanceUntilIdle()
+            assertEquals(
+                ProfileAccount.SignedIn("Ann2"),
+                viewModel.account.value,
+                "the next read works and the card follows",
+            )
+        }
+
     private fun session(label: String?) = StoredSession("u", "r", "a", NOW + 900, label)
 
     private suspend fun TestScope.repository(
@@ -121,6 +148,7 @@ class ProfileAccountViewModelTest : ViewModelTest() {
         stored: StoredSession?,
         gate: CompletableDeferred<Unit>? = null,
         meStatus: HttpStatusCode = HttpStatusCode.OK,
+        store: MemoryTokenStore = MemoryTokenStore(),
     ): AuthRepository {
         lateinit var session: SessionManager
         val cache = AccountCache()
@@ -134,7 +162,7 @@ class ProfileAccountViewModelTest : ViewModelTest() {
                     else -> respondJson("[]")
                 }
             }
-        val store = MemoryTokenStore().also { it.session = stored }
+        store.session = stored
         session =
             SessionManager(
                 AuthRemote(client),

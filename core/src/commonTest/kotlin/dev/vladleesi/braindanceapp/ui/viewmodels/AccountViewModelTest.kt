@@ -387,6 +387,33 @@ class AccountViewModelTest : ViewModelTest() {
             assertEquals(AuthProblem.InvalidCode, viewModel.state.value.problem, "a wrong code is still a wrong code")
         }
 
+    /**
+     * A logout the server refuses must not crash the app, on the web as on the phones. The device has forgotten the
+     * session by then, so the page leaves as it does after any sign-out. Here the view model has no outbox, as on the
+     * web: there is no gate, and the call is made as before.
+     */
+    @Test
+    fun aRefusedSignOutStillLeaves() =
+        runTest(dispatcher) {
+            listOf(
+                HttpStatusCode.BadRequest,
+                HttpStatusCode.Unauthorized,
+                HttpStatusCode.Forbidden,
+                HttpStatusCode.TooManyRequests,
+            ).forEach { status ->
+                val calls = mutableListOf<String>()
+                val viewModel = viewModel(calls, logoutStatus = status)
+
+                viewModel.signOut()
+                advanceUntilIdle()
+
+                assertTrue("POST /v1/auth/logout" in calls, "$status: the logout was asked for")
+                assertTrue(viewModel.state.value.signedOut, "$status: the page leaves")
+                assertFalse(viewModel.state.value.busy, "$status")
+                assertNull(viewModel.state.value.signOutGate, "$status: the web never shows a gate")
+            }
+        }
+
     /** A signed-in account whose recovery codes can be replaced, with the step-up and failures the test asks for. */
     private suspend fun TestScope.recoveryViewModel(
         calls: MutableList<String>,
@@ -471,6 +498,7 @@ class AccountViewModelTest : ViewModelTest() {
         accountFailsAfterFirstLoad: Boolean = false,
         deleteStatus: HttpStatusCode = HttpStatusCode.NoContent,
         accountStatus: HttpStatusCode = HttpStatusCode.OK,
+        logoutStatus: HttpStatusCode? = null,
     ): AccountViewModel {
         lateinit var session: SessionManager
         var accountLoads = 0
@@ -488,6 +516,7 @@ class AccountViewModelTest : ViewModelTest() {
                         } else {
                             respondJson(TOKENS)
                         }
+                    path == "/v1/auth/logout" && logoutStatus != null -> respondJson(ERROR_UNAUTHORIZED, logoutStatus)
                     path == "/v1/me" && accountStatus != HttpStatusCode.OK ->
                         respondJson(ERROR_UNAUTHORIZED, accountStatus)
                     path == "/v1/me" ->

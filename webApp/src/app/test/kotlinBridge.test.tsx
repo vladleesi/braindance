@@ -4,7 +4,17 @@
 // fakes, so only this file shows that the exported names, the Observable contract, and the values that cross into
 // TypeScript behave as the components expect.
 import { act, render, screen } from "@testing-library/react";
-import { type BraindanceWeb, startBraindance, ThemeKind, WebConfig } from "braindance";
+import {
+    type BraindanceWeb,
+    LibraryAccountKind,
+    LibrarySection,
+    LibraryViewKind,
+    LoadStatus,
+    PageKind,
+    startBraindance,
+    ThemeKind,
+    WebConfig,
+} from "braindance";
 import { useRef } from "react";
 import { beforeAll, describe, expect, it } from "vitest";
 import { useObservable } from "../bridge/useObservable";
@@ -162,5 +172,59 @@ describe("the Kotlin bridge", () => {
 
         home.dispose();
         expect(() => home.dispose()).not.toThrow();
+    });
+
+    it("gives the library's addresses, and reads a list's address only for a canonical lowercase ID", () => {
+        const id = "4b1f3a2e-0c5d-4e6f-8a7b-9c0d1e2f3a4b";
+        expect(app.routes.librarySection(LibrarySection.Paused)).toBe("/library/paused");
+        expect(app.routes.libraryList(id)).toBe(`/lists/${id}`);
+        expect(app.routes.libraryList("nope")).toBe("/library");
+        const page = app.routes.resolve(`/lists/${id}`);
+        expect(page?.kind).toBe(PageKind.LibraryList);
+        expect(page?.listId).toBe(id);
+        expect(page?.section).toBeNull();
+        expect(app.routes.resolve(`/lists/${id.toUpperCase()}`)).toBeNull();
+        expect(app.routes.resolve("/library/wishlist")?.section).toBe(LibrarySection.Wishlist);
+    });
+
+    it("remembers the grid or list choice, keeping the instance until it changes and telling a listener once", () => {
+        const state = app.libraryView.state;
+        app.libraryView.choose(LibraryViewKind.Grid);
+        const grid = state.get();
+        let calls = 0;
+        const unsubscribe = state.subscribe(() => {
+            calls += 1;
+        });
+        expect(calls).toBe(0);
+        app.libraryView.choose(LibraryViewKind.Grid);
+        expect(state.get()).toBe(grid);
+        expect(calls).toBe(0);
+        app.libraryView.choose(LibraryViewKind.List);
+        expect(state.get()).toBe(LibraryViewKind.List);
+        expect(calls).toBe(1);
+        unsubscribe();
+        app.libraryView.choose(LibraryViewKind.Grid);
+    });
+
+    it("shows a guest the library as signed out, with null for what is not there, and keeps the notice empty", () => {
+        const screenHolder = app.openLibrary(LibrarySection.Playing);
+        const view = screenHolder.state.get();
+        expect(view.account).toBe(LibraryAccountKind.SignedOut);
+        expect(view.overview).toBeNull();
+        expect(view.results?.phase).toBe(LoadStatus.Loading);
+        expect(screenHolder.state.get()).toBe(view);
+        expect(app.libraryNotices.state.get()).toBeNull();
+        expect(() => screenHolder.dispose()).not.toThrow();
+        expect(() => screenHolder.dispose()).not.toThrow();
+        // A disposed holder ignores its commands and never changes again.
+        screenHolder.setSearch("zelda");
+        expect(screenHolder.state.get()).toBe(view);
+    });
+
+    it("refuses a list address that is not a list ID with an Error TypeScript can read", () => {
+        expect(() => app.openLibraryList("not-a-list")).toThrow(Error);
+        expect(app.libraryRules.maxName).toBe(60);
+        expect(app.libraryRules.maxDescription).toBe(300);
+        expect(app.libraryRules.maxSearch).toBe(100);
     });
 });

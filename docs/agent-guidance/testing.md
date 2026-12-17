@@ -1,32 +1,29 @@
 # Testing and validation
 
-- Focus additional checks on changed behavior; broaden for shared APIs, packaging,
-  or platform changes. Docs-only edits normally need link, example, and diff review
-  unless project policy requires more.
-- Test observable success, boundary, and failure contracts, not incidental structure.
-  Reproduce bugs and add regression tests when practical; cover shared causes and
-  affected integrations beyond the symptom.
-- Mock external boundaries where appropriate; retain integration coverage for
-  serialization, persistence, framework behavior, and contracts mocks can hide.
-  Test an interface that crosses a language, process, or build boundary (an
-  exported facade, FFI, IPC, a generated client) through the built artifact as its
-  consumer calls it. Cover value identity, change notification, unsubscribing and
-  disposal, and how nulls and errors cross.
-- Show that each new test fails under a named deliberate fault made in a
-  disposable copy. Report any fault no test catches, and why it is unreachable or
-  covered elsewhere.
-- Run CI-equivalent validation from a clean copy of tracked and unignored files,
-  without local credentials or ignored configuration. Local configuration can hide
-  build failures and enable side effects CI never runs, such as artifact uploads.
-- Wait for asynchronously set state, such as effects, lazily loaded code, and
-  timers, before asserting it. Treat a test that fails only in CI as a race until
-  shown otherwise: in a disposable copy, delay the suspected step until the test
-  fails locally, and show the fix holds under that delay. Never rerun a race until
-  it passes.
-- Point checks of a deployed environment at the addresses its users open and
-  confirm each serves the revision under test. Before such a check first runs,
-  confirm the environment accepts it as it will run, including its access and
-  CORS policies.
+- Focus on changed behavior. Broaden checks for shared APIs, packaging or platform
+  changes. For docs alone, review links, examples and diffs unless more is required.
+- Test observable success, boundary and failure cases. When practical, probe the
+  riskiest case before and after changes, reproduce bugs and add regression tests.
+  Confirm failure causes and check for them across affected paths and integrations.
+- For stateful changes, test distinct results, next states and side effects by
+  starting state and event order, including late results after edits or cancellation.
+- Mock external boundaries where useful. Keep integration tests for serialization,
+  persistence, framework behavior and contracts. Check project-owned service fakes
+  against isolated real instances via shared tests or sanitized fixtures refreshed
+  on contract changes. Include omissions, errors and paging where relevant.
+- Test across language, process and build boundaries through the built artifact
+  as consumers use it. Cover value identity, notifications, unsubscribing, disposal,
+  nulls and errors.
+- In a disposable copy, prove each new test fails for a named deliberate fault.
+  Report missed faults and why they are unreachable or covered elsewhere.
+- Run CI-equivalent checks and full builds of changed modules in a clean copy of
+  tracked and unignored files without local credentials or ignored configuration.
+- Await asynchronous state before asserting. Treat CI-only failures as races
+  until disproved. In a disposable copy, delay the suspected step to reproduce
+  the failure locally and verify the fix under that delay. Never retry to pass.
+- Before checking a deployment, confirm the environment permits the planned
+  checks, including access and CORS. Run them at user-facing addresses and
+  verify each serves the revision under test.
 
 ## Braindance
 

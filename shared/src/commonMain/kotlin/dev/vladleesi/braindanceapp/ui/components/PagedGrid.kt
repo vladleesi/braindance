@@ -21,6 +21,7 @@ import androidx.compose.foundation.lazy.layout.LazyLayoutCacheWindow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
@@ -79,7 +80,10 @@ data class PagedGridCardWidth(
 }
 
 /**
- * [items] as a grid of cards in order, for lists that load page by page. While [more] items are available,
+ * [items] as a grid of cards in order, for lists that load page by page. [header] adds full-width items before the
+ * cards, such as a top bar and a toolbar: they scroll with the grid and do not count toward the cards that decide
+ * when the next page is requested. It gets the grid's side padding, so an item can reach the screen's edges with
+ * [bleedPast]. While [more] items are available,
  * [skeleton] placeholders complete the last row and add one more, and the next page is requested through [onLoadMore]
  * as the grid nears its end, so scrolling rarely waits for it. A failed page shows its error with [onRetry] below the
  * loaded cards, which stay in place. Cards need unique, stable keys from [itemKey].
@@ -97,17 +101,20 @@ fun <T> PagedGrid(
     state: LazyGridState = rememberLazyGridState(),
     cacheWindow: LazyLayoutCacheWindow = rememberLazyCacheWindow(),
     cardWidth: PagedGridCardWidth = PagedGridCardWidth.Games,
+    header: LazyGridScope.(sidePadding: Dp) -> Unit = {},
     itemContent: @Composable (T) -> Unit,
 ) {
     val loadMore by rememberUpdatedState(onLoadMore)
     val itemCount = items.size
+    // Where each card is among the cards, so header items, placeholders and the footer never count as cards.
+    val positions = remember(items) { items.withIndex().associate { (index, item) -> itemKey(item) to index } }
     // Restarts only when cards are added or the paging state changes; scrolling is read outside composition.
     LaunchedEffect(state, itemCount, more) {
         if (more != MoreResults.Available) return@LaunchedEffect
         snapshotFlow {
             state.layoutInfo.visibleItemsInfo
-                .lastOrNull()
-                ?.index ?: -1
+                .lastOrNull { info -> info.contentType == CARD_CONTENT_TYPE }
+                ?.let { info -> positions[info.key] } ?: -1
         }.map { lastVisible -> lastVisible >= itemCount - PREFETCH_DISTANCE }
             .distinctUntilChanged()
             .filter { nearEnd -> nearEnd }
@@ -119,6 +126,7 @@ fun <T> PagedGrid(
         state = state,
         cacheWindow = cacheWindow,
         topPadding = GridTopPadding,
+        header = header,
     ) { columns ->
         items(items, key = itemKey, contentType = { CARD_CONTENT_TYPE }) { item -> itemContent(item) }
         when (more) {
@@ -147,12 +155,14 @@ fun PagedGridSkeleton(
     skeleton: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     cardWidth: PagedGridCardWidth = PagedGridCardWidth.Games,
+    header: LazyGridScope.(sidePadding: Dp) -> Unit = {},
 ) {
     CardGrid(
         modifier = modifier,
         cardWidth = cardWidth,
         userScrollEnabled = false,
         topPadding = GridTopPadding,
+        header = header,
     ) { columns ->
         items(columns * LOADING_ROWS, contentType = { SKELETON_CONTENT_TYPE }) { skeleton() }
     }
@@ -172,6 +182,7 @@ internal fun CardGrid(
     cacheWindow: LazyLayoutCacheWindow = LazyGridDefaults.cacheWindow(state),
     userScrollEnabled: Boolean = true,
     topPadding: Dp = GridTopPadding,
+    header: LazyGridScope.(sidePadding: Dp) -> Unit = {},
     content: LazyGridScope.(columns: Int) -> Unit,
 ) {
     val minCardWidth = if (isLargeWindow()) cardWidth.large else cardWidth.compact
@@ -190,6 +201,7 @@ internal fun CardGrid(
             userScrollEnabled = userScrollEnabled,
             cacheWindow = cacheWindow,
         ) {
+            header(sidePadding)
             content(columns)
         }
     }

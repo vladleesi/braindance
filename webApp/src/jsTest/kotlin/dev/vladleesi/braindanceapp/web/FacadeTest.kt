@@ -3,11 +3,13 @@
 package dev.vladleesi.braindanceapp.web
 
 import dev.vladleesi.braindanceapp.data.api.clients.BackendClient
+import dev.vladleesi.braindanceapp.data.auth.BrowserTokenStore
 import dev.vladleesi.braindanceapp.data.auth.CredentialPolicy
 import dev.vladleesi.braindanceapp.data.auth.NativeProvider
 import dev.vladleesi.braindanceapp.data.auth.ProviderCredential
 import dev.vladleesi.braindanceapp.data.auth.RefreshLock
 import dev.vladleesi.braindanceapp.data.auth.SessionManager
+import dev.vladleesi.braindanceapp.data.auth.SignedInMarker
 import dev.vladleesi.braindanceapp.navigation.BrowserReturnPath
 import dev.vladleesi.braindanceapp.ui.auth.BrowserAuthReturn
 import dev.vladleesi.braindanceapp.ui.auth.PlatformCredentials
@@ -31,6 +33,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import org.koin.core.module.Module
 import org.koin.dsl.module
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -92,6 +95,10 @@ internal abstract class FacadeTest {
         browserReturn: BrowserAuthReturn? = null,
         restored: PageRestore = PageRestore(),
         preferences: PreferenceStorage = BrowserPreferenceStorage,
+        pageCache: PageCache = FakePageCache(),
+        signedInMarker: () -> SignedInMarker = BrowserTokenStore::signedInMarker,
+        reloadPage: () -> Unit = {},
+        extraModules: List<Module> = emptyList(),
         config: WebConfig = testConfig(),
         handler: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData,
     ): BraindanceWeb {
@@ -100,6 +107,9 @@ internal abstract class FacadeTest {
                 credentials = credentials,
                 returnPath = BrowserReturnPath(),
                 onPageRestored = restored::listen,
+                pageCache = pageCache,
+                signedInMarker = signedInMarker,
+                reloadPage = reloadPage,
                 preferences = preferences,
                 pageOrigin = TEST_WEB,
             )
@@ -126,7 +136,7 @@ internal abstract class FacadeTest {
                     }
                 }
             }
-        val app = createBraindance(config, services, browserReturn, overrides = listOf(client))
+        val app = createBraindance(config, services, browserReturn, overrides = listOf(client) + extraModules)
         return app.alsoDisposeLater { close() }
     }
 
@@ -166,6 +176,64 @@ internal class PageRestore {
     }
 
     fun restore() = listeners.toList().forEach { it() }
+}
+
+/** The browser's back and forward cache and the page's visibility, which tests drive by hand. */
+internal class FakePageCache : PageCache {
+    private val hideListeners = mutableListOf<(Boolean) -> Unit>()
+    private val showListeners = mutableListOf<(Boolean) -> Unit>()
+    private val resumeListeners = mutableListOf<() -> Unit>()
+    private val delayed = mutableListOf<() -> Unit>()
+
+    /** Whether the page is hidden now. */
+    var hidden = false
+        private set
+
+    /** How often the page was hidden or shown. */
+    var changes = 0
+        private set
+
+    /** How many listeners of any kind are left. */
+    val listening: Int get() = hideListeners.size + showListeners.size + resumeListeners.size
+
+    override fun listen(
+        onHide: (Boolean) -> Unit,
+        onShow: (Boolean) -> Unit,
+        onResume: () -> Unit,
+    ): () -> Unit {
+        hideListeners += onHide
+        showListeners += onShow
+        resumeListeners += onResume
+        return {
+            hideListeners.remove(onHide)
+            showListeners.remove(onShow)
+            resumeListeners.remove(onResume)
+        }
+    }
+
+    override fun setHidden(hidden: Boolean) {
+        this.hidden = hidden
+        changes += 1
+    }
+
+    override fun later(
+        delayMillis: Int,
+        action: () -> Unit,
+    ) {
+        delayed += action
+    }
+
+    /** The page is hidden, going into the cache when [persisted]. */
+    fun leave(persisted: Boolean) = hideListeners.toList().forEach { it(persisted) }
+
+    /** The page is shown, coming out of the cache when [persisted]. */
+    fun come(persisted: Boolean) = showListeners.toList().forEach { it(persisted) }
+
+    /** The page becomes visible or takes focus, with no `pageshow`. */
+    fun resume() = resumeListeners.toList().forEach { it() }
+
+    /** Lets the time pass that the page asked to wait. */
+    fun timePasses() = delayed.toList().also { delayed.clear() }.forEach { it() }
 }
 
 /** A browser with passkeys and Google's redirect, where nothing ever leaves the page. */

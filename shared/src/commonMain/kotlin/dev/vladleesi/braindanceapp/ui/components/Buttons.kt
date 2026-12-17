@@ -31,6 +31,8 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -110,7 +112,8 @@ private val ProgressStrokeWidth = 2.dp
 /**
  * The main action. The resting trail grows on pointer hover and disappears on press.
  * Loading keeps the button's colors and replaces the leading or trailing icon with progress.
- * Pass [ButtonPalette.OnDarkBackground] as [palette] when the background stays dark in both themes.
+ * Pass [ButtonPalette.OnDarkBackground] as [palette] when the background stays dark in both themes. A
+ * [contentDescription] is what a screen reader reads in place of [text], for a label that says more than the text does.
  */
 @Composable
 fun PrimaryButton(
@@ -123,6 +126,7 @@ fun PrimaryButton(
     trailingIconDescription: String? = null,
     palette: ButtonPalette = ButtonPalette.Theme,
     leadingIcon: ImageVector? = null,
+    contentDescription: String? = null,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val hovered by interactionSource.collectIsHoveredAsState()
@@ -176,7 +180,18 @@ fun PrimaryButton(
             Icon(leadingIcon, contentDescription = null, modifier = Modifier.size(TrailingIconSize))
             Spacer(Modifier.width(Dimens.space2))
         }
-        Text(text = text, style = buttonTextStyle(FontWeight.SemiBold), color = contentColor)
+        Text(
+            text = text,
+            style = buttonTextStyle(FontWeight.SemiBold),
+            color = contentColor,
+            // The label replaces the text, so a screen reader reads one thing and not the label and then the text.
+            modifier =
+                if (contentDescription == null) {
+                    Modifier
+                } else {
+                    Modifier.clearAndSetSemantics { this.contentDescription = contentDescription }
+                },
+        )
         if (loading) {
             Spacer(Modifier.width(Dimens.space2))
             ButtonProgress(color = contentColor)

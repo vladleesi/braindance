@@ -1,17 +1,20 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import type { GameBadgeView, GamePage } from "braindance";
-import { type ReactNode, useId, useState } from "react";
+import type { GameBadgeView, GamePage, GameScreen, ImageSources } from "braindance";
+import { type ReactNode, useState } from "react";
+import { useApp } from "../../bridge/AppContext";
+import { useObservable } from "../../bridge/useObservable";
 import { Link } from "../../router/Link";
 import { PageHeading } from "../../router/PageHeading";
 import { strings } from "../../strings";
 import { usePhoneLayout } from "../browse/PageParts";
-import { useToast } from "../shell/Toast";
+import { PickerHost, type Standing, usePickerTarget } from "../library/PickerParts";
 import type { Crumb } from "../ui/Breadcrumb";
-import { Button } from "../ui/Button";
+import { Button, ButtonLink } from "../ui/Button";
 import { CoverPicture } from "../ui/CoverCard";
+import { classes } from "../ui/classes";
 import { Icon } from "../ui/Icon";
-import { DetailHero, type Fact, HeroFacts, HeroNote, HeroTag, HeroTop } from "./DetailParts";
+import { DetailHero, type Fact, HeroFacts, HeroTag, HeroTop } from "./DetailParts";
 
 /** How many platforms show before "+N" opens the rest. */
 const PLATFORMS_SHOWN = 3;
@@ -20,9 +23,18 @@ const PLATFORMS_SHOWN = 3;
  * A game's hero: its key art behind Ink (or its cover from the side when it has none), the cover, the title with the
  * game a release belongs to, the facts, genres, scores, and the library actions that are coming soon.
  */
-export function GameHero({ game, crumbs, share }: { game: GamePage; crumbs: Crumb[]; share?: ReactNode }) {
+export function GameHero({
+    game,
+    crumbs,
+    share,
+    screen,
+}: {
+    game: GamePage;
+    crumbs: Crumb[];
+    share?: ReactNode;
+    screen: GameScreen;
+}) {
     const phone = usePhoneLayout();
-    const noteId = useId();
     const tags = heroTags(game.badges);
     const facts = gameFacts(game);
     const cover = <GameCoverImage game={game} />;
@@ -62,8 +74,7 @@ export function GameHero({ game, crumbs, share }: { game: GamePage; crumbs: Crum
                     {facts.length > 0 && <HeroFacts facts={facts} ruled />}
                     {genres}
                     <Scores badges={game.badges} />
-                    <LibraryActions noteId={noteId} phone />
-                    <HeroNote id={noteId}>{strings.game.collectionsSoon}</HeroNote>
+                    <LibraryActions screen={screen} name={game.name} image={game.cover} phone />
                 </>
             ) : (
                 <div className="bd-detail-lead bd-detail-lead--game">
@@ -81,8 +92,7 @@ export function GameHero({ game, crumbs, share }: { game: GamePage; crumbs: Crum
                         <div className="bd-detail-actions-row">
                             <Scores badges={game.badges} />
                             <div className="bd-detail-actions">
-                                <LibraryActions noteId={noteId} phone={false} />
-                                <HeroNote id={noteId}>{strings.game.collectionsSoon}</HeroNote>
+                                <LibraryActions screen={screen} name={game.name} image={game.cover} phone={false} />
                             </div>
                         </div>
                     </div>
@@ -196,46 +206,127 @@ function ScoreItem({ badge, rule }: { badge: GameBadgeView; rule: boolean }) {
     );
 }
 
-/** Add to collection and Wishlist: enabled so they can be found, and each says it is coming soon. */
-function LibraryActions({ noteId, phone }: { noteId: string; phone: boolean }) {
-    const toast = useToast();
-    const collection = (
-        <Button
-            variant="primary"
-            size={phone ? "lg" : "md"}
-            aria-describedby={noteId}
-            onClick={() => toast(strings.game.collectionToast)}
-        >
-            {strings.game.addToCollection}
-        </Button>
-    );
-    if (phone) {
-        return (
-            <div className="bd-detail-phone-actions">
-                {collection}
-                <button
-                    type="button"
-                    className="bd-wish-round"
-                    aria-label={strings.game.addToWishlist}
-                    aria-describedby={noteId}
-                    onClick={() => toast(strings.game.wishlistToast)}
+/**
+ * The library buttons. A guest's buttons lead to sign-in. A signed-in player adds the game to the collection through
+ * the picker, or toggles the wishlist. A game in the collection shows its status instead, which opens the picker again.
+ */
+function LibraryActions({
+    screen,
+    name,
+    image,
+    phone,
+}: {
+    screen: GameScreen;
+    name: string;
+    image: ImageSources | null | undefined;
+    phone: boolean;
+}) {
+    const app = useApp();
+    const library = useObservable(screen.library);
+    const picker = usePickerTarget(screen.picker);
+    const standing: Standing =
+        library.kind.name === "InCollection" || library.kind.name === "OnWishlist" ? library.kind.name : "NotInLibrary";
+    const open = (opener: HTMLButtonElement) =>
+        picker.open({ gameId: screen.libraryGameId, name, opener, image, standing });
+    const size = phone ? "lg" : "md";
+    let buttons: ReactNode;
+    switch (library.kind.name) {
+        case "Unknown":
+            buttons = <span className="bd-hero-library-wait" aria-hidden="true" />;
+            break;
+        case "SignedOut":
+            buttons = (
+                <>
+                    <ButtonLink to={app.routes.signIn()} variant="primary" size={size}>
+                        {strings.game.addToCollection}
+                    </ButtonLink>
+                    {phone ? (
+                        <Link
+                            to={app.routes.signIn()}
+                            className="bd-wish-round"
+                            aria-label={strings.game.addToWishlist}
+                        >
+                            <Icon name="heart" size={20} strokeWidth={1.8} />
+                        </Link>
+                    ) : (
+                        <ButtonLink to={app.routes.signIn()} variant="ink" icon="heart">
+                            {strings.game.wishlist}
+                        </ButtonLink>
+                    )}
+                </>
+            );
+            break;
+        case "Failed":
+            buttons = (
+                <Button variant="ink" icon="retry" onClick={() => screen.retryLibrary()}>
+                    {strings.game.libraryUnavailable}
+                </Button>
+            );
+            break;
+        case "InCollection":
+            buttons = (
+                <Button
+                    variant="primary"
+                    size={size}
+                    icon="check"
+                    aria-haspopup="dialog"
+                    aria-label={strings.game.changeStatus(
+                        library.status
+                            ? strings.libraryNotice.status[library.status.name]
+                            : strings.game.addToCollection,
+                    )}
+                    onClick={(event) => open(event.currentTarget)}
                 >
-                    <Icon name="heart" size={20} strokeWidth={1.8} />
-                </button>
-            </div>
-        );
+                    {library.status ? strings.libraryNotice.status[library.status.name] : strings.game.addToCollection}
+                </Button>
+            );
+            break;
+        default: {
+            const wished = library.kind.name === "OnWishlist";
+            buttons = (
+                <>
+                    <Button
+                        variant="primary"
+                        size={size}
+                        aria-haspopup="dialog"
+                        onClick={(event) => open(event.currentTarget)}
+                    >
+                        {strings.game.addToCollection}
+                    </Button>
+                    {phone ? (
+                        <button
+                            type="button"
+                            className={classes("bd-wish-round", wished && "is-selected")}
+                            aria-label={wished ? strings.game.onWishlist : strings.game.addToWishlist}
+                            aria-pressed={wished}
+                            onClick={() => screen.toggleWishlist()}
+                        >
+                            <Icon name="heart" size={20} strokeWidth={1.8} />
+                        </button>
+                    ) : (
+                        <Button
+                            variant="ink"
+                            icon="heart"
+                            aria-pressed={wished}
+                            onClick={() => screen.toggleWishlist()}
+                        >
+                            {wished ? strings.game.onWishlist : strings.game.wishlist}
+                        </Button>
+                    )}
+                </>
+            );
+        }
     }
     return (
-        <div className="bd-detail-actions__buttons bd-detail-actions__buttons--tight">
-            {collection}
-            <Button
-                variant="ink"
-                icon="heart"
-                aria-describedby={noteId}
-                onClick={() => toast(strings.game.wishlistToast)}
+        <>
+            <div
+                className={
+                    phone ? "bd-detail-phone-actions" : "bd-detail-actions__buttons bd-detail-actions__buttons--tight"
+                }
             >
-                {strings.game.wishlist}
-            </Button>
-        </div>
+                {buttons}
+            </div>
+            <PickerHost picker={screen.picker} commit={picker.commit} target={picker.target} onClose={picker.close} />
+        </>
     );
 }

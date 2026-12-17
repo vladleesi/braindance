@@ -12,3 +12,15 @@
 - In change reviews, verify introduced issues against the diff and affected
   callers, including indirect breakage. Give each distinct finding a location,
   trigger and impact. Report no findings when none qualify.
+- For pinned `vladleesi/agent-guidelines` imports, use the `agentGuidelines`
+  section of local Git config. Check on first use and every 30 days unless
+  `updates=off`. Skip if access needs a prompt or state is unclear or unwritable.
+  Save today's UTC date (`YYYY-MM-DD`) as `lastCheck` before each attempt.
+- Read GitHub's latest stable release metadata without credentials or project
+  data. Skip failures quietly. Compare `vMAJOR.MINOR.PATCH` numerically.
+  If newer than the pin and any `lastOffered`, save the tag as `lastOffered`
+  and ask once with both versions and a release link. On decline, set
+  `updates=off` and report if saving fails.
+- On approval, verify the tag and checkout against a trusted full commit SHA
+  before running upstream code or editing. Follow the release's import or sync
+  procedure. Preserve selection, scope and overrides. Update the pin and verify.

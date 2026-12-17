@@ -70,7 +70,7 @@ jobs:
 
       # The shared and core modules hold most app code; :androidApp:build lints only its own module.
       - name: Lint Shared Module
-        run: ./gradlew :shared:ktlintCheck :shared:detekt :core:ktlintCheck :core:detekt --stacktrace
+        run: ./gradlew :shared:ktlintCheck :shared:detekt :core:ktlintCheck :core:detekt :persistence:ktlintCheck :persistence:detekt --stacktrace
 
       - name: Run Android Unit Tests
         run: ./gradlew :androidApp:testDebugUnitTest :shared:testAndroidHostTest :core:testAndroidHostTest --stacktrace
@@ -276,7 +276,7 @@ jobs:
           arch: x86_64
           profile: Nexus 6
           script: >-
-            ./gradlew -PAPI_FIXTURES=true -PSTAGING_WEB_APP_URL=https://app.example.test :androidApp:connectedCheck
+            ./gradlew -PAPI_FIXTURES=true -PSTAGING_WEB_APP_URL=https://app.example.test :androidApp:connectedCheck :persistence:connectedAndroidDeviceTest
             --stacktrace
 
   ios-framework-validation:
@@ -304,10 +304,15 @@ jobs:
       - name: Build Shared iOS Framework
         run: ./gradlew :shared:linkDebugFrameworkIosSimulatorArm64 --stacktrace
 
+      # The platform compilations each see their own actual declarations, so only this compiles the code that every
+      # target shares, such as the database constructor's expect object, before a library depends on it.
+      - name: Compile Persistence Common Metadata
+        run: ./gradlew :persistence:compileCommonMainKotlinMetadata :persistence:compileIosMainKotlinMetadata --stacktrace
+
       # Uses an iPhone simulator that exists on this runner's Xcode, rather than a fixed model name.
       - name: Run Shared iOS Tests
         run: |
           # awk reads the whole list, so xcrun never sees a closed pipe.
           simulator="$(xcrun simctl list devices available | awk '/iPhone/ && !found { sub(/^ +/, ""); sub(/ \(.*/, ""); print; found = 1 }')"
           test -n "$simulator"
-          ./gradlew :shared:iosSimulatorArm64Test :core:iosSimulatorArm64Test -PiosTestSimulator="$simulator" --stacktrace
+          ./gradlew :shared:iosSimulatorArm64Test :core:iosSimulatorArm64Test :persistence:iosSimulatorArm64Test -PiosTestSimulator="$simulator" --stacktrace

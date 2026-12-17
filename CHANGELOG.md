@@ -5,6 +5,57 @@ what changed.
 History begins with the introduction of shared version tracking in `version.xcconfig`.
 The Braindance API is versioned and released separately.
 
+## Unreleased
+
+### Android and iOS
+
+- Your library is here, and it works offline. Add a game to your collection as Playing, Completed, Backlog, Paused, or
+  Dropped, or save it to your wishlist, and make your own lists. Changes stay on your device and sync as soon as it is
+  back online.
+- Signing out saves your changes first. If they can't be saved you're asked what to do, and if changes on this device
+  can't be checked when your session ends, you're told.
+- A game or list you deleted stays deleted when another device syncs an older offline change later.
+- The Library follows the new design. Search with the field on the page, with no search button in the top bar. Covers
+  have no + button: press and hold a game to change its status or lists, or use the actions menu of your screen reader.
+  The tabs are equal, Sort is plain text, empty and signed-out pages are centred, and the list dialog has a close button
+  and says what a description is for. At larger text sizes the covers get wider, so titles keep their words whole.
+- A game you add while offline shows in the Library when you come back to it, the offline line counts your waiting
+  changes as they change, and a sign-in that can't be read on this device says so instead of loading for ever.
+- A screen reader reads a game's status button once, as "Playing. Change status or lists".
+
+### Android
+
+- The app no longer installs on a 32-bit x86 emulator or device. Use an x86_64 or arm64 one.
+
+### iOS
+
+- After iOS closes the app in the background, it opens at the start again, not on the screen you were on. Your library
+  and the changes waiting to sync are kept.
+
+### Web
+
+- Your library is here. Add a game to your collection as Playing, Completed, Backlog, Paused, or Dropped, or save it to
+  your wishlist. A game is in one or the other, never both.
+- Make your own lists, such as Co-op nights, with any game, in your library or not. Lists are private, and deleting one
+  can't be undone.
+- Changes save as you make them, and Undo takes back the last one. Search and sort each part of your library, and view
+  it as a grid or a list.
+- The web app keeps your library only while the page is open, not in your browser's storage. It remembers only whether
+  you view it as a grid or a list.
+- On phones the Library shows three covers across, fewer and wider at larger text sizes, with equal tabs, the count,
+  sort, and view on one row, and no + button. On computers the + becomes a menu button on hover, a list's page has a way
+  back to the Library, and the game page's picker stays beside its button when there is no room above or below.
+- Messages such as Undo are now rounded pills, as in the apps.
+- Pressing Back after you sign out, or after another account signs in, no longer shows the previous account's pages.
+  The page loads again instead, and in Chrome it stays blank until it has. Pressing Back while you are still signed in,
+  or as a guest, still brings the page back at once.
+
+### Website and documentation
+
+- The web app is no longer called experimental: it is a full platform alongside Android and iOS.
+- The privacy policy says the Android and iOS apps keep a copy of your library on the device, delete it when you sign
+  out or your session ends, and leave it out of device backups.
+
 ## 0.39.0 — 2026-12-12
 
 ### Android, iOS, and Web

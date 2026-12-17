@@ -37,6 +37,31 @@ import dev.vladleesi.braindanceapp.data.auth.TotpSetupResponse
 import dev.vladleesi.braindanceapp.data.auth.WebStartRequest
 import dev.vladleesi.braindanceapp.data.auth.WebStartResponse
 import dev.vladleesi.braindanceapp.data.config.ApiConfig
+import dev.vladleesi.braindanceapp.data.library.AddListGame
+import dev.vladleesi.braindanceapp.data.library.GameRelease
+import dev.vladleesi.braindanceapp.data.library.GameState
+import dev.vladleesi.braindanceapp.data.library.GameStateEntry
+import dev.vladleesi.braindanceapp.data.library.LibraryChanges
+import dev.vladleesi.braindanceapp.data.library.LibraryEntry
+import dev.vladleesi.braindanceapp.data.library.LibraryEntryChange
+import dev.vladleesi.braindanceapp.data.library.LibraryGame
+import dev.vladleesi.braindanceapp.data.library.LibraryLimits
+import dev.vladleesi.braindanceapp.data.library.LibraryList
+import dev.vladleesi.braindanceapp.data.library.LibraryOverview
+import dev.vladleesi.braindanceapp.data.library.ListChange
+import dev.vladleesi.braindanceapp.data.library.ListGame
+import dev.vladleesi.braindanceapp.data.library.ListGameAdded
+import dev.vladleesi.braindanceapp.data.library.ListGamesPage
+import dev.vladleesi.braindanceapp.data.library.ListItem
+import dev.vladleesi.braindanceapp.data.library.NewList
+import dev.vladleesi.braindanceapp.data.library.OverviewList
+import dev.vladleesi.braindanceapp.data.library.ShelfItem
+import dev.vladleesi.braindanceapp.data.library.ShelfPage
+import dev.vladleesi.braindanceapp.data.library.StatusCounts
+import dev.vladleesi.braindanceapp.data.library.SyncChange
+import dev.vladleesi.braindanceapp.data.library.SyncChangeResult
+import dev.vladleesi.braindanceapp.data.library.SyncRequest
+import dev.vladleesi.braindanceapp.data.library.SyncResponse
 import dev.vladleesi.braindanceapp.data.models.games.Cover
 import dev.vladleesi.braindanceapp.data.models.games.FamilyGame
 import dev.vladleesi.braindanceapp.data.models.games.GameFamily
@@ -80,6 +105,10 @@ class ApiContractTest {
             ApiConfig.AuthEndpoints::class.java.declaredFields
                 .filter { field -> Modifier.isStatic(field.modifiers) && field.type == String::class.java }
                 .map { field -> "/${field.get(null)}" }
+        val library =
+            ApiConfig.LibraryEndpoints::class.java.declaredFields
+                .filter { field -> Modifier.isStatic(field.modifiers) && field.type == String::class.java }
+                .map { field -> "/${field.get(null)}" }
         // Paths the client builds from a provider or an ID.
         val templated =
             listOf(
@@ -90,9 +119,15 @@ class ApiContractTest {
                 "v1/me/identities/{id}",
                 "v1/me/sessions/{id}",
                 "v1/me/passkeys/{id}",
+                // LibraryEndpoints builds these from a game ID and a list ID, which it validates, so they are listed.
+                "v1/me/library/{gameId}",
+                "v1/me/games/{gameId}",
+                "v1/me/lists/{listId}",
+                "v1/me/lists/{listId}/games",
+                "v1/me/lists/{listId}/games/{gameId}",
             ).map { "/$it" }
         // GamerPowerRemote.giveaway appends the ID to the list path.
-        val expected = endpoints + auth + templated + "/${ApiConfig.Endpoints.GIVEAWAYS}/{id}"
+        val expected = endpoints + auth + library + templated + "/${ApiConfig.Endpoints.GIVEAWAYS}/{id}"
         assertEquals(expected.toSortedSet(), contract.paths.toSortedSet())
     }
 
@@ -153,6 +188,32 @@ class ApiContractTest {
                 "PasskeyRegistrationRequest" to PasskeyRegistrationRequest.serializer().descriptor,
                 "RenameRequest" to RenameRequest.serializer().descriptor,
                 "CodeRequest" to CodeRequest.serializer().descriptor,
+                // The library and lists.
+                "LibraryEntry" to LibraryEntry.serializer().descriptor,
+                "LibraryEntryChange" to LibraryEntryChange.serializer().descriptor,
+                "GameRelease" to GameRelease.serializer().descriptor,
+                "LibraryGame" to LibraryGame.serializer().descriptor,
+                "LibraryList" to LibraryList.serializer().descriptor,
+                "OverviewList" to OverviewList.serializer().descriptor,
+                "ListItem" to ListItem.serializer().descriptor,
+                "StatusCounts" to StatusCounts.serializer().descriptor,
+                "LibraryLimits" to LibraryLimits.serializer().descriptor,
+                "LibraryOverview" to LibraryOverview.serializer().descriptor,
+                "ShelfItem" to ShelfItem.serializer().descriptor,
+                "ShelfPage" to ShelfPage.serializer().descriptor,
+                "ListGame" to ListGame.serializer().descriptor,
+                "ListGamesPage" to ListGamesPage.serializer().descriptor,
+                "GameStateEntry" to GameStateEntry.serializer().descriptor,
+                "GameState" to GameState.serializer().descriptor,
+                "ListGameAdded" to ListGameAdded.serializer().descriptor,
+                "LibraryChanges" to LibraryChanges.serializer().descriptor,
+                "NewList" to NewList.serializer().descriptor,
+                "ListChange" to ListChange.serializer().descriptor,
+                "AddListGame" to AddListGame.serializer().descriptor,
+                "SyncChange" to SyncChange.serializer().descriptor,
+                "SyncRequest" to SyncRequest.serializer().descriptor,
+                "SyncChangeResult" to SyncChangeResult.serializer().descriptor,
+                "SyncResponse" to SyncResponse.serializer().descriptor,
             )
         assertEquals(models.keys.toSortedSet(), contract.schemas.keys.toSortedSet())
         models.forEach { (name, descriptor) ->

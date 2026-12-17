@@ -1357,6 +1357,11 @@
         flex: 1;
     }
 
+    /* A wishlisted game shows a filled heart: the round button has no word to say so. */
+    .bd-wish-round.is-selected svg {
+        fill: currentColor;
+    }
+
     .bd-wish-round {
         flex: none;
         width: 52px;
@@ -1564,4 +1569,9 @@
 .bd-detail-skeleton__heading {
     width: 220px;
     height: 28px;
+}
+
+/* A wishlisted game shows a filled heart on the wide layout too. */
+.bd-detail-hero .bd-button[aria-pressed="true"] svg {
+    fill: currentColor;
 }

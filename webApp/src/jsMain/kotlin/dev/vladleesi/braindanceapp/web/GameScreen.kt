@@ -5,6 +5,7 @@ package dev.vladleesi.braindanceapp.web
 import androidx.lifecycle.viewModelScope
 import dev.vladleesi.braindanceapp.data.models.games.GameKind
 import dev.vladleesi.braindanceapp.data.repository.GameDetailsRepo
+import dev.vladleesi.braindanceapp.data.repository.LibraryRepository
 import dev.vladleesi.braindanceapp.domain.games.OverviewHighlight
 import dev.vladleesi.braindanceapp.navigation.AppPage
 import dev.vladleesi.braindanceapp.navigation.toWebPath
@@ -14,12 +15,15 @@ import dev.vladleesi.braindanceapp.ui.components.media.MediaGallery
 import dev.vladleesi.braindanceapp.ui.components.media.MediaPosition
 import dev.vladleesi.braindanceapp.ui.components.media.webEmbedUrl
 import dev.vladleesi.braindanceapp.ui.viewmodels.BackdropImage
+import dev.vladleesi.braindanceapp.ui.viewmodels.CollectionPickerViewModel
 import dev.vladleesi.braindanceapp.ui.viewmodels.FactLabel
 import dev.vladleesi.braindanceapp.ui.viewmodels.GameBadge
 import dev.vladleesi.braindanceapp.ui.viewmodels.GameDetails
 import dev.vladleesi.braindanceapp.ui.viewmodels.GameDetailsState
 import dev.vladleesi.braindanceapp.ui.viewmodels.GameDetailsViewModel
 import dev.vladleesi.braindanceapp.ui.viewmodels.GameFact
+import dev.vladleesi.braindanceapp.ui.viewmodels.GameLibraryState
+import dev.vladleesi.braindanceapp.ui.viewmodels.GameLibraryViewModel
 import dev.vladleesi.braindanceapp.ui.viewmodels.GameOrigin
 import dev.vladleesi.braindanceapp.ui.viewmodels.GameWebsite
 import dev.vladleesi.braindanceapp.ui.viewmodels.OriginRelation
@@ -34,7 +38,10 @@ import dev.vladleesi.braindanceapp.ui.viewmodels.VersionSelector
 import dev.vladleesi.braindanceapp.utils.CoverSize
 import dev.vladleesi.braindanceapp.utils.toSafeExternalUrl
 import dev.vladleesi.braindanceapp.utils.withThousandsSeparators
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlin.js.JsExport
 
 /** How a page that shows one item stands. */
@@ -411,15 +418,49 @@ class GameView internal constructor(
     val title: String? = game?.name?.takeIf(String::isNotBlank)
 }
 
-/** A game's page: its details, its versions switched in place, and similar games. */
+/** What a game page's library buttons show. [status] is the status of a game in the collection. */
+@JsExport
+class GameLibraryView internal constructor(
+    state: GameLibraryState,
+) {
+    val kind: GameLibraryKind =
+        when (state) {
+            GameLibraryState.Unknown -> GameLibraryKind.Unknown
+            GameLibraryState.SignedOut -> GameLibraryKind.SignedOut
+            GameLibraryState.Failed -> GameLibraryKind.Failed
+            GameLibraryState.NotInLibrary -> GameLibraryKind.NotInLibrary
+            GameLibraryState.OnWishlist -> GameLibraryKind.OnWishlist
+            is GameLibraryState.InCollection -> GameLibraryKind.InCollection
+        }
+    val status: LibraryStatusKey? = (state as? GameLibraryState.InCollection)?.status?.toKey()
+}
+
+/**
+ * A game's page: its details, its versions switched in place, similar games, and the library buttons of the version
+ * that shows. The [picker] belongs to this page.
+ */
 @JsExport
 class GameScreen internal constructor(
     id: Int,
     repo: GameDetailsRepo,
+    libraryRepository: LibraryRepository,
     private val context: ViewContext,
 ) {
     private val scope = HolderScope()
     private val viewModel = scope.viewModel("game") { GameDetailsViewModel(id, repo) }
+    private val shownGameId =
+        viewModel.gameDetailsState
+            .map { details ->
+                val shown =
+                    (details as? GameDetailsState.Success)
+                        ?.gameDetails
+                        ?.relations
+                        ?.versions
+                        ?.selectedId
+                (shown ?: id).toLong()
+            }.stateIn(viewModel.viewModelScope, SharingStarted.Eagerly, id.toLong())
+    private val libraryModel = scope.viewModel("game-library") { GameLibraryViewModel(shownGameId, libraryRepository) }
+    private val libraryView = DerivedView(libraryModel.state.value, ::GameLibraryView)
     private val view =
         DerivedView(viewModel.gameDetailsState.value to viewModel.recommendations.value) { (details, similar) ->
             toView(details, similar)
@@ -427,10 +468,34 @@ class GameScreen internal constructor(
 
     val state: Observable<GameView> = view.observable
 
+    /** The library buttons: placeholders until the session is known, sign-in for a guest. */
+    val library: Observable<GameLibraryView> = libraryView.observable
+    val picker: CollectionPicker =
+        CollectionPicker(
+            scope.viewModel("game-picker") { CollectionPickerViewModel(libraryRepository) },
+            viewModel.viewModelScope,
+            isDisposed = { scope.disposed },
+        )
+
     init {
         viewModel.load()
+        libraryModel.load()
         view.follow(viewModel.viewModelScope, combine(viewModel.gameDetailsState, viewModel.recommendations, ::Pair))
+        libraryView.follow(viewModel.viewModelScope, libraryModel.state)
     }
+
+    /** Adds the game to the wishlist, or takes it off. Does nothing for a game in the collection or a guest. */
+    fun toggleWishlist() {
+        if (!scope.disposed) libraryModel.toggleWishlist()
+    }
+
+    /** Reads the game's standing again after it could not be read. */
+    fun retryLibrary() {
+        if (!scope.disposed) libraryModel.retry()
+    }
+
+    /** The game the library buttons act on now, which follows a version switch. */
+    val libraryGameId: Int get() = shownGameId.value.toInt()
 
     /** Shows the version [id] in place, as the version chips switch them. */
     fun showVersion(id: Int) {

@@ -5,9 +5,11 @@ package dev.vladleesi.braindanceapp.ui.viewmodels
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.vladleesi.braindanceapp.data.auth.AccountReadMaxAge
+import dev.vladleesi.braindanceapp.data.auth.AuthException
 import dev.vladleesi.braindanceapp.data.auth.AuthRepository
 import dev.vladleesi.braindanceapp.data.auth.AuthState
 import dev.vladleesi.braindanceapp.data.auth.displayLabel
+import dev.vladleesi.braindanceapp.logger.BLogger
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -57,7 +59,17 @@ class ProfileAccountViewModel(
         }.stateIn(viewModelScope, SharingStarted.Eagerly, ProfileAccount.Guest)
 
     init {
-        viewModelScope.launch { repository.restore() }
+        viewModelScope.launch {
+            // A session store that cannot be read now, such as a locked Keychain, leaves the state unknown, which the
+            // card shows as a guest. It must not end the app: nothing else catches what a launch throws.
+            try {
+                repository.restore()
+            } catch (
+                @Suppress("SwallowedException") error: AuthException,
+            ) {
+                BLogger.warning(message = "The stored session could not be read: ${error.problem}")
+            }
+        }
         viewModelScope.launch {
             // Once per signed-in user, whatever the card already shows: the name may have changed elsewhere.
             repository.state

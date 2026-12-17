@@ -120,11 +120,20 @@ function notFoundPages(): Plugin {
         "/releases",
         "/news",
         "/library",
+        "/library/playing",
+        "/library/completed",
+        "/library/backlog",
+        "/library/paused",
+        "/library/dropped",
+        "/library/wishlist",
+        "/library/lists",
         "/profile",
         "/sign-in",
         "/account",
     ]);
     const detail = /^\/(?:games|game|events|giveaway)\/([1-9][0-9]{0,9})$/;
+    const list =
+        /^\/lists\/(?!0{8}-0{4}-0{4}-0{4}-0{12}$)[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
     return {
         name: "braindance-not-found-pages",
         apply: "serve",
@@ -138,7 +147,7 @@ function notFoundPages(): Plugin {
                 if (!url.pathname.startsWith(`${prefix}/`)) return next();
                 const path = url.pathname.slice(prefix.length) || "/";
                 const id = detail.exec(path)?.[1];
-                if (screens.has(path) || (id && Number(id) <= 2147483647)) return next();
+                if (screens.has(path) || list.test(path) || (id && Number(id) <= 2147483647)) return next();
                 const page = publicDir ? resolve(publicDir, "404.html") : "";
                 if (!page || !existsSync(page)) return next();
                 response.statusCode = 404;

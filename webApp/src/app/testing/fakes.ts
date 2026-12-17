@@ -42,6 +42,7 @@ import {
     type HomeScreen,
     type HomeView,
     type ImageSources,
+    LibrarySection,
     type ListKind,
     type ListScreen,
     type ListView,
@@ -75,40 +76,18 @@ import {
 } from "braindance";
 import { vi } from "vitest";
 import type { RouteTable } from "../router/router";
+import { type FakeLibrary, type FakeLibraryList, fakeGameLibrary, fakeLibraryParts } from "./libraryFakes";
 
-/** A Kotlin Observable: the same value until [set] changes it, and each listener told once per change. */
-export class FakeObservable<T> {
-    private readonly listeners = new Set<() => void>();
-    subscriptions = 0;
+export { FakeObservable } from "./observable";
 
-    constructor(private value: T) {}
+import { FakeObservable } from "./observable";
 
-    get(): T {
-        return this.value;
-    }
-
-    subscribe(listener: () => void): () => void {
-        this.subscriptions += 1;
-        const own = () => listener();
-        this.listeners.add(own);
-        return () => {
-            this.listeners.delete(own);
-        };
-    }
-
-    set(next: T): void {
-        if (next === this.value) return;
-        this.value = next;
-        for (const listener of [...this.listeners]) listener();
-    }
-
-    get listenerCount(): number {
-        return this.listeners.size;
-    }
-}
-
-export function pageRef(kind: PageKind, id: number | null = null): PageRef {
-    return { kind, id } as unknown as PageRef;
+export function pageRef(
+    kind: PageKind,
+    id: number | null = null,
+    extra: { section?: LibrarySection; listId?: string } = {},
+): PageRef {
+    return { kind, id, section: null, listId: null, ...extra } as unknown as PageRef;
 }
 
 const fixed: Record<string, PageKind> = {
@@ -122,6 +101,13 @@ const fixed: Record<string, PageKind> = {
     "/releases": PageKind.Releases,
     "/news": PageKind.News,
     "/library": PageKind.Library,
+    "/library/playing": PageKind.Library,
+    "/library/completed": PageKind.Library,
+    "/library/backlog": PageKind.Library,
+    "/library/paused": PageKind.Library,
+    "/library/dropped": PageKind.Library,
+    "/library/wishlist": PageKind.Library,
+    "/library/lists": PageKind.Library,
     "/profile": PageKind.Profile,
     "/sign-in": PageKind.SignIn,
     "/account": PageKind.Account,
@@ -138,7 +124,15 @@ export class FakeRoutes implements RouteTable {
     resolve(appPath: string): PageRef | null {
         const path = appPath.length > 1 ? appPath.replace(/\/$/, "") : appPath;
         const kind = fixed[path];
-        if (kind) return pageRef(kind);
+        if (kind) {
+            const part = /^\/library\/([a-z]+)$/.exec(path)?.[1];
+            const section = part
+                ? LibrarySection.valueOf(part.charAt(0).toUpperCase() + part.slice(1))
+                : LibrarySection.All;
+            return kind === PageKind.Library ? pageRef(kind, null, { section }) : pageRef(kind);
+        }
+        const list = /^\/lists\/([0-9a-f-]{36})$/.exec(path)?.[1];
+        if (list) return pageRef(PageKind.LibraryList, null, { listId: list });
         const match = /^\/([a-z-]+)\/([1-9][0-9]*)$/.exec(path);
         const detail = match?.[1] ? withId[match[1]] : undefined;
         return detail ? pageRef(detail, Number(match?.[2])) : null;
@@ -153,6 +147,10 @@ export class FakeRoutes implements RouteTable {
                 return `/giveaway/${id}`;
             case "Event":
                 return `/events/${id}`;
+            case "LibraryList":
+                return `/lists/${page.listId}`;
+            case "Library":
+                return this.librarySection(page.section ?? LibrarySection.All);
             default:
                 return Object.entries(fixed).find(([, kind]) => kind.name === page.kind.name)?.[0] ?? "/";
         }
@@ -171,6 +169,9 @@ export class FakeRoutes implements RouteTable {
     releases = () => "/releases";
     news = () => "/news";
     library = () => "/library";
+    librarySection = (section: { name: string }) =>
+        section.name === "All" ? "/library" : `/library/${section.name.toLowerCase()}`;
+    libraryList = (id: string) => `/lists/${id}`;
 }
 
 /** A shelf in [status] with [items], failed for [error]. */
@@ -453,7 +454,7 @@ export function gameView(
     } as unknown as GameView;
 }
 
-export interface FakeGame {
+export interface FakeGame extends ReturnType<typeof fakeGameLibrary> {
     id: number;
     state: FakeObservable<GameView>;
     dispose: ReturnType<typeof vi.fn>;
@@ -860,6 +861,10 @@ export interface FakeApp {
     eventPages: FakeEvent[];
     signIns: FakeSignIn[];
     accounts: FakeAccount[];
+    libraries: FakeLibrary[];
+    libraryLists: FakeLibraryList[];
+    notices: ReturnType<typeof fakeLibraryParts>["notices"];
+    libraryChoice: ReturnType<typeof fakeLibraryParts>["view"];
 }
 
 /** A started app with Kotlin's shape: a guest, an idle search, the dark theme, and Home holders the test can drive. */
@@ -887,6 +892,7 @@ export function fakeApp(): FakeApp {
     const eventPages: FakeEvent[] = [];
     const signIns: FakeSignIn[] = [];
     const accounts: FakeAccount[] = [];
+    const library = fakeLibraryParts();
     const searchCalls = {
         setText: vi.fn((text: string) => searchState.set(searchView(text))),
         submit: vi.fn(),
@@ -970,6 +976,7 @@ export function fakeApp(): FakeApp {
         }),
         openGame: vi.fn((id: number): GameScreen => {
             const screen: FakeGame = {
+                ...fakeGameLibrary(id),
                 id,
                 state: new FakeObservable(gameView()),
                 dispose: vi.fn(),
@@ -995,6 +1002,7 @@ export function fakeApp(): FakeApp {
             eventPages.push(screen);
             return screen as unknown as EventScreen;
         }),
+        ...library.parts,
         releaseWeek: vi.fn(
             (): ReleaseWeek =>
                 ({
@@ -1025,5 +1033,9 @@ export function fakeApp(): FakeApp {
         eventPages,
         signIns,
         accounts,
+        libraries: library.libraries,
+        libraryLists: library.libraryLists,
+        notices: library.notices,
+        libraryChoice: library.view,
     };
 }

@@ -1,0 +1,131 @@
+// SPDX-License-Identifier: MPL-2.0
+
+package dev.vladleesi.braindanceapp.persistence
+
+import android.Manifest
+import android.content.Context
+import android.content.ContextWrapper
+import android.content.pm.PackageManager
+import android.os.ParcelFileDescriptor
+import android.os.SystemClock
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import dev.vladleesi.braindanceapp.persistence.library.NetworkState
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.util.Collections
+import java.util.concurrent.atomic.AtomicInteger
+
+/**
+ * The library's network signal on a real connectivity service (C5-29): the state arrives at once, a registration never
+ * outlives its collection, the connections are dropped when the network comes back, and a signal that cannot register
+ * ends quietly. The emulator's own connectivity is used, so the first test needs the emulator to have a network.
+ */
+@RunWith(AndroidJUnit4::class)
+class AndroidNetworkSignalTest {
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val context: Context = instrumentation.targetContext
+
+    private fun shell(command: String) {
+        ParcelFileDescriptor
+            .AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand(command))
+            .use { it.readBytes() }
+    }
+
+    @Test
+    fun theLibraryDeclaresTheNetworkStatePermissionItself() {
+        assertEquals(
+            PackageManager.PERMISSION_GRANTED,
+            context.checkSelfPermission(Manifest.permission.ACCESS_NETWORK_STATE),
+        )
+    }
+
+    @Test
+    fun theFirstStateArrivesWithinFiveSecondsAndTheNetworkIsUsable() =
+        runBlocking {
+            val state = withTimeout(5_000) { AndroidNetworkSignal(context, evictIdle = {}).states().first() }
+
+            assertTrue("$state", state.usable)
+        }
+
+    @Test
+    fun aHundredAndFiftyCollectionsInARowThrowNothingAndEachDeliversAState() =
+        runBlocking {
+            val signal = AndroidNetworkSignal(context, evictIdle = {})
+
+            repeat(150) { withTimeout(5_000) { signal.states().first() } }
+        }
+
+    @Test
+    fun theIdleConnectionsAreDroppedOnceWhenTheNetworkComesBack() {
+        val evictions = AtomicInteger()
+        val states = Collections.synchronizedList(mutableListOf<NetworkState>())
+        val scope = CoroutineScope(Dispatchers.Default)
+        val collecting: Job =
+            scope.launch {
+                AndroidNetworkSignal(context) { evictions.incrementAndGet() }.states().collect {
+                    states +=
+                        it
+                }
+            }
+        instrumentation.uiAutomation.adoptShellPermissionIdentity()
+        try {
+            waitUntil(10_000) { states.any { it.usable } }
+            shell("cmd connectivity airplane-mode enable")
+            waitUntil(20_000) { states.any { !it.usable } }
+            val lostAt = states.indexOfLast { !it.usable }
+            shell("cmd connectivity airplane-mode disable")
+            waitUntil(60_000) { states.drop(lostAt + 1).any { it.usable } }
+            // The emulator may switch its default network once more as the radios come back.
+            Thread.sleep(3_000)
+
+            val seen = states.toList()
+            val arrivals =
+                seen.indices.count { index ->
+                    val state = seen[index]
+                    val before = seen.getOrNull(index - 1)
+                    state.usable && (before?.usable != true || before.identity != state.identity)
+                }
+            assertTrue("the network was lost and came back: $seen", arrivals >= 2)
+            assertEquals(
+                "the idle connections go when a usable network arrives or changes, not for each callback: $seen",
+                arrivals,
+                evictions.get(),
+            )
+        } finally {
+            shell("cmd connectivity airplane-mode disable")
+            instrumentation.uiAutomation.dropShellPermissionIdentity()
+            collecting.cancel()
+        }
+    }
+
+    @Test
+    fun aSignalThatCannotRegisterEndsWithoutAnError() =
+        runBlocking {
+            val noService =
+                object : ContextWrapper(context) {
+                    override fun getSystemService(name: String): Any? = null
+                }
+
+            assertEquals(emptyList<NetworkState>(), AndroidNetworkSignal(noService, evictIdle = {}).states().toList())
+        }
+
+    private fun waitUntil(
+        millis: Long,
+        condition: () -> Boolean,
+    ) {
+        val end = SystemClock.elapsedRealtime() + millis
+        while (SystemClock.elapsedRealtime() < end && !condition()) Thread.sleep(100)
+        assertTrue("timed out after $millis ms", condition())
+    }
+}

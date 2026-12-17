@@ -2,10 +2,6 @@
 
 /* The full-screen media viewer, from the WebMedia and WebMMedia artboards. Ink in both themes. */
 
-.bd-scroll-locked {
-    overflow: hidden;
-}
-
 .bd-viewer {
     position: fixed;
     inset: 0;

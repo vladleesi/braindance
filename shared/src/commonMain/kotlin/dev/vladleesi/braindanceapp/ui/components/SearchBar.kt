@@ -47,11 +47,10 @@ import dev.vladleesi.braindanceapp.ui.style.CornerShapes
 import dev.vladleesi.braindanceapp.ui.style.Dimens
 import dev.vladleesi.braindanceapp.ui.style.accent
 import dev.vladleesi.braindanceapp.ui.style.background
+import dev.vladleesi.braindanceapp.ui.style.control
 import dev.vladleesi.braindanceapp.ui.style.foreground
 import dev.vladleesi.braindanceapp.ui.style.mutedText
-import dev.vladleesi.braindanceapp.ui.style.secondary
 import dev.vladleesi.braindanceapp.ui.style.secondaryText
-import dev.vladleesi.braindanceapp.ui.style.secondaryVariant
 import dev.vladleesi.braindanceapp.utils.focusRing
 import dev.vladleesi.braindanceapp.utils.isFocusVisible
 import org.jetbrains.compose.resources.stringResource
@@ -99,7 +98,7 @@ fun SearchBar(
                     Modifier
                         .fillMaxWidth()
                         .background(
-                            color = if (MaterialTheme.colors.isLight) secondaryVariant else secondary,
+                            color = control,
                             shape = CornerShapes.pill,
                         ).focusRing(visible = interactionSource.isFocusVisible(), shape = CornerShapes.pill),
                 verticalAlignment = Alignment.CenterVertically,

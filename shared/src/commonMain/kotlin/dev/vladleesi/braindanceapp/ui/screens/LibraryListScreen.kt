@@ -1,0 +1,429 @@
+// SPDX-License-Identifier: MPL-2.0
+
+package dev.vladleesi.braindanceapp.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.grid.LazyGridScope
+import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.material.Icon
+import androidx.compose.material.IconButton
+import androidx.compose.material.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
+import dev.vladleesi.braindanceapp.data.auth.AuthState
+import dev.vladleesi.braindanceapp.data.repository.LibrarySort
+import dev.vladleesi.braindanceapp.navigation.LocalNavigator
+import dev.vladleesi.braindanceapp.navigation.routes.BottomBarRoute
+import dev.vladleesi.braindanceapp.navigation.routes.GameDetailsRoute
+import dev.vladleesi.braindanceapp.navigation.routes.LibraryListRoute
+import dev.vladleesi.braindanceapp.navigation.routes.SignInRoute
+import dev.vladleesi.braindanceapp.resources.Res
+import dev.vladleesi.braindanceapp.resources.library_back_to_library
+import dev.vladleesi.braindanceapp.resources.library_list_edit
+import dev.vladleesi.braindanceapp.resources.library_list_empty
+import dev.vladleesi.braindanceapp.resources.library_list_not_found
+import dev.vladleesi.braindanceapp.resources.library_list_not_found_body
+import dev.vladleesi.braindanceapp.resources.library_list_title_fallback
+import dev.vladleesi.braindanceapp.resources.library_loading
+import dev.vladleesi.braindanceapp.resources.library_no_match
+import dev.vladleesi.braindanceapp.resources.library_session_unreadable
+import dev.vladleesi.braindanceapp.ui.components.PrimaryButton
+import dev.vladleesi.braindanceapp.ui.components.SpacerStatusBarInsets
+import dev.vladleesi.braindanceapp.ui.components.TopAppBar
+import dev.vladleesi.braindanceapp.ui.components.bleedPast
+import dev.vladleesi.braindanceapp.ui.components.library.BindPage
+import dev.vladleesi.braindanceapp.ui.components.library.CollectionPicker
+import dev.vladleesi.braindanceapp.ui.components.library.DeleteListDialog
+import dev.vladleesi.braindanceapp.ui.components.library.LibraryBanner
+import dev.vladleesi.braindanceapp.ui.components.library.LibraryBannerKind
+import dev.vladleesi.braindanceapp.ui.components.library.LibraryFailureBlock
+import dev.vladleesi.braindanceapp.ui.components.library.LibraryGameCard
+import dev.vladleesi.braindanceapp.ui.components.library.LibraryGrid
+import dev.vladleesi.braindanceapp.ui.components.library.LibraryGuestBlock
+import dev.vladleesi.braindanceapp.ui.components.library.LibraryMessageBlock
+import dev.vladleesi.braindanceapp.ui.components.library.LibraryToolbar
+import dev.vladleesi.braindanceapp.ui.components.library.ListFormDialog
+import dev.vladleesi.braindanceapp.ui.components.library.ListFormMode
+import dev.vladleesi.braindanceapp.ui.components.library.PageModel
+import dev.vladleesi.braindanceapp.ui.components.library.PickerTarget
+import dev.vladleesi.braindanceapp.ui.components.library.PullToRefresh
+import dev.vladleesi.braindanceapp.ui.components.library.blockItem
+import dev.vladleesi.braindanceapp.ui.components.library.fullSpanItem
+import dev.vladleesi.braindanceapp.ui.components.library.isFirstLoad
+import dev.vladleesi.braindanceapp.ui.components.library.label
+import dev.vladleesi.braindanceapp.ui.components.library.libraryRetry
+import dev.vladleesi.braindanceapp.ui.components.library.rememberBanner
+import dev.vladleesi.braindanceapp.ui.components.library.rememberSectionInputs
+import dev.vladleesi.braindanceapp.ui.components.library.sortOptions
+import dev.vladleesi.braindanceapp.ui.components.topBarActionInset
+import dev.vladleesi.braindanceapp.ui.style.Dimens
+import dev.vladleesi.braindanceapp.ui.style.foreground
+import dev.vladleesi.braindanceapp.ui.style.icons.Pencil
+import dev.vladleesi.braindanceapp.ui.style.navBar
+import dev.vladleesi.braindanceapp.ui.style.productType
+import dev.vladleesi.braindanceapp.ui.style.textMuted
+import dev.vladleesi.braindanceapp.ui.viewmodels.LibraryAccount
+import dev.vladleesi.braindanceapp.ui.viewmodels.LibraryListState
+import dev.vladleesi.braindanceapp.ui.viewmodels.PagerPhase
+import org.jetbrains.compose.resources.stringResource
+
+private const val NO_DIALOG = 0
+private const val EDIT_DIALOG = 1
+private const val DELETE_DIALOG = 2
+private val EditTarget = 44.dp
+private val EditIconSize = 20.dp
+
+@Composable
+fun LibraryListScreen(
+    route: LibraryListRoute,
+    modifier: Modifier,
+) {
+    LibraryListScreen(route = route, modifier = modifier, parts = koinLibraryParts())
+}
+
+/**
+ * One list: its name, description and count, a search and a sort, and its games as cards. Edit and delete are in a
+ * dialog. A list that is gone, unknown or another account's reads "List not found", also live when it is deleted on
+ * another device, and the dialogs close with it.
+ */
+@Composable
+internal fun LibraryListScreen(
+    route: LibraryListRoute,
+    modifier: Modifier,
+    parts: LibraryParts,
+) {
+    val account by parts.repository.account.collectAsStateWithLifecycle()
+    // Another account is another screen: its search, sort, scroll and dialog are never restored from the account
+    // before, also when this page was away while the accounts changed.
+    key((account as? AuthState.SignedIn)?.userId) { LibraryListScreenBody(route, modifier, parts) }
+}
+
+@Composable
+@Suppress("LongMethod", "CyclomaticComplexMethod")
+private fun LibraryListScreenBody(
+    route: LibraryListRoute,
+    modifier: Modifier,
+    parts: LibraryParts,
+) {
+    val navigator = LocalNavigator.current
+    val viewModel = parts.list(route.listId)
+    val pickerModel = parts.picker()
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val syncStatus by parts.sync.status.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
+    val inputs = rememberSectionInputs(LibrarySort.Added)
+    val gridState = rememberSaveable(saver = LazyGridState.Saver) { LazyGridState() }
+    val focusRequesters = remember { mutableMapOf<Long, FocusRequester>() }
+    var dialog by rememberSaveable { mutableIntStateOf(NO_DIALOG) }
+    var menuOpen by remember { mutableStateOf(false) }
+    var searchActive by remember { mutableStateOf(false) }
+    var target by remember { mutableStateOf<PickerTarget?>(null) }
+    val keyboard = LocalSoftwareKeyboardController.current
+    val focusManager = LocalFocusManager.current
+    BindPage(
+        key = viewModel,
+        model =
+            PageModel(
+                load = viewModel::load,
+                revalidate = viewModel::revalidate,
+                setSort = viewModel::setSort,
+                setSearch = viewModel::setSearch,
+            ),
+        inputs = inputs,
+        syncStatus = syncStatus,
+        firstCardVisible = {
+            val firstId =
+                state.pager.items
+                    .firstOrNull()
+                    ?.gameId
+            firstId == null || gridState.layoutInfo.visibleItemsInfo.any { it.key == firstId }
+        },
+    )
+    val searchHere = inputs.search.text.isNotEmpty()
+    LaunchedEffect(searchHere) { if (!searchHere) searchActive = false }
+    val account by parts.repository.account.collectAsStateWithLifecycle()
+    val signedOut = account == AuthState.SignedOut
+    // A restored dialog stays while the list is still being read. It closes when the list turns out to be gone, and
+    // when the session ends.
+    LaunchedEffect(state.notFound, signedOut) {
+        if (state.notFound || signedOut) {
+            dialog = NO_DIALOG
+            menuOpen = false
+        }
+        if (signedOut) {
+            target = null
+            inputs.search.clearText()
+            inputs.sort = inputs.default
+        }
+    }
+    NavigationBackHandler(
+        state = rememberNavigationEventState(NavigationEventInfo.None),
+        isBackEnabled = menuOpen || searchActive,
+        onBackCompleted = {
+            if (menuOpen) {
+                menuOpen = false
+            } else {
+                keyboard?.hide()
+                focusManager.clearFocus()
+                inputs.search.clearText()
+            }
+        },
+    )
+    val signedIn = state.account == LibraryAccount.SignedIn
+    val header = state.header
+    val summary = state.summary
+    val pager = state.pager
+    val firstFailure = pager.phase is PagerPhase.Failed && pager.items.isEmpty() && !state.notFound
+    val loading =
+        state.account == LibraryAccount.Unknown ||
+            (signedIn && !state.notFound && !firstFailure && header == null && pager.isFirstLoad())
+    val banner = rememberBanner(syncStatus, pager.reloadFailed, hasData = summary != null && !state.notFound)
+    val retry = scope.libraryRetry(state.account, parts.sync, viewModel::retry, viewModel::refresh)
+    val canEdit = signedIn && !state.notFound && header != null && summary?.lists?.any { it.id == route.listId } == true
+    val title =
+        when {
+            state.notFound && signedIn -> stringResource(Res.string.library_list_not_found)
+            header != null && signedIn -> header.name
+            else -> stringResource(Res.string.library_list_title_fallback)
+        }
+    PullToRefresh(enabled = signedIn, onRefresh = {
+        parts.sync.refreshNow()
+        viewModel.refresh()
+    }, modifier = modifier) {
+        LibraryGrid(
+            pager = pager.takeIf { signedIn && !state.notFound },
+            skeleton = loading,
+            gridState = gridState,
+            onLoadMore = viewModel::loadMore,
+            onRetryMore = viewModel::retry,
+            header = { sidePadding ->
+                listHeader(
+                    sidePadding = sidePadding,
+                    title = title,
+                    state = state,
+                    banner = banner,
+                    loading = loading,
+                    firstFailure = firstFailure,
+                    canEdit = canEdit,
+                    onBack = navigator::goBack,
+                    onEdit = { dialog = EDIT_DIALOG },
+                    onSignIn = { navigator.navigate(SignInRoute) },
+                    onDiscover = { navigator.navigate(BottomBarRoute.DiscoverRoute) },
+                    onRetry = retry,
+                    onBackToLibrary = {
+                        navigator.goBack()
+                        if (navigator.state.topLevelRoute != BottomBarRoute.LibraryRoute) {
+                            navigator.navigate(BottomBarRoute.LibraryRoute)
+                        }
+                    },
+                    toolbar = {
+                        LibraryToolbar(
+                            count = if (pager.total > 0) pager.total else pager.items.size,
+                            search = inputs.search,
+                            sort = inputs.sort,
+                            options = sortOptions(wishlist = false, onList = true),
+                            onList = true,
+                            onSort = { inputs.sort = it },
+                            menuOpen = menuOpen,
+                            onMenuOpenChange = { menuOpen = it },
+                            onSubmitSearch = { keyboard?.hide() },
+                            onSearchFocusChanged = { searchActive = it || inputs.search.text.isNotEmpty() },
+                        )
+                    },
+                )
+            },
+            card = { item ->
+                val requester = focusRequesters.getOrPut(item.gameId) { FocusRequester() }
+                LibraryGameCard(
+                    item = item,
+                    subLabel = item.standing.label(),
+                    onOpen = { id -> navigator.open(GameDetailsRoute(id.toInt())) },
+                    onQuickAction = { target = item.toPickerTarget(requester) },
+                    quickActionFocus = requester,
+                )
+            },
+        )
+    }
+    CollectionPicker(
+        target = target,
+        viewModel = pickerModel,
+        repository = parts.repository,
+        onClose = { target = null },
+    )
+    if (dialog == EDIT_DIALOG && header != null && !signedOut) {
+        ListFormDialog(
+            mode = ListFormMode.Edit,
+            initialName = header.name,
+            initialDescription = header.description.orEmpty(),
+            onSubmit = { name, description ->
+                val problem = viewModel.edit(name, description)
+                if (problem == null) dialog = NO_DIALOG
+                problem
+            },
+            onDismiss = { dialog = NO_DIALOG },
+            onDelete = { dialog = DELETE_DIALOG },
+        )
+    }
+    if (dialog == DELETE_DIALOG && header != null && !signedOut) {
+        DeleteListDialog(
+            listName = header.name,
+            onConfirm = {
+                dialog = NO_DIALOG
+                if (viewModel.delete()) navigator.goBack()
+            },
+            onCancel = { dialog = NO_DIALOG },
+        )
+    }
+}
+
+@Suppress("LongParameterList", "LongMethod")
+private fun LazyGridScope.listHeader(
+    sidePadding: Dp,
+    title: String,
+    state: LibraryListState,
+    banner: LibraryBannerKind?,
+    loading: Boolean,
+    firstFailure: Boolean,
+    canEdit: Boolean,
+    onBack: () -> Unit,
+    onEdit: () -> Unit,
+    onSignIn: () -> Unit,
+    onDiscover: () -> Unit,
+    onRetry: () -> Unit,
+    onBackToLibrary: () -> Unit,
+    toolbar: @Composable () -> Unit,
+) {
+    // One item with the status bar's room, so the grid's row gap does not open a second space above the bar.
+    fullSpanItem("top-bar") {
+        Column {
+            SpacerStatusBarInsets()
+            TopAppBar(
+                title = title,
+                titleStyle = androidx.compose.material.MaterialTheme.typography.h2,
+                showBackButton = true,
+                onBackButtonPressed = onBack,
+                modifier = Modifier.bleedPast(sidePadding),
+                actions = if (canEdit) ({ EditAction(onEdit) }) else null,
+            )
+        }
+    }
+    when (state.account) {
+        LibraryAccount.Unknown -> Unit
+        LibraryAccount.Unreadable ->
+            blockItem("unreadable") {
+                LibraryFailureBlock(onRetry = onRetry, message = stringResource(Res.string.library_session_unreadable))
+            }
+        LibraryAccount.SignedOut ->
+            blockItem("guest") {
+                LibraryGuestBlock(
+                    onSignIn = onSignIn,
+                    onDiscover = onDiscover,
+                )
+            }
+        LibraryAccount.SignedIn -> {
+            if (state.notFound) {
+                blockItem("not-found") {
+                    LibraryMessageBlock(
+                        title = stringResource(Res.string.library_list_not_found),
+                        body = stringResource(Res.string.library_list_not_found_body),
+                    ) {
+                        PrimaryButton(
+                            text = stringResource(Res.string.library_back_to_library),
+                            onClick = onBackToLibrary,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
+                return
+            }
+            if (loading) {
+                fullSpanItem("loading") {
+                    val description = stringResource(Res.string.library_loading)
+                    Box(Modifier.size(1.dp).semantics { contentDescription = description })
+                }
+                return
+            }
+            if (firstFailure) {
+                blockItem("failure") { LibraryFailureBlock(onRetry = onRetry) }
+                return
+            }
+            banner?.let { kind -> fullSpanItem("banner") { LibraryBanner(kind) } }
+            state.header?.description?.takeIf { it.isNotBlank() }?.let { description ->
+                fullSpanItem("description") {
+                    Text(
+                        text = description,
+                        style = productType.bodySmall,
+                        color = textMuted,
+                        modifier = Modifier.widthIn(max = Dimens.readableTextWidth),
+                    )
+                }
+            }
+            fullSpanItem("toolbar") { toolbar() }
+            val pager = state.pager
+            if (pager.items.isEmpty() && pager.phase == PagerPhase.Ready) {
+                blockItem("message") {
+                    val text =
+                        pager.query?.let { stringResource(Res.string.library_no_match, it) }
+                            ?: stringResource(Res.string.library_list_empty)
+                    LibraryMessageBlock(body = text)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RowScope.EditAction(onClick: () -> Unit) {
+    val label = stringResource(Res.string.library_list_edit)
+    // The same circle as the Back button on the other side of the bar.
+    IconButton(
+        onClick = onClick,
+        modifier =
+            Modifier
+                // The bar leaves room for an icon inside its target, and this circle is the target.
+                .padding(end = topBarActionInset)
+                .size(EditTarget)
+                .clip(CircleShape)
+                .background(navBar)
+                .pointerHoverIcon(PointerIcon.Hand),
+    ) {
+        Icon(
+            imageVector = Pencil,
+            contentDescription = label,
+            tint = foreground,
+            modifier = Modifier.size(EditIconSize),
+        )
+    }
+}

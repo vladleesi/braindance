@@ -3,11 +3,15 @@
 package dev.vladleesi.braindanceapp.web
 
 import dev.vladleesi.braindanceapp.data.auth.AuthRepository
+import dev.vladleesi.braindanceapp.data.auth.SessionManager
 import dev.vladleesi.braindanceapp.data.config.AppEndpoints
+import dev.vladleesi.braindanceapp.data.library.LibraryRules
 import dev.vladleesi.braindanceapp.data.repository.GameDetailsRepo
 import dev.vladleesi.braindanceapp.data.repository.GameSearchRepo
 import dev.vladleesi.braindanceapp.data.repository.GamerPowerRepo
 import dev.vladleesi.braindanceapp.data.repository.HomeRepo
+import dev.vladleesi.braindanceapp.data.repository.LibraryRepository
+import dev.vladleesi.braindanceapp.data.repository.RemoteLibraryRepository
 import dev.vladleesi.braindanceapp.koin.coreModules
 import dev.vladleesi.braindanceapp.logger.BLogger
 import dev.vladleesi.braindanceapp.navigation.AppPage
@@ -16,6 +20,10 @@ import dev.vladleesi.braindanceapp.navigation.toWebPath
 import dev.vladleesi.braindanceapp.ui.auth.BrowserAuthReturn
 import dev.vladleesi.braindanceapp.ui.auth.consumeBrowserAuthReturn
 import dev.vladleesi.braindanceapp.ui.auth.usableWith
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.todayIn
 import org.koin.core.Koin
@@ -73,7 +81,8 @@ internal fun createBraindance(
         )
     // A build without an API starts and sends nothing (see noApiModule).
     val noApi = if (config.apiBaseUrl.isEmpty()) listOf(noApiModule) else emptyList()
-    val koin = koinApplication { modules(coreModules(endpoints, config.debug) + noApi + overrides) }.koin
+    val library = libraryModule(CoroutineScope(SupervisorJob() + Dispatchers.Main))
+    val koin = koinApplication { modules(coreModules(endpoints, config.debug) + library + noApi + overrides) }.koin
     return BraindanceWeb(config, koin, services, browserReturn, returnTo)
 }
 
@@ -99,6 +108,16 @@ class BraindanceWeb internal constructor(
     /** The sign-in page after a sign-in return, which must open first; null to open the page the address names. */
     val startPath: String? = if (pendingSignIn != null) AppPage.SignIn.toWebPath() else null
 
+    // A page restored from the browser's cache must not keep showing an account that signed out meanwhile.
+    private val stopGuardingPageCache: () -> Unit =
+        PageCacheGuard(
+            account = koin.get<AuthRepository>().state::value,
+            marker = services.signedInMarker,
+            dropSession = koin.get<SessionManager>()::dropFromMemory,
+            reload = services.reloadPage,
+            pageCache = services.pageCache,
+        ).start()
+
     val routes: Routes = Routes()
     val session: SessionHolder = SessionHolder(koin.get<AuthRepository>())
     val search: SearchHolder = SearchHolder(koin.get<GameSearchRepo>())
@@ -108,6 +127,13 @@ class BraindanceWeb internal constructor(
     val share: ShareLinks = ShareLinks(config.webOrigin)
     val build: BuildInfo = BuildInfo(config.appVersion, config.staging, config.sourceCommit)
 
+    /** The latest library notice, with Undo, for the whole page. */
+    val libraryNotices: LibraryNotices = LibraryNotices(koin.get<LibraryRepository>(), koin.get<LibraryScope>().scope)
+
+    /** The player's choice of grid or list, the only thing about the library kept in the browser. */
+    val libraryView: LibraryViewHolder = LibraryViewHolder(services.preferences)
+    val libraryRules: LibraryFormRules = LibraryFormRules()
+
     fun openHome(): HomeScreen = HomeScreen(koin.get<HomeRepo>(), koin.get<GamerPowerRepo>(), context)
 
     fun openDiscover(): DiscoverScreen = DiscoverScreen(koin.get<HomeRepo>())
@@ -115,7 +141,18 @@ class BraindanceWeb internal constructor(
     fun openList(kind: ListKind): ListScreen =
         ListScreen(kind, koin.get<HomeRepo>(), koin.get<GamerPowerRepo>(), context)
 
-    fun openGame(id: Int): GameScreen = GameScreen(id.checkedId(), koin.get<GameDetailsRepo>(), context)
+    fun openGame(id: Int): GameScreen =
+        GameScreen(id.checkedId(), koin.get<GameDetailsRepo>(), koin.get<LibraryRepository>(), context)
+
+    /** One part of the library: the collection, a status, the wishlist, or the overview of lists. */
+    fun openLibrary(section: LibrarySection): LibraryScreen =
+        LibraryScreen(section, koin.get<LibraryRepository>(), context)
+
+    /** The list with [id], a canonical lowercase UUID. Any other value is a programming error. */
+    fun openLibraryList(id: String): LibraryListScreen {
+        require(LibraryRules.isListId(id)) { "Not a list ID" }
+        return LibraryListScreen(id, koin.get<LibraryRepository>(), context)
+    }
 
     fun openGiveaway(id: Int): GiveawayScreen = GiveawayScreen(id.checkedId(), koin.get<GamerPowerRepo>(), context)
 
@@ -157,8 +194,13 @@ class BraindanceWeb internal constructor(
      * declares once for the whole page, so a graph must be closed before another one starts, as tests do.
      */
     internal fun close() {
+        stopGuardingPageCache()
         session.dispose()
         search.dispose()
+        libraryNotices.dispose()
+        // Cancels what the library still sends: the page is gone, so nothing is left to tell.
+        koin.get<RemoteLibraryRepository>().close()
+        koin.get<LibraryScope>().scope.cancel()
         koin.close()
     }
 }

@@ -2,6 +2,8 @@
 
 package dev.vladleesi.braindanceapp.data.auth
 
+import dev.vladleesi.braindanceapp.logger.BLogger
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
@@ -50,6 +52,37 @@ interface TokenStore {
     suspend fun write(session: StoredSession)
 
     suspend fun clear()
+}
+
+/**
+ * A [TokenStore] whose failures are [AuthException]s of [AuthProblem.Unavailable]. A store can fail for reasons the app
+ * cannot prevent: the iOS Keychain refuses a read before the first unlock or without its entitlement, and a disk can
+ * be full. Every caller of the session already handles [AuthException], so none of them ends the process on one. Only
+ * the class of the failure is logged. The session is not read as ended: it may come back, and
+ * [SessionManager.restore] reads again on the next call.
+ */
+internal class GuardedTokenStore(
+    private val inner: TokenStore,
+) : TokenStore {
+    override suspend fun read(): StoredSession? = guarded { inner.read() }
+
+    override suspend fun write(session: StoredSession) = guarded { inner.write(session) }
+
+    override suspend fun clear() = guarded { inner.clear() }
+
+    private suspend fun <T> guarded(block: suspend () -> T): T =
+        try {
+            block()
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: AuthException) {
+            throw error
+        } catch (
+            @Suppress("TooGenericExceptionCaught") error: Exception,
+        ) {
+            BLogger.warning(message = "The stored session could not be used: ${error::class.simpleName}")
+            throw AuthException(AuthProblem.Unavailable, error)
+        }
 }
 
 /** Whether the app has a session. [Unknown] lasts until the store has been read once. */
@@ -105,7 +138,7 @@ interface RefreshLock {
  */
 class SessionManager(
     private val remote: AuthRemote,
-    private val store: TokenStore,
+    store: TokenStore,
     private val refreshLock: RefreshLock = RefreshLock.None,
     private val clock: Clock = Clock.System,
     /** Called whenever the session ends on this device, so what was cached for the account goes with it. */
@@ -116,6 +149,9 @@ class SessionManager(
      */
     private val retryDelay: () -> Duration = { jitteredRetryDelay() },
 ) : AccessTokenSource {
+    // A store that fails, such as a Keychain that is locked or lacks its entitlement, reaches callers as the failure
+    // they already handle, and never as an exception that ends the app.
+    private val guardedStore: TokenStore = GuardedTokenStore(store)
     private val mutex = Mutex()
     private val loadMutex = Mutex()
     private var session: StoredSession? = null
@@ -133,6 +169,14 @@ class SessionManager(
      */
     @Volatile
     private var pauses: Long = 0
+
+    /**
+     * Grows whenever [dropFromMemory] runs, which does not wait for [mutex]. Nothing that began before a drop may set
+     * or publish the session after it: a refresh, a sign-in, a stored read, or a write of the label or the passkey IDs
+     * that was waiting on the store. Each takes [drops] before it suspends and checks it afterwards.
+     */
+    @Volatile
+    private var drops: Long = 0
     private val mutableState = MutableStateFlow<AuthState>(AuthState.Unknown)
 
     val state: StateFlow<AuthState> = mutableState.asStateFlow()
@@ -142,10 +186,15 @@ class SessionManager(
         if (loaded) return
         loadMutex.withLock {
             if (loaded) return
+            val started = drops
             // Whatever was stored is checked on the way in: an unreadable ID list is dropped, never trusted.
-            session = store.read()?.let { it.copy(passkeyIds = DevicePasskeys.sanitize(it.passkeyIds)) }
-            loaded = true
-            publish()
+            val stored = guardedStore.read()?.let { it.copy(passkeyIds = DevicePasskeys.sanitize(it.passkeyIds)) }
+            // A page that dropped its session while the store was read does not take the stored one back.
+            if (drops == started) {
+                session = stored
+                loaded = true
+                publish()
+            }
         }
     }
 
@@ -169,11 +218,14 @@ class SessionManager(
 
     /** Keeps the tokens of a completed sign-in. */
     suspend fun signedIn(tokens: TokenResponse) {
+        val started = drops
         mutex.withLock {
+            if (drops != started) return@withLock
             // A new sign-in is a new session: nothing cached for the last one may carry over.
             onEnded()
             val next = tokens.toStoredSession(previousRefreshToken = null)
-            store.write(next)
+            guardedStore.write(next)
+            if (drops != started) return@withLock
             session = next
             pendingRetry = null
             coolDown = null
@@ -184,10 +236,13 @@ class SessionManager(
 
     /**
      * Browsers back from a provider or a second factor: the backend has just set the refresh cookie, which nothing on
-     * the page can read, so one refresh tells whether it holds a session. Returns whether it did.
+     * the page can read, so one refresh tells whether it holds a session. Returns whether it did. It is a new sign-in,
+     * so [onEnded] runs before the new session is published, whoever it belongs to.
      */
-    suspend fun adoptCookieSession(): Boolean =
-        mutex.withLock {
+    suspend fun adoptCookieSession(): Boolean {
+        val started = drops
+        return mutex.withLock {
+            if (drops != started) return@withLock false
             val previous = session
             val pending =
                 StoredSession(userId = "", refreshToken = null, accessToken = null, accessExpiresAtEpochSeconds = 0)
@@ -195,12 +250,13 @@ class SessionManager(
             // Someone finishing a sign-in is never held back by an earlier failure.
             coolDown = null
             try {
-                refreshLock.withLock { rotate(pending) } != null
+                refreshLock.withLock { rotate(pending, started, startsSession = true) } != null
             } catch (error: AuthException) {
-                session = previous
+                if (drops == started) session = previous
                 throw error
             }
         }
+    }
 
     /**
      * Remembers how [userId]'s account is named, for the next launch. Ignored for any other user, and when nothing
@@ -210,11 +266,13 @@ class SessionManager(
         userId: String,
         label: String?,
     ) {
+        val started = drops
         mutex.withLock {
             val current = session ?: return@withLock
             if (current.userId != userId || current.label == label) return@withLock
             val next = current.copy(label = label)
-            store.write(next)
+            guardedStore.write(next)
+            if (drops != started) return@withLock
             session = next
             publish()
         }
@@ -231,13 +289,15 @@ class SessionManager(
         userId: String,
         change: (List<String>) -> List<String>,
     ) {
+        val started = drops
         mutex.withLock {
             val current = session ?: return@withLock
             if (current.userId != userId) return@withLock
             val ids = DevicePasskeys.sanitize(change(current.passkeyIds))
             if (ids == current.passkeyIds) return@withLock
             val next = current.copy(passkeyIds = ids)
-            store.write(next)
+            guardedStore.write(next)
+            if (drops != started) return@withLock
             session = next
         }
     }
@@ -247,6 +307,23 @@ class SessionManager(
         mutex.withLock { forget() }
     }
 
+    /**
+     * Forgets the session in this page's memory and nothing else: the stored session stays, the backend is not told,
+     * and nothing is read from storage again. It is for a page the browser restored from its cache whose account is no
+     * longer the one signed in on this device. It cannot suspend, so no request leaves with the old access token once
+     * it returns, and what [onEnded] clears goes at once. It does not wait for [mutex], so a refresh already sent is
+     * not waited for either: it ends without storing or publishing what it gets, and sends nothing more.
+     */
+    fun dropFromMemory() {
+        drops += 1
+        session = null
+        pendingRetry = null
+        coolDown = null
+        loaded = true
+        onEnded()
+        publish()
+    }
+
     /** The refresh token to send when signing out (null on the web, where the cookie carries it). */
     internal fun currentRefreshToken(): String? = session?.refreshToken
 
@@ -254,6 +331,7 @@ class SessionManager(
         val asked = currentCoroutineContext()[PersonAsked.Key] != null
         // Read before waiting, so a pause left by a refresh this call waited for counts as newer than the call.
         val pausesBefore = pauses
+        val started = drops
         return mutex.withLock {
             restore()
             val current = session ?: return@withLock null
@@ -268,7 +346,7 @@ class SessionManager(
                     throw pause.failureAt(now, asked)
                 }
             }
-            refreshLock.withLock { rotate(current) }
+            refreshLock.withLock { rotate(current, started) }
         }
     }
 
@@ -278,17 +356,26 @@ class SessionManager(
      * may already have replaced the token, and only this answer keeps the session. Each attempt still ends at its own
      * timeout, so this takes at most three timeouts and two delays.
      */
-    private suspend fun rotate(current: StoredSession): String? =
+    private suspend fun rotate(
+        current: StoredSession,
+        started: Long,
+        startsSession: Boolean = false,
+    ): String? =
         withContext(NonCancellable) {
             val retry = pendingRetry ?: RefreshRetry.create().also { pendingRetry = it }
             var sent = 0
             var outcome: RefreshOutcome
             while (true) {
                 if (sent > 0) delay(retryDelay())
+                // [started] was taken before the caller waited for the mutex and the cross-tab lock, which can
+                // suspend, so this also stops a refresh whose session was dropped during either wait.
+                if (drops != started) return@withContext null
                 outcome = remote.refresh(current.refreshToken, retry.key, retry.next())
                 sent++
                 if (outcome !is RefreshOutcome.Retryable || !outcome.allows(attempt = sent + 1)) break
             }
+            // The page dropped its session while the answer was on its way: it is not this page's to keep.
+            if (drops != started) return@withContext null
             when (outcome) {
                 is RefreshOutcome.Rotated -> {
                     val next =
@@ -296,7 +383,11 @@ class SessionManager(
                             previousRefreshToken = current.refreshToken,
                             previous = current,
                         )
-                    store.write(next)
+                    // A sign-in by cookie is a new session, and a refresh the cookie answers for another account
+                    // changes whose session this is. Either way nothing cached for the last one may carry over.
+                    if (startsSession || current.userId.isNotEmpty() && current.userId != next.userId) onEnded()
+                    guardedStore.write(next)
+                    if (drops != started) return@withContext null
                     session = next
                     pendingRetry = null
                     coolDown = null
@@ -333,7 +424,7 @@ class SessionManager(
     }
 
     private suspend fun forget() {
-        store.clear()
+        guardedStore.clear()
         session = null
         pendingRetry = null
         coolDown = null

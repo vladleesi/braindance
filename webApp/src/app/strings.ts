@@ -253,20 +253,49 @@ export const strings = {
         feedTitle: "Your news feed",
         feedDescription: "Gaming news from the sources you choose will appear here.",
     },
+    // The words of the library's notices. They show in the toast on any page, so they load with the shell.
+    libraryNotice: {
+        undo: "Undo",
+        viewList: "View list",
+        addedTo: (status: string) => `Added to ${status}`,
+        movedTo: (status: string) => `Moved to ${status}`,
+        movedFromWishlist: (status: string) => `Moved from wishlist to ${status}`,
+        addedToWishlist: "Added to your wishlist",
+        removedFromWishlist: "Removed from your wishlist",
+        removedFromCollection: "Removed from your collection",
+        addedToList: (name: string) => `Added to ${name}`,
+        removedFromList: (name: string) => `Removed from ${name}`,
+        listDeleted: (name: string) => `Deleted \u201C${name}\u201D`,
+        network: "Couldn't save. Check your connection and try again.",
+        tooManyRequests: "Too many changes at once. Try again in a moment.",
+        unavailable: "Couldn't save right now. Try again in a moment.",
+        gameNotAddable: "This game can't be added.",
+        listGone: "This list no longer exists.",
+        libraryFull: (games: string | null) =>
+            games === null
+                ? "Your library is full. Remove a game to add another."
+                : `Your library is full (${games} games). Remove a game to add another.`,
+        listFull: (name: string | null, games: string | null) =>
+            `${name ?? "This list"} is full${games === null ? "" : ` (${games} games)`}.`,
+        listItemsFull: (games: string | null) =>
+            games === null
+                ? "Your lists are full. Remove some games to add more."
+                : `Your lists hold ${games} games in all, the most they can. Remove some to add more.`,
+        listLimit: (lists: string | null) =>
+            lists === null
+                ? "You have as many lists as you can. Delete one to make another."
+                : `You have ${lists} lists, the most you can have. Delete one to make another.`,
+        other: "Couldn't save right now. Try again in a moment.",
+        status: {
+            Playing: "Playing",
+            Completed: "Completed",
+            Backlog: "Backlog",
+            Paused: "Paused",
+            Dropped: "Dropped",
+            Wishlist: "Wishlist",
+        },
+    },
     library: {
-        createList: "Create list",
-        createListComingSoon: "Create a custom list, coming soon",
-        yourGames: "Your games",
-        yourGamesDescription: "Track and search what you are playing, have finished, and plan to play.",
-        playing: "Playing",
-        completed: "Completed",
-        backlog: "Backlog",
-        wishlist: "Wishlist",
-        noGamesYet: "No games yet",
-        customLists: "Custom lists",
-        customListsDescription: "Group games your way, such as co-op nights or favorites.",
-        noListsYet: "No lists yet",
-        noListsHint: "Create a list to start grouping games.",
         comingSoon: (feature: string) => `${feature}, coming soon`,
     },
     profilePage: {
@@ -311,9 +340,10 @@ export const strings = {
         addToCollection: "Add to collection",
         wishlist: "Wishlist",
         addToWishlist: "Add to wishlist",
-        collectionsSoon: "Collections and wishlist are coming soon",
-        collectionToast: "Collections are coming soon",
-        wishlistToast: "Wishlist is coming soon",
+        onWishlist: "On wishlist",
+        removeFromWishlist: "Remove from wishlist",
+        changeStatus: (status: string) => `${status}. Change status or lists`,
+        libraryUnavailable: "Your library could not be loaded. Try again",
         versions: "Editions and updates",
         versionGroup: "Edition",
         baseGame: "Base game",

@@ -96,6 +96,7 @@ Headings use −2% to −3% letter spacing. Sentence case everywhere. Styles liv
 | `h2` | 22 / 1.3 Bold | `h2Mobile` 20 | Section heading |
 | `h3` | 17 / 1.4 SemiBold | `h3Mobile` 16 | Card title |
 | `body` | 16 / 1.7 | `bodyMobile` 15 / 1.65 | Overview text, at most 720 dp wide |
+| `bodySmall` | 14 / 1.6 | 14 / 1.6 | Short supporting text under a title, such as the body of an empty or signed-out block |
 | `label` | 14 Medium | 14 | Rows, fact values. Buttons use 15 (16 on phones) |
 | `meta` | 13 Medium | 13 | Field labels, notes |
 | `caption` | 12 | 12 | Fact labels, badges, cover meta |
@@ -230,8 +231,28 @@ tonal pill as the other row actions. Before changing the style, decode it with t
 of the resolution, rotation, tilt, low contrast, noise, and heavy JPEG, next to a plain square render of the same link:
 it must decode everywhere the square one does.
 
+**Dialogs.** A modal card (`AppDialog`) in the `surface` fill and `large` corners, at most `Dimens.authFormWidth` wide,
+for a question the person must answer before anything goes on, such as signing out while changes have not been saved.
+Order: a heading, the words, a reason line when something failed, then the buttons stacked at full width. The primary
+action is the way to fix it (Try again), the `DangerButton` is the one that gives something up, and Cancel is the quiet
+way out. Back is Cancel. A tap outside does nothing, and no button has focus until the person picks one, so a screen
+reader starts at the heading. The words scroll and the buttons stay at large text. A reason line has the alert icon in
+`danger`, and says "Saving…" in plain text while another try runs. Use a dialog only when the page cannot go on without
+an answer. Nothing else in the app asks this way.
+
 **Messages.** A short message, such as the coming-soon note a pressed control shows, is a pill in the inverse colors
 (`ComingSoonToastHost`), centered and clear of the bottom bar.
+
+**Toasts with an action.** The library's toast is the same inverse pill with one underlined action at its end, such as
+Undo or View list, with a 44 dp target. It stays 8 seconds, or 4 without an action, and waits while a sheet or dialog
+covers the page (`LibraryNoticeHost`, `Toast`).
+
+**Collection picker.** One picker adds a game to the collection and the lists: a bottom sheet with a grabber on phones
+(`CollectionPickerSheet`), a popover under the button on computers that flips above and scrolls only its lists, or a
+centred dialog when no side has room (`PickerParts.tsx`). Choices save as they are made.
+
+**Sign-out dialogs.** Signing out with unsaved changes, and a session that ends with changes lost, ask in the dialog
+above (`SignOutDialogs`).
 
 **Links.** In running text, links use underlined `text`. Data credits use `InlineAction`, which underlines on hover and press.
 External destinations carry an arrow.
@@ -274,6 +295,9 @@ Sentence case. Buttons start with a verb ("Add to collection", "Sign in"). Dates
 | Disclosure button | [`DisclosureButton.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/DisclosureButton.kt) |
 | Theme picker (Appearance) | [`ThemePicker.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/ThemePicker.kt) |
 | Navigation | [`BottomBar.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/BottomBar.kt) |
+| Collection picker (sheet, popover, and dialog) | [`CollectionPickerSheet.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/library/CollectionPickerSheet.kt), [`PickerParts.tsx`](../../webApp/src/app/components/library/PickerParts.tsx) |
+| Toast with an action | [`LibraryNoticeHost.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/library/LibraryNoticeHost.kt), [`Toast.tsx`](../../webApp/src/app/components/shell/Toast.tsx) |
+| Dialog | [`AppDialog.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/AppDialog.kt), used by [`SignOutDialogs.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/screens/SignOutDialogs.kt) |
 | Danger button | [`Buttons.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/Buttons.kt) (`DangerButton`) |
 | Sign-in and account fields, chips, links, and notices | [`AuthFields.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/auth/AuthFields.kt), [`AuthComponents.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/auth/AuthComponents.kt) |
 | Sign in with Google | [`GoogleSignInButton.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/auth/GoogleSignInButton.kt) |

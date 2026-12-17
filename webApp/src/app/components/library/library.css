@@ -1,0 +1,1283 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+
+/* The library: its side column, toolbar, cards, picker, and dialogs. Neutral surfaces, the covers carry the colour. */
+
+.bd-lib-layout {
+    display: grid;
+    grid-template-columns: 15rem minmax(0, 1fr);
+    gap: 32px;
+    align-items: start;
+}
+
+@media (width < 48em) {
+    .bd-lib-layout {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 16px;
+    }
+}
+
+.bd-lib-content {
+    min-width: 0;
+    display: grid;
+    /* One column that may shrink, so a wide child scrolls inside itself and never widens the page. */
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+}
+
+/* "Library" tops the side column, and the part's name tops the content, so the content starts as high as the column. */
+.bd-lib-side {
+    min-width: 0;
+    display: grid;
+    gap: 16px;
+    align-content: start;
+}
+
+.bd-lib-side__title {
+    margin: 0;
+}
+
+.bd-lib-content-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 12px;
+    /* The side title is 32px in a 37px line, so the baselines meet. */
+    padding-top: 0.5rem;
+    min-height: 44px;
+}
+
+.bd-lib-content-title__name {
+    margin: 0;
+    font-size: 1.0625rem;
+    line-height: 1.3;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+}
+
+.bd-lib-content-title__note {
+    font-size: 0.8125rem;
+    color: var(--bd-muted);
+}
+
+.bd-lib-content-title__action {
+    margin-left: auto;
+    align-self: center;
+}
+
+.bd-lib-skeleton {
+    display: grid;
+    gap: 16px;
+}
+
+/* Side column */
+
+/* One column that may shrink: a long list name is cut off with an ellipsis instead of widening the side column. */
+.bd-lib-nav {
+    min-width: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+}
+
+.bd-lib-nav__heading {
+    margin: 12px 0 0;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--bd-muted);
+}
+
+.bd-lib-nav__row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.bd-lib-nav__list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+}
+
+.bd-lib-nav__link {
+    width: 100%;
+    min-height: 44px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: var(--bd-radius-row);
+    background: transparent;
+    color: var(--bd-text);
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.bd-lib-nav__link:hover {
+    background: var(--bd-control);
+}
+
+.bd-lib-nav__link.is-current {
+    background: var(--bd-control);
+    font-weight: 600;
+}
+
+.bd-lib-nav__label {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-align: left;
+}
+
+.bd-lib-nav__count,
+.bd-lib-tab__count {
+    color: var(--bd-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.bd-lib-nav__note {
+    margin: 4px 0 0;
+    font-size: 0.8125rem;
+    color: var(--bd-muted);
+}
+
+/* Phone navigation */
+
+.bd-lib-tabs {
+    display: grid;
+    gap: 12px;
+}
+
+.bd-lib-tabs__row {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+}
+
+/*
+ * Equal segments on a track of the control fill. The set is as wide as the widest label needs for all three, never
+ * narrower than the track, so the links are equal thirds, and a label that does not fit its third, as at a large text
+ * size, widens all three and the track scrolls. The track is positioned so the current link's offset is its own.
+ */
+.bd-lib-tabs__track {
+    position: relative;
+    border-radius: var(--bd-radius-pill);
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.bd-lib-tabs__set {
+    box-sizing: border-box;
+    width: max-content;
+    min-width: 100%;
+    padding: 2px;
+    border-radius: var(--bd-radius-pill);
+    background: var(--bd-control);
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+}
+
+.bd-lib-tab {
+    min-height: 44px;
+    /* Narrow enough for "Collection 33" to fit a third of a 390px phone, so only a longer label scrolls the track. */
+    padding: 0 8px;
+    border-radius: var(--bd-radius-pill);
+    color: var(--bd-text);
+    font-size: 0.875rem;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.bd-lib-tab.is-current {
+    font-weight: 600;
+}
+
+.bd-lib-tab.is-current {
+    background: var(--bd-inverse);
+    color: var(--bd-inverse-text);
+}
+
+.bd-lib-tab.is-current .bd-lib-tab__count {
+    color: inherit;
+}
+
+.bd-lib-tabs__row--chips .bd-chip {
+    min-height: 44px;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+/* Toolbar */
+
+.bd-lib-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 12px;
+}
+
+.bd-lib-search {
+    flex: 1 1 14rem;
+    min-width: 0;
+    max-width: 22rem;
+    min-height: 44px;
+    padding: 0 8px 0 14px;
+    border-radius: var(--bd-radius-pill);
+    background: var(--bd-control);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--bd-muted);
+}
+
+.bd-lib-search:focus-within {
+    outline: 2px solid var(--bd-focus);
+    outline-offset: 2px;
+}
+
+.bd-lib-search__input {
+    flex: 1;
+    min-width: 0;
+    height: 42px;
+    border: 0;
+    background: transparent;
+    color: var(--bd-text);
+    font: inherit;
+    font-size: 0.9375rem;
+    outline: none;
+}
+
+/* The count is the title row's on a computer. */
+.bd-lib-toolbar__count {
+    display: none;
+    margin: 0;
+    font-size: 0.875rem;
+    color: var(--bd-muted);
+}
+
+/*
+ * Sort is plain text: "Sort by" quiet, the choice in semibold, and a chevron. The native select keeps the keyboard and
+ * the menu.
+ */
+.bd-lib-sort {
+    margin-left: auto;
+    max-width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 6px;
+    font-size: 0.875rem;
+    color: var(--bd-muted);
+}
+
+.bd-lib-sort__field {
+    position: relative;
+    max-width: 100%;
+    display: inline-flex;
+    align-items: center;
+}
+
+.bd-lib-sort__select {
+    max-width: 100%;
+    min-height: 44px;
+    padding: 0 22px 0 0;
+    border: 0;
+    border-radius: var(--bd-radius-row);
+    background: transparent;
+    color: var(--bd-text);
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 600;
+    appearance: none;
+    cursor: pointer;
+}
+
+.bd-lib-sort__select:focus-visible {
+    outline: 2px solid var(--bd-focus);
+    outline-offset: 2px;
+}
+
+.bd-lib-sort__chevron {
+    position: absolute;
+    right: 0;
+    color: var(--bd-text);
+    pointer-events: none;
+}
+
+/* The choice of view: two icons on a segmented track, each named for a screen reader. */
+.bd-lib-view {
+    margin: 0;
+    padding: 2px;
+    border: 0;
+    border-radius: var(--bd-radius-pill);
+    background: var(--bd-control);
+    display: flex;
+    gap: 2px;
+}
+
+.bd-lib-view__option {
+    width: 44px;
+    height: 40px;
+    border-radius: var(--bd-radius-pill);
+    color: var(--bd-text);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+
+.bd-lib-view__option.is-selected {
+    background: var(--bd-inverse);
+    color: var(--bd-inverse-text);
+}
+
+.bd-lib-view__option:has(:focus-visible) {
+    outline: 2px solid var(--bd-focus);
+    outline-offset: 2px;
+}
+
+/* On a phone the search has a row to itself, and the count, the sort, and the view share the one under it. */
+@media (width < 48em) {
+    .bd-lib-search {
+        flex-basis: 100%;
+        max-width: none;
+        margin-bottom: 4px;
+    }
+
+    .bd-lib-toolbar__count {
+        display: block;
+    }
+
+    .bd-lib-sort {
+        margin-left: 0;
+        column-gap: 4px;
+    }
+
+    .bd-lib-toolbar__count + .bd-lib-sort {
+        margin-left: auto;
+    }
+
+    /* The three share one row at 390, so the view choice is a little smaller than a computer's. */
+    .bd-lib-toolbar {
+        flex-wrap: wrap;
+        gap: 4px 8px;
+    }
+
+    .bd-lib-view__option {
+        position: relative;
+        width: 38px;
+        height: 36px;
+    }
+
+    /* The mark is smaller than a computer's, and its touch target is not: 44 by 44 around the same 38 by 36. */
+    .bd-lib-view__option::after {
+        content: "";
+        position: absolute;
+        inset: -4px -3px;
+    }
+}
+
+@media (width >= 48em) {
+    .bd-lib-toolbar {
+        gap: 12px;
+    }
+}
+
+/* Games: a grid of covers, or rows */
+
+.bd-lib-grid {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+    gap: 28px 16px;
+}
+
+/*
+ * Three covers across a phone, and fewer as the text size grows: a column is never narrower than 6rem, so a title at a
+ * large text size has room for its words and is not cut in the middle of one.
+ */
+@media (width < 48em) {
+    .bd-lib-grid {
+        grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr));
+        gap: 20px 10px;
+    }
+}
+
+/* A card's title is 13 bold in the library, two lines, so the rows of statuses under them line up. */
+.bd-lib-grid .bd-card__title {
+    font-size: 0.8125rem;
+    font-weight: 700;
+}
+
+.bd-lib-grid .bd-card__meta {
+    font-size: 0.75rem;
+}
+
+.bd-lib-grid--rows {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+}
+
+.bd-lib-grid__item {
+    min-width: 0;
+}
+
+.bd-lib-card {
+    position: relative;
+}
+
+.bd-lib-card--row .bd-card {
+    display: grid;
+    grid-template-columns: 56px minmax(0, 1fr);
+    align-items: center;
+    gap: 16px;
+}
+
+.bd-lib-card--row .bd-card__media {
+    width: 56px;
+}
+
+/*
+ * The "more" button opens the picker. A mouse finds it on hover and focus. A finger has the game's page for this, so
+ * on a coarse pointer it cannot be pressed and is seen only when the keyboard or a screen reader reaches it.
+ */
+.bd-lib-card__quick {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--bd-ink-badge);
+    color: var(--bd-ink-text);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    opacity: 0;
+}
+
+.bd-lib-card--row .bd-lib-card__quick {
+    top: 50%;
+    right: 8px;
+    transform: translateY(-50%);
+}
+
+.bd-lib-card:hover .bd-lib-card__quick,
+.bd-lib-card:focus-within .bd-lib-card__quick {
+    opacity: 1;
+}
+
+@media (pointer: coarse) {
+    .bd-lib-card .bd-lib-card__quick,
+    .bd-lib-card:hover .bd-lib-card__quick,
+    .bd-lib-card:focus-within .bd-lib-card__quick {
+        opacity: 0;
+        pointer-events: none;
+    }
+
+    .bd-lib-card .bd-lib-card__quick:focus-visible {
+        opacity: 1;
+        pointer-events: auto;
+    }
+}
+
+.bd-card__fallback {
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: var(--bd-control);
+}
+
+.bd-lib-progress {
+    height: 2px;
+    background: var(--bd-control);
+}
+
+.bd-lib-description {
+    margin: 0;
+    max-width: var(--bd-reading-width);
+    font-size: 0.875rem;
+    color: var(--bd-muted);
+    white-space: pre-line;
+}
+
+/*
+ * Empty, guest, and not-found blocks: centred, with an icon tile. A phone has no card around it and a full-width
+ * button. A computer has the surface card.
+ */
+
+.bd-lib-empty {
+    padding: 48px 0 24px;
+    display: grid;
+    justify-items: center;
+    gap: 12px;
+    text-align: center;
+}
+
+.bd-lib-empty__tile {
+    width: 56px;
+    height: 56px;
+    border-radius: var(--bd-radius-row);
+    background: var(--bd-control);
+    color: var(--bd-text);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.bd-lib-empty__title {
+    margin: 0;
+    font-size: 1.0625rem;
+    line-height: 1.4;
+}
+
+.bd-lib-empty__body {
+    margin: 0;
+    max-width: var(--bd-reading-width);
+    font-size: 0.875rem;
+    line-height: 1.6;
+    color: var(--bd-muted);
+}
+
+.bd-lib-empty__actions {
+    width: 100%;
+    margin-top: 8px;
+    display: grid;
+    gap: 8px;
+}
+
+.bd-lib-empty__actions > * {
+    width: 100%;
+    justify-content: center;
+}
+
+/*
+ * On a phone the empty, signed-out, and not-found blocks stand in the middle of the room the page leaves, between the
+ * tabs and the bottom bar, as the design has them. The page, its layout, and its content fill the main area as flex
+ * columns, and the block takes what is left and centres in it. A block too tall for the room is as tall as it needs,
+ * and the page scrolls.
+ */
+@media (width < 48em) {
+    .bd-main:has(> .bd-library) {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .bd-library {
+        width: 100%;
+        flex: 1 0 auto;
+    }
+
+    .bd-library > .bd-lib-layout {
+        flex: 1 0 auto;
+        align-items: stretch;
+    }
+
+    .bd-library .bd-lib-content {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .bd-library .bd-lib-empty {
+        flex: 1 0 auto;
+        padding: 24px 0;
+        align-content: center;
+    }
+}
+
+@media (width >= 48em) {
+    .bd-lib-empty {
+        padding: 48px 24px;
+        border-radius: var(--bd-radius-card);
+        background: var(--bd-surface);
+    }
+
+    .bd-lib-empty__tile {
+        background: var(--bd-control);
+    }
+
+    .bd-lib-empty__actions {
+        width: auto;
+        grid-auto-flow: column;
+    }
+
+    .bd-lib-empty__actions > * {
+        width: auto;
+    }
+}
+
+.bd-hero-library-wait {
+    display: block;
+    width: 12rem;
+    height: 48px;
+    border-radius: var(--bd-radius-pill);
+    background: var(--bd-ink-control);
+}
+
+/*
+ * Lists overview: a card per list, as in the design. Its covers overlap in a strip, then the name and count, then an
+ * arrow.
+ */
+
+.bd-lib-lists {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+    gap: 12px;
+}
+
+.bd-lib-lists > li {
+    min-width: 0;
+}
+
+.bd-lib-list-card {
+    --bd-ring: var(--bd-surface);
+    padding: 12px;
+    border-radius: var(--bd-radius-card);
+    background: var(--bd-surface);
+    color: var(--bd-text);
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    text-decoration: none;
+}
+
+.bd-lib-lists-footer {
+    display: grid;
+    gap: 12px;
+    padding-top: 4px;
+}
+
+.bd-lib-lists-footer__caption {
+    margin: 0;
+    font-size: 0.8125rem;
+    text-align: center;
+    color: var(--bd-muted);
+}
+
+.bd-lib-list-card:hover {
+    --bd-ring: var(--bd-control);
+    background: var(--bd-control);
+}
+
+.bd-lib-list-card__text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.bd-lib-list-card__name {
+    font-size: 1.0625rem;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.bd-lib-list-card__count {
+    color: var(--bd-muted);
+    font-size: 0.8125rem;
+}
+
+.bd-lib-list-card__arrow {
+    flex: none;
+    display: flex;
+    color: var(--bd-muted);
+}
+
+/* The strip is as wide as its covers: 48px for the first and 34px more for each next one. */
+.bd-lib-stack {
+    flex: none;
+    position: relative;
+    height: 64px;
+}
+
+.bd-lib-stack--0,
+.bd-lib-stack--1 {
+    width: 48px;
+}
+
+.bd-lib-stack--2 {
+    width: 82px;
+}
+
+.bd-lib-stack--3 {
+    width: 116px;
+}
+
+.bd-lib-stack--4 {
+    width: 150px;
+}
+
+.bd-lib-stack__cover {
+    position: absolute;
+    top: 0;
+    width: 48px;
+    height: 64px;
+    border-radius: 6px;
+    box-shadow: 0 0 0 2px var(--bd-ring);
+    object-fit: cover;
+    background: var(--bd-control);
+}
+
+.bd-lib-stack__cover--1 {
+    left: 0;
+    z-index: 4;
+}
+
+.bd-lib-stack__cover--2 {
+    left: 34px;
+    z-index: 3;
+}
+
+.bd-lib-stack__cover--3 {
+    left: 68px;
+    z-index: 2;
+}
+
+.bd-lib-stack__cover--4 {
+    left: 102px;
+    z-index: 1;
+}
+
+/* A list with no games yet shows one empty tile where the covers would be. */
+.bd-lib-stack__empty {
+    width: 48px;
+    height: 64px;
+    border-radius: 6px;
+    background: var(--bd-control);
+    color: var(--bd-muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.bd-lib-list-card:hover .bd-lib-stack__empty {
+    background: var(--bd-surface);
+}
+
+/* Picker */
+
+.bd-picker {
+    padding: 20px;
+    border-radius: var(--bd-radius-card);
+    background: var(--bd-surface);
+    color: var(--bd-text);
+    display: grid;
+    gap: 14px;
+    max-height: min(80vh, 40rem);
+    overflow-y: auto;
+}
+
+/* The header: the cover, "Add to collection" or "In your collection" quietly, and the game's name in bold. */
+.bd-picker__head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.bd-picker__cover {
+    flex: none;
+    width: 40px;
+    height: 53px;
+    border-radius: 6px;
+    object-fit: cover;
+    background: var(--bd-control);
+}
+
+.bd-picker__title {
+    margin: 0;
+    min-width: 0;
+    display: grid;
+    gap: 1px;
+    font-size: 0.9375rem;
+    font-weight: 700;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
+.bd-picker__caption {
+    font-size: 0.8125rem;
+    font-weight: 400;
+    color: var(--bd-muted);
+}
+
+.bd-picker__note {
+    margin: 0;
+    font-size: 0.8125rem;
+    color: var(--bd-muted);
+}
+
+.bd-picker__group {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    display: grid;
+    gap: 2px;
+}
+
+.bd-picker__legend {
+    width: 100%;
+    padding: 0 0 6px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--bd-muted);
+}
+
+/* The section's name at the start and its caption at the end, on one line. */
+.bd-picker__legend-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+}
+
+.bd-picker__any {
+    font-weight: 400;
+}
+
+/*
+ * A row's mark and hint line up with the section label above, the header's cover, and the footer: the row's side
+ * padding is the hover fill's, and the same negative margin takes it out of the line.
+ */
+.bd-picker__option {
+    min-height: 40px;
+    margin-inline: -8px;
+    padding: 2px 8px;
+    border-radius: var(--bd-radius-row);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+    /* Holds its visually hidden input, so focusing the input scrolls the lists to the row. */
+    position: relative;
+}
+
+/*
+ * The input is hidden and sits as a pinpoint in the middle of its row, so focusing it would scroll only that point into
+ * view. The margin makes the browser reveal the whole row, whether the lists scroll or, as a last resort, the popover.
+ */
+.bd-picker__option input {
+    scroll-margin-block: 32px;
+}
+
+.bd-picker__option:hover {
+    background: var(--bd-control);
+}
+
+.bd-picker__option:has(:focus-visible) {
+    outline: 2px solid var(--bd-focus);
+    outline-offset: 2px;
+}
+
+/* The statuses while the choices are being read: there to size the picker, not yet to press. */
+.bd-picker__option:has(input:disabled) {
+    background: transparent;
+    cursor: default;
+    opacity: 0.55;
+}
+
+.bd-picker__dot,
+.bd-picker__box {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    border: 2px solid var(--bd-divider);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.bd-picker__dot {
+    border-radius: 50%;
+}
+
+/* A selected status is a ring with a dot in it. A selected list is a filled box with a tick. */
+.bd-picker__option.is-selected .bd-picker__dot {
+    border-color: var(--bd-inverse);
+    background: transparent;
+    position: relative;
+}
+
+.bd-picker__option.is-selected .bd-picker__dot::after {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--bd-inverse);
+}
+
+.bd-picker__box {
+    border-radius: 4px;
+}
+
+.bd-picker__option.is-selected .bd-picker__box {
+    border-color: var(--bd-inverse);
+    background: var(--bd-inverse);
+    color: var(--bd-inverse-text);
+}
+
+.bd-picker__option-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.875rem;
+    font-weight: 500;
+}
+
+.bd-picker__option.is-selected .bd-picker__option-name {
+    font-weight: 700;
+}
+
+/* The hint (or a list's count) sits at the row's end. */
+.bd-picker__option-hint {
+    flex: 1 0 auto;
+    margin-left: auto;
+    text-align: right;
+    font-size: 0.8125rem;
+    color: var(--bd-muted);
+}
+
+.bd-picker__new {
+    min-height: 44px;
+    margin-inline: -8px;
+    padding: 0 8px;
+    border: 0;
+    background: transparent;
+    color: var(--bd-text);
+    font: inherit;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+}
+
+.bd-picker__create {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.bd-picker__input {
+    flex: 1 1 8rem;
+    min-height: 44px;
+    padding: 0 12px;
+    border: 1px solid var(--bd-line);
+    border-radius: var(--bd-radius-row);
+    background: var(--bd-control);
+    color: var(--bd-text);
+    font: inherit;
+}
+
+.bd-picker__input[aria-invalid="true"] {
+    border-color: var(--bd-danger);
+}
+
+.bd-picker__problem {
+    flex-basis: 100%;
+    margin: 0;
+    color: var(--bd-danger);
+    font-size: 0.8125rem;
+}
+
+/* The footer stays at the bottom of a picker that scrolls, so Done and Remove are always in reach. It is stacked. */
+.bd-picker__footer {
+    position: sticky;
+    bottom: -20px;
+    margin: 0 -20px -20px;
+    padding: 12px 20px 20px;
+    background: var(--bd-surface);
+    display: grid;
+    gap: 8px;
+    justify-items: stretch;
+}
+
+.bd-picker__saved {
+    text-align: center;
+    font-size: 0.8125rem;
+    color: var(--bd-muted);
+}
+
+.bd-picker__remove {
+    min-height: 44px;
+    padding: 0 8px;
+    border: 0;
+    background: transparent;
+    color: var(--bd-danger);
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+}
+
+/* While the choices load it is there to size the footer, not yet to press, as the dimmed statuses are. */
+.bd-picker__remove:disabled {
+    opacity: 0.55;
+    cursor: default;
+}
+
+/*
+ * The popover and the desktop dialog keep their heading, statuses, and footer in view and scroll only the lists, so
+ * every status is always reachable. usePopoverPlacement caps the popover's height with an inline max-height, and the
+ * dialog's height follows the window. In a window too short for the pinned part and a little of the lists,
+ * data-density "compact" tightens the rows to 44px apart, and as a last resort data-scroll "panel" lets the whole box
+ * scroll.
+ */
+.bd-picker--pinned {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.bd-picker--popover {
+    position: absolute;
+    z-index: 20;
+    width: 20rem;
+    max-height: none;
+    box-shadow: var(--bd-menu-shadow);
+}
+
+.bd-picker--pinned > * {
+    flex: none;
+}
+
+/* The padding and the negative margin leave a focused row's outline and hover fill room in the scrolling box. */
+.bd-picker--pinned .bd-picker__lists {
+    flex: 0 1 auto;
+    min-height: 0;
+    margin: -4px -8px;
+    padding: 4px 8px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+/* Above its button, while it loads, the lists hold the height they will need (see usePopoverPlacement). */
+.bd-picker--pinned[aria-busy="true"] .bd-picker__lists {
+    min-height: var(--bd-picker-reserve, 0);
+}
+
+/* The footer stays over the bottom of a popover that scrolls whole, so a focused row must come to rest above it. */
+.bd-picker--pinned[data-scroll="panel"] {
+    overflow-y: auto;
+    scroll-padding-bottom: 5rem;
+}
+
+.bd-picker--pinned[data-scroll="panel"] .bd-picker__lists {
+    flex: none;
+    overflow: visible;
+}
+
+.bd-picker--pinned[data-density="compact"] {
+    padding: 16px;
+    gap: 10px;
+}
+
+.bd-picker--pinned[data-density="compact"] .bd-picker__group {
+    gap: 0;
+}
+
+.bd-picker--pinned[data-density="compact"] .bd-picker__legend {
+    padding-bottom: 2px;
+}
+
+.bd-picker--pinned[data-density="compact"] .bd-picker__option {
+    padding-block: 0;
+}
+
+.bd-picker--pinned[data-density="compact"] .bd-picker__option-hint {
+    font-size: 0.75rem;
+}
+
+.bd-picker--pinned[data-density="compact"] .bd-picker__head {
+    gap: 10px;
+}
+
+.bd-picker--pinned[data-density="compact"] .bd-picker__footer {
+    bottom: -16px;
+    margin: 0 -16px -16px;
+    padding: 8px 16px 16px;
+}
+
+/* Modal: dialogs and the phone's sheet */
+
+.bd-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    display: grid;
+    place-items: center;
+    /* The room the dialogs keep from the window's edge. A dialog that hangs from the top measures from it. */
+    --bd-modal-gap: 16px;
+    padding: var(--bd-modal-gap);
+}
+
+.bd-modal__scrim {
+    position: absolute;
+    inset: 0;
+    background: var(--bd-scrim);
+}
+
+.bd-modal__panel {
+    position: relative;
+    width: min(28rem, 100%);
+    outline: none;
+}
+
+.bd-modal__panel--sheet {
+    align-self: end;
+    /* Edge to edge: it undoes the modal's padding at the sides and the bottom. */
+    width: calc(100% + 2 * var(--bd-modal-gap));
+    max-width: none;
+    margin: 0 calc(-1 * var(--bd-modal-gap)) calc(-1 * var(--bd-modal-gap));
+}
+
+.bd-modal__panel--sheet.bd-picker {
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+    /* Edge to edge, with a grab handle above the header. */
+    padding-top: 28px;
+    padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+    max-height: 90dvh;
+}
+
+.bd-modal__panel--sheet.bd-picker::before {
+    content: "";
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    width: 36px;
+    height: 4px;
+    margin-left: -18px;
+    border-radius: 2px;
+    background: var(--bd-muted);
+    opacity: 0.6;
+}
+
+.bd-picker.bd-modal__panel--sheet .bd-picker__option {
+    min-height: 44px;
+}
+
+/*
+ * The picker as a dialog, for a window too short for the popover. It hangs from a fixed distance below the top edge
+ * and grows downward, not from the middle, so the statuses, which come first, stay where they are as the lists arrive
+ * and the dialog takes the height it needs. A dialog of a fixed height would be as tall for one list as for twenty.
+ */
+.bd-modal__panel.bd-picker--dialog {
+    --bd-picker-dialog-top: clamp(1rem, 6dvh, 3rem);
+    width: min(24rem, 100%);
+    align-self: start;
+    margin-top: calc(var(--bd-picker-dialog-top) - var(--bd-modal-gap));
+    max-height: calc(100dvh - var(--bd-picker-dialog-top) - 1rem);
+}
+
+.bd-list-form {
+    padding: 24px;
+    border-radius: var(--bd-radius-card);
+    background: var(--bd-surface);
+    color: var(--bd-text);
+}
+
+.bd-list-form form {
+    display: grid;
+    gap: 16px;
+}
+
+.bd-list-form__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.bd-list-form__title {
+    margin: 0;
+    font-size: 1.25rem;
+}
+
+.bd-field__counter {
+    font-size: 0.75rem;
+    color: var(--bd-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.bd-list-form__body {
+    margin: 0 0 20px;
+    color: var(--bd-muted);
+}
+
+.bd-list-form__description {
+    width: 100%;
+    padding: 12px 14px;
+    border: 1px solid var(--bd-line);
+    border-radius: var(--bd-radius-row);
+    background: var(--bd-control);
+    color: var(--bd-text);
+    font: inherit;
+    resize: vertical;
+}
+
+.bd-list-form__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 12px;
+}
+
+/* On a phone the buttons stack at full width, the main action first, as in the app. */
+@media (width < 48em) {
+    .bd-list-form__actions {
+        flex-direction: column-reverse;
+        align-items: stretch;
+    }
+
+    .bd-list-form__actions .bd-button {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .bd-list-form__delete {
+        margin-right: 0;
+    }
+}
+
+.bd-list-form__delete {
+    margin-right: auto;
+    color: var(--bd-danger);
+}
+
+/* At a very large zoom the list card's covers give way to the words: they stack, and the strip may be cut short. */
+@media (width < 16em) {
+    .bd-lib-list-card {
+        flex-wrap: wrap;
+    }
+
+    .bd-lib-stack {
+        max-width: 100%;
+        overflow: hidden;
+    }
+}

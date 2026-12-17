@@ -39,7 +39,13 @@ const vectors = JSON.parse(readFileSync(join(here, "../edgeTest/route-vectors.js
 const GAME = "/games/101";
 const HOME_HEADING = "Discover your next obsession.";
 // The only keys the app may keep in browser storage.
-const STORAGE_KEYS = ["braindance.theme", "braindance.signedIn", "braindance.passkeys", "braindance.returnTo"];
+const STORAGE_KEYS = [
+    "braindance.theme",
+    "braindance.signedIn",
+    "braindance.passkeys",
+    "braindance.returnTo",
+    "braindance.libraryView",
+];
 
 const SHELVES_WITH_CARDS = `[...document.querySelectorAll('main section')]
     .filter((s) => s.querySelector('a[href^="/games/"], a[href^="/giveaway/"], a[href^="/events/"]')).length`;
@@ -234,6 +240,7 @@ describe(`web app in ${mode} mode`, () => {
 
     themeJourney();
     pictureJourney();
+    libraryGuestJourney();
     if (mode === "fixtures") fixtureJourneys();
     else offlineJourneys();
 });
@@ -753,6 +760,47 @@ async function signInWithInvalidAddress(page) {
     assert.ok(field.focused, "the field has focus");
     assert.ok(field.described, "the field is described by the problem");
     assert.deepEqual(page.requests.slice(before), [], "nothing was sent");
+}
+
+/** A guest at any library address sees the invitation, sends no request, and the page stores no library data. */
+function libraryGuestJourney() {
+    journey("G1. A guest at every library address sees the invitation, and nothing is requested or stored", async (page) => {
+        const list = "/lists/4b1f3a2e-0c5d-4e6f-8a7b-9c0d1e2f3a4b";
+        for (const path of ["/library", "/library/playing", "/library/wishlist", "/library/lists", list]) {
+            const before = page.requests.length;
+            await page.open(path);
+            await page.settle(
+                "[...document.querySelectorAll('main h2')].some((h) => h.textContent.trim() === 'Sign in to start your library')",
+            );
+            const state = await page.state();
+            assert.ok(state.header, `${path}: the shell`);
+            assert.equal(
+                await page.evaluate("document.querySelector('main a[href=\"/sign-in\"]')?.textContent.trim()"),
+                "Sign in",
+                path,
+            );
+            assert.equal(
+                await page.evaluate("document.querySelector('meta[name=robots]')?.content"),
+                "noindex",
+                `${path}: noindex`,
+            );
+            assert.deepEqual(
+                page.requests.slice(before).filter((host) => host === "API"),
+                [],
+                `${path}: no API request`,
+            );
+        }
+        const keys = await page.evaluate("[...Object.keys(localStorage), ...Object.keys(sessionStorage)]");
+        assert.deepEqual(
+            keys.filter((key) => !STORAGE_KEYS.includes(key)),
+            [],
+        );
+        // The list's page names its own address, on the site's public origin, and no preview of its content.
+        assert.ok(
+            (await page.evaluate("document.querySelector('link[rel=canonical]')?.href")).endsWith(list),
+            "the list's canonical address",
+        );
+    });
 }
 
 const q = (value) => JSON.stringify(value);

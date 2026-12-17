@@ -89,6 +89,14 @@ fun AccountScreen(
         onBackButtonPressed = { if (state.panel != null) viewModel.dismissPanel() else onBackButtonPressed() },
         modifier = modifier,
     )
+    state.signOutGate?.let { gate ->
+        SignOutGateDialog(
+            gate = gate,
+            onTryAgain = viewModel::retrySignOutSave,
+            onSignOutAnyway = viewModel::signOutAnyway,
+            onCancel = viewModel::cancelSignOut,
+        )
+    }
 }
 
 /** Where a browser comes back to after connecting a provider. The marker in the address says how it went. */

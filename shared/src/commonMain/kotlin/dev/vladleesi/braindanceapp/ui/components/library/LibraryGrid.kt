@@ -1,0 +1,354 @@
+// SPDX-License-Identifier: MPL-2.0
+
+package dev.vladleesi.braindanceapp.ui.components.library
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridScope
+import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.material.ExperimentalMaterialApi
+import androidx.compose.material.pullrefresh.PullRefreshIndicator
+import androidx.compose.material.pullrefresh.pullRefresh
+import androidx.compose.material.pullrefresh.rememberPullRefreshState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.currentStateAsState
+import dev.vladleesi.braindanceapp.data.DataError
+import dev.vladleesi.braindanceapp.data.repository.LibraryReadFailure
+import dev.vladleesi.braindanceapp.data.repository.LibrarySort
+import dev.vladleesi.braindanceapp.persistence.library.LibrarySync
+import dev.vladleesi.braindanceapp.persistence.library.SyncStatus
+import dev.vladleesi.braindanceapp.ui.components.PagedGrid
+import dev.vladleesi.braindanceapp.ui.components.PagedGridCardWidth
+import dev.vladleesi.braindanceapp.ui.components.PagedGridSkeleton
+import dev.vladleesi.braindanceapp.ui.components.home.GameCardSkeleton
+import dev.vladleesi.braindanceapp.ui.style.Dimens
+import dev.vladleesi.braindanceapp.ui.viewmodels.LibraryAccount
+import dev.vladleesi.braindanceapp.ui.viewmodels.LibraryItem
+import dev.vladleesi.braindanceapp.ui.viewmodels.MoreResults
+import dev.vladleesi.braindanceapp.ui.viewmodels.PagerMore
+import dev.vladleesi.braindanceapp.ui.viewmodels.PagerPhase
+import dev.vladleesi.braindanceapp.ui.viewmodels.PagerState
+import dev.vladleesi.braindanceapp.utils.observePointerType
+import dev.vladleesi.braindanceapp.utils.rememberLazyCacheWindow
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+
+/** How a failed read of the next page reads in the grid's own error line. */
+internal fun PagerMore.toMoreResults(): MoreResults =
+    when (this) {
+        PagerMore.None -> MoreResults.None
+        PagerMore.Available -> MoreResults.Available
+        PagerMore.Loading -> MoreResults.Loading
+        is PagerMore.Failed -> MoreResults.Failed(failure.toDataError())
+    }
+
+internal fun LibraryReadFailure.toDataError(): DataError =
+    when (this) {
+        LibraryReadFailure.Network -> DataError.Network
+        LibraryReadFailure.TooManyRequests -> DataError.RateLimited
+        LibraryReadFailure.Unavailable -> DataError.Server
+        LibraryReadFailure.NotFound -> DataError.NotFound
+        LibraryReadFailure.Unreadable, LibraryReadFailure.SignedOut -> DataError.Unknown
+    }
+
+/** A line that spans the grid's whole width. */
+internal fun LazyGridScope.fullSpanItem(
+    key: String,
+    contentType: String = key,
+    content: @Composable () -> Unit,
+) {
+    item(key = key, span = { GridItemSpan(maxLineSpan) }, contentType = contentType) { content() }
+}
+
+/** How much of a larger text size a card's minimum width follows: half, so 200% text has two covers across. */
+private const val CARD_WIDTH_TEXT_SHARE = 0.5f
+
+/**
+ * The covers' minimum width, wider as the text grows. A title is set in the text size, so at 200% a column that suits
+ * 100% has no room for a long word, and the word would be broken in the middle. Fewer, wider covers give it the room.
+ */
+internal fun PagedGridCardWidth.scaledForText(fontScale: Float): PagedGridCardWidth {
+    val factor = 1f + (fontScale - 1f).coerceAtLeast(0f) * CARD_WIDTH_TEXT_SHARE
+    return PagedGridCardWidth(compact = compact * factor, large = large * factor)
+}
+
+/** The content type of an item that holds a [LibraryMessageBlock], which the grid finds to centre it. */
+private const val BLOCK_CONTENT_TYPE = "block"
+
+/**
+ * A line that holds a [LibraryMessageBlock]: the empty, signed-out, failure and not-found states. The grid tells the
+ * block how much room is left under the items above it, so it can stand centred in that room.
+ */
+internal fun LazyGridScope.blockItem(
+    key: String,
+    content: @Composable () -> Unit,
+) {
+    fullSpanItem(key, contentType = BLOCK_CONTENT_TYPE, content = content)
+}
+
+/**
+ * The height a [LibraryMessageBlock] has to stand centred in: what the grid's viewport has left under the items above
+ * the block. It is `null` where nothing provides it, such as a preview, and [Dp.Unspecified] until the first layout has
+ * said, which the block waits for before it shows so it never draws at the top and then moves.
+ */
+internal val LocalLibraryFreeHeight = compositionLocalOf<Dp?> { null }
+
+@Composable
+private fun rememberFreeHeight(state: LazyGridState): Dp {
+    val density = LocalDensity.current
+    val measured by remember(state, density) {
+        derivedStateOf {
+            val info = state.layoutInfo
+            val block = info.visibleItemsInfo.firstOrNull { it.contentType == BLOCK_CONTENT_TYPE }
+            // Scrolled past the first item the top of the block is not known from what is visible, and a block that
+            // fits cannot scroll, so the last height stands.
+            if (block == null || state.firstVisibleItemIndex != 0) {
+                null
+            } else {
+                val top = block.offset.y + state.firstVisibleItemScrollOffset
+                with(density) { (info.viewportSize.height - info.afterContentPadding - top).coerceAtLeast(0).toDp() }
+            }
+        }
+    }
+    var kept by remember { mutableStateOf(Dp.Unspecified) }
+    val now = measured
+    if (now != null && now != kept) SideEffect { kept = now }
+    return now ?: kept
+}
+
+/**
+ * The grid every Library page shows: [header] items first, scrolling with it, then the cards of [pager], or the
+ * placeholders while it loads ([skeleton]). Paging is automatic.
+ */
+@Composable
+@Suppress("LongParameterList")
+internal fun LibraryGrid(
+    pager: PagerState<LibraryItem>?,
+    skeleton: Boolean,
+    gridState: LazyGridState,
+    onLoadMore: () -> Unit,
+    onRetryMore: () -> Unit,
+    header: LazyGridScope.(sidePadding: Dp) -> Unit,
+    modifier: Modifier = Modifier,
+    card: @Composable (LibraryItem) -> Unit,
+) {
+    val cardWidth = PagedGridCardWidth.Games.scaledForText(LocalDensity.current.fontScale)
+    if (skeleton) {
+        PagedGridSkeleton(
+            skeleton = { GameCardSkeleton(showTitle = true, titleLines = 2) },
+            modifier = modifier,
+            cardWidth = cardWidth,
+            header = header,
+        )
+        return
+    }
+    CompositionLocalProvider(LocalLibraryFreeHeight provides rememberFreeHeight(gridState)) {
+        PagedGrid(
+            items = pager?.items.orEmpty(),
+            more = pager?.more?.toMoreResults() ?: MoreResults.None,
+            itemKey = { it.gameId },
+            onLoadMore = onLoadMore,
+            onRetry = onRetryMore,
+            skeleton = { GameCardSkeleton(showTitle = true, titleLines = 2) },
+            modifier = modifier,
+            state = gridState,
+            cacheWindow = rememberLazyCacheWindow(),
+            cardWidth = cardWidth,
+            header = header,
+            itemContent = card,
+        )
+    }
+}
+
+/**
+ * What Try again does on a Library page: reads the stored session again when it could not be read, since nothing can be
+ * synced for an account that is not known, and otherwise syncs and then reads the page again.
+ */
+internal fun CoroutineScope.libraryRetry(
+    account: LibraryAccount,
+    sync: LibrarySync,
+    retryAccount: () -> Unit,
+    refresh: () -> Unit,
+): () -> Unit =
+    {
+        if (account == LibraryAccount.Unreadable) {
+            retryAccount()
+        } else {
+            launch {
+                sync.refreshNow()
+                refresh()
+            }
+        }
+    }
+
+/** Whether the first read of a page is still going, with nothing to show yet. */
+internal fun PagerState<*>?.isFirstLoad(): Boolean = this == null || (phase is PagerPhase.Loading && items.isEmpty())
+
+/**
+ * The line above a page that says why it may be out of date. It shows only while [hasData], so a screen that shows
+ * its first failure never shows two. While a sync is under way the line that was showing stays, so it does not flicker
+ * with each attempt.
+ */
+@Composable
+internal fun rememberBanner(
+    status: SyncStatus,
+    reloadFailed: Boolean,
+    hasData: Boolean,
+): LibraryBannerKind? {
+    var last by remember { mutableStateOf<LibraryBannerKind?>(null) }
+    val kind =
+        when (status) {
+            SyncStatus.Syncing -> last
+            SyncStatus.Idle -> if (reloadFailed) LibraryBannerKind.Stale else null
+            is SyncStatus.Offline ->
+                if (status.pending > 0) LibraryBannerKind.Pending(status.pending) else LibraryBannerKind.LastSynced
+            is SyncStatus.Failed -> LibraryBannerKind.Stale
+        }
+    if (status != SyncStatus.Syncing) last = kind
+    return kind.takeIf { hasData }
+}
+
+/**
+ * The text and sort of one part of the Library, kept across recreation. The search is a field state that saves its
+ * text. [reset] puts both back, as the end of a session does.
+ */
+internal class SectionInputs(
+    val search: TextFieldState,
+    private val sortName: androidx.compose.runtime.MutableState<String>,
+    private val defaultSort: LibrarySort,
+) {
+    var sort: LibrarySort
+        get() = LibrarySort.valueOf(sortName.value)
+        set(value) {
+            sortName.value = value.name
+        }
+    val default: LibrarySort get() = defaultSort
+}
+
+@Composable
+internal fun rememberSectionInputs(defaultSort: LibrarySort): SectionInputs {
+    val search = rememberTextFieldState()
+    val sortName = rememberSaveable { mutableStateOf(defaultSort.name) }
+    return remember(search, sortName, defaultSort) { SectionInputs(search, sortName, defaultSort) }
+}
+
+/** The ways a screen drives the view model behind a page, so one binding serves the sections and the list page. */
+internal class PageModel(
+    val load: () -> Unit,
+    val revalidate: () -> Unit,
+    val setSort: (LibrarySort) -> Unit,
+    val setSearch: (String) -> Unit,
+)
+
+/**
+ * Binds a page's [inputs] and life to [key], its view model. What the player set before, such as after the app was
+ * restored, goes to the view model first, and then it loads: it reads nothing until an account is known, and then
+ * reads with those values. Each time the page is shown it checks whether anything changed, and once when a sync that
+ * ran while the page was shown ends with its first card still on screen ([firstCardVisible]).
+ */
+@Composable
+internal fun BindPage(
+    key: Any,
+    model: PageModel,
+    inputs: SectionInputs,
+    syncStatus: SyncStatus,
+    firstCardVisible: () -> Boolean,
+) {
+    DisposableEffect(key) {
+        model.setSort(inputs.sort)
+        model.setSearch(inputs.search.text.toString())
+        model.load()
+        onDispose {}
+    }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { model.revalidate() }
+    LaunchedEffect(key) { snapshotFlow { inputs.search.text.toString() }.collect(model.setSearch) }
+    LaunchedEffect(key, inputs.sort) { model.setSort(inputs.sort) }
+    val resumed =
+        LocalLifecycleOwner.current.lifecycle
+            .currentStateAsState()
+            .value
+            .isAtLeast(Lifecycle.State.RESUMED)
+    var wasSyncing by remember { mutableStateOf(false) }
+    LaunchedEffect(syncStatus) {
+        val syncing = syncStatus == SyncStatus.Syncing
+        val justEnded = wasSyncing && !syncing
+        if (justEnded && resumed && firstCardVisible()) model.revalidate()
+        wasSyncing = syncing
+    }
+}
+
+/**
+ * Pull to refresh for touch: [onRefresh] runs while the indicator shows. A mouse wheel or trackpad overscroll has no
+ * release that ends the pull, so it would leave the indicator part-way down: the pull follows the latest pointer.
+ */
+@OptIn(ExperimentalMaterialApi::class)
+@Composable
+internal fun PullToRefresh(
+    enabled: Boolean,
+    onRefresh: suspend () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    var refreshing by remember { mutableStateOf(false) }
+    var mouse by remember { mutableStateOf(false) }
+    val state =
+        rememberPullRefreshState(
+            refreshing = refreshing,
+            onRefresh = {
+                refreshing = true
+                scope.launchRefresh(onRefresh) { refreshing = false }
+            },
+        )
+    Box(
+        modifier =
+            modifier
+                .fillMaxSize()
+                .observePointerType { isMouse -> mouse = isMouse }
+                .pullRefresh(state, enabled = enabled && !mouse),
+    ) {
+        content()
+        PullRefreshIndicator(
+            refreshing = refreshing,
+            state = state,
+            modifier = Modifier.padding(top = Dimens.statusBarInsets).align(Alignment.TopCenter),
+        )
+    }
+}
+
+private fun CoroutineScope.launchRefresh(
+    onRefresh: suspend () -> Unit,
+    done: () -> Unit,
+) {
+    launch {
+        try {
+            onRefresh()
+        } finally {
+            done()
+        }
+    }
+}

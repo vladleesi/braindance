@@ -1,0 +1,274 @@
+// SPDX-License-Identifier: MPL-2.0
+
+/** The gap between the popover and its button. */
+export const POPOVER_GAP = 8;
+
+/** Room kept clear above the popover for the header. */
+export const ABOVE_CLEARANCE = 88;
+
+/** Room kept clear between the popover and the bottom edge of the window. */
+export const EDGE_CLEARANCE = 8;
+
+/** Room kept clear between the popover and a toast that shows below it. */
+export const TOAST_CLEARANCE = 16;
+
+/** The least height of the lists a popover keeps in view when they scroll, so they show the heading and a row. */
+export const LISTS_VIEWPORT_MIN = 96;
+
+/** The least height a popover is capped to when nothing else fits, so a short window still shows a few choices. */
+export const LAST_RESORT_MIN_HEIGHT = 160;
+
+/**
+ * The popover's width at the browser's default root font size, 20rem. It stands in only where the width is not
+ * measured, because 20rem is wider when the player has chosen a larger root size.
+ */
+export const POPOVER_WIDTH_PX = 320;
+
+/** Room kept clear between the popover and the side edge of the window. */
+export const SIDE_EDGE_CLEARANCE = 8;
+
+/** How tightly the rows are set. Compact rows are 44px apart with a smaller hint, used only in a short window. */
+export type Density = "regular" | "compact";
+
+/** What scrolls when the popover is capped: the lists alone, or, as a last resort, the whole popover. */
+export type Scroll = "lists" | "panel";
+
+/** The heights of a popover at one density, measured with nothing capped. */
+export interface Measured {
+    /** The height of everything. */
+    natural: number;
+    /** The height of what stays in view: the heading, the statuses, and the footer. */
+    pinned: number;
+}
+
+export interface PlacementInput {
+    windowHeight: number;
+    /**
+     * The window's width and the button's sides, which a placement beside the button needs. Without them it has none.
+     */
+    windowWidth?: number;
+    /** The popover's own width as laid out, which depends on the root font size. Without it, [POPOVER_WIDTH_PX]. */
+    popoverWidth?: number;
+    openerTop: number;
+    openerBottom: number;
+    openerLeft?: number;
+    openerRight?: number;
+    /** The top of the toast in the window while one shows, and otherwise `null`. */
+    toastTop: number | null;
+    /** Reads the popover's heights at [density]. It is called only for a density the decision needs. */
+    measure(density: Density): Measured;
+    /** Whether to decide if a dialog suits better, which needs the compact heights. Done once, as the popover opens. */
+    checkDialog?: boolean;
+    /** Height still to come in the pinned part, that the decision about a dialog allows for. */
+    dialogSlack?: number;
+}
+
+/**
+ * A placement beside the button, when neither below nor above it has the room: which side, and its top in the window.
+ */
+export interface Beside {
+    side: "right" | "left";
+    top: number;
+}
+
+export interface Placement {
+    above: boolean;
+    /** Set when the popover stands beside its button, where `above` means nothing. */
+    beside: Beside | null;
+    density: Density;
+    scroll: Scroll;
+    /** The cap on the popover's height, or `undefined` when it needs none. */
+    maxHeight: number | undefined;
+    /** The popover's height once placed, which a popover above its button needs to find its top. */
+    height: number;
+    /** What was measured at [density], which a later placement keeps while it still fits. */
+    measured: Measured;
+    /** Whether the pinned part and the least of the lists fit neither above nor below, so a dialog suits better. */
+    dialog: boolean;
+    /** The pinned part at the compact density, when the decision about a dialog measured it. */
+    compactPinned: number | null;
+}
+
+/** The room under and above the button, in the window. */
+export interface Rooms {
+    below: number;
+    above: number;
+    /**
+     * The height a popover has beside its button, which may slide along it to fit the window, or 0 when the button has
+     * no room at its side for the popover's width.
+     */
+    beside: number;
+    /** The side with room, the right one first. */
+    besideSide: "right" | "left" | null;
+}
+
+/**
+ * The room a popover has on each side of its button. It is never taller than the window leaves room for, so a button
+ * scrolled off the page does not ask for more than can be seen, and it keeps clear of a toast only while one shows.
+ */
+export function roomsFor(
+    input: Pick<
+        PlacementInput,
+        | "windowHeight"
+        | "windowWidth"
+        | "popoverWidth"
+        | "openerTop"
+        | "openerBottom"
+        | "openerLeft"
+        | "openerRight"
+        | "toastTop"
+    >,
+): Rooms {
+    const bottomLimit =
+        input.toastTop === null
+            ? input.windowHeight - EDGE_CLEARANCE
+            : Math.min(input.toastTop - TOAST_CLEARANCE, input.windowHeight - EDGE_CLEARANCE);
+    const windowRoom = input.windowHeight - ABOVE_CLEARANCE - EDGE_CLEARANCE;
+    const rightRoom =
+        input.windowWidth !== undefined && input.openerRight !== undefined
+            ? input.windowWidth - input.openerRight - POPOVER_GAP - SIDE_EDGE_CLEARANCE
+            : 0;
+    const leftRoom = input.openerLeft !== undefined ? input.openerLeft - POPOVER_GAP - SIDE_EDGE_CLEARANCE : 0;
+    const width = input.popoverWidth ?? POPOVER_WIDTH_PX;
+    const besideSide = rightRoom >= width ? "right" : leftRoom >= width ? "left" : null;
+    return {
+        below: Math.min(bottomLimit - (input.openerBottom + POPOVER_GAP), windowRoom),
+        above: Math.min(input.openerTop - POPOVER_GAP - ABOVE_CLEARANCE, windowRoom),
+        beside: besideSide === null ? 0 : Math.min(bottomLimit - ABOVE_CLEARANCE, windowRoom),
+        besideSide,
+    };
+}
+
+/**
+ * Whether a dialog suits better than a popover: the pinned part at the compact density and the least of the lists fit
+ * neither below nor above the button. The pinned part is what the choices need whatever they hold, so the lists, which
+ * a popover may not have read yet, count as their least. Beside the button counts as a place: the popover slides along
+ * the button's side to fit the window, so the hero's button low on a page still has a popover.
+ */
+export function dialogNeeded(compactPinned: number, rooms: Rooms): boolean {
+    return compactPinned + LISTS_VIEWPORT_MIN > Math.max(rooms.above, rooms.below, rooms.beside);
+}
+
+/** The best fit at one density, or `null` when not even the pinned part and a bit of the lists fit on a side. */
+export function placeAt(
+    density: Density,
+    measured: Measured,
+    rooms: Rooms,
+): Omit<Placement, "dialog" | "compactPinned" | "beside"> | null {
+    const { natural, pinned } = measured;
+    const { below, above } = rooms;
+    if (natural <= below)
+        return { above: false, density, scroll: "lists", maxHeight: undefined, height: natural, measured };
+    if (natural <= above)
+        return { above: true, density, scroll: "lists", maxHeight: undefined, height: natural, measured };
+    const needed = pinned + Math.min(natural - pinned, LISTS_VIEWPORT_MIN);
+    const roomed = [
+        { flipped: false, room: below },
+        { flipped: true, room: above },
+    ].filter((side) => needed <= side.room);
+    const [first, second] = roomed;
+    if (!first) return null;
+    const side = second && second.room > first.room ? second : first;
+    return { above: side.flipped, density, scroll: "lists", maxHeight: side.room, height: side.room, measured };
+}
+
+/**
+ * Stands the popover beside its button, as tall as its content or as the room allows, with its top where its button's
+ * is but slid up as far as the window needs. It is the last place tried before a dialog, so it is chosen only when
+ * neither side of the button has room for the pinned part and a bit of the lists.
+ */
+export function placeBeside(
+    density: Density,
+    measured: Measured,
+    rooms: Rooms,
+    openerTop: number,
+    windowHeight: number,
+): (Omit<Placement, "dialog" | "compactPinned" | "beside"> & { beside: Beside }) | null {
+    const { natural, pinned } = measured;
+    if (rooms.besideSide === null) return null;
+    const needed = pinned + Math.min(natural - pinned, LISTS_VIEWPORT_MIN);
+    if (needed > rooms.beside) return null;
+    const height = Math.min(natural, rooms.beside);
+    const lowest = windowHeight - EDGE_CLEARANCE - height;
+    const top = Math.max(ABOVE_CLEARANCE, Math.min(openerTop, lowest));
+    return {
+        above: false,
+        density,
+        scroll: "lists",
+        maxHeight: natural > rooms.beside ? rooms.beside : undefined,
+        height,
+        measured,
+        beside: { side: rooms.besideSide, top },
+    };
+}
+
+/** What a window too short for anything else gets: compact rows, and the whole popover scrolls in the larger room. */
+export function placeLastResort(
+    measured: Measured,
+    rooms: Rooms,
+): Omit<Placement, "dialog" | "compactPinned" | "beside"> {
+    const flipped = rooms.above > rooms.below;
+    const room = Math.max(flipped ? rooms.above : rooms.below, LAST_RESORT_MIN_HEIGHT);
+    const capped = measured.natural > room;
+    return {
+        above: flipped,
+        density: "compact",
+        scroll: "panel",
+        maxHeight: capped ? room : undefined,
+        height: capped ? room : measured.natural,
+        measured,
+    };
+}
+
+/** What a placement keeps while the button moves: its density and what scrolls, and what it measured at them. */
+export interface Kept {
+    density: Density;
+    scroll: Scroll;
+    measured: Measured;
+    /** Whether it stands beside its button, which a scroll can only decide again by a full placement. */
+    beside?: boolean;
+}
+
+/**
+ * Places the popover again after the button moved, without measuring: it keeps its density and what scrolls while the
+ * pinned part and a little of the lists still fit on a side, and only moves and caps again. It returns `null` when
+ * that no longer holds and regular rows would need to give way to compact ones, which only a new measurement can say.
+ * Nothing can be hidden by keeping it, since keeping a density needs its pinned part to fit.
+ */
+export function keepPlacement(kept: Kept, rooms: Rooms): Omit<Placement, "dialog" | "compactPinned" | "beside"> | null {
+    if (kept.beside) return null;
+    const fitted = placeAt(kept.density, kept.measured, rooms);
+    if (fitted) return fitted;
+    // Compact rows are the tightest there are, and regular rows need more than compact ones, so nothing else fits.
+    return kept.density === "compact" ? placeLastResort(kept.measured, rooms) : null;
+}
+
+/**
+ * Decides where a popover goes and how it gives way to a short window. In order, the first that fits wins:
+ * everything in view under the button, everything in view above it, then the lists scrolling inside (under, or above
+ * when that side has more room), each first at the regular density and then at the compact one. When not even the
+ * pinned part and a little of the lists fit at the compact density, the whole popover scrolls in the larger room.
+ * [Placement.dialog] says when a dialog suits better, if asked. The toast takes the room it covers only while it shows.
+ */
+export function placePopover(input: PlacementInput): Placement {
+    const rooms = roomsFor(input);
+    const measured = new Map<Density, Measured>();
+    const measure = (density: Density) => {
+        const known = measured.get(density) ?? input.measure(density);
+        measured.set(density, known);
+        return known;
+    };
+    const compactPinned = input.checkDialog ? measure("compact").pinned : null;
+    const dialog = compactPinned !== null && dialogNeeded(compactPinned + (input.dialogSlack ?? 0), rooms);
+    if (!dialog) {
+        for (const density of ["regular", "compact"] as const) {
+            const fitted = placeAt(density, measure(density), rooms);
+            if (fitted) return { ...fitted, beside: null, dialog: false, compactPinned };
+        }
+        for (const density of ["regular", "compact"] as const) {
+            const beside = placeBeside(density, measure(density), rooms, input.openerTop, input.windowHeight);
+            if (beside) return { ...beside, dialog: false, compactPinned };
+        }
+    }
+    return { ...placeLastResort(measure("compact"), rooms), beside: null, dialog, compactPinned };
+}

@@ -1,5 +1,5 @@
 {
   "version": 1,
-  "include": ["/games/*", "/game/*", "/events/*", "/giveaway/*"],
+  "include": ["/games/*", "/game/*", "/events/*", "/giveaway/*", "/lists/*"],
   "exclude": []
 }

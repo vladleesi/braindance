@@ -865,10 +865,11 @@
     }
 }
 
+/* A pill, as the design has it and as the apps draw it. */
 .bd-toast {
     min-height: 48px;
-    padding: 0 8px 0 16px;
-    border-radius: var(--bd-radius-row);
+    padding: 0 8px 0 20px;
+    border-radius: var(--bd-radius-pill);
     background: var(--bd-inverse);
     color: var(--bd-inverse-text);
     display: inline-flex;
@@ -899,6 +900,23 @@
 
 .bd-toast__close:hover {
     opacity: 1;
+}
+
+/* Undo and View list: an underlined word in the toast's own colour, with a 44px target. */
+.bd-toast__action {
+    flex: none;
+    min-height: 44px;
+    padding: 0 8px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    display: inline-flex;
+    align-items: center;
+    cursor: pointer;
 }
 
 /* Menu rows: a muted icon before the label, and the keyboard's place drawn inside the row. */

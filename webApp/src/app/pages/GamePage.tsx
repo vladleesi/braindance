@@ -155,7 +155,7 @@ function GameContent({ game, view, holder }: { game: GameDetails; view: GameView
     );
     return (
         <div className={classes("bd-detail-page", switching && "bd-detail-page--switching")}>
-            <GameHero game={game} crumbs={gameCrumbs(app.routes, from, game.name)} share={share} />
+            <GameHero game={game} crumbs={gameCrumbs(app.routes, from, game.name)} share={share} screen={holder} />
             <DetailBody
                 busy={loadingVersion}
                 main={

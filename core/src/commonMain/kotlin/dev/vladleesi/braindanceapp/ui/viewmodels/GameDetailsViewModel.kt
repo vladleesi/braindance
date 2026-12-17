@@ -53,7 +53,18 @@ class GameDetailsViewModel(
     private var recommendationsJob: Job? = null
 
     // The entry or version the page shows: the screen's game at first, then each version switched to in place.
-    private var shownId = gameId
+    private val shownIdState = MutableStateFlow(gameId.toLong())
+    private var shownId: Int
+        get() = shownIdState.value.toInt()
+        set(value) {
+            shownIdState.value = value.toLong()
+        }
+
+    /**
+     * The release the page shows now, as the library knows it: the page's own game or the version switched to, at
+     * once when a switch starts. It is the page's, not the details', because an edition's details carry its game's id.
+     */
+    val shownGameId: StateFlow<Long> = shownIdState.asStateFlow()
 
     // The details this page has loaded, by the ID they were requested for, so switching back to a version shows it at
     // once with no request. It holds only the versions the selector offers, so it never outgrows the selector, and a

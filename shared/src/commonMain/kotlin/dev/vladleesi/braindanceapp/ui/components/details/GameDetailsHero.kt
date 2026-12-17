@@ -64,8 +64,8 @@ private const val LONG_TITLE_LENGTH = 32
 /**
  * The top of the game details screen. It is Ink in both themes: the game's art in full color under an Ink scrim, then
  * the cover (without a trail), the status badge, the title, [relation], the facts, the genre tags, the scores, and the
- * library actions with their coming-soon note. It starts under the top bar and status bar, so the art reaches the top
- * edge.
+ * library actions, which [libraryActions] draws for the width it is given. It starts under the top bar and status
+ * bar, so the art reaches the top edge.
  *
  * [expanded] is for tablets and wide windows: the cover is poster-sized and everything sits in the column beside it.
  * On phones the cover is small, the facts become a grid under it, and the actions span the width. The hero has no state
@@ -79,8 +79,7 @@ private const val LONG_TITLE_LENGTH = 32
 internal fun GameDetailsHero(
     details: GameDetails,
     expanded: Boolean,
-    libraryActions: LibraryActionsState,
-    onLibraryStatusChange: (LibraryStatus) -> Unit,
+    libraryActions: @Composable (fillWidth: Boolean) -> Unit,
     onGenreClick: ((GenreTag) -> Unit)?,
     modifier: Modifier = Modifier,
     relation: (@Composable () -> Unit)? = null,
@@ -136,7 +135,7 @@ internal fun GameDetailsHero(
                             itemVerticalAlignment = Alignment.CenterVertically,
                         ) {
                             GameScores(scores, compact = false, placeholder = loadingRelease)
-                            LibraryActions(libraryActions, fillWidth = false, onStatusChange = onLibraryStatusChange)
+                            libraryActions(false)
                         }
                     }
                 }
@@ -170,7 +169,7 @@ internal fun GameDetailsHero(
                         GenreTags(details.genres, onGenreClick, placeholder = loadingRelease, onHero = true)
                     }
                     GameScores(scores, compact = true, placeholder = loadingRelease)
-                    LibraryActions(libraryActions, fillWidth = true, onStatusChange = onLibraryStatusChange)
+                    libraryActions(true)
                 }
                 Spacer(Modifier.height(Dimens.space8))
             }
@@ -261,8 +260,7 @@ internal fun GameDetailsHeroCompactPreview() {
         GameDetailsHero(
             details = PreviewDetails,
             expanded = false,
-            libraryActions = LibraryActionsState.Unavailable,
-            onLibraryStatusChange = {},
+            libraryActions = {},
             onGenreClick = null,
         )
     }
@@ -279,8 +277,7 @@ internal fun GameDetailsHeroExpandedPreview() {
                     badges = listOf(GameBadge.Status.EarlyAccess),
                 ),
             expanded = true,
-            libraryActions = LibraryActionsState.Unavailable,
-            onLibraryStatusChange = {},
+            libraryActions = {},
             onGenreClick = null,
         )
     }

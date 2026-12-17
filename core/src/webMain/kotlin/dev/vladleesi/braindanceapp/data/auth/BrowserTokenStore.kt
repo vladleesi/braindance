@@ -102,11 +102,36 @@ class BrowserTokenStore : TokenStore {
         val ids: List<String>,
     )
 
-    private companion object {
-        const val SIGNED_IN_KEY = "braindance.signedIn"
-        const val PASSKEYS_KEY = "braindance.passkeys"
+    companion object {
+        private const val SIGNED_IN_KEY = "braindance.signedIn"
+        private const val PASSKEYS_KEY = "braindance.passkeys"
 
         // 20 IDs of at most 64 characters, the user ID, and the JSON around them fit well within this.
-        const val MAX_STORED_LENGTH = 2048
+        private const val MAX_STORED_LENGTH = 2048
+
+        /** What the browser remembers right now about being signed in. Reads storage and writes nothing. */
+        fun signedInMarker(): SignedInMarker =
+            try {
+                window.localStorage.getItem(SIGNED_IN_KEY)?.let(SignedInMarker::User) ?: SignedInMarker.Absent
+            } catch (
+                @Suppress("SwallowedException", "TooGenericExceptionCaught") error: Throwable,
+            ) {
+                // A blocked store throws when it is touched, and says nothing about whether anyone is signed in.
+                SignedInMarker.Unreadable
+            }
     }
+}
+
+/** The signed-in flag in the browser's storage, as read once. */
+sealed interface SignedInMarker {
+    /** The browser remembers [userId] as signed in. */
+    data class User(
+        val userId: String,
+    ) : SignedInMarker
+
+    /** The browser remembers nobody: the session ended here or in another tab. */
+    data object Absent : SignedInMarker
+
+    /** Storage is blocked, so the flag can be neither read nor trusted. */
+    data object Unreadable : SignedInMarker
 }

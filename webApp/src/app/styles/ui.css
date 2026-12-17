@@ -138,6 +138,20 @@
     background: var(--bd-ink-control-hover);
 }
 
+/* Danger: what cannot be undone, such as deleting a list. Digital red with Ink's label, never the trail. */
+.bd-button--danger {
+    background: var(--bd-danger);
+    color: var(--bd-on-danger);
+}
+
+.bd-button--danger:hover {
+    opacity: 0.9;
+}
+
+.bd-button--danger:active {
+    opacity: 0.8;
+}
+
 /* Ghost: bare until hovered. */
 .bd-button--ghost {
     background: transparent;
@@ -839,4 +853,9 @@
 .bd-breadcrumb--hero .bd-text-link:hover,
 .bd-breadcrumb--hero .bd-breadcrumb__current {
     color: var(--bd-ink-text);
+}
+
+/* The page behind a modal dialog does not scroll. */
+.bd-scroll-locked {
+    overflow: hidden;
 }

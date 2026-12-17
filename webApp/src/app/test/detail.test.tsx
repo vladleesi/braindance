@@ -499,7 +499,8 @@ describe("Game page", () => {
         await renderApp("/games/42", fake);
         expect(screen.getByRole("link", { name: strings.back })).toBeTruthy();
         expect(screen.queryByRole("navigation", { name: strings.mainNavigation })).toBeNull();
-        expect(screen.getByRole("button", { name: strings.game.addToWishlist })).toBeTruthy();
+        // A guest's library buttons lead to sign-in.
+        expect(screen.getByRole("link", { name: strings.game.addToWishlist }).getAttribute("href")).toBe("/sign-in");
     });
 });
 

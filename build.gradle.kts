@@ -34,6 +34,8 @@ plugins {
     alias(libs.plugins.buildkonfig) apply false
     alias(libs.plugins.google.services) apply false
     alias(libs.plugins.firebase.crashlytics) apply false
+    alias(libs.plugins.ksp) apply false
+    alias(libs.plugins.room3) apply false
 }
 
 val detektTaskName = "detekt"
@@ -101,9 +103,9 @@ tasks.named<Delete>("clean") {
     delete(rootProject.layout.buildDirectory)
 }
 
-// The core and shared Android tasks supply the classpath needed for type resolution.
+// The core, persistence, and shared Android tasks supply the classpath needed for type resolution.
 tasks.named(detektTaskName) {
-    dependsOn(":core:detektAndroidMain", ":shared:detektAndroidMain")
+    dependsOn(":core:detektAndroidMain", ":persistence:detektAndroidMain", ":shared:detektAndroidMain")
 }
 
 fun configureDetektTasks(tasks: NamedDomainObjectContainer<Task>) {

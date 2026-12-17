@@ -545,20 +545,6 @@ class SessionRefreshTest : SessionRefreshTestBase() {
     }
 }
 
-class MemoryTokenStore : TokenStore {
-    var session: StoredSession? = null
-
-    override suspend fun read() = session
-
-    override suspend fun write(session: StoredSession) {
-        this.session = session
-    }
-
-    override suspend fun clear() {
-        session = null
-    }
-}
-
 class FixedClock(
     var now: Instant,
 ) : Clock {

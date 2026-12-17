@@ -118,6 +118,9 @@ data class WebPage(
 // Popular, Most anticipated, Popular of all time, and Giveaways are one page module with four lists.
 val webListPageModule = "src/app/pages/ListPage.tsx"
 
+// The library and its parts, and a list by its ID, are one page module with several addresses.
+val webLibraryPageModule = "src/app/pages/LibraryPage.tsx"
+
 // Every fixed address the app opens (see fixedPaths in AppPage.kt). Pages with real public content are indexed
 // and listed in the sitemap; placeholders for planned features and personal pages are not. Game and giveaway pages
 // are written at the edge by _worker.js.
@@ -204,9 +207,65 @@ val webPages =
         WebPage(
             path = "/library",
             file = "library.html",
-            pageModule = "src/app/pages/LibraryPage.tsx",
+            pageModule = webLibraryPageModule,
             title = "Your library | Braindance",
             description = "Track the games you are playing, have finished, and plan to play.",
+            indexed = false,
+        ),
+        WebPage(
+            path = "/library/playing",
+            file = "library/playing.html",
+            pageModule = webLibraryPageModule,
+            title = "Playing | Your library | Braindance",
+            description = "The games you are playing now.",
+            indexed = false,
+        ),
+        WebPage(
+            path = "/library/completed",
+            file = "library/completed.html",
+            pageModule = webLibraryPageModule,
+            title = "Completed | Your library | Braindance",
+            description = "The games you have finished.",
+            indexed = false,
+        ),
+        WebPage(
+            path = "/library/backlog",
+            file = "library/backlog.html",
+            pageModule = webLibraryPageModule,
+            title = "Backlog | Your library | Braindance",
+            description = "The games you own and have not started.",
+            indexed = false,
+        ),
+        WebPage(
+            path = "/library/paused",
+            file = "library/paused.html",
+            pageModule = webLibraryPageModule,
+            title = "Paused | Your library | Braindance",
+            description = "The games you put on hold for now.",
+            indexed = false,
+        ),
+        WebPage(
+            path = "/library/dropped",
+            file = "library/dropped.html",
+            pageModule = webLibraryPageModule,
+            title = "Dropped | Your library | Braindance",
+            description = "The games you are not going back to.",
+            indexed = false,
+        ),
+        WebPage(
+            path = "/library/wishlist",
+            file = "library/wishlist.html",
+            pageModule = webLibraryPageModule,
+            title = "Wishlist | Your library | Braindance",
+            description = "The games you want to play later.",
+            indexed = false,
+        ),
+        WebPage(
+            path = "/library/lists",
+            file = "library/lists.html",
+            pageModule = webLibraryPageModule,
+            title = "Your lists | Your library | Braindance",
+            description = "Your own lists of games.",
             indexed = false,
         ),
         WebPage(
@@ -798,7 +857,7 @@ val webDistribution =
                 check(pageWithMeta.split(closingHead).size == 2 && "<!-- page-code:" !in pageWithMeta) {
                     "$file needs one closing head tag and no page-code markers of its own"
                 }
-                destinationDir.resolve(file).writeText(
+                destinationDir.resolve(file).also { it.parentFile.mkdirs() }.writeText(
                     pageWithMeta.replace(
                         closingHead,
                         pageCodeBlocks.getValue(file) + closingHead,
@@ -810,19 +869,21 @@ val webDistribution =
             // Every page carries the policy's one inline script, and no other, unchanged by the steps above.
             val allowedHash = Regex("script-src 'self' 'sha256-([A-Za-z0-9+/]{43}=)'").find(policy)?.groupValues?.get(1)
             val inlineScript = Regex("<script>(.*?)</script>", RegexOption.DOT_MATCHES_ALL)
-            destinationDir.listFiles { file -> file.extension == "html" }.orEmpty().forEach { writtenPage ->
+            val writtenPages = destinationDir.walkTopDown().filter { it.isFile && it.extension == "html" }.toList()
+            writtenPages.forEach { writtenPage ->
                 val text = writtenPage.readText()
-                check(Regex("<title>").findAll(text).count() == 1) { "${writtenPage.name} needs exactly one title" }
-                if (writtenPage.name !in metaBlocks) return@forEach
+                val pageName = writtenPage.relativeTo(destinationDir).invariantSeparatorsPath
+                check(Regex("<title>").findAll(text).count() == 1) { "$pageName needs exactly one title" }
+                if (pageName !in metaBlocks) return@forEach
                 val inlineScripts = inlineScript.findAll(text).toList()
                 val scriptCount = Regex("<script\\b").findAll(text).count()
                 check(inlineScripts.size == 1 && entryTag.findAll(text).count() == 1 && scriptCount == 2) {
-                    "${writtenPage.name} needs exactly the inline theme script and the module entry, no other script"
+                    "$pageName needs exactly the inline theme script and the module entry, no other script"
                 }
                 val normalized = inlineScripts.single().groupValues[1].replace(Regex("\r\n?"), "\n")
                 val digest = MessageDigest.getInstance("SHA-256").digest(normalized.toByteArray(Charsets.UTF_8))
                 check(Base64.getEncoder().encodeToString(digest) == allowedHash) {
-                    "${writtenPage.name}'s inline script does not match the content security policy's hash"
+                    "$pageName's inline script does not match the content security policy's hash"
                 }
             }
         }

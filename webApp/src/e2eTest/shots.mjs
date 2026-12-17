@@ -32,6 +32,9 @@ const PAGES = {
     event: "/events/3",
     "sign-in": "/sign-in",
     profile: "/profile",
+    // A guest's library: the invitation. The signed-in states need the API.
+    library: "/library",
+    "library-lists": "/library/lists",
     "not-found": "/games/99999",
 };
 const WIDTHS = [1440, 390];

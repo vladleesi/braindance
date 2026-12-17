@@ -1,0 +1,12 @@
+// SPDX-License-Identifier: MPL-2.0
+
+package dev.vladleesi.braindanceapp.data.auth
+
+/**
+ * Something that holds data for the signed-in account in memory and must drop it when the session ends. The session
+ * manager calls every listener from inside its own lock, before it publishes the new state, so an implementation only
+ * clears: it never suspends, takes a lock, or reads the session.
+ */
+fun interface SessionEndListener {
+    fun sessionEnded()
+}

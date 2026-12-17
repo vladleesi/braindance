@@ -15,6 +15,7 @@ import {
 } from "braindance";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cardSizes } from "../components/browse/cards";
+import { libraryStrings } from "../components/library/libraryStrings";
 import { strings } from "../strings";
 import {
     discoverView,
@@ -763,19 +764,20 @@ describe("Planned tabs", () => {
         expect(document.querySelector(".bd-toast")?.textContent).toContain(strings.releases.filterComingSoon);
     });
 
-    it("says News and Library are coming, with their actions enabled", async () => {
+    it("says News is coming, with its action enabled", async () => {
         await renderApp("/news");
         expect(screen.getByText(strings.soon.pageComingSoon)).toBeTruthy();
         await userEvent.click(screen.getByRole("button", { name: strings.news.customizeSources }));
         expect(document.querySelector(".bd-toast")?.textContent).toContain(strings.news.sourcesComingSoon);
     });
 
-    it("gives the phone's tab bar the large title and Profile", async () => {
+    it("gives the phone's tab bar the large title, Profile, and New list", async () => {
         media.desktop = false;
-        await renderApp("/library");
+        const fake = fakeApp();
+        await renderApp("/library", fake);
         expect(screen.getByRole("heading", { level: 1, name: strings.pages.Library })).toBeTruthy();
         expect(screen.getByRole("link", { name: strings.profile }).getAttribute("href")).toBe("/profile");
-        expect(screen.getByRole("button", { name: strings.library.createListComingSoon })).toBeTruthy();
+        expect(screen.getByRole("button", { name: libraryStrings.newList })).toBeTruthy();
     });
 });
 

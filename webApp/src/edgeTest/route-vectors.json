@@ -13,14 +13,22 @@
     "/anticipated",
     "/giveaways",
     "/all-time",
-    "/events"
+    "/events",
+    "/library/playing",
+    "/library/completed",
+    "/library/backlog",
+    "/library/paused",
+    "/library/dropped",
+    "/library/wishlist",
+    "/library/lists"
   ],
   "ids": {
     "/games/7": "/games/7",
     "/games/2147483647": "/games/2147483647",
     "/game/1942": "/games/1942",
     "/events/3": "/events/3",
-    "/giveaway/12": "/giveaway/12"
+    "/giveaway/12": "/giveaway/12",
+    "/lists/4b1f3a2e-0c5d-4e6f-8a7b-9c0d1e2f3a4b": "/lists/4b1f3a2e-0c5d-4e6f-8a7b-9c0d1e2f3a4b"
   },
   "rejected": [
     "/games/0",
@@ -43,6 +51,15 @@
     "/game/07",
     "/events/0",
     "/giveaway/-1",
-    "/nope"
+    "/nope",
+    "/lists",
+    "/lists/",
+    "/lists/abc",
+    "/lists/4B1F3A2E-0C5D-4E6F-8A7B-9C0D1E2F3A4B",
+    "/lists/00000000-0000-0000-0000-000000000000",
+    "/lists/4b1f3a2e-0c5d-4e6f-8a7b-9c0d1e2f3a4b/",
+    "/lists/4b1f3a2e-0c5d-4e6f-8a7b-9c0d1e2f3a4",
+    "/library/other",
+    "/library/lists/4b1f3a2e-0c5d-4e6f-8a7b-9c0d1e2f3a4b"
   ]
 }

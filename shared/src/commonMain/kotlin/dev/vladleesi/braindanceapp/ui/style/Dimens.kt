@@ -41,6 +41,9 @@ object Dimens {
     val controlXl = 52.dp
     val touchMin = 44.dp
     val mobileAppBarHeight = 64.dp
+
+    /** The Library's bar: its search is a field in the page, so the bar holds the title and two buttons only. */
+    val libraryTopBarHeight = 56.dp
     val detailsRailWidth = 300.dp
 
     val one = 1.dp

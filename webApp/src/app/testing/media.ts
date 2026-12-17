@@ -9,6 +9,9 @@ class FakeMedia {
     precisePointer = true;
     systemDark = true;
     reducedMotion = false;
+    /** A window short enough for the picker to tighten its rows, and one too short to hold even those. */
+    shortWindow = false;
+    veryShortWindow = false;
     private readonly listeners = new Map<string, Set<Listener>>();
 
     reset(): void {
@@ -16,6 +19,8 @@ class FakeMedia {
         this.precisePointer = true;
         this.systemDark = true;
         this.reducedMotion = false;
+        this.shortWindow = false;
+        this.veryShortWindow = false;
         this.listeners.clear();
     }
 
@@ -24,11 +29,20 @@ class FakeMedia {
         if (query.includes("pointer: fine")) return this.precisePointer;
         if (query.includes("prefers-color-scheme: dark")) return this.systemDark;
         if (query.includes("prefers-reduced-motion")) return this.reducedMotion;
+        if (query.includes("max-height: 32.5rem")) return this.veryShortWindow;
+        if (query.includes("max-height: 38.5rem")) return this.shortWindow;
         return false;
     }
 
     /** Changes a setting and tells the listeners, as the browser does. */
-    set(change: Partial<Pick<FakeMedia, "desktop" | "precisePointer" | "systemDark" | "reducedMotion">>): void {
+    set(
+        change: Partial<
+            Pick<
+                FakeMedia,
+                "desktop" | "precisePointer" | "systemDark" | "reducedMotion" | "shortWindow" | "veryShortWindow"
+            >
+        >,
+    ): void {
         Object.assign(this, change);
         for (const [query, listeners] of this.listeners) {
             for (const listener of listeners)
