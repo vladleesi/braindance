@@ -25,6 +25,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.Collections
 import java.util.concurrent.atomic.AtomicInteger
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * The library's network signal on a real connectivity service (C5-29): the state arrives at once, a registration never
@@ -53,7 +54,7 @@ class AndroidNetworkSignalTest {
     @Test
     fun theFirstStateArrivesWithinFiveSecondsAndTheNetworkIsUsable() =
         runBlocking {
-            val state = withTimeout(5_000) { AndroidNetworkSignal(context, evictIdle = {}).states().first() }
+            val state = withTimeout(5.seconds) { AndroidNetworkSignal(context, evictIdle = {}).states().first() }
 
             assertTrue("$state", state.usable)
         }
@@ -63,7 +64,7 @@ class AndroidNetworkSignalTest {
         runBlocking {
             val signal = AndroidNetworkSignal(context, evictIdle = {})
 
-            repeat(150) { withTimeout(5_000) { signal.states().first() } }
+            repeat(150) { withTimeout(5.seconds) { signal.states().first() } }
         }
 
     @Test

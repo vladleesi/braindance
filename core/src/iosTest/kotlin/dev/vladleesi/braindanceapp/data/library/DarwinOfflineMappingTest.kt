@@ -10,6 +10,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 
 /**
@@ -27,7 +28,7 @@ class DarwinOfflineMappingTest {
                 val started = TimeSource.Monotonic.markNow()
 
                 val failure =
-                    withTimeout(10_000) { assertFailsWith<LibraryException> { LibraryRemote(client).changes() } }
+                    withTimeout(10.seconds) { assertFailsWith<LibraryException> { LibraryRemote(client).changes() } }
 
                 assertEquals(LibraryProblem.Network, failure.problem)
                 assertTrue(started.elapsedNow().inWholeMilliseconds < 5_000, "failed after ${started.elapsedNow()}")
@@ -42,7 +43,7 @@ class DarwinOfflineMappingTest {
             val client = HttpClient { defaultRequest { url("http://127.0.0.1:1/") } }
             try {
                 val failure =
-                    withTimeout(10_000) {
+                    withTimeout(10.seconds) {
                         assertFailsWith<LibraryException> {
                             LibraryRemote(
                                 client,

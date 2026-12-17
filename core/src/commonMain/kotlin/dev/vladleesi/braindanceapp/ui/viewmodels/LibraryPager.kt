@@ -5,7 +5,6 @@ package dev.vladleesi.braindanceapp.ui.viewmodels
 import dev.vladleesi.braindanceapp.data.library.LibraryRules
 import dev.vladleesi.braindanceapp.data.repository.LibraryPage
 import dev.vladleesi.braindanceapp.data.repository.LibraryRead
-import dev.vladleesi.braindanceapp.data.repository.LibraryReadFailure
 import dev.vladleesi.braindanceapp.data.repository.LibrarySort
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -15,54 +14,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-
-/** What the page of a shelf or a list is doing. */
-sealed interface PagerPhase {
-    /** The first page is on its way and there is nothing to show yet. */
-    data object Loading : PagerPhase
-
-    data object Ready : PagerPhase
-
-    /** The first page could not be read, and there is nothing to show. */
-    data class Failed(
-        val failure: LibraryReadFailure,
-    ) : PagerPhase
-}
-
-/** Whether more of the page's games follow the loaded ones. */
-sealed interface PagerMore {
-    data object None : PagerMore
-
-    data object Available : PagerMore
-
-    data object Loading : PagerMore
-
-    data class Failed(
-        val failure: LibraryReadFailure,
-    ) : PagerMore
-}
-
-/**
- * The loaded games of a shelf or list with the sort and search that produced them. [items] keeps showing while a new
- * sort or search loads ([reloading]), and while a background reload runs or has failed ([reloadFailed]).
- */
-data class PagerState<T>(
-    val sort: LibrarySort,
-    /** What the search field holds, as typed. */
-    val searchText: String,
-    /** The cleaned search that [items] answer, or null for none. */
-    val query: String?,
-    val phase: PagerPhase,
-    val items: List<T>,
-    val total: Int,
-    val more: PagerMore,
-    val reloading: Boolean,
-    val reloadFailed: Boolean,
-)
-
-/** The same state with each item turned into another by [transform]. */
-internal fun <T, R> PagerState<T>.mapItems(transform: (T) -> R): PagerState<R> =
-    PagerState(sort, searchText, query, phase, items.map(transform), total, more, reloading, reloadFailed)
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * Loads a shelf or a list page by page. A newer request cancels the one running, and an answer that is no longer the
@@ -146,7 +98,7 @@ internal class LibraryPager<T>(
         if (query == current.query) return
         searchJob =
             scope.launch {
-                delay(SEARCH_DEBOUNCE_MILLIS)
+                delay(SEARCH_DEBOUNCE)
                 mutableState.update { it.copy(query = query) }
                 loadFirstPage()
             }
@@ -256,6 +208,6 @@ internal class LibraryPager<T>(
 
     companion object {
         /** How long a search waits for another keystroke. */
-        const val SEARCH_DEBOUNCE_MILLIS = 300L
+        val SEARCH_DEBOUNCE = 300.milliseconds
     }
 }

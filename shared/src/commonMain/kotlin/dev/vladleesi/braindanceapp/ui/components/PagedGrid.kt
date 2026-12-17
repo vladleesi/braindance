@@ -207,7 +207,8 @@ internal fun CardGrid(
     }
 }
 
-private fun columnsFor(
+/** How many covers of at least [minCardWidth] fit [width], counting the gap between columns. */
+internal fun columnsFor(
     width: Dp,
     minCardWidth: Dp,
 ): Int = ((width + ColumnGap) / (minCardWidth + ColumnGap)).toInt().coerceAtLeast(1)

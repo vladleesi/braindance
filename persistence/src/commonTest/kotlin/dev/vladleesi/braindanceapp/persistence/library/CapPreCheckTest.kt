@@ -4,6 +4,7 @@ package dev.vladleesi.braindanceapp.persistence.library
 
 import dev.vladleesi.braindanceapp.data.library.LibraryLimits
 import dev.vladleesi.braindanceapp.data.library.LibraryStatus
+import dev.vladleesi.braindanceapp.data.repository.GameStanding
 import dev.vladleesi.braindanceapp.data.repository.LibraryFailure
 import dev.vladleesi.braindanceapp.data.repository.LibraryNoticeContent
 import kotlin.test.Test
@@ -31,7 +32,7 @@ class CapPreCheckTest {
             assertEquals(
                 false,
                 harness.repository.memory.value.games[3]
-                    ?.standing is dev.vladleesi.braindanceapp.data.repository.GameStanding.InCollection,
+                    ?.standing is GameStanding.InCollection,
             )
         }
 

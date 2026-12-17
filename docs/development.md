@@ -19,8 +19,7 @@ code. `shared` builds the Compose UI for Android and iOS on top of it. `androidA
 `webApp` is the web app: a Kotlin/JS facade that exports `core`'s logic (`src/jsMain`), a React and TypeScript UI
 (`src/app`), the HTML shell, and the site's static files. `persistence` keeps the player's library on the device for the
 Android and iOS apps, in a Room database with the sync that keeps it in step with the server, and the web never uses it.
-Keep platform APIs in platform source sets or hosts, and
-never put API credentials in client code or builds.
+Keep platform APIs in platform source sets or hosts, and never put API credentials in client code or builds.
 
 ## Configure client builds
 
@@ -111,8 +110,14 @@ or distribution.
   as `jobs` for a list of `Job`s. Never give a value a domain word that names something else, such as `sections` for a
   view model, and avoid stutter such as `topOfYearYear`. Booleans read as a statement (`isLoaded`, `showRank`), and
   test helpers follow the same rules.
+- Declare one top-level class, interface, or object per file, named after it. A private type only that file uses may
+  stay. Name a file for its type or for what its functions have in common, and keep helpers no feature depends on out
+  of a feature's file (`persistence/JsonColumns.kt`, not `LibraryJson.kt`).
+- Use `kotlin.time.Duration` and its overloads (`delay(350.milliseconds)`), not `Long` milliseconds. Convert only for an
+  API that takes a number, such as `tween(durationMillis)`, and put the unit in that constant's name.
 - Declare dependency and plugin versions only in `gradle/libs.versions.toml` and use its aliases in build files.
-- Pass business dependencies through constructors. In suspending code, rethrow `CancellationException`.
+- Pass business dependencies through constructors. In suspending code, catch `CancellationException` in its own clause
+  before any broad `catch` and rethrow it.
 - Name a composable's root `Modifier` parameter `modifier`. Detekt's `ComposableParamOrder` rule checks that
   required parameters come first, followed by `modifier: Modifier = Modifier` and other optional parameters.
   A trailing lambda can come last.
@@ -268,6 +273,7 @@ Only a narrow set of prose and landing changes can skip client builds. Hotfix an
 | Common metadata of `persistence` | `./gradlew :persistence:compileCommonMainKotlinMetadata :persistence:compileIosMainKotlinMetadata` (the platform compilations each see their own actual declarations, so only these compile the code every target shares) |
 | Formatting and static analysis | `./gradlew ktlintFormat detekt` |
 | License notices | `python3 .github/scripts/check-licenses.py` |
+| Generated web strings | `python3 -I .github/scripts/generate-web-strings.py --check` and `python3 -B -m unittest discover -s .github/scripts -p 'test_generate_web_strings.py'` (the web app's shared words come from `strings.xml`; `webCheck` runs the check too, and `python3 -I .github/scripts/generate-web-strings.py` writes them again after you change a string or `webApp/web-strings.json`) |
 | Library recordings | `python3 .github/scripts/sync-library-recordings.py --check` and `python3 -B -m unittest discover -s .github/scripts -p 'test_sync_library_recordings.py'` (offline: the recorded answers of the library API that the persistence tests replay, against their lock and the contract) |
 | Deployment scripts | `python3 -B -m unittest discover -s .github/scripts -p 'test_deploy_*.py'` (local fakes of the site, the API, Cloudflare and Discord) |
 | Live journey self-test | `WEB_E2E_DIST=webApp/build/dist/web node --test webApp/src/e2eTest/live.selftest.mjs` (a production-form distribution, local servers only) |
@@ -368,9 +374,11 @@ to a route (`toRoute` in `RoutePages.kt`):
 | `/profile` | Profile |
 
 The library's other addresses (`/library/playing` and the rest of its parts, and `/lists/{id}`) are Web only. The Web
-app opens a list's page from `/lists/{id}`. The Android and iOS apps claim only `/library`, so they do not open the
-others and a link to a list opens the web app in the browser. Claiming list addresses is a later decision that needs a
-manifest prefix, a row in this table, and a sample ID per prefix in `RouteSourcesTest`.
+app opens a list's page from `/lists/{id}`. The Android manifest claims only `/library` of them, so Android sends a
+link to a list to the browser. iOS claims no addresses yet: it has no associated-domains entitlement (`applinks:`) and
+the site serves no apple-app-site-association file. `appLinkRoute` would still map `/lists/{id}` if a link reached the
+app. Claiming list addresses is a later decision that needs a manifest prefix, a row in this table, and a sample ID per
+prefix in `RouteSourcesTest`.
 
 A link opens its screen on top of the current tab, and a tab's link switches to that tab, so Back returns to where
 the user was; at launch, the screen opens on top of Home. Mobile apps accept only `https` links to that exact host
@@ -522,14 +530,25 @@ The web app is a React and TypeScript UI (`webApp/src/app`) over a Kotlin/JS fac
 (`webApp/src/jsMain/kotlin/dev/vladleesi/braindanceapp/web`), which exports `core`'s logic with generated typings
 (`webApp/build/dist/js/productionLibrary/braindance.d.mts`, the authoritative API). Vite bundles both. Gradle runs every
 web command with the Node.js the Kotlin plugin downloads (`webApp/build.gradle.kts`): `npmCi`, `webTypecheck`,
-`webLint` (Biome), `webTest` (Vitest), `webBudget`, `webTypecheckStorybook`, `webCheck` (those five),
+`webLint` (Biome), `webTest` (Vitest), `webBudget`, `webTypecheckStorybook`, `checkWebStrings`, `webCheck` (those six),
 `webDistribution`, `webDev`, `webStorybook`, and `webStorybookBuild`.
 
-- **Boundary:** Kotlin owns every request, browser storage, validation, the rules for when an action is available,
-  everything computed from API data, the route table, and sign-in. TypeScript lays out, styles, and animates, and
-  handles focus, scrolling, the keyboard, history, the clipboard, sharing, and the tab title. Biome and the source
-  scan test (`src/app/test/sources.test.ts`) reject network calls, browser storage, HTML injection, and `eval` in
-  `src/app`.
+- **Boundary:** Kotlin, in `core` and `shared`, holds the logic more than one platform runs: every request, sign-in and
+  the session's storage, validation, the rules for when an action is available, everything computed from API data, the
+  route table, and the library's sync. The facade (`webApp/src/jsMain`) only exports it, and holds no logic of its own.
+  TypeScript lays out, styles, and animates, handles focus, scrolling, the keyboard, history, the clipboard, and the tab
+  title, and holds what only the web needs: the back and forward cache guard (`bridge/pageCacheGuard.ts`), the look
+  preferences (`bridge/preferences.ts`), sharing (`components/browse/share.ts`), the release week, the avatar's
+  initial, and the hero's covers. TypeScript never makes a request, reads or writes sign-in or session storage, or
+  builds an API address. Biome and the source scan test (`src/app/test/sources.test.ts`) reject network calls, session
+  storage, cookies, HTML injection, and `eval` in `src/app`, and allow `localStorage` in `bridge/preferences.ts` alone,
+  which saves `braindance.theme`, `braindance.lightTheme`, `braindance.libraryView`, and `braindance.sidebarCollapsed`
+  (the last only to remove it) and a test proves it never names a sign-in key.
+- **Words:** the words the web app shares with Android and iOS come from `shared/.../values/strings.xml`.
+  `.github/scripts/generate-web-strings.py` writes them into `src/app/generated`, checked in, from the keys of
+  `webApp/web-strings.json`, one module for the first download and one each for the sign-in and library pages, so those
+  words load with their pages. Never edit a generated file. A web-only word stays in `strings.ts`,
+  `components/auth/authStrings.ts`, or `components/library/libraryStrings.ts`.
 - **Startup:** `startBraindance` runs once per page (`bridge/start.ts`). It checks the build's settings, starts the
   Kotlin graph, and takes a sign-in return marker from the address before the router reads it. A second start would
   share the first one's HTTP client, so hot reload keeps the started app on the page.
@@ -544,7 +563,7 @@ web command with the Node.js the Kotlin plugin downloads (`webApp/build.gradle.k
 - **Library:** `RemoteLibraryRepository` (`core/.../data/repository`) keeps the player's library in the open page's
   memory only, never in browser storage, and has no storage dependency. The one thing the web app remembers about it
   is whether pages show a grid or a list (`braindance.libraryView` in `localStorage`, one of two words, read
-  defensively). Whatever ends a session empties the repository, through `SessionEndListener`, which the session
+  defensively, in `bridge/preferences.ts`). Whatever ends a session empties the repository, through `SessionEndListener`, which the session
   manager calls before it publishes the new state, also for a sign-in by cookie (a return from a provider) and for a
   refresh the cookie answers for another account. A change shows at once, saves in the background with the newest
   intent per item winning, and is taken back with a notice when the server refuses it. A notice's Undo works only for
@@ -565,31 +584,40 @@ web command with the Node.js the Kotlin plugin downloads (`webApp/build.gradle.k
   `components/library/libraryStrings.ts` and, for notices, in `strings.ts`.
 - **Back and forward cache:** a browser can restore a page exactly as it was left, with the previous account's library
   and details still in memory, after the session ended on another page. Chrome paints that page before any of its code
-  runs, so `PageCacheGuard` hides a signed-in page as it goes into the cache (`pagehide` with `persisted`, through
-  `document.documentElement.style.visibility`, which the content security policy allows, unlike a `style` attribute).
-  On the `pageshow` that restores it, the page is shown again when the browser's signed-in flag
-  (`braindance.signedIn`) still names its account. When the flag is gone or names another account, the page stays
-  hidden while the session is dropped from memory (`SessionManager.dropFromMemory`, which touches neither storage nor
-  the backend) and the page is reloaded, which leaves nothing of the old account behind. That path fails closed: the
-  page stays hidden and the reload is tried even when dropping the session throws, and so does an error while reading
-  the session or the flag of a page the guard hid, which cannot be told from a gone account. Nothing that began before
-  the drop, such as a refresh, a sign-in, a read of the stored session, or a write of the label or the passkey IDs,
-  stores or publishes afterwards (`SessionManager` counts drops). Guest pages, pages whose session is not known yet,
-  and browsers with blocked storage are never hidden, so Back stays instant. A page is never left hidden for good: any
-  other `pageshow` and a reload that has not replaced the page after ten seconds show it. A browser that keeps the
-  page but sends no `pageshow` afterwards, as WebKit may on a tab or app switch, is covered by running the same check
-  when the page becomes visible or takes focus while it is hidden.
+  runs, so `PageCacheGuard` (`bridge/pageCacheGuard.ts`, TypeScript) hides a signed-in page as it goes into the cache
+  (`pagehide` with `persisted`, through `document.documentElement.style.visibility`, which the content security policy
+  allows, unlike a `style` attribute; `bridge/browserPageCache.ts`). Kotlin answers three questions for it
+  (`PageCacheAccess`): who is signed in, what the browser's signed-in flag (`braindance.signedIn`) says, and, when told,
+  to forget the session in memory (`SessionManager.dropFromMemory`, which touches neither storage nor the backend). On
+  the `pageshow` that restores the page, it is shown again when the flag still names its account. When the flag is gone
+  or names another account, the page stays hidden while the session is dropped and the page is reloaded, which leaves
+  nothing of the old account behind. That path fails closed: the page stays hidden and the reload is tried even when
+  dropping the session throws, and so does an error while reading the session or the flag of a page the guard hid,
+  which cannot be told from a gone account. Nothing that began before the drop, such as a refresh, a sign-in, a read of
+  the stored session, or a write of the label or the passkey IDs, stores or publishes afterwards (`SessionManager`
+  counts drops). Guest pages, pages whose session is not known yet, and browsers with blocked storage are never
+  hidden, so Back stays instant. A page is never left hidden for good: any other `pageshow` and a reload that has not
+  replaced the page after ten seconds show it. A browser that keeps the page but sends no `pageshow` afterwards, as
+  WebKit may on a tab or app switch, is covered by running the same check when the page becomes visible or takes focus
+  while it is hidden. The guard starts with the app, in `bridge/start.ts`. Vitest covers each case with a fake cache.
 - **Sign-in fields:** password, code, and recovery-code fields are uncontrolled inputs, read once on submit and then
   cleared, because React copies a controlled value into the `value` attribute. Every field takes its length limit
   from Kotlin (`AuthRules`). The sign-in and account wording is in `components/auth/authStrings.ts`, outside the
   initial load.
 - **Media:** a video is a still with a play button until the user presses it. Only then does the privacy-enhanced
   YouTube player load, from the address Kotlin built (`components/media/MediaViewer.tsx`).
-- **Cover sizes:** Kotlin gives an IGDB cover as `ImageSources` with `srcSet` (180, 264, and 540 px wide) and
-  `compactSrcSet` (180 and 264 px). `CoverPicture` (`components/ui/CoverCard.tsx`) draws a `<picture>` whose source
-  takes the compact list below 48em, so a phone downloads the 264 px cover where its density would ask for the 540 px
-  one, which looks slightly softer on the sharpest screens. Only covers carry the compact list. A cover drawn large on
-  phones, such as the event page's games, opts out with `fullSizeOnPhones`. The `bd-picture` element adds no box.
+- **Cover sizes:** Kotlin checks an image address and derives its sizes, and gives an IGDB cover as `ImageSources`
+  with its address and a list of `ImageVariant`s, one per IGDB size. TypeScript only formats them
+  (`components/ui/images.ts`): the widths (180, 264, and 540 px for a cover) and the `srcset` lists, with a compact
+  list of the 180 and 264 px sizes. It never builds or changes an address. `CoverPicture`
+  (`components/ui/CoverCard.tsx`) draws a `<picture>` whose source takes the compact list below 48em, so a phone
+  downloads the 264 px cover where its density would ask for the 540 px one, which looks slightly softer on the
+  sharpest screens. Only covers carry the compact list. A cover drawn large on phones, such as the event page's games,
+  opts out with `fullSizeOnPhones`. The `bd-picture` element adds no box.
+- **Fixture images:** a fixtures build draws each sample image as a solid colour in a `data:` URL, since the fixtures'
+  addresses never resolve (`fixtures/fixtureImages.ts`, used by `images.ts`). A build without fixtures bundles
+  `fixtures/noFixtureImages.ts` in its place (`vite.config.ts`), and `webDistribution` fails if the output names the
+  fixtures' address, source maps included.
 - **Failures:** each page's code, and the media viewer's, loads when it first opens (`router/retryableLazy.ts`). When
   it cannot load, because the connection dropped or a new deployment replaced the file, the header and navigation stay
   and the page's place offers Try again and Reload page. The viewer closes through history and says so instead.

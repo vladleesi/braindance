@@ -4,94 +4,26 @@ package dev.vladleesi.braindanceapp.persistence.library
 
 import androidx.room3.withWriteTransaction
 import dev.vladleesi.braindanceapp.data.library.LibraryChanges
+import dev.vladleesi.braindanceapp.data.library.LibraryEntry
+import dev.vladleesi.braindanceapp.data.library.LibraryGame
 import dev.vladleesi.braindanceapp.data.library.LibraryList
 import dev.vladleesi.braindanceapp.data.library.LibraryOverview
+import dev.vladleesi.braindanceapp.data.library.ListItem
 import dev.vladleesi.braindanceapp.data.library.SyncChangeResult
 import dev.vladleesi.braindanceapp.data.library.SyncResponse
 import dev.vladleesi.braindanceapp.data.repository.LibraryFailure
 import dev.vladleesi.braindanceapp.data.repository.LibraryGameFacts
 import dev.vladleesi.braindanceapp.persistence.BraindanceDatabase
+import dev.vladleesi.braindanceapp.persistence.EMPTY_OBJECT
+import dev.vladleesi.braindanceapp.persistence.normalizedJson
+import dev.vladleesi.braindanceapp.persistence.parseObject
+import dev.vladleesi.braindanceapp.persistence.parseServerTime
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlin.random.Random
 import kotlin.time.Clock
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.minutes
-import kotlin.time.Duration.Companion.seconds
-
-/** The answer to a local change: stored, or refused before anything was queued. */
-internal sealed interface WriteResult {
-    data object Done : WriteResult
-
-    data class Refused(
-        val failure: LibraryFailure,
-    ) : WriteResult
-}
-
-/** Which entity a pending change is for: the key of its row, and the list and game it names. */
-internal data class PendingTarget(
-    val kind: String,
-    val key: String,
-    val listId: String?,
-    val gameId: Long?,
-) {
-    companion object {
-        fun entry(gameId: Long) = PendingTarget(KIND_ENTRY, gameId.toString(), null, gameId)
-
-        fun list(id: String) = PendingTarget(KIND_LIST, id, id, null)
-
-        fun item(
-            listId: String,
-            gameId: Long,
-        ) = PendingTarget(KIND_LIST_ITEM, "$listId/$gameId", listId, gameId)
-    }
-}
-
-/** What applying the answer to a push changed that the caller must act on. */
-internal class PushEffects(
-    /** The notice of the last change the server rejected, or null. Only the last one of a run is posted. */
-    val failure: LibraryFailure?,
-    /** A cap rejection says the caps the device knows are out of date. */
-    val capsStale: Boolean,
-    /** Whether the server's state was written, which makes the repository's revision grow. */
-    val serverChanged: Boolean,
-    /** Games whose standing may differ from what the screens hold. */
-    val touchedGames: Set<Long>,
-    /** Whether the answer broke the contract by leaving a change without a result. */
-    val unmatched: Int,
-)
-
-/** What applying one page of the feed changed. */
-internal class PageEffects(
-    val listGone: Boolean,
-    val touchedGames: Set<Long>,
-    val changed: Boolean,
-)
-
-/** The feed answered with something its contract does not allow, such as a live list without a name. */
-internal class FeedContractException(
-    message: String,
-) : Exception(message)
-
-/**
- * The changes one request carries. It reads as the list of [PendingRow]s, and [known] names those whose key the server
- * has delivered or answered with before, by kind and entity key.
- */
-internal class SentBatch(
-    private val rows: List<PendingRow>,
-    private val known: Set<Pair<String, String>>,
-) : List<PendingRow> by rows {
-    fun isKnown(row: PendingRow): Boolean = (row.kind to row.entityKey) in known
-
-    // A list equals any list with the same rows, and the delegation does not carry that over.
-    override fun equals(other: Any?): Boolean = rows == other
-
-    override fun hashCode(): Int = rows.hashCode()
-
-    override fun toString(): String = rows.toString()
-}
 
 /**
  * The library's rows and everything that changes more than one of them together. Each public operation is one
@@ -171,7 +103,7 @@ internal class LibraryStore(
                     gameId = gameId,
                     shelf = if (status == WISHLIST) SHELF_WISHLIST else SHELF_COLLECTION,
                     status = status,
-                    fields = if (onShelf) row.fields else normalizedFields(restore),
+                    fields = if (onShelf) row.fields else normalizedJson(restore),
                     addedAt = if (onShelf) row.addedAt else now,
                     serverStatus = row?.serverStatus,
                     serverFields = row?.serverFields,
@@ -377,7 +309,7 @@ internal class LibraryStore(
             if (row.shelf == SHELF_ABSENT) {
                 row.serverStatus == null
             } else {
-                row.status == row.serverStatus && normalizedFields(row.fields) == normalizedFields(row.serverFields)
+                row.status == row.serverStatus && normalizedJson(row.fields) == normalizedJson(row.serverFields)
             }
         if (same && change.sentRevision == null) {
             pending.delete(KIND_ENTRY, gameId.toString())
@@ -940,7 +872,7 @@ internal class LibraryStore(
 
     private fun gameRow(
         id: Long,
-        game: dev.vladleesi.braindanceapp.data.library.LibraryGame,
+        game: LibraryGame,
         generation: Long,
     ): GameRow {
         val release = game.release
@@ -1000,7 +932,7 @@ internal class LibraryStore(
     }
 
     private suspend fun applyEntry(
-        entry: dev.vladleesi.braindanceapp.data.library.LibraryEntry,
+        entry: LibraryEntry,
         generation: Long,
     ) {
         val gameId = entry.igdbGameId
@@ -1048,7 +980,7 @@ internal class LibraryStore(
     }
 
     private suspend fun applyItem(
-        item: dev.vladleesi.braindanceapp.data.library.ListItem,
+        item: ListItem,
         generation: Long,
     ) {
         val key = "${item.listId}/${item.igdbGameId}"
@@ -1176,17 +1108,4 @@ internal class LibraryStore(
         private val CURSOR_FORMAT = Regex("[A-Za-z0-9_-]{1,72}")
         private val CAP_ERRORS = setOf(ERROR_LIBRARY_FULL, ERROR_LIST_LIMIT, ERROR_LIST_FULL, ERROR_LIST_ITEMS_FULL)
     }
-}
-
-/** How long to wait before a change or a run is tried again: 5 s, 15 s, 1 min, 5 min, then 15 min, with jitter. */
-internal object SyncBackoff {
-    private val steps = listOf(5.seconds, 15.seconds, 1.minutes, 5.minutes, 15.minutes)
-    private const val JITTER = 0.2
-
-    fun base(attempts: Int): Duration = steps[(attempts - 1).coerceIn(0, steps.lastIndex)]
-
-    fun delay(
-        attempts: Int,
-        random: Random,
-    ): Duration = base(attempts) * (1 - JITTER + 2 * JITTER * random.nextDouble())
 }

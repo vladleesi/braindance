@@ -256,7 +256,7 @@ export function LibraryTabs({ overview, place }: { overview: OverviewView | null
                 </div>
             </div>
             {inCollection && !collectionEmpty && (
-                <div className="bd-lib-tabs__row bd-lib-tabs__row--chips">
+                <div className="bd-lib-tabs__row bd-lib-tabs__row--chips bd-edge-scroll">
                     <Chip
                         to={app.routes.librarySection(LibrarySection.All)}
                         current={isSection(place, LibrarySection.All)}

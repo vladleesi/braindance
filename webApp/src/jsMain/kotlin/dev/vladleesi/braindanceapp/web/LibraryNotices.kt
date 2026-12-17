@@ -30,37 +30,3 @@ class LibraryNotices internal constructor(
 
     internal fun dispose() = following.cancel()
 }
-
-/** The two ways the library can be shown: covers in a grid, or rows. */
-@JsExport
-enum class LibraryViewKind {
-    Grid,
-    List,
-}
-
-/**
- * The player's choice of grid or list for library pages, the one thing the web app remembers about the library in
- * the browser. It keeps no library data: the key holds one of two words, and anything else reads as the grid.
- */
-@JsExport
-class LibraryViewHolder internal constructor(
-    private val storage: PreferenceStorage,
-) {
-    private val view = DerivedView(restore()) { it }
-
-    val state: Observable<LibraryViewKind> = view.observable
-
-    fun choose(choice: LibraryViewKind) {
-        storage.set(KEY, if (choice == LibraryViewKind.List) LIST else GRID)
-        view.publish(choice)
-    }
-
-    private fun restore(): LibraryViewKind =
-        if (storage.get(KEY) == LIST) LibraryViewKind.List else LibraryViewKind.Grid
-
-    internal companion object {
-        const val KEY = "braindance.libraryView"
-        private const val GRID = "grid"
-        private const val LIST = "list"
-    }
-}

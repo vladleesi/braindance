@@ -11,11 +11,6 @@ import kotlinx.coroutines.CoroutineScope
 import org.koin.dsl.binds
 import org.koin.dsl.module
 
-/** The coroutine scope the library's writes run in. It outlives every screen and ends with the page. */
-internal class LibraryScope(
-    val scope: CoroutineScope,
-)
-
 /**
  * The web app's library: one repository for the whole page, kept in memory only, which the session manager empties
  * whenever a session ends. Android and iOS keep their library elsewhere, so this lives in the web graph alone.

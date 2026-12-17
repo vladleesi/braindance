@@ -4,9 +4,30 @@ package dev.vladleesi.braindanceapp.persistence.library
 
 import androidx.sqlite.SQLiteException
 
+/**
+ * SQLite's primary result code for a malformed database file: the file is a database, but its pages do not agree.
+ * See [SQLITE_CORRUPT](https://www.sqlite.org/rescode.html#corrupt).
+ */
 private const val SQLITE_CORRUPT = 11
+
+/**
+ * SQLite's primary result code for a file that is not a database at all, such as a truncated or overwritten one. See
+ * [SQLITE_NOTADB](https://www.sqlite.org/rescode.html#notadb).
+ */
 private const val SQLITE_NOTADB = 26
+
+/**
+ * Selects the primary result code from a code that may carry an extended one. SQLite keeps the primary code in the low
+ * 8 bits and adds detail above them, so `SQLITE_CORRUPT_VTAB` (267) still answers to 11 once masked. See "Primary
+ * Result Codes versus Extended Result Codes" at
+ * https://www.sqlite.org/rescode.html#primary_result_codes_versus_extended_result_codes.
+ */
 private const val PRIMARY_CODE_MASK = 0xFF
+
+/**
+ * Reads the code from the driver's message. The bundled driver reports it only as the text
+ * `Error code: N, message: ...` in its exception's message, so the leading number is parsed out of that.
+ */
 private val CODE_IN_MESSAGE = Regex("^Error code: (\\d+)")
 
 /**

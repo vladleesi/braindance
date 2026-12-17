@@ -54,6 +54,8 @@
     --bd-focus: var(--bd-cyan);
     --bd-trail-sm: 2px 2px 0 var(--bd-cyan), 4px 4px 0 var(--bd-magenta), 6px 6px 0 var(--bd-yellow);
     --bd-trail-md: 3px 3px 0 var(--bd-cyan), 6px 6px 0 var(--bd-magenta), 9px 9px 0 var(--bd-yellow);
+    /* Between buttons that stack or sit side by side: the trail reaches 6px, 9px on hover. */
+    --bd-button-gap: 12px;
 
     --bd-font: Poppins, "Poppins Fallback", ui-sans-serif, system-ui, sans-serif;
     --bd-motion: 120ms;

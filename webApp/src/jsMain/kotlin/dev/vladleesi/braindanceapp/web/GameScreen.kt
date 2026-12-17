@@ -244,7 +244,7 @@ class RelatedRow internal constructor(
     val title: String = game.title
     val kind: GameKindKey = game.kind.toKey()
     val year: Int? = game.year
-    val cover: ImageSources? = game.coverUrl.toSafeExternalUrl()?.let { ImageSources(fixtureOr(it), null) }
+    val cover: ImageSources? = game.coverUrl.toSafeExternalUrl()?.let { ImageSources(it) }
     val path: String = AppPage.Game(game.id).toWebPath()
 }
 
@@ -269,24 +269,26 @@ class MediaItem internal constructor(
     val key: String = item.key
     val thumb: String =
         when (item) {
-            is GameMedia.YouTubeVideo -> FixtureImages.videoStillOrNull(item.youTubeId) ?: item.thumbnailUrl
-            is GameMedia.Screenshot -> fixtureOr(item.thumbnailUrl)
+            is GameMedia.YouTubeVideo -> item.thumbnailUrl
+            is GameMedia.Screenshot -> item.thumbnailUrl
         }
     val preview: ImageSources =
         when (item) {
-            is GameMedia.YouTubeVideo ->
-                ImageSources(FixtureImages.videoStillOrNull(item.youTubeId) ?: item.fallbackPosterUrl, null)
+            is GameMedia.YouTubeVideo -> ImageSources(item.fallbackPosterUrl)
             is GameMedia.Screenshot -> {
                 val hd = item.previewUrl(P_720_WIDTH)
-                FixtureImages.dataUrlOrNull(hd)?.let { ImageSources(it, null) }
-                    ?: ImageSources(src = hd, srcSet = "$hd 1280w, ${item.previewUrl(P_1080_WIDTH)} 1920w")
+                ImageSources(
+                    src = hd,
+                    variants =
+                        arrayOf(
+                            ImageVariant(ImageSize.ScreenshotP720, hd),
+                            ImageVariant(ImageSize.ScreenshotP1080, item.previewUrl(P_1080_WIDTH)),
+                        ),
+                )
             }
         }
-    val hdPoster: String? =
-        (item as? GameMedia.YouTubeVideo)?.let {
-            FixtureImages.videoStillOrNull(it.youTubeId) ?: it.posterUrl(HD_POSTER_WIDTH)
-        }
-    val original: String? = (item as? GameMedia.Screenshot)?.originalUrl?.let(::fixtureOr)
+    val hdPoster: String? = (item as? GameMedia.YouTubeVideo)?.posterUrl(HD_POSTER_WIDTH)
+    val original: String? = (item as? GameMedia.Screenshot)?.originalUrl
     val embedUrl: String? = (item as? GameMedia.YouTubeVideo)?.webEmbedUrl(pageOrigin)
     val watchUrl: String? = (item as? GameMedia.YouTubeVideo)?.watchUrl
     val number: Int = position.number
@@ -473,7 +475,6 @@ class GameScreen internal constructor(
     val picker: CollectionPicker =
         CollectionPicker(
             scope.viewModel("game-picker") { CollectionPickerViewModel(libraryRepository) },
-            viewModel.viewModelScope,
             isDisposed = { scope.disposed },
         )
 
@@ -613,25 +614,26 @@ private fun OverviewHighlight.toView(): HighlightView =
         is OverviewHighlight.Perspective -> HighlightView(HighlightKind.Perspective, null, null, name)
     }
 
-// The widths of IGDB's screenshot sizes: 569 (med), 889 (big), 1280 (720p), 1920 (1080p), and 3840 (1080p at IGDB's
-// documented double density, `_2x`), which a large or high-density window needs to show the backdrop sharp.
+// The sizes of IGDB's screenshot addresses: 569 wide (med), 889 (big), 1280 (720p), 1920 (1080p), and 3840 (1080p at
+// IGDB's documented double density, `_2x`), which a large or high-density window needs to show the backdrop sharp.
 private fun BackdropImage.toSources(): ImageSources =
-    FixtureImages.dataUrlOrNull(wideUrl)?.let { ImageSources(it, null) }
-        ?: ImageSources(
-            src = wideUrl,
-            srcSet =
-                "$compactUrl 569w, $wideUrl 889w, $hdUrl 1280w, $fullHdUrl 1920w" +
-                    fullHdUrl.doubleDensityOrNull()?.let { ", $it 3840w" }.orEmpty(),
-        )
+    ImageSources(
+        src = wideUrl,
+        variants =
+            listOfNotNull(
+                ImageVariant(ImageSize.ScreenshotMed, compactUrl),
+                ImageVariant(ImageSize.ScreenshotBig, wideUrl),
+                ImageVariant(ImageSize.ScreenshotP720, hdUrl),
+                ImageVariant(ImageSize.ScreenshotP1080, fullHdUrl),
+                fullHdUrl.doubleDensityOrNull()?.let { ImageVariant(ImageSize.ScreenshotP1080Double, it) },
+            ).toTypedArray(),
+    )
 
 /** IGDB's double-density form of a 1080p image address, or null when [this] is not one. */
 private fun String.doubleDensityOrNull(): String? {
     val size = "/${CoverSize.P_1080.size}/"
     return takeIf { size in it }?.replace(size, "/${CoverSize.P_1080.size}_2x/")
 }
-
-/** A fixture build's drawn sample for [url], or [url] itself in any other build. */
-private fun fixtureOr(url: String): String = FixtureImages.dataUrlOrNull(url) ?: url
 
 private fun mediaItems(
     gallery: MediaGallery,

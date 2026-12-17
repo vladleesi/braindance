@@ -3,6 +3,7 @@
 package dev.vladleesi.braindanceapp.persistence.library
 
 import dev.vladleesi.braindanceapp.data.library.LibraryException
+import dev.vladleesi.braindanceapp.data.library.LibraryOverview
 import dev.vladleesi.braindanceapp.data.library.LibraryProblem
 import dev.vladleesi.braindanceapp.data.library.LibraryRemote
 import dev.vladleesi.braindanceapp.data.library.LibraryStatus
@@ -10,95 +11,16 @@ import dev.vladleesi.braindanceapp.data.library.Revalidated
 import dev.vladleesi.braindanceapp.data.library.SyncChange
 import dev.vladleesi.braindanceapp.data.repository.LibraryFailure
 import dev.vladleesi.braindanceapp.logger.BLogger
+import dev.vladleesi.braindanceapp.persistence.formatTime
+import dev.vladleesi.braindanceapp.persistence.parseObject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import kotlin.time.Clock
-import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
-import kotlin.time.Duration.Companion.seconds
-
-/** What started a run, which decides what it does and what it may skip. */
-internal enum class RunKind {
-    /** Nothing asked for it: a trigger of the app, which respects backoff. */
-    Auto,
-
-    /** The player asked, such as a pull to refresh: it skips backoff but never an active `Retry-After`. */
-    User,
-
-    /** The player is signing out: send what is pending and nothing else, because the copy is deleted next. */
-    Flush,
-}
-
-/** How a run ended. */
-internal sealed interface RunOutcome {
-    /** Everything the run set out to do is done, or what remains waits for a later run. */
-    data object Finished : RunOutcome
-
-    /** The run could not finish. [failure] says why for the player, [retryAfter] is what the server asked for. */
-    data class Failed(
-        val failure: LibraryFailure,
-        val retryAfter: Duration?,
-        /** The server's answer broke its contract, so reads of what it could not give are unreadable. */
-        val unreadable: Boolean = false,
-    ) : RunOutcome
-
-    /** The server refused the session. */
-    data object SessionEnded : RunOutcome
-
-    /** The run was told its account is no longer the current one, or was cancelled so that another could take over. */
-    data object Interrupted : RunOutcome
-
-    /**
-     * The run hit its time bound. The server is too slow or the connection is, so it counts as a failure to reach the
-     * server for backoff, and not as a run that merely stopped.
-     */
-    data object TimedOut : RunOutcome
-}
-
-/** What a run did, for the repository to show and for the next run to be scheduled. */
-@Suppress("LongParameterList")
-internal class RunReport(
-    /** The account's generation the run started under. A report from an older one is for nobody now. */
-    val epoch: Int,
-    val outcome: RunOutcome,
-    /** The notice of the last change the server rejected, if any. */
-    val rejection: LibraryFailure?,
-    val serverChanged: Boolean,
-    val touchedGames: Set<Long>,
-    val listGone: Boolean,
-    /** Whether work remains that the run's bounds left for a follow-up. */
-    val moreWork: Boolean,
-    /** When the earliest change that waits for its own backoff becomes due, in epoch milliseconds, or null. */
-    val nextAttemptAt: Long?,
-    val requests: Int,
-    /** How many answers said too little about a change: no result, no state where one is due, or an unknown outcome. */
-    val unmatched: Int = 0,
-) {
-    /** Whether changes remain that wait for their own backoff. */
-    val deferredLeft: Boolean get() = nextAttemptAt != null
-}
-
-private const val BYTES_PER_KIBIBYTE = 1024
-
-// Below the contract's 256 KiB request limit.
-private const val MAX_BODY_KIBIBYTES = 240
-
-/** The bounds of one run. Tests lower them to reach a bound with little data. */
-internal data class RunLimits(
-    val maxPushes: Int = 4,
-    val maxChanges: Int = 100,
-    val maxBodyBytes: Int = MAX_BODY_KIBIBYTES * BYTES_PER_KIBIBYTE,
-    val maxPages: Int = 40,
-    val pageSize: Int = 500,
-    val wallTime: Duration = 60.seconds,
-)
-
-/** The account changed while a run was in flight: nothing it fetched may reach the database. */
-internal class StaleRunException : Exception("The account changed during the run")
 
 /**
  * One sync run: push what the player changed, pull what changed on the server, and refresh the account's limits when
@@ -247,13 +169,13 @@ internal class SyncEngine(
             }
             LibraryProblem.Network -> RunOutcome.Failed(LibraryFailure.Network, null)
             is LibraryProblem.RateLimited ->
-                RunOutcome.Failed(LibraryFailure.TooManyRequests, problem.retryAfterSeconds?.seconds)
+                RunOutcome.Failed(LibraryFailure.TooManyRequests, problem.retryAfter)
             is LibraryProblem.Unavailable ->
-                if (problem.code == null && problem.retryAfterSeconds == null) {
+                if (problem.code == null && problem.retryAfter == null) {
                     // An answer lost on the way looks like an outage: nothing is known, so resending is safe.
                     RunOutcome.Failed(LibraryFailure.Network, null)
                 } else {
-                    RunOutcome.Failed(LibraryFailure.Unavailable, problem.retryAfterSeconds?.seconds)
+                    RunOutcome.Failed(LibraryFailure.Unavailable, problem.retryAfter)
                 }
             is LibraryProblem.Unknown ->
                 RunOutcome.Failed(
@@ -493,7 +415,7 @@ internal class SyncEngine(
      * it did.
      */
     private suspend fun checkDrift(
-        overview: dev.vladleesi.braindanceapp.data.library.LibraryOverview,
+        overview: LibraryOverview,
         now: Long,
         context: RunContext,
     ): Drift {

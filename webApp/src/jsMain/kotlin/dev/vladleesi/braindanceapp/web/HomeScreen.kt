@@ -36,14 +36,14 @@ enum class DiscoverSection {
 }
 
 /**
- * What Home shows. [heroCovers] are three covers for the hero's collage, picked at random from Popular and Most
- * anticipated once both have finished loading (see [heroCoverPicks]).
+ * What Home shows. [coverSeed] is the seed the hero's collage picks its three covers by, from Popular and Most
+ * anticipated once both have finished loading. TypeScript picks them, since only the web draws the collage.
  */
 @JsExport
 class HomeView internal constructor(
     inputs: HomeInputs,
     context: ViewContext,
-    coverSeed: Int,
+    val coverSeed: Int,
 ) {
     val popular: Shelf<GameCard> = inputs.gameSections.popular.toShelf(GameCardModel::toCard)
     val anticipated: Shelf<GameCard> = inputs.gameSections.anticipated.toShelf(GameCardModel::toCard)
@@ -56,35 +56,7 @@ class HomeView internal constructor(
 
     /** True from [HomeScreen.refresh] until every section has finished. */
     val refreshing: Boolean = inputs.otherSections.refreshing
-    val heroCovers: Array<ImageSources> =
-        if (inputs.gameSections.popular is SectionState.Loading ||
-            inputs.gameSections.anticipated is SectionState.Loading
-        ) {
-            emptyArray()
-        } else {
-            heroCoverPicks(popular.items, anticipated.items, coverSeed)
-        }
 }
-
-private const val HERO_COVERS = 3
-
-/**
- * Three covers from [popular] and [anticipated] together, each game once, in an order [seed] decides. The same seed
- * picks the same covers from the same games, so the collage holds still while other sections load, and a new seed
- * on the next visit picks others.
- */
-internal fun heroCoverPicks(
-    popular: Array<GameCard>,
-    anticipated: Array<GameCard>,
-    seed: Int,
-): Array<ImageSources> =
-    (popular + anticipated)
-        .filter { it.image != null }
-        .distinctBy { it.id }
-        .shuffled(Random(seed))
-        .take(HERO_COVERS)
-        .mapNotNull { it.image }
-        .toTypedArray()
 
 /** Home's five sections, each loading and failing on its own. */
 @JsExport

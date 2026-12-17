@@ -65,7 +65,7 @@ class LibraryNoticeHostTest {
             assertTrue(!shown("Added to Playing"), "not before 350 ms")
             mainClock.advanceTimeBy(20)
             assertTrue(shown("Added to Playing"), "at 350 ms")
-            mainClock.advanceTimeBy(7_900)
+            mainClock.advanceTimeBy(7900)
             assertEquals(emptyList(), dismissals(), "not yet")
             mainClock.advanceTimeBy(150)
             assertEquals(1, dismissals().size, "dismissed once at 8 s")
@@ -75,18 +75,18 @@ class LibraryNoticeHostTest {
     fun aNoticeWithoutAnActionLastsFourSecondsAndIsHeldWhileCovered() =
         runComposeUiTest {
             host()
-            harness.cover.enter()
+            val cover = harness.cover.cover()
             fake.postNotice(failed)
             mainClock.advanceTimeBy(20_000)
             assertTrue(!shown("Couldn't save. Check your connection and try again."), "held under a dialog")
             assertEquals(emptyList(), dismissals())
 
-            harness.cover.leave()
+            harness.cover.uncover(cover)
             mainClock.advanceTimeBy(300)
             assertTrue(!shown("Couldn't save. Check your connection and try again."), "the settle applies after")
             mainClock.advanceTimeBy(100)
             assertTrue(shown("Couldn't save. Check your connection and try again."))
-            mainClock.advanceTimeBy(3_800)
+            mainClock.advanceTimeBy(3800)
             assertEquals(emptyList(), dismissals())
             mainClock.advanceTimeBy(300)
             assertEquals(1, dismissals().size)
@@ -97,19 +97,19 @@ class LibraryNoticeHostTest {
         runComposeUiTest {
             host()
             fake.postNotice(failed)
-            mainClock.advanceTimeBy(2_400)
+            mainClock.advanceTimeBy(2400)
             assertTrue(shown("Couldn't save. Check your connection and try again."))
 
-            harness.cover.enter()
+            val cover = harness.cover.cover()
             mainClock.advanceTimeBy(200)
             assertTrue(!shown("Couldn't save. Check your connection and try again."), "gone while covered")
             mainClock.advanceTimeBy(10_000)
             assertEquals(emptyList(), dismissals())
 
-            harness.cover.leave()
+            harness.cover.uncover(cover)
             mainClock.advanceTimeBy(500)
             assertTrue(shown("Couldn't save. Check your connection and try again."))
-            mainClock.advanceTimeBy(3_700)
+            mainClock.advanceTimeBy(3700)
             assertEquals(emptyList(), dismissals(), "four full seconds from the new start")
         }
 
@@ -132,12 +132,12 @@ class LibraryNoticeHostTest {
         runComposeUiTest {
             host()
             fake.postNotice(failed)
-            mainClock.advanceTimeBy(1_400)
+            mainClock.advanceTimeBy(1400)
             val first = fake.notice.value!!.id
             fake.postNotice(addedToPlaying, undo = {})
             mainClock.advanceTimeBy(100)
             assertTrue(shown("Added to Playing"), "no settle for the replacement")
-            mainClock.advanceTimeBy(7_800)
+            mainClock.advanceTimeBy(7800)
             assertEquals(emptyList(), dismissals())
             mainClock.advanceTimeBy(300)
             assertEquals(listOf("dismiss ${first + 1}"), dismissals())
@@ -148,7 +148,7 @@ class LibraryNoticeHostTest {
         runComposeUiTest {
             host()
             fake.postNotice(failed)
-            mainClock.advanceTimeBy(1_000)
+            mainClock.advanceTimeBy(1000)
             fake.clearNotice()
             mainClock.advanceTimeBy(500)
             assertTrue(!shown("Couldn't save. Check your connection and try again."))
@@ -160,12 +160,12 @@ class LibraryNoticeHostTest {
         runComposeUiTest {
             host()
             fake.postNotice(addedToPlaying, undo = {})
-            mainClock.advanceTimeBy(5_350)
+            mainClock.advanceTimeBy(5350)
             assertTrue(shown("Undo"))
             fake.forgetUndo()
             mainClock.advanceTimeBy(100)
             assertTrue(!shown("Undo"))
-            mainClock.advanceTimeBy(2_900)
+            mainClock.advanceTimeBy(2900)
             assertEquals(1, dismissals().size, "the deadline did not move")
         }
 
@@ -234,7 +234,7 @@ class LibraryNoticeHostTest {
             fake.postNotice(addedToPlaying, undo = {})
             mainClock.advanceTimeBy(400)
             onNodeWithText("Undo").performSemanticsAction(SemanticsActions.RequestFocus)
-            mainClock.advanceTimeBy(1_000)
+            mainClock.advanceTimeBy(1000)
 
             fake.postNotice(failed)
             val plain = fake.notice.value!!.id
@@ -265,7 +265,7 @@ class LibraryNoticeHostTest {
             assertEquals(emptyList(), dismissals(), "held under the sheet")
 
             target = null
-            mainClock.advanceTimeBy(1_000)
+            mainClock.advanceTimeBy(1000)
             assertTrue(shown("Couldn't save. Check your connection and try again."), "shown once the sheet is gone")
         }
 }

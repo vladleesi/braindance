@@ -111,7 +111,7 @@ internal fun LibraryMessageBlock(
             Column(
                 modifier = Modifier.fillMaxWidth().padding(top = Dimens.space2),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(Dimens.space2),
+                verticalArrangement = Arrangement.spacedBy(Dimens.buttonGap),
                 content = actions,
             )
         }
@@ -172,20 +172,6 @@ internal fun LibraryFailureBlock(
             Text(text = stringResource(Res.string.library_try_again), style = productType.label)
         }
     }
-}
-
-/** Why the shown page may be out of date. */
-internal sealed interface LibraryBannerKind {
-    /** The device is offline with [pending] changes waiting. */
-    data class Pending(
-        val pending: Int,
-    ) : LibraryBannerKind
-
-    /** The device is offline and nothing waits. */
-    data object LastSynced : LibraryBannerKind
-
-    /** A refresh failed for another reason. */
-    data object Stale : LibraryBannerKind
 }
 
 /** A quiet line above the content. It is plain text, not an announcement: it is there when the page opens. */

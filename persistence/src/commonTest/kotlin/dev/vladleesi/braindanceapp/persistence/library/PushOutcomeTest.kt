@@ -3,6 +3,7 @@
 package dev.vladleesi.braindanceapp.persistence.library
 
 import dev.vladleesi.braindanceapp.data.library.LibraryStatus
+import dev.vladleesi.braindanceapp.data.library.SyncChange
 import dev.vladleesi.braindanceapp.data.repository.GameStanding
 import dev.vladleesi.braindanceapp.data.repository.LibraryFailure
 import dev.vladleesi.braindanceapp.data.repository.LibraryNoticeContent
@@ -17,7 +18,7 @@ import kotlin.time.Duration.Companion.seconds
 class PushOutcomeTest {
     /** Signs in, lets the first sync end, makes [change] while offline, and goes back online with [rule] in force. */
     private suspend fun Harness.pushing(
-        rule: (dev.vladleesi.braindanceapp.data.library.SyncChange) -> Pair<String, String?>?,
+        rule: (SyncChange) -> Pair<String, String?>?,
         change: suspend () -> Unit,
     ) {
         signInAndSync()

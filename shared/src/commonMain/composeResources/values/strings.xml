@@ -63,7 +63,7 @@
     <!-- Home screen -->
     <string name="home_screen_popular_right_now">Popular right now</string>
     <string name="home_screen_popular_most_anticipated">Most anticipated</string>
-    <string name="home_screen_popular_latest_giveaways">Latest Giveaways</string>
+    <string name="home_screen_popular_latest_giveaways">Latest giveaways</string>
     <string name="home_screen_releasing_this_week">Releasing this week</string>
     <string name="home_notifications_coming_soon">Notifications, coming soon</string>
     <string name="home_recommendations_title">Recommended for you</string>
@@ -116,7 +116,7 @@
 
     <!-- News screen -->
     <string name="news_sources_coming_soon">Customize sources, coming soon</string>
-    <string name="news_category_for_you">For You</string>
+    <string name="news_category_for_you">For you</string>
     <string name="news_category_latest">Latest</string>
     <string name="news_category_saved">Saved</string>
     <string name="news_feed_title">Your news feed</string>
@@ -343,7 +343,7 @@
     <string name="auth_create_intro">Choose a password to create your account. We'll email you a code to confirm the address.</string>
     <string name="auth_name_hint">Shown next to your ratings and reviews.</string>
     <string name="auth_optional">(optional)</string>
-    <string name="auth_password_rule_length">At least 15 characters</string>
+    <string name="auth_password_rule_length">At least %1$d characters</string>
     <string name="auth_password_rule_hint">A few unrelated words work well.</string>
     <string name="auth_password_rule_met">Requirement met</string>
     <string name="auth_password_rule_unmet">Requirement not met yet</string>
@@ -433,7 +433,7 @@
     <string name="account_copied">Copied</string>
     <string name="account_done">Done</string>
     <string name="account_passkeys">Passkeys</string>
-    <string name="account_add_passkey">Add a passkey</string>
+    <string name="account_add_passkey">Add passkey</string>
     <string name="account_password">Password</string>
     <string name="account_password_set">Set a password</string>
     <string name="account_password_change">Change password</string>

@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
@@ -123,9 +124,9 @@ class RemoteLibraryRepository(
 
     // Reads
 
-    override suspend fun refreshSummary(maxAgeSeconds: Int?): LibraryRead<Unit> {
+    override suspend fun refreshSummary(maxAge: Duration?): LibraryRead<Unit> {
         val user = adoptUser() ?: return LibraryRead.Failed(LibraryReadFailure.SignedOut)
-        if (maxAgeSeconds != null && summaryIsYoungerThan(maxAgeSeconds)) return LibraryRead.Value(Unit)
+        if (maxAge != null && summaryIsYoungerThan(maxAge)) return LibraryRead.Value(Unit)
         summaryRead?.let { return it.await() }
         val read = scope.async { fetchSummary(user) }
         summaryRead = read
@@ -133,9 +134,9 @@ class RemoteLibraryRepository(
         return read.await()
     }
 
-    private fun summaryIsYoungerThan(maxAgeSeconds: Int): Boolean {
+    private fun summaryIsYoungerThan(maxAge: Duration): Boolean {
         val age = summaryReadAt?.elapsedNow() ?: return false
-        return summaryBase != null && age < maxAgeSeconds.seconds
+        return summaryBase != null && age < maxAge
     }
 
     private suspend fun fetchSummary(user: String): LibraryRead<Unit> {

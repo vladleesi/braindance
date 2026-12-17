@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { ThemeKind } from "braindance";
 import { type ReactNode, useEffect, useRef } from "react";
-import { useApp } from "../bridge/AppContext";
+import { useApp, usePreferences } from "../bridge/AppContext";
+import { ThemeKind } from "../bridge/preferences";
 import { useObservable } from "../bridge/useObservable";
 import { BackBar, usePhoneLayout } from "../components/browse/PageParts";
+import { initialOf } from "../components/shell/initialOf";
 import { Wordmark } from "../components/shell/Logo";
 import { Button, ButtonLink } from "../components/ui/Button";
 import { classes } from "../components/ui/classes";
@@ -121,7 +122,7 @@ function AccountCard({ phone }: { phone: boolean }) {
         <section ref={card} id={sections.account} className="bd-account-card" aria-label={page.account}>
             <div className="bd-account-card__who">
                 <span className="bd-account-card__avatar" aria-hidden="true">
-                    {session.initial ?? <Icon name="user" size={phone ? 26 : 30} strokeWidth={1.6} />}
+                    {initialOf(session.label) ?? <Icon name="user" size={phone ? 26 : 30} strokeWidth={1.6} />}
                 </span>
                 {who}
             </div>
@@ -176,16 +177,16 @@ function AccountCard({ phone }: { phone: boolean }) {
     );
 }
 
-const themeOptions: ReadonlyArray<{ kind: () => ThemeKind; label: string; look: "light" | "system" | "dark" }> = [
-    { kind: () => ThemeKind.Light, label: strings.themeLight, look: "light" },
-    { kind: () => ThemeKind.System, label: strings.themeSystem, look: "system" },
-    { kind: () => ThemeKind.Dark, label: strings.themeDark, look: "dark" },
+const themeOptions: ReadonlyArray<{ kind: ThemeKind; label: string; look: "light" | "system" | "dark" }> = [
+    { kind: ThemeKind.Light, label: strings.themeLight, look: "light" },
+    { kind: ThemeKind.System, label: strings.themeSystem, look: "system" },
+    { kind: ThemeKind.Dark, label: strings.themeDark, look: "dark" },
 ];
 
 /** The theme, as three previews that are radios: they move with the arrow keys and apply at once. */
 function Appearance({ phone }: { phone: boolean }) {
-    const app = useApp();
-    const { mode } = useObservable(app.theme.state);
+    const preferences = usePreferences();
+    const { mode } = useObservable(preferences.theme.state);
     return (
         <section
             id={sections.appearance}
@@ -202,17 +203,17 @@ function Appearance({ phone }: { phone: boolean }) {
             </div>
             <div className="bd-theme-cards" role="radiogroup" aria-labelledby={`${sections.appearance}-title`}>
                 {themeOptions.map((option) => {
-                    const kind = option.kind();
-                    const checked = mode.name === kind.name;
+                    const kind = option.kind;
+                    const checked = mode === kind;
                     return (
-                        <label key={kind.name} className={classes("bd-theme-card", checked && "is-checked")}>
+                        <label key={kind} className={classes("bd-theme-card", checked && "is-checked")}>
                             <input
                                 className="bd-theme-card__input"
                                 type="radio"
                                 name="theme-profile"
-                                value={kind.name}
+                                value={kind}
                                 checked={checked}
-                                onChange={() => app.theme.choose(kind)}
+                                onChange={() => preferences.theme.choose(kind)}
                             />
                             <span
                                 className={`bd-theme-card__preview bd-theme-card__preview--${option.look}`}

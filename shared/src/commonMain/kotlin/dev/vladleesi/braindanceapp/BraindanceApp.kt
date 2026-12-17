@@ -27,6 +27,7 @@ import dev.vladleesi.braindanceapp.ui.components.NavigationGraph
 import dev.vladleesi.braindanceapp.ui.components.NavigationScaffold
 import dev.vladleesi.braindanceapp.ui.components.OverlayHost
 import dev.vladleesi.braindanceapp.ui.components.OverlayHostLayout
+import dev.vladleesi.braindanceapp.ui.components.library.ForegroundHosts
 import dev.vladleesi.braindanceapp.ui.components.library.ForgetLibraryScreensOnSignOut
 import dev.vladleesi.braindanceapp.ui.components.library.LibraryForeground
 import dev.vladleesi.braindanceapp.ui.components.library.LibraryNoticeHost
@@ -63,7 +64,7 @@ fun BraindanceApp(
     AppLinkHandler(appLinks, navigator, endpoints.webOrigin)
     val overlayHost = remember { OverlayHost() }
     val library = koinInject<LibraryRepository>()
-    LibraryForeground(koinInject<LibrarySync>())
+    LibraryForeground(koinInject<LibrarySync>(), koinInject<ForegroundHosts>())
     val theme = rememberThemeChoice()
     val lightOverride = theme.mode.lightOverride
     val lightTheme = lightOverride ?: !isSystemInDarkTheme()

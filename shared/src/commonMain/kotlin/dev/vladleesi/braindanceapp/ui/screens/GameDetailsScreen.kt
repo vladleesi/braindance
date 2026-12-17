@@ -145,7 +145,7 @@ fun GameDetailsScreen(
         viewModel.showVersion(route.id)
     }
 
-    val library = rememberGameLibrary(viewModel)
+    val library = rememberGameLibraryController(viewModel)
 
     Box(modifier = Modifier.fillMaxSize()) {
         GameDetailsContent(
@@ -158,9 +158,11 @@ fun GameDetailsScreen(
             onOpenGame = { id -> navigator.open(GameDetailsRoute(id)) },
             // Versions share one page and change its address in place without adding a Back step.
             onSelectVersion = { id -> navigator.replace(route.withVersion(id)) },
-            libraryActions = library.actions,
+            libraryActions = { shown, switching, fillWidth ->
+                GameLibraryButtons(library, shown, switching, fillWidth)
+            },
         )
-        library.picker()
+        GameLibraryPicker(library)
     }
 }
 

@@ -66,13 +66,36 @@
                             "fetch": "Network requests belong to the Kotlin core.",
                             "XMLHttpRequest": "Network requests belong to the Kotlin core.",
                             "WebSocket": "Network requests belong to the Kotlin core.",
-                            "localStorage": "Browser storage belongs to the Kotlin core.",
-                            "sessionStorage": "Browser storage belongs to the Kotlin core.",
+                            "localStorage": "Sign-in and session storage belong to the Kotlin core. Only src/app/bridge/preferences.ts saves the theme and the library view.",
+                            "sessionStorage": "Sign-in and session storage belong to the Kotlin core.",
                             "indexedDB": "Browser storage belongs to the Kotlin core."
                         }
                     }
                 }
             }
         }
-    }
+    },
+    "overrides": [
+        {
+            "includes": ["src/app/bridge/preferences.ts"],
+            "linter": {
+                "rules": {
+                    "style": {
+                        "noRestrictedGlobals": {
+                            "level": "error",
+                            "options": {
+                                "deniedGlobals": {
+                                    "fetch": "Network requests belong to the Kotlin core.",
+                                    "XMLHttpRequest": "Network requests belong to the Kotlin core.",
+                                    "WebSocket": "Network requests belong to the Kotlin core.",
+                                    "sessionStorage": "Sign-in and session storage belong to the Kotlin core.",
+                                    "indexedDB": "Browser storage belongs to the Kotlin core."
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    ]
 }

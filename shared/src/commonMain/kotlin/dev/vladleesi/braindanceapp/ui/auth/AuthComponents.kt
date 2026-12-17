@@ -44,6 +44,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.vladleesi.braindanceapp.data.auth.AuthProblem
+import dev.vladleesi.braindanceapp.data.auth.MIN_PASSWORD_LENGTH
 import dev.vladleesi.braindanceapp.resources.Res
 import dev.vladleesi.braindanceapp.resources.auth_change
 import dev.vladleesi.braindanceapp.resources.auth_change_email_description
@@ -435,8 +436,8 @@ internal fun AuthPartsPreview() {
         Column(Modifier.padding(Dimens.space4), verticalArrangement = Arrangement.spacedBy(Dimens.space4)) {
             EmailChip(email = "you@example.com", onChange = {})
             OrDivider()
-            PasswordRequirement(text = "At least 15 characters", met = true)
-            PasswordRequirement(text = "At least 15 characters", met = false)
+            PasswordRequirement(text = "At least $MIN_PASSWORD_LENGTH characters", met = true)
+            PasswordRequirement(text = "At least $MIN_PASSWORD_LENGTH characters", met = false)
             ProblemText(AuthProblem.InvalidCredentials)
             AuthLinkGroup {
                 AuthLink(text = "Send a new code", onClick = {})

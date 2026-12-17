@@ -14,7 +14,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
@@ -125,7 +125,7 @@ class NavigationForgetTest {
     ) {
         navigator.navigate(route)
         waitForIdle()
-        mainClock.advanceTimeBy(1_000)
+        mainClock.advanceTimeBy(1000)
         waitForIdle()
     }
 

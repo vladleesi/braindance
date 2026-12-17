@@ -3,16 +3,14 @@
 // The bridge with the real Kotlin library, as the production build compiles it. The other tests replace the app with
 // fakes, so only this file shows that the exported names, the Observable contract, and the values that cross into
 // TypeScript behave as the components expect.
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import {
     type BraindanceWeb,
     LibraryAccountKind,
     LibrarySection,
-    LibraryViewKind,
     LoadStatus,
     PageKind,
     startBraindance,
-    ThemeKind,
     WebConfig,
 } from "braindance";
 import { useRef } from "react";
@@ -26,13 +24,13 @@ beforeAll(() => {
     app = startBraindance(new WebConfig("", "", false, "0.39.0", null, false));
 });
 
-function ThemeName({ source }: { source: BraindanceWeb["theme"]["state"] }) {
+function SearchText({ source }: { source: BraindanceWeb["search"]["state"] }) {
     const view = useObservable(source);
     const renders = useRef(0);
     renders.current += 1;
     return (
         <p>
-            <span data-testid="mode">{view.mode.name}</span>
+            <span data-testid="mode">{view.text}</span>
             <span data-testid="renders">{renders.current}</span>
         </p>
     );
@@ -56,7 +54,6 @@ describe("the Kotlin bridge", () => {
 
         expect(view.signedIn).toBe(false);
         expect(view.label).toBeNull();
-        expect(view.initial).toBeNull();
         expect(view.resolving).toBe(false);
         expect(view.signingOut).toBe(false);
         expect("label" in view).toBe(true);
@@ -77,53 +74,60 @@ describe("the Kotlin bridge", () => {
         unsubscribe();
     });
 
-    it("keeps the same instance from get until the value changes", () => {
-        const state = app.theme.state;
-        app.theme.choose(ThemeKind.Light);
-        const light = state.get();
+    // The search text is the facade's plainest state that changes without a request, so the Observable contract is
+    // tried on it. The look preferences are TypeScript's, with their own tests.
+    const typed = async (text: string) => {
+        app.search.setText(text);
+        await waitFor(() => expect(app.search.state.get().text).toBe(text));
+    };
 
-        expect(state.get()).toBe(light);
-        app.theme.choose(ThemeKind.Light);
-        expect(state.get()).toBe(light);
-        app.theme.choose(ThemeKind.Dark);
-        expect(state.get()).not.toBe(light);
-        expect(state.get().mode).toBe(ThemeKind.Dark);
+    it("keeps the same instance from get until the value changes", async () => {
+        const state = app.search.state;
+        await typed("zelda");
+        const first = state.get();
+
+        expect(state.get()).toBe(first);
+        app.search.setText("zelda");
+        expect(state.get()).toBe(first);
+        await typed("hades");
+        expect(state.get()).not.toBe(first);
+        expect(state.get().text).toBe("hades");
     });
 
-    it("calls a listener once per change, and an unsubscribe function TypeScript calls twice is harmless", () => {
-        app.theme.choose(ThemeKind.Light);
+    it("calls a listener once per change, and an unsubscribe function TypeScript calls twice is harmless", async () => {
+        await typed("a");
         let calls = 0;
-        const unsubscribe = app.theme.state.subscribe(() => {
+        const unsubscribe = app.search.state.subscribe(() => {
             calls += 1;
         });
         expect(typeof unsubscribe).toBe("function");
         expect(calls).toBe(0);
 
-        app.theme.choose(ThemeKind.Dark);
+        await typed("b");
         expect(calls).toBe(1);
         unsubscribe();
         unsubscribe();
-        app.theme.choose(ThemeKind.System);
+        await typed("c");
 
         expect(calls).toBe(1);
     });
 
-    it("renders through useObservable, follows each change, and skips a choice that changes nothing", () => {
-        app.theme.choose(ThemeKind.Light);
-        render(<ThemeName source={app.theme.state} />);
-        expect(screen.getByTestId("mode").textContent).toBe("Light");
+    it("renders through useObservable, follows each change, and skips a change that changes nothing", async () => {
+        await typed("a");
+        render(<SearchText source={app.search.state} />);
+        expect(screen.getByTestId("mode").textContent).toBe("a");
 
-        act(() => app.theme.choose(ThemeKind.Dark));
-        expect(screen.getByTestId("mode").textContent).toBe("Dark");
+        await act(() => typed("b"));
+        expect(screen.getByTestId("mode").textContent).toBe("b");
         const renders = screen.getByTestId("renders").textContent;
 
-        act(() => app.theme.choose(ThemeKind.Dark));
+        await act(() => typed("b"));
         expect(screen.getByTestId("renders").textContent).toBe(renders);
     });
 
-    it("stops calling a component's listener once it unmounts", () => {
-        app.theme.choose(ThemeKind.Light);
-        const real = app.theme.state;
+    it("stops calling a component's listener once it unmounts", async () => {
+        await typed("a");
+        const real = app.search.state;
         let delivered = 0;
         // Counts the calls the real Kotlin subscription delivers to React's listener.
         const counted = {
@@ -134,31 +138,21 @@ describe("the Kotlin bridge", () => {
                     listener();
                 }),
         } as unknown as typeof real;
-        const view = render(<ThemeName source={counted} />);
-        act(() => app.theme.choose(ThemeKind.Dark));
+        const view = render(<SearchText source={counted} />);
+        await act(() => typed("b"));
         expect(delivered).toBe(1);
 
         view.unmount();
-        app.theme.choose(ThemeKind.System);
+        await typed("c");
 
         expect(delivered).toBe(1);
     });
 
     it("gives enums whose names match the strings the components compare", () => {
-        expect(ThemeKind.Light.name).toBe("Light");
-        expect(ThemeKind.System.name).toBe("System");
-        expect(ThemeKind.Dark.name).toBe("Dark");
-        app.theme.choose(ThemeKind.System);
-        expect(app.theme.state.get().lightOverride).toBeNull();
-    });
-
-    it("gives a JavaScript array where Kotlin exports an Array", () => {
-        const week = app.releaseWeek();
-
-        expect(Array.isArray(week.days)).toBe(true);
-        expect(week.days).toHaveLength(7);
-        expect(typeof week.days[0]?.dayOfMonth).toBe("number");
-        expect(week.days.filter((day) => day.today)).toHaveLength(1);
+        expect(LoadStatus.Loading.name).toBe("Loading");
+        expect(LoadStatus.Ready.name).toBe("Ready");
+        expect(LibrarySection.Playing.name).toBe("Playing");
+        expect(PageKind.LibraryList.name).toBe("LibraryList");
     });
 
     it("refuses an item ID that is not a whole positive number from TypeScript", () => {
@@ -185,25 +179,6 @@ describe("the Kotlin bridge", () => {
         expect(page?.section).toBeNull();
         expect(app.routes.resolve(`/lists/${id.toUpperCase()}`)).toBeNull();
         expect(app.routes.resolve("/library/wishlist")?.section).toBe(LibrarySection.Wishlist);
-    });
-
-    it("remembers the grid or list choice, keeping the instance until it changes and telling a listener once", () => {
-        const state = app.libraryView.state;
-        app.libraryView.choose(LibraryViewKind.Grid);
-        const grid = state.get();
-        let calls = 0;
-        const unsubscribe = state.subscribe(() => {
-            calls += 1;
-        });
-        expect(calls).toBe(0);
-        app.libraryView.choose(LibraryViewKind.Grid);
-        expect(state.get()).toBe(grid);
-        expect(calls).toBe(0);
-        app.libraryView.choose(LibraryViewKind.List);
-        expect(state.get()).toBe(LibraryViewKind.List);
-        expect(calls).toBe(1);
-        unsubscribe();
-        app.libraryView.choose(LibraryViewKind.Grid);
     });
 
     it("shows a guest the library as signed out, with null for what is not there, and keeps the notice empty", () => {

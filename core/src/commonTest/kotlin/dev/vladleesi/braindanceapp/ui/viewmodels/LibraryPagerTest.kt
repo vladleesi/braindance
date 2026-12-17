@@ -19,6 +19,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
+import kotlin.time.Duration.Companion.milliseconds
 
 /** Search, sort, and paging of a shelf, on virtual time. */
 class LibraryPagerTest {
@@ -62,12 +63,12 @@ class LibraryPagerTest {
             advanceUntilIdle()
             calls.clear()
             pager.setSearch("z")
-            advanceTimeBy(200)
+            advanceTimeBy(200.milliseconds)
             pager.setSearch("ze")
-            advanceTimeBy(299)
+            advanceTimeBy(299.milliseconds)
             runCurrent()
             assertEquals(0, calls.size, "nothing yet")
-            advanceTimeBy(1)
+            advanceTimeBy(1.milliseconds)
             runCurrent()
             assertEquals(1, calls.size)
             assertEquals("ze", calls.single().second)
@@ -98,7 +99,7 @@ class LibraryPagerTest {
             pager.start()
             advanceUntilIdle()
             pager.setSearch("old")
-            advanceTimeBy(300)
+            advanceTimeBy(300.milliseconds)
             runCurrent()
             pager.setSearch("new")
             advanceUntilIdle()

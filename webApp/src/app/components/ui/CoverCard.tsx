@@ -4,6 +4,7 @@ import type { ImageSources } from "braindance";
 import type { ImgHTMLAttributes, ReactNode } from "react";
 import { Link } from "../../router/Link";
 import { classes } from "./classes";
+import { compactImageSrcSet, imageSrc, imageSrcSet } from "./images";
 
 /** Below this width the layout is the compact one, where the browser takes a cover from the compact list. */
 const COMPACT_LAYOUT = "(width < 48em)";
@@ -28,19 +29,15 @@ export interface CoverPictureProps
  * compact list is a plain image.
  */
 export function CoverPicture({ image, alt, sizes, fullSizeOnPhones = false, ...imageProps }: CoverPictureProps) {
+    const srcSet = imageSrcSet(image);
+    const compactSrcSet = compactImageSrcSet(image);
     const coverImage = (
-        <img
-            {...imageProps}
-            alt={alt}
-            src={image.src}
-            srcSet={image.srcSet ?? undefined}
-            sizes={image.srcSet ? sizes : undefined}
-        />
+        <img {...imageProps} alt={alt} src={imageSrc(image)} srcSet={srcSet} sizes={srcSet ? sizes : undefined} />
     );
-    if (fullSizeOnPhones || !image.compactSrcSet) return coverImage;
+    if (fullSizeOnPhones || !compactSrcSet) return coverImage;
     return (
         <picture className="bd-picture">
-            <source media={COMPACT_LAYOUT} srcSet={image.compactSrcSet} sizes={sizes} />
+            <source media={COMPACT_LAYOUT} srcSet={compactSrcSet} sizes={sizes} />
             {coverImage}
         </picture>
     );

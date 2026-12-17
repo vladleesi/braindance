@@ -2,58 +2,18 @@
 
 package dev.vladleesi.braindanceapp.web
 
-import dev.vladleesi.braindanceapp.data.repository.GameStanding
+import androidx.lifecycle.viewModelScope
 import dev.vladleesi.braindanceapp.ui.viewmodels.CollectionPickerViewModel
-import dev.vladleesi.braindanceapp.ui.viewmodels.PickerState
-import dev.vladleesi.braindanceapp.utils.withThousandsSeparators
-import kotlinx.coroutines.CoroutineScope
 import kotlin.js.JsExport
-
-/** What the picker shows for the game it is open for. */
-@JsExport
-class PickerView internal constructor(
-    state: PickerState,
-) {
-    val kind: PickerKind =
-        when (state) {
-            PickerState.Closed -> PickerKind.Closed
-            is PickerState.Loading -> PickerKind.Loading
-            is PickerState.Failed -> PickerKind.Failed
-            is PickerState.Open -> PickerKind.Open
-        }
-    private val open: PickerState.Open? = state as? PickerState.Open
-    val standing: StandingKind? = open?.standing?.toKind()
-
-    /** The status that is set, or null when none is, or for a status this app does not know. */
-    val status: LibraryStatusKey? = (open?.standing as? GameStanding.InCollection)?.status?.toKey()
-    val lists: Array<PickerListView> =
-        open
-            ?.lists
-            ?.map {
-                PickerListView(
-                    it.list.id,
-                    it.list.name,
-                    it.list.gameCount,
-                    it.list.gameCount.withThousandsSeparators(),
-                    it.ticked,
-                )
-            }.orEmpty()
-            .toTypedArray()
-
-    /** False when the player has all the lists they can make. */
-    val canCreateList: Boolean = open?.canCreateList ?: false
-    val maxLists: Int? = open?.caps?.lists
-    val maxGamesPerList: Int? = open?.caps?.gamesPerList
-}
 
 /**
  * The collection and lists picker, opened for one game at a time. It belongs to the screen that shows it, and is
  * disposed with it, but every choice is saved in the background even then. Its commands do nothing once disposed.
+ * It follows its own view model, so its views stop when that one is cleared, whatever the screen's scope does.
  */
 @JsExport
 class CollectionPicker internal constructor(
     private val viewModel: CollectionPickerViewModel,
-    scope: CoroutineScope,
     private val isDisposed: () -> Boolean,
 ) {
     private val view = DerivedView(viewModel.state.value, ::PickerView)
@@ -61,7 +21,7 @@ class CollectionPicker internal constructor(
     val state: Observable<PickerView> = view.observable
 
     init {
-        view.follow(scope, viewModel.state)
+        view.follow(viewModel.viewModelScope, viewModel.state)
     }
 
     /** Opens the picker for the game [gameId] and reads where it stands and the lists. */

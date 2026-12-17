@@ -159,7 +159,13 @@
 .bd-lib-tabs__row {
     display: flex;
     gap: 8px;
-    overflow-x: auto;
+}
+
+/* Chips wrap from 48em, so a mouse never needs a sideways scroll. Phones scroll them edge to edge. */
+@media (width >= 48em) {
+    .bd-lib-tabs__row--chips {
+        flex-wrap: wrap;
+    }
 }
 
 /*
@@ -383,11 +389,22 @@
         height: 36px;
     }
 
-    /* The mark is smaller than a computer's, and its touch target is not: 44 by 44 around the same 38 by 36. */
+    /*
+     * The mark is smaller than a computer's, and its touch target is not: 44 by 44 around the same 38 by 36. The two
+     * targets share the 2px between the marks, 1px each, and take the rest of their width from the outside, so they
+     * never overlap.
+     */
     .bd-lib-view__option::after {
         content: "";
         position: absolute;
-        inset: -4px -3px;
+    }
+
+    .bd-lib-view__option:first-of-type::after {
+        inset: -4px -1px -4px -5px;
+    }
+
+    .bd-lib-view__option:last-of-type::after {
+        inset: -4px -5px -4px -1px;
     }
 }
 
@@ -409,12 +426,13 @@
 }
 
 /*
- * Three covers across a phone, and fewer as the text size grows: a column is never narrower than 6rem, so a title at a
- * large text size has room for its words and is not cut in the middle of one.
+ * Three covers across a phone, and two at 200% text, as the apps have it: a column is at least 100px wide, and 50px
+ * wider for every doubling of the text size (the apps' share of one half), so a title at a large text size has room
+ * for its words and is not cut in the middle of one.
  */
 @media (width < 48em) {
     .bd-lib-grid {
-        grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr));
+        grid-template-columns: repeat(auto-fill, minmax(calc(50px + 3.125rem), 1fr));
         gap: 20px 10px;
     }
 }
@@ -561,7 +579,7 @@
     width: 100%;
     margin-top: 8px;
     display: grid;
-    gap: 8px;
+    gap: var(--bd-button-gap);
 }
 
 .bd-lib-empty__actions > * {
@@ -1245,7 +1263,7 @@
     display: flex;
     flex-wrap: wrap;
     justify-content: flex-end;
-    gap: 12px;
+    gap: var(--bd-button-gap);
 }
 
 /* On a phone the buttons stack at full width, the main action first, as in the app. */

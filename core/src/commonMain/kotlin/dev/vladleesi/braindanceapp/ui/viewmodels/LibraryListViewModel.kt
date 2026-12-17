@@ -9,7 +9,6 @@ import dev.vladleesi.braindanceapp.data.repository.LibraryRead
 import dev.vladleesi.braindanceapp.data.repository.LibraryReadFailure
 import dev.vladleesi.braindanceapp.data.repository.LibraryRepository
 import dev.vladleesi.braindanceapp.data.repository.LibrarySort
-import dev.vladleesi.braindanceapp.data.repository.LibrarySummary
 import dev.vladleesi.braindanceapp.data.repository.ListEntry
 import dev.vladleesi.braindanceapp.data.repository.ListHeader
 import dev.vladleesi.braindanceapp.data.repository.ListRequest
@@ -19,34 +18,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-
-/** Why a list's name or description was not accepted. */
-enum class ListFormProblem {
-    /** The name is empty, longer than 60 characters, or has control characters. */
-    Name,
-
-    /** The description is longer than 300 characters or has control characters other than line breaks and tabs. */
-    Description,
-
-    /** The player already has as many lists as they can. */
-    AtLimit,
-
-    /** There is nothing to save it to, such as after the list was deleted. */
-    NotAvailable,
-}
-
-/** What a list's page shows. */
-data class LibraryListState(
-    val account: LibraryAccount,
-    val listId: String,
-    /** The list as the memory has it, with an edit still being saved, or as its first page read it. */
-    val header: ListHeader?,
-    /** The overview, for the side column and the limits. */
-    val summary: LibrarySummary?,
-    /** The list is unknown, deleted, or another account's, which all look the same. */
-    val notFound: Boolean,
-    val pager: PagerState<LibraryItem>,
-)
 
 /**
  * One of the player's lists: its header and games, with edit and delete. The list may be one the player made a moment

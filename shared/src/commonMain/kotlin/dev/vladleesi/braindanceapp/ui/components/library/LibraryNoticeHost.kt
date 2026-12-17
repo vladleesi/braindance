@@ -15,6 +15,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -40,11 +41,14 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.currentStateAsState
+import dev.vladleesi.braindanceapp.data.library.LibraryStatus
+import dev.vladleesi.braindanceapp.data.repository.LibraryFailure
 import dev.vladleesi.braindanceapp.data.repository.LibraryNotice
 import dev.vladleesi.braindanceapp.data.repository.LibraryNoticeContent
 import dev.vladleesi.braindanceapp.data.repository.LibraryRepository
@@ -54,6 +58,7 @@ import dev.vladleesi.braindanceapp.resources.library_notice_view_list
 import dev.vladleesi.braindanceapp.system.prefersReducedMotion
 import dev.vladleesi.braindanceapp.ui.components.LocalModalCover
 import dev.vladleesi.braindanceapp.ui.components.LocalOverlayHost
+import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.CornerShapes
 import dev.vladleesi.braindanceapp.ui.style.Dimens
 import dev.vladleesi.braindanceapp.ui.style.icons.AlertCircle
@@ -62,19 +67,22 @@ import dev.vladleesi.braindanceapp.ui.style.inverseText
 import dev.vladleesi.braindanceapp.ui.style.productType
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 /** How long a toast with an action stays, before the system's own wish for more time. */
-internal const val ACTION_NOTICE_MILLIS = 8_000L
+internal val ACTION_NOTICE = 8.seconds
 
 /** How long a toast without an action stays. */
-internal const val PLAIN_NOTICE_MILLIS = 4_000L
+internal val PLAIN_NOTICE = 4.seconds
 
 /** The wait before a toast shows, so a screen that is still moving in has settled (route changes take 300 ms). */
-internal const val NOTICE_SETTLE_MILLIS = 350L
+internal val NOTICE_SETTLE = 350.milliseconds
 
 /** Names the toast, for the test that it is a pill. */
 internal const val NOTICE_TAG = "library-notice"
-private const val TICK_MILLIS = 100L
+private val TICK = 100.milliseconds
 private const val FADE_MILLIS = 120
 private val IconSize = 20.dp
 private const val MAX_LINES = 3
@@ -111,7 +119,7 @@ internal fun LibraryNoticeHost(
     modifier: Modifier = Modifier,
 ) {
     val notice by repository.notice.collectAsStateWithLifecycle()
-    val covered = LocalModalCover.current.isCovered || LocalOverlayHost.current?.content != null
+    val covered = LocalModalCover.current?.isCovered == true || LocalOverlayHost.current?.content != null
     val resumed =
         LocalLifecycleOwner.current.lifecycle
             .currentStateAsState()
@@ -129,19 +137,20 @@ internal fun LibraryNoticeHost(
             return@LaunchedEffect
         }
         // A toast already on screen is replaced at once: only a first one waits for the screen to settle.
-        if (shownId == null) delay(NOTICE_SETTLE_MILLIS)
+        if (shownId == null) delay(NOTICE_SETTLE)
         shownId = current.id
-        val base = if (current.action() != null) ACTION_NOTICE_MILLIS else PLAIN_NOTICE_MILLIS
+        val base = if (current.action() != null) ACTION_NOTICE else PLAIN_NOTICE
         var remaining =
-            accessibility?.calculateRecommendedTimeoutMillis(
-                originalTimeoutMillis = base,
-                containsIcons = true,
-                containsText = true,
-                containsControls = current.action() != null,
-            ) ?: base
-        while (remaining > 0) {
-            delay(TICK_MILLIS)
-            if (!paused) remaining -= TICK_MILLIS
+            accessibility
+                ?.calculateRecommendedTimeoutMillis(
+                    originalTimeoutMillis = base.inWholeMilliseconds,
+                    containsIcons = true,
+                    containsText = true,
+                    containsControls = current.action() != null,
+                )?.milliseconds ?: base
+        while (remaining > Duration.ZERO) {
+            delay(TICK)
+            if (!paused) remaining -= TICK
         }
         repository.dismiss(current.id)
     }
@@ -252,3 +261,31 @@ private fun NoticeButton(
         )
     }
 }
+
+@Composable
+private fun NoticePreviewFrame(
+    darkTheme: Boolean,
+    notice: LibraryNotice,
+) {
+    BraindanceTheme(darkTheme = darkTheme) {
+        Box(Modifier.padding(Dimens.space4)) {
+            NoticePill(notice = notice, onUndo = {}, onViewList = {}, onActionHeld = {})
+        }
+    }
+}
+
+@Preview
+@Composable
+internal fun LibraryNoticeWithActionPreview() =
+    NoticePreviewFrame(
+        darkTheme = true,
+        notice = LibraryNotice(1, LibraryNoticeContent.AddedToStatus(LibraryStatus.Playing), canUndo = true),
+    )
+
+@Preview
+@Composable
+internal fun LibraryNoticePlainLightPreview() =
+    NoticePreviewFrame(
+        darkTheme = false,
+        notice = LibraryNotice(2, LibraryNoticeContent.Failed(LibraryFailure.Network), canUndo = false),
+    )

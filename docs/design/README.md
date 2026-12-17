@@ -32,7 +32,9 @@ step. No blur, glow, gradient, or gap. Draw it with `Modifier.echoTrail(step, ra
 
 **Where it lives**
 
-- The primary button, one per screen or hero. Pressed, it slides 2 dp into the trail and the trail disappears.
+- The primary button, one per screen or hero. Pressed, it slides 2 dp into the trail and the trail disappears. Leave
+  `Dimens.buttonGap` (12 dp, `--bd-button-gap` on the web) between it and a button below or beside it: the trail
+  reaches 6 dp, 9 dp on hover, so a smaller gap lets it touch the next button.
 - The chosen theme. Static, with no hover change.
 - Cover cards on hover and keyboard focus, desktop only. Never at rest, never on touch.
 - The active navigation item: a three-stripe mark (`NavMarker`, 7 × 3 dp bars). The parent tab stays selected when
@@ -154,6 +156,14 @@ spans the width. Featured games follow on the page ground, with their count besi
 desktop and up to two lines on phones. Platforms show three, then a "+N" pill that expands the list in place. Missing
 data is hidden, never "Unknown" or "—". With one score, show one.
 
+**Sideways scrollers.** Every sideways scroller runs edge to edge on Android, iOS, and phone web: a shelf, the
+filter and status chips, the media strip, the library's chips. The row leaves the gutter, takes it back as padding, and
+its items slide out at the screen's edge. In Compose use `Modifier.scrollThroughGutter` (`PageColumn.kt`) for a row in
+a scrolling column, or a `LazyRow` with the gutter as `contentPadding` (and `bleedPast` under a parent that insets it).
+On the web add `bd-edge-scroll`, which does it below 48em. From 48em the row stays in the page's column: shelves and the
+media strip scroll there, filters and chips wrap. Exceptions: the library's segmented tab track, a control that scrolls
+inside its own pill, and the full screen media viewers.
+
 **Shelves.** A shelf is one line of cover cards. On Home's desktop layout the row fits as many cards as the page
 column holds and never scrolls. On phones, and for Similar games on Game details, a shelf scrolls sideways, edge to
 edge through the gutter. A shelf never wraps into a grid. On the web, Similar games is the same shelf as Home's Most
@@ -233,12 +243,15 @@ it must decode everywhere the square one does.
 
 **Dialogs.** A modal card (`AppDialog`) in the `surface` fill and `large` corners, at most `Dimens.authFormWidth` wide,
 for a question the person must answer before anything goes on, such as signing out while changes have not been saved.
-Order: a heading, the words, a reason line when something failed, then the buttons stacked at full width. The primary
+Order: a heading, the words, a reason line when something failed, then the buttons stacked at full width, `buttonGap`
+apart. The primary
 action is the way to fix it (Try again), the `DangerButton` is the one that gives something up, and Cancel is the quiet
 way out. Back is Cancel. A tap outside does nothing, and no button has focus until the person picks one, so a screen
-reader starts at the heading. The words scroll and the buttons stay at large text. A reason line has the alert icon in
-`danger`, and says "Saving…" in plain text while another try runs. Use a dialog only when the page cannot go on without
-an answer. Nothing else in the app asks this way.
+reader starts at the heading. The whole card scrolls at large text. A reason line has the alert icon in
+`danger`, and says "Saving…" in plain text while another try runs. A form dialog, such as a list's name and its
+description or deleting a list (`ListDialogs.kt`), is the same card with a close X in the header and its fields as the
+words. Use a dialog only when the page cannot go on without an answer, or for a short form that needs the whole
+person's attention. Nothing else in the app asks this way.
 
 **Messages.** A short message, such as the coming-soon note a pressed control shows, is a pill in the inverse colors
 (`ComingSoonToastHost`), centered and clear of the bottom bar.
@@ -297,7 +310,7 @@ Sentence case. Buttons start with a verb ("Add to collection", "Sign in"). Dates
 | Navigation | [`BottomBar.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/BottomBar.kt) |
 | Collection picker (sheet, popover, and dialog) | [`CollectionPickerSheet.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/library/CollectionPickerSheet.kt), [`PickerParts.tsx`](../../webApp/src/app/components/library/PickerParts.tsx) |
 | Toast with an action | [`LibraryNoticeHost.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/library/LibraryNoticeHost.kt), [`Toast.tsx`](../../webApp/src/app/components/shell/Toast.tsx) |
-| Dialog | [`AppDialog.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/AppDialog.kt), used by [`SignOutDialogs.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/screens/SignOutDialogs.kt) |
+| Dialog | [`AppDialog.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/AppDialog.kt), used by [`SignOutDialogs.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/screens/SignOutDialogs.kt) and [`ListDialogs.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/library/ListDialogs.kt) |
 | Danger button | [`Buttons.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/Buttons.kt) (`DangerButton`) |
 | Sign-in and account fields, chips, links, and notices | [`AuthFields.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/auth/AuthFields.kt), [`AuthComponents.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/auth/AuthComponents.kt) |
 | Sign in with Google | [`GoogleSignInButton.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/auth/GoogleSignInButton.kt) |

@@ -3,6 +3,7 @@
 package dev.vladleesi.braindanceapp.ui.library
 
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
@@ -13,6 +14,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import dev.vladleesi.braindanceapp.data.auth.AuthState
+import dev.vladleesi.braindanceapp.data.repository.FakeLibraryRepository
+import dev.vladleesi.braindanceapp.data.repository.LibraryFailure
 import dev.vladleesi.braindanceapp.data.repository.LibraryRead
 import dev.vladleesi.braindanceapp.data.repository.LibraryReadFailure
 import dev.vladleesi.braindanceapp.navigation.routes.BottomBarRoute
@@ -30,7 +33,7 @@ private const val BLOCK_CENTRE_TOLERANCE = 24
 /** Every state of the Library tab shows its own words (C3-6, LS1 to LS8). */
 @OptIn(ExperimentalTestApi::class)
 class LibraryScreenStatesTest {
-    private fun androidx.compose.ui.test.ComposeUiTest.count(text: String) =
+    private fun ComposeUiTest.count(text: String) =
         onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().size
 
     @Test
@@ -101,7 +104,7 @@ class LibraryScreenStatesTest {
      * to the window's bottom. A block stood in the middle of that room has the two alike, within its own padding, and
      * one at the top has nothing above it and all of the room below.
      */
-    private fun androidx.compose.ui.test.ComposeUiTest.assertCentredUnder(
+    private fun ComposeUiTest.assertCentredUnder(
         roomTop: Float,
         title: String,
         lastButton: String,
@@ -184,7 +187,7 @@ class LibraryScreenStatesTest {
             onNodeWithText("You're offline. Showing your library as last synced.").assertIsDisplayed()
 
             sync.mutableStatus.value =
-                SyncStatus.Failed(dev.vladleesi.braindanceapp.data.repository.LibraryFailure.Other, 0)
+                SyncStatus.Failed(LibraryFailure.Other, 0)
             waitForIdle()
             onNodeWithText("Your library could not be refreshed. What you see may be out of date.").assertIsDisplayed()
 
@@ -198,7 +201,7 @@ class LibraryScreenStatesTest {
         runComposeUiTest {
             val sync = FakeLibrarySync()
             sync.mutableStatus.value =
-                SyncStatus.Failed(dev.vladleesi.braindanceapp.data.repository.LibraryFailure.Network, 0)
+                SyncStatus.Failed(LibraryFailure.Network, 0)
             val fake = fakeLibrary(summary = null)
             fake.summaryRead = LibraryRead.Failed(LibraryReadFailure.Network)
             fake.shelfPage = { LibraryRead.Failed(LibraryReadFailure.Network) }
@@ -219,7 +222,5 @@ class LibraryScreenStatesTest {
 }
 
 private object FakeLibraryRepositoryUnknown {
-    fun build() =
-        dev.vladleesi.braindanceapp.data.repository
-            .FakeLibraryRepository(AuthState.Unknown)
+    fun build() = FakeLibraryRepository(AuthState.Unknown)
 }

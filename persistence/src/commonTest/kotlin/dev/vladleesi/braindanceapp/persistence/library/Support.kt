@@ -52,7 +52,7 @@ internal fun Harness.signInAndSync(user: String = "user-a") {
     pass(PAST_DEBOUNCE)
 }
 
-internal val PAST_DEBOUNCE = 100L.let { kotlin.time.Duration.parse("${it}ms") }
+internal val PAST_DEBOUNCE = 100.milliseconds
 
 /** Makes every request fail as when there is no connection. */
 internal fun Harness.goOffline() {

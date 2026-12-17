@@ -15,6 +15,7 @@ import { PickerHost, usePickerTarget } from "../components/library/PickerParts";
 import { Breadcrumb } from "../components/ui/Breadcrumb";
 import { Button, ButtonLink, IconButton } from "../components/ui/Button";
 import { Icon } from "../components/ui/Icon";
+import { imageSrc } from "../components/ui/images";
 import { SectionNotice } from "../components/ui/SectionNotice";
 import { Skeleton } from "../components/ui/Skeleton";
 import { Link } from "../router/Link";
@@ -248,7 +249,11 @@ function GuestBlock() {
     );
 }
 
-/** The stored session could not be read, so nobody knows who is signed in. Try again reads it again. */
+/**
+ * What a session that cannot be read shows. The web never reaches it today, because the web's library repository
+ * always reports the account as readable. It stays as the exhaustive branch for the account kinds the facade maps from
+ * the shared view model, which has the kind for the mobile apps' keystore and keychain.
+ */
 function UnreadableBlock({ onRetry }: { onRetry: () => void }) {
     return (
         <EmptyBlock
@@ -331,7 +336,7 @@ function ListsOverview({
                                     <img
                                         key={cover.src}
                                         className={`bd-lib-stack__cover bd-lib-stack__cover--${index + 1}`}
-                                        src={cover.src}
+                                        src={imageSrc(cover)}
                                         alt=""
                                         loading="lazy"
                                         decoding="async"

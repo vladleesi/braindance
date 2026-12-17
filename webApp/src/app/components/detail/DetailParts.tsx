@@ -8,6 +8,7 @@ import { BackLink, usePhoneLayout } from "../browse/PageParts";
 import { Breadcrumb, type Crumb } from "../ui/Breadcrumb";
 import { classes } from "../ui/classes";
 import { Icon } from "../ui/Icon";
+import { imageSrc, imageSrcSet } from "../ui/images";
 import { Skeleton } from "../ui/Skeleton";
 import { ExternalLink } from "../ui/TextLink";
 
@@ -27,6 +28,7 @@ export function DetailHero({
     children: ReactNode;
 }) {
     const image = backdrop ?? coverBackdrop;
+    const srcSet = image ? imageSrcSet(image) : undefined;
     return (
         <div
             className={classes(
@@ -40,9 +42,9 @@ export function DetailHero({
                 <>
                     <img
                         className="bd-detail-hero__backdrop"
-                        src={image.src}
-                        srcSet={image.srcSet ?? undefined}
-                        sizes={image.srcSet ? "100vw" : undefined}
+                        src={imageSrc(image)}
+                        srcSet={srcSet}
+                        sizes={srcSet ? "100vw" : undefined}
                         alt=""
                         aria-hidden="true"
                         // The page's largest image, so the browser fetches it first.

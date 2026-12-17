@@ -2,11 +2,15 @@
 
 package dev.vladleesi.braindanceapp.web
 
+import androidx.lifecycle.viewModelScope
 import dev.vladleesi.braindanceapp.data.auth.SessionEndListener
+import dev.vladleesi.braindanceapp.data.repository.LibraryRepository
+import dev.vladleesi.braindanceapp.ui.viewmodels.CollectionPickerViewModel
 import dev.vladleesi.braindanceapp.ui.viewmodels.LibraryAccount
 import io.ktor.http.HttpStatusCode
 import kotlinx.browser.window
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.job
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
@@ -197,6 +201,73 @@ internal class LibraryFacadeTest : FacadeTest() {
         }
 
     @Test
+    fun aDisposedPickerPublishesNothingWhenTheLibraryChangesAfterwards() =
+        runFacadeTest {
+            val app = backendApp()
+            signIn(app)
+            val gone = app.openGame(GAME_ID)
+            advanceUntilIdle()
+            gone.picker.open(GAME_ID)
+            advanceUntilIdle()
+            val atDispose = gone.picker.state.get()
+            gone.dispose()
+
+            val other = app.openGame(GAME_ID).alsoDisposeLater { dispose() }
+            advanceUntilIdle()
+            other.picker.open(GAME_ID)
+            advanceUntilIdle()
+            other.picker.pickStatus(LibraryStatusKey.Playing)
+            advanceUntilIdle()
+
+            assertSame(atDispose, gone.picker.state.get(), "a picker that is gone publishes no new view")
+            assertEquals(
+                StandingKind.InCollection,
+                other.picker.state
+                    .get()
+                    .standing,
+                "the live picker saw the change",
+            )
+            val before = requests.size
+            gone.picker.open(GAME_ID)
+            gone.picker.retry()
+            gone.picker.close()
+            gone.picker.pickStatus(LibraryStatusKey.Completed)
+            gone.picker.removeFromCollection()
+            gone.picker.removeFromWishlist()
+            gone.picker.toggleList(LIST_ID)
+            assertEquals(ListProblemKey.NotAvailable, gone.picker.createList("A list"))
+            advanceUntilIdle()
+            assertEquals(before, requests.size, "every command of a disposed picker does nothing")
+        }
+
+    @Test
+    fun aPickerFollowsItsOwnViewModelSoItsViewsEndWithIt() =
+        runFacadeTest {
+            var repository: LibraryRepository? = null
+            // The graph builds its session end listeners with the session manager, the library's first user.
+            val probe =
+                module {
+                    single<SessionEndListener> {
+                        repository = get<LibraryRepository>()
+                        SessionEndListener {}
+                    }
+                }
+            val app = backendApp(extraModules = listOf(probe))
+            signIn(app)
+            val holder = HolderScope()
+            val viewModel = holder.viewModel("picker") { CollectionPickerViewModel(checkNotNull(repository)) }
+            val scopeJob = viewModel.viewModelScope.coroutineContext.job
+            val before = scopeJob.children.count()
+
+            CollectionPicker(viewModel, isDisposed = { holder.disposed })
+
+            assertEquals(before + 1, scopeJob.children.count(), "the views are followed in the view model's own scope")
+            holder.dispose()
+            advanceUntilIdle()
+            assertEquals(0, scopeJob.children.count(), "nothing of the picker is left running")
+        }
+
+    @Test
     fun signingOutEmptiesTheLibraryAndItsUndo() =
         runFacadeTest {
             val app = backendApp()
@@ -220,13 +291,9 @@ internal class LibraryFacadeTest : FacadeTest() {
         }
 
     @Test
-    fun theViewChoiceIsTheOnlyLibraryValueInBrowserStorageAndAnythingElseReadsAsTheGrid() =
+    fun theLibraryKeepsNoDataInBrowserStorageAndOnlyTheSessionFlagIsThere() =
         runFacadeTest {
-            window.localStorage.setItem("braindance.libraryView", "<script>")
             val app = backendApp()
-            assertEquals(LibraryViewKind.Grid, app.libraryView.state.get(), "an unknown value is the default")
-            app.libraryView.choose(LibraryViewKind.List)
-            assertEquals("list", window.localStorage.getItem("braindance.libraryView"))
             signIn(app)
             val game = app.openGame(GAME_ID).alsoDisposeLater { dispose() }
             advanceUntilIdle()
@@ -235,16 +302,13 @@ internal class LibraryFacadeTest : FacadeTest() {
             game.picker.pickStatus(LibraryStatusKey.Backlog)
             advanceUntilIdle()
             assertEquals(
-                setOf("braindance.libraryView", "braindance.signedIn"),
+                setOf("braindance.signedIn"),
                 window.localStorage.keys(),
-                "no library data in localStorage",
+                "no library data in localStorage; the look preferences are TypeScript's, in their own module",
             )
             assertTrue(window.sessionStorage.keys().isEmpty(), "none in sessionStorage")
             val stored = window.localStorage.keys().mapNotNull(window.localStorage::getItem)
             assertTrue(stored.none { "playing" in it || "backlog" in it || "$GAME_ID" in it }, "$stored")
-            assertEquals(LibraryViewKind.List, app.libraryView.state.get())
-            val reopened = backendApp()
-            assertEquals(LibraryViewKind.List, reopened.libraryView.state.get(), "remembered across reloads")
         }
 
     @Test

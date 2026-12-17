@@ -12,7 +12,7 @@ function card(): HTMLElement {
 }
 
 function signIn(fake: FakeApp, overrides: Parameters<typeof sessionView>[0] = {}) {
-    act(() => fake.session.set(sessionView({ signedIn: true, label: "Ada", initial: "A", ...overrides })));
+    act(() => fake.session.set(sessionView({ signedIn: true, label: "Ada", ...overrides })));
 }
 
 describe("Profile account card for someone signed in", () => {
@@ -39,7 +39,7 @@ describe("Profile account card for someone signed in", () => {
     it("shows the user icon and a bar while the label is read, and never the word Signed in", async () => {
         const fake = fakeApp();
         await renderApp("/profile", fake);
-        signIn(fake, { label: null, initial: null, resolving: true });
+        signIn(fake, { label: null, resolving: true });
 
         expect(card().querySelector(".bd-account-card__avatar svg")).toBeTruthy();
         expect(within(card()).getByText(strings.signedInAs)).toBeTruthy();
@@ -50,7 +50,7 @@ describe("Profile account card for someone signed in", () => {
     it("says only Signed in when no label can be read", async () => {
         const fake = fakeApp();
         await renderApp("/profile", fake);
-        signIn(fake, { label: null, initial: null });
+        signIn(fake, { label: null });
 
         expect(within(card()).getByRole("heading", { level: 2, name: strings.signedIn })).toBeTruthy();
         expect(within(card()).queryByText(strings.signedInAs)).toBeNull();

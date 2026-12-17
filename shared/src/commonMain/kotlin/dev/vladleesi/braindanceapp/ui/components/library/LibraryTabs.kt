@@ -34,6 +34,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import dev.vladleesi.braindanceapp.data.library.LibraryStatus
 import dev.vladleesi.braindanceapp.navigation.routes.LibrarySection
 import dev.vladleesi.braindanceapp.resources.Res
@@ -42,6 +43,7 @@ import dev.vladleesi.braindanceapp.resources.library_tab_collection
 import dev.vladleesi.braindanceapp.resources.library_tab_lists
 import dev.vladleesi.braindanceapp.resources.library_tab_wishlist
 import dev.vladleesi.braindanceapp.ui.components.Chip
+import dev.vladleesi.braindanceapp.ui.components.scrollThroughGutter
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.CornerShapes
 import dev.vladleesi.braindanceapp.ui.style.Dimens
@@ -59,15 +61,6 @@ import org.jetbrains.compose.resources.stringResource
 private const val PREVIEW_TOTAL = 1234
 private const val PREVIEW_WISHLIST = 12
 private const val PREVIEW_PLAYING = 3
-
-/** The three parts of the Library the player switches between. */
-internal enum class LibraryTab(
-    val section: LibrarySection,
-) {
-    Collection(LibrarySection.All),
-    Wishlist(LibrarySection.Wishlist),
-    Lists(LibrarySection.Lists),
-}
 
 /** The name of a tab: Collection, Wishlist or Lists. */
 @Composable
@@ -182,17 +175,18 @@ internal val CollectionSections: List<LibrarySection> =
 
 /**
  * The chips of the Collection tab: radio buttons that scroll sideways, the selected one filled and checked, each named
- * "{name}, {count}".
+ * "{name}, {count}". They run edge to edge, through the gutter the page's [parentInset] leaves.
  */
 @Composable
 internal fun LibraryChips(
     selected: LibrarySection,
     counts: Map<LibrarySection, Int?>,
     onSelect: (LibrarySection) -> Unit,
+    parentInset: Dp,
     modifier: Modifier = Modifier,
 ) {
     Row(
-        modifier = modifier.horizontalScroll(rememberScrollState()).selectableGroup(),
+        modifier = modifier.scrollThroughGutter(rememberScrollState(), parentInset).selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(Dimens.space2),
     ) {
         for (section in CollectionSections) {
@@ -239,6 +233,7 @@ internal fun LibraryChipsLightPreview() {
     BraindanceTheme(darkTheme = false) {
         Box(Modifier.padding(Dimens.space4)) {
             LibraryChips(
+                parentInset = Dimens.space4,
                 selected = LibrarySection.Playing,
                 counts =
                     sectionCounts(

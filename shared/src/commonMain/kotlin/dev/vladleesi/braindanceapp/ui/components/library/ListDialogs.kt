@@ -208,9 +208,6 @@ internal fun LibraryTextField(
     }
 }
 
-/** What the form is for. */
-internal enum class ListFormMode { New, Edit }
-
 /**
  * The New list and Edit list dialog. [onSubmit] gets the cleaned-up input from the field texts and answers what is
  * wrong, or null when it took the values: then the screen closes the dialog. A second tap of the main button while

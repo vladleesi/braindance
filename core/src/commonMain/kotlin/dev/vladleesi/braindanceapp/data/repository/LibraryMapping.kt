@@ -20,24 +20,6 @@ import dev.vladleesi.braindanceapp.utils.toCoverUrl
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.JsonPrimitive
 
-/** The backend sent something its contract does not allow, such as a live list without a name. */
-internal class LibraryContractException(
-    message: String,
-) : Exception(message)
-
-/** A read found the list deleted for good. */
-internal class ListGoneException : Exception("The list is deleted")
-
-/** The entry's optional fields, kept so that removing a game from the collection can be taken back. */
-internal data class EntryFields(
-    val rating: String?,
-    val hours: Double?,
-    val platformId: Int?,
-    val startedOn: String?,
-    val finishedOn: String?,
-    val notes: String?,
-)
-
 internal fun LibraryEntry.toFields(): EntryFields = EntryFields(rating, hours, platformId, startedOn, finishedOn, notes)
 
 /** A change that sets [status] and the [fields] that are set. A removal cleared every other field already. */

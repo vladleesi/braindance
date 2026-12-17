@@ -2,19 +2,15 @@
 
 package dev.vladleesi.braindanceapp.persistence.library
 
-import androidx.room3.RoomDatabase
-import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.SQLiteException
+import dev.vladleesi.braindanceapp.data.auth.AuthState
 import dev.vladleesi.braindanceapp.data.library.LibraryStatus
 import dev.vladleesi.braindanceapp.data.library.LostChanges
 import dev.vladleesi.braindanceapp.data.repository.LibraryFailure
 import dev.vladleesi.braindanceapp.data.repository.LibraryNoticeContent
 import dev.vladleesi.braindanceapp.data.repository.LibraryRead
 import dev.vladleesi.braindanceapp.data.repository.LibraryReadFailure
-import dev.vladleesi.braindanceapp.persistence.DatabaseFiles
-import dev.vladleesi.braindanceapp.persistence.newTestDatabaseFiles
 import dev.vladleesi.braindanceapp.persistence.overwriteWithGarbage
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.TestResult
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -24,41 +20,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-
-/**
- * Database files whose next opens fail with [failure], as a full disk or a locked device would, or wait for [hold],
- * as a slow disk would. [opens] counts the opens that were tried, failed or not.
- */
-internal class FlakyDatabaseFiles(
-    private val inner: DatabaseFiles = newTestDatabaseFiles(),
-) : DatabaseFiles by inner {
-    var failure: Throwable? = null
-
-    /** While set, an open waits for it to complete before it goes on. */
-    var hold: CompletableDeferred<Unit>? = null
-
-    var opens = 0
-        private set
-
-    /** While set, deleting the files throws it, as a file that cannot be removed would. Nothing is deleted. */
-    var deleteFailure: Throwable? = null
-
-    override fun deleteAll() {
-        deleteFailure?.let { throw it }
-        inner.deleteAll()
-    }
-
-    override fun builder(): RoomDatabase.Builder<dev.vladleesi.braindanceapp.persistence.BraindanceDatabase> =
-        inner.builder().addCallback(
-            object : RoomDatabase.Callback() {
-                override suspend fun onOpen(connection: SQLiteConnection) {
-                    opens += 1
-                    hold?.await()
-                    failure?.let { throw it }
-                }
-            },
-        )
-}
+import kotlin.time.Duration.Companion.minutes
 
 /**
  * A database that cannot be opened is deleted only when it is damaged or another account's. Anything else, such as a
@@ -95,7 +57,7 @@ class OpenFailureTest {
             files.failure = null
             harness.goOnline()
             harness.repository.foreground()
-            harness.pass(kotlin.time.Duration.parse("2m"))
+            harness.pass(2.minutes)
 
             assertNull(harness.pendingEntry(5), "adopted after the retry, and the change was sent")
             assertEquals(mapOf(5L to "playing"), harness.backend.liveEntries())
@@ -137,7 +99,7 @@ class OpenFailureTest {
             files.failure = null
             harness.goOnline()
             harness.repository.foreground()
-            harness.pass(kotlin.time.Duration.parse("2m"))
+            harness.pass(2.minutes)
 
             assertNull(harness.list(id), "the refused list was not made behind the player's back")
             assertEquals(false, harness.backend.listExists(id))
@@ -252,7 +214,7 @@ class OpenFailureTest {
             harness.signInAndSync("user-a")
             harness.stop()
             harness.sessions.value =
-                dev.vladleesi.braindanceapp.data.auth.AuthState
+                AuthState
                     .SignedIn("user-b")
             harness.start()
             harness.settle()
@@ -290,7 +252,7 @@ class OpenFailureTest {
             harness.stop()
             harness.backend.serverSetStatus(2, "playing")
             harness.sessions.value =
-                dev.vladleesi.braindanceapp.data.auth.AuthState
+                AuthState
                     .SignedIn("user-b")
             harness.start()
             harness.settle()

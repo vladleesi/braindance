@@ -910,7 +910,7 @@ internal class OfflineLibraryRepository(
         }
     }
 
-    override suspend fun refreshSummary(maxAgeSeconds: Int?): LibraryRead<Unit> {
+    override suspend fun refreshSummary(maxAge: Duration?): LibraryRead<Unit> {
         val started = epoch.value
         val ready = awaitReady(started)
         if (ready is Ready.Gone) return LibraryRead.Dropped
@@ -923,9 +923,9 @@ internal class OfflineLibraryRepository(
                 ?.let(Instant::fromEpochMilliseconds)
         val age = lastPull?.let { clock.now() - it }
         val fresh =
-            age != null && age < (maxAgeSeconds?.seconds ?: SUMMARY_MAX_AGE) && mutableMemory.value.summary != null
+            age != null && age < (maxAge ?: SUMMARY_MAX_AGE) && mutableMemory.value.summary != null
         if (fresh) return LibraryRead.Value(Unit)
-        if (maxAgeSeconds == null && age != null && age < SUMMARY_MAX_AGE) return LibraryRead.Value(Unit)
+        if (maxAge == null && age != null && age < SUMMARY_MAX_AGE) return LibraryRead.Value(Unit)
         if (controller.backoffActive()) return LibraryRead.Value(Unit)
         val report = controller.request(RunKind.Auto)
         if (epoch.value != started) return LibraryRead.Dropped

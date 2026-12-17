@@ -8,8 +8,13 @@ import dev.vladleesi.braindanceapp.domain.games.OverviewHighlight
 import dev.vladleesi.braindanceapp.navigation.BrowserReturnPath
 import dev.vladleesi.braindanceapp.navigation.BrowserReturnPath.Companion.RETURN_PATH_KEY
 import dev.vladleesi.braindanceapp.ui.auth.BrowserAuthReturn
+import dev.vladleesi.braindanceapp.ui.components.home.GameCardModel
+import dev.vladleesi.braindanceapp.ui.viewmodels.EventCardModel
+import dev.vladleesi.braindanceapp.ui.viewmodels.EventDateLabel
+import dev.vladleesi.braindanceapp.ui.viewmodels.EventStatus
 import dev.vladleesi.braindanceapp.ui.viewmodels.GameBadge
 import dev.vladleesi.braindanceapp.ui.viewmodels.GameWebsiteType
+import dev.vladleesi.braindanceapp.ui.viewmodels.RelatedGame
 import dev.vladleesi.braindanceapp.utils.StoreType
 import kotlinx.browser.window
 import kotlinx.coroutines.Dispatchers
@@ -273,43 +278,6 @@ internal class StartupAndRoutesTest : FacadeTest() {
         }
 
     @Test
-    fun theThemeIsRestoredAndKept() {
-        val stored = mutableMapOf("braindance.lightTheme" to "true")
-        val storage =
-            object : PreferenceStorage {
-                override fun get(key: String) = stored[key]
-
-                override fun set(
-                    key: String,
-                    value: String,
-                ) {
-                    stored[key] = value
-                }
-
-                override fun remove(key: String) {
-                    stored.remove(key)
-                }
-            }
-        val theme = ThemeHolder(storage)
-        assertEquals(ThemeKind.Light, theme.state.get().mode, "the legacy flag still counts")
-
-        theme.choose(ThemeKind.System)
-
-        assertEquals(ThemeKind.System, theme.state.get().mode)
-        assertNull(theme.state.get().lightOverride)
-        assertEquals("system", stored["braindance.theme"])
-        assertEquals(
-            ThemeKind.Dark,
-            ThemeHolder(storage)
-                .also { it.choose(ThemeKind.Dark) }
-                .state
-                .get()
-                .mode,
-        )
-        assertEquals(false, ThemeHolder(storage).state.get().lightOverride)
-    }
-
-    @Test
     fun everyKeyOfTheCoreModuleHasAWebKey() {
         // The facade maps these by name; a key added in the core module must be added here too.
         GameKind.entries.forEach { it.toKey() }
@@ -338,26 +306,49 @@ internal class StartupAndRoutesTest : FacadeTest() {
     }
 
     @Test
+    fun anUnsafeCoverAddressNeverReachesTypeScriptAsAnImageOrASize() {
+        listOf(
+            "http://images.igdb.com/igdb/image/upload/t_720p/a.jpg",
+            "javascript:alert(1)",
+            "data:image/svg+xml,%3Csvg%3E",
+            "//images.igdb.com/igdb/image/upload/t_720p/a.jpg",
+            "https://user:pass@images.igdb.com/igdb/image/upload/t_720p/a.jpg",
+            "",
+            null,
+        ).forEach { url ->
+            assertNull(coverSources(url), "$url")
+            assertNull(GameCard(GameCardModel(1, "G", url.orEmpty())).image, "$url")
+            assertNull(RelatedRow(RelatedGame(1, "G", GameKind.GAME, null, url.orEmpty())).cover, "$url")
+            assertNull(EventCard(eventModel(logoUrl = url.orEmpty())).logo, "$url")
+        }
+    }
+
+    private fun eventModel(logoUrl: String) =
+        EventCardModel(
+            id = 1,
+            name = "E",
+            logoUrl = logoUrl,
+            status = EventStatus.LIVE,
+            cardDate = EventDateLabel.Today("1:00 PM"),
+            startDate = "Dec 1, 2026",
+        )
+
+    @Test
     fun aCoverHasIgdbsSmallerSizesBesideThe720pOne() {
         val cover = coverSources("https://images.igdb.com/igdb/image/upload/t_720p/abc.webp")
 
         assertEquals("https://images.igdb.com/igdb/image/upload/t_720p/abc.webp", cover?.src)
         assertEquals(
-            "https://images.igdb.com/igdb/image/upload/t_cover_small_2x/abc.webp 180w, " +
-                "https://images.igdb.com/igdb/image/upload/t_cover_big/abc.webp 264w, " +
-                "https://images.igdb.com/igdb/image/upload/t_720p/abc.webp 540w",
-            cover?.srcSet,
-        )
-        assertEquals(
-            "https://images.igdb.com/igdb/image/upload/t_cover_small_2x/abc.webp 180w, " +
-                "https://images.igdb.com/igdb/image/upload/t_cover_big/abc.webp 264w",
-            cover?.compactSrcSet,
-            "the compact list never offers the 540w size",
+            listOf(
+                ImageSize.CoverSmall2x to "https://images.igdb.com/igdb/image/upload/t_cover_small_2x/abc.webp",
+                ImageSize.CoverBig to "https://images.igdb.com/igdb/image/upload/t_cover_big/abc.webp",
+                ImageSize.CoverP720 to "https://images.igdb.com/igdb/image/upload/t_720p/abc.webp",
+            ),
+            cover?.variants?.map { it.size to it.url },
         )
         assertNull(coverSources(""))
         assertNull(coverSources("http://images.igdb.com/t_720p/abc.webp"))
-        assertNull(coverSources("https://elsewhere.example/a.webp")?.srcSet)
-        assertNull(coverSources("https://elsewhere.example/a.webp")?.compactSrcSet)
+        assertEquals(0, coverSources("https://elsewhere.example/a.webp")?.variants?.size, "another host has one size")
     }
 }
 

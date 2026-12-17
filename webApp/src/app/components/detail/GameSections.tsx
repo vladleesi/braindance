@@ -13,6 +13,7 @@ import { Button, ExternalButtonLink } from "../ui/Button";
 import { RadioChip, TabChip } from "../ui/Chip";
 import { classes } from "../ui/classes";
 import { Icon } from "../ui/Icon";
+import { imageSrc, imageUrl } from "../ui/images";
 import { DetailSection, PillLink, PlayGlyph, RailCard } from "./DetailParts";
 
 /** How many related releases show before "Show all". */
@@ -233,7 +234,7 @@ export function MediaSection({
                     )}
                 </button>
                 <div className="bd-media-thumbs">
-                    <ul ref={list} className="bd-media-thumbs__list">
+                    <ul ref={list} className="bd-media-thumbs__list bd-edge-scroll">
                         {items.map((thumb, position) => (
                             <li key={thumb.key}>
                                 <MediaThumb
@@ -270,7 +271,7 @@ export function MediaThumb({
             aria-current={current ? "true" : undefined}
             onClick={onClick}
         >
-            <img src={item.thumb} alt="" width={320} height={180} loading="lazy" decoding="async" />
+            <img src={imageUrl(item.thumb)} alt="" width={320} height={180} loading="lazy" decoding="async" />
             {item.kind.name === "Video" && (
                 <span className="bd-thumb__play" aria-hidden="true">
                     <PlayGlyph size={10} />
@@ -333,7 +334,7 @@ export function Related({ groups }: { groups: RelatedGroupView[] }) {
                                 {game.cover ? (
                                     <img
                                         className="bd-related-row__cover"
-                                        src={game.cover.src}
+                                        src={imageSrc(game.cover)}
                                         alt=""
                                         width={48}
                                         height={64}

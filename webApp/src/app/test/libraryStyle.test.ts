@@ -8,11 +8,12 @@ const read = (path: string) => readFileSync(resolve(import.meta.dirname, path), 
 const css = read("../components/library/library.css");
 const shell = read("../styles/shell.css");
 
-/** The declarations of the first rule in [sheet] whose selector is [selector]. */
+/** The declarations of every rule in [sheet] with exactly the selector [selector], joined, so a later rule counts. */
 function rule(selector: string, sheet = css): string {
-    const start = sheet.indexOf(`${selector} {`);
-    expect(start, `a rule for ${selector}`).toBeGreaterThanOrEqual(0);
-    return sheet.slice(start, sheet.indexOf("}", start));
+    const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const found = [...sheet.matchAll(new RegExp(`(?:^|\\n)[ \\t]*${escaped} \\{([^}]*)\\}`, "g"))];
+    expect(found.length, `a rule for ${selector}`).toBeGreaterThan(0);
+    return found.map((match) => match[1]).join("\n");
 }
 
 /** A px value in the declaration [property] of [declarations], as a number. */
@@ -24,16 +25,25 @@ function px(declarations: string, property: string): number {
 
 // jsdom lays nothing out, so these hold the numbers the style sheet's layout depends on, which Chrome shows.
 describe("The library's style sheet", () => {
-    it("gives the phone's view choice a 44 by 44 touch target around its smaller mark", () => {
+    it("gives the phone's view choice a 44 by 44 touch target around its smaller mark, with no overlap", () => {
         const mark = css.slice(css.indexOf("@media (width < 48em)", css.indexOf(".bd-lib-view__option:has")));
         const small = rule(".bd-lib-view__option", mark);
-        const reach = rule(".bd-lib-view__option::after", mark);
         expect(small).toContain("position: relative;");
-        const inset = reach.match(/inset: (-?\d+)px (-?\d+)px;/);
-        expect(inset, "an inset of the block and the inline side").not.toBeNull();
-        const [block, inline] = [Number(inset?.[1]), Number(inset?.[2])];
-        expect(px(small, "height") - 2 * block).toBeGreaterThanOrEqual(44);
-        expect(px(small, "width") - 2 * inline).toBeGreaterThanOrEqual(44);
+        expect(rule(".bd-lib-view__option::after", mark)).toContain("position: absolute;");
+        const insets = (selector: string) => {
+            const found = rule(selector, mark).match(/inset: (-?\d+)px (-?\d+)px (-?\d+)px (-?\d+)px;/);
+            expect(found, `${selector} insets on all four sides`).not.toBeNull();
+            return (found ?? []).slice(1).map(Number) as [number, number, number, number];
+        };
+        const first = insets(".bd-lib-view__option:first-of-type::after");
+        const last = insets(".bd-lib-view__option:last-of-type::after");
+        for (const [top, right, bottom, left] of [first, last]) {
+            expect(px(small, "height") - top - bottom).toBeGreaterThanOrEqual(44);
+            expect(px(small, "width") - right - left).toBeGreaterThanOrEqual(44);
+        }
+        // The first target ends and the second begins inside the gap between the marks, so they cannot overlap.
+        const gap = px(rule(".bd-lib-view"), "gap");
+        expect(-first[1] + -last[3]).toBeLessThanOrEqual(gap);
         // The mark keeps the size it had.
         expect([px(small, "width"), px(small, "height")]).toEqual([38, 36]);
     });
@@ -42,7 +52,7 @@ describe("The library's style sheet", () => {
         const set = rule(".bd-lib-tabs__set");
         expect(set).toContain("display: grid;");
         expect(set).toContain("grid-auto-flow: column;");
-        // One fraction each, on a box as wide as the widest label needs for all three, and never narrower than the track.
+        // One fraction each, on a box as wide as the widest label needs for all three, never narrower than the track.
         expect(set).toContain("grid-auto-columns: 1fr;");
         expect(set).toContain("width: max-content;");
         expect(set).toContain("min-width: 100%;");
@@ -72,14 +82,22 @@ describe("The library's style sheet", () => {
         expect(lists).toContain("padding: 4px 8px;");
     });
 
-    it("draws a toast as a pill", () => {
-        expect(rule(".bd-toast", shell)).toContain("border-radius: var(--bd-radius-pill);");
+    it("rounds a toast by half its minimum height, so several lines of text stay inside its corners", () => {
+        const toast = rule(".bd-toast", shell);
+        expect(px(toast, "min-height") / 2).toBe(px(toast, "border-radius"));
+        expect(toast).not.toContain("--bd-radius-pill");
+    });
+
+    it("keeps the toast above the bottom bar by the bar's own height, which grows with the text size", () => {
+        expect(rule("body:has(.bd-bottom-nav) .bd-toast-region", shell)).toContain(
+            "calc(var(--bd-bottom-nav-height, 87px) + 8px)",
+        );
     });
 
     it("sizes the covers by the root font size, so a large text size gets fewer and wider ones", () => {
         expect(rule(".bd-lib-grid")).toContain("minmax(9.5rem, 1fr)");
         const phone = css.slice(css.indexOf("@media (width < 48em)", css.indexOf("Three covers across a phone")));
-        expect(rule(".bd-lib-grid", phone)).toContain("minmax(6rem, 1fr)");
+        expect(rule(".bd-lib-grid", phone)).toContain("minmax(calc(50px + 3.125rem), 1fr)");
     });
 
     it("centres the phone's empty blocks in the room under the tabs", () => {

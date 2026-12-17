@@ -10,13 +10,14 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
 
 /** The path monitor behind the library's network signal (C5-30): it delivers the state at once and stops on cancel. */
 class IosNetworkSignalTest {
     @Test
     fun theFirstStateArrivesWithinTwoSecondsAndNamesTheNetworkWhenItIsUsable() =
         runBlocking {
-            val state = withTimeout(2_000) { IosNetworkSignal().states().first() }
+            val state = withTimeout(2.seconds) { IosNetworkSignal().states().first() }
 
             assertEquals(
                 state.usable,
@@ -32,9 +33,9 @@ class IosNetworkSignalTest {
             val stopped = CompletableDeferred<Unit>()
             val signal = IosNetworkSignal(onStopped = { stopped.complete(Unit) })
 
-            withTimeout(2_000) { signal.states().first() }
+            withTimeout(2.seconds) { signal.states().first() }
 
-            withTimeout(2_000) { stopped.await() }
+            withTimeout(2.seconds) { stopped.await() }
             assertNotNull(stopped.getCompleted(), "the cancel handler ran")
         }
 
@@ -51,9 +52,9 @@ class IosNetworkSignalTest {
                     },
                 )
 
-            repeat(CYCLES) { withTimeout(2_000) { signal.states().first() } }
+            repeat(CYCLES) { withTimeout(2.seconds) { signal.states().first() } }
 
-            withTimeout(5_000) { stopped.await() }
+            withTimeout(5.seconds) { stopped.await() }
             assertEquals(CYCLES, stops)
         }
 

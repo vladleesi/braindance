@@ -4,6 +4,7 @@ package dev.vladleesi.braindanceapp.ui.components.library
 
 import Check
 import Plus
+import androidx.compose.animation.core.snap
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -12,6 +13,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -58,14 +60,19 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
+import dev.vladleesi.braindanceapp.data.library.LibraryRules
 import dev.vladleesi.braindanceapp.data.library.LibraryStatus
 import dev.vladleesi.braindanceapp.data.repository.GameStanding
+import dev.vladleesi.braindanceapp.data.repository.LibraryCaps
+import dev.vladleesi.braindanceapp.data.repository.LibraryFailure
 import dev.vladleesi.braindanceapp.data.repository.LibraryNotice
 import dev.vladleesi.braindanceapp.data.repository.LibraryNoticeContent
 import dev.vladleesi.braindanceapp.data.repository.LibraryRepository
+import dev.vladleesi.braindanceapp.data.repository.ListSummary
 import dev.vladleesi.braindanceapp.resources.Res
 import dev.vladleesi.braindanceapp.resources.library_failed
 import dev.vladleesi.braindanceapp.resources.library_games_count
@@ -99,6 +106,7 @@ import dev.vladleesi.braindanceapp.resources.library_try_again
 import dev.vladleesi.braindanceapp.system.prefersReducedMotion
 import dev.vladleesi.braindanceapp.ui.components.ModalCoverEffect
 import dev.vladleesi.braindanceapp.ui.components.TonalButton
+import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.CornerShapes
 import dev.vladleesi.braindanceapp.ui.style.Dimens
 import dev.vladleesi.braindanceapp.ui.style.control
@@ -117,34 +125,10 @@ import dev.vladleesi.braindanceapp.ui.viewmodels.PickerList
 import dev.vladleesi.braindanceapp.ui.viewmodels.PickerState
 import dev.vladleesi.braindanceapp.utils.withThousandsSeparators
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
-
-/**
- * The game a picker is open for. [expected] is where the opener showed it, so the footer has its right shape before
- * the read answers. [opener] is what takes focus back when the picker closes.
- */
-internal data class PickerTarget(
-    val gameId: Long,
-    val title: String?,
-    val coverUrl: String?,
-    val adult: Boolean,
-    val expected: GameStanding?,
-    val opener: FocusRequester?,
-)
-
-/** What the picker's controls do. Each is a command the view model sends on at once. */
-@Suppress("LongParameterList")
-internal class PickerActions(
-    val onPickStatus: (LibraryStatus) -> Unit,
-    val onToggleList: (String) -> Unit,
-    val onCreateList: (String) -> ListFormProblem?,
-    val onRemoveFromCollection: () -> Unit,
-    val onRemoveFromWishlist: () -> Unit,
-    val onRetry: () -> Unit,
-    val onDone: () -> Unit,
-    val onClose: () -> Unit,
-)
+import androidx.compose.material3.MaterialTheme as Material3Theme
 
 private val PickerStatuses =
     listOf(
@@ -286,7 +270,7 @@ internal fun CollectionPickerSheet(
         }
     }
     if (prefersReducedMotion()) {
-        androidx.compose.material3.MaterialTheme(motionScheme = SnapMotionScheme, content = sheet)
+        Material3Theme(motionScheme = SnapMotionScheme, content = sheet)
     } else {
         sheet()
     }
@@ -295,29 +279,17 @@ internal fun CollectionPickerSheet(
 /** A motion scheme whose every spec jumps to the end, so the sheet does not slide for a person who asked for less. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 private object SnapMotionScheme : MotionScheme {
-    override fun <T> defaultSpatialSpec() =
-        androidx.compose.animation.core
-            .snap<T>()
+    override fun <T> defaultSpatialSpec() = snap<T>()
 
-    override fun <T> fastSpatialSpec() =
-        androidx.compose.animation.core
-            .snap<T>()
+    override fun <T> fastSpatialSpec() = snap<T>()
 
-    override fun <T> slowSpatialSpec() =
-        androidx.compose.animation.core
-            .snap<T>()
+    override fun <T> slowSpatialSpec() = snap<T>()
 
-    override fun <T> defaultEffectsSpec() =
-        androidx.compose.animation.core
-            .snap<T>()
+    override fun <T> defaultEffectsSpec() = snap<T>()
 
-    override fun <T> fastEffectsSpec() =
-        androidx.compose.animation.core
-            .snap<T>()
+    override fun <T> fastEffectsSpec() = snap<T>()
 
-    override fun <T> slowEffectsSpec() =
-        androidx.compose.animation.core
-            .snap<T>()
+    override fun <T> slowEffectsSpec() = snap<T>()
 }
 
 /** The grabber, decoration only: the sheet's heading is the first thing a screen reader reaches. */
@@ -368,7 +340,7 @@ internal fun CollectionPickerContent(
     LazyColumn(
         modifier = modifier.fillMaxWidth().navigationBarsPadding(),
         contentPadding =
-            androidx.compose.foundation.layout.PaddingValues(
+            PaddingValues(
                 horizontal = Dimens.space5,
                 vertical = Dimens.space2,
             ),
@@ -676,7 +648,7 @@ private fun NewListRow(
         LibraryTextField(
             state = name,
             label = stringResource(Res.string.library_picker_list_name),
-            maxLength = dev.vladleesi.braindanceapp.data.library.LibraryRules.MAX_NAME_LENGTH,
+            maxLength = LibraryRules.MAX_NAME_LENGTH,
             invalid = problem != null,
             imeAction = ImeAction.Done,
             focusRequester = focus,
@@ -716,7 +688,7 @@ private fun Footer(
 
 @Composable
 private fun RemoveButton(
-    text: org.jetbrains.compose.resources.StringResource,
+    text: StringResource,
     enabled: Boolean,
     onClick: () -> Unit,
 ) {
@@ -737,5 +709,91 @@ private fun RemoveButton(
 }
 
 @Composable
-private fun dev.vladleesi.braindanceapp.data.repository.LibraryFailure.pickerText(): String =
-    LibraryNoticeContent.Failed(this).text()
+private fun LibraryFailure.pickerText(): String = LibraryNoticeContent.Failed(this).text()
+
+private val PreviewTarget =
+    PickerTarget(
+        gameId = PREVIEW_GAME_ID,
+        title = "Hades II",
+        coverUrl = null,
+        adult = false,
+        expected = GameStanding.InCollection(LibraryStatus.Playing),
+        opener = null,
+    )
+
+private const val PREVIEW_GAME_ID = 7L
+private const val PREVIEW_GAMES_CAP = 5_000
+private const val PREVIEW_LISTS_CAP = 50
+private const val PREVIEW_PER_LIST_CAP = 500
+private const val PREVIEW_COOP_GAMES = 12
+private const val PREVIEW_SHORT_GAMES = 4
+private val PreviewCaps =
+    LibraryCaps(
+        games = PREVIEW_GAMES_CAP,
+        lists = PREVIEW_LISTS_CAP,
+        gamesPerList = PREVIEW_PER_LIST_CAP,
+        listGamesTotal = PREVIEW_GAMES_CAP,
+    )
+
+private val PreviewOpen =
+    PickerState.Open(
+        gameId = PREVIEW_GAME_ID,
+        standing = GameStanding.InCollection(LibraryStatus.Playing),
+        lists =
+            listOf(
+                PickerList(ListSummary("a", "Co-op nights", null, PREVIEW_COOP_GAMES, emptyList()), ticked = true),
+                PickerList(ListSummary("b", "Short games", null, PREVIEW_SHORT_GAMES, emptyList()), ticked = false),
+            ),
+        canCreateList = true,
+        caps = PreviewCaps,
+    )
+
+private val NoPickerActions =
+    PickerActions(
+        onPickStatus = {},
+        onToggleList = {},
+        onCreateList = { null },
+        onRemoveFromCollection = {},
+        onRemoveFromWishlist = {},
+        onRetry = {},
+        onDone = {},
+        onClose = {},
+    )
+
+private val PreviewSheetHeight = 640.dp
+
+@Composable
+private fun PickerPreviewFrame(
+    darkTheme: Boolean,
+    state: PickerState,
+) {
+    BraindanceTheme(darkTheme = darkTheme) {
+        Box(Modifier.background(surface)) {
+            CollectionPickerContent(
+                target = PreviewTarget,
+                state = state,
+                failure = null,
+                actions = NoPickerActions,
+                modifier = Modifier.height(PreviewSheetHeight),
+            )
+        }
+    }
+}
+
+@Preview
+@Composable
+internal fun CollectionPickerContentPreview() = PickerPreviewFrame(darkTheme = true, state = PreviewOpen)
+
+@Preview
+@Composable
+internal fun CollectionPickerContentLightPreview() = PickerPreviewFrame(darkTheme = false, state = PreviewOpen)
+
+@Preview
+@Composable
+internal fun CollectionPickerLoadingPreview() =
+    PickerPreviewFrame(darkTheme = true, state = PickerState.Loading(PREVIEW_GAME_ID))
+
+@Preview
+@Composable
+internal fun CollectionPickerFailedPreview() =
+    PickerPreviewFrame(darkTheme = false, state = PickerState.Failed(PREVIEW_GAME_ID))

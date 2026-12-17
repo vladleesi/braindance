@@ -28,6 +28,8 @@ object Dimens {
     val radiusXl = 16.dp
     val radiusPill = 999.dp
 
+    /** The gap between stacked or neighbouring buttons: a primary button's trail reaches 6 dp, 9 dp on hover. */
+    val buttonGap = 12.dp
     val trailSm = 2.dp
     val trailMd = 3.dp
     val primaryHoverLift = 1.dp

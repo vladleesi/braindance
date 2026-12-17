@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
 import androidx.compose.runtime.saveable.SaveableStateRegistry
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
@@ -18,6 +19,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import dev.vladleesi.braindanceapp.data.auth.AuthState
+import dev.vladleesi.braindanceapp.data.repository.FakeLibraryRepository
 import dev.vladleesi.braindanceapp.data.repository.LibrarySort
 import dev.vladleesi.braindanceapp.navigation.routes.LibraryListRoute
 import dev.vladleesi.braindanceapp.ui.screens.LibraryListScreen
@@ -32,10 +34,10 @@ private const val LIST_ID = "4b1f3a2e-0c5d-4e6f-8a7b-9c0d1e2f3a4b"
 /** What one account typed, picked or drafted never shows for the next (C3-15, pitfall 11), and recreation keeps it. */
 @OptIn(ExperimentalTestApi::class)
 class LibraryAccountChangeTest {
-    private fun androidx.compose.ui.test.ComposeUiTest.has(text: String) =
+    private fun ComposeUiTest.has(text: String) =
         onAllNodes(hasText(text, substring = true), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
 
-    private fun androidx.compose.ui.test.ComposeUiTest.hasDescription(text: String) =
+    private fun ComposeUiTest.hasDescription(text: String) =
         onAllNodes(
             hasContentDescription(text, substring = true),
             useUnmergedTree = true,
@@ -123,9 +125,9 @@ class LibraryAccountChangeTest {
             assertTrue(has("zel"), "the search text")
         }
 
-    private fun androidx.compose.ui.test.ComposeUiTest.setLibraryWith(
+    private fun ComposeUiTest.setLibraryWith(
         registry: SaveableStateRegistry,
-        fake: dev.vladleesi.braindanceapp.data.repository.FakeLibraryRepository,
+        fake: FakeLibraryRepository,
     ) {
         with(ScreenHarness()) {
             show {
@@ -157,9 +159,9 @@ class LibraryAccountChangeTest {
     private fun listFake() =
         fakeLibrary(summary(playing = 1, lists = listOf(list(LIST_ID, "Co-op nights", 1))), emptyList())
 
-    private fun androidx.compose.ui.test.ComposeUiTest.setListWith(
+    private fun ComposeUiTest.setListWith(
         registry: SaveableStateRegistry,
-        fake: dev.vladleesi.braindanceapp.data.repository.FakeLibraryRepository,
+        fake: FakeLibraryRepository,
     ) {
         val harness = ScreenHarness().also { it.navigator.navigate(LibraryListRoute(LIST_ID)) }
         with(harness) {

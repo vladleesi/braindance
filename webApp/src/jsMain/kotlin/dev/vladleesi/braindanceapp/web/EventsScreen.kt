@@ -8,21 +8,19 @@ import dev.vladleesi.braindanceapp.navigation.AppPage
 import dev.vladleesi.braindanceapp.ui.components.home.GameCardModel
 import dev.vladleesi.braindanceapp.ui.viewmodels.EventCardModel
 import dev.vladleesi.braindanceapp.ui.viewmodels.EventDetail
-import dev.vladleesi.braindanceapp.ui.viewmodels.EventStatus
 import dev.vladleesi.braindanceapp.ui.viewmodels.EventsViewModel
 import dev.vladleesi.braindanceapp.ui.viewmodels.SectionState
 import kotlin.js.JsExport
 
 /**
- * The events list in the API's order, split into the events that are live or still to come and those that ended. A
- * card's status follows the clock, so an event moves between the two while the page is open. [shareUrl] is the list's
+ * The events list in the API's order. A card's status follows the clock, so an event's status changes while the page
+ * is open. The page groups the events by status, since only the web lists them in groups. [shareUrl] is the list's
  * public link, or null when the build has no public origin.
  */
 @JsExport
 class EventsView internal constructor(
     val phase: LoadStatus,
-    val liveAndUpcoming: Array<EventCard>,
-    val past: Array<EventCard>,
+    val events: Array<EventCard>,
     val error: ErrorKind?,
     val shareUrl: String?,
 )
@@ -52,7 +50,6 @@ class EventsScreen internal constructor(
 
     private fun toView(state: SectionState<EventCardModel>): EventsView {
         val events = (state as? SectionState.Success)?.items.orEmpty()
-        val (ended, current) = events.partition { it.status == EventStatus.ENDED }
         return EventsView(
             phase =
                 when {
@@ -61,8 +58,7 @@ class EventsScreen internal constructor(
                     events.isEmpty() -> LoadStatus.Empty
                     else -> LoadStatus.Ready
                 },
-            liveAndUpcoming = current.map(EventCardModel::toCard).toTypedArray(),
-            past = ended.map(EventCardModel::toCard).toTypedArray(),
+            events = events.map(EventCardModel::toCard).toTypedArray(),
             error = (state as? SectionState.Error)?.error?.toKind(),
             shareUrl = context.shareUrl(AppPage.Events()),
         )

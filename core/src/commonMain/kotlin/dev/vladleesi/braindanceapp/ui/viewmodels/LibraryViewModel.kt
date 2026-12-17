@@ -8,7 +8,6 @@ import dev.vladleesi.braindanceapp.data.library.LibraryStatus
 import dev.vladleesi.braindanceapp.data.repository.LibraryRead
 import dev.vladleesi.braindanceapp.data.repository.LibraryRepository
 import dev.vladleesi.braindanceapp.data.repository.LibrarySort
-import dev.vladleesi.braindanceapp.data.repository.LibrarySummary
 import dev.vladleesi.braindanceapp.data.repository.ShelfEntry
 import dev.vladleesi.braindanceapp.data.repository.ShelfRequest
 import dev.vladleesi.braindanceapp.navigation.routes.LibrarySection
@@ -18,16 +17,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-
-/** What a library page shows. [pager] is null on the lists overview, which shows [summary] alone. */
-data class LibraryScreenState(
-    val account: LibraryAccount,
-    val section: LibrarySection,
-    val summary: LibrarySummary?,
-    /** The overview could not be read, so counts and lists are missing. */
-    val summaryFailed: Boolean,
-    val pager: PagerState<LibraryItem>?,
-)
 
 /**
  * One part of the library: the collection, one status of it, the wishlist, or the overview of lists. It loads the

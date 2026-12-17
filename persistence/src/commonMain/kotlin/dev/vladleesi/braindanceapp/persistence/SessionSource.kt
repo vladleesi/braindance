@@ -3,7 +3,6 @@
 package dev.vladleesi.braindanceapp.persistence
 
 import dev.vladleesi.braindanceapp.data.auth.AuthState
-import dev.vladleesi.braindanceapp.data.auth.SessionManager
 import kotlinx.coroutines.flow.StateFlow
 
 /**
@@ -18,15 +17,4 @@ internal interface SessionSource {
 
     /** Ends the session on this device, as when the server refuses it after a refresh. */
     suspend fun signedOut()
-}
-
-/** The session manager of the app, resolved the first time the library asks and never when it is built. */
-internal class KoinSessionSource(
-    private val manager: Lazy<SessionManager>,
-) : SessionSource {
-    override val state: StateFlow<AuthState> get() = manager.value.state
-
-    override suspend fun restore() = manager.value.restore()
-
-    override suspend fun signedOut() = manager.value.signedOut()
 }

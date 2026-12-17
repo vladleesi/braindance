@@ -5,6 +5,7 @@ package dev.vladleesi.braindanceapp.ui.library
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
@@ -94,7 +95,7 @@ class LibraryLooksTest {
             }
             waitForIdle()
 
-            fun boxPixel(name: String): androidx.compose.ui.graphics.Color {
+            fun boxPixel(name: String): Color {
                 val row = onNodeWithContentDescription(name)
                 val bounds = row.fetchSemanticsNode().boundsInRoot
                 val image = row.captureToImage().toPixelMap()

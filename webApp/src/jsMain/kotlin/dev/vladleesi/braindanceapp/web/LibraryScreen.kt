@@ -9,22 +9,6 @@ import dev.vladleesi.braindanceapp.ui.viewmodels.LibraryScreenState
 import dev.vladleesi.braindanceapp.ui.viewmodels.LibraryViewModel
 import kotlin.js.JsExport
 
-/**
- * A part of the library: the collection, one status, the wishlist, or the overview of lists. [results] is null on the
- * overview of lists. [overview] is null until the counts are read, and [overviewFailed] says they could not be.
- */
-@JsExport
-class LibraryView internal constructor(
-    state: LibraryScreenState,
-    context: ViewContext,
-) {
-    val account: LibraryAccountKind = state.account.toKind()
-    val section: LibrarySection = state.section.toFacade()
-    val overview: OverviewView? = state.summary?.let(::OverviewView)
-    val overviewFailed: Boolean = state.summaryFailed
-    val results: LibraryResults? = state.pager?.let { LibraryResults(it, context) }
-}
-
 /** One part of the library, loaded when the account is known. Its [picker] belongs to this screen. */
 @JsExport
 class LibraryScreen internal constructor(
@@ -40,7 +24,6 @@ class LibraryScreen internal constructor(
     val picker: CollectionPicker =
         CollectionPicker(
             scope.viewModel("picker") { CollectionPickerViewModel(repository) },
-            viewModel.viewModelScope,
             isDisposed = { scope.disposed },
         )
 

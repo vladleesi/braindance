@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import type { BraindanceWeb } from "braindance";
-import { StrictMode, useEffect } from "react";
-import { AppProvider } from "./bridge/AppContext";
+import { type ReactNode, StrictMode, useEffect } from "react";
+import { AppProvider, PreferencesProvider } from "./bridge/AppContext";
+import type { Preferences } from "./bridge/preferences";
 import { ErrorBoundary } from "./components/shell/ErrorBoundary";
 import { Shell } from "./components/shell/Shell";
 import { ThemeProvider } from "./components/shell/Theme";
@@ -12,8 +13,11 @@ import { RouterProvider } from "./router/RouterContext";
 import type { Router } from "./router/router";
 import { strings } from "./strings";
 
-/** The whole web app around one started Kotlin app and its router. */
-export function App({ app, router }: { app: BraindanceWeb; router: Router }) {
+/**
+ * The whole web app around one started Kotlin app and its router. [preferences] is for a test that brings its own; the
+ * page reads its own from the browser.
+ */
+export function App({ app, router, preferences }: { app: BraindanceWeb; router: Router; preferences?: Preferences }) {
     useEffect(() => {
         router.start();
         return () => router.stop();
@@ -22,13 +26,15 @@ export function App({ app, router }: { app: BraindanceWeb; router: Router }) {
         <StrictMode>
             <ErrorBoundary fallback={() => <AppFailed />}>
                 <AppProvider app={app}>
-                    <RouterProvider router={router}>
-                        <ThemeProvider>
-                            <ToastProvider>
-                                <Shell />
-                            </ToastProvider>
-                        </ThemeProvider>
-                    </RouterProvider>
+                    <PreferencesOverride preferences={preferences}>
+                        <RouterProvider router={router}>
+                            <ThemeProvider>
+                                <ToastProvider>
+                                    <Shell />
+                                </ToastProvider>
+                            </ThemeProvider>
+                        </RouterProvider>
+                    </PreferencesOverride>
                 </AppProvider>
             </ErrorBoundary>
         </StrictMode>
@@ -48,4 +54,9 @@ function AppFailed() {
             </Button>
         </div>
     );
+}
+
+/** Gives the app the preferences a test brought, or leaves the page's own. */
+function PreferencesOverride({ preferences, children }: { preferences: Preferences | undefined; children: ReactNode }) {
+    return preferences ? <PreferencesProvider preferences={preferences}>{children}</PreferencesProvider> : children;
 }

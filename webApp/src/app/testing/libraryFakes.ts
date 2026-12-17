@@ -17,7 +17,6 @@ import {
     LibrarySection,
     LibrarySortKey,
     type LibraryView,
-    LibraryViewKind,
     LoadStatus,
     MoreKind,
     NoticeKind,
@@ -28,6 +27,7 @@ import {
     StandingKind,
 } from "braindance";
 import { vi } from "vitest";
+import { LibraryViewKind } from "../bridge/preferences";
 import { FakeObservable } from "./observable";
 
 export const LIST_ID = "4b1f3a2e-0c5d-4e6f-8a7b-9c0d1e2f3a4b";
@@ -280,7 +280,6 @@ export function fakeLibraryParts() {
     const view = fakeLibraryView();
     const parts = {
         libraryNotices: notices,
-        libraryView: view,
         libraryRules: { maxName: 60, maxDescription: 300, maxSearch: 100 },
         openLibrary: vi.fn((section: LibrarySection): LibraryScreen => {
             const screen = fakeLibrary(section);

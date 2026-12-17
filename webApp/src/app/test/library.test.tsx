@@ -2,8 +2,9 @@
 
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { LibrarySection, LibraryViewKind, LoadStatus, MoreKind } from "braindance";
+import { LibrarySection, LoadStatus, MoreKind } from "braindance";
 import { describe, expect, it, vi } from "vitest";
+import { LibraryViewKind } from "../bridge/preferences";
 import { libraryStrings } from "../components/library/libraryStrings";
 import { strings } from "../strings";
 import { type FakeApp, fakeApp } from "../testing/fakes";
@@ -336,52 +337,42 @@ describe("The library on a phone, as the design has it", () => {
 
     it("scrolls a track that does not fit to the current tab, as at a large zoom", async () => {
         media.desktop = false;
-        const box = { offsetLeft: 0, offsetWidth: 0, clientWidth: 0 };
-        const props = (value: number) => ({ configurable: true, get: () => value });
         // jsdom lays nothing out: the current link is 120 wide at 300 in a track 200 wide.
-        Object.defineProperty(HTMLElement.prototype, "offsetLeft", props(300));
-        Object.defineProperty(HTMLElement.prototype, "offsetWidth", props(120));
-        Object.defineProperty(HTMLElement.prototype, "clientWidth", props(200));
+        const spies = [
+            vi.spyOn(HTMLElement.prototype, "offsetLeft", "get").mockReturnValue(300),
+            vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(120),
+            vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(200),
+        ];
         try {
             await renderApp("/library/lists", appWith(libraryView({}, LibrarySection.Lists), LibrarySection.Lists));
             const track = document.querySelector(".bd-lib-tabs__track") as HTMLElement;
-            expect(track.scrollLeft).toBe(box.offsetLeft + 300 - (200 - 120) / 2);
+            expect(track.scrollLeft).toBe(300 - (200 - 120) / 2);
         } finally {
-            for (const name of ["offsetLeft", "offsetWidth", "clientWidth"]) {
-                Reflect.deleteProperty(HTMLElement.prototype, name);
-            }
+            for (const spy of spies) spy.mockRestore();
         }
     });
 
     it("centres the current tab again when the labels change size after the first layout", async () => {
         media.desktop = false;
         const callbacks: Array<() => void> = [];
+        const observed: Element[] = [];
         const disconnects = vi.fn();
         class Watch {
             constructor(callback: () => void) {
                 callbacks.push(callback);
             }
-            observe() {}
+            observe(element: Element) {
+                observed.push(element);
+            }
             disconnect = disconnects;
         }
         vi.stubGlobal("ResizeObserver", Watch);
         let left = 300;
-        const props = (read: () => number) => ({ configurable: true, get: read });
-        Object.defineProperty(
-            HTMLElement.prototype,
-            "offsetLeft",
-            props(() => left),
-        );
-        Object.defineProperty(
-            HTMLElement.prototype,
-            "offsetWidth",
-            props(() => 120),
-        );
-        Object.defineProperty(
-            HTMLElement.prototype,
-            "clientWidth",
-            props(() => 200),
-        );
+        const spies = [
+            vi.spyOn(HTMLElement.prototype, "offsetLeft", "get").mockImplementation(() => left),
+            vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(120),
+            vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(200),
+        ];
         try {
             const view = await renderApp(
                 "/library/lists",
@@ -389,6 +380,9 @@ describe("The library on a phone, as the design has it", () => {
             );
             const track = document.querySelector(".bd-lib-tabs__track") as HTMLElement;
             expect(track.scrollLeft).toBe(300 - (200 - 120) / 2);
+            // Both the track, whose own size changes with the window, and the set of links in it, whose size changes
+            // with the text and the web font, are watched.
+            expect(observed.filter((element) => track.contains(element))).toEqual([track, track.firstElementChild]);
             // The web font arrives, or the text size changes: the current tab moved, and the track follows it.
             left = 420;
             for (const callback of callbacks) callback();
@@ -397,9 +391,7 @@ describe("The library on a phone, as the design has it", () => {
             expect(disconnects).toHaveBeenCalled();
         } finally {
             vi.unstubAllGlobals();
-            for (const name of ["offsetLeft", "offsetWidth", "clientWidth"]) {
-                Reflect.deleteProperty(HTMLElement.prototype, name);
-            }
+            for (const spy of spies) spy.mockRestore();
         }
     });
 

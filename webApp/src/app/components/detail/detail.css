@@ -702,12 +702,18 @@
    which has no such parts, draws its own thin one. The padding after the thumbnails keeps the bar clear of the
    selected one's ring. */
 .bd-media-thumbs__list {
-    margin: 0;
-    padding: 4px 4px 12px;
+    margin-block: 0;
+    padding-block: 4px 12px;
     list-style: none;
     display: flex;
     gap: 12px;
-    overflow-x: auto;
+}
+
+@media (width >= 48em) {
+    .bd-media-thumbs__list {
+        margin-inline: 0;
+        padding-inline: 4px;
+    }
 }
 
 .bd-media-thumbs__list::-webkit-scrollbar {
@@ -1432,12 +1438,12 @@
         font-size: 0.6875rem;
     }
 
+    /* The row bleeds through the gutter itself (bd-edge-scroll), so the wrapper's desktop outdent goes. */
     .bd-media-thumbs {
-        margin: 0 calc(-1 * var(--bd-gutter));
+        margin: 0;
     }
 
     .bd-media-thumbs__list {
-        padding: 4px var(--bd-gutter) 12px;
         gap: 10px;
     }
 

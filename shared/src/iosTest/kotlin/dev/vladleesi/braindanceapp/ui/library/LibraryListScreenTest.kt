@@ -22,7 +22,11 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import dev.vladleesi.braindanceapp.data.repository.FakeLibraryRepository
 import dev.vladleesi.braindanceapp.data.repository.LibraryNoticeContent
+import dev.vladleesi.braindanceapp.data.repository.LibraryPage
+import dev.vladleesi.braindanceapp.data.repository.LibraryRead
 import dev.vladleesi.braindanceapp.data.repository.LibraryRepository
+import dev.vladleesi.braindanceapp.data.repository.ListEntry
+import dev.vladleesi.braindanceapp.data.repository.ListGamesResult
 import dev.vladleesi.braindanceapp.data.repository.ListHeader
 import dev.vladleesi.braindanceapp.navigation.routes.BottomBarRoute
 import dev.vladleesi.braindanceapp.navigation.routes.LibraryListRoute
@@ -53,12 +57,12 @@ class LibraryListScreenTest {
         harness.navigator.navigate(LibraryListRoute(LIST_ID))
         fake.listPage = { request ->
             val header = ListHeader(LIST_ID, "Co-op nights", "First line\nSecond line", 1)
-            dev.vladleesi.braindanceapp.data.repository.LibraryRead.Value(
-                dev.vladleesi.braindanceapp.data.repository.ListGamesResult(
+            LibraryRead.Value(
+                ListGamesResult(
                     header,
-                    dev.vladleesi.braindanceapp.data.repository.LibraryPage(
+                    LibraryPage(
                         listOf(
-                            dev.vladleesi.braindanceapp.data.repository.ListEntry(
+                            ListEntry(
                                 1,
                                 game(1, "Zelda").standing,
                                 game(1, "Zelda").facts,

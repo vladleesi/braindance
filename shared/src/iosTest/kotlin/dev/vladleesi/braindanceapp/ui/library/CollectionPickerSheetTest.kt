@@ -5,6 +5,7 @@ package dev.vladleesi.braindanceapp.ui.library
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -35,9 +36,11 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import dev.vladleesi.braindanceapp.data.auth.AuthState
 import dev.vladleesi.braindanceapp.data.library.LibraryStatus
+import dev.vladleesi.braindanceapp.data.repository.FakeLibraryRepository
 import dev.vladleesi.braindanceapp.data.repository.GameStanding
 import dev.vladleesi.braindanceapp.data.repository.LibraryCaps
 import dev.vladleesi.braindanceapp.data.repository.LibraryFailure
+import dev.vladleesi.braindanceapp.data.repository.LibraryNotice
 import dev.vladleesi.braindanceapp.data.repository.LibraryNoticeContent
 import dev.vladleesi.braindanceapp.ui.components.library.CollectionPicker
 import dev.vladleesi.braindanceapp.ui.components.library.CollectionPickerContent
@@ -95,7 +98,7 @@ class CollectionPickerSheetTest {
         state: PickerState,
         log: Log = Log(),
         pickerTarget: PickerTarget = target,
-        failure: dev.vladleesi.braindanceapp.data.repository.LibraryNotice? = null,
+        failure: LibraryNotice? = null,
     ) {
         with(ScreenHarness()) {
             show {
@@ -257,9 +260,9 @@ class CollectionPickerSheetTest {
     // The sheet around it, with the real view model over a fake library.
 
     private fun ComposeUiTest.host(
-        fake: dev.vladleesi.braindanceapp.data.repository.FakeLibraryRepository,
+        fake: FakeLibraryRepository,
         opener: FocusRequester? = null,
-    ): Pair<androidx.compose.runtime.MutableState<PickerTarget?>, CollectionPickerViewModel> {
+    ): Pair<MutableState<PickerTarget?>, CollectionPickerViewModel> {
         val shown =
             mutableStateOf<PickerTarget?>(PickerTarget(GAME, "Zelda", null, false, GameStanding.NotInLibrary, opener))
         val viewModel = CollectionPickerViewModel(fake)

@@ -41,17 +41,97 @@ describe("Source scans", () => {
         expect(findings(patterns)).toEqual([]);
     });
 
-    it("S3: no network or storage calls; those belong to the Kotlin core", () => {
+    it("S3: no network or storage calls; those belong to the Kotlin core, except the preferences' own store", () => {
         const patterns = [
             new RegExp(word("\\bfet", "ch\\s*\\(")),
             new RegExp(word("XMLHttp", "Request")),
             new RegExp(word("\\bWeb", "Socket\\b")),
-            new RegExp(word("local", "Storage")),
             new RegExp(word("session", "Storage")),
             new RegExp(word("document\\.", "cookie")),
             new RegExp(word("indexed", "DB")),
         ];
         expect(findings(patterns)).toEqual([]);
+        // The one file that may use local storage, and only for the theme and the library's view.
+        const storage = new RegExp(word("local", "Storage"));
+        const users = sources()
+            .filter((file) => storage.test(readFileSync(file, "utf8")))
+            .map((file) => relative(root, file));
+        expect(users.filter((file) => !file.startsWith("test/"))).toEqual(["bridge/preferences.ts"]);
+    });
+
+    it("S3b: the preferences' store never names a sign-in or session key, or any token", () => {
+        const text = readFileSync(join(root, "bridge/preferences.ts"), "utf8");
+        const named = [...text.matchAll(/["'`](braindance\.[A-Za-z]+)["'`]/g)].map((match) => match[1]);
+        expect(named.sort()).toEqual([
+            "braindance.libraryView",
+            "braindance.lightTheme",
+            "braindance.sidebarCollapsed",
+            "braindance.theme",
+        ]);
+        for (const forbidden of [
+            "signedIn",
+            "passkeys",
+            "returnTo",
+            "token",
+            "Token",
+            "password",
+            "secret",
+            "cookie",
+        ]) {
+            expect(text, `the store names ${forbidden}`).not.toContain(forbidden);
+        }
+    });
+
+    it("S4: image addresses come from Kotlin: images.ts only formats them, and only it reaches the fixtures' samples", () => {
+        const text = readFileSync(join(root, "components/ui/images.ts"), "utf8");
+        // No address is parsed, assembled, or rewritten here. The one template string joins an address and a width.
+        for (const forbidden of [
+            word("new\\s+", "URL"),
+            word("https?", ":"),
+            word("t_", "\\w"),
+            word("\\.rep", "lace\\("),
+            word("\\.slice", "\\("),
+            word("\\.sub", "string\\("),
+            word("\\.concat", "\\("),
+            word("encodeURI", "Component"),
+        ]) {
+            expect(text, forbidden).not.toMatch(new RegExp(forbidden));
+        }
+        const placeholder = (inner: string) => `$${"{"}${inner}}`;
+        const interpolating = [...text.matchAll(/`([^`\n]*\$\{[^`\n]*)`/g)].map((match) => match[1]);
+        expect(interpolating).toEqual([
+            `${placeholder("variant.url")} ${placeholder("IMAGE_WIDTH[variant.size.name]")}w`,
+        ]);
+        // The fixtures module is imported by images.ts alone, so a production build can leave it out.
+        const importers = sources()
+            .filter((file) => /fixtures\/fixtureImages["']/.test(readFileSync(file, "utf8")))
+            .map((file) => relative(root, file));
+        expect(importers.filter((file) => !file.startsWith("test/"))).toEqual(["components/ui/images.ts"]);
+        // The stand-in a build without fixtures bundles has the one function images.ts calls, and draws nothing.
+        const exported = (file: string) =>
+            [...readFileSync(join(root, file), "utf8").matchAll(/^export (?:function|const) (\w+)/gm)].map((m) => m[1]);
+        expect(exported("fixtures/noFixtureImages.ts")).toEqual(["sampleImageOrNull"]);
+        expect(exported("fixtures/fixtureImages.ts")).toContain("sampleImageOrNull");
+    });
+
+    it("keeps the sign-in and library words out of the first download: each generated module has one owner", () => {
+        const importers = (module: string) =>
+            sources()
+                .filter((file) => /\.tsx?$/.test(file) && !file.includes("/generated/") && !file.includes("/test/"))
+                .filter((file) =>
+                    new RegExp(`generated/${module.replace(/\./g, "\\.")}"`).test(readFileSync(file, "utf8")),
+                )
+                .map((file) => relative(root, file));
+        expect(importers("resourceStrings.auth")).toEqual(["components/auth/authStrings.ts"]);
+        expect(importers("resourceStrings.library")).toEqual(["components/library/libraryStrings.ts"]);
+        // The initial module is for the words every page may use, so nothing in it came from the lazy ones.
+        const initial = readFileSync(join(root, "generated/resourceStrings.ts"), "utf8");
+        const lazy = [
+            ...readFileSync(join(root, "generated/resourceStrings.auth.ts"), "utf8").matchAll(/export \w+ (\w+)/g),
+            ...readFileSync(join(root, "generated/resourceStrings.library.ts"), "utf8").matchAll(/export \w+ (\w+)/g),
+        ].map((match) => match[1] ?? "");
+        for (const name of lazy)
+            expect(initial, `${name} is in the initial module`).not.toMatch(new RegExp(`export \\w+ ${name}\\b`));
     });
 
     it("finds the sources it scans", () => {

@@ -24,6 +24,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
 
 /** How the remote turns answers into values and failures, and what it sends. */
 class LibraryRemoteTest {
@@ -171,7 +172,7 @@ class LibraryRemoteTest {
             )
             assertEquals(LibraryProblem.Invalid(400, null), problem(HttpStatusCode.BadRequest))
             assertEquals(
-                LibraryProblem.RateLimited(7),
+                LibraryProblem.RateLimited(7.seconds),
                 problem(
                     HttpStatusCode.TooManyRequests,
                     "rate_limited",
@@ -180,7 +181,7 @@ class LibraryRemoteTest {
             )
             assertEquals(LibraryProblem.RateLimited(null), problem(HttpStatusCode.TooManyRequests, "rate_limited"))
             assertEquals(
-                LibraryProblem.Unavailable("games_unavailable", 5),
+                LibraryProblem.Unavailable("games_unavailable", 5.seconds),
                 problem(HttpStatusCode.ServiceUnavailable, "games_unavailable", HttpHeaders.RetryAfter to "5"),
             )
             assertEquals(LibraryProblem.Unknown(500, null), problem(HttpStatusCode.InternalServerError))

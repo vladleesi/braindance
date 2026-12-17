@@ -2,6 +2,7 @@
 
 package dev.vladleesi.braindanceapp.persistence.library
 
+import dev.vladleesi.braindanceapp.data.library.GameRelease
 import dev.vladleesi.braindanceapp.data.library.LibraryChanges
 import dev.vladleesi.braindanceapp.data.library.LibraryEntry
 import dev.vladleesi.braindanceapp.data.library.LibraryGame
@@ -37,70 +38,6 @@ import kotlinx.serialization.json.longOrNull
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
 import kotlin.time.Instant
-
-/** What the fake server answers to one request instead of its own logic. */
-internal sealed interface Scripted {
-    /**
-     * An error status in the backend's envelope. Every answer of the backend carries a code: [code], or the one the
-     * backend gives its status when it names none (for example `payload_too_large` for 413).
-     */
-    class Status(
-        val status: Int,
-        val code: String? = null,
-        val retryAfter: Int? = null,
-    ) : Scripted
-
-    /** What a proxy or gateway in front of the backend answers: a status and no error body at all. */
-    class Gateway(
-        val status: Int,
-        val retryAfter: Int? = null,
-    ) : Scripted
-
-    /** The server applies the request, but the answer is lost on the way. */
-    data object LostAfterApply : Scripted
-
-    /** The server applies the request, then a proxy answers [status] without the server's body, as on a timeout. */
-    class GatewayAfterApply(
-        val status: Int,
-    ) : Scripted
-
-    /** The server applies the request, and what arrives is a 200 that is not the server's answer. */
-    data object GarbageAfterApply : Scripted
-
-    /** The request never arrives. */
-    data object Unreachable : Scripted
-
-    /** The feed's answer is the normal one, with this text as its cursor: a server that broke its contract. */
-    class WithCursor(
-        val cursor: String,
-    ) : Scripted
-}
-
-/**
- * How a change's answer breaks the contract, for the changes of the real API that always carry state or a result.
- * [apply] says whether the server applied the change before answering.
- */
-internal class Breakage(
-    val kind: Kind,
-    val apply: Boolean,
-) {
-    enum class Kind {
-        /** `applied` without the entry, list or item. */
-        AppliedWithoutState,
-
-        /** `ignored` without the entry, list or item. */
-        IgnoredWithoutState,
-
-        /** The change was applied and the answer says `ignored`, with the state. */
-        IgnoredWithState,
-
-        /** An outcome this app does not know, with the state. */
-        UnknownOutcome,
-
-        /** No result for the change at all. */
-        MissingResult,
-    }
-}
 
 /**
  * The library routes of the backend, enough for the sync engine and checked against recorded answers of the real
@@ -247,7 +184,7 @@ internal class FakeSyncBackend(
         id: Long,
         name: String = "Game $id",
         cover: Boolean = true,
-        release: dev.vladleesi.braindanceapp.data.library.GameRelease? = null,
+        release: GameRelease? = null,
         adult: Boolean = false,
     ) {
         known += id

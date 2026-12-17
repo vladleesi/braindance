@@ -176,7 +176,8 @@ internal class SyncController(
      * its wait again only when the plan does.
      */
     private fun retryNow(now: Instant) {
-        val soon = now + random.nextLong(RECONNECT_MIN_MILLIS, RECONNECT_MAX_MILLIS + 1).milliseconds
+        val soon =
+            now + random.nextLong(RECONNECT_MIN.inWholeMilliseconds, RECONNECT_MAX.inWholeMilliseconds + 1).milliseconds
         timing.update { it.copy(backoffUntil = null, reconnectArmed = false) }
         plan.update { it.copy(autoAt = listOfNotNull(it.autoAt, soon).min(), nudge = it.nudge + 1) }
     }
@@ -426,8 +427,8 @@ internal class SyncController(
     private fun startedAt(fallback: Instant): Instant = timing.value.lastStart ?: fallback
 
     companion object {
-        const val RECONNECT_MIN_MILLIS = 1_000L
-        const val RECONNECT_MAX_MILLIS = 3_000L
+        val RECONNECT_MIN = 1.seconds
+        val RECONNECT_MAX = 3.seconds
         val WRITE_DEBOUNCE = 2.seconds
         val MIN_SPACING = 6.seconds
         val FOREGROUND_THROTTLE = 60.seconds

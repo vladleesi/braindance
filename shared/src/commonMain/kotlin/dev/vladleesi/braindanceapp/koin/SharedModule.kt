@@ -8,6 +8,7 @@ import dev.vladleesi.braindanceapp.navigation.routes.EventsRoute
 import dev.vladleesi.braindanceapp.navigation.routes.LibrarySection
 import dev.vladleesi.braindanceapp.persistence.persistenceModule
 import dev.vladleesi.braindanceapp.ui.auth.platformCredentialsModule
+import dev.vladleesi.braindanceapp.ui.components.library.ForegroundHosts
 import dev.vladleesi.braindanceapp.ui.viewmodels.AccountViewModel
 import dev.vladleesi.braindanceapp.ui.viewmodels.AllTimeGamesViewModel
 import dev.vladleesi.braindanceapp.ui.viewmodels.AnticipatedGamesViewModel
@@ -54,8 +55,15 @@ private fun KoinApplication.koinModules(
     isDebugBuild: Boolean,
     endpoints: AppEndpoints,
 ) = modules(
-    coreModules(endpoints, isDebugBuild) + persistenceModule() + viewModelModule + platformCredentialsModule(),
+    coreModules(endpoints, isDebugBuild) + persistenceModule() + viewModelModule + hostModule +
+        platformCredentialsModule(),
 )
+
+// The windows of this process that are visible, so the library's sync sees one foreground however many there are.
+private val hostModule =
+    module {
+        single { ForegroundHosts() }
+    }
 
 private val viewModelModule =
     module {

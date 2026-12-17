@@ -2,6 +2,7 @@
 
 package dev.vladleesi.braindanceapp.persistence.library
 
+import dev.vladleesi.braindanceapp.persistence.parseObject
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject

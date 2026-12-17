@@ -2,6 +2,7 @@
 
 import type { MediaItem } from "braindance";
 import { type SyntheticEvent, useState } from "react";
+import { imageSrc, imageSrcSet, imageUrl } from "../ui/images";
 
 /** The widest image YouTube sends in place of a poster it does not have. */
 const YOUTUBE_PLACEHOLDER_WIDTH = 120;
@@ -28,15 +29,16 @@ export function MediaStill({
     lazy?: boolean;
 }) {
     const [hdFailed, setHdFailed] = useState(false);
-    const hd = item.hdPoster && !hdFailed ? item.hdPoster : null;
+    const hd = item.hdPoster && !hdFailed ? imageUrl(item.hdPoster) : null;
+    const previewSrcSet = imageSrcSet(item.preview);
     const onLoad = (event: SyntheticEvent<HTMLImageElement>) => {
         if (hd && event.currentTarget.naturalWidth <= YOUTUBE_PLACEHOLDER_WIDTH) setHdFailed(true);
     };
     return (
         <img
-            src={hd ?? item.preview.src}
-            srcSet={hd ? undefined : (item.preview.srcSet ?? undefined)}
-            sizes={!hd && item.preview.srcSet ? sizes : undefined}
+            src={hd ?? imageSrc(item.preview)}
+            srcSet={hd ? undefined : previewSrcSet}
+            sizes={!hd && previewSrcSet ? sizes : undefined}
             alt={alt}
             width={width}
             height={height}

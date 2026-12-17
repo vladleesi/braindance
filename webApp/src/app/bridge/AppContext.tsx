@@ -2,6 +2,7 @@
 
 import type { BraindanceWeb } from "braindance";
 import { createContext, type ReactNode, useContext } from "react";
+import { type Preferences, pagePreferences } from "./preferences";
 
 const AppContext = createContext<BraindanceWeb | null>(null);
 
@@ -14,4 +15,16 @@ export function useApp(): BraindanceWeb {
     const app = useContext(AppContext);
     if (!app) throw new Error("useApp needs an AppProvider");
     return app;
+}
+
+const PreferencesContext = createContext<Preferences | null>(null);
+
+/** Gives every component the page's preferences. A test gives its own, over its own storage. */
+export function PreferencesProvider({ preferences, children }: { preferences: Preferences; children: ReactNode }) {
+    return <PreferencesContext.Provider value={preferences}>{children}</PreferencesContext.Provider>;
+}
+
+/** The theme and the library's grid or list choice, which this browser remembers. */
+export function usePreferences(): Preferences {
+    return useContext(PreferencesContext) ?? pagePreferences();
 }

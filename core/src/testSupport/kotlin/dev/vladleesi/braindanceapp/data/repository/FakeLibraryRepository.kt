@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlin.time.Duration
 
 /**
  * An in-memory library for screen tests that need no backend: what the screens read is what a test sets, every call is
@@ -117,7 +118,7 @@ class FakeLibraryRepository(
         mutableMemory.value = LibraryMemory.Empty.copy(revision = mutableMemory.value.revision + 1)
     }
 
-    override suspend fun refreshSummary(maxAgeSeconds: Int?): LibraryRead<Unit> {
+    override suspend fun refreshSummary(maxAge: Duration?): LibraryRead<Unit> {
         calls += "refreshSummary"
         return summaryRead
     }

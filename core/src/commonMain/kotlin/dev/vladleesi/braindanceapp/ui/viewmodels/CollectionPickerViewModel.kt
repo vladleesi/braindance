@@ -7,11 +7,8 @@ import androidx.lifecycle.viewModelScope
 import dev.vladleesi.braindanceapp.data.auth.AuthState
 import dev.vladleesi.braindanceapp.data.library.LibraryRules
 import dev.vladleesi.braindanceapp.data.library.LibraryStatus
-import dev.vladleesi.braindanceapp.data.repository.GameStanding
-import dev.vladleesi.braindanceapp.data.repository.LibraryCaps
 import dev.vladleesi.braindanceapp.data.repository.LibraryRead
 import dev.vladleesi.braindanceapp.data.repository.LibraryRepository
-import dev.vladleesi.braindanceapp.data.repository.ListSummary
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -19,39 +16,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-
-/** A list in the picker: ticked when the game is on it. */
-data class PickerList(
-    val list: ListSummary,
-    val ticked: Boolean,
-)
-
-/** What the picker shows for the game it is open for. */
-sealed interface PickerState {
-    data object Closed : PickerState
-
-    /** The game's standing or the lists are being read. */
-    data class Loading(
-        val gameId: Long,
-    ) : PickerState
-
-    /** Reading failed: the picker offers to try again. */
-    data class Failed(
-        val gameId: Long,
-    ) : PickerState
-
-    /**
-     * [standing] decides what the status radios show. [lists] are the player's lists in creation order, and
-     * [canCreateList] is false once the account's list limit is reached, with [caps] naming it.
-     */
-    data class Open(
-        val gameId: Long,
-        val standing: GameStanding,
-        val lists: List<PickerList>,
-        val canCreateList: Boolean,
-        val caps: LibraryCaps,
-    ) : PickerState
-}
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * The collection and lists picker of one game at a time: choose a status, tick lists, make a list, or remove the game.
@@ -137,7 +102,7 @@ class CollectionPickerViewModel(
         reading =
             viewModelScope.launch {
                 val standing = repository.readGame(gameId)
-                val lists = repository.refreshSummary(maxAgeSeconds = FRESH_SECONDS)
+                val lists = repository.refreshSummary(maxAge = FRESH)
                 if (target.value == gameId && (standing is LibraryRead.Failed || lists is LibraryRead.Failed)) {
                     readFailed.value = true
                 }
@@ -184,6 +149,6 @@ class CollectionPickerViewModel(
 
     private companion object {
         /** The overview is read again when the picker opens with one older than this. */
-        const val FRESH_SECONDS = 60
+        val FRESH = 60.seconds
     }
 }

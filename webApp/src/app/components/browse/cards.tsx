@@ -117,7 +117,7 @@ export function GiveawayArt({ giveaway, lazy = true }: { giveaway: GiveawayCard;
     );
 }
 
-/** What an event card says about when the event is, as Kotlin dated it: a date is the day alone, as designed. */
+/** What an event card says about when the event is: a date is the start day alone, as designed, without the time. */
 export function eventDate(event: EventCard): string {
     switch (event.dateKind.name) {
         case "Today":
@@ -125,7 +125,7 @@ export function eventDate(event: EventCard): string {
         case "InDays":
             return strings.eventInDays(event.daysAway ?? 0);
         default:
-            return event.dayValue;
+            return event.startDay;
     }
 }
 

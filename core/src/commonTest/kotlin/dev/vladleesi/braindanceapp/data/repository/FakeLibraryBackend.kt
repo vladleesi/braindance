@@ -19,23 +19,6 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
-/** One request the fake backend received: `PATCH v1/me/library/7`, its query, and its JSON body. */
-data class Seen(
-    val method: String,
-    val path: String,
-    val query: String,
-    val body: JsonObject?,
-) {
-    override fun toString() = "$method $path"
-}
-
-/** What the fake answers: a status, a body, and headers. */
-data class Reply(
-    val status: HttpStatusCode,
-    val body: String = "{}",
-    val headers: Map<String, String> = emptyMap(),
-)
-
 /**
  * An in-memory stand-in for the backend's library routes: what a PATCH, DELETE, or POST would do to a game's entry, a
  * list, or a list's games, with the same answers. Tests script a failure with [intercept], hold a request with [gate],

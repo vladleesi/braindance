@@ -2,14 +2,15 @@
 
 package dev.vladleesi.braindanceapp.ui.components.library
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyGridState
-import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material.ExperimentalMaterialApi
 import androidx.compose.material.pullrefresh.PullRefreshIndicator
 import androidx.compose.material.pullrefresh.pullRefresh
@@ -25,18 +26,22 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
 import dev.vladleesi.braindanceapp.data.DataError
+import dev.vladleesi.braindanceapp.data.library.LibraryStatus
+import dev.vladleesi.braindanceapp.data.repository.GameStanding
+import dev.vladleesi.braindanceapp.data.repository.LibraryGameFacts
 import dev.vladleesi.braindanceapp.data.repository.LibraryReadFailure
 import dev.vladleesi.braindanceapp.data.repository.LibrarySort
 import dev.vladleesi.braindanceapp.persistence.library.LibrarySync
@@ -45,7 +50,9 @@ import dev.vladleesi.braindanceapp.ui.components.PagedGrid
 import dev.vladleesi.braindanceapp.ui.components.PagedGridCardWidth
 import dev.vladleesi.braindanceapp.ui.components.PagedGridSkeleton
 import dev.vladleesi.braindanceapp.ui.components.home.GameCardSkeleton
+import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.Dimens
+import dev.vladleesi.braindanceapp.ui.style.background
 import dev.vladleesi.braindanceapp.ui.viewmodels.LibraryAccount
 import dev.vladleesi.braindanceapp.ui.viewmodels.LibraryItem
 import dev.vladleesi.braindanceapp.ui.viewmodels.MoreResults
@@ -134,11 +141,31 @@ private fun rememberFreeHeight(state: LazyGridState): Dp {
             }
         }
     }
+    val laidOut by remember(state) { derivedStateOf { state.layoutInfo.viewportSize.height > 0 } }
     var kept by remember { mutableStateOf(Dp.Unspecified) }
     val now = measured
     if (now != null && now != kept) SideEffect { kept = now }
-    return now ?: kept
+    return freeHeightOf(measured = now, kept = kept, laidOut = laidOut)
 }
+
+/**
+ * The room a block centres in. [measured] is what the grid shows now, and [kept] what it last showed. Before the first
+ * layout nothing is known, so the block waits one pass ([Dp.Unspecified]) and does not draw at the top and then move.
+ * Once the grid has laid out and still cannot say, because the block starts below the fold and has never been on
+ * screen at the top, there is no room to centre in: it is as tall as it needs ([Dp.Zero]) and shows. It never stays
+ * waiting, which left a page's empty block invisible for good.
+ */
+internal fun freeHeightOf(
+    measured: Dp?,
+    kept: Dp,
+    laidOut: Boolean,
+): Dp =
+    when {
+        measured != null -> measured
+        kept != Dp.Unspecified -> kept
+        laidOut -> 0.dp
+        else -> Dp.Unspecified
+    }
 
 /**
  * The grid every Library page shows: [header] items first, scrolling with it, then the cards of [pager], or the
@@ -233,38 +260,6 @@ internal fun rememberBanner(
 }
 
 /**
- * The text and sort of one part of the Library, kept across recreation. The search is a field state that saves its
- * text. [reset] puts both back, as the end of a session does.
- */
-internal class SectionInputs(
-    val search: TextFieldState,
-    private val sortName: androidx.compose.runtime.MutableState<String>,
-    private val defaultSort: LibrarySort,
-) {
-    var sort: LibrarySort
-        get() = LibrarySort.valueOf(sortName.value)
-        set(value) {
-            sortName.value = value.name
-        }
-    val default: LibrarySort get() = defaultSort
-}
-
-@Composable
-internal fun rememberSectionInputs(defaultSort: LibrarySort): SectionInputs {
-    val search = rememberTextFieldState()
-    val sortName = rememberSaveable { mutableStateOf(defaultSort.name) }
-    return remember(search, sortName, defaultSort) { SectionInputs(search, sortName, defaultSort) }
-}
-
-/** The ways a screen drives the view model behind a page, so one binding serves the sections and the list page. */
-internal class PageModel(
-    val load: () -> Unit,
-    val revalidate: () -> Unit,
-    val setSort: (LibrarySort) -> Unit,
-    val setSearch: (String) -> Unit,
-)
-
-/**
  * Binds a page's [inputs] and life to [key], its view model. What the player set before, such as after the app was
  * restored, goes to the view model first, and then it loads: it reads nothing until an account is known, and then
  * reads with those values. Each time the page is shown it checks whether anything changed, and once when a sync that
@@ -352,3 +347,70 @@ private fun CoroutineScope.launchRefresh(
         }
     }
 }
+
+private val PreviewSheetHeight = 640.dp
+
+private fun previewItem(
+    id: Long,
+    name: String,
+    standing: GameStanding,
+) = LibraryItem(id, standing, LibraryGameFacts(name, coverUrl = null, release = null, adult = false))
+
+private val PreviewItems =
+    listOf(
+        previewItem(id = 1, "Hollow Knight: Silksong", GameStanding.InCollection(LibraryStatus.Playing)),
+        previewItem(id = 2, "Hades II", GameStanding.InCollection(LibraryStatus.Backlog)),
+        previewItem(id = 3, "Celeste", GameStanding.InCollection(LibraryStatus.Completed)),
+        previewItem(id = 4, "Balatro", GameStanding.InCollection(LibraryStatus.Playing)),
+    )
+
+private val PreviewPager =
+    PagerState(
+        sort = LibrarySort.Added,
+        searchText = "",
+        query = null,
+        phase = PagerPhase.Ready,
+        items = PreviewItems,
+        total = PreviewItems.size,
+        more = PagerMore.None,
+        reloading = false,
+        reloadFailed = false,
+    )
+
+@Composable
+private fun LibraryGridPreviewFrame(
+    darkTheme: Boolean,
+    skeleton: Boolean,
+) {
+    BraindanceTheme(darkTheme = darkTheme) {
+        Box(Modifier.height(PreviewSheetHeight).background(background)) {
+            LibraryGrid(
+                pager = PreviewPager,
+                skeleton = skeleton,
+                gridState = rememberLazyGridState(),
+                onLoadMore = {},
+                onRetryMore = {},
+                header = {},
+            ) { item ->
+                LibraryGameCard(
+                    item = item,
+                    subLabel = (item.standing as? GameStanding.InCollection)?.status?.name,
+                    onOpen = {},
+                    onQuickAction = {},
+                )
+            }
+        }
+    }
+}
+
+@Preview
+@Composable
+internal fun LibraryGridDarkPreview() = LibraryGridPreviewFrame(darkTheme = true, skeleton = false)
+
+@Preview
+@Composable
+internal fun LibraryGridLightPreview() = LibraryGridPreviewFrame(darkTheme = false, skeleton = false)
+
+@Preview
+@Composable
+internal fun LibraryGridSkeletonPreview() = LibraryGridPreviewFrame(darkTheme = true, skeleton = true)

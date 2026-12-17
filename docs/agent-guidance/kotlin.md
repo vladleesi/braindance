@@ -30,3 +30,10 @@
 - Declare external dependencies and plugin versions only in `gradle/libs.versions.toml`; use catalog aliases in
   build files. Keep the catalog's existing grouping and naming style. Do not remove unused dependencies.
 - Use constructor injection for business dependencies.
+- Declare one top-level class, interface, or object per file, named after it. A private type only that file uses may
+  stay with it. Split an older file when a change next rewrites it.
+- Keep durations as `kotlin.time.Duration` and call the `Duration` overloads, such as `delay(350.milliseconds)` and
+  `advanceTimeBy(1.seconds)`, not the `Long` millisecond ones. Convert to a number only for an API that takes one, such
+  as Compose's `tween(durationMillis)`, and name that constant with its unit (`FADE_MILLIS`). Fix deprecation warnings
+  in test code as in app code.
+- In suspending code, catch `CancellationException` in its own clause before any broad `catch` and rethrow it.

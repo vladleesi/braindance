@@ -150,7 +150,7 @@ class LibrarySessionEndTest {
         waitForIdle()
         harness.navigator.navigate(ProfileRoute)
         waitForIdle()
-        mainClock.advanceTimeBy(1_000)
+        mainClock.advanceTimeBy(1000)
         waitForIdle()
     }
 
@@ -168,7 +168,7 @@ class LibrarySessionEndTest {
             waitForIdle()
             harness.navigator.goBack()
             waitForIdle()
-            mainClock.advanceTimeBy(1_000)
+            mainClock.advanceTimeBy(1000)
             waitForIdle()
 
             assertTrue(!has("annsecret"), "the field")
@@ -187,7 +187,7 @@ class LibrarySessionEndTest {
             waitForIdle()
             harness.navigator.goBack()
             waitForIdle()
-            mainClock.advanceTimeBy(1_000)
+            mainClock.advanceTimeBy(1000)
             waitForIdle()
 
             assertTrue(!has("annsecret"), "the field")
@@ -246,7 +246,7 @@ class LibrarySessionEndTest {
                 waitForIdle()
                 again.navigator.goBack()
                 waitForIdle()
-                mainClock.advanceTimeBy(1_000)
+                mainClock.advanceTimeBy(1000)
                 waitForIdle()
 
                 assertTrue(has("annsecret"), "the search came back with the same session")
@@ -260,7 +260,7 @@ class LibrarySessionEndTest {
         show(ScreenHarness(), registry, fake, entryParts(fake))
         onNode(hasContentDescription("Search this page")).performTextInput("annsecret")
         waitForIdle()
-        mainClock.advanceTimeBy(1_000)
+        mainClock.advanceTimeBy(1000)
         waitForIdle()
         assertTrue(has("annsecret"))
         return registry.performSave()
@@ -276,7 +276,7 @@ class LibrarySessionEndTest {
                 restored.endSession(AuthState.SignedOut)
                 val again = ScreenHarness()
                 show(again, SaveableStateRegistry(restoredValues = saved) { true }, restored, entryParts(restored))
-                mainClock.advanceTimeBy(1_000)
+                mainClock.advanceTimeBy(1000)
                 waitForIdle()
                 again.navigator.navigate(ProfileRoute)
                 waitForIdle()
@@ -284,7 +284,7 @@ class LibrarySessionEndTest {
                 waitForIdle()
                 again.navigator.goBack()
                 waitForIdle()
-                mainClock.advanceTimeBy(1_000)
+                mainClock.advanceTimeBy(1000)
                 waitForIdle()
 
                 assertTrue(!has("annsecret"), "the field")
@@ -302,11 +302,11 @@ class LibrarySessionEndTest {
                 restored.endSession(AuthState.SignedOut)
                 val again = ScreenHarness()
                 show(again, registry, restored, entryParts(restored))
-                mainClock.advanceTimeBy(1_000)
+                mainClock.advanceTimeBy(1000)
                 waitForIdle()
                 again.navigator.navigate(ProfileRoute)
                 waitForIdle()
-                mainClock.advanceTimeBy(1_000)
+                mainClock.advanceTimeBy(1000)
                 assertTrue(
                     !holds(registry.performSave(), "annsecret"),
                     "gone as soon as the Library is away, before bob signs in",
@@ -315,7 +315,7 @@ class LibrarySessionEndTest {
                 waitForIdle()
                 again.navigator.goBack()
                 waitForIdle()
-                mainClock.advanceTimeBy(1_000)
+                mainClock.advanceTimeBy(1000)
                 waitForIdle()
 
                 assertTrue(
@@ -338,14 +338,14 @@ class LibrarySessionEndTest {
             waitForIdle()
             onNode(hasContentDescription("Search this page")).performTextInput("bobtext")
             waitForIdle()
-            mainClock.advanceTimeBy(1_000)
+            mainClock.advanceTimeBy(1000)
 
             assertTrue(holds(registry.performSave(), "bobtext"), "what bob types is saved for a restart")
         }
 
     private fun ComposeUiTest.settle() {
         waitForIdle()
-        mainClock.advanceTimeBy(1_000)
+        mainClock.advanceTimeBy(1000)
         waitForIdle()
     }
 
@@ -439,7 +439,7 @@ class LibrarySessionEndTest {
             waitForIdle()
             harness.navigator.navigate(ProfileRoute)
             waitForIdle()
-            mainClock.advanceTimeBy(1_000)
+            mainClock.advanceTimeBy(1000)
 
             fake.endSession(AuthState.SignedOut)
             waitForIdle()

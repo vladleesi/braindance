@@ -9,7 +9,7 @@ import { type FakeApp, fakeApp } from "./fakes";
 export async function renderApp(path = "/", fake: FakeApp = fakeApp(), basePath = "/") {
     window.history.replaceState(null, "", path);
     const router = new Router(fake.app.routes, window, basePath, fake.app.startPath ?? null);
-    const view = render(<App app={fake.app} router={router} />);
+    const view = render(<App app={fake.app} router={router} preferences={fake.preferences} />);
     // The page's code loads lazily; the page is there once its heading is.
     await screen.findByRole("heading", { level: 1 });
     return { ...view, router, fake };

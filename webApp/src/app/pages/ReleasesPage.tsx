@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import { useState } from "react";
-import { useApp } from "../bridge/AppContext";
 import { Panel } from "../components/browse/ComingSoon";
 import { SoonButton, usePhoneLayout } from "../components/browse/PageParts";
+import { releaseWeek } from "../components/browse/releaseWeek";
 import { useToast } from "../components/shell/Toast";
 import { Chip } from "../components/ui/Chip";
 import { classes } from "../components/ui/classes";
@@ -13,11 +13,10 @@ import { PlannedPage } from "./PlannedParts";
 
 /** The release calendar's preview: this week's dates from Kotlin, the month controls and filters to come, the agenda. */
 export default function ReleasesPage(_: PageProps) {
-    const app = useApp();
     const phone = usePhoneLayout();
     const toast = useToast();
     // The week is read once when the page opens; the preview has nothing that changes with the day.
-    const [week] = useState(() => app.releaseWeek());
+    const [week] = useState(() => releaseWeek());
     const filters = [strings.releases.all, strings.releases.wishlist, strings.releases.events];
     return (
         <PlannedPage

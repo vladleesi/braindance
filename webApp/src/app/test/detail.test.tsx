@@ -11,7 +11,6 @@ import {
     EventStatusKey,
     GiveawayEndingKind,
     LoadStatus,
-    ShareSheetResult,
 } from "braindance";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "../App";
@@ -99,8 +98,9 @@ describe("Game page", () => {
         expect(screen.getByText("Based on 2 players")).toBeTruthy();
     });
 
-    it("shares the Kotlin link from a menu where the browser has no share sheet", async () => {
+    it("shares the page's link from a menu where the browser has no share sheet", async () => {
         const writeText = vi.fn(() => Promise.resolve());
+        vi.stubEnv("VITE_WEB_ORIGIN", "https://app.test");
         vi.stubGlobal("navigator", { ...navigator, share: undefined, clipboard: { writeText } });
         const fake = fakeApp();
         startWith(fake, "openGame", gameView(DetailPhase.Ready, gamePage()));
@@ -108,12 +108,11 @@ describe("Game page", () => {
         const share = screen.getByRole("button", { name: "Share Phantom Blade Zero" });
         await userEvent.click(share);
         expect(share.getAttribute("aria-expanded")).toBe("true");
-        expect(fake.app.share.targets).toHaveBeenCalledWith(
-            "https://app.test/games/42",
-            strings.shareMessage("Phantom Blade Zero"),
-        );
         const menu = document.getElementById(share.getAttribute("aria-controls") ?? "") as HTMLElement;
-        expect(within(menu).getByRole("link", { name: /Email/ }).getAttribute("href")).toMatch(/^mailto:/);
+        const message = encodeURIComponent(strings.shareMessage("Phantom Blade Zero")).replaceAll("'", "%27");
+        expect(within(menu).getByRole("link", { name: /Email/ }).getAttribute("href")).toBe(
+            `mailto:?subject=${message}&body=https%3A%2F%2Fapp.test%2Fgames%2F42`,
+        );
         expect(within(menu).getByRole("link", { name: /^X/ }).getAttribute("rel")).toBe("noopener noreferrer");
         await userEvent.keyboard("{Escape}");
         expect(share.getAttribute("aria-expanded")).toBe("false");
@@ -123,40 +122,42 @@ describe("Game page", () => {
         await userEvent.click(screen.getByRole("button", { name: strings.copyLink }));
         expect(writeText).toHaveBeenCalledWith("https://app.test/games/42");
         expect(share.getAttribute("aria-expanded")).toBe("false");
+        vi.unstubAllEnvs();
     });
 
-    it("opens the system's share sheet through Kotlin on a large screen where the browser has one", async () => {
+    it("opens the system's share sheet on a large screen where the browser has one", async () => {
+        const sheet = vi.fn(() => Promise.resolve());
+        vi.stubEnv("VITE_WEB_ORIGIN", "https://app.test");
+        vi.stubGlobal("navigator", { ...navigator, share: sheet });
         const fake = fakeApp();
-        vi.mocked(fake.app.share.openSheet).mockImplementation((_url, _text, onResult) =>
-            onResult(ShareSheetResult.Shared),
-        );
         startWith(fake, "openGame", gameView(DetailPhase.Ready, gamePage()));
         await renderApp("/games/42", fake);
         const share = screen.getByRole("button", { name: "Share Phantom Blade Zero" });
         await userEvent.click(share);
-        expect(fake.app.share.openSheet).toHaveBeenCalledWith(
-            "https://app.test/games/42",
-            strings.shareMessage("Phantom Blade Zero"),
-            expect.any(Function),
-        );
+        expect(sheet).toHaveBeenCalledWith({
+            title: strings.shareMessage("Phantom Blade Zero"),
+            url: "https://app.test/games/42",
+        });
         expect(share.getAttribute("aria-expanded")).toBe("false");
-        expect(fake.app.share.targets).not.toHaveBeenCalled();
+        expect(screen.queryByRole("link", { name: /Email/ })).toBeNull();
+        vi.unstubAllEnvs();
     });
 
     it("stays quiet when the share sheet is closed without sharing", async () => {
         const writeText = vi.fn(() => Promise.resolve());
-        vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
+        const sheet = vi.fn(() => Promise.reject(new DOMException("closed", "AbortError")));
+        vi.stubEnv("VITE_WEB_ORIGIN", "https://app.test");
+        vi.stubGlobal("navigator", { ...navigator, share: sheet, clipboard: { writeText } });
         const fake = fakeApp();
-        vi.mocked(fake.app.share.openSheet).mockImplementation((_url, _text, onResult) =>
-            onResult(ShareSheetResult.Cancelled),
-        );
         startWith(fake, "openGame", gameView(DetailPhase.Ready, gamePage()));
         await renderApp("/games/42", fake);
         const share = screen.getByRole("button", { name: "Share Phantom Blade Zero" });
         await userEvent.click(share);
+        expect(sheet).toHaveBeenCalled();
         expect(share.getAttribute("aria-expanded")).toBe("false");
         expect(writeText).not.toHaveBeenCalled();
         expect(screen.queryByRole("status", { name: strings.linkCopied })).toBeNull();
+        vi.unstubAllEnvs();
     });
 
     it("says what failed and retries through Kotlin, with the offline message for no connection", async () => {
@@ -693,7 +694,7 @@ describe("Event page", () => {
         ...eventCard(1, EventStatusKey.Ended, "INDIE Live Expo"),
         dateKind: EventDateKind.Absolute,
         dateValue: "Dec 1, 2026, 4:00 AM",
-        dayValue: "Dec 1, 2026",
+        startDay: "Dec 1, 2026",
     } as unknown as EventCard;
 
     it("shows an ended event with its day, time, stream, and featured games", async () => {
@@ -784,7 +785,7 @@ describe("Event dates on cards", () => {
             ...eventCard(1, EventStatusKey.Ended),
             dateKind: EventDateKind.Absolute,
             dateValue: "Dec 1, 2026, 12:54 PM",
-            dayValue: "Dec 1, 2026",
+            startDay: "Dec 1, 2026",
         } as unknown as Parameters<typeof eventDate>[0];
     }
 });

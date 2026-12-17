@@ -11,6 +11,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
@@ -125,7 +126,10 @@ class RunBoundsTest {
             harness.signInAndSync()
             harness.backend.gate = { route, _ -> if (route == "GET changes") delay(4.seconds) }
 
-            assertEquals(LibraryRead.Failed(LibraryReadFailure.Network), harness.repository.refreshSummary(0))
+            assertEquals(
+                LibraryRead.Failed(LibraryReadFailure.Network),
+                harness.repository.refreshSummary(Duration.ZERO),
+            )
         }
 
     @Test

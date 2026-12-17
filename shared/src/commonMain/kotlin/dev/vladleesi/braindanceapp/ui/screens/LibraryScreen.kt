@@ -42,6 +42,7 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 import dev.vladleesi.braindanceapp.data.auth.AuthState
 import dev.vladleesi.braindanceapp.data.repository.GameStanding
 import dev.vladleesi.braindanceapp.data.repository.LibrarySort
+import dev.vladleesi.braindanceapp.data.repository.LibrarySummary
 import dev.vladleesi.braindanceapp.data.repository.label
 import dev.vladleesi.braindanceapp.navigation.LocalNavigator
 import dev.vladleesi.braindanceapp.navigation.routes.BottomBarRoute
@@ -434,6 +435,7 @@ private fun LazyGridScope.libraryHeader(
                         selected = section,
                         counts = sectionCounts(summary?.collectionTotal, summary?.counts),
                         onSelect = onSelectChip,
+                        parentInset = sidePadding,
                     )
                 }
             }
@@ -482,7 +484,7 @@ private fun LazyGridScope.libraryHeader(
 }
 
 private fun LazyGridScope.listsBody(
-    summary: dev.vladleesi.braindanceapp.data.repository.LibrarySummary?,
+    summary: LibrarySummary?,
     newListEnabled: Boolean,
     onNewList: () -> Unit,
     onOpenList: (String) -> Unit,

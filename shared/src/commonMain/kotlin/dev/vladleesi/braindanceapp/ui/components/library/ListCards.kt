@@ -23,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -120,7 +121,7 @@ private fun CoverStack(covers: List<String>) {
             AsyncImage(
                 model = url.largeCoverUrlAtOrNull(CoverSize.COVER_SMALL_2X) ?: url,
                 contentDescription = null,
-                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                contentScale = ContentScale.Crop,
                 modifier =
                     Modifier
                         .offset(x = CoverStep * index)

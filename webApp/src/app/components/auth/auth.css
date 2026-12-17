@@ -611,7 +611,7 @@
 .bd-account-delete__actions {
     display: flex;
     flex-wrap: wrap;
-    gap: 12px;
+    gap: var(--bd-button-gap);
 }
 
 /* The danger button: deleting is not the page's trail-wearing action. */

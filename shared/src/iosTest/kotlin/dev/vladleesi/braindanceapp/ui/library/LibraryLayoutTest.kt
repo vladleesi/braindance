@@ -4,6 +4,7 @@ package dev.vladleesi.braindanceapp.ui.library
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -61,7 +62,7 @@ class LibraryLayoutTest {
 
     private fun ComposeUiTest.inSize(
         size: Size,
-        content: @androidx.compose.runtime.Composable () -> Unit,
+        content: @Composable () -> Unit,
     ) {
         with(ScreenHarness()) {
             show {

@@ -622,7 +622,7 @@ describe("Account", () => {
 
     it("leaves when the session ends, and the header shows a guest", async () => {
         const fake = fakeApp();
-        fake.session.set(sessionView({ signedIn: true, label: "Player", initial: "P" }));
+        fake.session.set(sessionView({ signedIn: true, label: "Player" }));
         await renderApp("/", fake);
         await userEvent.click(screen.getByRole("button", { name: strings.account }));
         await userEvent.click(screen.getByRole("link", { name: strings.accountAndSecurity }));
@@ -652,7 +652,7 @@ describe("Account", () => {
 
     it("leaves a cached Account entry reached again after the session ended, without showing it", async () => {
         const fake = fakeApp();
-        fake.session.set(sessionView({ signedIn: true, label: "Player", initial: "P" }));
+        fake.session.set(sessionView({ signedIn: true, label: "Player" }));
         const { router } = await renderApp("/", fake);
         await userEvent.click(screen.getByRole("button", { name: strings.account }));
         await userEvent.click(screen.getByRole("link", { name: strings.accountAndSecurity }));

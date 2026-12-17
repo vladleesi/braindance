@@ -855,21 +855,27 @@
 }
 
 @media (width < 48em) {
-    /* Near the bottom of the screen, and 8px above the bottom bar on the pages that have it (87px with its line). */
+    /*
+     * Near the bottom of the screen, and 8px above the bottom bar on the pages that have it. The bar's height is
+     * published by BottomNav, because the bar grows with the root font size. 87px is its height at 100% text.
+     */
     .bd-toast-region {
         bottom: 16px;
     }
 
     body:has(.bd-bottom-nav) .bd-toast-region {
-        bottom: 95px;
+        bottom: calc(var(--bd-bottom-nav-height, 87px) + 8px);
     }
 }
 
-/* A pill, as the design has it and as the apps draw it. */
+/*
+ * A pill, as the design has it and as the apps draw it. The radius is half the minimum height and not the pill's
+ * 999px, so a toast that wraps to several lines keeps rounded corners and does not cut its text with a stadium's ends.
+ */
 .bd-toast {
     min-height: 48px;
-    padding: 0 8px 0 20px;
-    border-radius: var(--bd-radius-pill);
+    padding: 12px 8px 12px 20px;
+    border-radius: 24px;
     background: var(--bd-inverse);
     color: var(--bd-inverse-text);
     display: inline-flex;

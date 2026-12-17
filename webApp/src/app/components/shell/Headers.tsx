@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
+import { type RefObject, useLayoutEffect, useRef } from "react";
+
 import { useApp } from "../../bridge/AppContext";
 import { Link } from "../../router/Link";
 import type { PageFrame } from "../../router/pages";
@@ -113,8 +115,10 @@ export function MobileHeader({ frame }: { frame: PageFrame }) {
 /** The phone's bottom bar with the five tabs. A list opened from Home keeps Home selected. */
 export function BottomNav({ frame }: { frame: PageFrame }) {
     const app = useApp();
+    const nav = useRef<HTMLElement>(null);
+    useBarClearance(nav);
     return (
-        <nav className="bd-bottom-nav" aria-label={strings.mainNavigation}>
+        <nav ref={nav} className="bd-bottom-nav" aria-label={strings.mainNavigation}>
             {navItems(app.routes).map((item) => {
                 const exact = frame.tab === item.tab;
                 const selected = frame.mobileTab === item.tab;
@@ -134,3 +138,26 @@ export function BottomNav({ frame }: { frame: PageFrame }) {
         </nav>
     );
 }
+
+/**
+ * Publishes the bar's height as `--bd-bottom-nav-height`, so the toast stays clear of it at every text size. The bar
+ * grows with the root font size, which a fixed offset in the style sheet cannot follow. CSSOM only, so the strict
+ * content security policy allows it.
+ */
+function useBarClearance(bar: RefObject<HTMLElement | null>) {
+    useLayoutEffect(() => {
+        const element = bar.current;
+        if (!element) return;
+        const root = document.documentElement;
+        const publish = () => root.style.setProperty(BAR_HEIGHT_PROPERTY, `${element.offsetHeight}px`);
+        publish();
+        const watch = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(publish);
+        watch?.observe(element);
+        return () => {
+            watch?.disconnect();
+            root.style.removeProperty(BAR_HEIGHT_PROPERTY);
+        };
+    }, [bar]);
+}
+
+const BAR_HEIGHT_PROPERTY = "--bd-bottom-nav-height";

@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { type LibraryCard, type LibraryResults, type LibrarySortKey, LibraryViewKind } from "braindance";
+import type { LibraryCard, LibraryResults, LibrarySortKey } from "braindance";
 import { useId } from "react";
-import { useApp } from "../../bridge/AppContext";
+import { useApp, usePreferences } from "../../bridge/AppContext";
+import { LibraryViewKind } from "../../bridge/preferences";
 import { useObservable } from "../../bridge/useObservable";
 import { Link } from "../../router/Link";
 import { strings } from "../../strings";
@@ -126,7 +127,8 @@ export function ResultsToolbar({
     onSearch: (text: string) => void;
 }) {
     const app = useApp();
-    const view = useObservable(app.libraryView.state);
+    const preferences = usePreferences();
+    const view = useObservable(preferences.libraryView.state);
     const searchId = useId();
     const sortId = useId();
     return (
@@ -181,7 +183,7 @@ export function ResultsToolbar({
                     { kind: LibraryViewKind.List, label: words.viewList, icon: "list" as const },
                 ].map((option) => (
                     <label
-                        key={option.kind.name}
+                        key={option.kind}
                         className={classes("bd-lib-view__option", view === option.kind && "is-selected")}
                     >
                         <input
@@ -189,7 +191,7 @@ export function ResultsToolbar({
                             name={`${searchId}-view`}
                             className="bd-visually-hidden"
                             checked={view === option.kind}
-                            onChange={() => app.libraryView.choose(option.kind)}
+                            onChange={() => preferences.libraryView.choose(option.kind)}
                         />
                         <Icon name={option.icon} size={16} strokeWidth={1.8} />
                         <span className="bd-visually-hidden">{option.label}</span>
@@ -222,8 +224,8 @@ export function ResultsBody({
     onLoadMore: () => void;
     onRetry: () => void;
 }) {
-    const app = useApp();
-    const view = useObservable(app.libraryView.state);
+    const preferences = usePreferences();
+    const view = useObservable(preferences.libraryView.state);
     const row = view === LibraryViewKind.List;
     switch (results.phase.name) {
         case "Loading":

@@ -24,26 +24,12 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlin.random.Random
-import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Instant
-
-/** A clock that follows the test's virtual time. */
-internal class TestClock(
-    private val scheduler: TestCoroutineScheduler,
-) : Clock {
-    override fun now(): Instant = Instant.fromEpochMilliseconds(START + scheduler.currentTime)
-
-    companion object {
-        const val START = 1_797_000_000_000L
-    }
-}
 
 /**
  * A repository over a real database file and the fake backend, in virtual time. Queries run on the test's scheduler, so

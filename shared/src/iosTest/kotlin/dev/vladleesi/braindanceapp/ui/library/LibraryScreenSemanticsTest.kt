@@ -24,6 +24,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import dev.vladleesi.braindanceapp.data.library.LibraryStatus
+import dev.vladleesi.braindanceapp.data.repository.FakeLibraryRepository
 import dev.vladleesi.braindanceapp.data.repository.LibrarySort
 import dev.vladleesi.braindanceapp.ui.screens.LibraryScreen
 import kotlin.test.Test
@@ -43,9 +44,9 @@ class LibraryScreenSemanticsTest {
         assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, role))
 
     private fun ComposeUiTest.screen(
-        fake: dev.vladleesi.braindanceapp.data.repository.FakeLibraryRepository =
+        fake: FakeLibraryRepository =
             fakeLibrary(summary(playing = 1, completed = 1, wishlist = 3), entries),
-    ): dev.vladleesi.braindanceapp.data.repository.FakeLibraryRepository {
+    ): FakeLibraryRepository {
         with(ScreenHarness()) { show { LibraryScreen(Modifier, libraryParts(fake)) } }
         waitForIdle()
         return fake

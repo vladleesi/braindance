@@ -18,7 +18,6 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
 import kotlin.math.absoluteValue
-import kotlin.time.Instant
 
 /*
  * Recorded answers of the library API to the sync requests, as the API's maintainers recorded them with synthetic
@@ -36,59 +35,6 @@ import kotlin.time.Instant
 internal const val RECORDING_GROUPS_FORMAT = 1
 internal val RECORDING_GROUP_FILES =
     listOf("sync-entry", "sync-list", "sync-item", "sync-batch", "feed", "overview")
-
-@Suppress("LongParameterList")
-internal class RecordedRequest(
-    val method: String,
-    val path: String,
-    val query: Map<String, String>,
-    val headers: Map<String, String>,
-    val contentType: String?,
-    val body: JsonElement?,
-    val bodySummary: RecordedBodySummary?,
-)
-
-/** A body too long to store: [changes] smallest changes, padded with spaces to [bytes]. */
-internal class RecordedBodySummary(
-    val changes: Int,
-    val bytes: Int,
-) {
-    fun text(): String {
-        val head =
-            (0 until changes).joinToString(",", """{"changes":[""") {
-                """{"igdb_game_id":${1L + it},"modified_at":"2026-12-01T00:00:00Z","fields":{"status":"backlog"}}"""
-            }
-        val natural = "$head]}"
-        return if (natural.length >= bytes) natural else "$head${" ".repeat(bytes - natural.length)}]}"
-    }
-}
-
-internal class RecordedAnswer(
-    val status: Int,
-    val headers: Map<String, String>,
-    val body: JsonElement?,
-)
-
-@Suppress("LongParameterList")
-internal class RecordedStep(
-    val atMillis: Long,
-    val igdbUp: Boolean,
-    val scripted: Boolean,
-    val anonymous: Boolean,
-    val request: RecordedRequest,
-    val answer: RecordedAnswer,
-)
-
-@Suppress("LongParameterList")
-internal class RecordedScenario(
-    val id: String,
-    val title: String,
-    val cells: List<String>,
-    val limits: LibraryLimits,
-    val tombstones: Int,
-    val unknownGames: Set<Long>,
-    val steps: List<RecordedStep>,
-)
 
 private val recordingJson = Json
 
@@ -166,9 +112,6 @@ private fun stepOf(json: JsonObject): RecordedStep {
 private const val MILLIS_PER_SECOND = 1000L
 private const val MILLIS_DIGITS = 3
 private val OFFSET = Regex("(-?)PT(\\d+)(?:\\.(\\d{1,3}))?S")
-private val CURSOR_PLACEHOLDER = Regex("<cursor:\\d+>")
-private val ETAG_PLACEHOLDER = Regex("<etag:\\d+>")
-private val INSTANT_KEYS = setOf("modified_at", "added_at", "created_at")
 
 internal fun offsetText(millis: Long): String {
     val whole = millis.absoluteValue / MILLIS_PER_SECOND
@@ -186,107 +129,6 @@ internal fun parseOffset(text: String): Long? =
         val millis = whole.toLong() * MILLIS_PER_SECOND + fraction.padEnd(MILLIS_DIGITS, '0').ifEmpty { "0" }.toLong()
         if (sign == "-") -millis else millis
     }
-
-/** Turns what the fake said into the normal form, and the recorded placeholders in a request into what it said. */
-internal class AnswerNormalizer(
-    private val baseMillis: Long,
-) {
-    private val cursors = LinkedHashMap<String, String>()
-    private val etags = LinkedHashMap<String, String>()
-
-    fun etag(real: String): String =
-        if (ETAG_PLACEHOLDER.matches(real)) {
-            real
-        } else {
-            etags.getOrPut(real) {
-                "<etag:${etags.size + 1}>"
-            }
-        }
-
-    /** The real text behind a placeholder from a recorded request, or the text itself. */
-    fun real(text: String): String =
-        cursors.entries.firstOrNull { it.value == text }?.key ?: etags.entries.firstOrNull { it.value == text }?.key
-            ?: text
-
-    fun body(element: JsonElement): JsonElement = normalize(element, null)
-
-    /** A recorded request's `modified_at` offsets as the instants a device would send. */
-    fun denormalize(
-        element: JsonElement,
-        key: String? = null,
-    ): JsonElement =
-        when (element) {
-            is JsonObject -> JsonObject(element.mapValues { (name, value) -> denormalize(value, name) })
-            is JsonArray -> JsonArray(element.map { denormalize(it, key) })
-            is JsonNull -> element
-            is JsonPrimitive ->
-                if (key == "modified_at" && element.isString) {
-                    parseOffset(element.content)?.let {
-                        JsonPrimitive(Instant.fromEpochMilliseconds(baseMillis + it).toString())
-                    } ?: element
-                } else {
-                    element
-                }
-        }
-
-    private fun normalize(
-        element: JsonElement,
-        key: String?,
-    ): JsonElement =
-        when (element) {
-            is JsonObject -> normalizeObject(element)
-            is JsonArray -> JsonArray(element.map { normalize(it, key) })
-            is JsonNull -> element
-            is JsonPrimitive -> normalizePrimitive(element, key)
-        }
-
-    private fun normalizeObject(element: JsonObject): JsonElement {
-        val error = element["error"] as? JsonObject
-        if (error != null) return JsonObject(mapOf("error" to JsonObject(mapOf("code" to (error["code"] ?: JsonNull)))))
-        return JsonObject(
-            element.mapValues { (name, value) ->
-                if (name == "games" && value is JsonArray && value.all { it is JsonObject }) {
-                    gameIds(value)
-                } else if (name == "games" && value is JsonArray) {
-                    JsonArray(value.sortedBy { it.jsonPrimitive.long })
-                } else {
-                    normalize(value, name)
-                }
-            },
-        )
-    }
-
-    private fun gameIds(games: JsonArray): JsonArray =
-        JsonArray(
-            games
-                .map {
-                    it.jsonObject
-                        .getValue("igdb_game_id")
-                        .jsonPrimitive.long
-                }.sorted()
-                .map(::JsonPrimitive),
-        )
-
-    private fun normalizePrimitive(
-        element: JsonPrimitive,
-        key: String?,
-    ): JsonElement =
-        when {
-            !element.isString -> element
-            key == "cursor" ->
-                if (CURSOR_PLACEHOLDER.matches(element.content)) {
-                    element
-                } else {
-                    JsonPrimitive(cursors.getOrPut(element.content) { "<cursor:${cursors.size + 1}>" })
-                }
-            key in INSTANT_KEYS -> JsonPrimitive(offsetOf(element.content))
-            key == "updated_at" -> JsonPrimitive("<instant>")
-            else -> element
-        }
-
-    private fun offsetOf(text: String): String =
-        if (parseOffset(text) != null) text else offsetText(Instant.parse(text).toEpochMilliseconds() - baseMillis)
-}
 
 /**
  * Where [actual] differs from [expected] under the client's rules, as a JSON path, or null. Member order does not

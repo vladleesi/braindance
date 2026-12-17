@@ -76,7 +76,7 @@ class LibraryAwayDuringSwitchTest {
             waitForIdle()
             visible = true
             waitForIdle()
-            mainClock.advanceTimeBy(1_000)
+            mainClock.advanceTimeBy(1000)
             waitForIdle()
             runCatching { waitUntil(timeoutMillis = 3_000) { fake.shelfRequests.last().query != null } }
             val shownToB = has("annsecret")
@@ -115,7 +115,7 @@ class LibraryAwayDuringSwitchTest {
             waitForIdle()
             visible = true
             waitForIdle()
-            mainClock.advanceTimeBy(1_000)
+            mainClock.advanceTimeBy(1000)
             waitForIdle()
             runCatching { waitUntil(timeoutMillis = 3_000) { fake.listRequests.lastOrNull()?.query != null } }
             val shownToB = has("annsecret")

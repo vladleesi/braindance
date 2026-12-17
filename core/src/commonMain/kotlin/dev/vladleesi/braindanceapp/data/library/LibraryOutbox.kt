@@ -2,7 +2,6 @@
 
 package dev.vladleesi.braindanceapp.data.library
 
-import dev.vladleesi.braindanceapp.data.repository.LibraryFailure
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlin.time.Duration
@@ -48,47 +47,4 @@ interface LibraryOutbox {
 
         override fun acknowledgeLost() = Unit
     }
-}
-
-/**
- * What a session end dropped. [count] is how many changes were counted, and [uncounted] says that some could not be
- * counted at all: the device's copy could not be read or opened, so nobody knows how many were pending, or whether any
- * were. A number would then understate the loss, so the player is told without one. [unreadable] says the copy could
- * not be read while the player was still signed in, so what was pending on it was lost without a session end.
- */
-data class LostChanges(
-    val count: Int = 0,
-    val uncounted: Boolean = false,
-    val unreadable: Boolean = false,
-) {
-    /** Whether the player must be told. */
-    val any: Boolean get() = count > 0 || uncounted || unreadable
-
-    operator fun plus(other: LostChanges) =
-        LostChanges(count + other.count, uncounted || other.uncounted, unreadable || other.unreadable)
-
-    companion object {
-        val None = LostChanges()
-    }
-}
-
-/** How a [LibraryOutbox.flush] ended. */
-sealed interface FlushResult {
-    /** Nothing is pending any more. */
-    data object Saved : FlushResult
-
-    /** [pending] changes are still on this device, and [failure] says why. */
-    data class NotSaved(
-        val pending: Int,
-        val failure: LibraryFailure,
-    ) : FlushResult
-
-    /** The session ended while sending, or was already gone when the flush began. */
-    data object SessionEnded : FlushResult
-
-    /**
-     * The device's copy could not be opened or read in time, so nobody knows whether anything is pending. It is never
-     * reported as [Saved]: signing out now could drop changes nobody has counted.
-     */
-    data object Unchecked : FlushResult
 }

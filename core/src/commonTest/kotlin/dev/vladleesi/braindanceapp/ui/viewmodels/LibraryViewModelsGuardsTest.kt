@@ -33,6 +33,8 @@ import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 private const val GAME = 7L
 private const val OTHER_GAME = 8L
@@ -392,7 +394,7 @@ class LibraryViewModelsGuardsTest : ViewModelTest() {
             advanceUntilIdle()
             library.setSort(LibrarySort.Name)
             library.setSearch("ann game")
-            advanceTimeBy(1_000)
+            advanceTimeBy(1.seconds)
             advanceUntilIdle()
             assertEquals(LibrarySort.Name, rec.shelves.last().sort)
             real.sessionEnded()
@@ -418,7 +420,7 @@ class LibraryViewModelsGuardsTest : ViewModelTest() {
             library.load()
             library.setSort(LibrarySort.Name)
             library.setSearch("zel")
-            advanceTimeBy(300)
+            advanceTimeBy(300.milliseconds)
             advanceUntilIdle()
 
             session.value = AuthState.SignedIn("ann")
@@ -442,7 +444,7 @@ class LibraryViewModelsGuardsTest : ViewModelTest() {
             list.load()
             list.setSort(LibrarySort.Name)
             list.setSearch("co")
-            advanceTimeBy(300)
+            advanceTimeBy(300.milliseconds)
             advanceUntilIdle()
 
             session.value = AuthState.SignedIn("ann")
@@ -461,7 +463,7 @@ class LibraryViewModelsGuardsTest : ViewModelTest() {
             library.load()
             library.setSort(LibrarySort.Name)
             library.setSearch("zel")
-            advanceTimeBy(1_000)
+            advanceTimeBy(1.seconds)
             advanceUntilIdle()
             assertEquals(emptyList(), rec.shelves)
         }

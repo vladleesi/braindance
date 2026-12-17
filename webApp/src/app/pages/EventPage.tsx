@@ -12,6 +12,7 @@ import { DetailHero, type Fact, HeroFacts, HeroSkeleton, HeroTag, HeroTop } from
 import { ExternalButtonLink } from "../components/ui/Button";
 import { CardSkeleton } from "../components/ui/CardSkeleton";
 import { Icon } from "../components/ui/Icon";
+import { imageSrc } from "../components/ui/images";
 import { EmptySection, FailedSection } from "../components/ui/SectionNotice";
 import { Skeleton } from "../components/ui/Skeleton";
 import { PageHeading } from "../router/PageHeading";
@@ -111,7 +112,7 @@ function EventLogo({ event, name }: { event: EventCard | null | undefined; name:
         <div className="bd-detail-art">
             {event?.logo ? (
                 <img
-                    src={event.logo.src}
+                    src={imageSrc(event.logo)}
                     alt={`${name} key art`}
                     width={448}
                     height={252}

@@ -13,21 +13,17 @@ import org.w3c.dom.Storage
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** S4: the only browser storage the app writes, through a whole sign-in and sign-out. */
+/** S4: the only browser storage Kotlin writes, through a whole sign-in and sign-out. The look is TypeScript's. */
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class StorageKeysTest : FacadeTest() {
     @Test
     fun aFullSignInAndSignOutWritesOnlyTheKnownKeys() =
         runFacadeTest {
-            window.localStorage.setItem("braindance.sidebarCollapsed", "true")
             val credentials = FakeCredentials()
             val app = app(credentials = credentials, handler = { request -> backend(request.url.encodedPath) })
-            assertNull(window.localStorage.getItem("braindance.sidebarCollapsed"), "removed at startup")
 
-            app.theme.choose(ThemeKind.Light)
             val signIn = app.openSignIn("/profile").alsoDisposeLater { dispose() }
             signIn.signInWithGoogle()
             advanceUntilIdle()
@@ -46,7 +42,7 @@ internal class StorageKeysTest : FacadeTest() {
             advanceUntilIdle()
 
             assertEquals(
-                setOf("braindance.theme", "braindance.signedIn", "braindance.passkeys"),
+                setOf("braindance.signedIn", "braindance.passkeys"),
                 window.localStorage.keys(),
             )
             assertTrue(window.sessionStorage.keys().all { it == "braindance.returnTo" })
@@ -57,7 +53,7 @@ internal class StorageKeysTest : FacadeTest() {
             advanceUntilIdle()
 
             assertTrue(account.state.get().signedOut)
-            assertEquals(setOf("braindance.theme"), window.localStorage.keys())
+            assertEquals(emptySet(), window.localStorage.keys())
             assertEquals(
                 false,
                 app.session.state
@@ -71,7 +67,6 @@ internal class StorageKeysTest : FacadeTest() {
     fun signingOutFromTheHeaderRemovesTheSignInAndThePasskeysButKeepsTheTheme() =
         runFacadeTest {
             val app = app(handler = { request -> backend(request.url.encodedPath) })
-            app.theme.choose(ThemeKind.Dark)
             val password = app.openSignIn(null).alsoDisposeLater { dispose() }
             password.setEmail("ann@example.com")
             password.continueWithEmail()
@@ -82,14 +77,14 @@ internal class StorageKeysTest : FacadeTest() {
             account.addPasskey()
             advanceUntilIdle()
             assertEquals(
-                setOf("braindance.theme", "braindance.signedIn", "braindance.passkeys"),
+                setOf("braindance.signedIn", "braindance.passkeys"),
                 window.localStorage.keys(),
             )
 
             app.session.signOut()
             advanceUntilIdle()
 
-            assertEquals(setOf("braindance.theme"), window.localStorage.keys())
+            assertEquals(emptySet(), window.localStorage.keys())
             assertEquals(1, requestsTo("/v1/auth/logout"))
             assertTrue(account.state.get().signedOut, "an open Account page leaves too")
         }

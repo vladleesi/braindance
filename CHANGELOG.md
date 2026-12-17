@@ -7,21 +7,23 @@ The Braindance API is versioned and released separately.
 
 ## Unreleased
 
+### Android, iOS, and Web
+
+- Sideways rows, such as shelves, filters, and the Library's chips, now run edge to edge on phones, the same on every
+  platform.
+
 ### Android and iOS
 
 - Your library is here, and it works offline. Add a game to your collection as Playing, Completed, Backlog, Paused, or
   Dropped, or save it to your wishlist, and make your own lists. Changes stay on your device and sync as soon as it is
   back online.
+- Press and hold a cover to change its status or lists, or use the actions menu of your screen reader. Search with the
+  field on the page. At larger text sizes the covers get wider, so titles keep their words whole.
 - Signing out saves your changes first. If they can't be saved you're asked what to do, and if changes on this device
   can't be checked when your session ends, you're told.
 - A game or list you deleted stays deleted when another device syncs an older offline change later.
-- The Library follows the new design. Search with the field on the page, with no search button in the top bar. Covers
-  have no + button: press and hold a game to change its status or lists, or use the actions menu of your screen reader.
-  The tabs are equal, Sort is plain text, empty and signed-out pages are centred, and the list dialog has a close button
-  and says what a description is for. At larger text sizes the covers get wider, so titles keep their words whole.
-- A game you add while offline shows in the Library when you come back to it, the offline line counts your waiting
-  changes as they change, and a sign-in that can't be read on this device says so instead of loading for ever.
-- A screen reader reads a game's status button once, as "Playing. Change status or lists".
+- The app no longer closes when it can't read your sign-in on this device.
+- Home's Latest giveaways, News's For you, and Account's Add passkey are worded as on the web.
 
 ### Android
 
@@ -29,8 +31,8 @@ The Braindance API is versioned and released separately.
 
 ### iOS
 
-- After iOS closes the app in the background, it opens at the start again, not on the screen you were on. Your library
-  and the changes waiting to sync are kept.
+- Known limitation: after iOS closes the app in the background, it opens at the start again, not on the screen you were
+  on. Your library and the changes waiting to sync are kept.
 
 ### Web
 
@@ -42,10 +44,8 @@ The Braindance API is versioned and released separately.
   it as a grid or a list.
 - The web app keeps your library only while the page is open, not in your browser's storage. It remembers only whether
   you view it as a grid or a list.
-- On phones the Library shows three covers across, fewer and wider at larger text sizes, with equal tabs, the count,
-  sort, and view on one row, and no + button. On computers the + becomes a menu button on hover, a list's page has a way
-  back to the Library, and the game page's picker stays beside its button when there is no room above or below.
-- Messages such as Undo are now rounded pills, as in the apps.
+- On phones the Library shows three covers across, and two wider ones at larger text sizes, as the apps do.
+- Short messages, such as Link copied, are now rounded pills, as in the apps.
 - Pressing Back after you sign out, or after another account signs in, no longer shows the previous account's pages.
   The page loads again instead, and in Chrome it stays blank until it has. Pressing Back while you are still signed in,
   or as a guest, still brings the page back at once.

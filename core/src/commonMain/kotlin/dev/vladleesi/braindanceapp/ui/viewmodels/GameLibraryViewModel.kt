@@ -16,27 +16,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-/** What a game's library buttons show. */
-sealed interface GameLibraryState {
-    /** The session or the game's standing is being read: placeholders. */
-    data object Unknown : GameLibraryState
-
-    /** Nobody is signed in: both buttons lead to sign-in. */
-    data object SignedOut : GameLibraryState
-
-    /** The standing could not be read, so the buttons offer to try again. */
-    data object Failed : GameLibraryState
-
-    data object NotInLibrary : GameLibraryState
-
-    data object OnWishlist : GameLibraryState
-
-    /** In the collection with [status], or without a label for a status this app does not know. */
-    data class InCollection(
-        val status: LibraryStatus?,
-    ) : GameLibraryState
-}
-
 /**
  * The library buttons of one game's page. [gameIds] is the game the page shows now, which changes when the page
  * switches to another version in place. The game's standing is read when a signed-in page opens and kept for a minute.

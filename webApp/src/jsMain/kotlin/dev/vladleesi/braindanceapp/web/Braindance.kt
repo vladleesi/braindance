@@ -24,13 +24,10 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.todayIn
 import org.koin.core.Koin
 import org.koin.core.module.Module
 import org.koin.dsl.koinApplication
 import kotlin.js.JsExport
-import kotlin.time.Clock
 
 /**
  * The build settings the web app starts with. [apiBaseUrl] is this environment's API: HTTPS, or plain HTTP on this
@@ -65,11 +62,8 @@ internal fun createBraindance(
     overrides: List<Module> = emptyList(),
 ): BraindanceWeb {
     validate(config)
-    FixtureImages.configure(config.apiBaseUrl)
     // Logs and HTTP logging stay off in production builds.
     if (config.debug) BLogger.enable()
-    // The Compose web app's collapsed sidebar; nothing reads it any more.
-    services.preferences.remove(SIDEBAR_COLLAPSED_KEY)
     // Taken on every load, so a return path never outlives the return it was saved for.
     val returnTo = services.returnPath.take()
     val endpoints =
@@ -108,31 +102,21 @@ class BraindanceWeb internal constructor(
     /** The sign-in page after a sign-in return, which must open first; null to open the page the address names. */
     val startPath: String? = if (pendingSignIn != null) AppPage.SignIn.toWebPath() else null
 
-    // A page restored from the browser's cache must not keep showing an account that signed out meanwhile.
-    private val stopGuardingPageCache: () -> Unit =
-        PageCacheGuard(
-            account = koin.get<AuthRepository>().state::value,
-            marker = services.signedInMarker,
-            dropSession = koin.get<SessionManager>()::dropFromMemory,
-            reload = services.reloadPage,
-            pageCache = services.pageCache,
-        ).start()
-
     val routes: Routes = Routes()
     val session: SessionHolder = SessionHolder(koin.get<AuthRepository>())
     val search: SearchHolder = SearchHolder(koin.get<GameSearchRepo>())
-    val theme: ThemeHolder = ThemeHolder(services.preferences)
     val authRules: AuthRules = AuthRules()
     val links: ProjectLinks = ProjectLinks()
-    val share: ShareLinks = ShareLinks(config.webOrigin)
     val build: BuildInfo = BuildInfo(config.appVersion, config.staging, config.sourceCommit)
 
     /** The latest library notice, with Undo, for the whole page. */
     val libraryNotices: LibraryNotices = LibraryNotices(koin.get<LibraryRepository>(), koin.get<LibraryScope>().scope)
 
-    /** The player's choice of grid or list, the only thing about the library kept in the browser. */
-    val libraryView: LibraryViewHolder = LibraryViewHolder(services.preferences)
     val libraryRules: LibraryFormRules = LibraryFormRules()
+
+    /** The three answers the page's back and forward cache guard (TypeScript) asks of the session. */
+    val pageCache: PageCacheAccess =
+        PageCacheAccess(koin.get<AuthRepository>(), koin.get<SessionManager>(), services.signedInMarker)
 
     fun openHome(): HomeScreen = HomeScreen(koin.get<HomeRepo>(), koin.get<GamerPowerRepo>(), context)
 
@@ -159,9 +143,6 @@ class BraindanceWeb internal constructor(
     fun openEvents(): EventsScreen = EventsScreen(koin.get<HomeRepo>(), context)
 
     fun openEvent(id: Int): EventScreen = EventScreen(id.checkedId(), koin.get<HomeRepo>(), context)
-
-    /** This week for the Releases preview, read from the clock and named in the browser's language when called. */
-    fun releaseWeek(): ReleaseWeek = releaseWeek(today = Clock.System.todayIn(TimeZone.currentSystemDefault()))
 
     /**
      * The sign-in page. [returnTo] is the app path of the page the person came from, where they go once signed in; an
@@ -194,7 +175,6 @@ class BraindanceWeb internal constructor(
      * declares once for the whole page, so a graph must be closed before another one starts, as tests do.
      */
     internal fun close() {
-        stopGuardingPageCache()
         session.dispose()
         search.dispose()
         libraryNotices.dispose()
@@ -204,8 +184,6 @@ class BraindanceWeb internal constructor(
         koin.close()
     }
 }
-
-private const val SIDEBAR_COLLAPSED_KEY = "braindance.sidebarCollapsed"
 
 // An app version such as 0.39.0 and a commit hash have well under this many characters.
 private const val MAX_CONFIG_VALUE_LENGTH = 64

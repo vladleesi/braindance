@@ -12,8 +12,6 @@ import dev.vladleesi.braindanceapp.data.auth.MemoryTokenStore
 import dev.vladleesi.braindanceapp.data.auth.SessionManager
 import dev.vladleesi.braindanceapp.data.auth.TokenResponse
 import dev.vladleesi.braindanceapp.data.library.FlushResult
-import dev.vladleesi.braindanceapp.data.library.LibraryOutbox
-import dev.vladleesi.braindanceapp.data.library.LostChanges
 import dev.vladleesi.braindanceapp.data.repository.LibraryFailure
 import dev.vladleesi.braindanceapp.testing.ViewModelTest
 import dev.vladleesi.braindanceapp.testing.mockBackendClient
@@ -22,8 +20,6 @@ import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -36,50 +32,8 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
-
-/**
- * An outbox the test drives: each flush waits for the answer the test gives it, and every call it gets is written into
- * [calls], in the order of the requests the same list records.
- */
-internal class FakeOutbox(
-    private val calls: MutableList<String>,
-) : LibraryOutbox {
-    val pendingCount = MutableStateFlow(0)
-    override val pending: StateFlow<Int> = pendingCount
-    override val lost: StateFlow<LostChanges> = MutableStateFlow(LostChanges.None)
-
-    /** The answer each flush is waiting for, in the order they were asked, and the bound each was given. */
-    val flushes = mutableListOf<CompletableDeferred<FlushResult>>()
-    val timeouts = mutableListOf<Duration>()
-
-    override suspend fun flush(timeout: Duration): FlushResult {
-        calls += "flush"
-        timeouts += timeout
-        val answer = CompletableDeferred<FlushResult>()
-        flushes += answer
-        return answer.await()
-    }
-
-    fun answer(
-        result: FlushResult,
-        flush: Int = flushes.lastIndex,
-    ) {
-        flushes[flush].complete(result)
-    }
-
-    override fun forgetPendingOnSessionEnd() {
-        calls += "forget"
-    }
-
-    override fun keepCountingPending() {
-        calls += "keep"
-    }
-
-    override fun acknowledgeLost() = Unit
-}
 
 /** Signing out with library changes on the device: the gate, with a fake outbox and the real session and requests. */
 @OptIn(ExperimentalCoroutinesApi::class)

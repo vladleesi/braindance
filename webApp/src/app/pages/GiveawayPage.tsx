@@ -20,6 +20,7 @@ import {
 } from "../components/detail/DetailParts";
 import { ButtonLink, ExternalButtonLink } from "../components/ui/Button";
 import { classes } from "../components/ui/classes";
+import { imageSrc } from "../components/ui/images";
 import { Skeleton } from "../components/ui/Skeleton";
 import { PageHeading } from "../router/PageHeading";
 import type { PageProps } from "../router/pages";
@@ -114,7 +115,7 @@ function GiveawayContent({ giveaway }: { giveaway: GiveawayDetails }) {
                     <div className={classes("bd-detail-art", ended && "bd-detail-art--ended")}>
                         {giveaway.image && (
                             <img
-                                src={giveaway.image.src}
+                                src={imageSrc(giveaway.image)}
                                 alt={giveaway.title}
                                 width={448}
                                 height={252}

@@ -2,6 +2,7 @@
 
 package dev.vladleesi.braindanceapp.persistence.library
 
+import dev.vladleesi.braindanceapp.data.auth.AuthState
 import dev.vladleesi.braindanceapp.data.library.LibraryStatus
 import dev.vladleesi.braindanceapp.data.repository.LibraryMemory
 import dev.vladleesi.braindanceapp.data.repository.LibraryRead
@@ -132,7 +133,7 @@ class SessionEndWipeTest {
             harness.stop()
             assertTrue(harness.files.exists())
 
-            harness.sessions.value = dev.vladleesi.braindanceapp.data.auth.AuthState.SignedOut
+            harness.sessions.value = AuthState.SignedOut
             harness.start()
             harness.settle()
 

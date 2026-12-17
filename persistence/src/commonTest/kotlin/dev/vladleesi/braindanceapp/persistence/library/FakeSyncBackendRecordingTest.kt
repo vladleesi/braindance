@@ -18,6 +18,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -104,7 +105,7 @@ class FakeSyncBackendRecordingTest {
 
     private fun errorCode(body: JsonElement?): String? =
         ((body as? JsonObject)?.get("error") as? JsonObject)?.get("code")?.let {
-            (it as? kotlinx.serialization.json.JsonPrimitive)?.content
+            (it as? JsonPrimitive)?.content
         }
 
     private class Answer(
@@ -146,7 +147,7 @@ class FakeSyncBackendRecordingTest {
         try {
             Json.parseToJsonElement(text)
         } catch (error: IllegalArgumentException) {
-            kotlinx.serialization.json.JsonPrimitive(text)
+            JsonPrimitive(text)
         }
 
     private fun difference(

@@ -7,27 +7,7 @@ import dev.vladleesi.braindanceapp.data.repository.LibraryRepository
 import dev.vladleesi.braindanceapp.ui.viewmodels.CollectionPickerViewModel
 import dev.vladleesi.braindanceapp.ui.viewmodels.LibraryListState
 import dev.vladleesi.braindanceapp.ui.viewmodels.LibraryListViewModel
-import dev.vladleesi.braindanceapp.utils.withThousandsSeparators
 import kotlin.js.JsExport
-
-/**
- * One of the player's lists. [header] is null until it is known. [notFound] is true for a list that is unknown,
- * deleted, or another account's, which all look the same.
- */
-@JsExport
-class LibraryListView internal constructor(
-    state: LibraryListState,
-    context: ViewContext,
-) {
-    val account: LibraryAccountKind = state.account.toKind()
-    val header: ListHeaderView? =
-        state.header?.let {
-            ListHeaderView(it.id, it.name, it.description, it.gameCount, it.gameCount.withThousandsSeparators())
-        }
-    val overview: OverviewView? = state.summary?.let(::OverviewView)
-    val notFound: Boolean = state.notFound
-    val results: LibraryResults = LibraryResults(state.pager, context)
-}
 
 /** One list's page: its games, and edit and delete. Its [picker] belongs to this screen. */
 @JsExport
@@ -44,7 +24,6 @@ class LibraryListScreen internal constructor(
     val picker: CollectionPicker =
         CollectionPicker(
             scope.viewModel("picker") { CollectionPickerViewModel(repository) },
-            viewModel.viewModelScope,
             isDisposed = { scope.disposed },
         )
 

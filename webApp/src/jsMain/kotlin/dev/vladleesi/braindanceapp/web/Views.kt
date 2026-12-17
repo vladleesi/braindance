@@ -64,17 +64,35 @@ class Shelf<T> internal constructor(
     val error: ErrorKind?,
 )
 
+/** The IGDB image sizes the web app shows. TypeScript knows each one's width, which is display detail. */
+@JsExport
+enum class ImageSize {
+    CoverSmall2x,
+    CoverBig,
+    CoverP720,
+    ScreenshotMed,
+    ScreenshotBig,
+    ScreenshotP720,
+    ScreenshotP1080,
+    ScreenshotP1080Double,
+}
+
+/** The address of an image at one of IGDB's [size]s, derived here and passed the safe-link check. */
+@JsExport
+class ImageVariant internal constructor(
+    val size: ImageSize,
+    val url: String,
+)
+
 /**
- * An image as `src` and, where the image host serves several sizes, a `srcset` of width descriptors from the smallest.
- * [compactSrcSet] is that list up to IGDB's 264 px cover, for compact phone layouts where the web app lets a cover's
- * density fall to about 2x, and is null whenever [srcSet] is null. Every address is HTTPS, or the configured API's own
- * origin.
+ * An image as [src] and, where the image host serves several sizes, its addresses at each size, from the smallest.
+ * Every address is HTTPS, or the configured API's own origin, and was checked and derived here. TypeScript only
+ * formats them: it lists them as `srcset` width descriptors and never builds an address of its own.
  */
 @JsExport
 class ImageSources internal constructor(
     val src: String,
-    val srcSet: String?,
-    val compactSrcSet: String? = null,
+    val variants: Array<ImageVariant> = emptyArray(),
 )
 
 /** Why a game card stands out, shown under its title. */
@@ -199,7 +217,7 @@ class EventCard internal constructor(
         model.logoUrl
             .takeIf(String::isNotEmpty)
             ?.toSafeExternalUrl()
-            ?.let { ImageSources(FixtureImages.dataUrlOrNull(it) ?: it, null) }
+            ?.let { ImageSources(it) }
     val status: EventStatusKey = model.status.toKey()
     val dateKind: EventDateKind =
         when (model.cardDate) {
@@ -217,15 +235,13 @@ class EventCard internal constructor(
         }
     val daysAway: Int? = (model.cardDate as? EventDateLabel.InDays)?.days
 
-    /**
-     * [dateValue] as the web design writes it: an [EventDateKind.Absolute] date is the day alone, such as
-     * "Dec 1, 2026", without the time the apps add. The other kinds are the same as [dateValue].
-     */
-    val dayValue: String = if (model.cardDate is EventDateLabel.Absolute) model.startDay else dateValue
     val startDate: String = model.startDate
     val endDate: String? = model.endDate
 
-    /** The day it starts, and the day it ends when that is another day. */
+    /**
+     * The day it starts, and the day it ends when that is another day. An [EventDateKind.Absolute] card shows the start
+     * day alone, such as "Dec 1, 2026", where [dateValue] adds the time the apps show.
+     */
     val startDay: String = model.startDay
     val endDay: String? = model.endDay
 

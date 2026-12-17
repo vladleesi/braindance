@@ -20,6 +20,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -307,7 +308,7 @@ class RemoteLibraryRepositoryTest {
     fun removingFromTheCollectionReadsTheFieldsFirstAndUndoBringsThemBack() =
         test {
             backend.statuses[GAME] = "completed"
-            backend.fields[GAME] = mutableMapOf("rating" to kotlinx.serialization.json.JsonPrimitive("9"))
+            backend.fields[GAME] = mutableMapOf("rating" to JsonPrimitive("9"))
             known()
             repository.removeFromCollection(GAME)
             settle()

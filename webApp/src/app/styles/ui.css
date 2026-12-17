@@ -859,3 +859,27 @@
 .bd-scroll-locked {
     overflow: hidden;
 }
+
+/*
+ * A row that scrolls sideways. On phones every such row runs edge to edge, as the apps' carousels do: it leaves the
+ * page's gutter with a negative margin and takes the gutter back as padding, so the first item starts at the gutter and
+ * the rest slide out at the screen's edge. From 48em the row stays inside the page's column, and a component adds its
+ * own look for it, such as a thin scrollbar or wrapping. Scrollbars are hidden on phones, where the cut-off items show
+ * there is more.
+ */
+.bd-edge-scroll {
+    overflow-x: auto;
+}
+
+@media (width < 48em) {
+    .bd-edge-scroll {
+        margin-inline: calc(-1 * var(--bd-gutter));
+        padding-inline: var(--bd-gutter);
+        scroll-padding-inline: var(--bd-gutter);
+        scrollbar-width: none;
+    }
+
+    .bd-edge-scroll::-webkit-scrollbar {
+        display: none;
+    }
+}

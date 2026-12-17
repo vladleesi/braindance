@@ -21,16 +21,13 @@ import androidx.compose.material.Icon
 import androidx.compose.material.IconButton
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
@@ -46,39 +43,6 @@ import dev.vladleesi.braindanceapp.ui.style.surface
 import dev.vladleesi.braindanceapp.ui.style.text
 
 private val CloseIconSize = 20.dp
-
-/**
- * How many modal dialogs are open, for what must hold back while one is: C3's toasts stay out from under every
- * dialog, this one's lost-changes dialog included. [AppDialog] counts itself in for as long as it is shown.
- */
-@Stable
-internal class ModalCover {
-    private var open by mutableIntStateOf(0)
-
-    /** Whether any dialog is on screen now. */
-    val isCovered: Boolean get() = open > 0
-
-    fun enter() {
-        open += 1
-    }
-
-    fun leave() {
-        open = (open - 1).coerceAtLeast(0)
-    }
-}
-
-/** The cover of the screen's own scaffold. Without one, such as in a preview, a dialog covers nothing else. */
-internal val LocalModalCover = staticCompositionLocalOf { ModalCover() }
-
-/** Counts the composition that calls it as a modal cover for as long as it stays, so toasts hold back. */
-@Composable
-internal fun ModalCoverEffect() {
-    val cover = LocalModalCover.current
-    DisposableEffect(cover) {
-        cover.enter()
-        onDispose { cover.leave() }
-    }
-}
 
 /**
  * A modal card over the page: a heading, with a close X when [closeDescription] names it, what [content] says, and
@@ -100,6 +64,13 @@ internal fun AppDialog(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     ModalCoverEffect()
+    if (LocalInspectionMode.current) {
+        // A preview has no window to put a dialog in, so it draws the card in place.
+        Box(modifier = modifier.padding(Dimens.space4), contentAlignment = Alignment.Center) {
+            AppDialogSurface(title, onDismissRequest, actions, closeDescription, content)
+        }
+        return
+    }
     Dialog(
         onDismissRequest = onDismissRequest,
         properties =
@@ -114,51 +85,74 @@ internal fun AppDialog(
             modifier = modifier.fillMaxSize().safeDrawingPadding().padding(Dimens.space4),
             contentAlignment = Alignment.Center,
         ) {
-            Column(
-                modifier =
-                    Modifier
-                        .widthIn(max = Dimens.authFormWidth)
-                        .fillMaxWidth()
-                        .background(surface, CornerShapes.large)
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = Dimens.space5, vertical = Dimens.space6)
-                        .semantics { paneTitle = title },
-                verticalArrangement = Arrangement.spacedBy(Dimens.space4),
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = title,
-                        style = productType.h3,
-                        color = text,
-                        modifier = Modifier.weight(1f).semantics { heading() },
+            AppDialogSurface(
+                title,
+                onDismissRequest,
+                actions,
+                closeDescription,
+                content,
+                Modifier.verticalScroll(rememberScrollState()),
+            )
+        }
+    }
+}
+
+/**
+ * The card of [AppDialog], which both the window and the in-place preview draw. A window passes its scroll in
+ * [modifier], since its height is bounded; a preview measures the card without a bound and could not scroll.
+ */
+@Composable
+private fun AppDialogSurface(
+    title: String,
+    onDismissRequest: () -> Unit,
+    actions: @Composable ColumnScope.() -> Unit,
+    closeDescription: String?,
+    content: @Composable ColumnScope.() -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier =
+            Modifier
+                .widthIn(max = Dimens.authFormWidth)
+                .fillMaxWidth()
+                .background(surface, CornerShapes.large)
+                .then(modifier)
+                .padding(horizontal = Dimens.space5, vertical = Dimens.space6)
+                .semantics { paneTitle = title },
+        verticalArrangement = Arrangement.spacedBy(Dimens.space4),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = title,
+                style = productType.h3,
+                color = text,
+                modifier = Modifier.weight(1f).semantics { heading() },
+            )
+            // A close X in the header, for a form: the same as the Cancel button, as a corner has it.
+            if (closeDescription != null) {
+                IconButton(
+                    onClick = onDismissRequest,
+                    modifier = Modifier.size(Dimens.touchMin).pointerHoverIcon(PointerIcon.Hand),
+                ) {
+                    Icon(
+                        imageVector = Close,
+                        contentDescription = closeDescription,
+                        tint = text,
+                        modifier = Modifier.size(CloseIconSize),
                     )
-                    // A close X in the header, for a form: the same as the Cancel button, as a corner has it.
-                    if (closeDescription != null) {
-                        IconButton(
-                            onClick = onDismissRequest,
-                            modifier = Modifier.size(Dimens.touchMin).pointerHoverIcon(PointerIcon.Hand),
-                        ) {
-                            Icon(
-                                imageVector = Close,
-                                contentDescription = closeDescription,
-                                tint = text,
-                                modifier = Modifier.size(CloseIconSize),
-                            )
-                        }
-                    }
                 }
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(Dimens.space3),
-                    content = content,
-                )
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(Dimens.space2),
-                    content = actions,
-                )
             }
         }
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(Dimens.space3),
+            content = content,
+        )
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(Dimens.buttonGap),
+            content = actions,
+        )
     }
 }
 

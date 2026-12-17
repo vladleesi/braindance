@@ -2,8 +2,7 @@
 
 package dev.vladleesi.braindanceapp.data.library
 
-import dev.vladleesi.braindanceapp.data.api.backendJson
-import dev.vladleesi.braindanceapp.data.auth.ErrorEnvelope
+import dev.vladleesi.braindanceapp.data.auth.errorCodeOrNull
 import dev.vladleesi.braindanceapp.data.auth.retryAfter
 import dev.vladleesi.braindanceapp.data.config.ApiConfig.LibraryEndpoints
 import io.ktor.client.HttpClient
@@ -18,7 +17,6 @@ import io.ktor.client.request.patch
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
-import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
@@ -27,74 +25,16 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 
-/** Which of the two shelves a page shows. */
-enum class Shelf(
-    val apiName: String,
-) {
-    Collection("collection"),
-    Wishlist("wishlist"),
-}
-
-/** How a shelf or a list is ordered. A list's own order is [ListOrder]. */
-enum class ShelfOrder(
-    val apiName: String,
-) {
-    /** Newest first. */
-    Added("added"),
-
-    /** A to Z, ignoring case. */
-    Name("name"),
-
-    /** By the end of the release period, soonest first, to be announced last. */
-    Release("release"),
-}
-
-/** How a list's games are ordered. */
-enum class ListOrder(
-    val apiName: String,
-) {
-    /** In the order they were added. */
-    Added("list"),
-    Name("name"),
-    Release("release"),
-}
-
-/** An answer, or "not modified" for a matching `If-None-Match`. [etag] is what to send next time. */
-sealed interface Revalidated<out T> {
-    data class Fresh<T>(
-        val value: T,
-        val etag: String?,
-    ) : Revalidated<T>
-
-    data class NotModified(
-        val etag: String?,
-    ) : Revalidated<Nothing>
-}
-
-/** An entry written, and whether the write created it (201) or changed one (200). */
-data class SavedEntry(
-    val entry: LibraryEntry,
-    val created: Boolean,
-)
-
-/** A list made, and whether the request created it (201) or the account already had it (200, a repeated request). */
-data class CreatedList(
-    val list: LibraryList,
-    val created: Boolean,
-)
-
-/** A game put on a list, and whether it was new (201) or already there (200). */
-data class AddedListGame(
-    val item: ListGameAdded,
-    val created: Boolean,
-)
-
 /**
  * The backend's library and list routes. Every call throws [LibraryException] on failure, and the caller's own
  * cancellation passes through. Statuses are decided here, not by the HTTP client, because 304, 409, 410, and 412 are
  * answers a caller acts on. The client's retry of gateway failures applies as for every request: each write is safe to
  * send again, because a list ID is chosen by the client, a game on a list is a set, and an entry write carries the
  * version it expects when it must.
+ *
+ * Its models are the wire models of the backend's library routes (`docs/openapi.json`, under `/v1/me`). Repositories
+ * map them to domain types, and UI state never holds them. Statuses and other open lists stay strings, so a value from
+ * a newer API decodes.
  */
 @Suppress("TooManyFunctions")
 class LibraryRemote(
@@ -307,21 +247,12 @@ class LibraryRemote(
         response: HttpResponse,
         cause: Throwable?,
     ): LibraryException {
-        val code =
-            try {
-                backendJson.decodeFromString<ErrorEnvelope>(response.bodyAsText()).error.code
-            } catch (error: CancellationException) {
-                throw error
-            } catch (
-                @Suppress("TooGenericExceptionCaught", "SwallowedException") error: Exception,
-            ) {
-                null
-            }
+        val code = response.errorCodeOrNull()
         val problem =
             LibraryProblem.forAnswer(
                 response.status.value,
                 code,
-                retryAfter(response.headers[HttpHeaders.RetryAfter])?.inWholeSeconds,
+                retryAfter(response.headers[HttpHeaders.RetryAfter]),
                 response.headers[HttpHeaders.ETag],
             )
         return LibraryException(problem, cause)

@@ -346,7 +346,7 @@ private fun SetPasswordPanel(
     )
     Column(verticalArrangement = Arrangement.spacedBy(Dimens.space1), modifier = Modifier.fillMaxWidth()) {
         PasswordRequirement(
-            stringResource(Res.string.auth_password_rule_length),
+            stringResource(Res.string.auth_password_rule_length, MIN_PASSWORD_LENGTH),
             met =
                 password.text.length >= MIN_PASSWORD_LENGTH,
         )

@@ -52,4 +52,20 @@ class LibraryForegroundTest {
         ForegroundHosts().stop(sync)
         assertEquals(emptyList(), sync.events)
     }
+
+    @Test
+    fun hostsAreNotSharedBetweenInstances() {
+        val sync = CountingSync()
+        ForegroundHosts().start(sync)
+
+        val other = ForegroundHosts()
+        other.start(sync)
+        other.stop(sync)
+
+        assertEquals(
+            listOf("foreground", "foreground", "background"),
+            sync.events,
+            "a count that lived in the process would have seen two hosts and stayed in the foreground",
+        )
+    }
 }

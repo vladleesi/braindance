@@ -4,6 +4,9 @@ package dev.vladleesi.braindanceapp.ui.components.library
 
 import androidx.compose.ui.unit.dp
 import dev.vladleesi.braindanceapp.ui.components.PagedGridCardWidth
+import dev.vladleesi.braindanceapp.ui.components.columnsFor
+import dev.vladleesi.braindanceapp.ui.components.pageContentWidth
+import dev.vladleesi.braindanceapp.ui.components.pageGutter
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -25,9 +28,9 @@ class LibraryCardWidthTest {
 
     @Test
     fun aPhoneShowsTwoCoversAcrossAtDoubleTextNotThree() {
-        // The page column of a 390 dp phone is 358 dp: three covers of at least 100 dp, two of at least 150 dp.
-        val columns = { minWidth: Float -> (358f / minWidth).toInt() }
-        assertEquals(3, columns(games.compact.value))
-        assertEquals(2, columns(games.scaledForText(2f).compact.value))
+        // The page column of a 390 dp phone is 358 dp, and the grid's own column gap counts between the covers.
+        val column = pageContentWidth(availableWidth = 390.dp, gutter = pageGutter())
+        assertEquals(3, columnsFor(column, games.compact))
+        assertEquals(2, columnsFor(column, games.scaledForText(2f).compact))
     }
 }

@@ -15,6 +15,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 private val PLAYING = GameStanding.InCollection(LibraryStatus.Playing)
@@ -177,7 +178,7 @@ internal class RemoteLibraryRepositoryRaceTest : RepositoryFixture() {
             runCurrent()
             // The client sends again after a lost answer, with pauses of virtual time. The re-read starts during the
             // first one, so it is held for less than the five seconds after which it would give up.
-            advanceTimeBy(500)
+            advanceTimeBy(500.milliseconds)
             val held = CompletableDeferred<Unit>()
             backend.gates["GET v1/me/games/7"] = held
             var read: LibraryRead<GameRecord>? = null
@@ -185,7 +186,7 @@ internal class RemoteLibraryRepositoryRaceTest : RepositoryFixture() {
             runCurrent()
             backend.gates.remove("GET v1/me/games/7")
             var steps = 0
-            while (backend.requestsLike("GET v1/me/games/7").size < 3 && steps++ < 50) advanceTimeBy(100)
+            while (backend.requestsLike("GET v1/me/games/7").size < 3 && steps++ < 50) advanceTimeBy(100.milliseconds)
             runCurrent()
             val reads = backend.requestsLike("GET v1/me/games/7").size
             assertEquals(3, reads, "the first read, the held one, and the check")

@@ -36,3 +36,7 @@
   `docs/openapi.json`, the client models and `ApiConfig`, and the fixtures in `core/src/apiFixtures` in the
   same change. Fixtures must match the contract's endpoints, fields, and status codes; `ApiContractTest` checks the
   contract against the client.
+- Name a source file for the type it declares or for what its functions have in common, and put helpers no feature
+  depends on in a generically named file at the lowest level that uses them: `persistence/JsonColumns.kt`, not
+  `LibraryJson.kt`.
+- Prefer established industry practice, and weigh security and performance first when approaches differ.

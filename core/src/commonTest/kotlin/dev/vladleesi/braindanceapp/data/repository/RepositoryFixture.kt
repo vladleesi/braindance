@@ -7,10 +7,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.awaitCancellation
-import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -60,14 +57,4 @@ internal abstract class RepositoryFixture {
     protected companion object {
         const val GAME = 7L
     }
-}
-
-/** A session whose current value changes without ever telling a collector. */
-internal class UnnotifiedSession(
-    var current: AuthState,
-) : StateFlow<AuthState> {
-    override val value: AuthState get() = current
-    override val replayCache: List<AuthState> get() = listOf(current)
-
-    override suspend fun collect(collector: FlowCollector<AuthState>): Nothing = awaitCancellation()
 }

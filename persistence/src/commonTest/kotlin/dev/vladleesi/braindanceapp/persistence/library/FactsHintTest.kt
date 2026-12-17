@@ -9,6 +9,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
 
 class FactsHintTest {
     private val hint =
@@ -48,7 +49,7 @@ class FactsHintTest {
             harness.repository.readGame(77)
             harness.repository.setStatus(77, LibraryStatus.Playing)
             harness.backend.game(77, name = "Hades 2 (server)")
-            harness.pass(30_000L.let { kotlin.time.Duration.parse("30s") })
+            harness.pass(30.seconds)
 
             assertEquals(
                 "Hades 2 (server)",

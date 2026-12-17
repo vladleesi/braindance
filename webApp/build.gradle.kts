@@ -579,6 +579,8 @@ val viteEnvironment: Map<String, String> =
         "VITE_APP_VERSION" to version.toString(),
         "VITE_SOURCE_COMMIT" to webSourceCommit,
         "VITE_CSP" to webContentSecurityPolicy,
+        // Whether the build bundles the sample images of API fixtures (see vite.config.ts).
+        "BRAINDANCE_API_FIXTURES" to webApiFixtures.toString(),
     )
 
 val nodeExecutable: Provider<String> = kotlinNodeJsEnvSpec.executable
@@ -785,6 +787,7 @@ val webDistribution =
         val policy = webContentSecurityPolicy
         val scriptProblem = webThemeScriptProblem
         val basePath = webBasePath
+        val fixturesBuild = webApiFixtures
         val manifestFile = layout.buildDirectory.file("web/vite/.vite/manifest.json")
         val hashedModule = """(assets/[A-Za-z0-9_.-]+-[A-Za-z0-9_-]{8,}\.js)">"""
         inputs.property("webPageMetaBlocks", metaBlocks)
@@ -866,6 +869,19 @@ val webDistribution =
             }
             destinationDir.resolve("sitemap.xml").writeText(sitemap)
 
+            // The sample images of API fixtures stay out of every other build, their source maps included.
+            if (!fixturesBuild) {
+                val fixturesHost = "fixtures.invalid"
+                destinationDir
+                    .walkTopDown()
+                    .filter { it.isFile && it.extension in setOf("js", "map", "html", "css", "json") }
+                    .forEach { file ->
+                        check(fixturesHost !in file.readText()) {
+                            "${file.name} names the fixtures API, so this build ships its samples"
+                        }
+                    }
+            }
+
             // Every page carries the policy's one inline script, and no other, unchanged by the steps above.
             val allowedHash = Regex("script-src 'self' 'sha256-([A-Za-z0-9+/]{43}=)'").find(policy)?.groupValues?.get(1)
             val inlineScript = Regex("<script>(.*?)</script>", RegexOption.DOT_MATCHES_ALL)
@@ -899,11 +915,29 @@ val webBudget =
         *webPageModules.map { (file, module) -> "$file=$module" }.toTypedArray(),
     ).apply { configure { dependsOn(webDistribution) } }
 
+// The words the web app shares with the apps are generated from the apps' string resources and checked in. This fails
+// when the strings or the manifest changed and the modules were not generated again.
+val checkWebStrings =
+    tasks.register<Exec>("checkWebStrings") {
+        group = "web"
+        description = "Checks that the generated web strings match the apps' string resources."
+        workingDir = rootProject.projectDir
+        executable = "python3"
+        args("-I", ".github/scripts/generate-web-strings.py", "--check")
+        inputs.files(
+            rootProject.file(".github/scripts/generate-web-strings.py"),
+            rootProject.file("shared/src/commonMain/composeResources/values/strings.xml"),
+            file("web-strings.json"),
+        )
+        inputs.dir("src/app/generated")
+        outputs.upToDateWhen { false }
+    }
+
 tasks.register("webCheck") {
     group = "web"
     description =
         "Type-checks, lints, and tests the web app and its stories, and checks its production distribution's budget."
-    dependsOn(webTypecheck, webTypecheckStorybook, webLint, webTest, webBudget)
+    dependsOn(checkWebStrings, webTypecheck, webTypecheckStorybook, webLint, webTest, webBudget)
 }
 
 // The browser smoke test in src/e2eTest, on the distribution this build makes: with the app's sample data when

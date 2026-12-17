@@ -2,17 +2,14 @@
 
 package dev.vladleesi.braindanceapp.data.auth
 
-import dev.vladleesi.braindanceapp.data.api.backendJson
 import dev.vladleesi.braindanceapp.data.config.ApiConfig.AuthEndpoints
 import io.ktor.client.call.HttpClientCall
 import io.ktor.client.call.save
 import io.ktor.client.plugins.api.Send
 import io.ktor.client.plugins.api.createClientPlugin
 import io.ktor.client.request.HttpRequestBuilder
-import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
-import kotlinx.coroutines.CancellationException
 
 /** Hands out access tokens; [SessionManager] in the app, a fake in tests. */
 interface AccessTokenSource {
@@ -89,16 +86,7 @@ val AuthPlugin =
  * carry their own code and must reach the caller without a refresh.
  */
 private suspend fun HttpClientCall.isTokenRejection(): Boolean {
-    val code =
-        try {
-            backendJson.decodeFromString<ErrorEnvelope>(response.bodyAsText()).error.code
-        } catch (error: CancellationException) {
-            throw error
-        } catch (
-            @Suppress("TooGenericExceptionCaught", "SwallowedException") error: Exception,
-        ) {
-            null
-        }
+    val code = response.errorCodeOrNull()
     return code == null || code == TOKEN_REJECTED_CODE
 }
 

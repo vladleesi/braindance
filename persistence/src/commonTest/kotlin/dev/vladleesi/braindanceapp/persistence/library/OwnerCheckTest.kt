@@ -7,6 +7,7 @@ import dev.vladleesi.braindanceapp.data.library.LibraryStatus
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.time.Duration.Companion.seconds
 
 class OwnerCheckTest {
     @Test
@@ -17,7 +18,7 @@ class OwnerCheckTest {
             harness.goOffline()
             harness.repository.readGame(5)
             harness.repository.setStatus(5, LibraryStatus.Playing)
-            harness.pass(3.seconds())
+            harness.pass(3.seconds)
             assertEquals(2, harness.inspect { db, _, _ -> db.entries().countOnShelves() })
 
             // The app is closed, and another account is signed in when it opens again.
@@ -49,7 +50,7 @@ class OwnerCheckTest {
             harness.goOffline()
             harness.repository.readGame(5)
             harness.repository.setStatus(5, LibraryStatus.Playing)
-            harness.pass(3.seconds())
+            harness.pass(3.seconds)
             harness.stop()
 
             harness.start()
@@ -64,6 +65,4 @@ class OwnerCheckTest {
                     .total,
             )
         }
-
-    private fun Int.seconds() = kotlin.time.Duration.parse("${this}s")
 }

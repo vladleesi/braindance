@@ -41,6 +41,7 @@ import {
     type GiveawayView,
     type HomeScreen,
     type HomeView,
+    ImageSize,
     type ImageSources,
     LibrarySection,
     type ListKind,
@@ -58,23 +59,20 @@ import {
     PasskeyStepKind,
     PlatformKey,
     ProviderKind,
-    type ReleaseWeek,
     SearchPhase,
     type SearchView,
     SecurityActionKind,
     type SecurityRow,
     SecurityRowKind,
     type SessionView,
-    ShareSheetResult,
     type Shelf,
     SignInMethodKind,
     type SignInScreen,
     SignInStageKind,
     type SignInView,
-    ThemeKind,
-    type ThemeView,
 } from "braindance";
 import { vi } from "vitest";
+import { type Preferences, ThemeKind, type ThemeView } from "../bridge/preferences";
 import type { RouteTable } from "../router/router";
 import { type FakeLibrary, type FakeLibraryList, fakeGameLibrary, fakeLibraryParts } from "./libraryFakes";
 
@@ -179,15 +177,22 @@ export function shelf<T>(status: LoadStatus = LoadStatus.Loading, items: T[] = [
     return { status, items, error } as unknown as Shelf<T>;
 }
 
-/** An IGDB cover as Kotlin gives one: the 720p size with the smaller sizes in the full list and the compact list. */
+/** An image as Kotlin gives one: its address and, for an IGDB image, its address at each size, smallest first. */
+export function image(src: string, variants: [ImageSize, string][] = []): ImageSources {
+    return {
+        src,
+        variants: variants.map(([size, url]) => ({ size, url })),
+    } as unknown as ImageSources;
+}
+
+/** An IGDB cover as Kotlin gives one: the 720p size with the addresses of the two smaller sizes before it. */
 export function igdbCover(id: string): ImageSources {
     const size = (name: string) => `https://images.igdb.com/igdb/image/upload/${name}/${id}.webp`;
-    const compactSrcSet = `${size("t_cover_small_2x")} 180w, ${size("t_cover_big")} 264w`;
-    return {
-        src: size("t_720p"),
-        srcSet: `${compactSrcSet}, ${size("t_720p")} 540w`,
-        compactSrcSet,
-    } as unknown as ImageSources;
+    return image(size("t_720p"), [
+        [ImageSize.CoverSmall2x, size("t_cover_small_2x")],
+        [ImageSize.CoverBig, size("t_cover_big")],
+        [ImageSize.CoverP720, size("t_720p")],
+    ]);
 }
 
 /** A game card that opens /games/[id]. */
@@ -196,17 +201,13 @@ export function game(
     title = `Game ${id}`,
     label: CardLabelKind | null = CardLabelKind.NewRelease,
     labelValue: string | null = null,
-    image: ImageSources = {
-        src: `https://images.igdb.com/igdb/image/upload/t_720p/cover${id}.webp`,
-        srcSet: null,
-        compactSrcSet: null,
-    },
+    cover: ImageSources = image(`https://images.igdb.com/igdb/image/upload/t_720p/cover${id}.webp`),
 ): GameCard {
     return {
         id,
         title,
         path: `/games/${id}`,
-        image,
+        image: cover,
         labelKind: label,
         labelValue,
     } as unknown as GameCard;
@@ -240,7 +241,6 @@ export function eventCard(
         status,
         dateKind: EventDateKind.InDays,
         dateValue: "",
-        dayValue: "",
         daysAway: 2,
         startDay: "Dec 1, 2026",
         endDay: null,
@@ -260,7 +260,7 @@ export function homeView(status: LoadStatus = LoadStatus.Loading): HomeView {
         giveaways: shelf(status),
         events: shelf(status),
         refreshing: false,
-        heroCovers: [],
+        coverSeed: 1,
     } as unknown as HomeView;
 }
 
@@ -329,11 +329,10 @@ export interface FakeList {
 
 export function eventsView(
     phase: LoadStatus = LoadStatus.Loading,
-    liveAndUpcoming: EventCard[] = [],
-    past: EventCard[] = [],
+    events: EventCard[] = [],
     error: ErrorKind | null = null,
 ): EventsView {
-    return { phase, liveAndUpcoming, past, error, shareUrl: "https://app.test/events" } as unknown as EventsView;
+    return { phase, events, error, shareUrl: "https://app.test/events" } as unknown as EventsView;
 }
 
 export interface FakeEvents {
@@ -344,7 +343,7 @@ export interface FakeEvents {
 
 function themeView(kind: ThemeKind): ThemeView {
     const lightOverride = kind === ThemeKind.Light ? true : kind === ThemeKind.Dark ? false : null;
-    return { mode: kind, lightOverride } as unknown as ThemeView;
+    return { mode: kind, lightOverride };
 }
 
 /** A search view in [phase] for [text], with [games] as results. */
@@ -375,7 +374,7 @@ export function mediaItem(number: number, kind: MediaKind = MediaKind.Screenshot
         kind,
         key: `${video ? "video" : "shot"}-${number}`,
         thumb: `https://images.test/thumb-${number}.jpg`,
-        preview: { src: `https://images.test/preview-${number}.jpg`, srcSet: null, compactSrcSet: null },
+        preview: image(`https://images.test/preview-${number}.jpg`),
         hdPoster: video ? `https://images.test/poster-${number}.jpg` : null,
         original: video ? null : `https://images.test/original-${number}.jpg`,
         embedUrl: video ? `https://www.youtube-nocookie.com/embed/vid${number}?autoplay=1` : null,
@@ -396,8 +395,8 @@ export function gamePage(
         name,
         summary: "A swordsman has sixty-six days to live.",
         storyline: null,
-        cover: { src: "https://images.test/cover.jpg", srcSet: null, compactSrcSet: null },
-        backdrop: { src: "https://images.test/backdrop.jpg", srcSet: null, compactSrcSet: null },
+        cover: image("https://images.test/cover.jpg"),
+        backdrop: image("https://images.test/backdrop.jpg"),
         releaseDate: "Oct 29, 2026",
         platforms: [PlatformKey.PC],
         platformNames: ["PC", "PlayStation 5"],
@@ -467,7 +466,7 @@ export interface FakeGame extends ReturnType<typeof fakeGameLibrary> {
 export function giveawayPage(overrides: Partial<Record<keyof GiveawayPage, unknown>> = {}): GiveawayPage {
     return {
         title: "Untitled Goose Game (Epic Games) Giveaway",
-        image: { src: "https://api.test/images/giveaway.png", srcSet: null, compactSrcSet: null },
+        image: image("https://api.test/images/giveaway.png"),
         worth: "$19.99",
         type: "Game",
         claimedCount: 12480,
@@ -825,7 +824,6 @@ export function sessionView(
     overrides: Partial<{
         signedIn: boolean;
         label: string | null;
-        initial: string | null;
         resolving: boolean;
         signingOut: boolean;
     }> = {},
@@ -833,7 +831,6 @@ export function sessionView(
     return {
         signedIn: false,
         label: null,
-        initial: null,
         resolving: false,
         signingOut: false,
         ...overrides,
@@ -852,6 +849,8 @@ export interface FakeApp {
     };
     theme: FakeObservable<ThemeView>;
     choose: ReturnType<typeof vi.fn>;
+    /** The look preferences, which the page keeps in the browser: here a dark theme the test can drive. */
+    preferences: Preferences;
     homes: FakeHome[];
     discovers: FakeDiscover[];
     lists: FakeList[];
@@ -874,10 +873,8 @@ export function fakeApp(): FakeApp {
     const signOut = vi.fn(() => {
         const current = session.get();
         if (current.signedIn && !current.signingOut) {
-            const { signedIn, label, initial, resolving } = current;
-            session.set(
-                sessionView({ signedIn, label: label ?? null, initial: initial ?? null, resolving, signingOut: true }),
-            );
+            const { signedIn, label, resolving } = current;
+            session.set(sessionView({ signedIn, label: label ?? null, resolving, signingOut: true }));
         }
     });
     const searchState = new FakeObservable(searchView("")) as FakeObservable<SearchView> & { text: string };
@@ -903,7 +900,6 @@ export function fakeApp(): FakeApp {
         routes: new FakeRoutes(),
         session: { state: session, signOut },
         search: { state: searchState, maxLength: 128, ...searchCalls, loadMore: vi.fn(), retry: vi.fn() },
-        theme: { state: theme, choose },
         links: {
             repository: "https://github.com/example/braindance",
             releaseNotes: "https://github.com/example/braindance/releases",
@@ -919,16 +915,6 @@ export function fakeApp(): FakeApp {
             gamerPower: "https://gamerpower.example",
             supportEmail: "support@example.com",
             supportMail: "mailto:support@example.com",
-        },
-        share: {
-            // No share sheet unless a test opens one, as in a desktop browser without Web Share.
-            openSheet: vi.fn((_url: string, _text: string, onResult: (result: ShareSheetResult) => void) =>
-                onResult(ShareSheetResult.Unavailable),
-            ),
-            targets: vi.fn((url: string, text: string) => [
-                { kind: { name: "Email" }, url: `mailto:?subject=${text}&body=${url}` },
-                { kind: { name: "X" }, url: `https://x.example/post?url=${url}` },
-            ]),
         },
         build: { version: "0.39.0", staging: false, sourceCommit: null },
         authRules: fakeAuthRules(),
@@ -1003,18 +989,6 @@ export function fakeApp(): FakeApp {
             return screen as unknown as EventScreen;
         }),
         ...library.parts,
-        releaseWeek: vi.fn(
-            (): ReleaseWeek =>
-                ({
-                    month: "December 2026",
-                    days: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((weekday, index) => ({
-                        weekday,
-                        narrowWeekday: weekday.charAt(0),
-                        dayOfMonth: 7 + index,
-                        today: index === 1,
-                    })),
-                }) as unknown as ReleaseWeek,
-        ),
     } as unknown as BraindanceWeb;
     return {
         app,
@@ -1024,6 +998,10 @@ export function fakeApp(): FakeApp {
         searchCalls,
         theme,
         choose,
+        preferences: {
+            theme: { state: theme, choose },
+            libraryView: library.view,
+        },
         homes,
         discovers,
         lists,

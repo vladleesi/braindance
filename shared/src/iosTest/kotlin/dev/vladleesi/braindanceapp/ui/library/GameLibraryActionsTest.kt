@@ -14,6 +14,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -48,7 +49,7 @@ class GameLibraryActionsTest {
             retry = { events += "retry" },
         )
 
-    private fun androidx.compose.ui.test.ComposeUiTest.actions(
+    private fun ComposeUiTest.actions(
         state: GameLibraryState,
         switching: Boolean = false,
         fillWidth: Boolean = true,

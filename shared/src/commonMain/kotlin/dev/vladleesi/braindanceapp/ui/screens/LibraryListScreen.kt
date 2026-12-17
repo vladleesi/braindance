@@ -16,6 +16,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.material.Icon
 import androidx.compose.material.IconButton
+import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -331,7 +332,7 @@ private fun LazyGridScope.listHeader(
             SpacerStatusBarInsets()
             TopAppBar(
                 title = title,
-                titleStyle = androidx.compose.material.MaterialTheme.typography.h2,
+                titleStyle = MaterialTheme.typography.h2,
                 showBackButton = true,
                 onBackButtonPressed = onBack,
                 modifier = Modifier.bleedPast(sidePadding),

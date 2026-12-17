@@ -33,6 +33,7 @@ import dev.vladleesi.braindanceapp.ui.components.CarouselSection
 import dev.vladleesi.braindanceapp.ui.components.Tag
 import dev.vladleesi.braindanceapp.ui.components.TextLineSkeleton
 import dev.vladleesi.braindanceapp.ui.components.cardClickable
+import dev.vladleesi.braindanceapp.ui.components.pageGutter
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.CornerShapes
 import dev.vladleesi.braindanceapp.ui.style.Dimens
@@ -71,6 +72,7 @@ internal fun EventsCarousel(
         onSeeAll = { navigate(EventsRoute()) },
         skeleton = { EventCardSkeleton(width) },
         modifier = modifier,
+        horizontalPadding = pageGutter(),
     ) { events ->
         items(events.size, key = { events[it].id }, contentType = { "event" }) { index ->
             val event = events[index]
