@@ -46,13 +46,17 @@ import androidx.compose.ui.unit.dp
 import dev.vladleesi.braindanceapp.data.auth.AuthProblem
 import dev.vladleesi.braindanceapp.data.auth.MIN_PASSWORD_LENGTH
 import dev.vladleesi.braindanceapp.resources.Res
+import dev.vladleesi.braindanceapp.resources.account_passkeys_unsupported
 import dev.vladleesi.braindanceapp.resources.auth_change
 import dev.vladleesi.braindanceapp.resources.auth_change_email_description
 import dev.vladleesi.braindanceapp.resources.auth_error_account_exists
 import dev.vladleesi.braindanceapp.resources.auth_error_client_check
+import dev.vladleesi.braindanceapp.resources.auth_error_code
 import dev.vladleesi.braindanceapp.resources.auth_error_email_in_use
 import dev.vladleesi.braindanceapp.resources.auth_error_email_required
 import dev.vladleesi.braindanceapp.resources.auth_error_expired
+import dev.vladleesi.braindanceapp.resources.auth_error_google_closed
+import dev.vladleesi.braindanceapp.resources.auth_error_google_failed
 import dev.vladleesi.braindanceapp.resources.auth_error_identity_in_use
 import dev.vladleesi.braindanceapp.resources.auth_error_invalid_code
 import dev.vladleesi.braindanceapp.resources.auth_error_invalid_credentials
@@ -63,6 +67,9 @@ import dev.vladleesi.braindanceapp.resources.auth_error_network
 import dev.vladleesi.braindanceapp.resources.auth_error_not_found
 import dev.vladleesi.braindanceapp.resources.auth_error_passkey
 import dev.vladleesi.braindanceapp.resources.auth_error_passkey_exists
+import dev.vladleesi.braindanceapp.resources.auth_error_passkey_interrupted
+import dev.vladleesi.braindanceapp.resources.auth_error_passkey_not_set_up
+import dev.vladleesi.braindanceapp.resources.auth_error_passkey_screen_lock
 import dev.vladleesi.braindanceapp.resources.auth_error_password_breached
 import dev.vladleesi.braindanceapp.resources.auth_error_password_common
 import dev.vladleesi.braindanceapp.resources.auth_error_password_long
@@ -94,6 +101,7 @@ import dev.vladleesi.braindanceapp.ui.style.divider
 import dev.vladleesi.braindanceapp.ui.style.icons.AlertCircle
 import dev.vladleesi.braindanceapp.ui.style.icons.Tick
 import dev.vladleesi.braindanceapp.ui.style.productType
+import dev.vladleesi.braindanceapp.ui.style.secondaryText
 import dev.vladleesi.braindanceapp.ui.style.surface
 import dev.vladleesi.braindanceapp.ui.style.textMuted
 import org.jetbrains.compose.resources.StringResource
@@ -383,7 +391,17 @@ internal fun ProblemText(
             tint = danger,
             modifier = Modifier.padding(top = Dimens.micro).size(NoticeIconSize),
         )
-        Text(text = stringResource(problem.message()), style = productType.label, color = danger)
+        Column {
+            Text(text = stringResource(problem.message()), style = productType.label, color = danger)
+            // The fixed code of a device failure, for the player to quote to support. It is part of the live region.
+            (problem as? AuthProblem.OnDevice)?.detail?.let { detail ->
+                Text(
+                    text = stringResource(Res.string.auth_error_code, detail),
+                    style = productType.label,
+                    color = secondaryText,
+                )
+            }
+        }
     }
 }
 
@@ -427,6 +445,16 @@ internal fun AuthProblem.message(): StringResource =
         AuthProblem.NotFound -> Res.string.auth_error_not_found
         AuthProblem.SessionEnded -> Res.string.auth_error_session_ended
         AuthProblem.Cancelled, AuthProblem.Unexpected -> Res.string.auth_error_unexpected
+        is AuthProblem.GoogleFailed -> Res.string.auth_error_google_failed
+        AuthProblem.GoogleClosed -> Res.string.auth_error_google_closed
+        is AuthProblem.PasskeyNotSaved ->
+            when (reason) {
+                AuthProblem.PasskeyNotSaved.Reason.ScreenLock -> Res.string.auth_error_passkey_screen_lock
+                AuthProblem.PasskeyNotSaved.Reason.DeviceNotSetUp -> Res.string.auth_error_passkey_not_set_up
+                AuthProblem.PasskeyNotSaved.Reason.NotSupportedHere -> Res.string.account_passkeys_unsupported
+                AuthProblem.PasskeyNotSaved.Reason.Interrupted -> Res.string.auth_error_passkey_interrupted
+                AuthProblem.PasskeyNotSaved.Reason.Other -> Res.string.auth_error_passkey
+            }
     }
 
 @Preview

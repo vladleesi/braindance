@@ -24,6 +24,9 @@ The Braindance API is versioned and released separately.
 - If your session ends while Account is open, such as after you sign this device out from another one, Account now
   closes as soon as the app learns of it and no longer shows your details, instead of keeping them until your next
   tap. The app learns of it the next time it syncs or contacts your account.
+- When Google sign-in, connecting Google, or saving a passkey fails on the device, the app now says what went wrong,
+  such as a missing screen lock, with a short error code to quote to support. On Android, a Google sign-in that stopped
+  without a word now says so.
 
 ### Android
 

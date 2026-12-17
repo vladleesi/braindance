@@ -94,6 +94,8 @@ private fun AuthProblem.code(): AuthProblemCode =
         AuthProblem.Unavailable -> AuthProblemCode.Unavailable
         AuthProblem.NotFound -> AuthProblemCode.NotFound
         AuthProblem.Unexpected -> AuthProblemCode.Unexpected
+        // Only the apps raise these, from their own Google and passkey sheets, so the web never shows them.
+        is AuthProblem.OnDevice -> AuthProblemCode.Unexpected
     }
 
 /** A sign-in or account field, by the limit and input rule it follows. */

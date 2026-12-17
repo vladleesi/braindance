@@ -17,8 +17,10 @@ import kotlin.coroutines.resumeWithException
 
 /**
  * Implemented in Swift by the iOS app (`NativeAuth.swift`): the Google Sign-In SDK, Sign in with Apple, and passkeys
- * through AuthenticationServices. Completions report an error as `"cancelled"`, `"unsupported"`, or anything else for
- * a failure. Sign in with Apple receives the backend's nonce as is and sends its SHA-256 (lowercase hex) to Apple.
+ * through AuthenticationServices. Completions report an error as `"cancelled"`, `"unsupported"`, or
+ * `"failed:<Domain>:<code>"` with an optional `":nolock"` (see `BridgeErrors.kt` for the domains and what they mean).
+ * Nothing else about an error leaves Swift. Sign in with Apple receives the backend's nonce as is and sends its SHA-256
+ * (lowercase hex) to Apple.
  */
 interface IosCredentialBridge {
     val googleAvailable: Boolean
@@ -100,7 +102,7 @@ private class BridgedCredentials(
                 if (idToken != null) {
                     continuation.resume(ProviderCredential(idToken, displayName?.ifBlank { null }))
                 } else {
-                    continuation.resumeWithException(AuthException(problemFor(error)))
+                    continuation.resumeWithException(googleOrAppleFailure(provider, error))
                 }
             }
             when (provider) {
@@ -111,14 +113,17 @@ private class BridgedCredentials(
     }
 
     override suspend fun getPasskey(optionsJson: String): String =
-        passkey { bridge, done -> bridge.getPasskey(optionsJson, done) }
+        passkey(::otherBridgeProblem) { bridge, done -> bridge.getPasskey(optionsJson, done) }
 
     override suspend fun createPasskey(optionsJson: String): String =
-        passkey { bridge, done -> bridge.createPasskey(optionsJson, done) }
+        passkey(::passkeyCreateBridgeProblem) { bridge, done -> bridge.createPasskey(optionsJson, done) }
 
     override fun redirect(url: String) = Unit
 
-    private suspend fun passkey(start: (IosCredentialBridge, (String?, String?) -> Unit) -> Unit): String {
+    private suspend fun passkey(
+        problemFor: (String?) -> AuthProblem,
+        start: (IosCredentialBridge, (String?, String?) -> Unit) -> Unit,
+    ): String {
         val bridge = bridge?.takeIf { supportsPasskeys } ?: throw AuthException(AuthProblem.Unsupported)
         return suspendCancellableCoroutine { continuation ->
             start(bridge) { json, error ->
@@ -127,16 +132,18 @@ private class BridgedCredentials(
                 ) {
                     continuation.resume(json)
                 } else {
-                    continuation.resumeWithException(AuthException(problemFor(error)))
+                    continuation.resumeWithException(deviceFailure("Passkey", problemFor(error)))
                 }
             }
         }
     }
 }
 
-private fun problemFor(error: String?): AuthProblem =
-    when (error) {
-        "cancelled" -> AuthProblem.Cancelled
-        "unsupported" -> AuthProblem.Unsupported
-        else -> AuthProblem.Unexpected
+private fun googleOrAppleFailure(
+    provider: NativeProvider,
+    error: String?,
+): AuthException =
+    when (provider) {
+        NativeProvider.Google -> deviceFailure("Google sign-in", googleBridgeProblem(error))
+        NativeProvider.Apple -> AuthException(otherBridgeProblem(error))
     }

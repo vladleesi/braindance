@@ -394,6 +394,12 @@
     <string name="auth_error_unsupported">This isn't available on this device.</string>
     <string name="auth_error_passkey">The passkey didn't work. Try again or use another way.</string>
     <string name="auth_error_passkey_exists">This device already has a passkey for your account. To add one elsewhere, choose another device or a security key.</string>
+    <string name="auth_error_google_failed">Google sign-in didn't work on this device. Try again later, or use Braindance on the web.</string>
+    <string name="auth_error_google_closed">Google sign-in closed before it finished. If you didn't close it, try again later or use Braindance on the web.</string>
+    <string name="auth_error_passkey_screen_lock">Set a screen lock on this device to save a passkey, then try again.</string>
+    <string name="auth_error_passkey_not_set_up">This device isn't set up to save passkeys. Turn on a screen lock and a password manager in Settings, then try again.</string>
+    <string name="auth_error_passkey_interrupted">Saving the passkey was interrupted. Try again.</string>
+    <string name="auth_error_code">Error code: %1$s</string>
     <string name="auth_error_network">No connection. Check your network and try again.</string>
     <string name="auth_error_not_found">That is no longer there. The page was refreshed.</string>
     <string name="auth_error_unavailable">Sign-in is unavailable right now. Try again soon.</string>

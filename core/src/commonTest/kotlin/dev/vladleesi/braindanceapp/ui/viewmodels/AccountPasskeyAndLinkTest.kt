@@ -124,6 +124,44 @@ class AccountPasskeyAndLinkTest : ViewModelTest() {
         }
 
     @Test
+    fun aPasskeyTheDeviceCouldNotSaveShowsItsProblemAndReturnsToIdle() =
+        runTest(dispatcher) {
+            val setup = setup()
+            val viewModel = setup.viewModel
+            viewModel.load()
+            advanceUntilIdle()
+            val problem = AuthProblem.PasskeyNotSaved(AuthProblem.PasskeyNotSaved.Reason.ScreenLock, "NoCreateOption")
+
+            viewModel.addPasskey { throw AuthException(problem) }
+            advanceUntilIdle()
+
+            assertEquals(problem, viewModel.state.value.problem)
+            assertEquals(PasskeyStep.Idle, viewModel.state.value.passkeyStep)
+            assertFalse(viewModel.state.value.busy)
+            assertEquals(listOf("p1"), viewModel.passkeyIds())
+        }
+
+    @Test
+    fun connectingGoogleShowsAGoogleSheetFailureAndAClosedSheetOnAndroidButNotACancel() =
+        runTest(dispatcher) {
+            val viewModel = setup().viewModel
+            viewModel.load()
+            advanceUntilIdle()
+
+            viewModel.link(NativeProvider.Google) { throw AuthException(AuthProblem.GoogleFailed("NoCredential")) }
+            advanceUntilIdle()
+            assertEquals(AuthProblem.GoogleFailed("NoCredential"), viewModel.state.value.problem)
+
+            viewModel.link(NativeProvider.Google) { throw AuthException(AuthProblem.GoogleClosed) }
+            advanceUntilIdle()
+            assertEquals(AuthProblem.GoogleClosed, viewModel.state.value.problem)
+
+            viewModel.link(NativeProvider.Google) { throw AuthException(AuthProblem.Cancelled) }
+            advanceUntilIdle()
+            assertNull(viewModel.state.value.problem, "a cancel clears the old message and shows none of its own")
+        }
+
+    @Test
     fun aDeviceThatAlreadyHoldsOneHidesAddAndLabelsTheOnlyListedPasskey() =
         runTest(dispatcher) {
             val setup = setup()
@@ -372,6 +410,7 @@ class AccountPasskeyAndLinkTest : ViewModelTest() {
                 calls += "${request.method.value} $path"
                 when {
                     path == "/v1/me" -> respondJson(ME)
+                    path == "/v1/auth/nonce" -> respondJson("""{"nonce":"n","expires_in":300}""")
                     path == "/v1/me/sessions" -> respondJson("[]")
                     path == "/v1/me/passkeys" ->
                         if (holder.passkeysStatus == HttpStatusCode.OK) {

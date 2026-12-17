@@ -240,6 +240,35 @@ class SignInViewModelTest : ViewModelTest() {
         }
 
     @Test
+    fun aGoogleSheetThatFailedOnTheDeviceShowsItsProblemAndLeavesTheOptionsReady() =
+        runTest(dispatcher) {
+            val viewModel = viewModel(routes = mapOf(NONCE_PATH to (NONCE to HttpStatusCode.OK)))
+
+            viewModel.signInWith(
+                NativeProvider.Google,
+            ) { throw AuthException(AuthProblem.GoogleFailed("NoCredential")) }
+            advanceUntilIdle()
+
+            assertEquals(AuthProblem.GoogleFailed("NoCredential"), viewModel.state.value.problem)
+            assertEquals(SignInStage.Options, viewModel.state.value.stage)
+            assertFalse(viewModel.state.value.busy, "every button works again")
+        }
+
+    @Test
+    fun aGoogleSheetClosedOnAndroidShowsTheClosedProblemButACancelStaysSilent() =
+        runTest(dispatcher) {
+            val viewModel = viewModel(routes = mapOf(NONCE_PATH to (NONCE to HttpStatusCode.OK)))
+
+            viewModel.signInWith(NativeProvider.Google) { throw AuthException(AuthProblem.GoogleClosed) }
+            advanceUntilIdle()
+            assertEquals(AuthProblem.GoogleClosed, viewModel.state.value.problem)
+
+            viewModel.signInWith(NativeProvider.Google) { throw AuthException(AuthProblem.Cancelled) }
+            advanceUntilIdle()
+            assertNull(viewModel.state.value.problem, "a close the platform reports as the person's own stays silent")
+        }
+
+    @Test
     fun theBrowserReturnShowsExactlyTheMethodsTheAddressNamed() =
         runTest(dispatcher) {
             val twoOnly =
@@ -369,6 +398,8 @@ class SignInViewModelTest : ViewModelTest() {
         const val NOW = 1_800_000_000L
         const val SIGN_UP = "/v1/auth/email/sign-up"
         const val START = "/v1/auth/google/start"
+        const val NONCE_PATH = "/v1/auth/nonce"
+        const val NONCE = """{"nonce":"n","expires_in":300}"""
         const val MFA_VERIFY = "/v1/auth/mfa/verify"
         const val MFA_PASSKEY_OPTIONS = "/v1/auth/mfa/passkey/options"
         const val OPTIONS = """{"request_id":"r","public_key":{"challenge":"AAAA"}}"""
