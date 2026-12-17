@@ -6,6 +6,7 @@ import android.Manifest
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.pm.PackageManager
+import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -41,6 +42,28 @@ class AndroidNetworkSignalTest {
         ParcelFileDescriptor
             .AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand(command))
             .use { it.readBytes() }
+    }
+
+    // `cmd connectivity airplane-mode` and adoptShellPermissionIdentity came with Android 10. Before it, the shell user
+    // switches the radios with svc, which needs no permission of the test's.
+    private val hasAirplaneModeCommand = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+
+    private fun cutNetwork() {
+        if (hasAirplaneModeCommand) {
+            shell("cmd connectivity airplane-mode enable")
+        } else {
+            shell("svc data disable")
+            shell("svc wifi disable")
+        }
+    }
+
+    private fun restoreNetwork() {
+        if (hasAirplaneModeCommand) {
+            shell("cmd connectivity airplane-mode disable")
+        } else {
+            shell("svc data enable")
+            shell("svc wifi enable")
+        }
     }
 
     @Test
@@ -79,13 +102,13 @@ class AndroidNetworkSignalTest {
                         it
                 }
             }
-        instrumentation.uiAutomation.adoptShellPermissionIdentity()
+        if (hasAirplaneModeCommand) instrumentation.uiAutomation.adoptShellPermissionIdentity()
         try {
             waitUntil(10_000) { states.any { it.usable } }
-            shell("cmd connectivity airplane-mode enable")
+            cutNetwork()
             waitUntil(20_000) { states.any { !it.usable } }
             val lostAt = states.indexOfLast { !it.usable }
-            shell("cmd connectivity airplane-mode disable")
+            restoreNetwork()
             waitUntil(60_000) { states.drop(lostAt + 1).any { it.usable } }
             // The emulator may switch its default network once more as the radios come back.
             Thread.sleep(3_000)
@@ -104,8 +127,8 @@ class AndroidNetworkSignalTest {
                 evictions.get(),
             )
         } finally {
-            shell("cmd connectivity airplane-mode disable")
-            instrumentation.uiAutomation.dropShellPermissionIdentity()
+            restoreNetwork()
+            if (hasAirplaneModeCommand) instrumentation.uiAutomation.dropShellPermissionIdentity()
             collecting.cancel()
         }
     }

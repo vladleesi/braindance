@@ -6,6 +6,7 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
+import android.os.Build
 import dev.vladleesi.braindanceapp.data.api.clients.AndroidConnections
 import dev.vladleesi.braindanceapp.logger.BLogger
 import dev.vladleesi.braindanceapp.persistence.library.NetworkSignal
@@ -43,6 +44,14 @@ internal class AndroidNetworkSignal(
             }
             val callback =
                 object : ConnectivityManager.NetworkCallback() {
+                    override fun onAvailable(network: Network) {
+                        // Before Android 8, onCapabilitiesChanged does not follow onAvailable, so without this
+                        // the first state would never arrive and sync would wait for a network change that may not
+                        // come.
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) return
+                        manager.getNetworkCapabilities(network)?.let { onCapabilitiesChanged(network, it) }
+                    }
+
                     override fun onCapabilitiesChanged(
                         network: Network,
                         capabilities: NetworkCapabilities,
