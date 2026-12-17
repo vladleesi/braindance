@@ -25,9 +25,12 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.datetime.TimeZone
 import kotlin.coroutines.EmptyCoroutineContext
+import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
@@ -139,6 +142,19 @@ data class AccountUiState(
 )
 
 /**
+ * The state of a page whose session is gone. It leaves, and until it does it holds nothing of the account: the
+ * details are replaced by the reason, the open step is closed along with the key or codes it shows, and the passkeys
+ * this device holds are forgotten, so the exit transition draws none of them.
+ */
+private fun AccountUiState.sessionEnded() =
+    copy(
+        load = AccountLoad.Failed(AuthProblem.SessionEnded),
+        panel = null,
+        devicePasskeyIds = emptyList(),
+        signedOut = true,
+    )
+
+/**
  * The account page. One change runs at a time. A change the backend refuses for a missing step-up opens [AccountPanel.StepUp]
  * and runs again once the step-up passes, so the person does not repeat it.
  *
@@ -150,6 +166,8 @@ data class AccountUiState(
 class AccountViewModel(
     private val repository: AuthRepository,
     private val outbox: LibraryOutbox = LibraryOutbox.None,
+    private val clock: Clock = Clock.System,
+    private val zone: () -> TimeZone = { TimeZone.currentSystemDefault() },
 ) : ViewModel() {
     // What the screen showed last time opens at once; the placeholders are only for a first look with nothing cached.
     private val mutableState =
@@ -160,6 +178,17 @@ class AccountViewModel(
             ),
         )
     val state: StateFlow<AccountUiState> = mutableState.asStateFlow()
+
+    /**
+     * The page's rows for a [state] the screen is drawing, null until the account is read. It takes the state it was
+     * given so a screen never mixes rows of one state with text of another, and it reads the clock and the zone on
+     * every call, which makes "Active now" and the day labels right at the moment of drawing.
+     */
+    fun rows(
+        state: AccountUiState,
+        options: AccountRowOptions,
+    ): AccountRows? = accountRows(state, options, clock.now(), zone())
+
     private var job: Job? = null
     private var awaitingStepUp: (suspend () -> AuthResult<*>)? = null
 
@@ -200,7 +229,7 @@ class AccountViewModel(
                     val failed = (loaded as? AccountLoad.Failed)?.problem
                     val known = repository.devicePasskeyIds()
                     when {
-                        failed == AuthProblem.SessionEnded -> current.copy(load = loaded, signedOut = true)
+                        failed == AuthProblem.SessionEnded -> current.sessionEnded()
                         // A background reload that fails keeps the page that is showing and says so.
                         failed != null && !showPlaceholders -> current.copy(problem = failed)
                         else -> current.copy(load = loaded, devicePasskeyIds = known)
@@ -438,6 +467,12 @@ class AccountViewModel(
     private var pendingWatch: Job? = null
     private var sessionWatch: Job? = null
 
+    // After the last property: the collector can run before this constructor returns, and a field declared below it
+    // would still be unset then, because the main dispatcher runs it at once.
+    init {
+        viewModelScope.launch { leaveWhenSessionEnds() }
+    }
+
     fun signOut() = beginSignOut(everywhere = false)
 
     fun signOutEverywhere() = beginSignOut(everywhere = true)
@@ -555,7 +590,24 @@ class AccountViewModel(
     private fun sessionGone() {
         if (!signOutActive) return
         closeGate()
-        mutableState.update { it.copy(signOutGate = null, busy = false, signedOut = true) }
+        mutableState.update { it.copy(signOutGate = null, busy = false).sessionEnded() }
+    }
+
+    /**
+     * Leaves the page once the session it was opened for is gone: signed out, or another account signed in, here or in
+     * another tab. Reading the stored session is not an end. Once it has ended, the page stays ended, so one account's
+     * page never shows to the next.
+     */
+    private suspend fun leaveWhenSessionEnds() {
+        var owner: String? = null
+        repository.state.first { auth ->
+            when (auth) {
+                AuthState.Unknown -> false
+                AuthState.SignedOut -> true
+                is AuthState.SignedIn -> (owner ?: auth.userId.also { owner = it }) != auth.userId
+            }
+        }
+        if (signOutActive) sessionGone() else mutableState.update { it.sessionEnded() }
     }
 
     private fun closeGate() {
@@ -600,12 +652,12 @@ class AccountViewModel(
             // has forgotten the session in any case, so the page leaves. Only the kind of problem is logged.
             BLogger.warning(message = "The server refused the sign-out: ${error.problem::class.simpleName}")
         }
-        mutableState.update { it.copy(signedOut = true) }
+        mutableState.update { it.sessionEnded() }
     }
 
     private suspend fun callSignOutEverywhere(): AuthResult<Unit> =
         repository.signOutEverywhere().also {
-            if (it is AuthResult.Success) mutableState.update { s -> s.copy(signedOut = true) }
+            if (it is AuthResult.Success) mutableState.update { s -> s.sessionEnded() }
         }
 
     /**
@@ -630,9 +682,7 @@ class AccountViewModel(
             forgetting(forget = true) {
                 repository.deleteAccount().also {
                     if (it is AuthResult.Success) {
-                        mutableState.update { s ->
-                            s.copy(signedOut = true)
-                        }
+                        mutableState.update { s -> s.sessionEnded() }
                     }
                 }
             }
@@ -701,7 +751,7 @@ class AccountViewModel(
                 }
                 mutableState.update { it.copy(panel = AccountPanel.StepUp(problem.withAuthenticator), problem = null) }
             }
-            AuthProblem.SessionEnded -> mutableState.update { it.copy(signedOut = true) }
+            AuthProblem.SessionEnded -> mutableState.update { it.sessionEnded() }
             AuthProblem.Cancelled -> Unit
             else -> mutableState.update { it.copy(problem = problem) }
         }

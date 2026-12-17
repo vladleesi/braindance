@@ -338,7 +338,7 @@ function useChosenStatus(commit: StatusCommit, saved: string | undefined) {
     // way to what the library says once the library confirms it, or after a while if it never does.
     useEffect(() => commit.onFlushed(() => setSettling(true)), [commit]);
     // A new confirmed standing, such as a removal, is the library's word. Only a choice still waiting is kept over it.
-    // biome-ignore lint/correctness/useExhaustiveDependencies: it runs when the library's standing changes, and only then.
+    // biome-ignore lint/correctness/useExhaustiveDependencies: runs when the library's standing changes, and only then.
     useEffect(() => {
         if (!commit.waiting()) setChosen(null);
     }, [saved]);

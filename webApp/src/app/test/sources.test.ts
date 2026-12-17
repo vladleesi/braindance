@@ -41,7 +41,10 @@ describe("Source scans", () => {
         expect(findings(patterns)).toEqual([]);
     });
 
-    it("S3: no network or storage calls; those belong to the Kotlin core, except the preferences' own store", () => {
+    // This scans the text, so it cannot see an access that is computed, such as `window[name]` or a name built from
+    // pieces at run time. The Biome rule on the same globals has the same blind spot. Review remains for that, and S3b
+    // limits what the one store may name.
+    it("S3: no network or storage calls, which the Kotlin core owns, except the preferences' own store", () => {
         const patterns = [
             new RegExp(word("\\bfet", "ch\\s*\\(")),
             new RegExp(word("XMLHttp", "Request")),
@@ -82,7 +85,7 @@ describe("Source scans", () => {
         }
     });
 
-    it("S4: image addresses come from Kotlin: images.ts only formats them, and only it reaches the fixtures' samples", () => {
+    it("S4: image addresses come from Kotlin. images.ts only formats them, and only it reaches fixture samples", () => {
         const text = readFileSync(join(root, "components/ui/images.ts"), "utf8");
         // No address is parsed, assembled, or rewritten here. The one template string joins an address and a width.
         for (const forbidden of [

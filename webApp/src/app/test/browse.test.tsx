@@ -647,7 +647,7 @@ describe("Cover pictures", () => {
             .getByRole("link", { name: new RegExp(`Game ${id}`) })
             .querySelector("img");
 
-    it("holds back Home's hero collage until both game rows have finished loading, and then keeps it still", async () => {
+    it("holds back Home's hero collage until both game rows have loaded, and then keeps it still", async () => {
         const fake = fakeApp();
         await renderApp("/", fake);
         const covers = () => document.querySelectorAll(".bd-hero__cover").length;

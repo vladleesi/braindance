@@ -9,9 +9,9 @@ import { sampleImageOrNull as noSample } from "../fixtures/noFixtureImages";
 import { image } from "../testing/fakes";
 
 const SAMPLE = `${FIXTURES_ORIGIN}/igdb/image/upload/t_720p/cover-102.webp`;
-const drawn = (colour: string) =>
+const drawn = (color: string) =>
     "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 3 4' " +
-    `preserveAspectRatio='none'%3E%3Crect width='3' height='4' fill='%23${colour}'/%3E%3C/svg%3E`;
+    `preserveAspectRatio='none'%3E%3Crect width='3' height='4' fill='%23${color}'/%3E%3C/svg%3E`;
 
 afterEach(() => vi.unstubAllEnvs());
 
@@ -22,9 +22,9 @@ describe("the fixtures' sample images", () => {
         expect(noSample(SAMPLE)).toBeNull();
     });
 
-    it("draws a solid colour for a fixtures address, chosen by the number its name ends with", () => {
+    it("draws a solid color for a fixtures address, chosen by the number its name ends with", () => {
         vi.stubEnv("VITE_API_BASE_URL", FIXTURES_ORIGIN);
-        // 102 % 6 = 0, 103 % 6 = 1, and an address without a number takes the first colour.
+        // 102 % 6 = 0, 103 % 6 = 1, and an address without a number takes the first color.
         expect(sampleImageOrNull(SAMPLE)).toBe(drawn("3b4a6b"));
         expect(sampleImageOrNull(`${FIXTURES_ORIGIN}/igdb/image/upload/t_720p/cover-103.jpg`)).toBe(drawn("6b3b5a"));
         expect(sampleImageOrNull(`${FIXTURES_ORIGIN}/igdb/image/upload/t_720p/cover.png`)).toBe(drawn("3b4a6b"));
@@ -33,7 +33,7 @@ describe("the fixtures' sample images", () => {
     it("draws a video still by the last two digits of the made-up video ID", () => {
         vi.stubEnv("VITE_API_BASE_URL", FIXTURES_ORIGIN);
         const still = (id: string, file: string) => `https://i.ytimg.com/vi/${id}/${file}`;
-        // fx000042v01 ends in 01, so colour 1. An ID without digits takes the first colour.
+        // fx000042v01 ends in 01, so color 1. An ID without digits takes the first color.
         expect(sampleImageOrNull(still("fx000042v01", "mqdefault.jpg"))).toBe(drawn("6b3b5a"));
         expect(sampleImageOrNull(still("fx000042v01", "maxresdefault.jpg"))).toBe(drawn("6b3b5a"));
         expect(sampleImageOrNull(still("abcdefghijk", "hqdefault.jpg"))).toBe(drawn("3b4a6b"));

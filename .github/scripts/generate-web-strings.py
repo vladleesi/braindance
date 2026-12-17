@@ -11,14 +11,22 @@ with that page and a sign-in word never reaches the first download.
     generate-web-strings.py            write the modules
     generate-web-strings.py --check    exit 1 when a module differs from what the strings and manifest produce
 
-The manifest is {"app": {...}, "auth": {...}, "library": {...}}. Each section maps an XML key to {} or to
-{"parts": true}, which also emits `<name>Parts`, the words split around their placeholders for React nodes.
+It runs on Python 3.9 or newer, the oldest one still in use here (macOS ships 3.9 as /usr/bin/python3).
+
+The manifest is {"app": {...}, "auth": {...}, "library": {...}, "webOnly": {...}}. Each module section maps an XML key
+to an object of options: {"parts": true} also emits `<name>Parts`, the words split around their placeholders for React
+nodes, and {"note": "..."} says which surface the web uses the key on. A note is required when another string in
+`strings.xml` has the same words, because the words alone do not say which one the web means, and a wrong pick would
+change the web when that other string changes. `webOnly` maps each web word that deliberately has no key to the reason.
+It is a record for readers and is not generated.
 
 A string without placeholders becomes a constant. One with positional placeholders (`%1$s` for text, `%1$d` for a
 number) becomes a function of them, and a plural becomes a function of its quantity first. Anything the web cannot say
 the way Compose does, such as an escape, an unpositioned placeholder, or a translation, stops the script until a person
 decides what it should mean.
 """
+
+from __future__ import annotations
 
 import argparse
 import json
@@ -27,6 +35,19 @@ import re
 import sys
 import xml.etree.ElementTree as ElementTree
 
+
+MINIMUM_PYTHON = (3, 9)
+
+
+def require_python(version: tuple, program: str = "generate-web-strings") -> None:
+    """Stop with a readable message on an interpreter older than [MINIMUM_PYTHON], before any other work."""
+    if tuple(version[:2]) < MINIMUM_PYTHON:
+        wanted = ".".join(str(part) for part in MINIMUM_PYTHON)
+        found = ".".join(str(part) for part in version[:3])
+        raise SystemExit(f"{program}: needs Python {wanted} or newer, found {found}. Run it with a newer python3.")
+
+
+require_python(sys.version_info)
 
 ROOT = Path(__file__).resolve().parents[2]
 STRINGS = Path("shared/src/commonMain/composeResources/values/strings.xml")
@@ -48,6 +69,14 @@ HEADER = (
 LINE_WIDTH = 120
 PLACEHOLDER = re.compile(r"%(\d+)\$([sd])")
 PLURAL_QUANTITIES = ("one", "other")
+WEB_ONLY = "webOnly"
+OPTIONS = frozenset({"parts", "note"})
+KEY_NAME = re.compile(r"[a-z][a-z0-9_]*")
+RESERVED_WORDS = frozenset(
+    "arguments await break case catch class const continue debugger default delete do else enum eval export extends "
+    "false finally for function if implements import in instanceof interface let new null package private protected "
+    "public return static super switch this throw true try typeof var void while with yield".split()
+)
 
 
 class StringsError(Exception):
@@ -67,6 +96,14 @@ class Entry:
         self.parts_wanted = parts_wanted
         self.template = template
         self.plural = plural
+
+
+def check_key_name(key: str) -> None:
+    """A manifest key becomes an exported name, so it must be a plain lower-case word list a script cannot escape."""
+    if not KEY_NAME.fullmatch(key):
+        raise StringsError(f"manifest: {key!r} is not a key name (lower-case letters, digits and underscores)")
+    if camel(key) in RESERVED_WORDS:
+        raise StringsError(f"manifest: {key} would export the reserved word {camel(key)}")
 
 
 def check_text(key: str, text: str) -> str:
@@ -117,23 +154,46 @@ def read_resources(root: Path) -> dict[str, tuple[str, str | dict[str, str]]]:
 def read_manifest(root: Path) -> dict[str, dict[str, dict]]:
     manifest = json.loads((root / MANIFEST).read_text(encoding="utf-8"))
     for section in manifest:
-        if section not in MODULES:
+        if section != WEB_ONLY and section not in MODULES:
             raise StringsError(f"manifest: unknown module {section!r}")
+    for word, reason in manifest.get(WEB_ONLY, {}).items():
+        if not isinstance(reason, str) or not reason.strip():
+            raise StringsError(f"manifest: webOnly {word!r} needs the reason it has no key")
+    for section in MODULES:
+        for key, options in manifest.get(section, {}).items():
+            unknown = sorted(set(options or {}) - OPTIONS)
+            if unknown:
+                raise StringsError(f"manifest: {key} has an option the script does not know: {', '.join(unknown)}")
+            note = (options or {}).get("note", "x")
+            if not isinstance(note, str) or not note.strip():
+                raise StringsError(f"manifest: the note of {key} is empty")
     return {section: manifest.get(section, {}) for section in MODULES}
 
 
 def entries_of(manifest, resources) -> dict[str, list[Entry]]:
+    same_words: dict[str, list[str]] = {}
+    for key, (kind, value) in resources.items():
+        if kind == "string":
+            same_words.setdefault(value, []).append(key)
     owner: dict[str, str] = {}
     names: dict[str, str] = {}
     result: dict[str, list[Entry]] = {}
     for section, keys in manifest.items():
         result[section] = []
         for key, options in keys.items():
+            check_key_name(key)
             if key not in resources:
                 raise StringsError(f"manifest: {key} is not in the strings")
             if key in owner:
                 raise StringsError(f"manifest: {key} is in both {owner[key]} and {section}")
             owner[key] = section
+            kind, value = resources[key]
+            twins = [other for other in same_words.get(value, []) if other != key] if kind == "string" else []
+            if twins and not (options or {}).get("note"):
+                raise StringsError(
+                    f"manifest: {key} has the same words as {', '.join(twins)}. Add a note saying which surface "
+                    "the web uses it on."
+                )
             name = camel(key)
             if name in names:
                 raise StringsError(f"manifest: {key} and {names[name]} both become {name}")

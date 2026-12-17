@@ -18,17 +18,13 @@ import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import dev.vladleesi.braindanceapp.data.auth.Account
-import dev.vladleesi.braindanceapp.data.auth.DeviceSession
-import dev.vladleesi.braindanceapp.data.auth.IdentityProvider
-import dev.vladleesi.braindanceapp.data.auth.LinkedIdentity
-import dev.vladleesi.braindanceapp.data.auth.NativeProvider
-import dev.vladleesi.braindanceapp.data.auth.Passkey
 import dev.vladleesi.braindanceapp.resources.Res
 import dev.vladleesi.braindanceapp.resources.account_active_now
 import dev.vladleesi.braindanceapp.resources.account_add
@@ -51,7 +47,6 @@ import dev.vladleesi.braindanceapp.resources.account_method_apple
 import dev.vladleesi.braindanceapp.resources.account_method_email
 import dev.vladleesi.braindanceapp.resources.account_method_email_no_password
 import dev.vladleesi.braindanceapp.resources.account_method_google
-import dev.vladleesi.braindanceapp.resources.account_method_other
 import dev.vladleesi.braindanceapp.resources.account_methods
 import dev.vladleesi.braindanceapp.resources.account_not_connected
 import dev.vladleesi.braindanceapp.resources.account_passkey_added
@@ -73,9 +68,11 @@ import dev.vladleesi.braindanceapp.resources.account_recovery_codes
 import dev.vladleesi.braindanceapp.resources.account_recovery_left
 import dev.vladleesi.braindanceapp.resources.account_recovery_new
 import dev.vladleesi.braindanceapp.resources.account_remove
+import dev.vladleesi.braindanceapp.resources.account_remove_named
 import dev.vladleesi.braindanceapp.resources.account_security
 import dev.vladleesi.braindanceapp.resources.account_sign_out
 import dev.vladleesi.braindanceapp.resources.account_sign_out_device
+import dev.vladleesi.braindanceapp.resources.account_sign_out_device_named
 import dev.vladleesi.braindanceapp.resources.account_sign_out_everywhere
 import dev.vladleesi.braindanceapp.resources.account_signed_in_with
 import dev.vladleesi.braindanceapp.resources.account_this_device
@@ -97,34 +94,24 @@ import dev.vladleesi.braindanceapp.ui.style.divider
 import dev.vladleesi.braindanceapp.ui.style.productType
 import dev.vladleesi.braindanceapp.ui.style.surface
 import dev.vladleesi.braindanceapp.ui.style.textMuted
+import dev.vladleesi.braindanceapp.ui.viewmodels.AccountDeviceRow
+import dev.vladleesi.braindanceapp.ui.viewmodels.AccountHeading
+import dev.vladleesi.braindanceapp.ui.viewmodels.AccountMethodRow
 import dev.vladleesi.braindanceapp.ui.viewmodels.AccountPanel
-import dev.vladleesi.braindanceapp.ui.viewmodels.PasskeyStep
+import dev.vladleesi.braindanceapp.ui.viewmodels.AccountPasskeyRow
+import dev.vladleesi.braindanceapp.ui.viewmodels.AccountPasskeys
+import dev.vladleesi.braindanceapp.ui.viewmodels.AccountSecurityRow
 import dev.vladleesi.braindanceapp.utils.formatShortDate
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
-import kotlin.time.Clock
-import kotlin.time.Duration.Companion.minutes
-import kotlin.time.Instant
 import dev.vladleesi.braindanceapp.ui.style.text as textColor
 
 private val AvatarSize = 56.dp
 
-/** A session counts as active right now when it was used within this long. */
-private val ActiveNowWindow = 5.minutes
-
-/** The address to show for the account, falling back to the name and then to nothing. */
-internal fun Account.label(): String =
-    identities.firstNotNullOfOrNull { it.email?.takeIf(String::isNotBlank) } ?: displayName.orEmpty()
-
 /** The account, as the guide opens the page: avatar, who it is, and how this device signed in. */
 @Composable
-internal fun AccountHeader(
-    account: Account,
-    sessions: List<DeviceSession>,
-) {
-    val via = sessions.firstOrNull { it.current }?.method?.signInLabel()
+internal fun AccountHeader(accountHeading: AccountHeading) {
+    val via = accountHeading.signedInWith?.label()
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Dimens.space4),
@@ -133,7 +120,7 @@ internal fun AccountHeader(
         UserAvatar(size = AvatarSize)
         Column(Modifier.weight(1f)) {
             Text(
-                text = account.label(),
+                text = accountHeading.label,
                 style = productType.h3,
                 color = textColor,
                 modifier = Modifier.semantics { heading() },
@@ -149,13 +136,12 @@ internal fun AccountHeader(
     }
 }
 
-private fun String.signInLabel(): StringResource? =
+private fun AccountHeading.SignInMethod.label(): StringResource =
     when (this) {
-        "password", "email" -> Res.string.account_via_password
-        "google" -> Res.string.account_via_google
-        "apple" -> Res.string.account_via_apple
-        "passkey" -> Res.string.account_via_passkey
-        else -> null
+        AccountHeading.SignInMethod.Password -> Res.string.account_via_password
+        AccountHeading.SignInMethod.Google -> Res.string.account_via_google
+        AccountHeading.SignInMethod.Apple -> Res.string.account_via_apple
+        AccountHeading.SignInMethod.Passkey -> Res.string.account_via_passkey
     }
 
 /** A titled card of rows with a hairline between them. */
@@ -224,161 +210,159 @@ internal fun SettingRow(
     }
 }
 
-/** The pill at the end of a row. [destructive] colors the label for an action that removes something. */
+/**
+ * The pill at the end of a row. [destructive] colors the label for an action that removes something.
+ * [contentDescription] names the pill's item for screen readers, such as Remove Pixel 8, while the pill shows the short
+ * word, and replaces the word so that a screen reader reads one thing.
+ */
 @Composable
 internal fun RowAction(
     text: String,
     onClick: () -> Unit,
     enabled: Boolean,
     destructive: Boolean = false,
+    contentDescription: String? = null,
 ) {
     TonalButton(onClick = onClick, enabled = enabled, size = ButtonSize.Compact) {
         Text(
             text = text,
             style = productType.label.copy(fontWeight = FontWeight.SemiBold),
             color = if (destructive && enabled) danger else textColor,
+            modifier =
+                if (contentDescription == null) {
+                    Modifier
+                } else {
+                    Modifier.clearAndSetSemantics { this.contentDescription = contentDescription }
+                },
         )
     }
 }
 
+/** The sign-in methods the rows list, each with its action. Only the words and the calls live here. */
 @Composable
 internal fun MethodsSection(
-    account: Account,
+    methods: List<AccountMethodRow>,
     busy: Boolean,
     actions: AccountActions,
 ) {
-    val viewModel = actions.viewModel
-    val email = account.identities.firstOrNull { it.provider == IdentityProvider.Email }
-    val rows = mutableListOf<@Composable () -> Unit>()
-    rows +=
-        {
-            if (email == null) {
-                SettingRow(
-                    stringResource(Res.string.account_method_email),
-                    stringResource(Res.string.account_email_not_added),
-                ) {
-                    RowAction(
-                        stringResource(Res.string.account_add_email),
-                        { viewModel?.showPanel(AccountPanel.AddEmail(codeSentTo = null)) },
-                        !busy,
-                    )
-                }
-            } else {
-                SettingRow(stringResource(email.label(account.hasPassword)), email.email) {
-                    val passwordAction =
-                        if (account.hasPassword) Res.string.account_password_change else Res.string.account_password_set
-                    RowAction(
-                        stringResource(passwordAction),
-                        { viewModel?.showPanel(AccountPanel.SetPassword(changing = account.hasPassword)) },
-                        !busy,
-                    )
-                }
-            }
+    val rows =
+        methods.map { row ->
+            val content: @Composable () -> Unit = { MethodSettingRow(row, busy, actions) }
+            content
         }
-    // Only providers the person can act on here: one already linked, or one this device can link.
-    PROVIDERS.forEach { (native, identity) ->
-        val linked = account.identities.firstOrNull { it.provider == identity }
-        if (linked != null || native in actions.linkable) {
-            rows +=
-                {
-                    SettingRow(
-                        title = stringResource(identity.methodLabel()),
-                        detail =
-                            linked?.let { it.email ?: stringResource(Res.string.account_connected) }
-                                ?: stringResource(Res.string.account_not_connected),
-                    ) {
-                        if (linked != null) {
-                            RowAction(
-                                stringResource(Res.string.account_remove),
-                                { viewModel?.unlink(linked.id) },
-                                !busy,
-                                destructive = true,
-                            )
-                        } else {
-                            RowAction(stringResource(Res.string.account_connect), { actions.link(native) }, !busy)
-                        }
-                    }
-                }
-        }
-    }
     SettingsSection(stringResource(Res.string.account_methods), rows)
 }
 
-private val PROVIDERS =
-    listOf(
-        NativeProvider.Google to IdentityProvider.Google,
-        NativeProvider.Apple to IdentityProvider.Apple,
-    )
-
-private fun IdentityProvider.methodLabel() =
-    when (this) {
-        IdentityProvider.Google -> Res.string.account_method_google
-        IdentityProvider.Apple -> Res.string.account_method_apple
-        IdentityProvider.Email -> Res.string.account_method_email
-        IdentityProvider.Other -> Res.string.account_method_other
+@Composable
+private fun MethodSettingRow(
+    row: AccountMethodRow,
+    busy: Boolean,
+    actions: AccountActions,
+) {
+    SettingRow(title = stringResource(row.title.label()), detail = row.detailText()) {
+        RowAction(
+            text = stringResource(row.action.label()),
+            onClick = { actions.perform(row) },
+            enabled = !busy,
+            destructive = row.action == AccountMethodRow.Action.Remove,
+        )
     }
+}
 
-internal fun LinkedIdentity.label(hasPassword: Boolean) =
-    when (provider) {
-        IdentityProvider.Email ->
-            if (hasPassword) Res.string.account_method_email else Res.string.account_method_email_no_password
-        else -> provider.methodLabel()
+private fun AccountMethodRow.Title.label(): StringResource =
+    when (this) {
+        AccountMethodRow.Title.EmailAndPassword -> Res.string.account_method_email
+        AccountMethodRow.Title.EmailNoPassword -> Res.string.account_method_email_no_password
+        AccountMethodRow.Title.Google -> Res.string.account_method_google
+        AccountMethodRow.Title.Apple -> Res.string.account_method_apple
     }
 
 @Composable
+private fun AccountMethodRow.detailText(): String? =
+    when (detail) {
+        AccountMethodRow.Detail.Address -> address
+        AccountMethodRow.Detail.Connected -> stringResource(Res.string.account_connected)
+        AccountMethodRow.Detail.NotConnected -> stringResource(Res.string.account_not_connected)
+        AccountMethodRow.Detail.NotAdded -> stringResource(Res.string.account_email_not_added)
+    }
+
+private fun AccountMethodRow.Action.label(): StringResource =
+    when (this) {
+        AccountMethodRow.Action.AddEmail -> Res.string.account_add_email
+        AccountMethodRow.Action.SetPassword -> Res.string.account_password_set
+        AccountMethodRow.Action.ChangePassword -> Res.string.account_password_change
+        AccountMethodRow.Action.Connect -> Res.string.account_connect
+        AccountMethodRow.Action.Remove -> Res.string.account_remove
+    }
+
+private fun AccountActions.perform(row: AccountMethodRow) {
+    when (row.action) {
+        AccountMethodRow.Action.AddEmail -> viewModel?.showPanel(AccountPanel.AddEmail(codeSentTo = null))
+        AccountMethodRow.Action.SetPassword -> viewModel?.showPanel(AccountPanel.SetPassword(changing = false))
+        AccountMethodRow.Action.ChangePassword -> viewModel?.showPanel(AccountPanel.SetPassword(changing = true))
+        AccountMethodRow.Action.Connect -> row.method.provider?.let(::link)
+        AccountMethodRow.Action.Remove -> row.identityId?.let { viewModel?.unlink(it) }
+    }
+}
+
+/** The authenticator app and, while it is on, its recovery codes. */
+@Composable
 internal fun SecuritySection(
-    account: Account,
+    security: List<AccountSecurityRow>,
+    busy: Boolean,
+    actions: AccountActions,
+) {
+    val rows =
+        security.map { row ->
+            val content: @Composable () -> Unit = { SecuritySettingRow(row, busy, actions) }
+            content
+        }
+    SettingsSection(stringResource(Res.string.account_security), rows)
+}
+
+@Composable
+private fun SecuritySettingRow(
+    row: AccountSecurityRow,
     busy: Boolean,
     actions: AccountActions,
 ) {
     val viewModel = actions.viewModel
-    val rows = mutableListOf<@Composable () -> Unit>()
-    rows +=
-        {
-            SettingRow(
-                title = stringResource(Res.string.account_authenticator),
-                detail =
-                    stringResource(
-                        if (account.authenticatorApp) {
-                            Res.string.account_authenticator_on_detail
-                        } else {
-                            Res.string.account_authenticator_off_detail
-                        },
-                    ),
-            ) {
-                if (account.authenticatorApp) {
-                    RowAction(
-                        stringResource(Res.string.account_authenticator_turn_off),
-                        { viewModel?.turnOffAuthenticator() },
-                        !busy,
-                        destructive = true,
-                    )
-                } else {
-                    RowAction(
-                        stringResource(Res.string.account_authenticator_setup),
-                        { viewModel?.startAuthenticatorSetup() },
-                        !busy,
-                    )
+    val authenticator = row.kind == AccountSecurityRow.Kind.Authenticator
+    val authenticatorDetail =
+        if (row.on) Res.string.account_authenticator_on_detail else Res.string.account_authenticator_off_detail
+    SettingRow(
+        title =
+            stringResource(
+                if (authenticator) Res.string.account_authenticator else Res.string.account_recovery_codes,
+            ),
+        detail =
+            if (authenticator) {
+                stringResource(authenticatorDetail)
+            } else {
+                stringResource(Res.string.account_recovery_left, row.recoveryCodesLeft ?: 0)
+            },
+    ) {
+        RowAction(
+            text = stringResource(row.action.label()),
+            onClick = {
+                when (row.action) {
+                    AccountSecurityRow.Action.SetUp -> viewModel?.startAuthenticatorSetup()
+                    AccountSecurityRow.Action.TurnOff -> viewModel?.turnOffAuthenticator()
+                    AccountSecurityRow.Action.NewCodes -> viewModel?.showPanel(AccountPanel.ConfirmNewRecoveryCodes)
                 }
-            }
-        }
-    if (account.authenticatorApp) {
-        rows +=
-            {
-                SettingRow(
-                    stringResource(Res.string.account_recovery_codes),
-                    stringResource(Res.string.account_recovery_left, account.recoveryCodesLeft),
-                ) {
-                    RowAction(
-                        stringResource(Res.string.account_recovery_new),
-                        { viewModel?.showPanel(AccountPanel.ConfirmNewRecoveryCodes) },
-                        !busy,
-                    )
-                }
-            }
+            },
+            enabled = !busy,
+            destructive = row.action == AccountSecurityRow.Action.TurnOff,
+        )
     }
-    SettingsSection(stringResource(Res.string.account_security), rows)
 }
+
+private fun AccountSecurityRow.Action.label(): StringResource =
+    when (this) {
+        AccountSecurityRow.Action.SetUp -> Res.string.account_authenticator_setup
+        AccountSecurityRow.Action.TurnOff -> Res.string.account_authenticator_turn_off
+        AccountSecurityRow.Action.NewCodes -> Res.string.account_recovery_new
+    }
 
 /**
  * The passkeys on their own list, one row each: its name (the device it was made on, unless renamed), what kind it is,
@@ -386,117 +370,101 @@ internal fun SecuritySection(
  */
 @Composable
 internal fun PasskeysSection(
-    passkeys: List<Passkey>,
+    passkeys: AccountPasskeys,
     busy: Boolean,
     actions: AccountActions,
-    deviceIds: List<String> = emptyList(),
-    step: PasskeyStep = PasskeyStep.Idle,
-    unread: Boolean = false,
 ) {
     val viewModel = actions.viewModel
-    if (unread) {
-        // Nothing was read, so "no passkeys" and Add would both be guesses.
-        SettingsSection(
-            stringResource(Res.string.account_passkeys),
-            listOf {
+    val rows = mutableListOf<@Composable () -> Unit>()
+    if (passkeys.add == AccountPasskeys.Add.Unread) {
+        rows +=
+            {
                 SettingRow(title = stringResource(Res.string.account_passkeys_unread), detail = null) {
                     RowAction(stringResource(Res.string.auth_try_again), { viewModel?.reload() }, !busy)
                 }
-            },
-        )
-        return
+            }
     }
-    val rows = mutableListOf<@Composable () -> Unit>()
-    // With exactly one passkey known to be on this device, its row says so.
-    val thisDevice = deviceIds.singleOrNull()
-    passkeys.sortedByDescending { it.createdAt }.forEach { passkey ->
+    passkeys.rows.forEach { passkey ->
         rows +=
             {
-                SettingRow(
-                    title = passkey.name,
-                    detail = passkey.description(onThisDevice = passkey.id == thisDevice),
-                    compact = true,
-                ) {
+                SettingRow(title = passkey.name, detail = passkey.description(), compact = true) {
                     RowAction(
                         stringResource(Res.string.account_remove),
                         { viewModel?.removePasskey(passkey.id) },
                         !busy,
                         destructive = true,
+                        contentDescription = stringResource(Res.string.account_remove_named, passkey.name),
                     )
                 }
             }
     }
-    // A device that already holds one of the account's passkeys cannot make another, so Add is not offered there.
-    val listedIds = passkeys.map { it.id }.toSet()
-    val deviceHoldsOne = deviceIds.isNotEmpty() && deviceIds.all { it in listedIds }
-    if (actions.passkeys && !deviceHoldsOne) {
-        rows +=
-            {
-                val waiting =
-                    when (step) {
-                        PasskeyStep.Opening -> stringResource(Res.string.account_passkey_opening)
-                        PasskeyStep.Saving -> stringResource(Res.string.account_passkey_saving)
-                        PasskeyStep.Idle -> null
+    when (passkeys.add) {
+        AccountPasskeys.Add.Offered ->
+            rows +=
+                {
+                    SettingRow(
+                        title = stringResource(Res.string.account_add_passkey),
+                        detail = passkeys.note?.let { stringResource(it.label()) },
+                        announce = true,
+                    ) {
+                        RowAction(stringResource(Res.string.account_add), actions::addPasskey, !busy)
                     }
-                SettingRow(
-                    title = stringResource(Res.string.account_add_passkey),
-                    detail =
-                        waiting ?: if (passkeys.isEmpty()) stringResource(Res.string.account_passkeys_none) else null,
-                    announce = true,
-                ) {
-                    RowAction(stringResource(Res.string.account_add), actions::addPasskey, !busy)
                 }
-            }
-    } else if (passkeys.isEmpty()) {
-        rows += { SettingRow(title = stringResource(Res.string.account_passkeys_unsupported), detail = null) }
+        AccountPasskeys.Add.Unsupported ->
+            rows += { SettingRow(title = stringResource(Res.string.account_passkeys_unsupported), detail = null) }
+        AccountPasskeys.Add.Unread, AccountPasskeys.Add.Hidden -> Unit
     }
     SettingsSection(stringResource(Res.string.account_passkeys), rows)
 }
 
-/** "Synced · Added 5 Dec", and "Last used 8 Dec" under it, or "Not used yet". */
+private fun AccountPasskeys.Note.label(): StringResource =
+    when (this) {
+        AccountPasskeys.Note.Opening -> Res.string.account_passkey_opening
+        AccountPasskeys.Note.Saving -> Res.string.account_passkey_saving
+        AccountPasskeys.Note.NoneYet -> Res.string.account_passkeys_none
+    }
+
+/** "Synced · Added Dec 5, 2026", and "Last used Dec 8, 2026" under it, or "Not used yet". */
 @Composable
-private fun Passkey.description(onThisDevice: Boolean): String {
+private fun AccountPasskeyRow.description(): String {
     // "This device" names where it lives, so it stands in for "This device only" instead of repeating it.
-    val kind =
+    val kindName =
         stringResource(
-            when {
-                securityKey -> Res.string.account_passkey_security_key
-                synced -> Res.string.account_passkey_synced
-                onThisDevice -> Res.string.account_passkey_this_device
-                else -> Res.string.account_passkey_device_only
+            when (kind) {
+                AccountPasskeyRow.Kind.SecurityKey -> Res.string.account_passkey_security_key
+                AccountPasskeyRow.Kind.Synced -> Res.string.account_passkey_synced
+                AccountPasskeyRow.Kind.ThisDevice -> Res.string.account_passkey_this_device
+                AccountPasskeyRow.Kind.DeviceOnly -> Res.string.account_passkey_device_only
             },
         )
-    val added = createdAt?.let { stringResource(Res.string.account_passkey_added, it.dayLabel()) }
+    val added = addedOn?.let { stringResource(Res.string.account_passkey_added, it.formatShortDate()) }
     val used =
-        lastUsedAt?.let { stringResource(Res.string.account_passkey_last_used, it.dayLabel()) }
+        lastUsedOn?.let { stringResource(Res.string.account_passkey_last_used, it.formatShortDate()) }
             ?: stringResource(Res.string.account_passkey_never_used)
-    val keepsKindName = securityKey || synced
-    val here = if (onThisDevice && keepsKindName) stringResource(Res.string.account_passkey_this_device) else null
-    return listOfNotNull(listOfNotNull(here, kind, added).joinToString(" · "), used).joinToString("\n")
+    val here = if (marksThisDevice) stringResource(Res.string.account_passkey_this_device) else null
+    return listOfNotNull(listOfNotNull(here, kindName, added).joinToString(" · "), used).joinToString("\n")
 }
 
 @Composable
 internal fun DevicesSection(
-    sessions: List<DeviceSession>,
+    devices: List<AccountDeviceRow>,
     busy: Boolean,
     actions: AccountActions,
 ) {
     val rows =
-        sessions.sortedByDescending { it.current }.map { session ->
+        devices.map { device ->
             val row: @Composable () -> Unit =
                 {
-                    SettingRow(
-                        title = session.deviceName ?: stringResource(Res.string.account_unknown_device),
-                        detail = session.lastUsed?.activity(),
-                        compact = true,
-                    ) {
-                        if (session.current) {
+                    val name = device.name ?: stringResource(Res.string.account_unknown_device)
+                    SettingRow(title = name, detail = device.activity(), compact = true) {
+                        if (device.current) {
                             Tag(text = stringResource(Res.string.account_this_device))
                         } else {
                             RowAction(
                                 stringResource(Res.string.account_sign_out_device),
-                                { actions.viewModel?.revokeSession(session.id) },
+                                { actions.viewModel?.revokeSession(device.id) },
                                 !busy,
+                                contentDescription = stringResource(Res.string.account_sign_out_device_named, name),
                             )
                         }
                     }
@@ -507,15 +475,11 @@ internal fun DevicesSection(
 }
 
 @Composable
-private fun Instant.activity(): String =
-    if (Clock.System.now() - this < ActiveNowWindow) {
-        stringResource(Res.string.account_active_now)
-    } else {
-        stringResource(Res.string.account_last_active, dayLabel())
+private fun AccountDeviceRow.activity(): String? =
+    when {
+        activeNow -> stringResource(Res.string.account_active_now)
+        else -> lastActiveOn?.let { stringResource(Res.string.account_last_active, it.formatShortDate()) }
     }
-
-@Composable
-private fun Instant.dayLabel(): String = toLocalDateTime(TimeZone.currentSystemDefault()).date.formatShortDate()
 
 /** Sign out here, or everywhere: two quiet pills side by side, wrapping on narrow screens. */
 @OptIn(ExperimentalLayoutApi::class)

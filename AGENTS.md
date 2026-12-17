@@ -210,7 +210,8 @@ Retain the [MIT notice](LICENSES/Agent-guidelines-MIT.txt) and [attribution](THI
   team workflow.
 - When the owner asks for a new rule, add it to the agent-guidelines repository and apply it to this repository and
   braindance-backend: as a supplement in the matching guidance file and in the code. Importing the agent-guidelines
-  release that holds it still needs the owner's approval, and that import removes supplements it makes redundant.
+  release that holds it still needs the owner's approval, and that import removes supplements it makes redundant. A rule
+  the owner says is for Braindance only goes into this repository's guidance and code, and not into agent-guidelines.
 - State reasonable assumptions. Use focused reads and concise plans, output, and updates. Use an isolated copy
   when an audit tool needs to write files.
 - For product decisions, give one recommendation, its strongest drawback, and the evidence that would change it.
@@ -238,15 +239,15 @@ Retain the [MIT notice](LICENSES/Agent-guidelines-MIT.txt) and [attribution](THI
 ## Project and task routes
 
 Braindance uses Kotlin Multiplatform, Clean Architecture, and MVVM, with Compose UI on Android and iOS and a React and
-TypeScript UI on the web. Kotlin holds only logic that more than one platform runs, in `core` and `shared`, and the
-web's Kotlin/JS facade in `webApp/src/jsMain` only exports it, while logic only the web needs is TypeScript in
-`webApp/src/app`. Android and SwiftUI hosts belong in `androidApp` and `iosApp`. Data, sign-in, view models, and their
-platform implementations belong in `core`. On-device persistence for the Android and iOS apps (the Room database and its
-sync, starting with the library) belongs in `persistence`, which the web never uses. Compose UI and its platform code
-belong in `shared`. The web app, its Kotlin/JS facade over `core`, and its static files belong in `webApp`. Only
-`landing` publishes to braindancegg.com via GitHub Pages. Keep developer docs and brand assets in `docs`. Follow
-.editorconfig and neighboring code (four spaces, 120 columns, trailing commas), and name every value for what it holds;
-keep the code-style section of `docs/development.md` consistent.
+TypeScript UI on the web. Kotlin holds only logic that more than one platform runs, in `core`, `persistence` and
+`shared`, and the web's Kotlin/JS facade in `webApp/src/jsMain` only exports it, while logic only the web needs is
+TypeScript in `webApp/src/app`. Android and SwiftUI hosts belong in `androidApp` and `iosApp`. Data, sign-in, view
+models, and their platform implementations belong in `core`. On-device persistence for the Android and iOS apps (the
+Room database and its sync, starting with the library) belongs in `persistence`, which the web never uses. Compose UI
+and its platform code belong in `shared`. The web app, its Kotlin/JS facade over `core`, and its static files belong in
+`webApp`. Only `landing` publishes to braindancegg.com via GitHub Pages. Keep developer docs and brand assets in `docs`.
+Follow .editorconfig and neighboring code (four spaces, 120 columns, trailing commas), and name every value for what it
+holds; keep the code-style section of `docs/development.md` consistent.
 
 Identify affected work before analysis, edits, or commands. Read all matching guides in `docs/agent-guidance/`
 relative to this root. Combine routes for shared code, workflows, release merges and indirect deployments.

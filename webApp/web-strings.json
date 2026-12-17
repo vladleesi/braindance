@@ -2,7 +2,9 @@
     "app": {
         "about_complete": {},
         "about_critic": {},
-        "about_developer": {},
+        "about_developer": {
+            "note": "The game page About list."
+        },
         "about_duration": {},
         "about_extra": {},
         "about_main": {},
@@ -12,16 +14,22 @@
         "about_series": {},
         "about_storyline": {},
         "about_user": {},
-        "account_sign_out_device": {},
+        "account_sign_out": {
+            "note": "The account page and menu, for this session."
+        },
         "account_title": {},
         "adult_details_hidden": {},
         "app_name": {},
-        "auth_email": {},
-        "auth_optional": {},
-        "auth_try_again": {},
+        "auth_sign_in_title": {
+            "note": "The sign-in page titles."
+        },
         "back_button_content_description": {},
-        "badge_adult": {},
-        "coming_soon": {},
+        "badge_adult": {
+            "note": "The adult badge on a game page."
+        },
+        "coming_soon": {
+            "note": "A feature that is not built yet, such as a filter."
+        },
         "coming_soon_short": {},
         "desktop_hero_action": {},
         "desktop_hero_description": {},
@@ -29,13 +37,17 @@
         "discover_advanced_filters_coming_soon": {},
         "discover_filter_genre": {},
         "discover_filter_platform": {},
-        "discover_filter_release_date": {},
+        "discover_filter_release_date": {
+            "note": "The Discover release date filter."
+        },
         "discover_genres_description": {},
         "discover_genres_title": {},
         "discover_popular_all_time": {},
         "discover_recommendations_description": {},
         "discover_recommendations_title": {},
-        "discover_search_clear": {},
+        "discover_search_clear": {
+            "note": "The header and Discover search clear button."
+        },
         "discover_search_close": {},
         "discover_search_placeholder": {},
         "error_network": {},
@@ -46,6 +58,9 @@
         "error_timeout": {},
         "event_dates_range": {},
         "event_empty": {},
+        "event_ended": {
+            "note": "The status of an event."
+        },
         "event_fact_date": {},
         "event_fact_time": {},
         "event_future": {},
@@ -57,10 +72,16 @@
         "event_watch": {},
         "events_loading": {},
         "expandable_text_read_more": {},
-        "expandable_text_show_less": {},
-        "game_details_add_to_collection": {},
+        "expandable_text_show_less": {
+            "note": "A long description on a game page."
+        },
+        "game_details_add_to_collection": {
+            "note": "The game page button."
+        },
         "game_details_not_found": {},
-        "game_details_on_wishlist": {},
+        "game_details_on_wishlist": {
+            "note": "The game page button for a wishlisted game."
+        },
         "game_details_related": {},
         "game_details_related_contents": {},
         "game_details_related_extras": {},
@@ -72,6 +93,12 @@
         "game_details_show_fewer": {},
         "game_details_version_base": {},
         "game_details_versions": {},
+        "game_details_wishlist": {
+            "note": "The game page wishlist button."
+        },
+        "game_facts_title": {
+            "note": "The About card of a game page."
+        },
         "game_kind_bundle": {},
         "game_kind_dlc": {},
         "game_kind_edition": {},
@@ -89,41 +116,75 @@
         "game_kind_season": {},
         "game_kind_standalone_expansion": {},
         "game_kind_update": {},
-        "game_media_close": {},
+        "game_media_close": {
+            "note": "The media viewer close button."
+        },
         "game_media_fill": {},
         "game_media_fill_description": {},
         "game_media_fit": {},
         "game_media_fit_description": {},
         "game_media_open_viewer": {},
         "game_media_play": {},
-        "game_media_position": {},
+        "game_media_position": {
+            "note": "The media viewer position, such as 2 / 9."
+        },
         "game_media_screenshot": {},
         "game_media_screenshot_of_game": {},
         "game_media_title": {},
         "game_media_video": {},
         "game_media_video_of_game": {},
         "game_media_watch_on_youtube": {},
+        "game_media_youtube": {
+            "note": "The media viewer."
+        },
+        "game_website_bluesky": {
+            "note": "The links of a game page."
+        },
+        "game_website_discord": {
+            "note": "The links of a game page."
+        },
         "game_website_facebook": {},
         "game_website_fan_wiki": {},
         "game_website_instagram": {},
         "game_website_official": {},
+        "game_website_reddit": {
+            "note": "The links of a game page."
+        },
         "game_website_twitch": {},
         "game_website_wikipedia": {},
-        "game_website_youtube": {},
+        "game_website_x": {
+            "note": "The links of a game page."
+        },
+        "game_website_youtube": {
+            "note": "The links of a game page."
+        },
         "giveaway_details_added": {},
         "giveaway_details_claimed_by": {},
         "giveaway_details_claimed_count": {},
-        "giveaway_details_ended": {},
+        "giveaway_details_ended": {
+            "note": "The status of a giveaway."
+        },
         "giveaway_details_ended_action": {},
         "giveaway_details_ends": {},
         "giveaway_details_free": {},
         "giveaway_details_no_end_date": {},
-        "giveaway_details_platforms": {},
+        "giveaway_details_platforms": {
+            "note": "The facts of a giveaway page."
+        },
         "giveaway_details_screen_about": {},
         "giveaway_details_screen_get_giveaway": {},
         "giveaway_details_screen_instruction": {},
         "giveaway_details_view_on_gamerpower": {},
+        "hero_fact_developer": {
+            "note": "The game hero facts."
+        },
+        "hero_fact_platforms": {
+            "note": "The facts of the game hero."
+        },
         "hero_fact_release": {},
+        "hero_platforms_less": {
+            "note": "The platform chips of the game hero."
+        },
         "hero_platforms_more": {},
         "hero_platforms_more_description": {},
         "home_events_title": {},
@@ -140,17 +201,25 @@
         "home_see_all_description": {},
         "home_view_all": {},
         "home_view_all_description": {},
-        "library_chip_all": {},
         "library_hero_add_to_wishlist": {},
         "library_hero_failed": {},
         "library_hero_status_change": {},
-        "library_notice_added_to_status": {},
+        "library_notice_added_to_list": {
+            "note": "The notice after a game is added to a list."
+        },
+        "library_notice_added_to_status": {
+            "note": "The notice after a game is added with a status."
+        },
         "library_notice_added_to_wishlist": {},
         "library_notice_failed_list_gone": {},
         "library_notice_failed_network": {},
         "library_notice_failed_not_addable": {},
-        "library_notice_failed_other": {},
-        "library_notice_failed_too_many": {},
+        "library_notice_failed_other": {
+            "note": "The Library notice when a change could not be saved."
+        },
+        "library_notice_failed_too_many": {
+            "note": "The Library notice when changes come too fast."
+        },
         "library_notice_moved_from_wishlist": {},
         "library_notice_moved_to_status": {},
         "library_notice_removed_from_collection": {},
@@ -158,17 +227,20 @@
         "library_notice_removed_from_wishlist": {},
         "library_notice_undo": {},
         "library_notice_view_list": {},
-        "library_picker_loading": {},
         "library_picker_remove_wishlist": {},
         "library_status_backlog": {},
         "library_status_completed": {},
         "library_status_dropped": {},
         "library_status_paused": {},
         "library_status_playing": {},
-        "lost_changes_title": {},
+        "library_status_wishlist": {
+            "note": "The wishlist as a status in a notice."
+        },
         "navigation_discover": {},
         "navigation_home": {},
-        "navigation_library": {},
+        "navigation_library": {
+            "note": "The navigation, the page title, and the Library heading."
+        },
         "navigation_news": {},
         "navigation_releases": {},
         "news_category_for_you": {},
@@ -191,39 +263,55 @@
         "profile_appearance": {},
         "profile_appearance_description": {},
         "profile_bluesky_handle": {},
+        "profile_coming_with_accounts": {
+            "note": "A section of the profile page that waits for accounts."
+        },
         "profile_contact_support": {},
         "profile_development_status": {},
         "profile_guest": {},
         "profile_guest_description": {},
         "profile_licenses": {},
-        "profile_link_bluesky": {},
-        "profile_link_discord": {},
+        "profile_link_bluesky": {
+            "note": "The footer and profile links, and the share menu."
+        },
+        "profile_link_discord": {
+            "note": "The footer and profile links."
+        },
         "profile_link_discord_description": {},
         "profile_link_github": {},
         "profile_link_github_description": {},
-        "profile_link_reddit": {},
+        "profile_link_reddit": {
+            "note": "The footer and profile links, and the share menu."
+        },
         "profile_link_threads": {},
-        "profile_link_x": {},
+        "profile_link_x": {
+            "note": "The footer and profile links, and the share menu."
+        },
         "profile_privacy_policy": {},
         "profile_reddit_handle": {},
         "profile_release_notes": {},
         "profile_reviews": {},
         "profile_screen_title": {},
-        "profile_section_about": {},
+        "profile_section_about": {
+            "note": "The About section of the profile page and the footer."
+        },
         "profile_section_community": {},
         "profile_settings": {},
-        "profile_sign_in": {},
+        "profile_sign_in": {
+            "note": "The menu and profile links to sign in."
+        },
         "profile_signed_in": {},
         "profile_social_handle": {},
         "profile_statistics": {},
-        "profile_support_share": {},
         "profile_version": {},
         "profile_version_staging": {},
         "release_day_today": {},
         "release_day_tomorrow": {},
         "releases_filter_coming_soon": {},
         "releases_filter_events": {},
-        "releases_filter_wishlist": {},
+        "releases_filter_wishlist": {
+            "note": "The Releases filter."
+        },
         "releases_next_month_coming_soon": {},
         "releases_previous_month_coming_soon": {},
         "releases_this_month": {},
@@ -231,7 +319,6 @@
         "releases_upcoming_title": {},
         "share_content_description": {},
         "share_link_copied": {},
-        "sign_out_gate_reason_network": {},
         "status_alpha": {},
         "status_beta": {},
         "status_cancelled": {},
@@ -258,6 +345,9 @@
     },
     "auth": {
         "account_active_now": {},
+        "account_add": {
+            "note": "The pill of the Add passkey row in the Passkeys card."
+        },
         "account_add_email": {},
         "account_add_passkey": {},
         "account_authenticator": {},
@@ -273,7 +363,9 @@
         "account_authenticator_step_number": {},
         "account_authenticator_step_scan": {},
         "account_authenticator_turn_off": {},
-        "account_cancel": {},
+        "account_cancel": {
+            "note": "The account page panels."
+        },
         "account_confirm_identity": {},
         "account_connect": {},
         "account_connected": {},
@@ -286,15 +378,22 @@
         "account_delete_keep": {},
         "account_delete_understand": {},
         "account_devices": {},
-        "account_done": {},
+        "account_done": {
+            "note": "The account page panels."
+        },
         "account_email_added": {},
         "account_email_not_added": {},
         "account_last_active": {},
         "account_load_failed": {},
         "account_loading": {},
+        "account_method_apple": {
+            "note": "The sign-in methods of the account page."
+        },
         "account_method_email": {},
         "account_method_email_no_password": {},
-        "account_method_google": {},
+        "account_method_google": {
+            "note": "The sign-in methods of the account page."
+        },
         "account_methods": {},
         "account_not_connected": {},
         "account_passkey_added": {},
@@ -302,9 +401,14 @@
         "account_passkey_last_used": {},
         "account_passkey_never_used": {},
         "account_passkey_opening": {},
-        "account_passkey_saving": {},
+        "account_passkey_saving": {
+            "note": "A passkey being saved on the account page."
+        },
         "account_passkey_security_key": {},
         "account_passkey_synced": {},
+        "account_passkey_this_device": {
+            "note": "The tag of a passkey that lives on this device."
+        },
         "account_passkeys": {},
         "account_passkeys_unread": {},
         "account_passkeys_unsupported": {},
@@ -320,14 +424,27 @@
         "account_recovery_new_intro": {},
         "account_recovery_new_title": {},
         "account_remove": {},
-        "account_save": {},
+        "account_remove_named": {
+            "note": "The accessible name of a passkey's Remove pill."
+        },
+        "account_save": {
+            "note": "The account page panels."
+        },
         "account_security": {},
         "account_sign_in_again": {},
+        "account_sign_out_device": {
+            "note": "A device row in the account page."
+        },
+        "account_sign_out_device_named": {
+            "note": "The accessible name of a device's Sign out pill."
+        },
         "account_sign_out_everywhere": {},
         "account_step_up_app": {},
         "account_step_up_recent": {},
         "account_step_up_recent_no_passkey": {},
-        "account_this_device": {},
+        "account_this_device": {
+            "note": "The tag of this device in the device list."
+        },
         "account_unknown_device": {},
         "auth_change": {},
         "auth_change_email_description": {},
@@ -344,7 +461,10 @@
         "auth_create_account_title": {},
         "auth_create_intro": {},
         "auth_different_email": {},
-        "auth_display_name": {},
+        "auth_display_name": {
+            "note": "The name field of the sign-up form."
+        },
+        "auth_email": {},
         "auth_email_placeholder": {},
         "auth_error_account_exists": {},
         "auth_error_client_check": {},
@@ -375,8 +495,11 @@
         "auth_hide_password": {},
         "auth_name_hint": {},
         "auth_no_account": {},
+        "auth_optional": {},
         "auth_or": {},
-        "auth_password": {},
+        "auth_password": {
+            "note": "The password field of the sign-in form."
+        },
         "auth_password_reset_done": {},
         "auth_password_rule_hint": {},
         "auth_password_rule_length": {},
@@ -394,9 +517,14 @@
         "auth_send_code": {},
         "auth_set_new_password": {},
         "auth_show_password": {},
+        "auth_sign_in_button": {
+            "note": "The sign-in form button."
+        },
         "auth_sign_in_intro": {},
-        "auth_sign_in_title": {},
         "auth_support_lost": {},
+        "auth_try_again": {
+            "note": "The sign-in pages."
+        },
         "auth_use_app": {},
         "auth_use_passkey": {},
         "auth_use_recovery": {},
@@ -405,21 +533,42 @@
     "library": {
         "library_back_to_library": {},
         "library_banner_stale": {},
-        "library_card_adult": {},
+        "library_card_adult": {
+            "note": "The adult tag on a Library card."
+        },
         "library_card_change": {},
         "library_card_not_in_library": {},
-        "library_card_on_wishlist": {},
+        "library_card_on_wishlist": {
+            "note": "The tag on a Library card."
+        },
         "library_card_remove_unavailable": {},
         "library_card_to_be_announced": {},
-        "library_card_unavailable": {},
+        "library_card_unavailable": {
+            "note": "A Library card of a game that is gone."
+        },
         "library_card_unavailable_body": {},
+        "library_chip_all": {},
         "library_delete_body": {},
         "library_delete_title": {},
-        "library_dialog_cancel": {},
-        "library_dialog_close": {},
-        "library_dialog_create": {},
+        "library_dialog_cancel": {
+            "note": "The list dialogs."
+        },
+        "library_dialog_close": {
+            "note": "The close button of a list dialog."
+        },
+        "library_dialog_create": {
+            "note": "The list dialog button."
+        },
         "library_dialog_delete": {},
-        "library_dialog_save": {},
+        "library_dialog_edit_title": {
+            "note": "The list dialog title."
+        },
+        "library_dialog_new_title": {
+            "note": "The list dialog title."
+        },
+        "library_dialog_save": {
+            "note": "The list form."
+        },
         "library_discover": {},
         "library_empty_body": {},
         "library_empty_lists": {},
@@ -427,29 +576,56 @@
         "library_empty_title": {},
         "library_empty_wishlist": {},
         "library_failed": {},
-        "library_field_counter": {},
+        "library_field_counter": {
+            "note": "The character counter of a list form field."
+        },
         "library_field_description_placeholder": {},
+        "library_field_name": {
+            "note": "The name field of the list form."
+        },
         "library_guest_body": {},
         "library_guest_title": {},
-        "library_list_edit": {},
+        "library_list_edit": {
+            "note": "The edit list button on a list page."
+        },
         "library_list_empty": {},
         "library_list_not_found": {},
         "library_list_not_found_body": {},
-        "library_list_title_fallback": {},
-        "library_lists_cap": {},
+        "library_lists_cap": {
+            "note": "The Lists tab and the picker when the account has all the lists it can have."
+        },
         "library_lists_caption": {},
         "library_loading": {},
-        "library_name_with_count": {},
-        "library_new_list": {},
+        "library_name_with_count": {
+            "note": "The accessible name of a Library tab with its count."
+        },
+        "library_new_list": {
+            "note": "The Library navigation and Lists tab button."
+        },
         "library_no_match": {},
         "library_picker_any_number": {},
-        "library_picker_done": {},
+        "library_picker_close": {
+            "note": "The close button of the collection picker."
+        },
+        "library_picker_create": {
+            "note": "The collection picker button."
+        },
+        "library_picker_done": {
+            "note": "The collection picker."
+        },
         "library_picker_hint_backlog": {},
         "library_picker_hint_completed": {},
         "library_picker_hint_dropped": {},
         "library_picker_hint_paused": {},
         "library_picker_hint_playing": {},
         "library_picker_list_name": {},
+        "library_picker_lists": {
+            "note": "The collection picker section title."
+        },
+        "library_picker_loading": {},
+        "library_picker_new_list": {
+            "note": "The collection picker button."
+        },
         "library_picker_pick_one": {},
         "library_picker_remove_collection": {},
         "library_picker_saved": {},
@@ -459,19 +635,46 @@
         "library_problem_description": {},
         "library_problem_name": {},
         "library_problem_not_available": {},
-        "library_search_clear": {},
+        "library_search_clear": {
+            "note": "The Library search clear button."
+        },
         "library_search_label": {},
         "library_search_placeholder": {},
         "library_session_unreadable": {},
-        "library_sign_in": {},
+        "library_sign_in": {
+            "note": "The Library guest block button."
+        },
         "library_sort_added": {},
         "library_sort_label": {},
         "library_sort_list_order": {},
-        "library_sort_name": {},
-        "library_sort_release": {},
-        "library_status_wishlist": {},
+        "library_sort_name": {
+            "note": "The Library sort by name."
+        },
+        "library_sort_release": {
+            "note": "The Library sort by release date."
+        },
         "library_tab_collection": {},
-        "library_tab_lists": {},
-        "library_try_again": {}
+        "library_tab_lists": {
+            "note": "The Library tab and navigation link."
+        },
+        "library_tab_wishlist": {
+            "note": "The Library tab and navigation link."
+        },
+        "library_try_again": {
+            "note": "The Library pages."
+        }
+    },
+    "webOnly": {
+        "strings.close": "The account menu close button. Every Close in strings.xml names its own dialog.",
+        "strings.signedOut": "The toast after signing out. The only Signed out in strings.xml titles a dialog.",
+        "strings.loading": "The words of a spinner. The only Loading in strings.xml belongs to the collection picker.",
+        "strings.detail.loading": "The words of a spinner on a game page, as strings.loading.",
+        "strings.tryAgain": "The retry button of the error blocks. Try again in strings.xml is per feature.",
+        "strings.share": "The share button of a game, list or giveaway. Share in strings.xml is a profile link.",
+        "strings.shareTargets.Email": "A share destination. The Email of strings.xml is the sign-in field.",
+        "strings.releases.all": "The Releases filter. releases_filter_all reads All Games, with a capital G.",
+        "strings.status.checkConnection": "The hint of an error block. The same words in strings.xml are a dialog's.",
+        "strings.status.searchGames": "The button of an error block. The same words in strings.xml are a placeholder.",
+        "library.form.optional": "The mark on the description field. strings.xml has it only in the sign-in form."
     }
 }

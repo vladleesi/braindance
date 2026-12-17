@@ -28,7 +28,7 @@ export function isWebAppLink(url: string, origin: string = webOrigin()): boolean
     return origin !== "" && url.startsWith(`${origin}/`);
 }
 
-/** The text encoded as a URL parameter, with the characters `encodeURIComponent` leaves, such as quotes, escaped too. */
+/** The text encoded as a URL parameter, with the characters `encodeURIComponent` leaves, such as quotes, escaped. */
 function encoded(text: string): string {
     return encodeURIComponent(text).replace(/[!'()*]/g, (char) => `%${char.charCodeAt(0).toString(16).toUpperCase()}`);
 }

@@ -79,7 +79,9 @@ need their public client IDs from the API owner, which belong in ignored files:
   Apple and passkeys need the app's Apple capabilities and the domain's `apple-app-site-association`.
 - **Web:** nothing. Google runs through the API's redirect flow and returns to `/sign-in`. Connecting Google in Account
   uses the same flow and returns to `/account`. Apple is hidden on the web
-  and on iOS until the Apple Developer account exists, because the API has no Apple sign-in configured yet.
+  and on iOS until the Apple Developer account exists, because the API has no Apple sign-in configured yet. Account
+  lists no Apple method on any platform for the same reason, even for an Apple identity that is connected
+  (`showApple = false` in `AccountActions.kt` and the web's `AccountScreen.kt`).
 - **App Check:** release builds with the Firebase configuration attest with Play Integrity or App Attest. Android
   debug builds with it use the debug provider, whose token is registered in the Firebase console; iOS debug builds
   run without Firebase and send no token.
@@ -273,7 +275,7 @@ Only a narrow set of prose and landing changes can skip client builds. Hotfix an
 | Common metadata of `persistence` | `./gradlew :persistence:compileCommonMainKotlinMetadata :persistence:compileIosMainKotlinMetadata` (the platform compilations each see their own actual declarations, so only these compile the code every target shares) |
 | Formatting and static analysis | `./gradlew ktlintFormat detekt` |
 | License notices | `python3 .github/scripts/check-licenses.py` |
-| Generated web strings | `python3 -I .github/scripts/generate-web-strings.py --check` and `python3 -B -m unittest discover -s .github/scripts -p 'test_generate_web_strings.py'` (the web app's shared words come from `strings.xml`; `webCheck` runs the check too, and `python3 -I .github/scripts/generate-web-strings.py` writes them again after you change a string or `webApp/web-strings.json`) |
+| Generated web strings | `python3 -I .github/scripts/generate-web-strings.py --check` and `python3 -B -m unittest discover -s .github/scripts -p 'test_generate_web_strings.py'` (the web app's shared words come from `strings.xml`. `webCheck` runs the check too, and `python3 -I .github/scripts/generate-web-strings.py` writes them again after you change a string or `webApp/web-strings.json`. It needs Python 3.9 or newer and says so when it is older, such as 3.8. `/usr/bin/python3` on macOS is 3.9, and the check and the tests run with it too) |
 | Library recordings | `python3 .github/scripts/sync-library-recordings.py --check` and `python3 -B -m unittest discover -s .github/scripts -p 'test_sync_library_recordings.py'` (offline: the recorded answers of the library API that the persistence tests replay, against their lock and the contract) |
 | Deployment scripts | `python3 -B -m unittest discover -s .github/scripts -p 'test_deploy_*.py'` (local fakes of the site, the API, Cloudflare and Discord) |
 | Live journey self-test | `WEB_E2E_DIST=webApp/build/dist/web node --test webApp/src/e2eTest/live.selftest.mjs` (a production-form distribution, local servers only) |
@@ -305,7 +307,8 @@ every file in `assets/` blocked to prove that the inline theme script alone appl
 page carries the script that its policy's hash allows and its own page code, and that a direct load of a fixed page
 requests only scripts its HTML names. The run without fixtures takes the build's
 API URL (`STAGING_BACKEND_BASE_URL`, or `BACKEND_BASE_URL` for `WEB_ENVIRONMENT=production`), which it never reaches,
-or none, as in pull request builds. A failed
+or none, as in pull request builds. It also opens two tabs of one browser context (`newPage({ sameContextAs })`) to
+check that a page showing an account loads again when the other tab signs out. A failed
 journey leaves its screenshot, DOM, and log in `webApp/build/e2e/`. The same test's live mode (`:webApp:webE2eLive`),
 which CI runs after a staging deployment, walks a deployed site read-only instead: it reaches only the site and the
 hosts the served page's policy names, sends only GET requests, adds the Access service token to the site's requests
@@ -548,7 +551,10 @@ web command with the Node.js the Kotlin plugin downloads (`webApp/build.gradle.k
   `.github/scripts/generate-web-strings.py` writes them into `src/app/generated`, checked in, from the keys of
   `webApp/web-strings.json`, one module for the first download and one each for the sign-in and library pages, so those
   words load with their pages. Never edit a generated file. A web-only word stays in `strings.ts`,
-  `components/auth/authStrings.ts`, or `components/library/libraryStrings.ts`.
+  `components/auth/authStrings.ts`, or `components/library/libraryStrings.ts`. Take a key from the surface the web
+  shows it on, not by its words: a key whose words another string also has needs a `note` in the manifest saying which
+  surface it is for, and a generic word with no key of its own, such as Close or Loading, is recorded under `webOnly`
+  with the reason.
 - **Startup:** `startBraindance` runs once per page (`bridge/start.ts`). It checks the build's settings, starts the
   Kotlin graph, and takes a sign-in return marker from the address before the router reads it. A second start would
   share the first one's HTTP client, so hot reload keeps the started app on the page.
@@ -561,45 +567,81 @@ web command with the Node.js the Kotlin plugin downloads (`webApp/build.gradle.k
   addresses only through Kotlin's route table, never pushes an entry while it handles Back or Forward, and moves focus
   to the page's heading. The media viewer has its own history entry, so Back closes it.
 - **Library:** `RemoteLibraryRepository` (`core/.../data/repository`) keeps the player's library in the open page's
-  memory only, never in browser storage, and has no storage dependency. The one thing the web app remembers about it
-  is whether pages show a grid or a list (`braindance.libraryView` in `localStorage`, one of two words, read
-  defensively, in `bridge/preferences.ts`). Whatever ends a session empties the repository, through `SessionEndListener`, which the session
-  manager calls before it publishes the new state, also for a sign-in by cookie (a return from a provider) and for a
-  refresh the cookie answers for another account. A change shows at once, saves in the background with the newest
+  memory only, never in browser storage, and has no storage dependency. The one thing the web app remembers about it is
+  whether pages show a grid or a list (`braindance.libraryView` in `localStorage`, one of two words, read defensively,
+  in `bridge/preferences.ts`). Whatever ends a session empties the repository, through `SessionEndListener`, which the
+  session manager calls before it publishes the new state, also for a sign-in by cookie (a return from a provider) and
+  for a refresh the cookie answers for another account. A change shows at once, saves in the background with the newest
   intent per item winning, and is taken back with a notice when the server refuses it. A notice's Undo works only for
   the latest notice. The picker's status radios are native, so the arrow keys check each radio as they pass and the
-  choice is saved once the keys rest for 600 ms, at once for a click, Space, or Enter, and always when the picker
-  closes or the page is hidden (`useStatusCommit`). The desktop popover sits under its button and keeps its
-  heading, statuses, and footer in view, so only the lists scroll inside it. It flips above the button when that side
-  holds more, and keeps clear of the toast only while one shows, placing itself again when a toast comes or goes
-  (`usePopoverPlacement`, with the decision in `popoverPlacement.ts`, which reads the popover's own width because 20rem
-  is wider than 320 px when the root font size is larger). In a window too short for the pinned part and a
-  little of the lists, its rows tighten to 44 px apart, and then the whole popover scrolls. Where the pinned part and
-  96 px of the lists fit neither above nor below the button, the picker opens as a centred dialog instead (`Modal`,
-  with the page inert and toasts waiting). That is decided once, as it opens, from the five statuses it shows disabled
-  while the choices load, and never changes while it is open. The popover follows its button as the page scrolls by
-  keeping its density and only moving and capping again (`keepPlacement`), and measures every tier again only on a
-  resize, a size change, or a toast. A press on the toast, such as Undo, does not close it. Deleting a
-  list is permanent: the apps ask first, and there is no restore. The library's words are in
-  `components/library/libraryStrings.ts` and, for notices, in `strings.ts`.
+  choice is saved once the keys rest for 600 ms, at once for a click, Space, or Enter, and always when the picker closes
+  or the page is hidden (`useStatusCommit`). The desktop popover sits under its button and keeps its heading, statuses,
+  and footer in view, so only the lists scroll inside it. It flips above the button when that side holds more, and keeps
+  clear of the toast only while one shows, placing itself again when a toast comes or goes (`usePopoverPlacement`, with
+  the decision in `popoverPlacement.ts`, which reads the popover's own width because 20rem is wider than 320 px when the
+  root font size is larger). In a window too short for the pinned part and a little of the lists, its rows tighten to 44
+  px apart, and then the whole popover scrolls. Where the pinned part and 96 px of the lists fit neither above nor below
+  the button, the picker opens as a centred dialog instead (`Modal`, with the page inert and toasts waiting). That is
+  decided once, as it opens, from the five statuses it shows disabled while the choices load, and never changes while it
+  is open. The popover follows its button as the page scrolls by keeping its density and only moving and capping again
+  (`keepPlacement`), and measures every tier again only on a resize, a size change, or a toast. A press on the toast,
+  such as Undo, does not close it. Deleting a list is permanent: the apps ask first, and there is no restore. The
+  library's words are in `components/library/libraryStrings.ts` and, for notices, in `strings.ts`.
 - **Back and forward cache:** a browser can restore a page exactly as it was left, with the previous account's library
   and details still in memory, after the session ended on another page. Chrome paints that page before any of its code
   runs, so `PageCacheGuard` (`bridge/pageCacheGuard.ts`, TypeScript) hides a signed-in page as it goes into the cache
   (`pagehide` with `persisted`, through `document.documentElement.style.visibility`, which the content security policy
-  allows, unlike a `style` attribute; `bridge/browserPageCache.ts`). Kotlin answers three questions for it
+  allows, unlike a `style` attribute, in `bridge/browserPageCache.ts`). Kotlin answers three questions for it
   (`PageCacheAccess`): who is signed in, what the browser's signed-in flag (`braindance.signedIn`) says, and, when told,
   to forget the session in memory (`SessionManager.dropFromMemory`, which touches neither storage nor the backend). On
   the `pageshow` that restores the page, it is shown again when the flag still names its account. When the flag is gone
   or names another account, the page stays hidden while the session is dropped and the page is reloaded, which leaves
   nothing of the old account behind. That path fails closed: the page stays hidden and the reload is tried even when
-  dropping the session throws, and so does an error while reading the session or the flag of a page the guard hid,
-  which cannot be told from a gone account. Nothing that began before the drop, such as a refresh, a sign-in, a read of
-  the stored session, or a write of the label or the passkey IDs, stores or publishes afterwards (`SessionManager`
-  counts drops). Guest pages, pages whose session is not known yet, and browsers with blocked storage are never
-  hidden, so Back stays instant. A page is never left hidden for good: any other `pageshow` and a reload that has not
-  replaced the page after ten seconds show it. A browser that keeps the page but sends no `pageshow` afterwards, as
-  WebKit may on a tab or app switch, is covered by running the same check when the page becomes visible or takes focus
-  while it is hidden. The guard starts with the app, in `bridge/start.ts`. Vitest covers each case with a fake cache.
+  dropping the session throws, and so does an error while reading the session or the flag of a page the guard hid, which
+  cannot be told from a gone account. Nothing that began before the drop, such as a refresh, a sign-in, a read of the
+  stored session, or a write of the label or the passkey IDs, stores or publishes afterwards (`SessionManager` counts
+  drops). Guest pages, pages whose session is not known yet, and browsers with blocked storage are never hidden, so Back
+  stays instant. A page is never left hidden for good: any other `pageshow` and a reload that has not replaced the page
+  after ten seconds show it. A browser that keeps the page but sends no `pageshow` afterwards, as WebKit may on a tab or
+  app switch, is covered by running the same check when the page becomes visible or takes focus while it is hidden. The
+  guard starts with the app, in `bridge/start.ts`. Vitest covers each case with a fake cache, and `startGuard.test.ts`
+  covers the wiring of Kotlin's answers into the guard.
+
+  Hiding is not what keeps the old account off the screen. Chrome shows a restored page's last frame, and a style
+  change made in `pagehide` only reaches it if a frame is drawn before the page freezes. Probes of Chrome 159 over
+  CDP, with screencast frames compared to a screenshot of the library, showed the old library on screen for two to
+  three frames (about 40 ms) after Back, in every run, although the page was hidden when read. So the pages of this
+  origin tell each other when the account changes (`bridge/accountBroadcast.ts`): after the session is known, any
+  change of the signed-in account, to none, to another, or from none, posts a message with no data on a
+  `BroadcastChannel`, and every page listens on it. Chrome does not restore a cached page that is sent a message on a
+  channel it listens to (the reason it reports is `BroadcastChannelOnMessage`), so Back loads it again and nothing of
+  the old account is painted, while a page whose account did not change stays instant. The guard stays for browsers that
+  restore the page anyway.
+
+  Pages that are open follow the account too. The same message reaches them, and a page that shows an account which is
+  no longer the signed-in one leaves (`PageCacheGuard.accountChanged`) the way a restored page does: hidden, its session
+  dropped from memory, reloaded, and shown again after ten seconds only if the reload never came. It loads again as a
+  guest or as the new account. Three signals tell a page to look, because none is enough alone. The message comes first
+  and is the only signal where the browser's storage is blocked. In a probe of Chrome 159 with two tabs in separate
+  processes it reached the page before the flag it announces in about 1 of 40 deliveries, so the page also looks when
+  the browser reports that another page changed its storage, which it does only once the change can be read. The
+  listener reads nothing from that event, and Kotlin reads the flag again. A tab the browser froze while the change
+  happened hears neither, so the page looks again when it becomes visible or takes focus. A page compares the account it
+  shows (`signedInUserId`) with the flag. It leaves when the flag is gone or names another account, and when either read
+  throws. A flag that cannot be read counts as a change after a message, which says that an account changed and not
+  whose, and does not after the other two signals, so a page in a browser with blocked storage is not reloaded each time
+  it takes focus. Guest pages and pages whose session is not known yet never react. Kotlin answers null for both, and a
+  guest shows no account. The page that made the change does not react to it: a channel does not hear its own post, and
+  the browser sends no storage event to the page that wrote. A page that is already leaving ignores every further
+  signal, so one change is one reload per page. With several tabs signed in as the old account, a change makes one
+  reload in each, and when another account signs in their refreshes take turns through the `braindance-refresh` Web
+  Lock. Chrome cancels a reload under way when the page moves through its history (a probe that went Back 2 to 50 ms
+  after the reload cancelled it in 9 of 9 runs, while `pushState` and `replaceState` did not), and the Account page
+  leaves by going back when its session ends, so a page that is leaving loads again on `popstate`, and only then. Text
+  typed on a page that leaves is not kept. It belongs to the account that ended, and none of it may be stored or reach
+  the next account. Firefox refuses to build a channel when cookies are blocked, so `browserAccountChannel` returns null
+  there and the page starts without one. The tests are `pageCacheGuard.test.ts` for every case with a fake cache,
+  `startAccountBroadcast.test.ts` for the wiring, and journey 5 of the offline browser test for two tabs of one browser.
 - **Sign-in fields:** password, code, and recovery-code fields are uncontrolled inputs, read once on submit and then
   cleared, because React copies a controlled value into the `value` attribute. Every field takes its length limit
   from Kotlin (`AuthRules`). The sign-in and account wording is in `components/auth/authStrings.ts`, outside the

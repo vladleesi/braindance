@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import { type BraindanceWeb, StoredAccountKind, startBraindance, WebConfig } from "braindance";
+import { type AccountChannel, browserAccountChannel, watchAccount } from "./accountBroadcast";
 import { browserPageCache } from "./browserPageCache";
-import { PageCacheGuard, type StoredAccount } from "./pageCacheGuard";
+import { type PageCache, PageCacheGuard, type StoredAccount } from "./pageCacheGuard";
 import { pagePreferences } from "./preferences";
 
 const started = Symbol.for("braindance.web");
@@ -32,32 +33,72 @@ export function startOnce(config: () => WebConfig = buildConfig): BraindanceWeb 
     const app = startBraindance(config());
     page[started] = app;
     // The same moment as the start itself, so a page that is hidden at once is already watched.
-    guardPageCache(app);
+    const guard = guardPageCache(app.pageCache);
+    // The other pages of this origin are told when this page's account changes. A page in the browser's cache loads
+    // again when Back brings it back, and an open page leaves when the account it shows is no longer the signed-in one.
+    watchAccountOf(
+        app,
+        browserAccountChannel(() => guard.accountChanged()),
+    );
     // Reads the stored look now, so it is ready when the first page draws, and removes what nothing reads any more.
     pagePreferences();
     return app;
 }
 
 /**
- * Hides a page the browser restores from its back and forward cache when its account is gone, and loads it again. Kotlin
- * answers what the session and the browser's signed-in flag say, and drops the session from memory. The guard decides.
- * It starts once per page, with the app, and so does not start twice when the development server runs this module again.
+ * Tells the other pages of this origin when this page's account changes, once its session is known. The page's account
+ * is what Kotlin says the signed-in flag holds, the same answer the guard below reads, and the session is settled when
+ * it is no longer being resolved. The channel is a parameter so that a test can hear what is posted.
  */
-function guardPageCache(app: BraindanceWeb): void {
-    new PageCacheGuard({
-        signedInUserId: () => app.pageCache.signedInUserId() ?? null,
-        storedAccount: () => toStoredAccount(app.pageCache.storedAccount()),
-        dropSession: () => app.pageCache.dropSession(),
-        reload: () => window.location.reload(),
+export function watchAccountOf(
+    app: Pick<BraindanceWeb, "pageCache" | "session">,
+    channel: AccountChannel | null = browserAccountChannel(),
+): () => void {
+    return watchAccount({
+        accountId: () => app.pageCache.signedInUserId() ?? null,
+        settled: () => !app.session.state.get().resolving,
+        onSessionChange: (listener) => app.session.state.subscribe(listener),
+        channel,
+    });
+}
+
+/** What starting the guard gives back: the way to stop it, and the way for the channel to say an account changed. */
+export interface StartedGuard {
+    stop: () => void;
+    accountChanged: () => void;
+}
+
+/**
+ * Hides a page whose account is gone, and loads it again. That is a page the browser restores from its back and forward
+ * cache, and a page that stayed open while the account changed in another tab. Kotlin answers what the session and the
+ * browser's signed-in flag say, and drops the session from memory. The guard decides. It starts once per page, with the
+ * app, and so does not start twice when the development server runs this module again. The browser's cache and its
+ * reload are parameters so that a test can run this wiring, the part that turns Kotlin's answers into the guard's,
+ * against a page cache it controls.
+ */
+export function guardPageCache(
+    access: BraindanceWeb["pageCache"],
+    browser: { pageCache: PageCache; reload: () => void } = {
         pageCache: browserPageCache,
+        reload: () => window.location.reload(),
+    },
+): StartedGuard {
+    const guard = new PageCacheGuard({
+        signedInUserId: () => access.signedInUserId() ?? null,
+        storedAccount: () => toStoredAccount(access.storedAccount()),
+        dropSession: () => access.dropSession(),
+        reload: browser.reload,
+        pageCache: browser.pageCache,
         note: (what, error) => {
             // The class of the error, never its message, which may carry what the person typed.
             if (import.meta.env.DEV) console.warn(what, error instanceof Error ? error.name : "unknown");
         },
-    }).start();
+    });
+    return { stop: guard.start(), accountChanged: () => guard.accountChanged() };
 }
 
-function toStoredAccount(stored: { kind: StoredAccountKind; userId: string | null | undefined }): StoredAccount {
+/** What Kotlin says the flag holds, as the guard reads it. Anything but a user or an unreadable flag counts as gone. */
+export function toStoredAccount(stored: { kind: StoredAccountKind; userId: string | null | undefined }): StoredAccount {
     switch (stored.kind) {
         case StoredAccountKind.User:
             // A flag that names no account matches no account, so a page that shows one is treated as gone.

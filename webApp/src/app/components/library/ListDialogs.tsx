@@ -25,8 +25,8 @@ function problemText(problem: ListProblemKey): string {
 
 /**
  * The New list and Edit list dialog: a name with its counter, and an optional description. [onSubmit] says what is
- * wrong with the values, or returns null when they are on their way, and the dialog closes. Delete, when the list can be
- * deleted, asks for confirmation in a dialog of its own.
+ * wrong with the values, or returns null when they are on their way, and the dialog closes. Delete, when the list can
+ * be deleted, asks for confirmation in a dialog of its own.
  */
 export function ListFormDialog({
     initial,

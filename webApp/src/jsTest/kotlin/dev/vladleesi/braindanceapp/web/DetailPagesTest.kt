@@ -11,6 +11,7 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Clock
 
 /**
  * What the detail pages read: event dates as the web design writes them, and a fixture build's game images and video
@@ -130,7 +131,7 @@ internal class DetailPagesTest : FacadeTest() {
         // Dec 1, 2025 at noon UTC: ended, four hours long. Upcoming: a day from the real clock, without an end.
         const val PAST_START = 1_764_590_400L
         val upcomingStart =
-            kotlin.time.Clock.System
+            Clock.System
                 .now()
                 .epochSeconds + 2 * 24 * 60 * 60
 

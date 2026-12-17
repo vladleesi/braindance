@@ -7,22 +7,29 @@ import type { PageCache } from "./pageCacheGuard";
  * policy without `unsafe-inline` for styles still allows, unlike a `style` attribute or a style element.
  */
 export const browserPageCache: PageCache = {
-    listen({ onHide, onShow, onResume }) {
+    listen({ onHide, onShow, onResume, onStorageChange, onTraverse }) {
         const hide = (event: Event) => onHide(isPersisted(event));
         const show = (event: Event) => onShow(isPersisted(event));
         const visible = () => {
             if (document.visibilityState === "visible") onResume();
         };
         const focused = () => onResume();
+        // Fired only in the other pages of the origin. The guard reads nothing from it. Kotlin reads the flag again.
+        const storageChanged = () => onStorageChange();
+        const traversed = () => onTraverse();
         window.addEventListener("pagehide", hide);
         window.addEventListener("pageshow", show);
         document.addEventListener("visibilitychange", visible);
         window.addEventListener("focus", focused);
+        window.addEventListener("storage", storageChanged);
+        window.addEventListener("popstate", traversed);
         return () => {
             window.removeEventListener("pagehide", hide);
             window.removeEventListener("pageshow", show);
             document.removeEventListener("visibilitychange", visible);
             window.removeEventListener("focus", focused);
+            window.removeEventListener("storage", storageChanged);
+            window.removeEventListener("popstate", traversed);
         };
     },
 

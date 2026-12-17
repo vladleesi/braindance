@@ -27,7 +27,7 @@ export const aboutStoryline = "Storyline";
 
 export const aboutUser = "Players score";
 
-export const accountSignOutDevice = "Sign out";
+export const accountSignOut = "Sign out";
 
 export const accountTitle = "Account";
 
@@ -35,11 +35,7 @@ export const adultDetailsHidden = "This game is marked adult, so its images and 
 
 export const appName = "Braindance";
 
-export const authEmail = "Email";
-
-export const authOptional = "(optional)";
-
-export const authTryAgain = "Try again";
+export const authSignInTitle = "Sign in";
 
 export const backButtonContentDescription = "Back";
 
@@ -96,6 +92,8 @@ export function eventDatesRange(arg1: string, arg2: string): string {
 }
 
 export const eventEmpty = "Games appear after the show";
+
+export const eventEnded = "Ended";
 
 export const eventFactDate = "Date";
 
@@ -154,6 +152,10 @@ export const gameDetailsShowFewer = "Show fewer";
 export const gameDetailsVersionBase = "Base game";
 
 export const gameDetailsVersions = "Editions and updates";
+
+export const gameDetailsWishlist = "Wishlist";
+
+export const gameFactsTitle = "About";
 
 export const gameKindBundle = "Bundle";
 
@@ -229,6 +231,12 @@ export function gameMediaVideoOfGame(arg1: string, arg2: number, arg3: number): 
 
 export const gameMediaWatchOnYoutube = "Watch on YouTube";
 
+export const gameMediaYoutube = "YouTube";
+
+export const gameWebsiteBluesky = "Bluesky";
+
+export const gameWebsiteDiscord = "Discord";
+
 export const gameWebsiteFacebook = "Facebook";
 
 export const gameWebsiteFanWiki = "Fan wiki";
@@ -237,9 +245,13 @@ export const gameWebsiteInstagram = "Instagram";
 
 export const gameWebsiteOfficial = "Official site";
 
+export const gameWebsiteReddit = "Reddit";
+
 export const gameWebsiteTwitch = "Twitch";
 
 export const gameWebsiteWikipedia = "Wikipedia";
+
+export const gameWebsiteX = "X";
 
 export const gameWebsiteYoutube = "YouTube";
 
@@ -271,7 +283,13 @@ export const giveawayDetailsScreenInstruction = "How to claim";
 
 export const giveawayDetailsViewOnGamerpower = "View on GamerPower";
 
+export const heroFactDeveloper = "Developer";
+
+export const heroFactPlatforms = "Platforms";
+
 export const heroFactRelease = "Release";
+
+export const heroPlatformsLess = "Show less";
 
 export function heroPlatformsMore(arg1: number): string {
     return `+${String(arg1)}`;
@@ -313,14 +331,16 @@ export function homeViewAllDescription(arg1: string): string {
     return `View all ${arg1}`;
 }
 
-export const libraryChipAll = "All games";
-
 export const libraryHeroAddToWishlist = "Add to wishlist";
 
 export const libraryHeroFailed = "Your library could not be loaded. Try again";
 
 export function libraryHeroStatusChange(arg1: string): string {
     return `${arg1}. Change status or lists`;
+}
+
+export function libraryNoticeAddedToList(arg1: string): string {
+    return `Added to ${arg1}`;
 }
 
 export function libraryNoticeAddedToStatus(arg1: string): string {
@@ -359,8 +379,6 @@ export const libraryNoticeUndo = "Undo";
 
 export const libraryNoticeViewList = "View list";
 
-export const libraryPickerLoading = "Loading";
-
 export const libraryPickerRemoveWishlist = "Remove from wishlist";
 
 export const libraryStatusBacklog = "Backlog";
@@ -373,7 +391,7 @@ export const libraryStatusPaused = "Paused";
 
 export const libraryStatusPlaying = "Playing";
 
-export const lostChangesTitle = "Signed out";
+export const libraryStatusWishlist = "Wishlist";
 
 export const navigationDiscover = "Discover";
 
@@ -427,6 +445,8 @@ export const profileAppearanceDescription = "Pick a theme, or let Braindance fol
 
 export const profileBlueskyHandle = "@braindancegg.com";
 
+export const profileComingWithAccounts = "Coming soon";
+
 export const profileContactSupport = "Contact support";
 
 export const profileDevelopmentStatus = "In development";
@@ -477,8 +497,6 @@ export const profileSocialHandle = "@braindancegg";
 
 export const profileStatistics = "Gaming statistics";
 
-export const profileSupportShare = "Share";
-
 export function profileVersion(arg1: string): string {
     return `Version ${arg1}`;
 }
@@ -512,8 +530,6 @@ export function shareContentDescription(arg1: string): string {
 }
 
 export const shareLinkCopied = "Link copied";
-
-export const signOutGateReasonNetwork = "Check your connection and try again.";
 
 export const statusAlpha = "Alpha";
 

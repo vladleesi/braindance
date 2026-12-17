@@ -64,26 +64,6 @@ class Shelf<T> internal constructor(
     val error: ErrorKind?,
 )
 
-/** The IGDB image sizes the web app shows. TypeScript knows each one's width, which is display detail. */
-@JsExport
-enum class ImageSize {
-    CoverSmall2x,
-    CoverBig,
-    CoverP720,
-    ScreenshotMed,
-    ScreenshotBig,
-    ScreenshotP720,
-    ScreenshotP1080,
-    ScreenshotP1080Double,
-}
-
-/** The address of an image at one of IGDB's [size]s, derived here and passed the safe-link check. */
-@JsExport
-class ImageVariant internal constructor(
-    val size: ImageSize,
-    val url: String,
-)
-
 /**
  * An image as [src] and, where the image host serves several sizes, its addresses at each size, from the smallest.
  * Every address is HTTPS, or the configured API's own origin, and was checked and derived here. TypeScript only

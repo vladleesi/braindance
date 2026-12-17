@@ -115,9 +115,11 @@ import dev.vladleesi.braindanceapp.ui.style.onDanger
 import dev.vladleesi.braindanceapp.ui.style.productType
 import dev.vladleesi.braindanceapp.ui.style.surface
 import dev.vladleesi.braindanceapp.ui.style.textMuted
-import dev.vladleesi.braindanceapp.ui.viewmodels.AccountLoad
 import dev.vladleesi.braindanceapp.ui.viewmodels.AccountPanel
 import dev.vladleesi.braindanceapp.ui.viewmodels.AccountUiState
+import dev.vladleesi.braindanceapp.ui.viewmodels.keyInGroups
+import dev.vladleesi.braindanceapp.ui.viewmodels.offersStepUpPasskey
+import dev.vladleesi.braindanceapp.ui.viewmodels.scannableQrCode
 import dev.vladleesi.braindanceapp.utils.QrCode
 import dev.vladleesi.braindanceapp.utils.smoothResize
 import org.jetbrains.compose.resources.StringResource
@@ -172,15 +174,6 @@ private fun CancelLink(
 internal fun stepUpRecentText(offersPasskey: Boolean): StringResource =
     if (offersPasskey) Res.string.account_step_up_recent else Res.string.account_step_up_recent_no_passkey
 
-/**
- * Whether the step-up offers a passkey: the platform can use one, and the account is not known to have none. While the
- * account is not loaded the answer is unknown, so the link still shows and the backend decides.
- */
-internal fun offersStepUpPasskey(
-    platformSupportsPasskeys: Boolean,
-    load: AccountLoad,
-): Boolean = platformSupportsPasskeys && (load as? AccountLoad.Loaded)?.account?.passkeys != 0
-
 @Composable
 private fun AuthenticatorSetupPanel(
     panel: AccountPanel.AuthenticatorSetup,
@@ -189,28 +182,21 @@ private fun AuthenticatorSetupPanel(
 ) {
     val code = remember { TextFieldState() }
     val submit = { if (code.text.length == CODE_LENGTH) actions.viewModel?.confirmAuthenticator(code.text.toString()) }
-    // Only an authenticator link becomes a code: whatever else the API sent is not something to scan.
-    val qr =
-        remember(panel.otpauthUri) {
-            panel.otpauthUri.startsWith(OTPAUTH_SCHEME) &&
-                QrCode.encodeOrNull(panel.otpauthUri) != null
-        }
-    val key = panel.secret.chunked(KEY_GROUP).joinToString(" ")
+    // Only the code core's rule returns is drawn: whatever else the API sent is not something to scan.
+    val qr = remember(panel) { panel.scannableQrCode() }
+    val key = panel.keyInGroups()
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         if (maxWidth >= SideBySideMinWidth) {
             Row(horizontalArrangement = Arrangement.spacedBy(Dimens.space8), modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.width(QrColumnWidth), verticalArrangement = Arrangement.spacedBy(Dimens.space3)) {
-                    if (qr) {
-                        QrCodeImage(
-                            content = panel.otpauthUri,
-                            description = stringResource(Res.string.account_authenticator_qr),
-                        )
+                    if (qr != null) {
+                        QrCodeImage(code = qr, description = stringResource(Res.string.account_authenticator_qr))
                     }
-                    KeyDisclosure(key, startOpen = !qr)
+                    KeyDisclosure(key, startOpen = qr == null)
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Dimens.space4)) {
-                    if (qr) Step(1, stringResource(Res.string.account_authenticator_step_scan))
-                    Step(if (qr) 2 else 1, stringResource(Res.string.account_authenticator_step_code))
+                    if (qr != null) Step(1, stringResource(Res.string.account_authenticator_step_scan))
+                    Step(if (qr != null) 2 else 1, stringResource(Res.string.account_authenticator_step_code))
                     VerifyCode(code, state, submit)
                 }
             }
@@ -221,7 +207,7 @@ private fun AuthenticatorSetupPanel(
                 // would then receive the secret. The key is copied by hand instead.
                 CopyableValue(label = stringResource(Res.string.account_authenticator_key), value = key)
                 // Scanning a code shown on the same phone is impossible, so the code is there for another device.
-                if (qr) QrDisclosure(panel.otpauthUri)
+                if (qr != null) QrDisclosure(qr)
                 VerifyCode(code, state, submit)
             }
         }
@@ -296,7 +282,7 @@ private fun KeyDisclosure(
 }
 
 @Composable
-private fun QrDisclosure(otpauthUri: String) {
+private fun QrDisclosure(code: QrCode) {
     var open by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth().smoothResize(), verticalArrangement = Arrangement.spacedBy(Dimens.space3)) {
         DisclosureButton(
@@ -307,7 +293,7 @@ private fun QrDisclosure(otpauthUri: String) {
         )
         if (open) {
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                QrCodeImage(content = otpauthUri, description = stringResource(Res.string.account_authenticator_qr))
+                QrCodeImage(code = code, description = stringResource(Res.string.account_authenticator_qr))
             }
         }
     }
@@ -641,12 +627,9 @@ private fun CodeGrid(items: List<String>) {
     }
 }
 
-private const val KEY_GROUP = 4
-
 /** The QR code's column beside its steps: as wide as the widest code, so a dense link never overflows it. */
 private val QrColumnWidth = 320.dp
 private val StepDiscSize = 28.dp
 
 /** Wide enough for the code beside its steps: the QR column, the gap, and a right column that still fits a field. */
 private val SideBySideMinWidth = QrColumnWidth + Dimens.space8 + 288.dp
-private const val OTPAUTH_SCHEME = "otpauth://"

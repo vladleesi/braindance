@@ -34,7 +34,9 @@ import dev.vladleesi.braindanceapp.persistence.open
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.IO
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
@@ -96,8 +98,8 @@ internal class OfflineLibraryRepository(
     private val network: Lazy<NetworkSignal> = lazyOf(NetworkSignal { emptyFlow() }),
     private val clock: Clock = Clock.System,
     private val random: Random = Random.Default,
-    /** Where queries run, or null for the files' own context, which is read when the database is opened. */
-    private val queryContext: CoroutineContext? = null,
+    /** Where queries run. */
+    private val queryContext: CoroutineContext = Dispatchers.IO,
     private val limits: RunLimits = RunLimits(),
     /** Told about every finished run before the people waiting for it are released. Tests read what a run did. */
     private val runObserver: (RunKind, RunReport) -> Unit = { _, _ -> },
@@ -525,7 +527,7 @@ internal class OfflineLibraryRepository(
         epochNow: Int,
         fresh: Boolean = false,
     ): Opened {
-        val database = files.value.open(queryContext ?: files.value.queryContext)
+        val database = files.value.open(queryContext)
         try {
             val store = LibraryStore(database, clock, random)
             val owner = store.syncState()?.ownerUserId
@@ -614,7 +616,7 @@ internal class OfflineLibraryRepository(
             when {
                 known != null -> known.store.pendingCount()
                 files.value.exists() -> {
-                    val database = files.value.open(queryContext ?: files.value.queryContext)
+                    val database = files.value.open(queryContext)
                     try {
                         LibraryStore(database, clock, random).pendingCount()
                     } finally {

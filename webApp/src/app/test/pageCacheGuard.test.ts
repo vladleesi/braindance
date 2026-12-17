@@ -1,59 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import { beforeEach, describe, expect, it } from "vitest";
-import { type PageCache, PageCacheGuard, type StoredAccount } from "../bridge/pageCacheGuard";
-
-/** The browser's back and forward cache and the page's visibility, which the tests drive by hand. */
-class FakePageCache implements PageCache {
-    hidden = false;
-    changes = 0;
-    private hideListeners: Array<(persisted: boolean) => void> = [];
-    private showListeners: Array<(persisted: boolean) => void> = [];
-    private resumeListeners: Array<() => void> = [];
-    private delayed: Array<() => void> = [];
-
-    get listening() {
-        return this.hideListeners.length + this.showListeners.length + this.resumeListeners.length;
-    }
-
-    listen(handlers: Parameters<PageCache["listen"]>[0]) {
-        this.hideListeners.push(handlers.onHide);
-        this.showListeners.push(handlers.onShow);
-        this.resumeListeners.push(handlers.onResume);
-        return () => {
-            this.hideListeners = this.hideListeners.filter((it) => it !== handlers.onHide);
-            this.showListeners = this.showListeners.filter((it) => it !== handlers.onShow);
-            this.resumeListeners = this.resumeListeners.filter((it) => it !== handlers.onResume);
-        };
-    }
-
-    setHidden(hidden: boolean) {
-        this.hidden = hidden;
-        this.changes += 1;
-    }
-
-    later(_delayMs: number, action: () => void) {
-        this.delayed.push(action);
-    }
-
-    leave(persisted: boolean) {
-        for (const listener of [...this.hideListeners]) listener(persisted);
-    }
-
-    come(persisted: boolean) {
-        for (const listener of [...this.showListeners]) listener(persisted);
-    }
-
-    resume() {
-        for (const listener of [...this.resumeListeners]) listener();
-    }
-
-    timePasses() {
-        const due = this.delayed;
-        this.delayed = [];
-        for (const action of due) action();
-    }
-}
+import { PageCacheGuard, type StoredAccount } from "../bridge/pageCacheGuard";
+import { FakePageCache } from "../testing/fakePageCache";
 
 const none: StoredAccount = { kind: "none" };
 const user = (userId: string): StoredAccount => ({ kind: "user", userId });
@@ -216,7 +165,7 @@ describe("The page cache guard", () => {
         expect(steps).toEqual(["drop (hidden=true)", "reload (hidden=true)"]);
     });
 
-    it("leaves alone a page the guard did not hide when a check fails", () => {
+    it("leaves alone a page the guard did not hide when a check of a restored page fails", () => {
         new PageCacheGuard({
             signedInUserId: () => {
                 throw new Error("the session cannot be read");
@@ -229,7 +178,6 @@ describe("The page cache guard", () => {
             pageCache: cache,
         }).start();
         cache.come(true);
-        cache.resume();
         expect(cache.changes, "a page that was never hidden is neither hidden nor shown by the guard").toBe(0);
         expect(steps, "and is neither dropped nor reloaded").toEqual([]);
     });
@@ -262,11 +210,11 @@ describe("The page cache guard", () => {
         expect(cache.hidden).toBe(true);
     });
 
-    it("leaves a page the guard did not hide alone when it becomes visible", () => {
-        guard("ann", none);
+    it("leaves a page the guard did not hide alone when it becomes visible and its account is still the flag's", () => {
+        guard("ann", user("ann"));
         cache.resume();
         expect(cache.changes).toBe(0);
-        expect(steps, "a page that was never hidden is not checked here").toEqual([]);
+        expect(steps, "a page whose account the flag still names is not touched").toEqual([]);
     });
 
     it("shows a page after a while when the reload never replaces it", () => {
@@ -284,5 +232,211 @@ describe("The page cache guard", () => {
         stop();
         expect(cache.hidden).toBe(false);
         expect(cache.listening, "no listener of any kind is left").toBe(0);
+    });
+});
+
+/** A page that stays open while the account changes in another tab. Kotlin drops the session, so the page shows none. */
+describe("The page cache guard for a page that stays open", () => {
+    let steps: string[];
+    let notes: unknown[];
+    let cache: FakePageCache;
+    let shown: string | null;
+    let flag: StoredAccount | (() => StoredAccount);
+    let stopGuard: () => void;
+
+    beforeEach(() => {
+        steps = [];
+        notes = [];
+        cache = new FakePageCache();
+    });
+
+    function page(
+        account: string | null,
+        stored: StoredAccount | (() => StoredAccount),
+        options: { dropFails?: boolean } = {},
+    ) {
+        shown = account;
+        flag = stored;
+        const guard = new PageCacheGuard({
+            signedInUserId: () => shown,
+            storedAccount: () => (typeof flag === "function" ? flag() : flag),
+            dropSession: () => {
+                steps.push(`drop (hidden=${cache.hidden})`);
+                if (options.dropFails) throw new Error("an end listener failed");
+                shown = null;
+            },
+            reload: () => steps.push(`reload (hidden=${cache.hidden})`),
+            pageCache: cache,
+            note: (_what, error) => notes.push(error),
+        });
+        stopGuard = guard.start();
+        return guard;
+    }
+
+    const reloads = () => steps.filter((step) => step.startsWith("reload")).length;
+
+    it("hides the page, then drops the session, then loads it again, when a message finds the flag gone", () => {
+        const guard = page("ann", none);
+        guard.accountChanged();
+        expect(steps, "in this order, and all while the page is hidden").toEqual([
+            "drop (hidden=true)",
+            "reload (hidden=true)",
+        ]);
+        expect(cache.hidden, "the page stays hidden until the reload replaces it").toBe(true);
+    });
+
+    it("leaves when a message finds the flag naming another account", () => {
+        const guard = page("ann", user("bob"));
+        guard.accountChanged();
+        expect(steps).toEqual(["drop (hidden=true)", "reload (hidden=true)"]);
+        expect(cache.hidden).toBe(true);
+    });
+
+    it("does nothing when a message finds the flag still naming the page's account", () => {
+        const guard = page("ann", user("ann"));
+        guard.accountChanged();
+        expect(cache.changes, "the page is never hidden or shown").toBe(0);
+        expect(steps).toEqual([]);
+    });
+
+    it("never leaves a guest page, or one still starting, whatever the flag names, on any signal", () => {
+        // Kotlin answers null for both, and nothing here can tell them apart.
+        const guard = page(null, user("bob"));
+        guard.accountChanged();
+        cache.storageChanges();
+        cache.resume();
+        expect(cache.changes).toBe(0);
+        expect(steps).toEqual([]);
+    });
+
+    it("leaves after a message when the flag cannot be read, because the message says an account changed", () => {
+        const guard = page("ann", unreadable);
+        guard.accountChanged();
+        expect(steps).toEqual(["drop (hidden=true)", "reload (hidden=true)"]);
+    });
+
+    it("does nothing when the flag cannot be read and only the storage changed or the page became visible", () => {
+        page("ann", unreadable);
+        cache.storageChanges();
+        cache.resume();
+        expect(cache.changes, "a page whose storage is blocked is not reloaded on every focus").toBe(0);
+        expect(steps).toEqual([]);
+    });
+
+    it("leaves when the storage changed and the flag is gone, and when it names another account", () => {
+        page("ann", none);
+        cache.storageChanges();
+        expect(steps).toEqual(["drop (hidden=true)", "reload (hidden=true)"]);
+
+        steps = [];
+        page("ann", user("bob"));
+        cache.storageChanges();
+        expect(reloads()).toBe(1);
+    });
+
+    it("does nothing when the storage changed and the flag still names the page's account", () => {
+        page("ann", user("ann"));
+        cache.storageChanges();
+        expect(cache.changes).toBe(0);
+        expect(steps).toEqual([]);
+    });
+
+    it("looks again when the page becomes visible while open, and leaves only when the flag differs", () => {
+        page("ann", user("bob"));
+        cache.resume();
+        expect(steps).toEqual(["drop (hidden=true)", "reload (hidden=true)"]);
+
+        steps = [];
+        cache = new FakePageCache();
+        page("ann", user("ann"));
+        cache.resume();
+        expect(cache.changes).toBe(0);
+        expect(steps).toEqual([]);
+    });
+
+    it("fails closed when the flag cannot be read at all, and notes the error", () => {
+        const failure = new Error("storage went away");
+        const guard = page("ann", () => {
+            throw failure;
+        });
+        guard.accountChanged();
+        expect(steps).toEqual(["drop (hidden=true)", "reload (hidden=true)"]);
+        expect(notes).toEqual([failure]);
+    });
+
+    it("fails closed on a storage change or a resume that cannot be checked", () => {
+        page("ann", () => {
+            throw new Error("storage went away");
+        });
+        cache.storageChanges();
+        expect(steps).toEqual(["drop (hidden=true)", "reload (hidden=true)"]);
+
+        steps = [];
+        cache = new FakePageCache();
+        page("ann", () => {
+            throw new Error("storage went away");
+        });
+        cache.resume();
+        expect(reloads()).toBe(1);
+    });
+
+    it("makes one drop and one reload of a message, a storage change and a second message for one change", () => {
+        const guard = page("ann", none);
+        guard.accountChanged();
+        cache.storageChanges();
+        guard.accountChanged();
+        cache.resume();
+        expect(steps.filter((step) => step.startsWith("drop"))).toHaveLength(1);
+        expect(reloads()).toBe(1);
+    });
+
+    it("does not start a second reload for the same change even when the session could not be dropped", () => {
+        // The page still shows its account, so only the pending reload keeps the later signals from leaving again.
+        const guard = page("ann", none, { dropFails: true });
+        guard.accountChanged();
+        cache.storageChanges();
+        cache.resume();
+        guard.accountChanged();
+        expect(steps.filter((step) => step.startsWith("drop"))).toHaveLength(1);
+        expect(reloads()).toBe(1);
+    });
+
+    it("loads the page again when its history moves while it is leaving, and only then", () => {
+        const guard = page("ann", user("ann"));
+        cache.traverse();
+        expect(steps, "a page that is not leaving ignores a traversal").toEqual([]);
+
+        flag = none;
+        guard.accountChanged();
+        expect(reloads()).toBe(1);
+        // The Account page leaves by going back when its session ends, which cancels the reload under way.
+        cache.traverse();
+        expect(reloads(), "the reload is asked for again").toBe(2);
+        cache.traverse();
+        expect(reloads()).toBe(3);
+
+        cache.timePasses();
+        cache.traverse();
+        expect(reloads(), "after the time limit the page is not leaving, and a traversal does nothing").toBe(3);
+    });
+
+    it("shows the page again after the time limit, and a later message finds no account to change", () => {
+        const guard = page("ann", none);
+        guard.accountChanged();
+        expect(cache.hidden).toBe(true);
+        cache.timePasses();
+        expect(cache.hidden, "the page is shown again, as a guest").toBe(false);
+
+        steps = [];
+        guard.accountChanged();
+        cache.storageChanges();
+        expect(steps, "the session was dropped, so the page shows no account any more").toEqual([]);
+    });
+
+    it("stops listening for every signal when it is stopped, the storage and the traversal ones included", () => {
+        page("ann", none);
+        expect(cache.listening).toBe(5);
+        stopGuard();
+        expect(cache.listening).toBe(0);
     });
 });

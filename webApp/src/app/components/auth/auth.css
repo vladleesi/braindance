@@ -414,7 +414,7 @@
     background: var(--bd-surface);
 }
 
-/* As drawn: 64 px of content between 10 px of air, so a row is 84 px. */
+/* A row that stands alone, as drawn: 64 px of content between 10 px of air, so it is 84 px. */
 .bd-account-row {
     box-sizing: content-box;
     min-height: 64px;
@@ -422,6 +422,12 @@
     display: flex;
     align-items: center;
     gap: 16px;
+}
+
+/* Lists of like things (passkeys, devices): 12 px above and below the same text, as in the apps. */
+.bd-account-row--compact {
+    min-height: 0;
+    padding: 12px 0;
 }
 
 .bd-account-row + .bd-account-row {
@@ -571,9 +577,12 @@
     transform: rotate(180deg);
 }
 
+/* Its width is set by the page, as a whole number of device pixels per module (QrCode.tsx). */
 .bd-auth-qr {
-    width: 176px;
-    height: 176px;
+    display: block;
+    max-width: 100%;
+    height: auto;
+    aspect-ratio: 1;
     border-radius: 8px;
 }
 

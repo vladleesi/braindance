@@ -21,6 +21,12 @@ import dev.vladleesi.braindanceapp.ui.components.library.LibraryGridSkeletonPrev
 import dev.vladleesi.braindanceapp.ui.components.library.LibraryNoticePlainLightPreview
 import dev.vladleesi.braindanceapp.ui.components.library.LibraryNoticeWithActionPreview
 import dev.vladleesi.braindanceapp.ui.components.library.ListFormDialogDarkPreview
+import dev.vladleesi.braindanceapp.ui.screens.AccountContentPreview
+import dev.vladleesi.braindanceapp.ui.screens.AccountDeletePreview
+import dev.vladleesi.braindanceapp.ui.screens.AccountNewRecoveryCodesPreview
+import dev.vladleesi.braindanceapp.ui.screens.AccountPasswordPreview
+import dev.vladleesi.braindanceapp.ui.screens.AccountSkeletonPreview
+import dev.vladleesi.braindanceapp.ui.screens.AccountStepUpPreview
 import dev.vladleesi.braindanceapp.ui.screens.LostChangesDialogLightPreview
 import dev.vladleesi.braindanceapp.ui.screens.LostChangesDialogPreview
 import dev.vladleesi.braindanceapp.ui.screens.LostChangesUncountedDialogLightPreview
@@ -70,6 +76,12 @@ class PreviewsRenderTest {
             "LibraryGridSkeletonPreview" to { LibraryGridSkeletonPreview() },
             "LibraryNoticeWithActionPreview" to { LibraryNoticeWithActionPreview() },
             "LibraryNoticePlainLightPreview" to { LibraryNoticePlainLightPreview() },
+            "AccountContentPreview" to { AccountContentPreview() },
+            "AccountSkeletonPreview" to { AccountSkeletonPreview() },
+            "AccountDeletePreview" to { AccountDeletePreview() },
+            "AccountPasswordPreview" to { AccountPasswordPreview() },
+            "AccountStepUpPreview" to { AccountStepUpPreview() },
+            "AccountNewRecoveryCodesPreview" to { AccountNewRecoveryCodesPreview() },
         )
 
     @Test

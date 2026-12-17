@@ -13,7 +13,8 @@ import { openShareSheet, shareTargets } from "./share";
 /**
  * Shares a page's public link through the system's share sheet, wherever the browser has one: most phones, Safari, and
  * Chrome and Edge on Windows. Without one, a phone copies the link and a toast confirms it, and a larger screen opens
- * a menu with Copy link and the places `share.ts` gives for the link, such as an email draft. A cancelled share says nothing.
+ * a menu with Copy link and the places `share.ts` gives for the link, such as an email draft. A cancelled share says
+ * nothing.
  */
 export function ShareButton({
     url,

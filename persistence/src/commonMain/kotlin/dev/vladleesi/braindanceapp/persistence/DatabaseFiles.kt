@@ -4,6 +4,8 @@ package dev.vladleesi.braindanceapp.persistence
 
 import androidx.room3.RoomDatabase
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
 import kotlin.coroutines.CoroutineContext
 
 /**
@@ -19,9 +21,6 @@ internal interface DatabaseFiles {
      * backups.
      */
     fun builder(): RoomDatabase.Builder<BraindanceDatabase>
-
-    /** Where queries run: an I/O dispatcher, never the main thread. */
-    val queryContext: CoroutineContext
 
     /** Whether any of the database's files exist. */
     fun exists(): Boolean
@@ -41,9 +40,10 @@ internal const val DATABASE_FILE_NAME = "braindance.db"
 
 /**
  * Opens the database with the bundled SQLite, which the queries need: row values (3.15) and window functions (3.25)
- * are newer than the SQLite of the oldest Android release this app supports. Queries run on [queryContext].
+ * are newer than the SQLite of the oldest Android release this app supports. Queries run on [queryContext], an I/O
+ * dispatcher and never the main thread, the same on every platform.
  */
-internal fun DatabaseFiles.open(queryContext: CoroutineContext = this.queryContext): BraindanceDatabase =
+internal fun DatabaseFiles.open(queryContext: CoroutineContext = Dispatchers.IO): BraindanceDatabase =
     builder()
         .setDriver(BundledSQLiteDriver())
         .setQueryCoroutineContext(queryContext)

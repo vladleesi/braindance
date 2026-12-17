@@ -5,6 +5,8 @@
 
 export const accountActiveNow = "Active now";
 
+export const accountAdd = "Add";
+
 export const accountAddEmail = "Add email address";
 
 export const accountAddPasskey = "Add passkey";
@@ -78,6 +80,8 @@ export const accountLoadFailed = "Couldn't load your account.";
 
 export const accountLoading = "Loading your account";
 
+export const accountMethodApple = "Apple";
+
 export const accountMethodEmail = "Email and password";
 
 export const accountMethodEmailNoPassword = "Email (no password)";
@@ -107,6 +111,8 @@ export const accountPasskeySaving = "Saving…";
 export const accountPasskeySecurityKey = "Security key";
 
 export const accountPasskeySynced = "Synced passkey";
+
+export const accountPasskeyThisDevice = "This device";
 
 export const accountPasskeys = "Passkeys";
 
@@ -142,11 +148,21 @@ export const accountRecoveryNewTitle = "New recovery codes";
 
 export const accountRemove = "Remove";
 
+export function accountRemoveNamed(arg1: string): string {
+    return `Remove ${arg1}`;
+}
+
 export const accountSave = "Save";
 
 export const accountSecurity = "Security";
 
 export const accountSignInAgain = "Sign in again";
+
+export const accountSignOutDevice = "Sign out";
+
+export function accountSignOutDeviceNamed(arg1: string): string {
+    return `Sign out ${arg1}`;
+}
 
 export const accountSignOutEverywhere = "Sign out on all devices";
 
@@ -194,6 +210,8 @@ export const authCreateIntro =
 export const authDifferentEmail = "Use a different email";
 
 export const authDisplayName = "Name";
+
+export const authEmail = "Email";
 
 export const authEmailPlaceholder = "you@example.com";
 
@@ -257,6 +275,8 @@ export const authNameHint = "Shown next to your ratings and reviews.";
 
 export const authNoAccount = "New here? Create an account";
 
+export const authOptional = "(optional)";
+
 export const authOr = "or";
 
 export const authPassword = "Password";
@@ -297,12 +317,14 @@ export const authSetNewPassword = "Set password";
 
 export const authShowPassword = "Show password";
 
+export const authSignInButton = "Sign in";
+
 export const authSignInIntro =
     "Keep your library and ratings on every device. Enter your email to sign in or create an account.";
 
-export const authSignInTitle = "Sign in";
-
 export const authSupportLost = "Lost access to all of these? Email";
+
+export const authTryAgain = "Try again";
 
 export const authUseApp = "Use your authenticator app";
 

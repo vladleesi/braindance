@@ -99,7 +99,7 @@ internal fun AppDialog(
 
 /**
  * The card of [AppDialog], which both the window and the in-place preview draw. A window passes its scroll in
- * [modifier], since its height is bounded; a preview measures the card without a bound and could not scroll.
+ * [modifier], since its height is bounded. A preview measures the card without a bound and could not scroll.
  */
 @Composable
 private fun AppDialogSurface(

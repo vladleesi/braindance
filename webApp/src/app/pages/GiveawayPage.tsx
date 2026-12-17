@@ -74,7 +74,7 @@ function GiveawayContent({ giveaway }: { giveaway: GiveawayDetails }) {
     if (ends) facts.push({ key: "ends", label: ends.label, value: ends.value });
     facts.push({ key: "price", label: strings.giveaway.price, value: <Price worth={giveaway.worth} /> });
     if (!phone && giveaway.platformNames.length > 0) {
-        facts.push({ key: "platforms", label: strings.detail.platforms, value: giveaway.platformNames.join(", ") });
+        facts.push({ key: "platforms", label: strings.giveaway.platforms, value: giveaway.platformNames.join(", ") });
     }
     const details = <GiveawayDetailsCard giveaway={giveaway} ends={ends} />;
     const about = giveaway.description && (
@@ -274,7 +274,7 @@ function GiveawayDetailsCard({ giveaway, ends }: { giveaway: GiveawayDetails; en
     }
     if (giveaway.addedOn) rows.push({ key: "added", label: strings.giveaway.added, value: giveaway.addedOn });
     if (giveaway.platformNames.length > 0) {
-        rows.push({ key: "platforms", label: strings.detail.platforms, value: giveaway.platformNames.join(", ") });
+        rows.push({ key: "platforms", label: strings.giveaway.platforms, value: giveaway.platformNames.join(", ") });
     }
     return (
         <RailCard title={strings.giveaway.details} className="bd-rail-card--rows">

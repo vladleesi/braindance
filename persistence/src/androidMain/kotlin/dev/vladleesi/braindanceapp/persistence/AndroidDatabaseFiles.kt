@@ -5,9 +5,7 @@ package dev.vladleesi.braindanceapp.persistence
 import android.content.Context
 import androidx.room3.Room
 import androidx.room3.RoomDatabase
-import kotlinx.coroutines.Dispatchers
 import java.io.File
-import kotlin.coroutines.CoroutineContext
 
 /**
  * The database under the app's `databases` directory. Android's backup rules back up only an allowlist that does not
@@ -17,8 +15,6 @@ internal class AndroidDatabaseFiles(
     private val context: Context,
 ) : DatabaseFiles {
     override val path: String get() = context.getDatabasePath(DATABASE_FILE_NAME).absolutePath
-
-    override val queryContext: CoroutineContext get() = Dispatchers.IO
 
     override fun builder(): RoomDatabase.Builder<BraindanceDatabase> =
         Room.databaseBuilder(context, path) { BraindanceDatabaseConstructor.initialize() }

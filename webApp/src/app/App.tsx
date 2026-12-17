@@ -14,7 +14,7 @@ import type { Router } from "./router/router";
 import { strings } from "./strings";
 
 /**
- * The whole web app around one started Kotlin app and its router. [preferences] is for a test that brings its own; the
+ * The whole web app around one started Kotlin app and its router. [preferences] is for a test that brings its own. The
  * page reads its own from the browser.
  */
 export function App({ app, router, preferences }: { app: BraindanceWeb; router: Router; preferences?: Preferences }) {

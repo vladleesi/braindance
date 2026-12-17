@@ -26,7 +26,10 @@ const LIBRARY_VIEW_KEY = "braindance.libraryView";
 // The Compose web app's collapsed sidebar. Nothing reads it any more.
 const LEGACY_SIDEBAR_KEY = "braindance.sidebarCollapsed";
 
-/** The chosen theme, and what it decides: true or false when the person chose light or dark, null to follow the device. */
+/**
+ * The chosen theme, and what it decides: true or false when the person chose light or dark, null to follow the
+ * device.
+ */
 export interface ThemeView {
     readonly mode: ThemeKind;
     readonly lightOverride: boolean | null;

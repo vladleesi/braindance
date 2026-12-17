@@ -1,26 +1,59 @@
 // SPDX-License-Identifier: MPL-2.0
 
 /**
- * Keeps a page the browser restores from its back and forward cache from showing an account that is no longer signed
- * in. A restored page is exactly as it was left, including the account's library and details in memory, while the
- * browser's signed-in flag may have changed since, such as by signing out on another page and pressing Back.
+ * Keeps a page from showing an account that is no longer signed in. A page shows the account it started with, in
+ * memory, while the browser's signed-in flag is shared by every page of the origin and may change at any time. Two
+ * kinds of page can be out of date: a page the browser restores from its back and forward cache, exactly as it was
+ * left, and a page that stayed open while the account changed in another tab or window.
  *
- * Chrome paints the restored page before any of its code runs, so reloading alone leaves the old account on screen
- * until the new document paints. A page that goes into the cache while an account is signed in is therefore hidden as
- * it leaves. When it comes back, it is shown again if the flag still names that account. If the flag is gone or names
- * another account, it stays hidden while the session is dropped from memory, so no request leaves with the old token,
- * and the page is loaded again. A reload leaves no account state behind, which clearing holder by holder could miss.
+ * **A restored page.** Chrome paints the restored page before any of its code runs, so reloading alone leaves the old
+ * account on screen until the new document paints. A page that goes into the cache while an account is signed in is
+ * therefore hidden as it leaves. When it comes back, it is shown again if the flag still names that account. If the
+ * flag is gone or names another account, it stays hidden while the session is dropped from memory, so no request
+ * leaves with the old token, and the page is loaded again. A reload leaves no account state behind, which clearing
+ * holder by holder could miss, such as an open dialog's text or the router's cached pages.
+ *
+ * Hiding the page does not decide what is painted first. Chrome shows the last frame it kept, and a style change made
+ * in `pagehide` reaches that frame only if one is drawn before the page is frozen, which a probe showed it is not: the
+ * old account's page was on screen for about two frames. `accountBroadcast.ts` closes that gap, by sending the pages
+ * in the cache a message when the account changes, which makes Chrome load them again. This guard covers the rest:
+ * the browsers that restore the page anyway, and a change that sent no message.
+ *
+ * **An open page.** When the account changes in another tab, the page leaves the same way a restored page does: it is
+ * hidden, drops its session and loads again, as a guest or as the new account. Three signals tell it to look, because
+ * no one of them is enough. The message of `accountBroadcast.ts` comes first, and is the only one where the browser's
+ * storage is blocked. A probe of Chrome with the tabs in separate processes found the message arriving before the flag
+ * it announces in about 1 of 40 deliveries, so the page also looks when the browser says another page changed its
+ * storage, which is sent only once the change can be read. A tab the browser froze while the change happened hears
+ * neither, so the page looks again when it becomes visible or takes focus. A page compares the account it shows with
+ * the flag and leaves only when they differ:
+ *
+ * - A guest page, and a page whose session is not known yet, never leave. They show no account, and the two cannot be
+ *   told apart from here.
+ * - A flag that is gone, or names another account, makes the page leave.
+ * - A flag that cannot be read makes the page leave after a message, which says an account changed and not whether it
+ *   was this page's own. The other two signals say nothing, so a page whose storage is blocked is not reloaded each
+ *   time it takes focus.
+ * - An error while reading either answer makes the page leave.
+ * - A page that is already leaving ignores every signal, so one change is one reload.
+ *
+ * The page that made the change never hears its own message, and its account already matches the flag it wrote. Text
+ * typed on a page that leaves is not kept: it belongs to the account that ended, and must not reach the next one.
+ *
+ * A reload that is pending is cancelled when the page moves through its history, which is what the Account page does
+ * when its session ends: it leaves by going back. A page that is leaving therefore loads again when it is traversed,
+ * and only then.
  *
  * A guest page, a page whose session is not known yet, and a browser whose storage is blocked are never hidden or
- * reloaded, so Back stays instant. A browser that sends no `pageshow` after it kept the page, which WebKit may do when
- * a tab or app is switched, would leave the page hidden. The same check therefore runs when the page becomes visible or
- * takes focus while the guard has it hidden. Nothing leaves the page hidden for good. A page whose account is still
- * signed in is shown on any show or resume. A page the guard hid fails closed: when its account is gone, or cannot be
- * read or compared, it stays hidden, whatever goes wrong while dropping the session or reloading, until the reload
- * replaces it or {@link RELOAD_GRACE_MS} pass.
+ * reloaded on the way into the cache, so Back stays instant. A browser that sends no `pageshow` after it kept the page,
+ * which WebKit may do when a tab or app is switched, would leave the page hidden. The same check therefore runs when
+ * the page becomes visible or takes focus while the guard has it hidden. Nothing leaves the page hidden for good. A
+ * page whose account is still signed in is shown on any show or resume. A page the guard hid fails closed: when its
+ * account is gone, or cannot be read or compared, it stays hidden, whatever goes wrong while dropping the session or
+ * reloading, until the reload replaces it or {@link RELOAD_GRACE_MS} pass.
  *
  * This is security code. Kotlin owns the session and the signed-in flag and only answers questions about them
- * (`PageCacheAccess`); this module decides and hides. Change it only with its tests.
+ * (`PageCacheAccess`), and this module decides and hides. Change it only with its tests.
  */
 
 /** What the browser's signed-in flag holds. A flag that cannot be read is not the same as one that is gone. */
@@ -31,12 +64,16 @@ export interface PageCache {
     /**
      * Tells [handlers] when the page is hidden and shown, each with whether the page goes to or comes from the cache,
      * and when it becomes visible or takes focus again, which a browser that sends no `pageshow` after it kept the page
-     * may be the only sign of. Returns what stops listening.
+     * may be the only sign of. Also when another page of this origin changed the browser's storage, which may be the
+     * signed-in flag, and when this page moved through its history without leaving the document. The last two carry
+     * nothing. Returns what stops listening.
      */
     listen(handlers: {
         onHide: (persisted: boolean) => void;
         onShow: (persisted: boolean) => void;
         onResume: () => void;
+        onStorageChange: () => void;
+        onTraverse: () => void;
     }): () => void;
     /** Hides or shows everything on the page. */
     setHidden(hidden: boolean): void;
@@ -75,11 +112,21 @@ export class PageCacheGuard {
             onHide: (persisted) => this.pageHidden(persisted),
             onShow: (persisted) => this.pageShown(persisted),
             onResume: () => this.pageResumed(),
+            onStorageChange: () => this.recheck(),
+            onTraverse: () => this.reloadAgain(),
         });
         return () => {
             stop();
             this.reveal();
         };
+    }
+
+    /**
+     * Another page of this origin said that an account changed. This page leaves if the flag no longer names the
+     * account it shows. The message says only that something changed, so a flag that cannot be read counts as changed.
+     */
+    accountChanged() {
+        this.leaveIf(() => this.openAccountIsGone(true));
     }
 
     private pageHidden(persisted: boolean) {
@@ -98,10 +145,57 @@ export class PageCacheGuard {
 
     /**
      * The page is visible or focused again. A browser that kept the page without sending a `pageshow` afterwards would
-     * leave it hidden, so a page the guard hid is checked here the same way. A reload already on its way is left alone.
+     * leave it hidden, so a page the guard hid is checked here the same way. A page that stayed open is looked at too,
+     * because a tab the browser froze meanwhile heard no message. A reload already on its way is left alone.
      */
     private pageResumed() {
-        if (this.hidden && !this.reloadPending) this.check();
+        if (this.reloadPending) return;
+        if (this.hidden) this.check();
+        else this.recheck();
+    }
+
+    /** The browser's storage changed in another page, which may be the flag. Nothing says what changed. */
+    private recheck() {
+        this.leaveIf(() => this.openAccountIsGone(false));
+    }
+
+    /**
+     * Fails closed: an error while reading the session or the flag counts as the account being gone. A page that is
+     * already leaving is not asked again, so a message, a storage change and a resume for one change are one reload.
+     */
+    private leaveIf(gone: () => boolean) {
+        if (this.reloadPending) return;
+        let isGone: boolean;
+        try {
+            isGone = gone();
+        } catch (error) {
+            this.deps.note?.("A page that was open could not be checked", error);
+            isGone = true;
+        }
+        if (isGone) this.leave();
+    }
+
+    /**
+     * Whether the flag no longer names the account an open page shows. A page that shows none has nothing to protect.
+     * [signalled] is whether a message said that an account changed, which makes a flag that cannot be read a change.
+     */
+    private openAccountIsGone(signalled: boolean): boolean {
+        const shown = this.deps.signedInUserId();
+        if (shown === null) return false;
+        const stored = this.deps.storedAccount();
+        switch (stored.kind) {
+            case "unreadable":
+                return signalled;
+            case "user":
+                return stored.userId !== shown;
+            default:
+                return true;
+        }
+    }
+
+    /** The page moved through its history. That cancels a reload under way, so a page that is leaving asks again. */
+    private reloadAgain() {
+        if (this.reloadPending) this.attempt("A page that was leaving could not be loaded again", this.deps.reload);
     }
 
     /**

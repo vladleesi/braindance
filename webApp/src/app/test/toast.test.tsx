@@ -25,7 +25,7 @@ describe("Notifications and feedback", () => {
         expect(region.textContent).not.toContain(strings.notifications);
     });
 
-    it("keeps a toast with an action for eight seconds, and holds every toast while the pointer or focus is on it", async () => {
+    it("keeps an action toast for eight seconds, and holds any toast while the pointer or focus is on it", async () => {
         const fake = fakeApp();
         await renderApp("/", fake);
         vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });

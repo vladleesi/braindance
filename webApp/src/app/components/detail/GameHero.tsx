@@ -171,7 +171,7 @@ function Platforms({ names }: { names: string[] }) {
                 aria-label={open ? undefined : strings.detail.morePlatformsLabel(extra)}
                 onClick={() => setOpen(!open)}
             >
-                {open ? strings.detail.showLess : strings.detail.morePlatforms(extra)}
+                {open ? strings.detail.platformsLess : strings.detail.morePlatforms(extra)}
             </button>
         </>
     );

@@ -230,7 +230,12 @@ it shows the remembered name, or a bar while it is being read, and "Signed in" o
 expect dark on light. Data modules round only the outer corners where they stand alone, and the three position markers
 are rounded rings, so every part a scanner relies on keeps the standard's proportions. Keep what makes a code readable: error correction level M and no logo inside the code, a quiet
 zone of 4 modules, no color but ink on white, and at least 5 dp per module (the code grows from 240 to at most 320 dp for
-a denser link). Authenticator setup lays itself out by width. From about 640 dp the code and a collapsed "Can't scan? Enter the key by
+a denser link). Only an `otpauth://` link of at most 512 characters becomes a code, on every platform, and a longer one
+shows the key alone. The web draws the same size in CSS pixels, with each module a whole number of device pixels so that
+no edge blurs: the next whole number up from 5 CSS pixels a module when the code still fits in 320 CSS pixels, and the
+number below when it does not, so a denser link can be drawn a little smaller than a usual one (279 against 285 CSS
+pixels). It keeps square modules: a rounded drawing of the apps' style was decoded against the plain square in 0.40, and in 2 of
+588 cells, at a blur of half a module, the square decoded and the rounded one did not, so it was not shipped. Authenticator setup lays itself out by width. From about 640 dp the code and a collapsed "Can't scan? Enter the key by
 hand" sit in the left column, and two numbered steps with the code field and Verify in the right, so the whole task
 shows without scrolling. Narrower, and so on phones, it is one column that starts with the key to copy (a code on the same screen cannot be
 scanned) and keeps the code behind "Show the QR code for another device". It has no "open in app" link, since a custom
@@ -244,14 +249,13 @@ it must decode everywhere the square one does.
 **Dialogs.** A modal card (`AppDialog`) in the `surface` fill and `large` corners, at most `Dimens.authFormWidth` wide,
 for a question the person must answer before anything goes on, such as signing out while changes have not been saved.
 Order: a heading, the words, a reason line when something failed, then the buttons stacked at full width, `buttonGap`
-apart. The primary
-action is the way to fix it (Try again), the `DangerButton` is the one that gives something up, and Cancel is the quiet
-way out. Back is Cancel. A tap outside does nothing, and no button has focus until the person picks one, so a screen
-reader starts at the heading. The whole card scrolls at large text. A reason line has the alert icon in
+apart. The primary action is the way to fix it (Try again), the `DangerButton` is the one that gives something up, and
+Cancel is the quiet way out. Back is Cancel. A tap outside does nothing, and no button has focus until the person picks
+one, so a screen reader starts at the heading. The whole card scrolls at large text. A reason line has the alert icon in
 `danger`, and says "Saving…" in plain text while another try runs. A form dialog, such as a list's name and its
 description or deleting a list (`ListDialogs.kt`), is the same card with a close X in the header and its fields as the
-words. Use a dialog only when the page cannot go on without an answer, or for a short form that needs the whole
-person's attention. Nothing else in the app asks this way.
+words. Use a dialog only when the page cannot go on without an answer, or for a short form that needs the whole person's
+attention. Nothing else in the app asks this way.
 
 **Messages.** A short message, such as the coming-soon note a pressed control shows, is a pill in the inverse colors
 (`ComingSoonToastHost`), centered and clear of the bottom bar.

@@ -406,8 +406,8 @@
     <string name="account_method_apple">Apple</string>
     <string name="account_method_email">Email and password</string>
     <string name="account_method_email_no_password">Email (no password)</string>
-    <string name="account_method_other">Other</string>
     <string name="account_remove">Remove</string>
+    <string name="account_remove_named">Remove %1$s</string>
     <string name="account_security">Security</string>
     <string name="account_authenticator">Authenticator app</string>
     <string name="account_authenticator_on">On</string>
@@ -447,6 +447,7 @@
     <string name="account_this_device">This device</string>
     <string name="account_unknown_device">Unknown device</string>
     <string name="account_sign_out_device">Sign out</string>
+    <string name="account_sign_out_device_named">Sign out %1$s</string>
     <string name="account_sign_out">Sign out</string>
     <string name="account_sign_out_everywhere">Sign out on all devices</string>
     <string name="account_delete">Delete account</string>

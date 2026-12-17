@@ -1,4 +1,6 @@
-# Keep this pass focused while Detekt's Kotlin compiler is older than the app's.
+# Keep this pass focused while Detekt's Kotlin compiler is older than the app's. It cannot resolve the standard
+# library of the app's Kotlin, so `SuspendFunSwallowedCancellation`, which looks for `runCatching`, never reports and
+# stays off. See docs/agent-guidance/kotlin.md.
 potential-bugs:
   active: true
   Deprecation:

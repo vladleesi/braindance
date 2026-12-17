@@ -25,6 +25,8 @@ export const libraryCardUnavailable = "Unavailable game";
 
 export const libraryCardUnavailableBody = "IGDB no longer lists this game.";
 
+export const libraryChipAll = "All games";
+
 export const libraryDeleteBody =
     "The list goes away for good, on every device. Games stay where they are in your collection and wishlist. You can't undo this.";
 
@@ -39,6 +41,10 @@ export const libraryDialogClose = "Close";
 export const libraryDialogCreate = "Create list";
 
 export const libraryDialogDelete = "Delete list";
+
+export const libraryDialogEditTitle = "Edit list";
+
+export const libraryDialogNewTitle = "New list";
 
 export const libraryDialogSave = "Save";
 
@@ -65,6 +71,8 @@ export function libraryFieldCounter(arg1: number, arg2: number): string {
 
 export const libraryFieldDescriptionPlaceholder = "What is this list for?";
 
+export const libraryFieldName = "Name";
+
 export const libraryGuestBody = "Track what you are playing, keep a wishlist, and group games into your own lists.";
 
 export const libraryGuestTitle = "Sign in to start your library";
@@ -76,8 +84,6 @@ export const libraryListEmpty = "This list is empty. On any game, open Add to co
 export const libraryListNotFound = "List not found";
 
 export const libraryListNotFoundBody = "This list is unknown, was deleted, or belongs to another account.";
-
-export const libraryListTitleFallback = "Library";
 
 export function libraryListsCap(arg1: string): string {
     return `You have ${arg1} lists, the most you can have. Delete one to make another.`;
@@ -99,6 +105,10 @@ export function libraryNoMatch(arg1: string): string {
 
 export const libraryPickerAnyNumber = "Any number";
 
+export const libraryPickerClose = "Close";
+
+export const libraryPickerCreate = "Create list";
+
 export const libraryPickerDone = "Done";
 
 export const libraryPickerHintBacklog = "Own it, not started";
@@ -112,6 +122,12 @@ export const libraryPickerHintPaused = "On hold for now";
 export const libraryPickerHintPlaying = "Started, not finished";
 
 export const libraryPickerListName = "List name";
+
+export const libraryPickerLists = "Lists";
+
+export const libraryPickerLoading = "Loading";
+
+export const libraryPickerNewList = "New list";
 
 export const libraryPickerPickOne = "Pick one";
 
@@ -151,10 +167,10 @@ export const librarySortName = "Name";
 
 export const librarySortRelease = "Release date";
 
-export const libraryStatusWishlist = "Wishlist";
-
 export const libraryTabCollection = "Collection";
 
 export const libraryTabLists = "Lists";
+
+export const libraryTabWishlist = "Wishlist";
 
 export const libraryTryAgain = "Try again";

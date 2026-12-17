@@ -6,6 +6,7 @@
 import importlib.util
 import json
 from pathlib import Path
+import sys
 import tempfile
 import unittest
 
@@ -113,6 +114,53 @@ class GeneratorTest(unittest.TestCase):
         with self.assertRaisesRegex(tool.StringsError, "both become aB"):
             self.generated()
 
+    def test_a_key_that_could_escape_the_exported_name_fails(self):
+        for key in ('a"; alert(1); //', "a-b", "A", "1a", "a b", "a\n", "", "ä"):
+            with self.subTest(key=key):
+                self.write_xml('<resources><string name="%s">x</string></resources>' % key.replace('"', "&quot;"))
+                self.write_manifest({"app": {key: {}}})
+                with self.assertRaisesRegex(tool.StringsError, "is not a key name"):
+                    self.generated()
+
+    def test_a_key_that_becomes_a_reserved_word_fails(self):
+        for key in ("class", "delete", "default", "new", "enum", "await", "arguments"):
+            with self.subTest(key=key):
+                self.write_xml('<resources><string name="%s">x</string></resources>' % key)
+                self.write_manifest({"app": {key: {}}})
+                with self.assertRaisesRegex(tool.StringsError, "reserved word"):
+                    self.generated()
+
+    def test_a_key_whose_words_another_string_has_needs_a_note(self):
+        self.write_xml(
+            '<resources><string name="menu_close">Close</string><string name="dialog_close">Close</string></resources>'
+        )
+        self.write_manifest({"app": {"menu_close": {}}})
+        with self.assertRaisesRegex(tool.StringsError, "menu_close has the same words as dialog_close"):
+            self.generated()
+        self.write_manifest({"app": {"menu_close": {"note": "The menu."}}})
+        self.assertIn('export const menuClose = "Close";', self.generated()["resourceStrings.ts"])
+
+    def test_an_empty_note_does_not_count(self):
+        self.write_xml(
+            '<resources><string name="menu_close">Close</string><string name="dialog_close">Close</string></resources>'
+        )
+        self.write_manifest({"app": {"menu_close": {"note": " "}}})
+        with self.assertRaisesRegex(tool.StringsError, "note of menu_close is empty"):
+            self.generated()
+
+    def test_an_option_the_script_does_not_know_fails(self):
+        self.write_manifest({"app": {"home_title": {"parst": True}}})
+        with self.assertRaisesRegex(tool.StringsError, "home_title has an option the script does not know: parst"):
+            self.generated()
+
+    def test_web_only_words_are_a_record_and_need_a_reason(self):
+        self.write_manifest({**MANIFEST, "webOnly": {"strings.close": "No key says a generic Close."}})
+        self.assertEqual(self.generated(), tool.build(self.root))
+        self.assertNotIn("strings.close", "".join(self.generated().values()))
+        self.write_manifest({**MANIFEST, "webOnly": {"strings.close": " "}})
+        with self.assertRaisesRegex(tool.StringsError, "webOnly 'strings.close' needs the reason"):
+            self.generated()
+
     def test_an_unknown_module_in_the_manifest_fails(self):
         self.write_manifest({"admin": {}})
         with self.assertRaisesRegex(tool.StringsError, "unknown module"):
@@ -189,6 +237,19 @@ class GeneratorTest(unittest.TestCase):
         self.write_manifest({"app": {"a": {}}})
         with self.assertRaisesRegex(tool.StringsError, "defined twice"):
             self.generated()
+
+
+class PythonVersionTest(unittest.TestCase):
+    def test_an_interpreter_older_than_the_minimum_stops_with_a_readable_message(self):
+        with self.assertRaisesRegex(SystemExit, r"needs Python 3\.9 or newer, found 3\.8\.10"):
+            tool.require_python((3, 8, 10))
+
+    def test_the_minimum_and_newer_interpreters_pass(self):
+        tool.require_python((3, 9, 6))
+        tool.require_python((3, 14, 0))
+
+    def test_the_running_interpreter_passes(self):
+        tool.require_python(sys.version_info)
 
 
 class CheckTest(unittest.TestCase):

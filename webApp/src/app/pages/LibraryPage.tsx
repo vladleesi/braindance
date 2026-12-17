@@ -123,7 +123,7 @@ function SectionRoute({ section }: { section: LibrarySection }) {
                             />
                         )}
                         {phone && <LibraryTabs overview={overview} place={place} />}
-                        {/* One notice for one outage: a page that failed to load says so itself, with its own Try again. */}
+                        {/* One notice for one outage. A page that failed to load says so itself, with its own Try again. */}
                         {view.overviewFailed && !overview && view.results?.phase.name !== "Failed" && (
                             <SectionNotice
                                 kind="failed"

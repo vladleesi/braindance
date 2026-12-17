@@ -11,8 +11,6 @@ import kotlinx.cinterop.alloc
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
 import kotlinx.cinterop.value
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.IO
 import platform.Foundation.NSApplicationSupportDirectory
 import platform.Foundation.NSError
 import platform.Foundation.NSFileManager
@@ -20,7 +18,6 @@ import platform.Foundation.NSNumber
 import platform.Foundation.NSURL
 import platform.Foundation.NSURLIsExcludedFromBackupKey
 import platform.Foundation.NSUserDomainMask
-import kotlin.coroutines.CoroutineContext
 
 /**
  * The database in a directory of its own under Application Support, excluded from iCloud and iTunes backups. File
@@ -37,8 +34,6 @@ internal class IosDatabaseFiles(
     }
 
     override val path: String get() = "$directory/$DATABASE_FILE_NAME"
-
-    override val queryContext: CoroutineContext get() = Dispatchers.IO
 
     override fun builder(): RoomDatabase.Builder<BraindanceDatabase> {
         prepareDirectory()

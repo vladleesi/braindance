@@ -15,6 +15,8 @@ describe("The browser's page cache service", () => {
             onHide: (persisted) => calls.push(`hide persisted=${persisted}`),
             onShow: (persisted) => calls.push(`show persisted=${persisted}`),
             onResume: () => calls.push("resume"),
+            onStorageChange: (...args: unknown[]) => calls.push(`storage args=${args.length}`),
+            onTraverse: (...args: unknown[]) => calls.push(`traverse args=${args.length}`),
         });
         return { calls, stop };
     }
@@ -47,6 +49,23 @@ describe("The browser's page cache service", () => {
         stop();
     });
 
+    it("says so when another page changed the storage and when the page moved through its history", () => {
+        const { calls, stop } = listen();
+        window.dispatchEvent(new StorageEvent("storage"));
+        window.dispatchEvent(new PopStateEvent("popstate"));
+        expect(calls).toEqual(["storage args=0", "traverse args=0"]);
+        stop();
+    });
+
+    it("passes nothing of a storage event on, not the key nor either value", () => {
+        const { calls, stop } = listen();
+        window.dispatchEvent(
+            new StorageEvent("storage", { key: "braindance.signedIn", oldValue: "ann", newValue: "bob" }),
+        );
+        expect(calls, "the handler is called without arguments").toEqual(["storage args=0"]);
+        stop();
+    });
+
     it("removes every listener when stopped", () => {
         const { calls, stop } = listen();
         stop();
@@ -54,6 +73,8 @@ describe("The browser's page cache service", () => {
         window.dispatchEvent(transition("pageshow", true));
         document.dispatchEvent(new Event("visibilitychange"));
         window.dispatchEvent(new Event("focus"));
+        window.dispatchEvent(new StorageEvent("storage"));
+        window.dispatchEvent(new PopStateEvent("popstate"));
         expect(calls).toEqual([]);
     });
 

@@ -7,23 +7,23 @@ The Braindance API is versioned and released separately.
 
 ## Unreleased
 
-### Android, iOS, and Web
-
-- Sideways rows, such as shelves, filters, and the Library's chips, now run edge to edge on phones, the same on every
-  platform.
-
 ### Android and iOS
 
 - Your library is here, and it works offline. Add a game to your collection as Playing, Completed, Backlog, Paused, or
   Dropped, or save it to your wishlist, and make your own lists. Changes stay on your device and sync as soon as it is
   back online.
 - Press and hold a cover to change its status or lists, or use the actions menu of your screen reader. Search with the
-  field on the page. At larger text sizes the covers get wider, so titles keep their words whole.
+  field on the page. The filter chips run edge to edge, and at larger text sizes the covers get wider, so titles keep
+  their words whole.
 - Signing out saves your changes first. If they can't be saved you're asked what to do, and if changes on this device
   can't be checked when your session ends, you're told.
 - A game or list you deleted stays deleted when another device syncs an older offline change later.
 - The app no longer closes when it can't read your sign-in on this device.
 - Home's Latest giveaways, News's For you, and Account's Add passkey are worded as on the web.
+- Screen readers now say which passkey or device a Remove or Sign out button is for.
+- If your session ends while Account is open, such as after you sign this device out from another one, Account now
+  closes as soon as the app learns of it and no longer shows your details, instead of keeping them until your next
+  tap. The app learns of it the next time it syncs or contacts your account.
 
 ### Android
 
@@ -44,11 +44,17 @@ The Braindance API is versioned and released separately.
   it as a grid or a list.
 - The web app keeps your library only while the page is open, not in your browser's storage. It remembers only whether
   you view it as a grid or a list.
-- On phones the Library shows three covers across, and two wider ones at larger text sizes, as the apps do.
+- On phones the Library shows three covers across, and two wider ones at larger text sizes, and its filter chips run
+  edge to edge, as in the apps.
 - Short messages, such as Link copied, are now rounded pills, as in the apps.
+- On the Account page, passkeys now have their own card, as in the apps, and your devices take less room.
+- The authenticator QR code is larger and easier to scan.
 - Pressing Back after you sign out, or after another account signs in, no longer shows the previous account's pages.
-  The page loads again instead, and in Chrome it stays blank until it has. Pressing Back while you are still signed in,
-  or as a guest, still brings the page back at once.
+  The page loads again instead, and a browser that brings the old page back first keeps it blank until it has. Pressing
+  Back while you are still signed in, or as a guest, still brings the page back at once.
+- If you sign out in another tab or window, or sign in there with another account, the pages you still have open while
+  signed in load again at once instead of showing the previous account. Anything you were typing on them is not kept.
+  Pages you have open as a guest stay as they are.
 
 ### Website and documentation
 
