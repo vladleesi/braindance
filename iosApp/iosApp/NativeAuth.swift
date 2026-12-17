@@ -198,7 +198,7 @@ final class NativeAuth: NSObject, IosCredentialBridge {
 			domain = "Other"
 		}
 		// The parser in Kotlin takes up to six digits.
-		let code = abs(nsError.code) <= 999_999 ? nsError.code : 0
+		let code = nsError.code.magnitude <= 999_999 ? nsError.code : 0
 		let noPasscode = namesMissingPasscode && !LAContext().canEvaluatePolicy(.deviceOwnerAuthentication, error: nil)
 		return "failed:\(domain):\(code)" + (noPasscode ? ":nolock" : "")
 	}

@@ -13,7 +13,6 @@ import kotlin.js.JsExport
 @JsExport
 class LibraryListView internal constructor(
     state: LibraryListState,
-    context: ViewContext,
 ) {
     val account: LibraryAccountKind = state.account.toKind()
     val header: ListHeaderView? =
@@ -22,5 +21,5 @@ class LibraryListView internal constructor(
         }
     val overview: OverviewView? = state.summary?.let(::OverviewView)
     val notFound: Boolean = state.notFound
-    val results: LibraryResults = LibraryResults(state.pager, context)
+    val results: LibraryResults = LibraryResults(state.pager)
 }

@@ -188,8 +188,17 @@ class SyncDecisionTableTest {
     ) = Cell(name, kind, answer, error, newer, expected, staleShadow)
 
     private fun cases(): List<Cell> =
-        entrySetCases() + entrySetRefusals() + entryRemovalCases() + listCreateCases() + listCreateRefusals() +
-            listDeleteCases() + itemAddCases() + itemAddRefusals() + itemRemoveCases()
+        buildList {
+            addAll(entrySetCases())
+            addAll(entrySetRefusals())
+            addAll(entryRemovalCases())
+            addAll(listCreateCases())
+            addAll(listCreateRefusals())
+            addAll(listDeleteCases())
+            addAll(itemAddCases())
+            addAll(itemAddRefusals())
+            addAll(itemRemoveCases())
+        }
 
     private fun entrySetCases(): List<Cell> =
         listOf(

@@ -19,11 +19,12 @@ import io.ktor.http.URLProtocol
 import io.ktor.http.Url
 
 /**
- * What the views are built against: the configured API's origin, whose own image addresses are allowed beside HTTPS
- * ones (an API run locally serves plain HTTP), the web app's public origin for share links, and the origin of the page
- * that runs, which YouTube's player answers to.
+ * The three origins the views are built against, and the two checks that use them: whether an image address is safe to
+ * load, and the share link of a page. [apiBaseUrl] gives the API's origin, whose own image addresses are allowed beside
+ * HTTPS ones (an API run locally serves plain HTTP). [webOrigin] is the web app's public origin for share links.
+ * [pageOrigin] is the origin of the page that runs, which YouTube's player answers to.
  */
-internal class ViewContext(
+internal class WebOrigins(
     apiBaseUrl: String,
     val webOrigin: String,
     val pageOrigin: String,
@@ -106,7 +107,7 @@ internal fun coverSources(url: String?): ImageSources? {
 }
 
 /** An image with one size, such as a giveaway's from the API. */
-internal fun ViewContext.singleImage(url: String?): ImageSources? = imageUrl(url)?.let { ImageSources(it) }
+internal fun WebOrigins.singleImage(url: String?): ImageSources? = imageUrl(url)?.let { ImageSources(it) }
 
 internal fun GameCardModel.toCard(): GameCard = GameCard(this)
 
@@ -123,7 +124,7 @@ internal fun ParentPlatformType.toKey(): PlatformKey =
         ParentPlatformType.Other -> PlatformKey.Other
     }
 
-internal fun ViewContext.giveawayCard(model: GiveawayItemModel): GiveawayCard = GiveawayCard(model, this)
+internal fun WebOrigins.giveawayCard(model: GiveawayItemModel): GiveawayCard = GiveawayCard(model, this)
 
 internal fun EventStatus.toKey(): EventStatusKey =
     when (this) {

@@ -333,7 +333,7 @@ class HighlightView internal constructor(
 @JsExport
 class GamePage internal constructor(
     details: GameDetails,
-    context: ViewContext,
+    origins: WebOrigins,
 ) {
     val id: Int = details.id
     val releaseId: Int = details.releaseId
@@ -360,7 +360,7 @@ class GamePage internal constructor(
         details.relations.related
             .map { it.toView() }
             .toTypedArray()
-    val media: Array<MediaItem> = mediaItems(details.media, context.pageOrigin)
+    val media: Array<MediaItem> = mediaItems(details.media, origins.pageOrigin)
     val facts: Array<FactRow> =
         details.facts.rows
             .map { it.toRow() }
@@ -381,7 +381,7 @@ class GamePage internal constructor(
 
     /** The address of the shown release; it replaces the current entry after a version switch. */
     val path: String = AppPage.Game(details.releaseId).toWebPath()
-    val shareUrl: String? = context.shareUrl(AppPage.Game(details.releaseId))
+    val shareUrl: String? = origins.shareUrl(AppPage.Game(details.releaseId))
 }
 
 /**
@@ -392,7 +392,7 @@ class GamePage internal constructor(
 class GameView internal constructor(
     details: GameDetailsState,
     similar: RecommendationsState,
-    context: ViewContext,
+    origins: WebOrigins,
 ) {
     val phase: DetailPhase =
         when (details) {
@@ -402,7 +402,7 @@ class GameView internal constructor(
             is GameDetailsState.Error -> DetailPhase.Failed
         }
     val error: ErrorKind? = (details as? GameDetailsState.Error)?.error?.toKind()
-    val game: GamePage? = (details as? GameDetailsState.Success)?.gameDetails?.let { GamePage(it, context) }
+    val game: GamePage? = (details as? GameDetailsState.Success)?.gameDetails?.let { GamePage(it, origins) }
     val switchingVersion: Boolean = (details as? GameDetailsState.Success)?.isSwitchingVersion == true
     val similar: Shelf<GameCard> =
         when (similar) {
@@ -446,7 +446,7 @@ class GameScreen internal constructor(
     id: Int,
     repo: GameDetailsRepo,
     libraryRepository: LibraryRepository,
-    private val context: ViewContext,
+    private val origins: WebOrigins,
 ) {
     private val scope = HolderScope()
     private val viewModel = scope.viewModel("game") { GameDetailsViewModel(id, repo) }
@@ -516,7 +516,7 @@ class GameScreen internal constructor(
     private fun toView(
         details: GameDetailsState,
         similar: RecommendationsState,
-    ): GameView = GameView(details, similar, context)
+    ): GameView = GameView(details, similar, origins)
 }
 
 internal fun GameKind.toKey(): GameKindKey = GameKindKey.valueOf(name)

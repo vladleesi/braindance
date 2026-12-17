@@ -226,25 +226,29 @@ nothing jumps. A failed read behind a page that is showing keeps the page and sa
 replaces it with an error and Try again. The name on Profile never shows a generic word that later turns into a name:
 it shows the remembered name, or a bar while it is being read, and "Signed in" only when it cannot be read.
 
-**QR codes (authenticator setup).** Brand ink modules on brand white, in a `large` card, in both themes, since scanners
-expect dark on light. Data modules round only the outer corners where they stand alone, and the three position markers
-are rounded rings, so every part a scanner relies on keeps the standard's proportions. Keep what makes a code readable: error correction level M and no logo inside the code, a quiet
-zone of 4 modules, no color but ink on white, and at least 5 dp per module (the code grows from 240 to at most 320 dp for
-a denser link). Only an `otpauth://` link of at most 512 characters becomes a code, on every platform, and a longer one
-shows the key alone. The web draws the same size in CSS pixels, with each module a whole number of device pixels so that
-no edge blurs: the next whole number up from 5 CSS pixels a module when the code still fits in 320 CSS pixels, and the
-number below when it does not, so a denser link can be drawn a little smaller than a usual one (279 against 285 CSS
-pixels). It keeps square modules: a rounded drawing of the apps' style was decoded against the plain square in 0.40, and in 2 of
-588 cells, at a blur of half a module, the square decoded and the rounded one did not, so it was not shipped. Authenticator setup lays itself out by width. From about 640 dp the code and a collapsed "Can't scan? Enter the key by
-hand" sit in the left column, and two numbered steps with the code field and Verify in the right, so the whole task
-shows without scrolling. Narrower, and so on phones, it is one column that starts with the key to copy (a code on the same screen cannot be
-scanned) and keeps the code behind "Show the QR code for another device". It has no "open in app" link, since a custom
-scheme such as `otpauth://` can be claimed by any installed app, which would then receive the secret.
-The key is always reachable, since it is the accessible alternative to the code. Recovery codes share the card with
-Copy and sit two to a row when two of the widest fit at the current font size, measured, not guessed. Copy is the same
-tonal pill as the other row actions. Before changing the style, decode it with two decoders (CoreImage and Vision) under blur, a quarter
-of the resolution, rotation, tilt, low contrast, noise, and heavy JPEG, next to a plain square render of the same link:
-it must decode everywhere the square one does.
+**QR codes (authenticator setup).** On Android and iOS, brand ink modules on brand white, in a `large` card, in both
+themes, since scanners expect dark on light. Data modules round only the outer corners where they stand alone, and the
+three position markers are rounded rings, so every part a scanner relies on keeps the standard's proportions. Keep what
+makes a code readable: error correction level M and no logo inside the code, a quiet zone of 4 modules, no color but ink
+on white, and at least 5 dp per module (the code grows from 240 to at most 320 dp for a denser link). Only an
+`otpauth://` link of at most 512 characters becomes a code, on every platform, and a longer one shows the key alone. The
+web draws the same size in CSS pixels, with each module a whole number of device pixels so that no edge blurs: the next
+whole number up from 5 CSS pixels a module when the code still fits in 320 CSS pixels, and the number below when it does
+not, so a denser link can be drawn a little smaller than a usual one (279 against 285 CSS pixels). It keeps square black
+modules on white: a rounded drawing of the apps' style was decoded against the plain square in 0.40, and in 2 and 3 of
+588 cells in two runs, at a blur of half a module, the square decoded and the rounded one did not, so it was not
+shipped. A smaller rounding (0.2 and 0.1 of a module, with and without the apps' finder rounding, in brand colors and in
+black and white) was decoded the same way and also lost cells, so the web keeps squares. Authenticator setup lays itself
+out by width. From about 640 dp the code and a collapsed "Can't scan? Enter the key by hand" sit in the left column, and
+two numbered steps with the code field and Verify in the right, so the whole task shows without scrolling. Narrower, and
+so on phones, it is one column that starts with the key to copy (a code on the same screen cannot be scanned) and keeps
+the code behind "Show the QR code for another device". It has no "open in app" link, since a custom scheme such as
+`otpauth://` can be claimed by any installed app, which would then receive the secret. The key is always reachable,
+since it is the accessible alternative to the code. Recovery codes share the card with Copy and sit two to a row when
+two of the widest fit at the current font size, measured, not guessed. Copy is the same tonal pill as the other row
+actions. Before changing the style, decode it with two decoders (CoreImage and Vision) under blur, a quarter of the
+resolution, rotation, tilt, low contrast, noise, and heavy JPEG, next to a plain square render of the same link: it must
+decode everywhere the square one does.
 
 **Dialogs.** A modal card (`AppDialog`) in the `surface` fill and `large` corners, at most `Dimens.authFormWidth` wide,
 for a question the person must answer before anything goes on, such as signing out while changes have not been saved.

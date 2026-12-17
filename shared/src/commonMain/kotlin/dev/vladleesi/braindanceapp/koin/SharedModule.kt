@@ -55,8 +55,13 @@ private fun KoinApplication.koinModules(
     isDebugBuild: Boolean,
     endpoints: AppEndpoints,
 ) = modules(
-    coreModules(endpoints, isDebugBuild) + persistenceModule() + viewModelModule + hostModule +
-        platformCredentialsModule(),
+    buildList {
+        addAll(coreModules(endpoints, isDebugBuild))
+        add(persistenceModule())
+        add(viewModelModule)
+        add(hostModule)
+        add(platformCredentialsModule())
+    },
 )
 
 // The windows of this process that are visible, so the library's sync sees one foreground however many there are.

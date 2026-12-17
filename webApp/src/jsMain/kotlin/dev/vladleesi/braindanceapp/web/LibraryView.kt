@@ -12,11 +12,10 @@ import kotlin.js.JsExport
 @JsExport
 class LibraryView internal constructor(
     state: LibraryScreenState,
-    context: ViewContext,
 ) {
     val account: LibraryAccountKind = state.account.toKind()
     val section: LibrarySection = state.section.toFacade()
     val overview: OverviewView? = state.summary?.let(::OverviewView)
     val overviewFailed: Boolean = state.summaryFailed
-    val results: LibraryResults? = state.pager?.let { LibraryResults(it, context) }
+    val results: LibraryResults? = state.pager?.let { LibraryResults(it) }
 }

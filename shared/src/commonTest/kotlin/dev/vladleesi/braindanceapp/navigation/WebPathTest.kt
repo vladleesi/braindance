@@ -31,7 +31,14 @@ class WebPathTest {
     @Test
     fun everyRouteRoundTripsThroughItsPath() {
         val compilations = Compilation.entries.map(::CompilationRoute)
-        val routes = tabs + listOf(ProfileRoute, GameDetailsRoute(42), GiveawayDetailsRoute(7)) + compilations
+        val routes =
+            buildList<NavKey> {
+                addAll(tabs)
+                add(ProfileRoute)
+                add(GameDetailsRoute(42))
+                add(GiveawayDetailsRoute(7))
+                addAll(compilations)
+            }
         for (route in routes) {
             assertEquals(route, webPathToRoute(route.toWebPath()), route.toWebPath())
         }

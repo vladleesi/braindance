@@ -146,12 +146,12 @@ enum class PlatformKey {
 @JsExport
 class GiveawayCard internal constructor(
     model: GiveawayItemModel,
-    context: ViewContext,
+    origins: WebOrigins,
 ) {
     val id: Int = model.id
     val title: String = model.title
     val path: String = AppPage.Giveaway(model.id).toWebPath()
-    val image: ImageSources? = context.singleImage(model.image)
+    val image: ImageSources? = origins.singleImage(model.image)
 
     /** The original price, such as "$4.99". */
     val worth: String? = model.worth.ifEmpty { null }

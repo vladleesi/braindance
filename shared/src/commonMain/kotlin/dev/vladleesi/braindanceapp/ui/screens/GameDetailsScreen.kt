@@ -149,7 +149,6 @@ fun GameDetailsScreen(
 
     Box(modifier = Modifier.fillMaxSize()) {
         GameDetailsContent(
-            route = route,
             state = state,
             recommendations = recommendations,
             modifier = modifier,
@@ -169,7 +168,6 @@ fun GameDetailsScreen(
 @Suppress("LongParameterList")
 @Composable
 private fun GameDetailsContent(
-    route: GameDetailsRoute,
     state: GameDetailsState,
     recommendations: RecommendationsState,
     modifier: Modifier,
@@ -202,7 +200,6 @@ private fun GameDetailsContent(
         is GameDetailsState.Success -> {
             key(state.gameDetails.id) {
                 GameDetailsPage(
-                    route = route,
                     state = state,
                     recommendations = recommendations,
                     modifier = modifier,
@@ -219,7 +216,6 @@ private fun GameDetailsContent(
 @Suppress("LongParameterList")
 @Composable
 private fun GameDetailsPage(
-    route: GameDetailsRoute,
     state: GameDetailsState.Success,
     recommendations: RecommendationsState,
     modifier: Modifier,
@@ -704,7 +700,6 @@ private fun PreviewGameDetailsContent(
 ) {
     BraindanceTheme {
         GameDetailsContent(
-            route = GameDetailsRoute(PreviewDetails.id),
             state = state,
             recommendations = recommendations,
             modifier = Modifier.background(background),

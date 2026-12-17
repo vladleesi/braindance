@@ -15,7 +15,6 @@ import kotlin.js.JsExport
 @JsExport
 class LibraryResults internal constructor(
     state: PagerState<LibraryItem>,
-    context: ViewContext,
 ) {
     val phase: LoadStatus =
         when (state.phase) {
@@ -24,7 +23,7 @@ class LibraryResults internal constructor(
             PagerPhase.Ready -> if (state.items.isEmpty()) LoadStatus.Empty else LoadStatus.Ready
         }
     val error: ErrorKind? = (state.phase as? PagerPhase.Failed)?.failure?.toErrorKind()
-    val cards: Array<LibraryCard> = state.items.map { LibraryCard(it, context) }.toTypedArray()
+    val cards: Array<LibraryCard> = state.items.map { LibraryCard(it) }.toTypedArray()
     val total: Int = state.total
     val totalText: String = state.total.withThousandsSeparators()
     val loadedCount: Int = state.items.size

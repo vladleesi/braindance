@@ -76,7 +76,14 @@ internal fun createBraindance(
     // A build without an API starts and sends nothing (see noApiModule).
     val noApi = if (config.apiBaseUrl.isEmpty()) listOf(noApiModule) else emptyList()
     val library = libraryModule(CoroutineScope(SupervisorJob() + Dispatchers.Main))
-    val koin = koinApplication { modules(coreModules(endpoints, config.debug) + library + noApi + overrides) }.koin
+    val modules =
+        buildList {
+            addAll(coreModules(endpoints, config.debug))
+            add(library)
+            addAll(noApi)
+            addAll(overrides)
+        }
+    val koin = koinApplication { modules(modules) }.koin
     return BraindanceWeb(config, koin, services, browserReturn, returnTo)
 }
 
@@ -92,7 +99,7 @@ class BraindanceWeb internal constructor(
     browserReturn: BrowserAuthReturn?,
     returnTo: String?,
 ) {
-    private val context = ViewContext(config.apiBaseUrl, config.webOrigin, services.pageOrigin)
+    private val origins = WebOrigins(config.apiBaseUrl, config.webOrigin, services.pageOrigin)
 
     // A return from a provider is for the next sign-in or Account page that opens, once.
     private var pendingSignIn: BrowserAuthReturn? = browserReturn?.takeIf { it !is BrowserAuthReturn.AccountReturn }
@@ -118,31 +125,30 @@ class BraindanceWeb internal constructor(
     val pageCache: PageCacheAccess =
         PageCacheAccess(koin.get<AuthRepository>(), koin.get<SessionManager>(), services.signedInMarker)
 
-    fun openHome(): HomeScreen = HomeScreen(koin.get<HomeRepo>(), koin.get<GamerPowerRepo>(), context)
+    fun openHome(): HomeScreen = HomeScreen(koin.get<HomeRepo>(), koin.get<GamerPowerRepo>(), origins)
 
     fun openDiscover(): DiscoverScreen = DiscoverScreen(koin.get<HomeRepo>())
 
     fun openList(kind: ListKind): ListScreen =
-        ListScreen(kind, koin.get<HomeRepo>(), koin.get<GamerPowerRepo>(), context)
+        ListScreen(kind, koin.get<HomeRepo>(), koin.get<GamerPowerRepo>(), origins)
 
     fun openGame(id: Int): GameScreen =
-        GameScreen(id.checkedId(), koin.get<GameDetailsRepo>(), koin.get<LibraryRepository>(), context)
+        GameScreen(id.checkedId(), koin.get<GameDetailsRepo>(), koin.get<LibraryRepository>(), origins)
 
     /** One part of the library: the collection, a status, the wishlist, or the overview of lists. */
-    fun openLibrary(section: LibrarySection): LibraryScreen =
-        LibraryScreen(section, koin.get<LibraryRepository>(), context)
+    fun openLibrary(section: LibrarySection): LibraryScreen = LibraryScreen(section, koin.get<LibraryRepository>())
 
     /** The list with [id], a canonical lowercase UUID. Any other value is a programming error. */
     fun openLibraryList(id: String): LibraryListScreen {
         require(LibraryRules.isListId(id)) { "Not a list ID" }
-        return LibraryListScreen(id, koin.get<LibraryRepository>(), context)
+        return LibraryListScreen(id, koin.get<LibraryRepository>())
     }
 
-    fun openGiveaway(id: Int): GiveawayScreen = GiveawayScreen(id.checkedId(), koin.get<GamerPowerRepo>(), context)
+    fun openGiveaway(id: Int): GiveawayScreen = GiveawayScreen(id.checkedId(), koin.get<GamerPowerRepo>(), origins)
 
-    fun openEvents(): EventsScreen = EventsScreen(koin.get<HomeRepo>(), context)
+    fun openEvents(): EventsScreen = EventsScreen(koin.get<HomeRepo>(), origins)
 
-    fun openEvent(id: Int): EventScreen = EventScreen(id.checkedId(), koin.get<HomeRepo>(), context)
+    fun openEvent(id: Int): EventScreen = EventScreen(id.checkedId(), koin.get<HomeRepo>(), origins)
 
     /**
      * The sign-in page. [returnTo] is the app path of the page the person came from, where they go once signed in; an

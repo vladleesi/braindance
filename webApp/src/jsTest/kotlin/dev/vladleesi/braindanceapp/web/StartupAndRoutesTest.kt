@@ -290,10 +290,10 @@ internal class StartupAndRoutesTest : FacadeTest() {
 
     @Test
     fun imagesComeOnlyFromHttpsOrTheConfiguredApi() {
-        val context = ViewContext("http://localhost:8081", "", TEST_WEB)
+        val origins = WebOrigins("http://localhost:8081", "", TEST_WEB)
 
-        assertEquals("https://images.example/a.jpg", context.imageUrl("https://images.example/a.jpg"))
-        assertEquals("http://localhost:8081/v1/image?x=1", context.imageUrl("http://localhost:8081/v1/image?x=1"))
+        assertEquals("https://images.example/a.jpg", origins.imageUrl("https://images.example/a.jpg"))
+        assertEquals("http://localhost:8081/v1/image?x=1", origins.imageUrl("http://localhost:8081/v1/image?x=1"))
         listOf(
             "http://localhost:9999/a.jpg",
             "http://images.example/a.jpg",
@@ -302,7 +302,7 @@ internal class StartupAndRoutesTest : FacadeTest() {
             "https://user:pass@images.example/a.jpg",
             "",
             null,
-        ).forEach { url -> assertNull(context.imageUrl(url), "$url") }
+        ).forEach { url -> assertNull(origins.imageUrl(url), "$url") }
     }
 
     @Test

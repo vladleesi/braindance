@@ -14,7 +14,6 @@ import kotlin.js.JsExport
 class LibraryListScreen internal constructor(
     listId: String,
     repository: LibraryRepository,
-    private val context: ViewContext,
 ) {
     private val scope = HolderScope()
     private val viewModel = scope.viewModel("list") { LibraryListViewModel(listId, repository) }
@@ -76,5 +75,5 @@ class LibraryListScreen internal constructor(
 
     fun dispose() = scope.dispose()
 
-    private fun toView(state: LibraryListState): LibraryListView = LibraryListView(state, context)
+    private fun toView(state: LibraryListState): LibraryListView = LibraryListView(state)
 }

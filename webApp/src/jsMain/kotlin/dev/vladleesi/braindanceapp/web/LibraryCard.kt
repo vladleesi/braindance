@@ -15,7 +15,6 @@ import kotlin.js.JsExport
 @JsExport
 class LibraryCard internal constructor(
     item: LibraryItem,
-    context: ViewContext,
 ) {
     val id: Int? = item.gameId.toIntOrNullId()
 

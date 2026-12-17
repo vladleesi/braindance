@@ -28,7 +28,7 @@ class EventsView internal constructor(
 @JsExport
 class EventsScreen internal constructor(
     repo: HomeRepo,
-    private val context: ViewContext,
+    private val origins: WebOrigins,
 ) {
     private val scope = HolderScope()
     private val viewModel = scope.viewModel("events") { EventsViewModel(id = null, homeRepo = repo) }
@@ -60,7 +60,7 @@ class EventsScreen internal constructor(
                 },
             events = events.map(EventCardModel::toCard).toTypedArray(),
             error = (state as? SectionState.Error)?.error?.toKind(),
-            shareUrl = context.shareUrl(AppPage.Events()),
+            shareUrl = origins.shareUrl(AppPage.Events()),
         )
     }
 }
@@ -83,7 +83,7 @@ enum class EventPhase {
 class EventView internal constructor(
     id: Int,
     detail: EventDetail,
-    context: ViewContext,
+    origins: WebOrigins,
 ) {
     val phase: EventPhase =
         when (detail) {
@@ -101,14 +101,14 @@ class EventView internal constructor(
             .map(GameCardModel::toCard)
             .toTypedArray()
     val title: String? = event?.name?.takeIf(String::isNotBlank)
-    val shareUrl: String? = context.shareUrl(AppPage.Events(id))
+    val shareUrl: String? = origins.shareUrl(AppPage.Events(id))
 }
 
 @JsExport
 class EventScreen internal constructor(
     private val id: Int,
     repo: HomeRepo,
-    private val context: ViewContext,
+    private val origins: WebOrigins,
 ) {
     private val scope = HolderScope()
     private val viewModel = scope.viewModel("event") { EventsViewModel(id = id, homeRepo = repo) }
@@ -128,7 +128,7 @@ class EventScreen internal constructor(
 
     fun dispose() = scope.dispose()
 
-    private fun toView(detail: EventDetail): EventView = EventView(id, detail, context)
+    private fun toView(detail: EventDetail): EventView = EventView(id, detail, origins)
 }
 
 /** The event when the list has it, which a failed page may still show. */

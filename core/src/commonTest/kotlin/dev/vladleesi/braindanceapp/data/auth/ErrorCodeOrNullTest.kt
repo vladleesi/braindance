@@ -15,6 +15,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
+import kotlinx.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -26,11 +27,12 @@ class ErrorCodeOrNullTest {
     private val dispatcher = StandardTestDispatcher()
     private val body = ByteChannel()
     private var answer: String? = null
+    private var contentType = "application/json"
 
     private val client =
         mockBackendClient(dispatcher) {
             val text = answer
-            val headers = headersOf(HttpHeaders.ContentType, "application/json")
+            val headers = headersOf(HttpHeaders.ContentType, contentType)
             if (text == null) {
                 respond(body, HttpStatusCode.BadRequest, headers)
             } else {
@@ -56,6 +58,40 @@ class ErrorCodeOrNullTest {
         }
 
     @Test
+    fun aBodyThatCutsOffOrIsEmptyGivesNull() =
+        runTest(dispatcher) {
+            answer = """{"error":{"code":"unauth"""
+            assertNull(client.prepareGet("x") { expectSuccess = false }.execute { it.errorCodeOrNull() })
+            answer = ""
+            assertNull(client.prepareGet("x") { expectSuccess = false }.execute { it.errorCodeOrNull() })
+        }
+
+    @Test
+    fun aContentTypeKtorCannotParseGivesNull() =
+        runTest(dispatcher) {
+            answer = """{"error":{"code":"unauthorized","message":"m","request_id":"r"}}"""
+            contentType = "not a content type"
+            assertNull(client.prepareGet("x") { expectSuccess = false }.execute { it.errorCodeOrNull() })
+        }
+
+    @Test
+    fun aBodyReadThatFailsWithIoGivesNull() =
+        runTest(dispatcher) {
+            answer = null
+            body.cancel(IOException("connection reset"))
+            assertNull(client.prepareGet("x") { expectSuccess = false }.execute { it.errorCodeOrNull() })
+        }
+
+    /** The browser engine's failed read is a Throwable that is not an Exception, which the byte channel wraps. */
+    @Test
+    fun aBodyReadThatFailsWithSomethingThatIsNotAnExceptionGivesNull() =
+        runTest(dispatcher) {
+            answer = null
+            body.cancel(NotAnException())
+            assertNull(client.prepareGet("x") { expectSuccess = false }.execute { it.errorCodeOrNull() })
+        }
+
+    @Test
     fun cancellingTheCallerWhileTheBodyIsReadPropagatesAndIsNeverNull() =
         runTest(dispatcher) {
             answer = null
@@ -74,3 +110,5 @@ class ErrorCodeOrNullTest {
             body.close()
         }
 }
+
+private class NotAnException : Throwable("a failure that is no Exception")

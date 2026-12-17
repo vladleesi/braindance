@@ -42,12 +42,12 @@ enum class DiscoverSection {
 @JsExport
 class HomeView internal constructor(
     inputs: HomeInputs,
-    context: ViewContext,
+    origins: WebOrigins,
     val coverSeed: Int,
 ) {
     val popular: Shelf<GameCard> = inputs.gameSections.popular.toShelf(GameCardModel::toCard)
     val anticipated: Shelf<GameCard> = inputs.gameSections.anticipated.toShelf(GameCardModel::toCard)
-    val giveaways: Shelf<GiveawayCard> = inputs.otherSections.giveaways.toShelf(context::giveawayCard)
+    val giveaways: Shelf<GiveawayCard> = inputs.otherSections.giveaways.toShelf(origins::giveawayCard)
     val events: Shelf<EventCard> = inputs.otherSections.events.toShelf(EventCardModel::toCard)
     val releasingThisWeek: Shelf<GameCard> = inputs.gameSections.releasingThisWeek.toShelf(GameCardModel::toCard)
 
@@ -63,7 +63,7 @@ class HomeView internal constructor(
 class HomeScreen internal constructor(
     homeRepo: HomeRepo,
     gamerPowerRepo: GamerPowerRepo,
-    private val context: ViewContext,
+    private val origins: WebOrigins,
     random: Random = Random.Default,
 ) {
     // One seed for the page's life: the hero's covers change on the next visit, not while this one is open.
@@ -128,7 +128,7 @@ class HomeScreen internal constructor(
             OtherSections(viewModel.giveaways.value, viewModel.events.value, viewModel.isRefreshing.value),
         )
 
-    private fun toView(inputs: HomeInputs): HomeView = HomeView(inputs, context, coverSeed)
+    private fun toView(inputs: HomeInputs): HomeView = HomeView(inputs, origins, coverSeed)
 }
 
 /** The sections of games, which `combine` takes a few at a time. */
