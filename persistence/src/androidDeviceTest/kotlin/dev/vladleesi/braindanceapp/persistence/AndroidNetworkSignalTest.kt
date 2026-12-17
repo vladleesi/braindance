@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.content.pm.PackageManager
 import android.net.ConnectivityManager
+import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
@@ -46,7 +47,8 @@ class AndroidNetworkSignalTest {
     }
 
     // `cmd connectivity airplane-mode` and adoptShellPermissionIdentity came with Android 10. Before it, the shell user
-    // switches the radios with svc, which needs no permission of the test's.
+    // switches mobile data with svc, and the test switches Wi-Fi itself, because on some emulator images the shell
+    // user may not (its svc fails with a SecurityException that the shell does not report).
     private val hasAirplaneModeCommand = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
 
     private fun cutNetwork() {
@@ -54,7 +56,7 @@ class AndroidNetworkSignalTest {
             shell("cmd connectivity airplane-mode enable")
         } else {
             shell("svc data disable")
-            shell("svc wifi disable")
+            switchWifi(on = false)
         }
     }
 
@@ -63,8 +65,15 @@ class AndroidNetworkSignalTest {
             shell("cmd connectivity airplane-mode disable")
         } else {
             shell("svc data enable")
-            shell("svc wifi enable")
+            switchWifi(on = true)
         }
+    }
+
+    // Apps may switch Wi-Fi only before Android 10, which is the only place this runs.
+    @Suppress("DEPRECATION")
+    private fun switchWifi(on: Boolean) {
+        val wifi = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
+        assertTrue("Wi-Fi did not switch ${if (on) "on" else "off"}", wifi.setWifiEnabled(on))
     }
 
     @Test
