@@ -67,12 +67,15 @@ plugins.withType<YarnPlugin> {
     }
 }
 
-// Android lint, ktlint, and Kotlin's Swift export resolve their own tool classpaths with the same kinds of libraries.
-// None of these classpaths ships in an app.
+// Android lint, ktlint, Kotlin's Swift export, and KSP's annotation processors (Room's compiler, one `ksp...`
+// configuration per compilation) resolve their own tool classpaths with the same kinds of libraries. None of these
+// classpaths ships in an app.
 val toolClasspaths = setOf("androidLintTool", "ktlint", "swiftExportClasspath")
 
+fun isToolClasspath(name: String) = name in toolClasspaths || name.startsWith("ksp")
+
 allprojects {
-    configurations.matching { it.name in toolClasspaths }.configureEach {
+    configurations.matching { isToolClasspath(it.name) }.configureEach {
         libs.bundles.tool.security.floors.get().forEach { floor ->
             dependencyConstraints.add(project.dependencies.constraints.create(floor))
         }

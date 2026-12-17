@@ -147,9 +147,9 @@ android-desugar-jdk-libs = { module = "com.android.tools:desugar_jdk_libs", vers
 detekt-compose-rules = { module = "io.nlopez.compose.rules:detekt", version.ref = "compose-rules" }
 
 # build tool security floors
-# AGP, Android lint, ktlint, and Kotlin's Swift export bring these transitively; nothing here ships in an app. The root
-# build.gradle.kts constrains those classpaths to at least these versions, each the first release fixing the
-# advisories listed (2026-11-08 Dependabot alerts).
+# AGP, Android lint, ktlint, Kotlin's Swift export, and Room's compiler bring these transitively. Nothing here ships in
+# an app. The root build.gradle.kts constrains those classpaths to at least these versions, each the first release
+# fixing the advisories listed (2026-11-08 Dependabot alerts, and Room's Guava from the 2026-12-17 dependency review).
 # GHSA-9pwp-9qqc-pr26, GHSA-qp49-qgx5-5m26, GHSA-wg6q-6289-32hp; bcutil stays aligned with bcprov and bcpkix.
 tool-bouncycastle-bcprov = { module = "org.bouncycastle:bcprov-jdk18on", version.ref = "bouncycastle" }
 tool-bouncycastle-bcpkix = { module = "org.bouncycastle:bcpkix-jdk18on", version.ref = "bouncycastle" }
