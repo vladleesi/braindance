@@ -844,9 +844,10 @@
 /* Toast */
 
 /* As wide as its text up to the screen less 16px a side: left: 50% alone would shrink it to half the screen. */
+/* An open picker popover may move it aside, by --bd-toast-left, so it covers neither (see usePopoverPlacement). */
 .bd-toast-region {
     position: fixed;
-    left: 50%;
+    left: var(--bd-toast-left, 50%);
     bottom: 24px;
     z-index: 30;
     width: max-content;

@@ -24,3 +24,9 @@ sealed interface GameLibraryState {
         val status: LibraryStatus?,
     ) : GameLibraryState
 }
+
+/** One of the player's lists a game is on: its [id], for its address, and its [name]. */
+data class GameOnList(
+    val id: String,
+    val name: String,
+)

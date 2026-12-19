@@ -49,7 +49,7 @@ describe("Notifications and feedback", () => {
         expect(region.textContent).not.toContain(strings.notifications);
     });
 
-    it("waits while a modal dialog covers the page, then has its whole time", async () => {
+    it("keeps its time while a modal dialog covers the page, so it never comes back stale", async () => {
         const fake = fakeApp();
         // The page's root, which a modal dialog makes inert. The test's own container has no such id.
         const root = document.createElement("div");
@@ -62,16 +62,35 @@ describe("Notifications and feedback", () => {
         });
         act(() => fake.notices.state.set(noticeView({ id: 8 })));
         const region = screen.getByRole("status");
-        act(() => vi.advanceTimersByTime(60000));
-        expect(region.textContent, "still there under the dialog").toContain("Added to Playing");
-        await act(async () => {
-            root.removeAttribute("inert");
-        });
         act(() => vi.advanceTimersByTime(7999));
         expect(region.textContent).toContain("Added to Playing");
         act(() => vi.advanceTimersByTime(1));
-        expect(region.textContent).not.toContain("Added to Playing");
+        expect(region.textContent, "gone under the dialog").not.toContain("Added to Playing");
+        await act(async () => {
+            root.removeAttribute("inert");
+        });
+        expect(region.textContent, "not back once the dialog closes").not.toContain("Added to Playing");
+        expect(fake.notices.dismiss).toHaveBeenCalledWith(8);
         root.remove();
+    });
+
+    it("is not held by a control that went with the toast before it", async () => {
+        const fake = fakeApp();
+        await renderApp("/", fake);
+        vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+        act(() => fake.notices.state.set(noticeView({ id: 9, canUndo: false, listPath: "/lists/one" })));
+        const region = screen.getByRole("status");
+        const view = within(region).getByRole("link", { name: strings.libraryNotice.viewList });
+        // Following the link focuses it and takes the toast, and the focus, away with no blur event.
+        act(() => view.focus());
+        act(() => {
+            fireEvent.click(view);
+        });
+        expect(region.textContent).not.toContain("Added to Playing");
+        act(() => fake.notices.state.set(noticeView({ id: 10, status: { name: "Backlog" } })));
+        expect(region.textContent).toContain("Added to Backlog");
+        act(() => vi.advanceTimersByTime(8000));
+        expect(region.textContent, "the next toast still leaves").not.toContain("Added to Backlog");
     });
 
     it("names an icon-only button in a tooltip after 400 ms", async () => {

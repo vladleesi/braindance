@@ -13,6 +13,7 @@ import dev.vladleesi.braindanceapp.persistence.library.ListDao
 import dev.vladleesi.braindanceapp.persistence.library.ListItemCountDao
 import dev.vladleesi.braindanceapp.persistence.library.ListItemDao
 import dev.vladleesi.braindanceapp.persistence.library.ListItemRow
+import dev.vladleesi.braindanceapp.persistence.library.ListItemRowsDao
 import dev.vladleesi.braindanceapp.persistence.library.ListRow
 import dev.vladleesi.braindanceapp.persistence.library.PendingDao
 import dev.vladleesi.braindanceapp.persistence.library.PendingQueueDao
@@ -56,6 +57,8 @@ internal abstract class BraindanceDatabase : RoomDatabase() {
     abstract fun listItems(): ListItemDao
 
     abstract fun listItemCounts(): ListItemCountDao
+
+    abstract fun listItemRows(): ListItemRowsDao
 
     abstract fun pending(): PendingDao
 

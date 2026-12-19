@@ -18,12 +18,17 @@ import dev.vladleesi.braindanceapp.ui.screens.LibraryParts
 import dev.vladleesi.braindanceapp.ui.viewmodels.CollectionPickerViewModel
 import dev.vladleesi.braindanceapp.ui.viewmodels.LibraryListViewModel
 import dev.vladleesi.braindanceapp.ui.viewmodels.LibraryViewModel
+import kotlinx.datetime.TimeZone
+import kotlin.time.Instant
+
+private const val ADDED_AT = "2026-12-14T23:30:00.123456Z"
 
 internal fun game(
     id: Long,
     name: String,
     status: LibraryStatus? = LibraryStatus.Playing,
     adult: Boolean = false,
+    addedAt: String = ADDED_AT,
 ) = ShelfEntry(
     gameId = id,
     standing =
@@ -33,6 +38,8 @@ internal fun game(
             else -> GameStanding.InCollection(status)
         },
     facts = LibraryGameFacts(name = name, coverUrl = null, release = null, adult = adult),
+    addedAt = Instant.parse(addedAt),
+    readSequence = 0,
 )
 
 internal fun summary(
@@ -97,10 +104,11 @@ internal fun fakeLibrary(
 internal fun libraryParts(
     repository: LibraryRepository,
     sync: FakeLibrarySync = FakeLibrarySync(),
+    zone: () -> TimeZone = { TimeZone.currentSystemDefault() },
 ): LibraryParts =
     LibraryParts(
-        section = { section -> remember(section) { LibraryViewModel(section, repository) } },
-        list = { listId -> remember(listId) { LibraryListViewModel(listId, repository) } },
+        section = { section -> remember(section) { LibraryViewModel(section, repository, zone) } },
+        list = { listId -> remember(listId) { LibraryListViewModel(listId, repository, zone) } },
         picker = { remember { CollectionPickerViewModel(repository) } },
         repository = repository,
         sync = sync,

@@ -21,6 +21,7 @@ import dev.vladleesi.braindanceapp.data.repository.LibraryRead
 import dev.vladleesi.braindanceapp.data.repository.LibraryReadFailure
 import dev.vladleesi.braindanceapp.data.repository.LibraryRepository
 import dev.vladleesi.braindanceapp.data.repository.LibrarySummary
+import dev.vladleesi.braindanceapp.data.repository.ListGameKey
 import dev.vladleesi.braindanceapp.data.repository.ListGamesResult
 import dev.vladleesi.braindanceapp.data.repository.ListRequest
 import dev.vladleesi.braindanceapp.data.repository.ListSummary
@@ -357,7 +358,13 @@ internal class OfflineLibraryRepository(
 
     override fun sessionEnded() {
         val ended = epoch.updateAndGet { it + 1 }
-        mutableMemory.value = LibraryMemory.Empty.copy(revision = mutableMemory.value.revision)
+        // The database goes with the session: no page read before it may show a date of it to the next one.
+        mutableMemory.update {
+            LibraryMemory.Empty.copy(
+                revision = it.revision,
+                datesCurrentFrom = it.datesCurrentFrom.afterReplacedDatabase(),
+            )
+        }
         mutableNotice.value = null
         undoPlan.value = ended to null
         readiness.value = Readiness.Idle
@@ -497,8 +504,12 @@ internal class OfflineLibraryRepository(
         committedPending.value = ready.store.pendingCount()
         publishPending()
         val sync = checkNotNull(ready.store.syncState())
-        mutableMemory.value =
-            LibraryMemory(command.user, ready.reads.summary(), emptyMap(), mutableMemory.value.revision)
+        val summary = ready.reads.summary()
+        // A database that was opened, replaced after corruption or for another account, or opened again after a
+        // refused write holds dates no page read before it can vouch for.
+        mutableMemory.update {
+            LibraryMemory(command.user, summary, emptyMap(), it.revision, it.datesCurrentFrom.afterReplacedDatabase())
+        }
         readiness.value = if (sync.firstSyncDone) Readiness.Ready else Readiness.Loading
         controller.adopted(sync.retryAt?.let(Instant::fromEpochMilliseconds))
     }
@@ -588,6 +599,7 @@ internal class OfflineLibraryRepository(
             files.value.deleteAll()
         } finally {
             removedFields.clear()
+            mutableMemory.update { it.copy(datesCurrentFrom = it.datesCurrentFrom.afterReplacedDatabase()) }
             if (lost.any) mutableLost.update { it + lost }
         }
     }
@@ -654,7 +666,8 @@ internal class OfflineLibraryRepository(
         uncommittedWrites.update { (it - 1).coerceAtLeast(0) }
         publishPending()
         when (result) {
-            WriteResult.Done -> {
+            is WriteResult.Done -> {
+                stampDates(current, result.changed)
                 reloadGame(command.touched)
                 scheduleSummary()
                 controller.afterWrite()
@@ -674,6 +687,7 @@ internal class OfflineLibraryRepository(
         committedPending.value = current.store.pendingCount()
         uncommittedWrites.update { (it - 1).coerceAtLeast(0) }
         publishPending()
+        if (result is WriteResult.Done) stampDates(current, result.changed)
         reloadGame(command.gameId)
         scheduleSummary()
         if (result is WriteResult.Refused) post(LibraryNoticeContent.Failed(result.failure), null)
@@ -754,6 +768,8 @@ internal class OfflineLibraryRepository(
             val failure = report.outcome as? RunOutcome.Failed
             val retryAt = failure?.retryAfter?.let { (clock.now() + it).toEpochMilliseconds() }
             current.store.noteRun(controller.failureCount(), retryAt)
+            // Before the games are read again, and whether or not the server's state changed: a date can move alone.
+            stampDates(current, report.changedDates)
             if (report.serverChanged) {
                 mutableMemory.update { it.copy(revision = it.revision + 1) }
                 refreshKnownGames(current, report.touchedGames)
@@ -811,6 +827,25 @@ internal class OfflineLibraryRepository(
                 delay(SUMMARY_DEBOUNCE)
                 commands.trySend(Command.Summary(started))
             }
+    }
+
+    /**
+     * Makes the pages read before a stored write or a sync step stop showing the dates it moved. The memory of an
+     * account that is no longer the current one is left alone.
+     */
+    private fun stampDates(
+        current: Handles,
+        changed: ChangedDates,
+    ) {
+        val nothingToStampForThisAccount = changed.isEmpty || epoch.value != current.epoch
+        if (nothingToStampForThisAccount) return
+        mutableMemory.update { memory ->
+            if (memory.userId == current.user) {
+                memory.copy(datesCurrentFrom = memory.datesCurrentFrom.stamped(changed.entries, changed.items))
+            } else {
+                memory
+            }
+        }
     }
 
     private suspend fun reloadGame(gameId: Long?) {
@@ -888,14 +923,19 @@ internal class OfflineLibraryRepository(
 
     private fun retryAllowed(): Boolean = controller.retryAfterRemaining() == null
 
-    private suspend fun <T> read(block: suspend (LibraryReads) -> T): LibraryRead<T> {
+    /**
+     * Runs [block] on the account's reads once it is ready, with the count of date changes at that moment, for a page
+     * to stamp its rows with. It is taken after every write queued before the read has been stored and stamped, and
+     * just before the query, so a row never shows a date that a change before the query has moved.
+     */
+    private suspend fun <T> read(block: suspend (LibraryReads, Long) -> T): LibraryRead<T> {
         val started = epoch.value
         return when (val ready = awaitReady(started)) {
             Ready.Gone -> LibraryRead.Dropped
             is Ready.Refused -> LibraryRead.Failed(ready.failure)
             is Ready.Ok ->
                 try {
-                    val value = block(ready.handles.reads)
+                    val value = block(ready.handles.reads, mutableMemory.value.datesCurrentFrom.sequence)
                     if (epoch.value == started) LibraryRead.Value(value) else LibraryRead.Dropped
                 } catch (error: CancellationException) {
                     throw error
@@ -941,7 +981,7 @@ internal class OfflineLibraryRepository(
 
     override suspend fun readGame(gameId: Long): LibraryRead<GameRecord> {
         val started = epoch.value
-        val read = read { it.record(gameId) }
+        val read = read { reads, _ -> reads.record(gameId) }
         if (read is LibraryRead.Value && epoch.value == started) {
             val user = signedInUser()
             mutableMemory.update { if (it.userId == user) it.copy(games = it.games + (gameId to read.value)) else it }
@@ -950,17 +990,17 @@ internal class OfflineLibraryRepository(
     }
 
     override suspend fun shelf(request: ShelfRequest): LibraryRead<LibraryPage<ShelfEntry>> =
-        read { reads ->
-            val page = reads.shelfPage(request, PAGE_SIZE)
+        read { reads, readSequence ->
+            val page = reads.shelfPage(request, PAGE_SIZE, readSequence)
             LibraryPage(page.items, page.total, page.nextCursor)
         }
 
     override suspend fun listGames(request: ListRequest): LibraryRead<ListGamesResult> {
         val started = epoch.value
         val read =
-            read { reads ->
+            read { reads, readSequence ->
                 val header = reads.listHeader(request.listId)
-                val page = if (header == null) null else reads.listPage(request, PAGE_SIZE)
+                val page = if (header == null) null else reads.listPage(request, PAGE_SIZE, readSequence)
                 header to page
             }
         return when (read) {
@@ -1053,6 +1093,7 @@ internal class OfflineLibraryRepository(
                 memory.copy(
                     games = memory.games + (gameId to record.copy(listIds = ids)),
                     summary = memory.summary?.let { it.withListCount(listId, if (onList) 1 else -1) },
+                    datesCurrentFrom = memory.datesCurrentFrom.stamped(emptySet(), setOf(ListGameKey(listId, gameId))),
                 )
             }
         }
@@ -1138,8 +1179,11 @@ internal class OfflineLibraryRepository(
             if (memory.userId != user) {
                 memory
             } else {
+                val onTheList = memory.games.filterValues { listId in it.listIds }.keys
                 memory.copy(
                     games = memory.games.mapValues { (_, record) -> record.copy(listIds = record.listIds - listId) },
+                    datesCurrentFrom =
+                        memory.datesCurrentFrom.stamped(emptySet(), onTheList.map { ListGameKey(listId, it) }.toSet()),
                     summary =
                         memory.summary?.let { summary ->
                             summary.copy(
@@ -1161,10 +1205,7 @@ internal class OfflineLibraryRepository(
             Command.Write(
                 epochNow,
                 null,
-                block = { store ->
-                    store.deleteList(listId)
-                    WriteResult.Done
-                },
+                block = { store -> WriteResult.Done(store.deleteList(listId)?.changed ?: ChangedDates.None) },
             ),
         )
     }
@@ -1218,6 +1259,14 @@ internal class OfflineLibraryRepository(
                 memory.copy(
                     games = memory.games + (gameId to record.copy(standing = target)),
                     summary = memory.summary?.adjust(prior, -1)?.adjust(target, 1),
+                    // The store reports the same key a moment later. A tap that crosses sides moves it at once, so no
+                    // page read before it shows the date of the side the game just left.
+                    datesCurrentFrom =
+                        if (prior.isOnTheSameSideAs(target)) {
+                            memory.datesCurrentFrom
+                        } else {
+                            memory.datesCurrentFrom.stamped(setOf(gameId), emptySet())
+                        },
                 )
             }
         }
@@ -1251,8 +1300,9 @@ internal class OfflineLibraryRepository(
                 epoch.value,
                 gameId,
                 block = { store ->
-                    removedFields[gameId] = store.removeEntry(gameId)
-                    WriteResult.Done
+                    val removed = store.removeEntry(gameId)
+                    removedFields[gameId] = removed.fields
+                    WriteResult.Done(removed.changed)
                 },
             ),
         )
@@ -1278,6 +1328,11 @@ internal class OfflineLibraryRepository(
                                 games =
                                     memory.games + (plan.gameId to record.copy(listIds = record.listIds + plan.listId)),
                                 summary = memory.summary?.withListCount(plan.listId, 1),
+                                datesCurrentFrom =
+                                    memory.datesCurrentFrom.stamped(
+                                        emptySet(),
+                                        setOf(ListGameKey(plan.listId, plan.gameId)),
+                                    ),
                             )
                         }
                     }

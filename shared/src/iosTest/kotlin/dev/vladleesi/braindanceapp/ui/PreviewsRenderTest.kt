@@ -15,11 +15,18 @@ import dev.vladleesi.braindanceapp.ui.components.library.CollectionPickerContent
 import dev.vladleesi.braindanceapp.ui.components.library.CollectionPickerFailedPreview
 import dev.vladleesi.braindanceapp.ui.components.library.CollectionPickerLoadingPreview
 import dev.vladleesi.braindanceapp.ui.components.library.DeleteListDialogLightPreview
+import dev.vladleesi.braindanceapp.ui.components.library.LibraryCardSkeletonDarkPreview
+import dev.vladleesi.braindanceapp.ui.components.library.LibraryCardSkeletonLightPreview
+import dev.vladleesi.braindanceapp.ui.components.library.LibraryGameRowDarkPreview
+import dev.vladleesi.braindanceapp.ui.components.library.LibraryGameRowLightPreview
 import dev.vladleesi.braindanceapp.ui.components.library.LibraryGridDarkPreview
 import dev.vladleesi.braindanceapp.ui.components.library.LibraryGridLightPreview
+import dev.vladleesi.braindanceapp.ui.components.library.LibraryGridRowsPreview
 import dev.vladleesi.braindanceapp.ui.components.library.LibraryGridSkeletonPreview
 import dev.vladleesi.braindanceapp.ui.components.library.LibraryNoticePlainLightPreview
 import dev.vladleesi.braindanceapp.ui.components.library.LibraryNoticeWithActionPreview
+import dev.vladleesi.braindanceapp.ui.components.library.LibraryViewToggleDarkPreview
+import dev.vladleesi.braindanceapp.ui.components.library.LibraryViewToggleLightPreview
 import dev.vladleesi.braindanceapp.ui.components.library.ListFormDialogDarkPreview
 import dev.vladleesi.braindanceapp.ui.screens.AccountContentPreview
 import dev.vladleesi.braindanceapp.ui.screens.AccountDeletePreview
@@ -74,6 +81,13 @@ class PreviewsRenderTest {
             "LibraryGridDarkPreview" to { LibraryGridDarkPreview() },
             "LibraryGridLightPreview" to { LibraryGridLightPreview() },
             "LibraryGridSkeletonPreview" to { LibraryGridSkeletonPreview() },
+            "LibraryGridRowsPreview" to { LibraryGridRowsPreview() },
+            "LibraryCardSkeletonDarkPreview" to { LibraryCardSkeletonDarkPreview() },
+            "LibraryCardSkeletonLightPreview" to { LibraryCardSkeletonLightPreview() },
+            "LibraryGameRowDarkPreview" to { LibraryGameRowDarkPreview() },
+            "LibraryGameRowLightPreview" to { LibraryGameRowLightPreview() },
+            "LibraryViewToggleDarkPreview" to { LibraryViewToggleDarkPreview() },
+            "LibraryViewToggleLightPreview" to { LibraryViewToggleLightPreview() },
             "LibraryNoticeWithActionPreview" to { LibraryNoticeWithActionPreview() },
             "LibraryNoticePlainLightPreview" to { LibraryNoticePlainLightPreview() },
             "AccountContentPreview" to { AccountContentPreview() },

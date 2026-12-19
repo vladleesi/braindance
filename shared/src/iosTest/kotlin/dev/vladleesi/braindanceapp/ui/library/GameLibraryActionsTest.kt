@@ -27,12 +27,16 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performFirstLinkClick
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.unit.dp
 import dev.vladleesi.braindanceapp.data.library.LibraryStatus
 import dev.vladleesi.braindanceapp.ui.components.details.GameLibraryActions
 import dev.vladleesi.braindanceapp.ui.components.details.GameLibraryCommands
+import dev.vladleesi.braindanceapp.ui.components.details.OnYourLists
 import dev.vladleesi.braindanceapp.ui.viewmodels.GameLibraryState
+import dev.vladleesi.braindanceapp.ui.viewmodels.GameOnList
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -192,5 +196,37 @@ class GameLibraryActionsTest {
             waitForIdle()
             val buttons = onNodeWithTag("actions").fetchSemanticsNode().size.height
             assertEquals(buttons, placeholder, "nothing moves when the buttons arrive")
+        }
+
+    private fun ComposeUiTest.onLists(lists: List<GameOnList>) {
+        with(ScreenHarness()) {
+            show {
+                Box(Modifier.size(360.dp, 200.dp)) {
+                    OnYourLists(lists, onOpenList = { events += "list $it" }, onShowAll = { events += "all" })
+                }
+            }
+        }
+        waitForIdle()
+    }
+
+    @Test
+    fun theListsAGameIsOnAreNamedAsLinksAndTheRestPastTwoAreCounted() =
+        runComposeUiTest {
+            val lists =
+                listOf("Co-op nights", "Favorites", "Soulslikes", "Short").mapIndexed { index, name ->
+                    GameOnList("l$index", name)
+                }
+            onLists(lists)
+            val line = onNodeWithText("On your lists: Co-op nights, Favorites and 2 more")
+            line.performFirstLinkClick { (it.item as LinkAnnotation.Clickable).tag == "l1" }
+            line.performFirstLinkClick { (it.item as LinkAnnotation.Clickable).tag == "more" }
+            assertEquals(listOf("list l1", "all"), events)
+        }
+
+    @Test
+    fun twoListsAreBothNamedWithNothingCounted() =
+        runComposeUiTest {
+            onLists(listOf(GameOnList("a", "Co-op nights"), GameOnList("b", "Favorites")))
+            onNodeWithText("On your lists: Co-op nights, Favorites").assertExists()
         }
 }

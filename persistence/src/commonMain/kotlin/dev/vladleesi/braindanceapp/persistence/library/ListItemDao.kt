@@ -33,8 +33,14 @@ internal interface ListItemDao {
     @Query("UPDATE list_items SET present = 0 WHERE list_id = :listId")
     suspend fun hideForList(listId: String)
 
-    /** Takes back a hidden list's items to what the server holds. */
-    @Query("UPDATE list_items SET present = server_present WHERE list_id = :listId")
+    /**
+     * Takes back a hidden list's items to what the server holds, date included: an item put back after a removal that
+     * was sent carries a local date, and the server's is the one it holds.
+     */
+    @Query(
+        "UPDATE list_items SET present = server_present, added_at = COALESCE(server_added_at, added_at) " +
+            "WHERE list_id = :listId",
+    )
     suspend fun restoreForList(listId: String)
 
     @Query(

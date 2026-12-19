@@ -5,6 +5,7 @@ import {
     ABOVE_CLEARANCE,
     type Density,
     EDGE_CLEARANCE,
+    holdBeside,
     keepPlacement,
     LAST_RESORT_MIN_HEIGHT,
     LISTS_VIEWPORT_MIN,
@@ -14,6 +15,7 @@ import {
     placePopover,
     roomsFor,
     TOAST_CLEARANCE,
+    toastAside,
 } from "../components/library/popoverPlacement";
 
 /** A window with a button 40 high at [openerTop], and what the popover measures at each density. */
@@ -27,6 +29,7 @@ function decide(
         openerLeft?: number;
         toastTop?: number | null;
         checkDialog?: boolean;
+        besideFirst?: boolean;
     } = {},
 ) {
     const measured: Density[] = [];
@@ -40,6 +43,7 @@ function decide(
             ? {}
             : { openerLeft: options.openerLeft, openerRight: options.openerLeft + 200 }),
         checkDialog: options.checkDialog ?? false,
+        besideFirst: options.besideFirst ?? false,
         measure: (density) => {
             measured.push(density);
             return density === "regular" ? regular : compact;
@@ -196,6 +200,7 @@ describe("Placing a popover", () => {
             above: 364,
             beside: 0,
             besideSide: null,
+            besideBottom: 892,
         });
         expect(roomsFor({ windowHeight: 900, openerTop: 460, openerBottom: 500, toastTop: 828 }).below).toBe(304);
     });
@@ -251,5 +256,44 @@ describe("Placing a popover", () => {
         const rooms = { below: 384, above: 364, beside: 800, besideSide: "right" } as const;
         const kept = { density: "regular", scroll: "lists", measured: sized(280, 500), beside: true } as const;
         expect(keepPlacement(kept, rooms)).toBeNull();
+    });
+    it("keeps clear of a toast beside the button too", () => {
+        const options = { windowWidth: 1440, openerLeft: 200, toastTop: 828 };
+        const placed = decide(560, sized(460, 600), sized(420, 560), options).placement;
+        expect(placed.beside).toMatchObject({ side: "right" });
+        expect((placed.beside?.top ?? 0) + placed.height).toBeLessThanOrEqual(828 - TOAST_CLEARANCE);
+    });
+
+    it("stays beside the button once it stands there, while that still fits", () => {
+        const options = { windowWidth: 1440, openerLeft: 200 };
+        expect(decide(100, sized(300, 500), sized(260, 460), options).placement.beside).toBeNull();
+        const kept = decide(100, sized(300, 500), sized(260, 460), { ...options, besideFirst: true }).placement;
+        expect(kept.beside).toMatchObject({ side: "right", top: 100 });
+    });
+
+    it("holds a popover beside its button at its top, taking what no longer fits from the lists", () => {
+        const rooms = roomsFor({
+            windowHeight: 900,
+            windowWidth: 1440,
+            openerTop: 400,
+            openerBottom: 440,
+            toastTop: null,
+        });
+        // From 232 down to 892 there are 660.
+        expect(holdBeside(sized(470, 600), rooms, 232, 900)).toEqual({ height: 600, maxHeight: undefined });
+        expect(holdBeside(sized(470, 684), rooms, 232, 900)).toEqual({ height: 660, maxHeight: 660 });
+        expect(
+            holdBeside(sized(600, 700), rooms, 232, 900),
+            "the pinned part and 96 of the lists do not fit",
+        ).toBeNull();
+        expect(holdBeside(sized(300, 400), rooms, ABOVE_CLEARANCE - 1, 900), "above the header").toBeNull();
+    });
+
+    it("moves a toast aside only when it would meet the popover and fits beside it", () => {
+        // A 300 wide toast centred in a 1440 window spans 570 to 870.
+        expect(toastAside({ left: 900, right: 1220 }, 300, 1440), "clear of it already").toBeNull();
+        expect(toastAside({ left: 743, right: 1063 }, 300, 1440), "centred in the 743 left of it").toBe(371.5);
+        expect(toastAside({ left: 200, right: 520 + 100 }, 300, 1440), "or in the room right of it").toBe(1030);
+        expect(toastAside({ left: 250, right: 1200 }, 300, 1440), "nowhere to go").toBeUndefined();
     });
 });

@@ -358,6 +358,9 @@ kotlin {
                 useKarma {
                     useChromeHeadless()
                 }
+                // As in the core module: one zone for every machine, so the tests of the browser's own day are sharp
+                // on a CI runner in UTC too.
+                environment("TZ", "Asia/Kolkata")
             }
         }
         binaries.library()

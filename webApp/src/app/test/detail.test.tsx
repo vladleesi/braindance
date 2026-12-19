@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { EventCard } from "braindance";
 import {
@@ -31,6 +31,7 @@ import {
     giveawayPage,
     giveawayView,
     igdbCover,
+    image,
     shelf,
     versionChips,
 } from "../testing/fakes";
@@ -711,6 +712,23 @@ describe("Event page", () => {
         expect(screen.getByText("2")).toBeTruthy();
         const trail = screen.getByRole("navigation", { name: strings.breadcrumb });
         expect(within(trail).getByRole("link", { name: strings.gamingEvents }).getAttribute("href")).toBe("/events");
+    });
+
+    it("gives its logo the logo's own ratio once it loads, so a square logo shows whole", async () => {
+        const fake = fakeApp();
+        const logo = "https://images.igdb.com/igdb/image/upload/t_logo_med/el1.webp";
+        startWith(fake, "openEvent", eventView(EventPhase.Ready, { ...ended, logo: image(logo) } as EventCard));
+        await renderApp("/events/1", fake);
+        const art = document.querySelector(".bd-detail-art") as HTMLElement;
+        const img = art.querySelector("img") as HTMLImageElement;
+
+        expect(art.classList.contains("bd-detail-art--image-ratio")).toBe(true);
+        expect(art.style.getPropertyValue("--bd-image-ratio")).toBe("");
+        Object.defineProperty(img, "naturalWidth", { value: 160, configurable: true });
+        Object.defineProperty(img, "naturalHeight", { value: 160, configurable: true });
+        fireEvent.load(img);
+
+        expect(art.style.getPropertyValue("--bd-image-ratio")).toBe("1");
     });
 
     it("keeps its games' covers at full size on phones, since two fill the screen", async () => {

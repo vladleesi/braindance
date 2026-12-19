@@ -22,6 +22,11 @@ export interface ModalProps {
      * is not the button that was pressed in browsers that do not focus a button on a press, such as Safari.
      */
     returnFocus?: HTMLElement | null;
+    /**
+     * Takes over giving focus back when the dialog closes, with [returnFocus] or the element that had focus when it
+     * opened, for a dialog whose opener may have left the page or stopped being shown by then.
+     */
+    restoreFocus?: (opener: HTMLElement | null) => void;
     /** A sheet rises from the bottom edge, as phones show the picker. */
     sheet?: boolean;
     className?: string;
@@ -41,6 +46,7 @@ export function Modal({
     onClose,
     initialFocus,
     returnFocus,
+    restoreFocus,
     sheet = false,
     className,
     busy,
@@ -50,6 +56,8 @@ export function Modal({
     const dialog = useRef<HTMLDivElement>(null);
     const close = useRef(onClose);
     close.current = onClose;
+    const restore = useRef(restoreFocus);
+    restore.current = restoreFocus;
     useKeepFocus(dialog);
     useEffect(() => {
         const opener = returnFocus ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
@@ -64,7 +72,8 @@ export function Modal({
         return () => {
             root?.removeAttribute("inert");
             document.documentElement.classList.remove("bd-scroll-locked");
-            if (opener?.isConnected) opener.focus({ preventScroll: true });
+            if (restore.current) restore.current(opener);
+            else if (opener?.isConnected) opener.focus({ preventScroll: true });
         };
     }, [initialFocus, returnFocus]);
     const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {

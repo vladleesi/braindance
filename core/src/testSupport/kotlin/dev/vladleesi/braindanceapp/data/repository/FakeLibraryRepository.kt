@@ -48,6 +48,7 @@ class FakeLibraryRepository(
                 summary = initialSummary.takeIf { initialAccount is AuthState.SignedIn },
                 games = emptyMap(),
                 revision = 0,
+                datesCurrentFrom = DatesCurrentFrom.Empty,
             ),
         )
     override val memory: StateFlow<LibraryMemory> = mutableMemory.asStateFlow()
@@ -81,7 +82,7 @@ class FakeLibraryRepository(
         summary: LibrarySummary? = emptySummary(),
     ) {
         mutableAccount.value = AuthState.SignedIn(userId)
-        mutableMemory.update { LibraryMemory(userId, summary, emptyMap(), it.revision) }
+        mutableMemory.update { LibraryMemory(userId, summary, emptyMap(), it.revision, DatesCurrentFrom.Empty) }
     }
 
     /** Replaces the overview, as a read that found something new would. */

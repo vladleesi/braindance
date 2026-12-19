@@ -20,6 +20,12 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
+import kotlin.time.Duration.Companion.microseconds
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.nanoseconds
+import kotlin.time.Instant
+
+private const val READ_SEQUENCE = 5L
 
 /** Wire models become domain types, and what breaks the contract is an error, never a placeholder. */
 class LibraryMappingTest {
@@ -38,7 +44,7 @@ class LibraryMappingTest {
     fun aTombstoneIsNotAListAndAListReadWithOneMeansTheListIsGone() {
         assertNull(list(name = null, deleted = true).toHeader())
         val page = ListGamesPage(list = list(null, deleted = true), items = emptyList(), total = 0)
-        assertFailsWith<ListGoneException> { page.toResult() }
+        assertFailsWith<ListGoneException> { page.toResult(READ_SEQUENCE) }
     }
 
     @Test
@@ -53,7 +59,7 @@ class LibraryMappingTest {
                         ShelfItem(1, "playing", "2026-12-01T00:00:00Z", 1, LibraryGame(1, "G", sent, null, false)),
                     ),
                 total = 1,
-            ).toPage()
+            ).toPage(READ_SEQUENCE)
         assertEquals(
             expected,
             shelf.items
@@ -109,7 +115,7 @@ class LibraryMappingTest {
                     ),
                 ),
             total = 1,
-        ).toPage().items.single().facts?.release
+        ).toPage(READ_SEQUENCE).items.single().facts?.release
         assertEquals(ReleaseDate(LocalDate(2026, 10, 29), ReleasePrecision.Day), facts("2026-10-29", "day"))
         assertEquals(ReleasePrecision.Quarter, facts("2026-10-01", "quarter")?.precision)
         assertNull(facts("2026-10-01", "decade"))
@@ -127,8 +133,75 @@ class LibraryMappingTest {
                 list = null,
                 items = listOf(ListGame(5, "2026-12-01T00:00:00Z", "wishlist", null)),
                 total = 1,
-            ).toResult().page.items.single()
+            ).toResult(READ_SEQUENCE).page.items.single()
         assertEquals(GameStanding.OnWishlist, entry.standing)
         assertNull(entry.facts, "a game IGDB no longer knows has no facts")
+    }
+
+    private fun shelfAddedAt(text: String): Instant {
+        val page = ShelfPage(items = listOf(ShelfItem(1, "playing", text, 1, null)), total = 1).toPage(READ_SEQUENCE)
+        return page.items.single().addedAt
+    }
+
+    private fun listAddedAt(text: String): Instant {
+        val page = ListGamesPage(list = null, items = listOf(ListGame(5, text, null, null)), total = 1)
+        return page
+            .toResult(READ_SEQUENCE)
+            .page.items
+            .single()
+            .addedAt
+    }
+
+    @Test
+    fun anAddedDateKeepsItsMomentWhateverHowManyFractionDigitsTheServerWrote() {
+        val wholeSecond = Instant.parse("2026-12-14T23:30:00Z")
+        val texts =
+            mapOf(
+                "2026-12-14T23:30:00Z" to wholeSecond,
+                "2026-12-14T23:30:00.123Z" to wholeSecond + 123.milliseconds,
+                "2026-12-14T23:30:00.123456Z" to wholeSecond + 123456.microseconds,
+                "2026-12-14T23:30:00.123456789Z" to wholeSecond + 123456789.nanoseconds,
+            )
+        for ((text, moment) in texts) {
+            assertEquals(moment, shelfAddedAt(text), "a shelf date $text")
+            assertEquals(moment, listAddedAt(text), "a list date $text")
+        }
+    }
+
+    @Test
+    fun everyRowOfAPageCarriesThePositionItsReadStartedAt() {
+        val shelf =
+            ShelfPage(
+                items = listOf(ShelfItem(1, "playing", "2026-12-01T00:00:00Z", 1, null)),
+                total = 1,
+            ).toPage(readSequence = 41)
+        assertEquals(listOf(41L), shelf.items.map { it.readSequence })
+        val list =
+            ListGamesPage(
+                list = null,
+                items =
+                    listOf(
+                        ListGame(5, "2026-12-01T00:00:00Z", null, null),
+                        ListGame(6, "2026-12-01T00:00:00Z", null, null),
+                    ),
+                total = 2,
+            ).toResult(readSequence = 42)
+        assertEquals(listOf(42L, 42L), list.page.items.map { it.readSequence })
+    }
+
+    @Test
+    fun aShelfRowAndAListRowEachCarryTheirOwnDate() {
+        val shelfDate = "2026-12-01T10:00:00.000001Z"
+        val listDate = "2026-12-14T23:30:00.123456Z"
+        assertEquals(Instant.parse(shelfDate), shelfAddedAt(shelfDate))
+        assertEquals(Instant.parse(listDate), listAddedAt(listDate))
+    }
+
+    @Test
+    fun anAddedDateThatIsNotADateBreaksTheContractOnShelvesAndOnLists() {
+        for (text in listOf("", "yesterday", "2026-12-14", "2026-12-14T23:30:00", "2026-13-14T23:30:00Z", "null")) {
+            assertFailsWith<LibraryContractException>("a shelf date '$text'") { shelfAddedAt(text) }
+            assertFailsWith<LibraryContractException>("a list date '$text'") { listAddedAt(text) }
+        }
     }
 }

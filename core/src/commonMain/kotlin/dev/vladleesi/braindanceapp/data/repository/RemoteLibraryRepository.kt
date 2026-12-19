@@ -86,7 +86,28 @@ class RemoteLibraryRepository(
     private val lastWrite = HashMap<Long, Long>()
     private val gameReads = HashMap<Long, Deferred<LibraryRead<GameRecord>>>()
     private val entryWork = HashMap<Long, Work<EntryIntent>>()
-    private val memberWork = HashMap<MemberKey, Work<Boolean>>()
+    private val memberWork = HashMap<ListGameKey, Work<Boolean>>()
+
+    /**
+     * Per game, the [writeSequence] from which a read of its shelf date is current: the server dates the game again
+     * when it changes side (collection, wishlist, none), so a date read before then is not its date. A value only
+     * grows. The same per game on a list, for the list date, which only a change of that list's membership moves.
+     */
+    private val entryDatesFrom = HashMap<Long, Long>()
+    private val itemDatesFrom = HashMap<ListGameKey, Long>()
+
+    /**
+     * What page reads showed of games this repository does not hold in [confirmed]: the standing a page last gave each
+     * game, and the lists a list page showed it on. A later read that shows another side, or the game off such a list,
+     * has found a change of another device, which the server dated again. A game that is held is compared with what is
+     * held instead, and its entry here is dropped.
+     */
+    private val seenStandings = HashMap<Long, GameStanding>()
+    private val seenLists = HashMap<Long, MutableSet<String>>()
+
+    /** The games and list memberships whose change of side or membership is on its way: no read is current for them. */
+    private val redatingEntries = HashSet<Long>()
+    private val redatingItems = HashSet<ListGameKey>()
     private val listWork = HashMap<String, ListWork>()
 
     /** The fields an entry had when it was removed, so taking the removal back can restore them. */
@@ -170,10 +191,11 @@ class RemoteLibraryRepository(
                 read(user, { remote.gameState(gameId) }) { state, startedAt ->
                     val record = state.record()
                     if (mayAbsorb(gameId, startedAt)) {
-                        val before = confirmed[gameId]?.standing
+                        val before = confirmed[gameId]
                         confirmed[gameId] =
-                            Confirmed(record.standing, record.listIds, confirmed[gameId]?.fields, timeSource.markNow())
-                        countReadChange(gameId, before, record.standing)
+                            Confirmed(record.standing, record.listIds, before?.fields, timeSource.markNow())
+                        learnDatesChange(gameId, before, record, startedAt)
+                        countReadChange(gameId, before?.standing, record.standing)
                         publish()
                     }
                     visibleRecord(gameId) ?: record
@@ -186,7 +208,7 @@ class RemoteLibraryRepository(
 
     override suspend fun shelf(request: ShelfRequest): LibraryRead<LibraryPage<ShelfEntry>> {
         val user = adoptUser() ?: return LibraryRead.Failed(LibraryReadFailure.SignedOut)
-        return read(user, {
+        return read(user, { startedAt ->
             val answer =
                 remote.shelf(
                     shelf = if (request.wishlist) Shelf.Wishlist else Shelf.Collection,
@@ -196,9 +218,9 @@ class RemoteLibraryRepository(
                     cursor = request.cursor,
                     limit = PAGE_SIZE,
                 )
-            (answer as? Revalidated.Fresh)?.value?.toPage() ?: throw LibraryContractException("No page")
+            (answer as? Revalidated.Fresh)?.value?.toPage(startedAt) ?: throw LibraryContractException("No page")
         }) { page, startedAt ->
-            absorb(page.items.map { it.gameId to it.standing }, startedAt)
+            absorb(page.items.map { it.gameId to it.standing }, startedAt, listId = null)
             page
         }
     }
@@ -209,7 +231,7 @@ class RemoteLibraryRepository(
         if (listWork[request.listId]?.created?.await() == false) {
             return LibraryRead.Failed(LibraryReadFailure.NotFound)
         }
-        return read(user, {
+        return read(user, { startedAt ->
             remote
                 .listGames(
                     id = request.listId,
@@ -217,28 +239,29 @@ class RemoteLibraryRepository(
                     query = request.query,
                     cursor = request.cursor,
                     limit = PAGE_SIZE,
-                ).toResult()
+                ).toResult(startedAt)
         }) { result, startedAt ->
-            absorb(result.page.items.map { it.gameId to it.standing }, startedAt)
+            absorb(result.page.items.map { it.gameId to it.standing }, startedAt, listId = request.listId)
             result
         }
     }
 
     /**
      * Runs [call] for [user] and hands its value to [accept], unless the account changed meanwhile. [accept] runs only
-     * for the account that asked, so a late answer never reaches memory or a screen. It also gets the [writeSequence]
-     * the read started at, to tell which games changed after the server answered.
+     * for the account that asked, so a late answer never reaches memory or a screen. Each read takes its own position
+     * in the [writeSequence], which [call] and [accept] both get: it tells which games changed after the server
+     * answered, and stamps the rows of a page for the dates they carry.
      */
     private suspend fun <T, R> read(
         user: String,
-        call: suspend () -> T,
+        call: suspend (Long) -> T,
         accept: (T, Long) -> R,
     ): LibraryRead<R> {
         val started = epoch
-        val startedAt = writeSequence
+        val startedAt = ++writeSequence
         val value =
             try {
-                call()
+                call(startedAt)
             } catch (error: CancellationException) {
                 throw error
             } catch (error: LibraryException) {
@@ -282,17 +305,98 @@ class RemoteLibraryRepository(
         lastWrite[gameId] = writeSequence
     }
 
-    /** Keeps what a page says about games already in memory, so a reload shows the server's standing. */
+    /** Makes reads of the shelf date of [gameId] current from [from] on, and never earlier than they were. */
+    private fun stampEntry(
+        gameId: Long,
+        from: Long,
+    ) {
+        entryDatesFrom[gameId] = maxOf(entryDatesFrom[gameId] ?: 0L, from)
+    }
+
+    private fun stampItem(
+        key: ListGameKey,
+        from: Long,
+    ) {
+        itemDatesFrom[key] = maxOf(itemDatesFrom[key] ?: 0L, from)
+    }
+
+    /**
+     * What a read of [gameId] at position [at] shows of a change made by something else, another device: the game on
+     * another side, or off lists, than this repository knew it. The server dated it again, so what was read earlier is
+     * outdated and what a read from [at] on gives is current. What was known is what is held ([before]), or for a game
+     * not held what the pages showed of it. A game with nothing known shows no change, so the first read of a game
+     * that no change touched hides nothing.
+     */
+    private fun learnDatesChange(
+        gameId: Long,
+        before: Confirmed?,
+        after: GameRecord,
+        at: Long,
+    ) {
+        val side = before?.standing ?: seenStandings[gameId]
+        val changedSide = side != null && !side.isOnTheSameSideAs(after.standing)
+        if (changedSide) stampEntry(gameId, at)
+        val lists = before?.listIds ?: seenLists[gameId].orEmpty()
+        for (listId in lists - after.listIds) stampItem(ListGameKey(listId, gameId), at)
+        if (before != null) {
+            for (listId in after.listIds - lists) stampItem(ListGameKey(listId, gameId), at)
+        }
+        seenStandings.remove(gameId)
+        seenLists.remove(gameId)
+    }
+
+    /**
+     * The work of an entry ended. A change that moved the game to another side leaves the dates read before it
+     * outdated for good: reads that started until now are older than this stamp, later ones are current.
+     */
+    private fun finishEntryWork(gameId: Long) {
+        entryWork.remove(gameId)
+        if (redatingEntries.remove(gameId)) {
+            stampEntry(gameId, ++writeSequence)
+            publish()
+        }
+    }
+
+    private fun finishMemberWork(key: ListGameKey) {
+        memberWork.remove(key)
+        if (redatingItems.remove(key)) {
+            stampItem(key, ++writeSequence)
+            publish()
+        }
+    }
+
+    /** Ends the work of a list game that a list delete or a gone list cancels. The caller publishes. */
+    private fun cancelMemberWork(key: ListGameKey) {
+        memberWork.remove(key)?.job?.cancel()
+        if (redatingItems.remove(key)) stampItem(key, ++writeSequence)
+    }
+
+    /**
+     * Keeps what a page says about games already in memory, so a reload shows the server's standing. A game that is not
+     * in memory is remembered as the page showed it ([listId] is the list of a list page), and a later page that shows
+     * it on another side has found a change of another device.
+     */
     private fun absorb(
         standings: List<Pair<Long, GameStanding>>,
         startedAt: Long,
+        listId: String?,
     ) {
         var changed = false
         for ((gameId, standing) in standings) {
-            val known = confirmed[gameId] ?: continue
             if (!mayAbsorb(gameId, startedAt)) continue
-            if (known.standing != standing) {
+            val known = confirmed[gameId]
+            if (known == null) {
+                if (listId != null) seenLists.getOrPut(gameId) { HashSet() } += listId
+                val seen = seenStandings.put(gameId, standing)
+                val changedSide = seen != null && !seen.isOnTheSameSideAs(standing)
+                if (changedSide) {
+                    stampEntry(gameId, startedAt)
+                    changed = true
+                }
+            } else if (known.standing != standing) {
                 confirmed[gameId] = known.copy(standing = standing)
+                // Another device moved the game across: the server dated it again, so older rows lose their date.
+                if (!known.standing.isOnTheSameSideAs(standing)) stampEntry(gameId, startedAt)
                 countReadChange(gameId, known.standing, standing)
                 changed = true
             }
@@ -391,7 +495,9 @@ class RemoteLibraryRepository(
 
     /**
      * Runs [command] with where [gameId] stands now. A game this repository has not read yet is read first, so the
-     * command knows what it changes and how to take it back.
+     * command knows what it changes and how to take it back. Commands issued before that read returns share it, and
+     * each runs with where the game stands after the ones before it, not with what the server answered, so the last
+     * one issued is the one that holds.
      */
     private fun withRecord(
         gameId: Long,
@@ -407,7 +513,7 @@ class RemoteLibraryRepository(
             val result = readGame(gameId)
             if (epoch != started || signedInUser() != user) return@launch
             when (result) {
-                is LibraryRead.Value -> command(result.value)
+                is LibraryRead.Value -> command(visibleRecord(gameId) ?: result.value)
                 is LibraryRead.Failed -> post(LibraryNoticeContent.Failed(result.failure.toFailure()), undo = null)
                 LibraryRead.Dropped -> Unit
             }
@@ -419,6 +525,8 @@ class RemoteLibraryRepository(
         intent: EntryIntent,
     ) {
         val user = owner ?: return
+        val prior = visibleRecord(gameId)?.standing ?: GameStanding.NotInLibrary
+        if (!prior.isOnTheSameSideAs(intent.standing)) redatingEntries += gameId
         val work = entryWork.getOrPut(gameId) { Work() }
         work.desired = intent
         publish()
@@ -474,7 +582,7 @@ class RemoteLibraryRepository(
         }
         if (epoch == started) {
             work.job = null
-            if (work.desired == null) entryWork.remove(gameId)
+            if (work.desired == null) finishEntryWork(gameId)
         }
     }
 
@@ -537,6 +645,7 @@ class RemoteLibraryRepository(
             if (server != null) {
                 val before = confirmed[gameId]
                 touched(gameId)
+                learnDatesChange(gameId, before, server, writeSequence)
                 confirmed[gameId] = Confirmed(server.standing, server.listIds, null, timeSource.markNow())
                 if (server.standing == intent.standing) {
                     countConfirmed(before?.standing, server.standing)
@@ -572,7 +681,9 @@ class RemoteLibraryRepository(
         onList: Boolean,
     ) {
         val user = owner ?: return
-        val key = MemberKey(listId, gameId)
+        val key = ListGameKey(listId, gameId)
+        val wasOnList = listId in visibleRecord(gameId)?.listIds.orEmpty()
+        if (wasOnList != onList) redatingItems += key
         val work = memberWork.getOrPut(key) { Work() }
         work.desired = onList
         publish()
@@ -580,7 +691,7 @@ class RemoteLibraryRepository(
     }
 
     private suspend fun runMemberWork(
-        key: MemberKey,
+        key: ListGameKey,
         user: String,
         work: Work<Boolean>,
     ) {
@@ -589,7 +700,7 @@ class RemoteLibraryRepository(
         if (listWork[key.listId]?.created?.await() == false) {
             if (epoch == started) {
                 work.desired = null
-                memberWork.remove(key)
+                finishMemberWork(key)
                 publish()
             }
             return
@@ -630,13 +741,13 @@ class RemoteLibraryRepository(
         }
         if (epoch == started) {
             work.job = null
-            if (work.desired == null) memberWork.remove(key)
+            if (work.desired == null) finishMemberWork(key)
         }
     }
 
     /** The list's game count after an add, or null when the server did not say. */
     private suspend fun sendMember(
-        key: MemberKey,
+        key: ListGameKey,
         onList: Boolean,
     ): Sent<Int?> =
         try {
@@ -656,7 +767,7 @@ class RemoteLibraryRepository(
         }
 
     private suspend fun settleMember(
-        key: MemberKey,
+        key: ListGameKey,
         wanted: Boolean,
         problem: LibraryProblem,
         user: String,
@@ -672,7 +783,9 @@ class RemoteLibraryRepository(
             if (server != null) {
                 val before = confirmed[key.gameId]
                 touched(key.gameId)
-                confirmed[key.gameId] = Confirmed(server.standing, server.listIds, before?.fields, timeSource.markNow())
+                learnDatesChange(key.gameId, before, server, writeSequence)
+                confirmed[key.gameId] =
+                    Confirmed(server.standing, server.listIds, before?.fields, timeSource.markNow())
                 if ((key.listId in server.listIds) == wanted) {
                     countMember(key.listId, wanted, null)
                     confirmWrite()
@@ -718,9 +831,7 @@ class RemoteLibraryRepository(
         val work = workForList(listId) ?: return
         // What is queued for the list goes with it. A member request already in flight is cancelled too, so the
         // list's own delete is the only write left.
-        for (key in memberWork.keys.filter { it.listId == listId }) {
-            memberWork.remove(key)?.job?.cancel()
-        }
+        for (key in memberWork.keys.filter { it.listId == listId }) cancelMemberWork(key)
         work.edit = null
         work.delete = true
         publish()
@@ -882,7 +993,7 @@ class RemoteLibraryRepository(
     /** Forgets a list the server says is gone, and what was queued for it. */
     private fun dropList(listId: String) {
         listWork.remove(listId)?.job?.cancel()
-        for (key in memberWork.keys.filter { it.listId == listId }) memberWork.remove(key)?.job?.cancel()
+        for (key in memberWork.keys.filter { it.listId == listId }) cancelMemberWork(key)
         mutateSummary { summary -> summary.copy(lists = summary.lists.filterNot { it.id == listId }) }
         for ((gameId, record) in confirmed.entries.toList()) {
             if (listId in record.listIds) {
@@ -947,6 +1058,13 @@ class RemoteLibraryRepository(
         summaryRead = null
         confirmed.clear()
         lastWrite.clear()
+        // The sequence is never lowered: a read that started before keeps a position no new key can undercut.
+        entryDatesFrom.clear()
+        itemDatesFrom.clear()
+        seenStandings.clear()
+        seenLists.clear()
+        redatingEntries.clear()
+        redatingItems.clear()
         gameReads.clear()
         (entryWork.values.mapNotNull { it.job } + memberWork.values.mapNotNull { it.job }).forEach(Job::cancel)
         entryWork.clear()
@@ -1013,7 +1131,17 @@ class RemoteLibraryRepository(
         for (gameId in entryWork.keys + memberWork.keys.map { it.gameId }) {
             visibleRecord(gameId)?.let { games[gameId] = it }
         }
-        mutableMemory.value = LibraryMemory(user, visibleSummary(), games, revision)
+        mutableMemory.value = LibraryMemory(user, visibleSummary(), games, revision, visibleDates())
+    }
+
+    /** The stamps, with every date whose change is on its way held back: no read of it is current yet. */
+    private fun visibleDates(): DatesCurrentFrom {
+        val shelf = HashMap(entryDatesFrom)
+        for (gameId in redatingEntries) shelf[gameId] = DatesCurrentFrom.ON_ITS_WAY
+        val lists = HashMap<String, MutableMap<Long, Long>>()
+        for ((key, from) in itemDatesFrom) lists.getOrPut(key.listId) { HashMap() }[key.gameId] = from
+        for (key in redatingItems) lists.getOrPut(key.listId) { HashMap() }[key.gameId] = DatesCurrentFrom.ON_ITS_WAY
+        return DatesCurrentFrom(entries = shelf, listItems = lists)
     }
 
     private fun visibleRecord(gameId: Long): GameRecord? {
@@ -1147,11 +1275,6 @@ private data class EntryIntent(
 
 private fun standingOf(status: LibraryStatus): GameStanding =
     if (status == LibraryStatus.Wishlist) GameStanding.OnWishlist else GameStanding.InCollection(status)
-
-private data class MemberKey(
-    val listId: String,
-    val gameId: Long,
-)
 
 /** The newest wish for one item, and the coroutine sending it. */
 private class Work<I> {

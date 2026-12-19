@@ -23,6 +23,7 @@ import dev.vladleesi.braindanceapp.persistence.BraindanceDatabase
 import dev.vladleesi.braindanceapp.utils.CoverSize
 import dev.vladleesi.braindanceapp.utils.toCoverUrl
 import kotlinx.datetime.LocalDate
+import kotlin.time.Instant
 
 /** The library's reads. Queries run on the database's query context and never on the main thread. */
 @Suppress("TooManyFunctions")
@@ -45,28 +46,46 @@ internal class LibraryReads(
         return ListHeader(listId, name, row.description, itemCounts.countInList(listId))
     }
 
+    /** One page of a shelf, its rows stamped with [readSequence], the repository's count of changes at the read. */
     suspend fun shelfPage(
         request: ShelfRequest,
         pageSize: Int,
+        readSequence: Long,
     ): RowsPage<ShelfEntry> {
         val page = pageOf(SqlBuilder.shelf(request, pageSize), SqlBuilder.shelfCount(request), request.sort)
-        return RowsPage(page.items.map { ShelfEntry(it.gameId, it.standing, it.facts) }, page.total, page.nextCursor)
+        return RowsPage(
+            page.items.map { ShelfEntry(it.gameId, it.standing, it.facts, it.addedAt, readSequence) },
+            page.total,
+            page.nextCursor,
+        )
     }
 
     suspend fun listPage(
         request: ListRequest,
         pageSize: Int,
+        readSequence: Long,
     ): RowsPage<ListEntry> {
         val page = pageOf(SqlBuilder.list(request, pageSize), SqlBuilder.listCount(request), request.sort)
-        return RowsPage(page.items.map { ListEntry(it.gameId, it.standing, it.facts) }, page.total, page.nextCursor)
+        return RowsPage(
+            page.items.map { ListEntry(it.gameId, it.standing, it.facts, it.addedAt, readSequence) },
+            page.total,
+            page.nextCursor,
+        )
     }
 
     private class Row(
         val gameId: Long,
         val standing: GameStanding,
         val facts: LibraryGameFacts?,
-        val sortNum: Long,
-        val sortText: String?,
+        /** `entries.added_at` on a shelf and `list_items.added_at` on a list: the query selects the one that fits. */
+        val addedAt: Instant,
+        val sort: SortPosition,
+    )
+
+    /** Where a row stands in the page's order, which the cursor of the next page continues from. */
+    private class SortPosition(
+        val num: Long,
+        val text: String?,
     )
 
     private suspend fun pageOf(
@@ -91,7 +110,7 @@ internal class LibraryReads(
                 if (rows.size >
                     shown.size
                 ) {
-                    shown.lastOrNull()?.let { PageCursor.encode(sort, it.sortNum, it.sortText, it.gameId) }
+                    shown.lastOrNull()?.let { PageCursor.encode(sort, it.sort.num, it.sort.text, it.gameId) }
                 } else {
                     null
                 }
@@ -127,8 +146,12 @@ internal class LibraryReads(
                     if (statement.isNull(STATUS)) null else statement.getText(STATUS),
                 ),
             facts = facts,
-            sortNum = statement.getLong(SORT_NUM),
-            sortText = if (statement.isNull(SORT_TEXT)) null else statement.getText(SORT_TEXT),
+            addedAt = Instant.fromEpochMilliseconds(statement.getLong(ADDED_AT)),
+            sort =
+                SortPosition(
+                    num = statement.getLong(SORT_NUM),
+                    text = if (statement.isNull(SORT_TEXT)) null else statement.getText(SORT_TEXT),
+                ),
         )
     }
 
@@ -223,6 +246,7 @@ internal class LibraryReads(
         private const val GAME_ID = 0
         private const val SHELF = 1
         private const val STATUS = 2
+        private const val ADDED_AT = 3
         private const val NAME = 4
         private const val COVER = 5
         private const val RELEASE_DATE = 6

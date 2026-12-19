@@ -5,6 +5,7 @@ package dev.vladleesi.braindanceapp.ui.viewmodels
 import androidx.lifecycle.viewModelScope
 import dev.vladleesi.braindanceapp.data.auth.AuthState
 import dev.vladleesi.braindanceapp.data.library.LibraryStatus
+import dev.vladleesi.braindanceapp.data.repository.LibraryMemory
 import dev.vladleesi.braindanceapp.data.repository.LibraryRead
 import dev.vladleesi.braindanceapp.data.repository.LibraryRepository
 import dev.vladleesi.braindanceapp.data.repository.LibrarySort
@@ -17,16 +18,19 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.datetime.TimeZone
 
 /**
  * One part of the library: the collection, one status of it, the wishlist, or the overview of lists. It loads the
  * overview and the first page when the signed-in account is known, and loads again when another account signs in.
  * A change to a game updates its card in place, and a card that no longer fits the view stays until the next
- * background reload ([revalidate]).
+ * background reload ([revalidate]). [zone] is the device's, asked at every state, so a change of zone shows at the
+ * next one.
  */
 class LibraryViewModel(
     val section: LibrarySection,
     private val repository: LibraryRepository,
+    private val zone: () -> TimeZone = { TimeZone.currentSystemDefault() },
 ) : ScreenViewModel() {
     private val pager: LibraryPager<ShelfEntry>? =
         shelfOf(section)?.let { shelf ->
@@ -61,16 +65,18 @@ class LibraryViewModel(
                 section = section,
                 summary = memory.summary,
                 summaryFailed = failed,
-                pager =
-                    page?.mapItems { entry ->
-                        LibraryItem(
-                            entry.gameId,
-                            memory.games[entry.gameId]?.standing ?: entry.standing,
-                            entry.facts,
-                        )
-                    },
+                pager = page?.let { shownPage(it, memory, zone()) },
             )
         }.stateIn(viewModelScope, SharingStarted.Eagerly, initialState())
+
+    private fun shownPage(
+        page: PagerState<ShelfEntry>,
+        memory: LibraryMemory,
+        zone: TimeZone,
+    ): PagerState<LibraryItem> =
+        page.mapItems { entry ->
+            entry.toItem(memory.games[entry.gameId]?.standing ?: entry.standing, zone, memory.datesCurrentFrom)
+        }
 
     override fun onLoad() {
         viewModelScope.launch { repository.account.collect(::follow) }

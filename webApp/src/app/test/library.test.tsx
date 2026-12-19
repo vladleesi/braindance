@@ -198,13 +198,15 @@ describe("Library pages", () => {
         expect(fake.libraries[0]?.setSort).toHaveBeenCalledOnce();
     });
 
-    it("remembers the grid or list choice through Kotlin and shows rows for the list view", async () => {
+    it("remembers the grid or list choice through Kotlin and shows a table for the list view", async () => {
         const fake = appWith(libraryView());
         await renderApp("/library", fake);
         const group = screen.getByRole("group", { name: words.viewLabel });
         await userEvent.click(within(group).getByRole("radio", { name: words.viewList }));
         expect(fake.libraryChoice.choose).toHaveBeenCalledWith(LibraryViewKind.List);
-        expect(document.querySelector(".bd-lib-grid--rows")).toBeTruthy();
+        // A computer's list view is a table. A phone's is rows, which libraryTable.test.tsx holds.
+        expect(screen.getByRole("table", { name: words.allGames })).toBeTruthy();
+        expect(document.querySelector(".bd-lib-grid")).toBeNull();
     });
 
     it("keeps the quick button beside the card's link, never inside it", async () => {
@@ -216,14 +218,15 @@ describe("Library pages", () => {
         expect(document.querySelectorAll("a button, button a")).toHaveLength(0);
     });
 
-    it("shows an adult game with its tag and no cover, and a game IGDB dropped without a link", async () => {
+    it("shows an adult game with its tag and the plate for a cover, and a game IGDB dropped without a link", async () => {
         const cards = [
             libraryCard(1, { adult: true, image: null }),
             libraryCard(2, { title: null, path: null, image: null }),
         ];
         await renderApp("/library", appWith(libraryView({ results: libraryResults({}, cards) })));
         expect(screen.getByText(words.adult)).toBeTruthy();
-        expect(document.querySelectorAll(".bd-card__image")).toHaveLength(0);
+        expect(document.querySelectorAll("img.bd-card__image")).toHaveLength(0);
+        expect(document.querySelectorAll("svg.bd-plate"), "the plate in each picture box").toHaveLength(2);
         expect(screen.getByText(words.unavailableGame)).toBeTruthy();
         expect(screen.getByRole("button", { name: words.quickLabelUnavailable })).toBeTruthy();
     });

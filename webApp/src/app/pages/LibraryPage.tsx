@@ -158,6 +158,7 @@ function SectionRoute({ section }: { section: LibrarySection }) {
                                     />
                                     <ResultsBody
                                         results={view.results}
+                                        heading={section.name === "All" ? words.sections.All : title}
                                         empty={emptyText(section)}
                                         onList={false}
                                         showRelease={section.name === "Wishlist"}
@@ -470,6 +471,7 @@ function ListRoute({ listId }: { listId: string }) {
                                 />
                                 <ResultsBody
                                     results={view.results}
+                                    heading={title}
                                     empty={words.emptyList}
                                     onList
                                     showRelease={false}

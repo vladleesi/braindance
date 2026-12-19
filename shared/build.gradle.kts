@@ -190,6 +190,8 @@ kotlin {
             implementation(libs.androidx.credentials)
             implementation(libs.androidx.credentials.play.services)
             implementation(libs.googleid)
+            // SharedPreferences.edit { }, for the theme and the library view the apps keep
+            implementation(libs.androidx.core.ktx)
         }
         getByName("androidHostTest") {
             dependencies {

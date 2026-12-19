@@ -79,6 +79,13 @@
             "note": "The game page button."
         },
         "game_details_not_found": {},
+        "game_details_on_lists": {
+            "note": "Under a game page's library buttons, before the names of the lists the game is on."
+        },
+        "game_details_on_lists_and": {},
+        "game_details_on_lists_more": {
+            "note": "After the first two lists' names, for the rest, which the picker shows."
+        },
         "game_details_on_wishlist": {
             "note": "The game page button for a wishlisted game."
         },
@@ -396,7 +403,9 @@
         },
         "account_methods": {},
         "account_not_connected": {},
-        "account_passkey_added": {},
+        "account_passkey_added": {
+            "note": "The account page's passkey row. library_added_on has the same words and is a game's row."
+        },
         "account_passkey_device_only": {},
         "account_passkey_last_used": {},
         "account_passkey_never_used": {},
@@ -531,6 +540,9 @@
         "auth_verify": {}
     },
     "library": {
+        "library_added_on": {
+            "note": "A game's added date in Library rows. account_passkey_added has the same words, for a passkey's row."
+        },
         "library_back_to_library": {},
         "library_banner_stale": {},
         "library_card_adult": {
@@ -662,7 +674,10 @@
         },
         "library_try_again": {
             "note": "The Library pages."
-        }
+        },
+        "library_view_grid": {},
+        "library_view_label": {},
+        "library_view_list": {}
     },
     "webOnly": {
         "strings.close": "The account menu close button. Every Close in strings.xml names its own dialog.",

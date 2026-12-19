@@ -72,6 +72,30 @@ describe("A game's library buttons", () => {
         expect(screen.queryByRole("button", { name: strings.game.wishlist })).toBeNull();
     });
 
+    it("name the lists the game is on under the buttons, each a link, and count the rest past two", async () => {
+        const link = (id: string, name: string) => ({ id, name, path: `/lists/${id}` });
+        const fake = gameApp(GameLibraryKind.InCollection, "Playing");
+        await renderApp("/games/42", fake);
+        const game = fake.games[0];
+        expect(screen.queryByText(strings.game.onLists, { exact: false }), "none for a game on no list").toBeNull();
+        act(() => game?.lists.set([link("a", "Co-op nights"), link("b", "Favorites")] as never));
+        const line = screen.getByText(strings.game.onLists, { exact: false });
+        expect(line.textContent).toBe("On your lists: Co-op nights, Favorites");
+        expect(within(line).getByRole("link", { name: "Co-op nights" }).getAttribute("href")).toBe("/lists/a");
+        act(() =>
+            game?.lists.set([
+                link("a", "Co-op nights"),
+                link("b", "Favorites"),
+                link("c", "Soulslikes"),
+                link("d", "Short"),
+            ] as never),
+        );
+        expect(line.textContent).toBe("On your lists: Co-op nights, Favorites and 2 more");
+        await userEvent.click(within(line).getByRole("button", { name: "2 more" }));
+        expect(game?.picker.open).toHaveBeenCalledWith(42);
+        expect(screen.getByRole("dialog", { name: /Hades/ })).toBeTruthy();
+    });
+
     it("say one thing when the library could not be loaded, wherever it shows", () => {
         expect(words.failed).toBe(libraryStrings.failed);
         expect(strings.game.libraryUnavailable).toBe(`${libraryStrings.failed} Try again`);
@@ -297,6 +321,53 @@ describe("The picker", () => {
         screen.getByRole("button", { name: words.retry }).focus();
         act(() => fake.games[0]?.picker.state.set(pickerView({ kind: PickerKind.Loading })));
         await waitFor(() => expect(document.activeElement).toBe(dialog));
+    });
+
+    it("stays out of sight while it reads, so it first shows where and as it will stay", async () => {
+        const fake = gameApp(GameLibraryKind.NotInLibrary);
+        await renderApp("/games/42", fake);
+        const picker = fake.games[0]?.picker;
+        picker?.open.mockImplementation(() => picker.state.set(pickerView({ kind: PickerKind.Loading })));
+        vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+        try {
+            fireEvent.click(screen.getByRole("button", { name: strings.game.addToCollection }));
+            const dialog = screen.getByRole("dialog", { name: words.title("Hades", false) });
+            expect(dialog.classList.contains("is-settling"), "laid out and placed, but not seen").toBe(true);
+            act(() => fake.games[0]?.picker.state.set(pickerView({ kind: PickerKind.Open })));
+            expect(dialog.classList.contains("is-settling"), "seen once the choices are there").toBe(false);
+            // Once seen it stays, even when it reads again.
+            act(() => fake.games[0]?.picker.state.set(pickerView({ kind: PickerKind.Loading })));
+            expect(dialog.classList.contains("is-settling")).toBe(false);
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    it("shows the dimmed statuses of a slow read after 400 ms", async () => {
+        const fake = gameApp(GameLibraryKind.NotInLibrary);
+        await renderApp("/games/42", fake);
+        const picker = fake.games[0]?.picker;
+        picker?.open.mockImplementation(() => picker.state.set(pickerView({ kind: PickerKind.Loading })));
+        vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+        try {
+            fireEvent.click(screen.getByRole("button", { name: strings.game.addToCollection }));
+            const dialog = screen.getByRole("dialog", { name: words.title("Hades", false) });
+            act(() => vi.advanceTimersByTime(399));
+            expect(dialog.classList.contains("is-settling")).toBe(true);
+            act(() => vi.advanceTimersByTime(1));
+            expect(dialog.classList.contains("is-settling")).toBe(false);
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    it("draws rules between the statuses, the lists, and the footer", async () => {
+        await open();
+        const dialog = screen.getByRole("dialog", { name: words.title("Hades", false) });
+        const divider = dialog.querySelector(".bd-picker__divider");
+        expect(divider?.getAttribute("aria-hidden")).toBe("true");
+        expect(divider?.previousElementSibling?.classList.contains("bd-picker__group")).toBe(true);
+        expect(divider?.nextElementSibling?.classList.contains("bd-picker__lists")).toBe(true);
     });
 
     it("keeps a phone sheet's focus inside it from the start, through Loading to Open and Failed to Loading", async () => {

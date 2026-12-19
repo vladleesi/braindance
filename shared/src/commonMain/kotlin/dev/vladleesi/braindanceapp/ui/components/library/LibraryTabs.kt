@@ -141,7 +141,7 @@ internal fun LibraryTabs(
                     Text(
                         text = name,
                         style =
-                            productType.label.copy(
+                            productType.meta.copy(
                                 fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
                             ),
                         color = if (isSelected) inverseText else foreground,
@@ -151,7 +151,7 @@ internal fun LibraryTabs(
                     if (count != null) {
                         Text(
                             text = count.withThousandsSeparators(),
-                            style = productType.label,
+                            style = productType.meta,
                             color = if (isSelected) inverseText else textMuted,
                             maxLines = 1,
                         )

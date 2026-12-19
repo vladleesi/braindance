@@ -31,9 +31,12 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import dev.vladleesi.braindanceapp.system.windowSize
 import dev.vladleesi.braindanceapp.ui.components.COVER_ASPECT_RATIO
+import dev.vladleesi.braindanceapp.ui.components.FallbackPlate
 import dev.vladleesi.braindanceapp.ui.components.SpacerTopBarWithStatusBarInsets
+import dev.vladleesi.braindanceapp.ui.components.forAttempt
 import dev.vladleesi.braindanceapp.ui.components.pageColumn
 import dev.vladleesi.braindanceapp.ui.components.pageGutter
+import dev.vladleesi.braindanceapp.ui.components.rememberCoverRetries
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.CornerShapes
 import dev.vladleesi.braindanceapp.ui.style.Dimens
@@ -179,8 +182,8 @@ internal fun GameDetailsHero(
 
 /**
  * The cover at the hero's width and the covers' 3:4 ratio. Its size is fixed before the image loads, so nothing
- * moves when it arrives, and the raised neutral shows until then or if it fails to load. A game without a cover
- * keeps the tile, so the column beside it does not jump.
+ * moves when it arrives, and the raised neutral shows until then. A game without a cover, or whose cover fails to load
+ * after its retries, shows the plate in the same box, so the column beside it does not jump.
  */
 @Composable
 private fun HeroCover(
@@ -188,6 +191,24 @@ private fun HeroCover(
     width: Dp,
     placeholder: Boolean,
 ) {
+    val retries = rememberCoverRetries(details.coverImageUrl)
+    val box =
+        Modifier
+            .width(width)
+            .aspectRatio(COVER_ASPECT_RATIO)
+            .placeholder(visible = placeholder, shape = CornerShapes.small)
+            .clip(CornerShapes.small)
+            .background(heroControl)
+    val showsFallback = !placeholder && (details.coverImageUrl.isBlank() || retries.failed)
+    if (showsFallback) {
+        FallbackPlate(
+            seed = details.id.toString(),
+            contentDescription = details.name.toContentDescription(),
+            onInk = true,
+            modifier = box,
+        )
+        return
+    }
     AsyncImage(
         // Its own memory key: the hero shows the cover at another size than the cards, which would otherwise swap the
         // decoded size in the memory cache back and forth. The download itself is shared with the card's. Keyed by the
@@ -196,16 +217,11 @@ private fun HeroCover(
             rememberCachedImageRequest(
                 data = details.coverImageUrl,
                 memoryCacheKey = "gdc-${details.coverImageUrl}",
-            ),
+            ).forAttempt(retries.attempt),
         contentDescription = details.name.toContentDescription(),
         contentScale = ContentScale.Crop,
-        modifier =
-            Modifier
-                .width(width)
-                .aspectRatio(COVER_ASPECT_RATIO)
-                .placeholder(visible = placeholder, shape = CornerShapes.small)
-                .clip(CornerShapes.small)
-                .background(heroControl),
+        onError = { retries.onError() },
+        modifier = box,
     )
 }
 

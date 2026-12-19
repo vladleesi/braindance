@@ -9,12 +9,19 @@ import dev.vladleesi.braindanceapp.data.repository.label
 import dev.vladleesi.braindanceapp.navigation.AppPage
 import dev.vladleesi.braindanceapp.navigation.toWebPath
 import dev.vladleesi.braindanceapp.ui.viewmodels.LibraryItem
+import dev.vladleesi.braindanceapp.utils.formatDateOmittingThisYear
+import dev.vladleesi.braindanceapp.utils.formatShortDate
+import kotlinx.datetime.LocalDate
 import kotlin.js.JsExport
 
-/** A game on a library page, as a card that opens its page at [path]. A game IGDB no longer knows has no path. */
+/**
+ * A game on a library page, as a card that opens its page at [path]. A game IGDB no longer knows has no path. [today]
+ * is the day it is in the device's zone, which decides whether the short date shows its year.
+ */
 @JsExport
 class LibraryCard internal constructor(
     item: LibraryItem,
+    today: LocalDate,
 ) {
     val id: Int? = item.gameId.toIntOrNullId()
 
@@ -31,4 +38,17 @@ class LibraryCard internal constructor(
             ?.precision
             .toKind()
     val releaseText: String? = item.facts?.release?.label()
+
+    /** The year of the release date, or null for a game with none, such as one to be announced. */
+    val releaseYear: Int? =
+        item.facts
+            ?.release
+            ?.date
+            ?.year
+
+    /** The day the game was added as "Dec 14, 2026", or null when a move or a removal has outdated it. */
+    val addedText: String? = item.addedOn?.formatShortDate()
+
+    /** The same day as "Dec 14", with the year only when it is not [today]'s. */
+    val addedShortText: String? = item.addedOn?.formatDateOmittingThisYear(today)
 }

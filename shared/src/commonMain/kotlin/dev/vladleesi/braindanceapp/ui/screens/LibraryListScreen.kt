@@ -3,7 +3,6 @@
 package dev.vladleesi.braindanceapp.ui.screens
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -36,7 +35,6 @@ import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -57,9 +55,9 @@ import dev.vladleesi.braindanceapp.resources.library_list_empty
 import dev.vladleesi.braindanceapp.resources.library_list_not_found
 import dev.vladleesi.braindanceapp.resources.library_list_not_found_body
 import dev.vladleesi.braindanceapp.resources.library_list_title_fallback
-import dev.vladleesi.braindanceapp.resources.library_loading
 import dev.vladleesi.braindanceapp.resources.library_no_match
 import dev.vladleesi.braindanceapp.resources.library_session_unreadable
+import dev.vladleesi.braindanceapp.system.LocalLibraryViewChoice
 import dev.vladleesi.braindanceapp.ui.components.PrimaryButton
 import dev.vladleesi.braindanceapp.ui.components.SpacerStatusBarInsets
 import dev.vladleesi.braindanceapp.ui.components.TopAppBar
@@ -70,7 +68,7 @@ import dev.vladleesi.braindanceapp.ui.components.library.DeleteListDialog
 import dev.vladleesi.braindanceapp.ui.components.library.LibraryBanner
 import dev.vladleesi.braindanceapp.ui.components.library.LibraryBannerKind
 import dev.vladleesi.braindanceapp.ui.components.library.LibraryFailureBlock
-import dev.vladleesi.braindanceapp.ui.components.library.LibraryGameCard
+import dev.vladleesi.braindanceapp.ui.components.library.LibraryGameEntry
 import dev.vladleesi.braindanceapp.ui.components.library.LibraryGrid
 import dev.vladleesi.braindanceapp.ui.components.library.LibraryGuestBlock
 import dev.vladleesi.braindanceapp.ui.components.library.LibraryMessageBlock
@@ -88,6 +86,8 @@ import dev.vladleesi.braindanceapp.ui.components.library.libraryRetry
 import dev.vladleesi.braindanceapp.ui.components.library.rememberBanner
 import dev.vladleesi.braindanceapp.ui.components.library.rememberSectionInputs
 import dev.vladleesi.braindanceapp.ui.components.library.sortOptions
+import dev.vladleesi.braindanceapp.ui.components.library.toolbarCount
+import dev.vladleesi.braindanceapp.ui.components.library.toolbarItem
 import dev.vladleesi.braindanceapp.ui.components.topBarActionInset
 import dev.vladleesi.braindanceapp.ui.style.Dimens
 import dev.vladleesi.braindanceapp.ui.style.foreground
@@ -139,6 +139,7 @@ private fun LibraryListScreenBody(
     parts: LibraryParts,
 ) {
     val navigator = LocalNavigator.current
+    val viewChoice = LocalLibraryViewChoice.current
     val viewModel = parts.list(route.listId)
     val pickerModel = parts.picker()
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -209,7 +210,7 @@ private fun LibraryListScreenBody(
     val firstFailure = pager.phase is PagerPhase.Failed && pager.items.isEmpty() && !state.notFound
     val loading =
         state.account == LibraryAccount.Unknown ||
-            (signedIn && !state.notFound && !firstFailure && header == null && pager.isFirstLoad())
+            (signedIn && !state.notFound && !firstFailure && pager.isFirstLoad())
     val banner = rememberBanner(syncStatus, pager.reloadFailed, hasData = summary != null && !state.notFound)
     val retry = scope.libraryRetry(state.account, parts.sync, viewModel::retry, viewModel::refresh)
     val canEdit = signedIn && !state.notFound && header != null && summary?.lists?.any { it.id == route.listId } == true
@@ -227,6 +228,7 @@ private fun LibraryListScreenBody(
             pager = pager.takeIf { signedIn && !state.notFound },
             skeleton = loading,
             gridState = gridState,
+            mode = viewChoice.mode,
             onLoadMore = viewModel::loadMore,
             onRetryMore = viewModel::retry,
             header = { sidePadding ->
@@ -251,12 +253,14 @@ private fun LibraryListScreenBody(
                     },
                     toolbar = {
                         LibraryToolbar(
-                            count = if (pager.total > 0) pager.total else pager.items.size,
+                            count = pager.toolbarCount(loading),
                             search = inputs.search,
                             sort = inputs.sort,
                             options = sortOptions(wishlist = false, onList = true),
                             onList = true,
                             onSort = { inputs.sort = it },
+                            view = viewChoice.mode,
+                            onView = viewChoice::choose,
                             menuOpen = menuOpen,
                             onMenuOpenChange = { menuOpen = it },
                             onSubmitSearch = { keyboard?.hide() },
@@ -267,9 +271,12 @@ private fun LibraryListScreenBody(
             },
             card = { item ->
                 val requester = focusRequesters.getOrPut(item.gameId) { FocusRequester() }
-                LibraryGameCard(
+                LibraryGameEntry(
+                    mode = viewChoice.mode,
                     item = item,
-                    subLabel = item.standing.label(),
+                    cardLabel = item.standing.label(),
+                    showRelease = false,
+                    onList = true,
                     onOpen = { id -> navigator.open(GameDetailsRoute(id.toInt())) },
                     onQuickAction = { target = item.toPickerTarget(requester) },
                     quickActionFocus = requester,
@@ -369,17 +376,12 @@ private fun LazyGridScope.listHeader(
                 }
                 return
             }
-            if (loading) {
-                fullSpanItem("loading") {
-                    val description = stringResource(Res.string.library_loading)
-                    Box(Modifier.size(1.dp).semantics { contentDescription = description })
-                }
-                return
-            }
             if (firstFailure) {
                 blockItem("failure") { LibraryFailureBlock(onRetry = onRetry) }
                 return
             }
+            // The banner and the description are known before the read, from the sync and the overview, so they are
+            // drawn while the page loads, in the items they have after: nothing under them moves when the games arrive.
             banner?.let { kind -> fullSpanItem("banner") { LibraryBanner(kind) } }
             state.header?.description?.takeIf { it.isNotBlank() }?.let { description ->
                 fullSpanItem("description") {
@@ -391,7 +393,10 @@ private fun LazyGridScope.listHeader(
                     )
                 }
             }
-            fullSpanItem("toolbar") { toolbar() }
+            // The toolbar stays while the page loads, with a bar for its count, so the placeholders sit where the games
+            // will.
+            toolbarItem(loading = loading, toolbar = toolbar)
+            if (loading) return
             val pager = state.pager
             if (pager.items.isEmpty() && pager.phase == PagerPhase.Ready) {
                 blockItem("message") {

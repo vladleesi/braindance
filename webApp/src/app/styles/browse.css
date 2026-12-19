@@ -175,27 +175,6 @@
     outline-offset: -1px;
 }
 
-.bd-card__placeholder {
-    position: absolute;
-    inset: 0;
-    padding: 0 24px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
-    text-align: center;
-    color: var(--bd-ink-muted);
-}
-
-.bd-card__placeholder-name {
-    font-size: 0.9375rem;
-    font-weight: 600;
-    line-height: 1.3;
-    color: var(--bd-ink-text);
-    overflow-wrap: anywhere;
-}
-
 .bd-live-dot {
     width: 6px;
     height: 6px;

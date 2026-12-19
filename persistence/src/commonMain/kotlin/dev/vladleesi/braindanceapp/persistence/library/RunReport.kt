@@ -22,6 +22,8 @@ internal class RunReport(
     val requests: Int,
     /** How many answers said too little about a change: no result, no state where one is due, or an unknown outcome. */
     val unmatched: Int = 0,
+    /** The date keys whose shown date the run's steps changed, for the repository to stamp. */
+    val changedDates: ChangedDates = ChangedDates.None,
 ) {
     /** Whether changes remain that wait for their own backoff. */
     val deferredLeft: Boolean get() = nextAttemptAt != null

@@ -129,9 +129,9 @@ class PendingCoalescingTest {
             store.setOnList("a", 5, true)
             store.setOnList("a", 6, true)
 
-            val name = store.deleteList("a")
+            val deleted = store.deleteList("a")
 
-            assertEquals("First", name)
+            assertEquals("First", deleted?.name)
             assertEquals(0, database.pending().countItemsOfList("a"))
             val delete = checkNotNull(database.pending().get(KIND_LIST, "a"))
             assertEquals(true, delete.removed)

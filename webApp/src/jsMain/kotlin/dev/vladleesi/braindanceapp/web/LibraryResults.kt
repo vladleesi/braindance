@@ -8,13 +8,16 @@ import dev.vladleesi.braindanceapp.ui.viewmodels.LibraryItem
 import dev.vladleesi.braindanceapp.ui.viewmodels.PagerMore
 import dev.vladleesi.braindanceapp.ui.viewmodels.PagerPhase
 import dev.vladleesi.braindanceapp.ui.viewmodels.PagerState
+import dev.vladleesi.braindanceapp.utils.currentLocalDate
 import dev.vladleesi.braindanceapp.utils.withThousandsSeparators
+import kotlinx.datetime.LocalDate
 import kotlin.js.JsExport
 
 /** The loaded games of a shelf or list, with the search and sort that produced them. */
 @JsExport
 class LibraryResults internal constructor(
     state: PagerState<LibraryItem>,
+    today: LocalDate = currentLocalDate(),
 ) {
     val phase: LoadStatus =
         when (state.phase) {
@@ -23,7 +26,7 @@ class LibraryResults internal constructor(
             PagerPhase.Ready -> if (state.items.isEmpty()) LoadStatus.Empty else LoadStatus.Ready
         }
     val error: ErrorKind? = (state.phase as? PagerPhase.Failed)?.failure?.toErrorKind()
-    val cards: Array<LibraryCard> = state.items.map { LibraryCard(it) }.toTypedArray()
+    val cards: Array<LibraryCard> = state.items.map { LibraryCard(it, today) }.toTypedArray()
     val total: Int = state.total
     val totalText: String = state.total.withThousandsSeparators()
     val loadedCount: Int = state.items.size

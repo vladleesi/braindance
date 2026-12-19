@@ -23,7 +23,10 @@ internal val Now: Instant = Instant.parse("2026-12-16T12:00:00Z")
 
 internal val Utc: TimeZone = TimeZone.UTC
 
-internal fun offset(hours: Int): TimeZone = UtcOffset(hours = hours).asTimeZone()
+internal fun offset(
+    hours: Int,
+    minutes: Int = 0,
+): TimeZone = UtcOffset(hours = hours, minutes = minutes).asTimeZone()
 
 internal fun identity(
     provider: IdentityProvider,

@@ -27,6 +27,10 @@ import kotlin.test.assertTrue
 private const val GAME_ID = 42
 private const val LIST_ID = "4b1f3a2e-0c5d-4e6f-8a7b-9c0d1e2f3a4b"
 
+// The server writes six fraction digits. 23:30 UTC is the 14th in UTC and the 15th in Kolkata, where the build pins
+// Chrome.
+private const val ADDED_AT = "2026-12-14T23:30:00.123456Z"
+
 /** The library as the web app sees it: through the facade, the page-wide repository, and a mock backend. */
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class LibraryFacadeTest : FacadeTest() {
@@ -66,7 +70,7 @@ internal class LibraryFacadeTest : FacadeTest() {
     private fun shelf(): String {
         val held =
             standing?.let {
-                """{"igdb_game_id":$GAME_ID,"status":"$it","added_at":"2026-12-01T00:00:00Z","version":1,""" +
+                """{"igdb_game_id":$GAME_ID,"status":"$it","added_at":"$ADDED_AT","version":1,""" +
                     """"game":{"name":"Zelda","adult":false}}"""
             }
         return """{"items":[${held.orEmpty()}],"total":${if (held == null) 0 else 1},"next_cursor":null}"""
@@ -111,6 +115,24 @@ internal class LibraryFacadeTest : FacadeTest() {
         // A state without a kind would throw in the facade the first time it showed, so each is mapped here.
         for (account in LibraryAccount.entries) assertEquals(account.name, account.toKind().name)
     }
+
+    @Test
+    fun aShelfRowCarriesTheDayItWasAddedFromTheServersSixDigitDate() =
+        runFacadeTest {
+            standing = "playing"
+            val app = backendApp()
+            signIn(app)
+            val library = app.openLibrary(LibrarySection.All).alsoDisposeLater { dispose() }
+            advanceUntilIdle()
+            val card =
+                library.state
+                    .get()
+                    .results
+                    ?.cards
+                    ?.single()
+            // The build pins the browser to Kolkata (webApp/build.gradle.kts), where 23:30 UTC on the 14th is the 15th.
+            assertEquals("Dec 15, 2026", card?.addedText)
+        }
 
     @Test
     fun aGameAddedFromAnotherPageShowsWhenTheLibraryIsShownAgain() =

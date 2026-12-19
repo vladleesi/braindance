@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * The library buttons of one game's page. [gameIds] is the game the page shows now, which changes when the page
@@ -45,6 +46,24 @@ class GameLibraryViewModel(
             }
         }.stateIn(viewModelScope, SharingStarted.Eagerly, GameLibraryState.Unknown)
 
+    /**
+     * The player's lists the game shown is on, in the order the library keeps them, for "On your lists" under the
+     * buttons. Empty until the game's standing and the lists' names are both read, and for a game on no list.
+     */
+    val lists: StateFlow<List<GameOnList>> =
+        combine(repository.memory, gameIds) { memory, gameId ->
+            val ids = memory.games[gameId]?.listIds.orEmpty()
+            if (ids.isEmpty()) {
+                emptyList()
+            } else {
+                memory.summary
+                    ?.lists
+                    .orEmpty()
+                    .filter { it.id in ids }
+                    .map { GameOnList(it.id, it.name) }
+            }
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
     override fun onLoad() {
         viewModelScope.launch { combine(repository.account, gameIds, ::Pair).collect { follow(it.first, it.second) } }
     }
@@ -74,7 +93,15 @@ class GameLibraryViewModel(
         reading?.cancel()
         reading =
             viewModelScope.launch {
-                if (repository.readGame(gameId) is LibraryRead.Failed) failedFor.value = gameId
+                val readFailed = repository.readGame(gameId) is LibraryRead.Failed
+                val record = repository.memory.value.games[gameId]
+                val isOnAList = !record?.listIds.isNullOrEmpty()
+                if (readFailed) {
+                    failedFor.value = gameId
+                } else if (isOnAList) {
+                    // The game is on a list, and its name is in the lists' summary, which this page may not have read.
+                    repository.refreshSummary(maxAge = LISTS_MAX_AGE)
+                }
             }
     }
 
@@ -91,5 +118,10 @@ class GameLibraryViewModel(
             GameLibraryState.OnWishlist -> repository.removeFromWishlist(gameId)
             else -> Unit
         }
+    }
+
+    private companion object {
+        /** How old the lists' names may be when a game page opens, as the picker allows. */
+        val LISTS_MAX_AGE = 60.seconds
     }
 }

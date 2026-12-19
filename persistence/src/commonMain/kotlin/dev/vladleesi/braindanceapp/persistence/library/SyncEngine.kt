@@ -101,8 +101,14 @@ internal class SyncEngine(
         var unmatched = 0
         val touched = HashSet<Long>()
 
+        /**
+         * The date keys the committed steps changed. A step adds its keys inside its own commit, which a cancellation
+         * cannot split, so none is lost when the run is cancelled right after a step.
+         */
+        var changedDates = ChangedDates.None
+
         /** Whether a committed step left something the player must be told or the memory must show. */
-        val hasEffects: Boolean get() = rejection != null || serverChanged || listGone
+        val hasEffects: Boolean get() = rejection != null || serverChanged || listGone || !changedDates.isEmpty
 
         fun report(
             outcome: RunOutcome,
@@ -118,6 +124,7 @@ internal class SyncEngine(
             nextAttemptAt = nextAttemptAt,
             requests = requests,
             unmatched = unmatched,
+            changedDates = changedDates,
         )
     }
 
@@ -222,7 +229,10 @@ internal class SyncEngine(
                     }
                     return@repeat
                 }
-            val effects = commit(context) { store.applyResults(batch, response) }
+            val effects =
+                commit(context) {
+                    store.applyResults(batch, response).also { context.changedDates += it.changedDates }
+                }.effects
             context.serverChanged = context.serverChanged || effects.serverChanged
             context.touched += effects.touchedGames
             effects.failure?.let { context.rejection = it }
@@ -328,8 +338,8 @@ internal class SyncEngine(
         context: RunContext,
     ) {
         BLogger.warning(message = "A library change was refused as invalid and dropped")
-        val failure = commit(context) { store.discard(row) }
-        context.rejection = failure ?: context.rejection
+        val discarded = commit(context) { store.discard(row).also { context.changedDates += it.changed } }
+        context.rejection = discarded.failure ?: context.rejection
         context.serverChanged = true
         batchLimit = limits.maxChanges
     }
@@ -368,7 +378,7 @@ internal class SyncEngine(
                     store.startResync()
                     continue
                 }
-            val effects = commit(context) { store.applyPage(changes) }
+            val effects = commit(context) { store.applyPage(changes).also { context.changedDates += it.changedDates } }
             pages += 1
             context.serverChanged = context.serverChanged || effects.changed
             context.touched += effects.touchedGames

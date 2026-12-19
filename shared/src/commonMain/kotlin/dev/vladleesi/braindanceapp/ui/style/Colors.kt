@@ -44,6 +44,18 @@ val overlayWhiteWith80Alpha = Color(0xCCFFFFFF)
 val overlayBlackWith70Alpha = Color(0xB2000000)
 val overlayBlackWith80Alpha = Color(0xCC000000)
 
+/** The plate a picture box shows when its picture cannot be shown: three quiet tones and the marks over them. */
+@Immutable
+class PlateTones(
+    val a: Color,
+    val b: Color,
+    val c: Color,
+    val mark: Color,
+)
+
+val plateTonesDark = PlateTones(Color(0xFF1B202B), Color(0xFF202A45), Color(0xFF161A23), Color(0xFF3D4558))
+val plateTonesLight = PlateTones(Color(0xFFE8EBF1), Color(0xFFDCE2F0), Color(0xFFF1F3F7), Color(0xFFB4BDCD))
+
 // Google's sign-in button, whose colors Google's branding guidelines fix: its light button in the light theme and its
 // dark button in the dark theme.
 val googleLightFill = Color(0xFFFFFFFF)

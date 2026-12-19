@@ -7,6 +7,7 @@ import {
     ErrorKind,
     GameLibraryKind,
     type GameLibraryView,
+    type GameListLink,
     LibraryAccountKind,
     type LibraryCard,
     type LibraryListScreen,
@@ -45,6 +46,9 @@ export function libraryCard(id: number, overrides: Partial<Record<keyof LibraryC
         status: { name: "Playing" },
         releaseKind: ReleaseKind.Year,
         releaseText: "2026",
+        releaseYear: 2026,
+        addedText: "Dec 14, 2026",
+        addedShortText: "Dec 14",
         ...overrides,
     } as unknown as LibraryCard;
 }
@@ -299,6 +303,7 @@ export function fakeLibraryParts() {
 export function fakeGameLibrary(gameId: number) {
     return {
         library: new FakeObservable(gameLibraryView(GameLibraryKind.SignedOut)),
+        lists: new FakeObservable<GameListLink[]>([]),
         picker: fakePicker(),
         toggleWishlist: vi.fn(),
         retryLibrary: vi.fn(),

@@ -56,7 +56,8 @@ describe("usePopoverPlacement", () => {
         // Too narrow to stand beside a button: the tests of that set their own width.
         Object.defineProperty(window, "innerWidth", { value: 480, configurable: true });
         box = { current: document.createElement("div") };
-        opener = document.createElement("button");
+        // In the page, as a button that opens a popover is: one the page has replaced is not followed.
+        opener = document.body.appendChild(document.createElement("button"));
         openerTop = 100;
         openerLeft = 100;
         openerReads = 0;
@@ -68,6 +69,7 @@ describe("usePopoverPlacement", () => {
     });
 
     afterEach(() => {
+        opener.remove();
         Object.defineProperty(window, "innerWidth", { value: 1024, configurable: true });
         Object.defineProperty(window, "innerHeight", { value: 768, configurable: true });
     });
@@ -204,6 +206,66 @@ describe("usePopoverPlacement", () => {
         } finally {
             Object.defineProperty(window, "innerWidth", { value: 1024, configurable: true });
         }
+    });
+
+    it("keeps an open popover beside its button where it is when the button's label changes its width", () => {
+        vi.useFakeTimers({ toFake: ["requestAnimationFrame", "cancelAnimationFrame"] });
+        Object.defineProperty(window, "innerWidth", { value: 1440, configurable: true });
+        Object.defineProperty(window, "innerHeight", { value: 600, configurable: true });
+        let openerWidth = 176;
+        vi.spyOn(opener, "getBoundingClientRect").mockImplementation(
+            () => ({ ...rect(300, 100), right: 100 + openerWidth, width: openerWidth }) as DOMRect,
+        );
+        try {
+            // Under the button 600 - 8 - 348 = 244, and above it 300 - 8 - 88 = 204: neither has the popover's 300.
+            const view = mount(noToast, { ready: true, content: "Open", onNeedsDialog: () => {} });
+            const [observer] = FakeResizeObserver.instances;
+            const frame = () => act(() => vi.advanceTimersByTime(20));
+            expect(view.result.current.style.left, "at the button's right edge").toBe(100 + 176 + 8);
+            const top = view.result.current.style.top;
+            act(() => observer?.deliver());
+            frame();
+            // Picking a status gives the button a shorter label.
+            openerWidth = 160;
+            act(() => observer?.deliver());
+            frame();
+            expect(view.result.current.style.left, "where it stood, not 16px nearer").toBe(100 + 176 + 8);
+            expect(view.result.current.style.top).toBe(top);
+            // A longer one moves it out of the button's way.
+            openerWidth = 200;
+            act(() => observer?.deliver());
+            frame();
+            expect(view.result.current.style.left).toBe(100 + 200 + 8);
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    it("moves a toast that would cover an open popover aside, instead of moving the popover", () => {
+        Object.defineProperty(window, "innerWidth", { value: 1440, configurable: true });
+        Object.defineProperty(window, "innerHeight", { value: 600, configurable: true });
+        openerTop = 300;
+        openerLeft = 600;
+        // The popover beside the button, at 600 + 100 + 8 = 708 to 1028, meets a toast centred in the window.
+        vi.spyOn(box.current, "getBoundingClientRect").mockImplementation(
+            () =>
+                ({
+                    ...rect(Number.parseFloat(box.current.style.top) || 0),
+                    left: 708,
+                    right: 1028,
+                    width: 320,
+                }) as DOMRect,
+        );
+        const region = document.createElement("div");
+        vi.spyOn(region, "getBoundingClientRect").mockReturnValue({ ...rect(528), width: 300 } as DOMRect);
+        const open = { ready: true, content: "Open", onNeedsDialog: () => {} };
+        const view = mount({ showing: false, region: { current: region } }, open);
+        const placed = view.result.current.style;
+        view.rerender({ presence: { showing: true, region: { current: region } }, dialog: open });
+        expect(view.result.current.style, "not moved or capped for the toast").toEqual(placed);
+        expect(region.style.getPropertyValue("--bd-toast-left"), "centred in the room left of it").toBe("354px");
+        view.rerender({ presence: { showing: false, region: { current: region } }, dialog: open });
+        expect(region.style.getPropertyValue("--bd-toast-left")).toBe("");
     });
 
     it("measures the popover's width, which is 20rem and so 400px at a 20px root font size", () => {
@@ -538,7 +600,8 @@ describe("usePopoverPlacement", () => {
             const first = mount(noToast, { ready: true, onNeedsDialog: () => {} });
             first.unmount();
             tooShort();
-            opener = document.createElement("button");
+            opener.remove();
+            opener = document.body.appendChild(document.createElement("button"));
             vi.spyOn(opener, "getBoundingClientRect").mockImplementation(() => rect(openerTop, openerLeft));
             const asked = vi.fn();
             mount(noToast, { ready: false, onNeedsDialog: asked });
@@ -559,7 +622,8 @@ describe("usePopoverPlacement", () => {
             mount(noToast, { ready: true, slack: 0, onNeedsDialog: fits });
             expect(fits).not.toHaveBeenCalled();
             forgetMeasuredPinned();
-            opener = document.createElement("button");
+            opener.remove();
+            opener = document.body.appendChild(document.createElement("button"));
             vi.spyOn(opener, "getBoundingClientRect").mockImplementation(() => rect(openerTop, openerLeft));
             const tooMuch = vi.fn();
             mount(noToast, { ready: true, slack: 160, onNeedsDialog: tooMuch });

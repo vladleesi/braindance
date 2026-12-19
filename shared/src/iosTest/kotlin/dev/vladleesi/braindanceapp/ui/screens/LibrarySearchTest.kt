@@ -17,6 +17,9 @@ import dev.vladleesi.braindanceapp.navigation.LocalNavigator
 import dev.vladleesi.braindanceapp.navigation.NavigationState
 import dev.vladleesi.braindanceapp.navigation.Navigator
 import dev.vladleesi.braindanceapp.navigation.routes.BottomBarRoute
+import dev.vladleesi.braindanceapp.system.LibraryViewChoice
+import dev.vladleesi.braindanceapp.system.LibraryViewMode
+import dev.vladleesi.braindanceapp.system.LocalLibraryViewChoice
 import dev.vladleesi.braindanceapp.ui.library.fakeLibrary
 import dev.vladleesi.braindanceapp.ui.library.libraryParts
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
@@ -45,7 +48,10 @@ class LibrarySearchTest {
         runComposeUiTest {
             val navigator = navigator()
             setContent {
-                CompositionLocalProvider(LocalNavigator provides navigator) {
+                CompositionLocalProvider(
+                    LocalNavigator provides navigator,
+                    LocalLibraryViewChoice provides LibraryViewChoice(LibraryViewMode.Grid) {},
+                ) {
                     BraindanceTheme { LibraryScreen(Modifier, libraryParts(fakeLibrary())) }
                 }
             }
@@ -62,7 +68,10 @@ class LibrarySearchTest {
             val navigator = navigator()
             val fake = fakeLibrary()
             setContent {
-                CompositionLocalProvider(LocalNavigator provides navigator) {
+                CompositionLocalProvider(
+                    LocalNavigator provides navigator,
+                    LocalLibraryViewChoice provides LibraryViewChoice(LibraryViewMode.Grid) {},
+                ) {
                     BraindanceTheme { LibraryScreen(Modifier, libraryParts(fake)) }
                 }
             }

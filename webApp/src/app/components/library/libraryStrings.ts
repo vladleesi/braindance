@@ -10,6 +10,7 @@ import {
     navigationLibrary,
 } from "../../generated/resourceStrings";
 import {
+    libraryAddedOn,
     libraryBackToLibrary,
     libraryBannerStale,
     libraryCardAdult,
@@ -88,6 +89,9 @@ import {
     libraryTabLists,
     libraryTabWishlist,
     libraryTryAgain,
+    libraryViewGrid,
+    libraryViewLabel,
+    libraryViewList,
 } from "../../generated/resourceStrings.library";
 
 // The words of the library's pages, picker, and dialogs. They load with the library's code. The notices and the
@@ -97,6 +101,8 @@ import type { LibrarySection, LibraryStatusKey } from "braindance";
 
 const caption = "Add to collection";
 const captionIn = "In your collection";
+/** The pill of a game with no known status. Its name starts with these words, as speech input says them. */
+const setStatus = "Set status";
 
 export const libraryStrings = {
     title: navigationLibrary,
@@ -132,9 +138,9 @@ export const libraryStrings = {
     sortName: librarySortName,
     sortRelease: librarySortRelease,
     sortListOrder: librarySortListOrder,
-    viewLabel: "View",
-    viewGrid: "Grid",
-    viewList: "List",
+    viewLabel: libraryViewLabel,
+    viewGrid: libraryViewGrid,
+    viewList: libraryViewList,
 
     guestTitle: libraryGuestTitle,
     guestBody: libraryGuestBody,
@@ -168,6 +174,22 @@ export const libraryStrings = {
     quickLabelUnavailable: libraryCardRemoveUnavailable,
     editList: libraryListEdit,
     cover: (title: string) => `${title} cover`,
+    addedOn: libraryAddedOn,
+
+    /** The words of the list view's table on a computer. Only the table has them, so the apps' strings do not. */
+    table: {
+        game: "Game",
+        status: "Status",
+        release: "Release",
+        yourStatus: "Your status",
+        added: "Added",
+        addedToList: "Added to list",
+        /** The fourth column holds the buttons, and has no visible heading. */
+        actions: "Actions",
+        setStatus,
+        pillName: (title: string, status: string) => `Status of ${title}: ${status}. Change`,
+        pillNameUnset: (title: string) => `${setStatus} of ${title}`,
+    },
 
     picker: {
         /** The heading's text, which is also the dialog's name, so the name holds the words that are on screen. */

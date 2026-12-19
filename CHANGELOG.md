@@ -27,6 +27,12 @@ The Braindance API is versioned and released separately.
 - When Google sign-in, connecting Google, or saving a passkey fails on the device, the app now says what went wrong,
   such as a missing screen lock, with a short error code to quote to support. On Android, a Google sign-in that stopped
   without a word now says so.
+- Your library can show a list as well as covers: switch between Grid and List next to the sort order. Each row shows
+  the game's status and when you added it, such as "Playing · Added Dec 14". The app remembers your choice.
+- A game's page names the lists it is on, under the library buttons. Each opens its list, and "N more" opens the
+  picker.
+- A cover that can't load now shows plain artwork with the game's name, the same for each game everywhere.
+- Event logos show whole, at their own shape, on event cards and on the event's page.
 
 ### Android
 
@@ -58,12 +64,19 @@ The Braindance API is versioned and released separately.
 - If you sign out in another tab or window, or sign in there with another account, the pages you still have open while
   signed in load again at once instead of showing the previous account. Anything you were typing on them is not kept.
   Pages you have open as a guest stay as they are.
+- The list view shows when you added each game. On a computer the list is a table with the date in its own column, and
+  each status opens the picker. On a phone each row reads like "Playing · Added Dec 14".
+- A game's page names the lists it is on, under the library buttons. Each opens its list, and "N more" opens the
+  picker.
+- A cover that can't load now shows plain artwork with the game's name, the same for each game everywhere.
+- Event logos show whole, at their own shape, on event cards and on the event's page.
 
 ### Website and documentation
 
 - The web app is no longer called experimental: it is a full platform alongside Android and iOS.
 - The privacy policy says the Android and iOS apps keep a copy of your library on the device, delete it when you sign
   out or your session ends, and leave it out of device backups.
+- The privacy policy says the apps keep your theme and your grid or list choice on the device.
 
 ## 0.39.0 — 2026-12-12
 

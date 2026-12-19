@@ -6,30 +6,53 @@ import { useApp, usePreferences } from "../../bridge/AppContext";
 import { LibraryViewKind } from "../../bridge/preferences";
 import { useObservable } from "../../bridge/useObservable";
 import { Link } from "../../router/Link";
-import { strings } from "../../strings";
 import { GridSkeleton } from "../browse/collections";
+import { usePhoneLayout } from "../browse/PageParts";
 import { Button, IconButton } from "../ui/Button";
-import { CoverPicture } from "../ui/CoverCard";
 import { classes } from "../ui/classes";
 import { Icon } from "../ui/Icon";
 import { FailedSection, SectionNotice } from "../ui/SectionNotice";
+import { CardMedia, cardLabel, LabelMark, releaseLine } from "./CardParts";
 import { EmptyBlock } from "./EmptyBlock";
+import { LibraryTable, PhoneRowsSkeleton, type SecondColumn, TableSkeleton } from "./LibraryTable";
 import { libraryStrings } from "./libraryStrings";
 
 const words = libraryStrings;
 const cardSizes = "(width < 48em) 45vw, 12.5rem";
 
-/** What a card's second line says: its status or release, or where it stands when it is on a list. */
-function cardLabel(card: LibraryCard, onList: boolean): string | null {
-    if (card.standing.name === "InCollection" && card.status) return strings.libraryNotice.status[card.status.name];
-    if (card.standing.name === "OnWishlist") return onList ? words.onWishlist : null;
-    if (onList && card.standing.name === "NotInLibrary") return words.notInLibrary;
-    return null;
-}
-
-function releaseLine(card: LibraryCard): string | null {
-    if (card.releaseKind.name === "ToBeAnnounced") return words.toBeAnnounced;
-    return card.releaseText ?? null;
+/**
+ * A phone row's line under the title: the release on the wishlist, the status or where the game stands, then when the
+ * game was added. The status has its icon in front of it, wherever it comes in the line. The line breaks between its two
+ * pieces, the words and the date, and the date stays whole.
+ */
+function RowMeta({
+    card,
+    onList,
+    showRelease,
+    added,
+}: {
+    card: LibraryCard;
+    onList: boolean;
+    showRelease: boolean;
+    added: string | null;
+}) {
+    const release = showRelease ? releaseLine(card) : null;
+    const label = cardLabel(card, onList);
+    if (!release && !label && !added) return null;
+    return (
+        <span className="bd-card__meta bd-lib-meta">
+            {(release || label) && (
+                <span className="bd-lib-meta__part">
+                    {release && (label ? `${release} · ` : release)}
+                    {label && <LabelMark card={card} onList={onList} />}
+                    {label}
+                    {added && " ·"}
+                </span>
+            )}
+            {(release || label) && added && " "}
+            {added && <span className="bd-lib-meta__part bd-lib-meta__date">{added}</span>}
+        </span>
+    );
 }
 
 /**
@@ -54,29 +77,19 @@ export function GameCard({
     lazy: boolean;
 }) {
     const label = cardLabel(card, onList);
-    const meta = [showRelease ? releaseLine(card) : null, label].filter(Boolean).join(" · ");
+    const lead = [showRelease ? releaseLine(card) : null, label].filter(Boolean).join(" · ");
     const title = card.title ?? words.unavailableGame;
-    const media = (
-        <span className="bd-card__media">
-            {card.image ? (
-                <CoverPicture
-                    image={card.image}
-                    sizes={cardSizes}
-                    className="bd-card__image"
-                    alt={words.cover(title)}
-                    loading={lazy ? "lazy" : "eager"}
-                    decoding="async"
-                />
-            ) : (
-                <span className="bd-card__fallback" aria-hidden="true" />
-            )}
-            {card.adult && <span className="bd-card__badge">{words.adult}</span>}
-        </span>
-    );
+    // A row says when the game was added, in its own piece, so a narrow line breaks between pieces and not in a date.
+    const added = row && card.addedShortText ? words.addedOn(card.addedShortText) : null;
+    const media = <CardMedia card={card} title={title} sizes={cardSizes} lazy={lazy} />;
     const text = (
         <span className="bd-card__text">
             <span className="bd-card__title">{title}</span>
-            {meta && <span className="bd-card__meta">{meta}</span>}
+            {row ? (
+                <RowMeta card={card} onList={onList} showRelease={showRelease} added={added} />
+            ) : (
+                lead && <span className="bd-card__meta">{lead}</span>
+            )}
             {card.title == null && <span className="bd-card__meta">{words.unavailableHint}</span>}
         </span>
     );
@@ -97,10 +110,11 @@ export function GameCard({
                 <button
                     type="button"
                     className="bd-lib-card__quick"
+                    data-game-control={card.id}
                     aria-label={card.title == null ? words.quickLabelUnavailable : words.quickLabel(title)}
                     onClick={(event) => onPick(card, event.currentTarget)}
                 >
-                    <Icon name="more" size={20} strokeWidth={2.4} />
+                    <Icon name="more" size={18} strokeWidth={3} />
                 </button>
             )}
         </div>
@@ -208,6 +222,7 @@ export function ResultsToolbar({
  */
 export function ResultsBody({
     results,
+    heading,
     empty,
     onList,
     showRelease,
@@ -216,6 +231,8 @@ export function ResultsBody({
     onRetry,
 }: {
     results: LibraryResults;
+    /** The page's heading, which names the list or the table of games. */
+    heading: string;
     /** What an empty page says when no search is active. */
     empty: string;
     onList: boolean;
@@ -226,7 +243,11 @@ export function ResultsBody({
 }) {
     const preferences = usePreferences();
     const view = useObservable(preferences.libraryView.state);
+    const phone = usePhoneLayout();
     const row = view === LibraryViewKind.List;
+    // A computer's list view is a table, and a phone's is rows of the same games without its columns.
+    const table = row && !phone;
+    const second: SecondColumn = onList ? "yours" : showRelease ? "release" : "status";
     switch (results.phase.name) {
         case "Loading":
             return (
@@ -234,7 +255,13 @@ export function ResultsBody({
                     <p className="bd-visually-hidden" role="status">
                         {words.loading}
                     </p>
-                    <GridSkeleton kind="covers" count={12} />
+                    {!row ? (
+                        <GridSkeleton kind="covers" count={12} />
+                    ) : table ? (
+                        <TableSkeleton heading={heading} second={second} sort={results.sort.name} />
+                    ) : (
+                        <PhoneRowsSkeleton />
+                    )}
                 </>
             );
         case "Failed":
@@ -259,20 +286,35 @@ export function ResultsBody({
                             {words.reloadFailed}
                         </SectionNotice>
                     )}
-                    <ul className={classes("bd-lib-grid", row && "bd-lib-grid--rows")} aria-label={words.allGames}>
-                        {results.cards.map((card, index) => (
-                            <li key={card.id ?? `gone-${index}`} className="bd-lib-grid__item">
-                                <GameCard
-                                    card={card}
-                                    onList={onList}
-                                    showRelease={showRelease}
-                                    row={row}
-                                    onPick={onPick}
-                                    lazy={index >= 12}
-                                />
-                            </li>
-                        ))}
-                    </ul>
+                    {table ? (
+                        <LibraryTable
+                            cards={results.cards}
+                            heading={heading}
+                            second={second}
+                            sort={results.sort.name}
+                            onPick={onPick}
+                        />
+                    ) : (
+                        <ul
+                            className={classes("bd-lib-grid", row && "bd-lib-grid--rows")}
+                            aria-label={heading}
+                            tabIndex={-1}
+                            data-focus-fallback=""
+                        >
+                            {results.cards.map((card, index) => (
+                                <li key={card.id ?? `gone-${index}`} className="bd-lib-grid__item">
+                                    <GameCard
+                                        card={card}
+                                        onList={onList}
+                                        showRelease={showRelease}
+                                        row={row}
+                                        onPick={onPick}
+                                        lazy={index >= 12}
+                                    />
+                                </li>
+                            ))}
+                        </ul>
+                    )}
                     <div className="bd-more">
                         <p className="bd-more__count" aria-live="polite">
                             {words.showing(results.loadedCountText, results.totalText)}

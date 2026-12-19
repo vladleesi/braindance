@@ -7,9 +7,8 @@ import dev.vladleesi.braindanceapp.data.auth.DeviceSession
 import dev.vladleesi.braindanceapp.data.auth.IdentityProvider
 import dev.vladleesi.braindanceapp.data.auth.LinkedIdentity
 import dev.vladleesi.braindanceapp.data.auth.Passkey
-import kotlinx.datetime.LocalDate
+import dev.vladleesi.braindanceapp.utils.dayIn
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
@@ -238,5 +237,3 @@ private fun deviceRows(
             lastActiveOn = lastUsed?.takeUnless { activeNow }?.dayIn(zone),
         )
     }
-
-private fun Instant.dayIn(zone: TimeZone): LocalDate = toLocalDateTime(zone).date

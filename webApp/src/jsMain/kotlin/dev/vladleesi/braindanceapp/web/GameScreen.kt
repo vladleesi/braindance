@@ -24,6 +24,7 @@ import dev.vladleesi.braindanceapp.ui.viewmodels.GameDetailsViewModel
 import dev.vladleesi.braindanceapp.ui.viewmodels.GameFact
 import dev.vladleesi.braindanceapp.ui.viewmodels.GameLibraryState
 import dev.vladleesi.braindanceapp.ui.viewmodels.GameLibraryViewModel
+import dev.vladleesi.braindanceapp.ui.viewmodels.GameOnList
 import dev.vladleesi.braindanceapp.ui.viewmodels.GameOrigin
 import dev.vladleesi.braindanceapp.ui.viewmodels.GameWebsite
 import dev.vladleesi.braindanceapp.ui.viewmodels.OriginRelation
@@ -437,6 +438,16 @@ class GameLibraryView internal constructor(
     val status: LibraryStatusKey? = (state as? GameLibraryState.InCollection)?.status?.toKey()
 }
 
+/** One of the player's lists a game is on, as a link to the list's page. */
+@JsExport
+class GameListLink internal constructor(
+    list: GameOnList,
+) {
+    val id: String = list.id
+    val name: String = list.name
+    val path: String = AppPage.LibraryList(list.id).toWebPath()
+}
+
 /**
  * A game's page: its details, its versions switched in place, similar games, and the library buttons of the version
  * that shows. The [picker] belongs to this page.
@@ -463,6 +474,8 @@ class GameScreen internal constructor(
             }.stateIn(viewModel.viewModelScope, SharingStarted.Eagerly, id.toLong())
     private val libraryModel = scope.viewModel("game-library") { GameLibraryViewModel(shownGameId, libraryRepository) }
     private val libraryView = DerivedView(libraryModel.state.value, ::GameLibraryView)
+    private val listsView =
+        DerivedView(libraryModel.lists.value) { lists -> lists.map(::GameListLink).toTypedArray() }
     private val view =
         DerivedView(viewModel.gameDetailsState.value to viewModel.recommendations.value) { (details, similar) ->
             toView(details, similar)
@@ -472,6 +485,9 @@ class GameScreen internal constructor(
 
     /** The library buttons: placeholders until the session is known, sign-in for a guest. */
     val library: Observable<GameLibraryView> = libraryView.observable
+
+    /** The player's lists the game is on, for "On your lists": empty for a game on none, and until they are read. */
+    val lists: Observable<Array<GameListLink>> = listsView.observable
     val picker: CollectionPicker =
         CollectionPicker(
             scope.viewModel("game-picker") { CollectionPickerViewModel(libraryRepository) },
@@ -483,6 +499,7 @@ class GameScreen internal constructor(
         libraryModel.load()
         view.follow(viewModel.viewModelScope, combine(viewModel.gameDetailsState, viewModel.recommendations, ::Pair))
         libraryView.follow(viewModel.viewModelScope, libraryModel.state)
+        listsView.follow(viewModel.viewModelScope, libraryModel.lists)
     }
 
     /** Adds the game to the wishlist, or takes it off. Does nothing for a game in the collection or a guest. */

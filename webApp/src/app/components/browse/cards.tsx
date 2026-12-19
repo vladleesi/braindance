@@ -4,7 +4,6 @@ import type { EventCard, GameCard, GiveawayCard } from "braindance";
 import { Fragment, type ReactNode } from "react";
 import { strings } from "../../strings";
 import { CardBadge, CoverCard } from "../ui/CoverCard";
-import { Icon } from "../ui/Icon";
 
 /**
  * The browser's `sizes` for each card width, phone first. Kotlin gives covers in widths from 180 to 540 px. Below 48em
@@ -129,7 +128,7 @@ export function eventDate(event: EventCard): string {
     }
 }
 
-/** An event's art card: its logo, or its name over a calendar when it has none, with its status. */
+/** An event's art card: its logo, or the wide plate when it has none, with its status. */
 export function EventArt({ event, lazy = true }: { event: EventCard; lazy?: boolean }) {
     const status = event.status.name;
     return (
@@ -141,13 +140,8 @@ export function EventArt({ event, lazy = true }: { event: EventCard; lazy?: bool
             aspect="art"
             sizes={cardSizes.art}
             lazy={lazy}
+            imageRatio
             className="bd-card--event"
-            placeholder={
-                <span className="bd-card__placeholder" aria-hidden="true">
-                    <Icon name="calendar" size={26} strokeWidth={1.6} />
-                    <span className="bd-card__placeholder-name">{event.name}</span>
-                </span>
-            }
             badges={
                 <CardBadge>
                     {status === "Live" && <span className="bd-live-dot" aria-hidden="true" />}

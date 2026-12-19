@@ -55,23 +55,12 @@ interface ShownToast {
 /**
  * Short confirmations, such as "Link copied" or a coming-soon note: an inverse pill above the bottom bar, announced
  * politely, gone after four seconds unless the pointer or focus is on it. A toast with an action or a link stays eight
- * seconds. Both wait while a modal dialog covers the page. A new message replaces the one showing.
+ * seconds. A modal dialog over the page does not hold it: the dialog, such as the picker, already shows what changed,
+ * and a toast that waited behind it would come back stale once it closes. A new message replaces the one showing.
  */
 export function ToastProvider({ children }: { children: ReactNode }) {
     const [toast, setToast] = useState<ShownToast | null>(null);
     const [held, setHeld] = useState(false);
-    // A modal dialog, such as the phone's picker sheet, makes the page inert and covers the toast, so nothing in it can
-    // be reached. The toast waits until the dialog is gone, and then has its whole time.
-    const [covered, setCovered] = useState(false);
-    useEffect(() => {
-        const root = document.getElementById("root");
-        if (!root || typeof MutationObserver === "undefined") return;
-        const read = () => setCovered(root.hasAttribute("inert"));
-        read();
-        const watch = new MutationObserver(read);
-        watch.observe(root, { attributes: true, attributeFilter: ["inert"] });
-        return () => watch.disconnect();
-    }, []);
     const region = useRef<HTMLDivElement>(null);
     const showing = toast !== null;
     const presence = useMemo<ToastPresence>(() => ({ showing, region }), [showing]);
@@ -85,11 +74,19 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         closing?.options.onClose?.();
     }, []);
     const lasting = toast !== null && (toast.options.action !== undefined || toast.options.link !== undefined);
+    // A control that had focus and went with its toast, such as a link that was followed, takes the focus away without
+    // a blur event, and the pointer that rested on one leaves no pointerleave until it moves. Each new toast reads
+    // whether it is held from where the focus and the pointer are now, so it is never held by one that has gone.
     useEffect(() => {
-        if (!toast || held || covered) return;
+        if (!toast) return;
+        const box = region.current;
+        setHeld(!!box && (box.contains(document.activeElement) || box.matches(":hover")));
+    }, [toast]);
+    useEffect(() => {
+        if (!toast || held) return;
         const timer = window.setTimeout(() => close(toast), lasting ? SHOWN_WITH_ACTION_MS : SHOWN_MS);
         return () => window.clearTimeout(timer);
-    }, [toast, held, covered, lasting, close]);
+    }, [toast, held, lasting, close]);
     return (
         <ToastContext.Provider value={show}>
             <ToastPresenceContext.Provider value={presence}>{children}</ToastPresenceContext.Provider>

@@ -127,6 +127,14 @@ export const gameDetailsAddToCollection = "Add to collection";
 
 export const gameDetailsNotFound = "This game could not be found.";
 
+export const gameDetailsOnLists = "On your lists:";
+
+export const gameDetailsOnListsAnd = "and";
+
+export function gameDetailsOnListsMore(arg1: number): string {
+    return `${String(arg1)} more`;
+}
+
 export const gameDetailsOnWishlist = "On wishlist";
 
 export const gameDetailsRelated = "Related";

@@ -5,6 +5,7 @@ package dev.vladleesi.braindanceapp.ui.viewmodels
 import androidx.lifecycle.viewModelScope
 import dev.vladleesi.braindanceapp.data.auth.AuthState
 import dev.vladleesi.braindanceapp.data.library.LibraryRules
+import dev.vladleesi.braindanceapp.data.repository.LibraryMemory
 import dev.vladleesi.braindanceapp.data.repository.LibraryRead
 import dev.vladleesi.braindanceapp.data.repository.LibraryReadFailure
 import dev.vladleesi.braindanceapp.data.repository.LibraryRepository
@@ -18,14 +19,16 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.datetime.TimeZone
 
 /**
  * One of the player's lists: its header and games, with edit and delete. The list may be one the player made a moment
- * ago, whose first read waits for it to exist on the server.
+ * ago, whose first read waits for it to exist on the server. [zone] is the device's, read at every state.
  */
 class LibraryListViewModel(
     val listId: String,
     private val repository: LibraryRepository,
+    private val zone: () -> TimeZone = { TimeZone.currentSystemDefault() },
 ) : ScreenViewModel() {
     private val firstHeader = MutableStateFlow<ListHeader?>(null)
     private val readNotFound = MutableStateFlow(false)
@@ -71,12 +74,18 @@ class LibraryListViewModel(
                 summary = memory.summary,
                 // The overview is newer than the first read: a list missing from it is gone, such as one just deleted.
                 notFound = notFound || (memory.summary != null && listed == null),
-                pager =
-                    page.mapItems { entry ->
-                        LibraryItem(entry.gameId, memory.games[entry.gameId]?.standing ?: entry.standing, entry.facts)
-                    },
+                pager = shownPage(page, memory, zone()),
             )
         }.stateIn(viewModelScope, SharingStarted.Eagerly, initialState())
+
+    private fun shownPage(
+        page: PagerState<ListEntry>,
+        memory: LibraryMemory,
+        zone: TimeZone,
+    ): PagerState<LibraryItem> =
+        page.mapItems { entry ->
+            entry.toItem(memory.games[entry.gameId]?.standing ?: entry.standing, listId, zone, memory.datesCurrentFrom)
+        }
 
     override fun onLoad() {
         viewModelScope.launch { repository.account.collect(::follow) }
@@ -188,6 +197,6 @@ class LibraryListViewModel(
             header = null,
             summary = repository.memory.value.summary,
             notFound = false,
-            pager = pager.state.value.mapItems { LibraryItem(it.gameId, it.standing, it.facts) },
+            pager = shownPage(pager.state.value, repository.memory.value, zone()),
         )
 }

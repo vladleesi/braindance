@@ -15,6 +15,14 @@ sealed interface GameStanding {
         val status: LibraryStatus?,
     ) : GameStanding
 
+    /** Whether both are in the collection, both on the wishlist, or both in neither, whatever the status. */
+    fun isOnTheSameSideAs(other: GameStanding): Boolean =
+        when (this) {
+            is InCollection -> other is InCollection
+            OnWishlist -> other == OnWishlist
+            NotInLibrary -> other == NotInLibrary
+        }
+
     companion object {
         /** The standing for a status as the backend writes it, or [NotInLibrary] when there is none. */
         fun ofApiName(apiName: String?): GameStanding =

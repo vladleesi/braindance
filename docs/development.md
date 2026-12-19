@@ -162,6 +162,11 @@ default content color.
   The web app has its own copy of the palette in `webApp/src/app/styles/tokens.css`. Keep it, the colors and storage
   key in the inline theme script of `webApp/index.html`, and `THEME_KEY` in `core` in step with `Colors.kt` and the
   preference.
+- The Library's grid or list choice is a device setting kept beside the theme (`braindance.libraryView`, `grid` or
+  `list`, in the apps' preferences, with `LibraryViewMode` and `LibraryViewChoice` in `core` and `shared`). A missing or
+  unknown value reads as the grid, and signing out leaves it alone. The list is one column of rows on every window
+  size. On Android the backup rules leave the file out, as they do the theme. On iOS the choice is in the app's
+  `NSUserDefaults`, which iCloud and computer backups include, as they do the theme.
 
 | Piece | Where | Use |
 | --- | --- | --- |

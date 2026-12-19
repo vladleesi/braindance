@@ -13,6 +13,7 @@ import dev.vladleesi.braindanceapp.data.library.SyncChangeResult
 import dev.vladleesi.braindanceapp.data.library.SyncResponse
 import dev.vladleesi.braindanceapp.data.repository.LibraryFailure
 import dev.vladleesi.braindanceapp.data.repository.LibraryGameFacts
+import dev.vladleesi.braindanceapp.data.repository.ListGameKey
 import dev.vladleesi.braindanceapp.persistence.BraindanceDatabase
 import dev.vladleesi.braindanceapp.persistence.EMPTY_OBJECT
 import dev.vladleesi.braindanceapp.persistence.normalizedJson
@@ -39,12 +40,23 @@ internal class LibraryStore(
     private val games = database.games()
     private val lists = database.lists()
     private val items = database.listItems()
+    private val itemRows = database.listItemRows()
     private val itemCounts = database.listItemCounts()
     private val queue = database.queue()
     private val pending = database.pending()
     private val state = database.syncState()
 
     private fun now(): Long = clock.now().toEpochMilliseconds()
+
+    /**
+     * Runs [block] as one write transaction with a ledger of the date keys it changes. Every write of a row that a page
+     * shows goes through the ledger's helpers, so [DateLedger.changed] at the end of [block] is what pages read before
+     * must stop trusting. A transaction that throws leaves the database as it was and reports nothing.
+     */
+    private suspend fun <T> dateTransaction(block: suspend DateLedger.() -> T): T =
+        database.withWriteTransaction { DateLedger().block() }
+
+    private fun DateLedger.done(): WriteResult = WriteResult.Done(changed())
 
     // Ownership and state
 
@@ -88,23 +100,38 @@ internal class LibraryStore(
         /** What the game's page showed of it, for a game the server's own facts have not reached yet. */
         hint: LibraryGameFacts? = null,
     ): WriteResult =
-        database.withWriteTransaction {
+        dateTransaction {
             val sync = checkNotNull(state.get())
             val row = entries.get(gameId)
             val onShelf = row != null && row.shelf != SHELF_ABSENT
             val cap = sync.capsGames
             if (!onShelf && cap != null && entries.countOnShelves() >= cap) {
-                return@withWriteTransaction WriteResult.Refused(LibraryFailure.LibraryFull(cap))
+                return@dateTransaction WriteResult.Refused(LibraryFailure.LibraryFull(cap))
             }
             val now = now()
             val restore = if (onShelf) null else restoreFields
-            entries.upsert(
+            val shelf = if (status == WISHLIST) SHELF_WISHLIST else SHELF_COLLECTION
+            // A change the server has not seen leaves its own date in force when the game ends where the server holds
+            // it. A crossing, or a return after a removal, is dated by the server again, so by now until it says.
+            val unsent = pending.get(KIND_ENTRY, gameId.toString())?.sentRevision == null
+            val sameShelfAsServer = row?.serverStatus != null && shelfOf(row.serverStatus) == shelf
+            val keepsServerDate = unsent && sameShelfAsServer
+            val staysOnSameShelf = onShelf && row.shelf == shelf
+            putEntry(
+                row,
                 EntryRow(
                     gameId = gameId,
-                    shelf = if (status == WISHLIST) SHELF_WISHLIST else SHELF_COLLECTION,
+                    shelf = shelf,
                     status = status,
                     fields = if (onShelf) row.fields else normalizedJson(restore),
-                    addedAt = if (onShelf) row.addedAt else now,
+                    // The server dates a game again when it enters the library or crosses between the wishlist and the
+                    // collection, so the page does not show the other side's date until the server's arrives.
+                    addedAt =
+                        when {
+                            keepsServerDate -> row.serverAddedAt ?: now
+                            staysOnSameShelf -> row.addedAt
+                            else -> now
+                        },
                     serverStatus = row?.serverStatus,
                     serverFields = row?.serverFields,
                     serverAddedAt = row?.serverAddedAt,
@@ -120,18 +147,18 @@ internal class LibraryStore(
             merge(PendingTarget.entry(gameId), JsonObject(set), removed = false, now)
             dropEntryIfNoop(gameId)
             hint?.let { storeHint(gameId, it) }
-            WriteResult.Done
+            done()
         }
 
     /** Takes the game off its shelf and returns the optional fields it had, so that taking it back can restore them. */
-    suspend fun removeEntry(gameId: Long): String? =
-        database.withWriteTransaction {
-            val row = entries.get(gameId) ?: return@withWriteTransaction null
+    suspend fun removeEntry(gameId: Long): RemovedEntry =
+        dateTransaction {
+            val row = entries.get(gameId) ?: return@dateTransaction RemovedEntry(null, changed())
             val old = row.fields
-            entries.upsert(row.copy(shelf = SHELF_ABSENT, status = null))
+            putEntry(row, row.copy(shelf = SHELF_ABSENT, status = null))
             merge(PendingTarget.entry(gameId), EMPTY_OBJECT, removed = true, now())
             dropEntryIfNoop(gameId)
-            old
+            RemovedEntry(old, changed())
         }
 
     suspend fun createList(
@@ -139,18 +166,18 @@ internal class LibraryStore(
         name: String,
         description: String?,
     ): WriteResult =
-        database.withWriteTransaction {
+        dateTransaction {
             val sync = checkNotNull(state.get())
             val cap = sync.capsLists
             if (cap != null && lists.countPresent() >= cap) {
-                return@withWriteTransaction WriteResult.Refused(LibraryFailure.ListLimit(cap))
+                return@dateTransaction WriteResult.Refused(LibraryFailure.ListLimit(cap))
             }
             val now = now()
             lists.upsert(
                 ListRow(id, true, name, description, now, null, null, null, sync.generation),
             )
             merge(PendingTarget.list(id), listFields(name, description), removed = false, now)
-            WriteResult.Done
+            done()
         }
 
     suspend fun editList(
@@ -158,25 +185,28 @@ internal class LibraryStore(
         name: String,
         description: String?,
     ): WriteResult =
-        database.withWriteTransaction {
+        dateTransaction {
             val row =
                 lists.get(id)?.takeIf { it.present }
-                    ?: return@withWriteTransaction WriteResult.Refused(LibraryFailure.ListGone)
+                    ?: return@dateTransaction WriteResult.Refused(LibraryFailure.ListGone)
             lists.upsert(row.copy(name = name, description = description))
             merge(PendingTarget.list(id), listFields(name, description), removed = false, now())
             dropListIfNoop(id)
-            WriteResult.Done
+            done()
         }
 
-    /** Hides the list, drops the changes waiting for its games, and queues its delete. Returns the list's name. */
-    suspend fun deleteList(id: String): String? =
-        database.withWriteTransaction {
-            val row = lists.get(id)?.takeIf { it.present } ?: return@withWriteTransaction null
+    /**
+     * Hides the list, drops the changes waiting for its games, and queues its delete. Returns the list's name and every
+     * game it showed, or null when there is no such list.
+     */
+    suspend fun deleteList(id: String): DeletedList? =
+        dateTransaction {
+            val row = lists.get(id)?.takeIf { it.present } ?: return@dateTransaction null
             lists.upsert(row.copy(present = false))
-            items.hideForList(id)
+            hideItemsOf(id)
             pending.deleteItemsOfList(id)
             merge(PendingTarget.list(id), EMPTY_OBJECT, removed = true, now())
-            row.name
+            DeletedList(row.name, changed())
         }
 
     suspend fun setOnList(
@@ -185,25 +215,27 @@ internal class LibraryStore(
         on: Boolean,
         hint: LibraryGameFacts? = null,
     ): WriteResult =
-        database.withWriteTransaction {
+        dateTransaction {
             val sync = checkNotNull(state.get())
             val list =
                 lists.get(listId)?.takeIf { it.present }
-                    ?: return@withWriteTransaction WriteResult.Refused(LibraryFailure.ListGone)
+                    ?: return@dateTransaction WriteResult.Refused(LibraryFailure.ListGone)
             val item = items.get(listId, gameId)
-            if (on == (item?.present == true)) return@withWriteTransaction WriteResult.Done
+            val wasOnList = item?.present == true
+            if (on == wasOnList) return@dateTransaction done()
             if (on) {
                 val perList = sync.capsGamesPerList
                 if (perList != null && itemCounts.countInList(listId) >= perList) {
-                    return@withWriteTransaction WriteResult.Refused(LibraryFailure.ListFull(list.name, perList))
+                    return@dateTransaction WriteResult.Refused(LibraryFailure.ListFull(list.name, perList))
                 }
                 val total = sync.capsListGamesTotal
                 if (total != null && itemCounts.countInAllLists() >= total) {
-                    return@withWriteTransaction WriteResult.Refused(LibraryFailure.ListItemsFull(total))
+                    return@dateTransaction WriteResult.Refused(LibraryFailure.ListItemsFull(total))
                 }
             }
             val now = now()
-            items.upsert(
+            putItem(
+                item,
                 ListItemRow(
                     listId = listId,
                     gameId = gameId,
@@ -218,7 +250,7 @@ internal class LibraryStore(
             merge(PendingTarget.item(listId, gameId), EMPTY_OBJECT, removed = !on, now)
             dropItemIfNoop(listId, gameId)
             if (on) hint?.let { storeHint(gameId, it) }
-            WriteResult.Done
+            done()
         }
 
     /**
@@ -302,7 +334,7 @@ internal class LibraryStore(
     }
 
     /** A change that leaves the entry as the server holds it is no change, unless a request is in flight. */
-    private suspend fun dropEntryIfNoop(gameId: Long) {
+    private suspend fun DateLedger.dropEntryIfNoop(gameId: Long) {
         val row = entries.get(gameId) ?: return
         val change = pending.get(KIND_ENTRY, gameId.toString()) ?: return
         val same =
@@ -313,7 +345,12 @@ internal class LibraryStore(
             }
         if (same && change.sentRevision == null) {
             pending.delete(KIND_ENTRY, gameId.toString())
-            if (row.shelf == SHELF_ABSENT) entries.delete(gameId)
+            if (row.shelf == SHELF_ABSENT) {
+                dropEntry(row, gameId)
+            } else {
+                // The server never saw the change, so its date stands, not the one a crossing or a return gave it.
+                putEntry(row, row.copy(addedAt = row.serverAddedAt ?: row.addedAt))
+            }
         }
     }
 
@@ -326,7 +363,7 @@ internal class LibraryStore(
     private fun ListRow.matchesServer(): Boolean =
         present && serverName != null && name == serverName && description == serverDescription
 
-    private suspend fun dropItemIfNoop(
+    private suspend fun DateLedger.dropItemIfNoop(
         listId: String,
         gameId: Long,
     ) {
@@ -335,7 +372,12 @@ internal class LibraryStore(
         val change = pending.get(KIND_LIST_ITEM, key) ?: return
         if (row.present == row.serverPresent && change.sentRevision == null) {
             pending.delete(KIND_LIST_ITEM, key)
-            if (!row.present) items.delete(listId, gameId)
+            if (row.present) {
+                // As for an entry: a put back that cancels a removal is not a new date.
+                putItem(row, row.copy(addedAt = row.serverAddedAt ?: row.addedAt))
+            } else {
+                dropItem(row, listId, gameId)
+            }
         }
     }
 
@@ -349,6 +391,63 @@ internal class LibraryStore(
                 "description" to (description?.let { JsonPrimitive(it) } ?: JsonNull),
             ),
         )
+
+    // The only writes of rows that pages show. Each tells the ledger what the row showed before, as the caller
+    // holds it.
+
+    private suspend fun DateLedger.putEntry(
+        before: EntryRow?,
+        row: EntryRow,
+    ) {
+        entries.upsert(row)
+        entryWritten(row.gameId, before, row)
+    }
+
+    private suspend fun DateLedger.dropEntry(
+        before: EntryRow?,
+        gameId: Long,
+    ) {
+        entries.delete(gameId)
+        entryWritten(gameId, before, null)
+    }
+
+    private suspend fun DateLedger.putItem(
+        before: ListItemRow?,
+        row: ListItemRow,
+    ) {
+        items.upsert(row)
+        itemWritten(ListGameKey(row.listId, row.gameId), before, row)
+    }
+
+    private suspend fun DateLedger.dropItem(
+        before: ListItemRow?,
+        listId: String,
+        gameId: Long,
+    ) {
+        items.delete(listId, gameId)
+        itemWritten(ListGameKey(listId, gameId), before, null)
+    }
+
+    // The bulk statements read the rows they change first, which is what the ledger needs and they do not give.
+
+    private suspend fun DateLedger.hideItemsOf(listId: String) {
+        val rows = itemRows.forList(listId)
+        items.hideForList(listId)
+        rows.forEach { itemWritten(ListGameKey(listId, it.gameId), it, it.copy(present = false)) }
+    }
+
+    private suspend fun DateLedger.purgeItemsOf(listId: String) {
+        val rows = itemRows.forList(listId)
+        items.deleteForList(listId)
+        rows.forEach { itemWritten(ListGameKey(listId, it.gameId), it, null) }
+    }
+
+    private suspend fun DateLedger.restoreItemsOf(listId: String) {
+        val before = itemRows.forList(listId)
+        items.restoreForList(listId)
+        val after = itemRows.forList(listId).associateBy { it.gameId }
+        before.forEach { itemWritten(ListGameKey(listId, it.gameId), it, after[it.gameId]) }
+    }
 
     // Push
 
@@ -413,8 +512,8 @@ internal class LibraryStore(
     suspend fun applyResults(
         sent: List<PendingRow>,
         response: SyncResponse,
-    ): PushEffects =
-        database.withWriteTransaction {
+    ): Pushed =
+        dateTransaction {
             val byKey = response.results.associateBy { resultKey(it) }
             var failure: LibraryFailure? = null
             var capsStale = false
@@ -452,7 +551,7 @@ internal class LibraryStore(
                     }
                 }
             }
-            PushEffects(failure, capsStale, serverChanged, touched, unmatched)
+            Pushed(PushEffects(failure, capsStale, serverChanged, touched, unmatched), changed())
         }
 
     /**
@@ -501,14 +600,15 @@ internal class LibraryStore(
         }
 
     /** Drops a change the server refused as invalid, back to the server's state, unless a newer one was merged. */
-    suspend fun discard(row: PendingRow): LibraryFailure? =
-        database.withWriteTransaction {
-            val current = pending.get(row.kind, row.entityKey) ?: return@withWriteTransaction null
-            rejected(current, error = null).failure
+    suspend fun discard(row: PendingRow): Discarded =
+        dateTransaction {
+            val current = pending.get(row.kind, row.entityKey) ?: return@dateTransaction Discarded(null, changed())
+            val failure = rejected(current, error = null).failure
+            Discarded(failure, changed())
         }
 
     /** Whether the answer settled the change. False: it said too little, and the change waits to be sent again. */
-    private suspend fun accepted(
+    private suspend fun DateLedger.accepted(
         sent: PendingRow,
         current: PendingRow,
         result: SyncChangeResult,
@@ -521,7 +621,7 @@ internal class LibraryStore(
         }
     }
 
-    private suspend fun acceptedEntry(
+    private suspend fun DateLedger.acceptedEntry(
         sent: PendingRow,
         current: PendingRow,
         result: SyncChangeResult,
@@ -537,10 +637,11 @@ internal class LibraryStore(
             if (result.outcome == OUTCOME_IGNORED) {
                 if (unchanged) {
                     pending.delete(KIND_ENTRY, current.entityKey)
-                    entries.delete(gameId)
+                    dropEntry(row, gameId)
                 } else {
                     row?.let {
-                        entries.upsert(
+                        putEntry(
+                            it,
                             it.copy(serverStatus = null, serverFields = null, serverAddedAt = null),
                         )
                     }
@@ -572,7 +673,8 @@ internal class LibraryStore(
         if (unchanged) {
             pending.delete(KIND_ENTRY, current.entityKey)
             if (present) {
-                entries.upsert(
+                putEntry(
+                    row,
                     shadowed.copy(
                         shelf = shelfOf(entry.status),
                         status = entry.status,
@@ -581,17 +683,17 @@ internal class LibraryStore(
                     ),
                 )
             } else {
-                entries.delete(gameId)
+                dropEntry(row, gameId)
             }
         } else {
-            entries.upsert(shadowed)
+            putEntry(row, shadowed)
             pending.upsert(current.copy(sentRevision = null))
             dropEntryIfNoop(gameId)
         }
         return true
     }
 
-    private suspend fun acceptedList(
+    private suspend fun DateLedger.acceptedList(
         sent: PendingRow,
         current: PendingRow,
         result: SyncChangeResult,
@@ -635,7 +737,7 @@ internal class LibraryStore(
     }
 
     @Suppress("CyclomaticComplexMethod", "ReturnCount")
-    private suspend fun acceptedItem(
+    private suspend fun DateLedger.acceptedItem(
         sent: PendingRow,
         current: PendingRow,
         result: SyncChangeResult,
@@ -653,11 +755,11 @@ internal class LibraryStore(
             // `ignored` without an item: an add that a removal at or after it beats, so the game is not on the list. Or
             // a removal of a game that is absent, or that a newer add beats: it is on the list if the shadow says so.
             if (unchanged) {
-                if (sent.removed) revert(current) else items.delete(listId, gameId)
+                if (sent.removed) revert(current) else dropItem(row, listId, gameId)
                 pending.delete(KIND_LIST_ITEM, current.entityKey)
             } else {
                 if (!sent.removed && row != null) {
-                    items.upsert(row.copy(serverPresent = false, serverAddedAt = null))
+                    putItem(row, row.copy(serverPresent = false, serverAddedAt = null))
                 }
                 pending.upsert(current.copy(sentRevision = null))
                 dropItemIfNoop(listId, gameId)
@@ -666,7 +768,8 @@ internal class LibraryStore(
         }
         if (!unchanged) {
             if (row != null) {
-                items.upsert(
+                putItem(
+                    row,
                     row.copy(
                         serverPresent = !item.removed,
                         serverAddedAt = parseServerTime(item.addedAt),
@@ -681,10 +784,11 @@ internal class LibraryStore(
         pending.delete(KIND_LIST_ITEM, current.entityKey)
         when {
             row == null -> Unit
-            item.removed -> items.delete(listId, gameId)
+            item.removed -> dropItem(row, listId, gameId)
             else -> {
                 val addedAt = parseServerTime(item.addedAt)
-                items.upsert(
+                putItem(
+                    row,
                     row.copy(
                         present = lists.get(listId)?.present != false,
                         addedAt = addedAt,
@@ -711,7 +815,7 @@ internal class LibraryStore(
      * past. A list the server will not have is purged either way, and the player hears of it unless they deleted it.
      */
     @Suppress("CyclomaticComplexMethod")
-    private suspend fun rejected(
+    private suspend fun DateLedger.rejected(
         current: PendingRow,
         error: String?,
     ): Rejection {
@@ -757,15 +861,16 @@ internal class LibraryStore(
     }
 
     /** Puts what the player sees back to what the server holds, or removes what the server never had. */
-    private suspend fun revert(current: PendingRow) {
+    private suspend fun DateLedger.revert(current: PendingRow) {
         when (current.kind) {
             KIND_ENTRY -> {
                 val gameId = checkNotNull(current.gameId)
                 val row = entries.get(gameId) ?: return
                 if (row.serverStatus == null) {
-                    entries.delete(gameId)
+                    dropEntry(row, gameId)
                 } else {
-                    entries.upsert(
+                    putEntry(
+                        row,
                         row.copy(
                             shelf = shelfOf(row.serverStatus),
                             status = row.serverStatus,
@@ -782,7 +887,7 @@ internal class LibraryStore(
                     purgeList(id)
                 } else {
                     lists.upsert(row.copy(present = true, name = row.serverName, description = row.serverDescription))
-                    items.restoreForList(id)
+                    restoreItemsOf(id)
                 }
             }
             else -> {
@@ -790,18 +895,18 @@ internal class LibraryStore(
                 val gameId = checkNotNull(current.gameId)
                 val row = items.get(listId, gameId) ?: return
                 if (row.serverPresent) {
-                    items.upsert(row.copy(present = true, addedAt = row.serverAddedAt ?: row.addedAt))
+                    putItem(row, row.copy(present = true, addedAt = row.serverAddedAt ?: row.addedAt))
                 } else {
-                    items.delete(listId, gameId)
+                    dropItem(row, listId, gameId)
                 }
             }
         }
     }
 
     /** Removes a list, its games, and every change waiting for either. */
-    private suspend fun purgeList(id: String) {
+    private suspend fun DateLedger.purgeList(id: String) {
         lists.delete(id)
-        items.deleteForList(id)
+        purgeItemsOf(id)
         pending.deleteForList(id)
     }
 
@@ -834,7 +939,7 @@ internal class LibraryStore(
      * page that fully applied. A change for something with a local change waiting only updates what the server holds.
      */
     suspend fun applyPage(page: LibraryChanges): PageEffects =
-        database.withWriteTransaction {
+        dateTransaction {
             // The cursor is stored and sent back as it is, so one that is not what the contract allows is never kept.
             if (!CURSOR_FORMAT.matches(page.cursor)) throw FeedContractException("The feed's cursor is not valid")
             val sync = checkNotNull(state.get())
@@ -867,6 +972,7 @@ internal class LibraryStore(
                 listGone,
                 touched,
                 changed = page.entries.isNotEmpty() || page.lists.isNotEmpty() || page.listItems.isNotEmpty(),
+                changedDates = changed(),
             )
         }
 
@@ -891,7 +997,7 @@ internal class LibraryStore(
     }
 
     /** Returns whether a list with changes waiting was deleted on the server, which the player is told about. */
-    private suspend fun applyList(
+    private suspend fun DateLedger.applyList(
         list: LibraryList,
         generation: Long,
     ): Boolean {
@@ -931,7 +1037,7 @@ internal class LibraryStore(
         return false
     }
 
-    private suspend fun applyEntry(
+    private suspend fun DateLedger.applyEntry(
         entry: LibraryEntry,
         generation: Long,
     ) {
@@ -941,9 +1047,10 @@ internal class LibraryStore(
         val present = !entry.removed && entry.status != null
         if (!present) {
             if (change == null) {
-                entries.delete(gameId)
+                dropEntry(row, gameId)
             } else if (row != null) {
-                entries.upsert(
+                putEntry(
+                    row,
                     row.copy(
                         serverStatus = null,
                         serverFields = null,
@@ -970,7 +1077,8 @@ internal class LibraryStore(
                 serverVersion = entry.version,
                 seenGeneration = generation,
             )
-        entries.upsert(
+        putEntry(
+            row,
             if (change == null) {
                 shadowed.copy(shelf = shelfOf(entry.status), status = entry.status, fields = fields, addedAt = addedAt)
             } else {
@@ -979,7 +1087,7 @@ internal class LibraryStore(
         )
     }
 
-    private suspend fun applyItem(
+    private suspend fun DateLedger.applyItem(
         item: ListItem,
         generation: Long,
     ) {
@@ -988,9 +1096,10 @@ internal class LibraryStore(
         val row = items.get(item.listId, item.igdbGameId)
         if (item.removed) {
             if (change == null) {
-                items.delete(item.listId, item.igdbGameId)
+                dropItem(row, item.listId, item.igdbGameId)
             } else if (row != null) {
-                items.upsert(
+                putItem(
+                    row,
                     row.copy(
                         serverPresent = false,
                         serverAddedAt = null,
@@ -1003,7 +1112,8 @@ internal class LibraryStore(
         }
         val addedAt = parseServerTime(item.addedAt)
         val hidden = lists.get(item.listId)?.present == false
-        items.upsert(
+        putItem(
+            row,
             ListItemRow(
                 listId = item.listId,
                 gameId = item.igdbGameId,
@@ -1018,10 +1128,14 @@ internal class LibraryStore(
     }
 
     /** Deletes what the finished full resync did not see, except what has a change waiting. */
-    private suspend fun sweep(generation: Long) {
+    private suspend fun DateLedger.sweep(generation: Long) {
+        // What a page may show goes first into the ledger: the statements delete rows without reading them.
+        entries.visibleUnseen(generation).forEach { entryWritten(it.gameId, it, null) }
         entries.sweep(generation)
+        itemRows.visibleUnseen(generation).forEach { itemWritten(ListGameKey(it.listId, it.gameId), it, null) }
         items.sweep(generation)
         lists.sweep(generation)
+        itemRows.visibleOrphans().forEach { itemWritten(ListGameKey(it.listId, it.gameId), it, null) }
         items.deleteOrphans()
         games.sweep(generation)
     }

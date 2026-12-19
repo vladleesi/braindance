@@ -32,4 +32,11 @@ internal interface EntryDao {
             "(SELECT game_id FROM pending_changes WHERE kind = 'entry' AND game_id IS NOT NULL)",
     )
     suspend fun sweep(generation: Long)
+
+    /** What [sweep] deletes among the entries on a shelf, which a page may show: read before the sweep. */
+    @Query(
+        "SELECT * FROM entries WHERE shelf > 0 AND seen_generation < :generation AND game_id NOT IN " +
+            "(SELECT game_id FROM pending_changes WHERE kind = 'entry' AND game_id IS NOT NULL)",
+    )
+    suspend fun visibleUnseen(generation: Long): List<EntryRow>
 }

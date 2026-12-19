@@ -19,6 +19,7 @@ import dev.vladleesi.braindanceapp.utils.CoverSize
 import dev.vladleesi.braindanceapp.utils.toCoverUrl
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.JsonPrimitive
+import kotlin.time.Instant
 
 internal fun LibraryEntry.toFields(): EntryFields = EntryFields(rating, hours, platformId, startedOn, finishedOn, notes)
 
@@ -75,22 +76,29 @@ internal fun LibraryList.toHeader(): ListHeader? {
     return ListHeader(id, liveName, description, gameCount)
 }
 
-internal fun ShelfPage.toPage(): LibraryPage<ShelfEntry> =
-    LibraryPage(items.map(ShelfItem::toEntry), total.toCount(), nextCursor)
+internal fun ShelfPage.toPage(readSequence: Long): LibraryPage<ShelfEntry> =
+    LibraryPage(items.map { it.toEntry(readSequence) }, total.toCount(), nextCursor)
 
-private fun ShelfItem.toEntry(): ShelfEntry = ShelfEntry(igdbGameId, GameStanding.ofApiName(status), game?.toFacts())
+private fun ShelfItem.toEntry(readSequence: Long): ShelfEntry =
+    ShelfEntry(igdbGameId, GameStanding.ofApiName(status), game?.toFacts(), parseAddedAt(addedAt), readSequence)
 
 /** The page of a list read. A tombstone means the list is gone: it throws [ListGoneException]. */
-internal fun ListGamesPage.toResult(): ListGamesResult {
+internal fun ListGamesPage.toResult(readSequence: Long): ListGamesResult {
     if (list?.deleted == true) throw ListGoneException()
     return ListGamesResult(
         header = list?.toHeader(),
-        page = LibraryPage(items.map(ListGame::toEntry), total.toCount(), nextCursor),
+        page = LibraryPage(items.map { it.toEntry(readSequence) }, total.toCount(), nextCursor),
     )
 }
 
-private fun ListGame.toEntry(): ListEntry =
-    ListEntry(igdbGameId, GameStanding.ofApiName(libraryStatus), game?.toFacts())
+private fun ListGame.toEntry(readSequence: Long): ListEntry =
+    ListEntry(
+        igdbGameId,
+        GameStanding.ofApiName(libraryStatus),
+        game?.toFacts(),
+        parseAddedAt(addedAt),
+        readSequence,
+    )
 
 private fun Long.toCount(): Int = coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
 
@@ -118,6 +126,17 @@ private fun GameRelease.toDate(): ReleaseDate? {
     val start = parseDay(date) ?: throw LibraryContractException("A release date is not a date")
     return ReleaseDate(start, knownPrecision)
 }
+
+/**
+ * The moment of an `added_at` such as "2026-12-14T23:30:00.123456Z". The backend writes up to six fraction digits.
+ * Text that is not a moment breaks the contract: guessing a date would show a wrong one.
+ */
+private fun parseAddedAt(text: String): Instant =
+    try {
+        Instant.parse(text)
+    } catch (error: IllegalArgumentException) {
+        throw LibraryContractException("An added date is not a date")
+    }
 
 /** The date of "2026-10-29", or null for anything else. Read by hand: the format parser is large for one shape. */
 private fun parseDay(text: String): LocalDate? {

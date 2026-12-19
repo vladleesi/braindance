@@ -16,6 +16,7 @@ import { Icon } from "../ui/Icon";
 import { Modal } from "../ui/Modal";
 import { useDismiss } from "../ui/useDismiss";
 import { useKeepFocus } from "../ui/useKeepFocus";
+import { returnFocus } from "./focusReturn";
 import "./library.css";
 import { libraryStrings } from "./libraryStrings";
 import { usePopoverPlacement } from "./usePopoverPlacement";
@@ -27,6 +28,13 @@ const ARROW_KEYS = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"]);
 
 /** How long a saved choice may wait for the library to confirm it before the radios show what the library says. */
 const SETTLE_MILLIS = 1500;
+
+/**
+ * How long a picker still reading the game's standing and the lists stays out of sight. The library is in memory once
+ * it is read, so the choices are almost always there sooner, and the picker first shows as it will stay, not as a
+ * loading box that then changes its size, its place, and its caption. A slower read shows the dimmed statuses.
+ */
+const REVEAL_DELAY_MILLIS = 400;
 
 /** The collection statuses in the order the picker lists them. The wishlist is not one of them. */
 const statuses = [
@@ -124,6 +132,22 @@ function usePickerBusy(picker: CollectionPicker): boolean {
 }
 
 /**
+ * Whether the picker may be seen: once its choices are there, or once it has read for [REVEAL_DELAY_MILLIS]. It is laid
+ * out and placed all along, and keeps the focus it is given, so nothing waits on it but the eye. Once seen, it stays.
+ */
+function useRevealed(busy: boolean): boolean {
+    const [waited, setWaited] = useState(false);
+    const shown = useRef(false);
+    useEffect(() => {
+        if (!busy) return;
+        const timer = setTimeout(() => setWaited(true), REVEAL_DELAY_MILLIS);
+        return () => clearTimeout(timer);
+    }, [busy]);
+    shown.current ||= !busy || waited;
+    return shown.current;
+}
+
+/**
  * The picker as a centred dialog on a computer, for a window where not even the popover's pinned part fits above or
  * below its button. The page is inert behind it. Its statuses and footer stay in view and only the lists scroll, with
  * the rows tightened in a short window, and the whole dialog scrolls in one too short for those.
@@ -143,14 +167,16 @@ function PickerDialog({
     const short = useMediaQuery(SHORT_WINDOW_QUERY);
     const veryShort = useMediaQuery(VERY_SHORT_WINDOW_QUERY);
     const busy = usePickerBusy(picker);
+    const revealed = useRevealed(busy);
     return (
         <Modal
             busy={busy}
             labelledBy={titleId}
             onClose={onClose}
             returnFocus={target.opener}
+            restoreFocus={(opener) => returnFocus(opener, target.gameId)}
             initialFocus="dialog"
-            className="bd-picker bd-picker--pinned bd-picker--dialog"
+            className={classes("bd-picker bd-picker--pinned bd-picker--dialog", !revealed && "is-settling")}
             data={{ "data-density": short ? "compact" : "regular", "data-scroll": veryShort ? "panel" : "lists" }}
         >
             <PickerBody
@@ -179,15 +205,17 @@ function PickerSheet({
 }) {
     const titleId = useId();
     const busy = usePickerBusy(picker);
+    const revealed = useRevealed(busy);
     return (
         <Modal
             busy={busy}
             labelledBy={titleId}
             onClose={onClose}
             returnFocus={target.opener}
+            restoreFocus={(opener) => returnFocus(opener, target.gameId)}
             initialFocus="dialog"
             sheet
-            className="bd-picker"
+            className={classes("bd-picker", !revealed && "is-settling")}
         >
             <PickerBody
                 picker={picker}
@@ -226,15 +254,15 @@ function PickerPopover({
     // The statuses are there from Loading on, which is when the popover can tell whether a dialog suits better.
     const kind = useObservable(picker.state).kind.name;
     const ready = kind === "Loading" || kind === "Open";
+    const revealed = useRevealed(kind === "Loading");
     // A game whose standing is not known as it opens may show a wishlist note when it is open, which is taller.
     const slack = kind === "Loading" && target.standing === undefined ? WISHLIST_NOTE_SLACK : 0;
     useEffect(() => {
         panel.current?.focus({ preventScroll: true });
         const button = target.opener;
-        return () => {
-            if (button.isConnected) button.focus({ preventScroll: true });
-        };
-    }, [target.opener]);
+        const gameId = target.gameId;
+        return () => returnFocus(button, gameId);
+    }, [target.opener, target.gameId]);
     // Placed under its button, or above it, and capped to the room it has: see usePopoverPlacement.
     const placement = usePopoverPlacement(panel, target.opener, toast, { ready, content: kind, slack, onNeedsDialog });
     // Drawn in body at page coordinates: inside the game page's hero, which clips what falls outside it, it would be
@@ -246,7 +274,7 @@ function PickerPopover({
             aria-labelledby={titleId}
             aria-busy={kind === "Loading" || undefined}
             tabIndex={-1}
-            className="bd-picker bd-picker--pinned bd-picker--popover"
+            className={classes("bd-picker bd-picker--pinned bd-picker--popover", !revealed && "is-settling")}
             data-density={placement.density}
             data-scroll={placement.scroll}
             style={placement.style}
@@ -456,6 +484,7 @@ function PickerChoices({
         <>
             {standing === "OnWishlist" && <p className="bd-picker__note">{words.wishlistNote}</p>}
             <StatusGroup status={open ? status : null} />
+            <span className="bd-picker__divider" aria-hidden="true" />
             <div className="bd-picker__lists">
                 <fieldset className="bd-picker__group" aria-labelledby={listsNameId}>
                     <legend className="bd-picker__legend">

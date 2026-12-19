@@ -21,15 +21,26 @@ import dev.vladleesi.braindanceapp.navigation.LocalNavigator
 import dev.vladleesi.braindanceapp.navigation.NavigationState
 import dev.vladleesi.braindanceapp.navigation.Navigator
 import dev.vladleesi.braindanceapp.navigation.routes.BottomBarRoute
+import dev.vladleesi.braindanceapp.system.LibraryViewChoice
+import dev.vladleesi.braindanceapp.system.LibraryViewMode
+import dev.vladleesi.braindanceapp.system.LocalLibraryViewChoice
 import dev.vladleesi.braindanceapp.ui.components.LocalModalCover
 import dev.vladleesi.braindanceapp.ui.components.ModalCover
+import dev.vladleesi.braindanceapp.ui.components.library.LocalLibraryToday
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
+import kotlinx.datetime.LocalDate
 
 /** What a screen needs around it: a navigator, Back, and the cover that dialogs and the picker register with. */
 @OptIn(ExperimentalTestApi::class)
 internal class ScreenHarness(
     val topLevel: BottomBarRoute = BottomBarRoute.LibraryRoute,
+    view: LibraryViewMode = LibraryViewMode.Grid,
+    private val today: LocalDate = LocalDate(2026, 12, 18),
 ) {
+    /** The Library's view as the device keeps it, and what was saved to it since the harness began. */
+    val savedViews = mutableListOf<LibraryViewMode>()
+    val libraryView = LibraryViewChoice(view) { savedViews += it }
+
     val navigator =
         Navigator(
             NavigationState(
@@ -58,20 +69,26 @@ internal class ScreenHarness(
             .getValue(tab)
             .toList()
 
-    fun ComposeUiTest.show(content: @Composable () -> Unit) {
+    /** What a screen needs around it, as a composable, for a test that sets the content itself. */
+    @Composable
+    fun Around(content: @Composable () -> Unit) {
         val owner =
             object : NavigationEventDispatcherOwner {
                 override val navigationEventDispatcher = dispatcher
             }
-        setContent {
-            CompositionLocalProvider(
-                LocalNavigator provides navigator,
-                LocalModalCover provides cover,
-                LocalNavigationEventDispatcherOwner provides owner,
-                LocalLifecycleOwner provides lifecycleOwner,
-            ) {
-                BraindanceTheme { content() }
-            }
+        CompositionLocalProvider(
+            LocalNavigator provides navigator,
+            LocalModalCover provides cover,
+            LocalNavigationEventDispatcherOwner provides owner,
+            LocalLifecycleOwner provides lifecycleOwner,
+            LocalLibraryViewChoice provides libraryView,
+            LocalLibraryToday provides { today },
+        ) {
+            BraindanceTheme { content() }
         }
+    }
+
+    fun ComposeUiTest.show(content: @Composable () -> Unit) {
+        setContent { Around(content) }
     }
 }

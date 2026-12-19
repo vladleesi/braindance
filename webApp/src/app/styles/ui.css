@@ -565,6 +565,12 @@
     aspect-ratio: 16 / 9;
 }
 
+/* The plate a picture box shows when its picture cannot be shown takes the picture's box and rounded corners. */
+.bd-plate {
+    display: block;
+    overflow: hidden;
+}
+
 .bd-card__image {
     position: absolute;
     inset: 0;
@@ -572,6 +578,15 @@
     height: 100%;
     object-fit: cover;
     border-radius: var(--bd-radius-image);
+}
+
+/* The media takes the image's ratio once it loads, and the image fits whole: before then, and inside a square frame. */
+.bd-card--image-ratio .bd-card__media {
+    aspect-ratio: var(--bd-image-ratio, 16 / 9);
+}
+
+.bd-card--image-ratio .bd-card__image {
+    object-fit: contain;
 }
 
 /* Keyboard focus rings the image, since the card's text is not the target. */

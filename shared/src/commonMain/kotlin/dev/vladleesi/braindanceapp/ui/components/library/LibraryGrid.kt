@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyGridState
@@ -23,14 +24,20 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -46,10 +53,12 @@ import dev.vladleesi.braindanceapp.data.repository.LibraryReadFailure
 import dev.vladleesi.braindanceapp.data.repository.LibrarySort
 import dev.vladleesi.braindanceapp.persistence.library.LibrarySync
 import dev.vladleesi.braindanceapp.persistence.library.SyncStatus
+import dev.vladleesi.braindanceapp.resources.Res
+import dev.vladleesi.braindanceapp.resources.library_loading
+import dev.vladleesi.braindanceapp.system.LibraryViewMode
+import dev.vladleesi.braindanceapp.ui.components.LOADING_ROWS
 import dev.vladleesi.braindanceapp.ui.components.PagedGrid
 import dev.vladleesi.braindanceapp.ui.components.PagedGridCardWidth
-import dev.vladleesi.braindanceapp.ui.components.PagedGridSkeleton
-import dev.vladleesi.braindanceapp.ui.components.home.GameCardSkeleton
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.Dimens
 import dev.vladleesi.braindanceapp.ui.style.background
@@ -63,6 +72,11 @@ import dev.vladleesi.braindanceapp.utils.observePointerType
 import dev.vladleesi.braindanceapp.utils.rememberLazyCacheWindow
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.datetime.LocalDate
+import org.jetbrains.compose.resources.stringResource
+
+/** The room between rows of Library cards, which carry two lines of title and a label each, as the design has it. */
+private val LibraryRowGap = Dimens.space5
 
 /** How a failed read of the next page reads in the grid's own error line. */
 internal fun PagerMore.toMoreResults(): MoreResults =
@@ -82,13 +96,21 @@ internal fun LibraryReadFailure.toDataError(): DataError =
         LibraryReadFailure.Unreadable, LibraryReadFailure.SignedOut -> DataError.Unknown
     }
 
-/** A line that spans the grid's whole width. */
+/**
+ * The room a [fullSpanItem] leaves under it. A grid puts [LibraryRowGap] between its lines on its own. A list of rows
+ * has none between rows, so the grid has no gap, and each line above the rows brings its own room.
+ */
+internal val LocalHeaderItemGap = compositionLocalOf { 0.dp }
+
+/** A line that spans the grid's whole width, with the room under it that [LocalHeaderItemGap] gives. */
 internal fun LazyGridScope.fullSpanItem(
     key: String,
     contentType: String = key,
     content: @Composable () -> Unit,
 ) {
-    item(key = key, span = { GridItemSpan(maxLineSpan) }, contentType = contentType) { content() }
+    item(key = key, span = { GridItemSpan(maxLineSpan) }, contentType = contentType) {
+        Box(Modifier.padding(bottom = LocalHeaderItemGap.current)) { content() }
+    }
 }
 
 /** How much of a larger text size a card's minimum width follows: half, so 200% text has two covers across. */
@@ -103,6 +125,26 @@ internal fun PagedGridCardWidth.scaledForText(fontScale: Float): PagedGridCardWi
     return PagedGridCardWidth(compact = compact * factor, large = large * factor)
 }
 
+/**
+ * The toolbar's line, which is the same item while the first page is read and after it: the same key and shape, so the
+ * search field, an open sort menu and what was typed stay through the change, and nothing under it moves. While
+ * [loading] it carries the words a screen reader says for the wait, over the toolbar and with no room of their own.
+ */
+internal fun LazyGridScope.toolbarItem(
+    loading: Boolean,
+    toolbar: @Composable () -> Unit,
+) {
+    fullSpanItem("toolbar") {
+        Box {
+            toolbar()
+            if (loading) {
+                val description = stringResource(Res.string.library_loading)
+                Box(Modifier.size(1.dp).semantics { contentDescription = description })
+            }
+        }
+    }
+}
+
 /** The content type of an item that holds a [LibraryMessageBlock], which the grid finds to centre it. */
 private const val BLOCK_CONTENT_TYPE = "block"
 
@@ -114,7 +156,8 @@ internal fun LazyGridScope.blockItem(
     key: String,
     content: @Composable () -> Unit,
 ) {
-    fullSpanItem(key, contentType = BLOCK_CONTENT_TYPE, content = content)
+    // Nothing follows a block, so it keeps no room under it, and the free height it centres in stays whole.
+    item(key = key, span = { GridItemSpan(maxLineSpan) }, contentType = BLOCK_CONTENT_TYPE) { content() }
 }
 
 /**
@@ -167,9 +210,55 @@ internal fun freeHeightOf(
         else -> Dp.Unspecified
     }
 
+/** What tests find a grid's placeholder cards by. A list's placeholder rows have [ROW_SKELETON_TAG]. */
+internal const val CARD_SKELETON_TAG = "library-card-skeleton"
+
+/**
+ * Puts the grid back where it was left once its games arrive, when the page was shown waiting for them. A page that
+ * comes back after its process was killed, or after another part was shown, gets its saved position at once, but the
+ * wait has only a header and a few placeholders, so that position is past the end, and the grid clamps to it and keeps
+ * the clamp. The position is kept apart from the grid's own, and asked for when there are games.
+ *
+ * It is kept in saved state too, because the activity can be recreated during the wait (dark mode, font size,
+ * language), and then the grid state that is saved is the clamped one. While the page is not waiting the kept position
+ * follows the grid, so a wait that comes later restores where the page was. Once the restore has run nothing is
+ * pending, and a later recreation does not scroll the person back.
+ */
+@Composable
+private fun RestoreAfterTheWait(
+    state: LazyGridState,
+    waiting: Boolean,
+) {
+    var index by rememberSaveable { mutableIntStateOf(state.firstVisibleItemIndex) }
+    var offset by rememberSaveable { mutableIntStateOf(state.firstVisibleItemScrollOffset) }
+    var pending by rememberSaveable { mutableStateOf(waiting) }
+    LaunchedEffect(state, waiting) {
+        if (waiting) {
+            pending = true
+            return@LaunchedEffect
+        }
+        if (pending) {
+            pending = false
+            val leftTheTop = index > 0 || offset > 0
+            if (leftTheTop) state.scrollToItem(index, offset)
+        }
+        snapshotFlow { state.firstVisibleItemIndex to state.firstVisibleItemScrollOffset }
+            .collect { (firstIndex, firstOffset) ->
+                index = firstIndex
+                offset = firstOffset
+            }
+    }
+}
+
+/** How many placeholder rows a list shows on its first load, more than a phone's screen holds. */
+private const val LIST_LOADING_ROWS = 12
+
 /**
  * The grid every Library page shows: [header] items first, scrolling with it, then the cards of [pager], or the
- * placeholders while it loads ([skeleton]). Paging is automatic.
+ * placeholders while it loads. In the [LibraryViewMode.List] mode it is one column of rows with no gap between them,
+ * [card] drawing a row, and a hairline closes the last. Paging is automatic. Switching the mode keeps the first game
+ * that was in view in view, and reads nothing. The placeholder cards have a line for a label as the cards do, unless
+ * [cardsHaveLabels] says the page has none, as a status shelf has none.
  */
 @Composable
 @Suppress("LongParameterList")
@@ -181,33 +270,51 @@ internal fun LibraryGrid(
     onRetryMore: () -> Unit,
     header: LazyGridScope.(sidePadding: Dp) -> Unit,
     modifier: Modifier = Modifier,
+    mode: LibraryViewMode = LibraryViewMode.Grid,
+    cardsHaveLabels: Boolean = true,
     card: @Composable (LibraryItem) -> Unit,
 ) {
     val cardWidth = PagedGridCardWidth.Games.scaledForText(LocalDensity.current.fontScale)
-    if (skeleton) {
-        PagedGridSkeleton(
-            skeleton = { GameCardSkeleton(showTitle = true, titleLines = 2) },
-            modifier = modifier,
-            cardWidth = cardWidth,
-            header = header,
-        )
-        return
-    }
-    CompositionLocalProvider(LocalLibraryFreeHeight provides rememberFreeHeight(gridState)) {
-        PagedGrid(
-            items = pager?.items.orEmpty(),
-            more = pager?.more?.toMoreResults() ?: MoreResults.None,
-            itemKey = { it.gameId },
-            onLoadMore = onLoadMore,
-            onRetry = onRetryMore,
-            skeleton = { GameCardSkeleton(showTitle = true, titleLines = 2) },
-            modifier = modifier,
-            state = gridState,
-            cacheWindow = rememberLazyCacheWindow(),
-            cardWidth = cardWidth,
-            header = header,
-            itemContent = card,
-        )
+    val asRows = mode == LibraryViewMode.List
+    val rowGap = if (asRows) 0.dp else LibraryRowGap
+    val columns = if (asRows) 1 else null
+    val placeholder: @Composable () -> Unit =
+        if (asRows) {
+            { LibraryRowSkeleton() }
+        } else {
+            { Box(Modifier.testTag(CARD_SKELETON_TAG)) { LibraryCardSkeleton(showLabel = cardsHaveLabels) } }
+        }
+    CompositionLocalProvider(LocalHeaderItemGap provides if (asRows) LibraryRowGap else 0.dp) {
+        val items = if (skeleton) emptyList() else pager?.items.orEmpty()
+        RestoreAfterTheWait(state = gridState, waiting = skeleton)
+        KeepFirstGameInView(state = gridState, mode = mode, gameIds = items.map { it.gameId })
+        CompositionLocalProvider(LocalLibraryFreeHeight provides rememberFreeHeight(gridState)) {
+            // One grid for the wait and for the games, so what the header holds, such as a focused search field, is
+            // the same through the change and nothing is built again.
+            PagedGrid(
+                items = items,
+                more = pager?.more?.toMoreResults()?.takeIf { !skeleton } ?: MoreResults.None,
+                itemKey = { it.gameId },
+                onLoadMore = onLoadMore,
+                onRetry = onRetryMore,
+                skeleton = placeholder,
+                modifier = modifier,
+                state = gridState,
+                cacheWindow = rememberLazyCacheWindow(),
+                cardWidth = cardWidth,
+                rowGap = rowGap,
+                fixedColumns = columns,
+                placeholderRows = if (skeleton) (if (asRows) LIST_LOADING_ROWS else LOADING_ROWS) else null,
+                header = header,
+                footer = {
+                    val closesTheRows = asRows && items.isNotEmpty()
+                    if (closesTheRows) {
+                        item(key = "closing-rule", span = { GridItemSpan(maxLineSpan) }) { LibraryRowRule() }
+                    }
+                },
+                itemContent = card,
+            )
+        }
     }
 }
 
@@ -354,7 +461,12 @@ private fun previewItem(
     id: Long,
     name: String,
     standing: GameStanding,
-) = LibraryItem(id, standing, LibraryGameFacts(name, coverUrl = null, release = null, adult = false))
+) = LibraryItem(
+    id,
+    standing,
+    LibraryGameFacts(name, coverUrl = null, release = null, adult = false),
+    addedOn = LocalDate.parse("2026-12-14"),
+)
 
 private val PreviewItems =
     listOf(
@@ -381,6 +493,7 @@ private val PreviewPager =
 private fun LibraryGridPreviewFrame(
     darkTheme: Boolean,
     skeleton: Boolean,
+    mode: LibraryViewMode = LibraryViewMode.Grid,
 ) {
     BraindanceTheme(darkTheme = darkTheme) {
         Box(Modifier.height(PreviewSheetHeight).background(background)) {
@@ -391,12 +504,17 @@ private fun LibraryGridPreviewFrame(
                 onLoadMore = {},
                 onRetryMore = {},
                 header = {},
+                mode = mode,
             ) { item ->
-                LibraryGameCard(
+                LibraryGameEntry(
+                    mode = mode,
                     item = item,
-                    subLabel = (item.standing as? GameStanding.InCollection)?.status?.name,
+                    cardLabel = (item.standing as? GameStanding.InCollection)?.status?.name,
+                    showRelease = false,
+                    onList = false,
                     onOpen = {},
                     onQuickAction = {},
+                    quickActionFocus = remember { FocusRequester() },
                 )
             }
         }
@@ -414,3 +532,8 @@ internal fun LibraryGridLightPreview() = LibraryGridPreviewFrame(darkTheme = fal
 @Preview
 @Composable
 internal fun LibraryGridSkeletonPreview() = LibraryGridPreviewFrame(darkTheme = true, skeleton = true)
+
+@Preview
+@Composable
+internal fun LibraryGridRowsPreview() =
+    LibraryGridPreviewFrame(darkTheme = true, skeleton = false, mode = LibraryViewMode.List)

@@ -61,6 +61,11 @@ export interface PlacementInput {
     checkDialog?: boolean;
     /** Height still to come in the pinned part, that the decision about a dialog allows for. */
     dialogSlack?: number;
+    /**
+     * Whether the popover already stands beside its button. It stays there while it fits, so a change in its height,
+     * such as a picked status swapping the footer, does not carry it under or over the button.
+     */
+    besideFirst?: boolean;
 }
 
 /**
@@ -100,6 +105,11 @@ export interface Rooms {
     beside: number;
     /** The side with room, the right one first. */
     besideSide: "right" | "left" | null;
+    /**
+     * The lowest a popover beside its button may reach in the window: above the toast while one shows. Without it, the
+     * window's bottom edge less its clearance.
+     */
+    besideBottom?: number;
 }
 
 /**
@@ -136,6 +146,7 @@ export function roomsFor(
         above: Math.min(input.openerTop - POPOVER_GAP - ABOVE_CLEARANCE, windowRoom),
         beside: besideSide === null ? 0 : Math.min(bottomLimit - ABOVE_CLEARANCE, windowRoom),
         besideSide,
+        besideBottom: bottomLimit,
     };
 }
 
@@ -189,7 +200,7 @@ export function placeBeside(
     const needed = pinned + Math.min(natural - pinned, LISTS_VIEWPORT_MIN);
     if (needed > rooms.beside) return null;
     const height = Math.min(natural, rooms.beside);
-    const lowest = windowHeight - EDGE_CLEARANCE - height;
+    const lowest = (rooms.besideBottom ?? windowHeight - EDGE_CLEARANCE) - height;
     const top = Math.max(ABOVE_CLEARANCE, Math.min(openerTop, lowest));
     return {
         above: false,
@@ -200,6 +211,44 @@ export function placeBeside(
         measured,
         beside: { side: rooms.besideSide, top },
     };
+}
+
+/**
+ * Keeps a popover beside its button at the top it already has, [top], while the pinned part and a bit of the lists still
+ * fit under it: what no longer fits, such as when a toast comes, is taken from the lists, which scroll, instead of
+ * moving the whole popover. Null when it must move.
+ */
+export function holdBeside(
+    measured: Measured,
+    rooms: Rooms,
+    top: number,
+    windowHeight: number,
+): { height: number; maxHeight: number | undefined } | null {
+    const { natural, pinned } = measured;
+    const bottom = rooms.besideBottom ?? windowHeight - EDGE_CLEARANCE;
+    const room = bottom - top;
+    if (top < ABOVE_CLEARANCE || pinned + Math.min(natural - pinned, LISTS_VIEWPORT_MIN) > room) return null;
+    return { height: Math.min(natural, room), maxHeight: natural > room ? room : undefined };
+}
+
+/** The least room kept around a toast that stands aside for a popover, from the popover and the window's edges. */
+const TOAST_ASIDE_CLEARANCE = 16;
+
+/**
+ * Where a toast that would meet the popover stands instead: centred in the room left of the popover, or else right of
+ * it, as long as it fits there. `null` when it does not meet the popover, and `undefined` when it has nowhere to go and
+ * the popover keeps clear of it instead.
+ */
+export function toastAside(
+    popover: { left: number; right: number },
+    toastWidth: number,
+    windowWidth: number,
+): number | null | undefined {
+    const centre = windowWidth / 2;
+    if (centre - toastWidth / 2 >= popover.right || centre + toastWidth / 2 <= popover.left) return null;
+    if (toastWidth + 2 * TOAST_ASIDE_CLEARANCE <= popover.left) return popover.left / 2;
+    if (toastWidth + 2 * TOAST_ASIDE_CLEARANCE <= windowWidth - popover.right) return (popover.right + windowWidth) / 2;
+    return undefined;
 }
 
 /** What a window too short for anything else gets: compact rows, and the whole popover scrolls in the larger room. */
@@ -261,14 +310,21 @@ export function placePopover(input: PlacementInput): Placement {
     const compactPinned = input.checkDialog ? measure("compact").pinned : null;
     const dialog = compactPinned !== null && dialogNeeded(compactPinned + (input.dialogSlack ?? 0), rooms);
     if (!dialog) {
+        const besides = () => {
+            for (const density of ["regular", "compact"] as const) {
+                const beside = placeBeside(density, measure(density), rooms, input.openerTop, input.windowHeight);
+                if (beside) return beside;
+            }
+            return null;
+        };
+        const kept = input.besideFirst ? besides() : null;
+        if (kept) return { ...kept, dialog: false, compactPinned };
         for (const density of ["regular", "compact"] as const) {
             const fitted = placeAt(density, measure(density), rooms);
             if (fitted) return { ...fitted, beside: null, dialog: false, compactPinned };
         }
-        for (const density of ["regular", "compact"] as const) {
-            const beside = placeBeside(density, measure(density), rooms, input.openerTop, input.windowHeight);
-            if (beside) return { ...beside, dialog: false, compactPinned };
-        }
+        const beside = input.besideFirst ? null : besides();
+        if (beside) return { ...beside, dialog: false, compactPinned };
     }
     return { ...placeLastResort(measure("compact"), rooms), beside: null, dialog, compactPinned };
 }

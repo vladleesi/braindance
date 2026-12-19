@@ -178,6 +178,9 @@
     <string name="game_details_add_to_collection">Add to collection</string>
     <string name="game_details_wishlist">Wishlist</string>
     <string name="game_details_on_wishlist">On wishlist</string>
+    <string name="game_details_on_lists">On your lists:</string>
+    <string name="game_details_on_lists_and">and</string>
+    <string name="game_details_on_lists_more">%1$d more</string>
     <string name="game_details_versions">Editions and updates</string>
     <string name="game_details_version_base">Base game</string>
     <string name="game_details_related">Related</string>
@@ -516,12 +519,16 @@
     <string name="library_search_label">Search this page</string>
     <string name="library_search_placeholder">Search by name</string>
     <string name="library_search_clear">Clear search</string>
-    <string name="library_sort_label">Sort by</string>
+    <string name="library_sort_label">Sort</string>
     <string name="library_sort_named">Sort by, %1$s</string>
     <string name="library_sort_added">Recently added</string>
     <string name="library_sort_name">Name</string>
     <string name="library_sort_release">Release date</string>
     <string name="library_sort_list_order">List order</string>
+    <string name="library_view_label">View</string>
+    <string name="library_view_grid">Grid</string>
+    <string name="library_view_list">List</string>
+    <string name="library_added_on">Added %1$s</string>
     <string name="library_new_list">New list</string>
     <string name="library_guest_title">Sign in to start your library</string>
     <string name="library_guest_body">Track what you are playing, keep a wishlist, and group games into your own lists.</string>

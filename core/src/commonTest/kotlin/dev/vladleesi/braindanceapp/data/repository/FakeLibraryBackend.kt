@@ -33,6 +33,15 @@ class FakeLibraryBackend(
     val lists = linkedMapOf<String, MutableMap<String, String?>>()
     val members = mutableMapOf<String, MutableSet<Long>>()
 
+    /**
+     * The `added_at` a shelf shows for a game, as the server writes it: an instant with six fraction digits. A game
+     * without one has [SERVER_ADDED_AT]. Set one to tell the dates of two reads apart.
+     */
+    val shelfAddedAt = mutableMapOf<Long, String>()
+
+    /** The `added_at` a list shows for a game, keyed by the list's id and the game's, as [shelfAddedAt] does. */
+    val listAddedAt = mutableMapOf<Pair<String, Long>, String>()
+
     /** What all lists may hold together, as the overview says: set another number to tell the limits apart. */
     var listGamesTotal = 5000
 
@@ -49,6 +58,13 @@ class FakeLibraryBackend(
     val answerGates = mutableMapOf<String, CompletableDeferred<Unit>>()
     var etag = 1
     private var version = 0
+    private var redated = 0
+
+    /** A date later than every default, as the server writes it for a row it dates again: six fraction digits. */
+    private fun nextAddedAt(): String {
+        redated += 1
+        return "2026-12-17T00:00:${redated.toString().padStart(2, '0')}.654321Z"
+    }
 
     val remote: LibraryRemote =
         LibraryRemote(
@@ -107,7 +123,13 @@ class FakeLibraryBackend(
     ): Reply {
         version += 1
         val created = gameId !in statuses
-        statuses[gameId] = body.getValue("status").jsonPrimitive.content
+        val status = body.getValue("status").jsonPrimitive.content
+        // The server dates an entry again when the game enters the library, comes back after a removal, or crosses
+        // between the collection and the wishlist (LibrarySync.kt in the backend).
+        val crossed = !created && (statuses[gameId] == "wishlist") != (status == "wishlist")
+        val datedAgain = created || crossed
+        if (datedAgain) shelfAddedAt[gameId] = nextAddedAt()
+        statuses[gameId] = status
         val kept = fields.getOrPut(gameId) { mutableMapOf() }
         for ((name, value) in body) if (name != "status") kept[name] = value.jsonPrimitive
         return Reply(if (created) HttpStatusCode.Created else HttpStatusCode.OK, entryJson(gameId))
@@ -116,7 +138,7 @@ class FakeLibraryBackend(
     private fun entryJson(gameId: Long): String {
         val extra = fields[gameId].orEmpty().entries.joinToString("") { (name, value) -> ""","$name":$value""" }
         return """{"igdb_game_id":$gameId,"status":"${statuses[gameId]}","removed":false,"version":$version,""" +
-            """"added_at":"2026-12-01T00:00:00Z","updated_at":"2026-12-01T00:00:00Z"$extra}"""
+            """"added_at":"${shelfAddedAt[gameId] ?: SERVER_ADDED_AT}","updated_at":"2026-12-01T00:00:00Z"$extra}"""
     }
 
     private fun shelf(query: String): Reply {
@@ -134,7 +156,8 @@ class FakeLibraryBackend(
                 .sortedBy { it.key }
         val items =
             matching.joinToString(",") { (gameId, shown) ->
-                """{"igdb_game_id":$gameId,"status":"$shown","added_at":"2026-12-01T00:00:00Z","version":1,""" +
+                val added = shelfAddedAt[gameId] ?: SERVER_ADDED_AT
+                """{"igdb_game_id":$gameId,"status":"$shown","added_at":"$added","version":1,""" +
                     """"game":{"name":"Game $gameId","adult":false}}"""
             }
         return Reply(HttpStatusCode.OK, """{"items":[$items],"total":${matching.size},"next_cursor":null}""")
@@ -151,8 +174,9 @@ class FakeLibraryBackend(
 
     private fun gameState(gameId: Long): Reply {
         val entry =
-            statuses[gameId]?.let { """{"status":"$it","added_at":"2026-12-01T00:00:00Z","version":$version}""" }
-                ?: "null"
+            statuses[gameId]?.let {
+                """{"status":"$it","added_at":"${shelfAddedAt[gameId] ?: SERVER_ADDED_AT}","version":$version}"""
+            } ?: "null"
         val ids = members.filterValues { gameId in it }.keys.joinToString(",") { "\"$it\"" }
         return Reply(HttpStatusCode.OK, """{"entry":$entry,"list_ids":[$ids]}""")
     }
@@ -211,7 +235,8 @@ class FakeLibraryBackend(
                 val items =
                     members[listId].orEmpty().sorted().joinToString(",") { gameId ->
                         val shown = statuses[gameId]?.let { "\"$it\"" } ?: "null"
-                        """{"igdb_game_id":$gameId,"added_at":"2026-12-01T00:00:00Z","library_status":$shown,""" +
+                        val added = listAddedAt[listId!! to gameId] ?: SERVER_ADDED_AT
+                        """{"igdb_game_id":$gameId,"added_at":"$added","library_status":$shown,""" +
                             """"game":{"name":"Game $gameId","adult":false}}"""
                     }
                 Reply(
@@ -228,14 +253,18 @@ class FakeLibraryBackend(
                         .jsonPrimitive.content
                         .toLong()
                 val added = members.getOrPut(listId!!) { mutableSetOf() }.add(gameId)
+                // A game added again after a removal has a new date (LibraryListOps.kt in the backend).
+                if (added) listAddedAt[listId to gameId] = nextAddedAt()
                 Reply(
                     if (added) HttpStatusCode.Created else HttpStatusCode.OK,
-                    """{"list_id":"$listId","igdb_game_id":$gameId,"added_at":"2026-12-01T00:00:00Z",""" +
+                    """{"list_id":"$listId","igdb_game_id":$gameId,""" +
+                        """"added_at":"${listAddedAt[listId to gameId] ?: SERVER_ADDED_AT}",""" +
                         """"removed":false,"game_count":${members.getValue(listId).size}}""",
                 )
             }
             parts.size == 6 && call.method == "DELETE" -> {
                 members[listId]?.remove(parts[5].toLong())
+                listAddedAt.remove(listId!! to parts[5].toLong())
                 Reply(HttpStatusCode.NoContent, "")
             }
             else -> error("Unexpected list request $call")
@@ -256,6 +285,9 @@ class FakeLibraryBackend(
     class LostAnswer : Exception()
 
     companion object {
+        /** The server's own shape: the day a game was added, 23:30 UTC, with the six fraction digits it writes. */
+        const val SERVER_ADDED_AT = "2026-12-14T23:30:00.123456Z"
+
         fun error(
             status: HttpStatusCode,
             code: String,

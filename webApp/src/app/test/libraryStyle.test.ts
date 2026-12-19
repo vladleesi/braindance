@@ -44,8 +44,8 @@ describe("The library's style sheet", () => {
         // The first target ends and the second begins inside the gap between the marks, so they cannot overlap.
         const gap = px(rule(".bd-lib-view"), "gap");
         expect(-first[1] + -last[3]).toBeLessThanOrEqual(gap);
-        // The mark keeps the size it had.
-        expect([px(small, "width"), px(small, "height")]).toEqual([38, 36]);
+        // The mark is the design's 36px circle.
+        expect([px(small, "width"), px(small, "height")]).toEqual([36, 36]);
     });
 
     it("makes the phone's tabs equal thirds that scroll when a label does not fit", () => {
@@ -105,5 +105,15 @@ describe("The library's style sheet", () => {
         expect(rule(".bd-library .bd-lib-empty", phone)).toContain("align-content: center;");
         expect(rule(".bd-library .bd-lib-empty", phone)).toContain("flex: 1 0 auto;");
         expect(rule(".bd-main:has(> .bd-library)", phone)).toContain("display: flex;");
+    });
+    it("shows one clear button in the library search: its own, with the browser's hidden", () => {
+        expect(rule(".bd-lib-search__input::-webkit-search-cancel-button")).toContain("appearance: none;");
+    });
+
+    it("draws the cover's more button as the design does: a 36px dark circle in the corner, on hover", () => {
+        const quick = rule(".bd-lib-card__quick");
+        expect(px(quick, "width")).toBe(36);
+        expect(px(quick, "height")).toBe(36);
+        expect(quick).toContain("opacity: 0;");
     });
 });

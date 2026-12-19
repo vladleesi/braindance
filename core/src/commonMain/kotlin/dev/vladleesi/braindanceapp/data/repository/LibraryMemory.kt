@@ -11,8 +11,17 @@ data class LibraryMemory(
     val summary: LibrarySummary?,
     val games: Map<Long, GameRecord>,
     val revision: Long,
+    /** Which page rows still show the date they were read with. */
+    val datesCurrentFrom: DatesCurrentFrom,
 ) {
     companion object {
-        val Empty = LibraryMemory(userId = null, summary = null, games = emptyMap(), revision = 0)
+        val Empty =
+            LibraryMemory(
+                userId = null,
+                summary = null,
+                games = emptyMap(),
+                revision = 0,
+                datesCurrentFrom = DatesCurrentFrom.Empty,
+            )
     }
 }

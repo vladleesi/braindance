@@ -4,6 +4,7 @@ package dev.vladleesi.braindanceapp.persistence.library
 
 import dev.vladleesi.braindanceapp.data.auth.AuthState
 import dev.vladleesi.braindanceapp.data.library.LibraryStatus
+import dev.vladleesi.braindanceapp.data.repository.DatesCurrentFrom
 import dev.vladleesi.braindanceapp.data.repository.LibraryMemory
 import dev.vladleesi.braindanceapp.data.repository.LibraryRead
 import dev.vladleesi.braindanceapp.data.repository.LibraryReadFailure
@@ -36,10 +37,13 @@ class SessionEndWipeTest {
 
             harness.signOut()
 
+            // The memory holds nothing but a mark that every page read before is out of date: the database is gone.
+            val memory = harness.repository.memory.value
             assertEquals(
-                LibraryMemory.Empty.copy(revision = harness.repository.memory.value.revision),
-                harness.repository.memory.value,
+                LibraryMemory.Empty.copy(revision = memory.revision),
+                memory.copy(datesCurrentFrom = DatesCurrentFrom.Empty),
             )
+            assertTrue(memory.datesCurrentFrom.floor > 0, "pages read before the sign-out lose their dates")
             assertNull(harness.repository.notice.value)
             harness.settle()
             DATABASE_FILE_SUFFIXES.forEach { suffix ->

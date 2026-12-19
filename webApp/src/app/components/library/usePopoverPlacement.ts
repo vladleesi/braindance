@@ -5,6 +5,7 @@ import type { ToastPresence } from "../shell/Toast";
 import {
     type Density,
     dialogNeeded,
+    holdBeside,
     type Kept,
     keepPlacement,
     type Measured,
@@ -14,6 +15,7 @@ import {
     placePopover,
     roomsFor,
     type Scroll,
+    toastAside,
 } from "./popoverPlacement";
 
 /** The class of the popover's scrolling part, which holds the lists. */
@@ -27,6 +29,9 @@ const SIZE_TOLERANCE = 1.5;
 
 /** The least room kept between the popover and the left and right edges of the window. */
 const SIDE_CLEARANCE = 8;
+
+/** The toast region's horizontal centre, which the style sheet reads and a popover moves aside while it is open. */
+const TOAST_LEFT_PROPERTY = "--bd-toast-left";
 
 interface Placed {
     /** Where the popover meets its button, in the page: its top below the button, and its bottom above it. */
@@ -139,6 +144,16 @@ export function usePopoverPlacement(
     needsDialog.current = onNeedsDialog;
     // The choice is made once for each button, as it opens, and never again while it is open.
     const chosenFor = useRef<HTMLElement | null>(null);
+    // Whether the box stands where a placement put it, so its place on the screen can be read.
+    const placedOnce = useRef(false);
+    // What an open popover beside its button keeps while it stays open: the widest the button has been, so the button's
+    // label changing, as it does when a status is picked, does not move the popover sideways, and how far above the
+    // button's top it was slid, so a popover that gets shorter, as when the wishlist note goes, does not slide back down.
+    const held = useRef<{ opener: HTMLElement | null; width: number; slide: number | null }>({
+        opener: null,
+        width: 0,
+        slide: null,
+    });
     // biome-ignore lint/correctness/useExhaustiveDependencies: [content] is no input of the effect, but its size is.
     useLayoutEffect(() => {
         const element = box.current;
@@ -147,14 +162,30 @@ export function usePopoverPlacement(
         // The height the last placement asked for. A size change to it is the placement's own, not news.
         let askedHeight: number | null = null;
         const place = (measuring: boolean) => {
+            // A button the page has replaced, as the game page's hero does when a game leaves the library, is no longer
+            // where the popover stands. The popover stays where it is rather than follow an empty box to the corner.
+            if (!opener.isConnected) return;
             // Everything the window and the page say is read first, so the writes that measuring makes come after.
             const { innerHeight, innerWidth, scrollX, scrollY } = window;
             const button = opener.getBoundingClientRect();
-            const toastTop = showing ? (region.current?.getBoundingClientRect().top ?? null) : null;
+            const toastBox = showing ? (region.current?.getBoundingClientRect() ?? null) : null;
             // Its 20rem is wider than 320px when the root font is larger, so the width is read, not assumed. A box
             // with no layout, as in a test, has none and takes the width of the default root size.
-            const laidOutWidth = element.getBoundingClientRect().width;
+            const shown = element.getBoundingClientRect();
+            const laidOutWidth = shown.width;
             const popoverWidth = laidOutWidth > 0 ? laidOutWidth : POPOVER_WIDTH_PX;
+            // A toast that comes while the popover is open, as one does for each choice, stands aside where it would
+            // cover the popover, so the popover does not move or shrink for it. Only one with nowhere to go is kept
+            // clear of, and one that meets the popover not at all is no concern of it.
+            const aside =
+                toastBox && placedOnce.current && laidOutWidth > 0
+                    ? toastAside(shown, toastBox.width, innerWidth)
+                    : toastBox
+                      ? undefined
+                      : null;
+            const toastTop = aside === undefined && toastBox ? toastBox.top : null;
+            if (typeof aside === "number") region.current?.style.setProperty(TOAST_LEFT_PROPERTY, `${aside}px`);
+            else region.current?.style.removeProperty(TOAST_LEFT_PROPERTY);
             const geometry = {
                 windowHeight: innerHeight,
                 windowWidth: innerWidth,
@@ -190,6 +221,7 @@ export function usePopoverPlacement(
                     },
                     checkDialog: choosing && ready,
                     dialogSlack: slack,
+                    besideFirst: held.current.opener === opener && held.current.slide !== null,
                 });
                 decision = full;
                 // The last density measured is not always the one chosen.
@@ -207,6 +239,24 @@ export function usePopoverPlacement(
             // Beside the button the popover keeps its top where the placement slid it to, and stands at the
             // button's side.
             const beside = full?.beside ?? null;
+            if (held.current.opener !== opener) held.current = { opener, width: 0, slide: null };
+            // Only the open popover is held: while the lists load, its height is a guess.
+            const holding = content !== "Loading";
+            const openerWidth = holding ? Math.max(button.width, held.current.width) : button.width;
+            let besideTop = beside?.top ?? 0;
+            if (beside && full && holding) {
+                const slide = held.current.slide;
+                const stay =
+                    slide === null
+                        ? null
+                        : holdBeside(full.measured, roomsFor(geometry), button.top + slide, innerHeight);
+                if (slide !== null && stay) {
+                    besideTop = button.top + slide;
+                    decision = { ...decision, height: stay.height, maxHeight: stay.maxHeight };
+                    askedHeight = stay.height;
+                }
+                held.current = { opener, width: openerWidth, slide: besideTop - button.top };
+            }
             kept = {
                 density: decision.density,
                 scroll: decision.scroll,
@@ -215,7 +265,7 @@ export function usePopoverPlacement(
             };
             const next: Placed = {
                 top:
-                    (beside ? beside.top : decision.above ? button.top - POPOVER_GAP : button.bottom + POPOVER_GAP) +
+                    (beside ? besideTop : decision.above ? button.top - POPOVER_GAP : button.bottom + POPOVER_GAP) +
                     scrollY,
                 above: decision.above,
                 // The lists have not arrived, and a popover above its button grows upward when they do, which would
@@ -227,7 +277,7 @@ export function usePopoverPlacement(
                 left:
                     (beside
                         ? beside.side === "right"
-                            ? button.right + POPOVER_GAP
+                            ? button.left + openerWidth + POPOVER_GAP
                             : button.left - POPOVER_GAP - popoverWidth
                         : Math.max(SIDE_CLEARANCE, Math.min(button.left, innerWidth - popoverWidth - SIDE_CLEARANCE))) +
                     scrollX,
@@ -236,6 +286,7 @@ export function usePopoverPlacement(
                 scroll: decision.scroll,
             };
             setPlaced((current) => (sameAs(current, next) ? current : next));
+            placedOnce.current = true;
         };
         place(true);
         // What happens in a frame is one placement, read in the next frame. A scroll asks only for a placement that
@@ -286,7 +337,9 @@ export function usePopoverPlacement(
             if (movesOpener(event.target, opener)) schedule(false);
         };
         window.addEventListener("scroll", onScroll, { passive: true, capture: true });
+        const toastRegion = region.current;
         return () => {
+            toastRegion?.style.removeProperty(TOAST_LEFT_PROPERTY);
             window.removeEventListener("scroll", onScroll, { capture: true });
             watch?.disconnect();
             contents.disconnect();

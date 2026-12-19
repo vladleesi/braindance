@@ -203,6 +203,41 @@ class LibraryViewModelsTest : ViewModelTest() {
         }
 
     @Test
+    fun aGamePageNamesTheListsTheGameIsOnAndReadsTheirNamesWhenItHasNone() =
+        test {
+            session.value = AuthState.SignedIn("ann")
+            val picker = CollectionPickerViewModel(repository)
+            picker.open(GAME)
+            advanceUntilIdle()
+            assertNull(picker.createList("Roguelikes"))
+            advanceUntilIdle()
+            val game = GameLibraryViewModel(MutableStateFlow(GAME), repository)
+            game.load()
+            advanceUntilIdle()
+            assertEquals(listOf("Roguelikes"), game.lists.value.map { it.name })
+            val elsewhere = GameLibraryViewModel(MutableStateFlow(GAME + 1), repository)
+            elsewhere.load()
+            advanceUntilIdle()
+            assertEquals(emptyList(), elsewhere.lists.value, "a game on no list")
+            // A page opened first, as by a link, has no lists' names until it reads them for a game on a list.
+            val fresh = RemoteLibraryRepository(backend.remote, session, endSession = {}, scope = scope)
+            try {
+                val before = overviewReads()
+                val linked = GameLibraryViewModel(MutableStateFlow(GAME), fresh)
+                linked.load()
+                advanceUntilIdle()
+                assertEquals(before + 1, overviewReads())
+                assertEquals(listOf("Roguelikes"), linked.lists.value.map { it.name })
+                val unlisted = GameLibraryViewModel(MutableStateFlow(GAME + 2), fresh)
+                unlisted.load()
+                advanceUntilIdle()
+                assertEquals(before + 1, overviewReads(), "no read for a game on no list")
+            } finally {
+                fresh.close()
+            }
+        }
+
+    @Test
     fun thePickerTicksAnyGameOnAListAndMakesAListInPlace() =
         test {
             session.value = AuthState.SignedIn("ann")

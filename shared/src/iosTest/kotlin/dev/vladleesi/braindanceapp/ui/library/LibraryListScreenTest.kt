@@ -66,6 +66,8 @@ class LibraryListScreenTest {
                                 1,
                                 game(1, "Zelda").standing,
                                 game(1, "Zelda").facts,
+                                game(1, "Zelda").addedAt,
+                                game(1, "Zelda").readSequence,
                             ),
                         ),
                         1,

@@ -17,3 +17,9 @@ internal class PushEffects(
     /** Whether the answer broke the contract by leaving a change without a result. */
     val unmatched: Int,
 )
+
+/** What applying the answers to a push did, and the date keys whose shown date it changed. */
+internal class Pushed(
+    val effects: PushEffects,
+    val changedDates: ChangedDates,
+)

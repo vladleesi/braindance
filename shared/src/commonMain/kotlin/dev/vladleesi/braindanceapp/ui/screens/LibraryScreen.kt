@@ -61,6 +61,9 @@ import dev.vladleesi.braindanceapp.resources.library_new_list
 import dev.vladleesi.braindanceapp.resources.library_no_match
 import dev.vladleesi.braindanceapp.resources.library_session_unreadable
 import dev.vladleesi.braindanceapp.resources.navigation_library
+import dev.vladleesi.braindanceapp.system.LibraryViewChoice
+import dev.vladleesi.braindanceapp.system.LibraryViewMode
+import dev.vladleesi.braindanceapp.system.LocalLibraryViewChoice
 import dev.vladleesi.braindanceapp.ui.components.PrimaryButton
 import dev.vladleesi.braindanceapp.ui.components.SpacerStatusBarInsets
 import dev.vladleesi.braindanceapp.ui.components.TopLevelTopAppBar
@@ -72,7 +75,7 @@ import dev.vladleesi.braindanceapp.ui.components.library.LibraryBannerKind
 import dev.vladleesi.braindanceapp.ui.components.library.LibraryChips
 import dev.vladleesi.braindanceapp.ui.components.library.LibraryEverythingEmptyBlock
 import dev.vladleesi.braindanceapp.ui.components.library.LibraryFailureBlock
-import dev.vladleesi.braindanceapp.ui.components.library.LibraryGameCard
+import dev.vladleesi.braindanceapp.ui.components.library.LibraryGameEntry
 import dev.vladleesi.braindanceapp.ui.components.library.LibraryGrid
 import dev.vladleesi.braindanceapp.ui.components.library.LibraryGuestBlock
 import dev.vladleesi.braindanceapp.ui.components.library.LibraryListCard
@@ -96,12 +99,15 @@ import dev.vladleesi.braindanceapp.ui.components.library.rememberSectionInputs
 import dev.vladleesi.braindanceapp.ui.components.library.sectionCounts
 import dev.vladleesi.braindanceapp.ui.components.library.sortOptions
 import dev.vladleesi.braindanceapp.ui.components.library.status
+import dev.vladleesi.braindanceapp.ui.components.library.toolbarCount
+import dev.vladleesi.braindanceapp.ui.components.library.toolbarItem
 import dev.vladleesi.braindanceapp.ui.style.Dimens
 import dev.vladleesi.braindanceapp.ui.style.foreground
 import dev.vladleesi.braindanceapp.ui.viewmodels.LibraryAccount
 import dev.vladleesi.braindanceapp.ui.viewmodels.LibraryItem
 import dev.vladleesi.braindanceapp.ui.viewmodels.LibraryScreenState
 import dev.vladleesi.braindanceapp.ui.viewmodels.PagerPhase
+import dev.vladleesi.braindanceapp.ui.viewmodels.PagerState
 import org.jetbrains.compose.resources.stringResource
 
 private const val NO_DIALOG = 0
@@ -138,6 +144,7 @@ private fun LibraryScreenBody(
     parts: LibraryParts,
 ) {
     val navigator = LocalNavigator.current
+    val viewChoice = LocalLibraryViewChoice.current
     val holder = rememberSaveableStateHolder()
     var tabName by rememberSaveable { mutableStateOf(LibraryTab.Collection.name) }
     var chipName by rememberSaveable { mutableStateOf(LibrarySection.All.name) }
@@ -253,6 +260,8 @@ private fun LibraryScreenBody(
                     pager = if (section == LibrarySection.Lists) null else state.pager,
                     skeleton = loading,
                     gridState = gridState,
+                    mode = viewChoice.modeOn(section),
+                    cardsHaveLabels = section.status() == null,
                     onLoadMore = viewModel::loadMore,
                     onRetryMore = viewModel::retry,
                     header = { sidePadding ->
@@ -276,7 +285,7 @@ private fun LibraryScreenBody(
                             onOpenList = { id -> navigator.navigate(LibraryListRoute(id)) },
                             toolbar = { modifier ->
                                 LibraryToolbar(
-                                    count = state.pager?.let { if (it.total > 0) it.total else it.items.size } ?: 0,
+                                    count = state.pager.toolbarCount(loading),
                                     search = inputs.search,
                                     sort = inputs.sort,
                                     options =
@@ -286,6 +295,8 @@ private fun LibraryScreenBody(
                                         ),
                                     onList = onList,
                                     onSort = { inputs.sort = it },
+                                    view = viewChoice.mode,
+                                    onView = viewChoice::choose,
                                     menuOpen = menuOpen,
                                     onMenuOpenChange = { menuOpen = it },
                                     onSubmitSearch = { keyboard?.hide() },
@@ -297,9 +308,12 @@ private fun LibraryScreenBody(
                     },
                     card = { item ->
                         val requester = focusRequesters.getOrPut(item.gameId) { FocusRequester() }
-                        LibraryGameCard(
+                        LibraryGameEntry(
+                            mode = viewChoice.mode,
                             item = item,
-                            subLabel = item.libraryCardLabel(section),
+                            cardLabel = item.libraryCardLabel(section),
+                            showRelease = section == LibrarySection.Wishlist,
+                            onList = false,
                             onOpen = { id -> navigator.open(GameDetailsRoute(id.toInt())) },
                             onQuickAction = { target = item.toPickerTarget(requester) },
                             quickActionFocus = requester,
@@ -333,6 +347,14 @@ private fun LibraryScreenBody(
         )
     }
 }
+
+/** Whether a page was read and holds no game, the case a message stands in for. */
+private fun PagerState<LibraryItem>?.hasNoGames(): Boolean =
+    this != null && items.isEmpty() && phase == PagerPhase.Ready
+
+/** The Lists overview has no games to show as rows, so it keeps the grid's spacing whatever the device chose. */
+private fun LibraryViewChoice.modeOn(section: LibrarySection): LibraryViewMode =
+    if (section == LibrarySection.Lists) LibraryViewMode.Grid else mode
 
 /** The card's picker target: where the game stood on the card, and the card's quick action to give focus back to. */
 internal fun LibraryItem.toPickerTarget(opener: FocusRequester): PickerTarget =
@@ -439,32 +461,39 @@ private fun LazyGridScope.libraryHeader(
                     )
                 }
             }
-            if (loading) {
-                fullSpanItem("loading") {
-                    val description = stringResource(Res.string.library_loading)
-                    Box(Modifier.size(1.dp).semantics { contentDescription = description })
-                }
-                return
-            }
             if (firstFailure) {
                 blockItem("failure") { LibraryFailureBlock(onRetry = onRetry) }
                 return
             }
+            // The banner is known before the read, from the sync and the overview, so it is drawn while the page loads,
+            // in the item it has after: nothing under it moves when the games arrive.
             banner?.let { kind -> fullSpanItem("banner") { LibraryBanner(kind) } }
             val pager = state.pager
+            val showsEverythingEmpty = !loading && everythingEmpty && section == LibrarySection.All
             when {
-                section == LibrarySection.Lists -> listsBody(summary, newListEnabled, onNewList, onOpenList)
-                everythingEmpty && section == LibrarySection.All ->
+                section == LibrarySection.Lists ->
+                    if (loading) {
+                        fullSpanItem("loading") {
+                            val description = stringResource(Res.string.library_loading)
+                            Box(Modifier.size(1.dp).semantics { contentDescription = description })
+                        }
+                    } else {
+                        listsBody(summary, newListEnabled, onNewList, onOpenList)
+                    }
+                showsEverythingEmpty ->
                     blockItem("empty") {
                         LibraryEverythingEmptyBlock(
                             onDiscover = onDiscover,
                         )
                     }
                 else -> {
-                    fullSpanItem("toolbar") { toolbar(Modifier) }
-                    if (pager != null && pager.items.isEmpty() && pager.phase == PagerPhase.Ready) {
+                    // One call for the wait and for the games, so the toolbar is the same item through the change: a
+                    // focused search field and an open menu stay. While it loads, a bar stands where the count goes.
+                    toolbarItem(loading = loading) { toolbar(Modifier) }
+                    val isEmpty = !loading && pager.hasNoGames()
+                    if (isEmpty) {
                         blockItem("message") {
-                            val query = pager.query
+                            val query = pager?.query
                             val text =
                                 when {
                                     query != null -> stringResource(Res.string.library_no_match, query)

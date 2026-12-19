@@ -8,6 +8,11 @@
 /* Hero: Ink in both themes */
 
 .bd-detail-hero {
+    --bd-plate-a: var(--bd-ink-plate-a);
+    --bd-plate-b: var(--bd-ink-plate-b);
+    --bd-plate-c: var(--bd-ink-plate-c);
+    --bd-plate-mark: var(--bd-ink-plate-mark);
+
     position: relative;
     overflow: hidden;
     background: var(--bd-ink);
@@ -186,6 +191,15 @@
     width: 100%;
     height: 100%;
     object-fit: cover;
+}
+
+/* Art that takes its logo's ratio once it loads, and the logo fits whole: before then, and inside a square frame. */
+.bd-detail-art--image-ratio {
+    aspect-ratio: var(--bd-image-ratio, 16 / 9);
+}
+
+.bd-detail-art--image-ratio img {
+    object-fit: contain;
 }
 
 .bd-detail-art--ended {
@@ -415,6 +429,48 @@
 
 .bd-detail-actions__buttons--tight {
     gap: 12px;
+}
+
+/*
+ * "On your lists" under the library buttons: quiet text with the lists' names as underlined links, in the hero's ink
+ * colours, which stay dark in both themes.
+ */
+.bd-on-lists {
+    margin: 0;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    font-size: 0.875rem;
+    line-height: 1.6;
+    color: var(--bd-ink-muted);
+}
+
+.bd-on-lists > svg {
+    flex: none;
+    margin-top: 3px;
+}
+
+.bd-on-lists__link {
+    color: var(--bd-ink-text);
+    font-weight: 500;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+}
+
+.bd-on-lists__more {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+@media (width < 48em) {
+    .bd-on-lists {
+        font-size: 0.8125rem;
+    }
 }
 
 .bd-hero-note {
