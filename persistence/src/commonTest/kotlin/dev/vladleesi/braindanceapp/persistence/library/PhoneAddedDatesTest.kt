@@ -209,7 +209,11 @@ class PhoneAddedDatesTest {
             harness.repository.setStatus(1, LibraryStatus.Wishlist)
             harness.settle()
 
-            assertEquals(listOf(null), before.days(), "the page read before the crossing")
+            assertEquals(
+                emptyList<LocalDate?>(),
+                before.days(),
+                "the page read before the crossing: the row left All games",
+            )
             assertEquals(listOf(Dec12), harness.library(LibrarySection.Wishlist).days(), "the page read after it")
         }
 
@@ -297,7 +301,11 @@ class PhoneAddedDatesTest {
             harness.repository.refreshNow()
             harness.settle()
 
-            assertEquals(listOf(null), afterTheMove.days(), "the revert put the wishlist's date back, so it is gone")
+            assertEquals(
+                emptyList<LocalDate?>(),
+                afterTheMove.days(),
+                "the revert put the game back on the wishlist, so the row and its date left All games",
+            )
             assertEquals(listOf(Dec11), harness.library(LibrarySection.Wishlist).days(), "the next read")
         }
 
