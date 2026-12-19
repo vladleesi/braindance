@@ -224,9 +224,17 @@ class LibraryDatesRuleTest : ViewModelTest() {
             val library = LibraryViewModel(LibrarySection.All, repository) { zone }
             library.load()
             runCurrent()
-            assertEquals(listOf(null), library.days(), "answered before the server applied the move")
+            assertEquals(
+                emptyList<LocalDate?>(),
+                library.days(),
+                "answered before the server applied the move, which takes it off",
+            )
             answerHeldWrite()
-            assertEquals(listOf(null), library.days(), "the move is confirmed and the server dated the game again")
+            assertEquals(
+                emptyList<LocalDate?>(),
+                library.days(),
+                "the move is confirmed and the server dated the game again",
+            )
 
             val read =
                 repository.shelf(ShelfRequest(wishlist = true, status = null, sort = LibrarySort.Added, null, null))
@@ -307,10 +315,10 @@ class LibraryDatesRuleTest : ViewModelTest() {
             holdWrite()
             repository.setStatus(GAME, LibraryStatus.Wishlist)
             runCurrent()
-            assertEquals(listOf(null), library.days(), "in flight")
+            assertEquals(emptyList<LocalDate?>(), library.days(), "in flight: off All games")
             assertEquals(listOf(ListDay), list.days(), "in flight")
             answerHeldWrite()
-            assertEquals(listOf(null), library.days(), "applied")
+            assertEquals(emptyList<LocalDate?>(), library.days(), "applied")
             assertEquals(listOf(ListDay), list.days(), "applied")
         }
 
@@ -329,7 +337,11 @@ class LibraryDatesRuleTest : ViewModelTest() {
             time += 61.seconds
             repository.readGame(GAME)
             advanceUntilIdle()
-            assertEquals(listOf(null), library.days(), "no write of this repository came between")
+            assertEquals(
+                emptyList<LocalDate?>(),
+                library.days(),
+                "no write of this repository came between: the read moved it off",
+            )
 
             val wishlist = shelf(LibrarySection.Wishlist)
             assertEquals(listOf(MovedDay), wishlist.days(), "a read after it has the date")
@@ -349,7 +361,7 @@ class LibraryDatesRuleTest : ViewModelTest() {
             backend.shelfAddedAt[GAME] = MOVED_ADDED_AT
             val wishlist = shelf(LibrarySection.Wishlist)
             assertEquals(listOf(MovedDay), wishlist.days(), "the revealing read keeps its dates")
-            assertEquals(listOf(null), library.days(), "the older page has lost its date")
+            assertEquals(emptyList<LocalDate?>(), library.days(), "the older page has lost the row and its date")
         }
 
     @Test

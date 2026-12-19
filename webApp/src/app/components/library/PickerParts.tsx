@@ -19,6 +19,7 @@ import { useKeepFocus } from "../ui/useKeepFocus";
 import { returnFocus } from "./focusReturn";
 import "./library.css";
 import { libraryStrings } from "./libraryStrings";
+import { RowMenu, type RowMenuSpec } from "./RowMenu";
 import { usePopoverPlacement } from "./usePopoverPlacement";
 import { type StatusCommit, useStatusCommit } from "./useStatusCommit";
 
@@ -57,6 +58,18 @@ export interface PickerTarget {
      * state will show, the wishlist note and the matching footer, while it loads, so nothing moves when it is open.
      */
     standing?: Standing;
+    /**
+     * The row of buttons the picker hangs under on a computer, as the game page's library buttons are, so it stays put
+     * when a button's label changes. Without it the popover is placed by the button that opened it.
+     */
+    row?: HTMLElement | null;
+    /**
+     * Set when a computer's list row opened it: the row's own menu shows instead of the picker, the pill's statuses or
+     * More. On a phone the row opens the picker's sheet all the same.
+     */
+    menu?: RowMenuSpec;
+    /** The game's status as the row shows it, for the menu's check before the picker has read it. */
+    status?: string | null;
 }
 
 /** Where a game stands in the library. */
@@ -82,7 +95,15 @@ export function usePickerTarget(picker: CollectionPicker) {
         picker.close();
         setTarget(null);
     }, [picker, commit]);
-    return { target, open, close, commit };
+    // A row's button opens its menu, and closes it when it is the one open, as a menu button does.
+    const toggle = useCallback(
+        (next: PickerTarget) => {
+            if (target && target.opener === next.opener && target.menu?.kind === next.menu?.kind) close();
+            else open(next);
+        },
+        [target, open, close],
+    );
+    return { target, open, close, toggle, commit };
 }
 
 /**
@@ -106,6 +127,9 @@ export function PickerHost({
     // however the window changes, until the picker closes.
     const [dialogFor, setDialogFor] = useState<PickerTarget | null>(null);
     if (!target) return null;
+    if (target.menu && !phone) {
+        return <RowMenu picker={picker} commit={commit} target={target} spec={target.menu} onClose={onClose} />;
+    }
     if (phone) return <PickerSheet picker={picker} commit={commit} target={target} onClose={onClose} />;
     if (dialogFor === target) return <PickerDialog picker={picker} commit={commit} target={target} onClose={onClose} />;
     return (
@@ -264,7 +288,13 @@ function PickerPopover({
         return () => returnFocus(button, gameId);
     }, [target.opener, target.gameId]);
     // Placed under its button, or above it, and capped to the room it has: see usePopoverPlacement.
-    const placement = usePopoverPlacement(panel, target.opener, toast, { ready, content: kind, slack, onNeedsDialog });
+    const placement = usePopoverPlacement(
+        panel,
+        target.opener,
+        toast,
+        { ready, content: kind, slack, onNeedsDialog },
+        target.row ?? null,
+    );
     // Drawn in body at page coordinates: inside the game page's hero, which clips what falls outside it, it would be
     // placed from the hero's corner and cut off.
     return createPortal(

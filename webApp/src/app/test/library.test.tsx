@@ -537,6 +537,31 @@ describe("A list's page", () => {
         expect(screen.queryByRole("navigation", { name: strings.breadcrumb })).toBeNull();
     });
 
+    it("puts Share and Edit at the end of the title row, and Share offers the list's own link", async () => {
+        const view = await renderApp(`/lists/${LIST_ID}`, listApp(libraryListView()));
+        const row = screen.getByRole("heading", { level: 1, name: "Co-op nights" }).closest(".bd-lib-content-title");
+        if (!(row instanceof HTMLElement)) throw new Error("the title row");
+        const share = within(row).getByRole("button", { name: strings.shareList("Co-op nights") });
+        const edit = within(row).getByRole("button", { name: words.editList });
+        expect(share.compareDocumentPosition(edit) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        // Lists are private: the page has no "Public" badge.
+        expect(within(row).queryByText(/public/i)).toBeNull();
+        view.unmount();
+        // A phone has both in its top bar.
+        media.desktop = false;
+        await renderApp(`/lists/${LIST_ID}`, listApp(libraryListView()));
+        expect(screen.getByRole("button", { name: strings.shareList("Co-op nights") })).toBeTruthy();
+        expect(screen.getByRole("button", { name: words.editList })).toBeTruthy();
+    });
+
+    it("offers no Share for a list that is not known", async () => {
+        await renderApp(
+            `/lists/${LIST_ID}`,
+            listApp(libraryListView({ header: null, notFound: true, shareUrl: null })),
+        );
+        expect(screen.queryByRole("button", { name: /share/i })).toBeNull();
+    });
+
     it("looks the same for a list that is not found, whatever the reason", async () => {
         await renderApp(`/lists/${LIST_ID}`, listApp(libraryListView({ header: null, notFound: true })));
         expect(screen.getByRole("heading", { level: 2, name: words.listNotFound })).toBeTruthy();

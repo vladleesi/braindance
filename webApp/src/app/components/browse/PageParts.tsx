@@ -10,7 +10,7 @@ import { AvatarFace } from "../shell/AvatarFace";
 import { Mark } from "../shell/Logo";
 import { useToast } from "../shell/Toast";
 import { DESKTOP_QUERY, useMediaQuery } from "../shell/useMediaQuery";
-import { Breadcrumb } from "../ui/Breadcrumb";
+import { CrumbRow } from "../ui/Breadcrumb";
 import { Button, IconButton, IconButtonLink } from "../ui/Button";
 import { Icon, type IconName } from "../ui/Icon";
 import { Tag } from "../ui/Tag";
@@ -105,7 +105,7 @@ export function PageTitleRow({
 }) {
     return (
         <div className="bd-title-block">
-            {crumbs && <Breadcrumb items={crumbs} />}
+            {crumbs && <CrumbRow items={crumbs} />}
             <div className="bd-title-row">
                 <div className="bd-title-row__main">
                     <PageHeading className="bd-title">{title}</PageHeading>

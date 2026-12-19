@@ -45,3 +45,22 @@ export function returnFocus(opener: HTMLElement | null, gameId: number) {
         if (document.activeElement === candidate) return;
     }
 }
+
+const TAB_STOPS =
+    'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), ' +
+    "textarea:not([disabled]), iframe, [tabindex]";
+
+/**
+ * The control Tab reaches after [from] in the page's order, leaving out anything inside [skip]: the first one after it
+ * that is drawn, enabled, not inert, and not taken out of the order by a negative `tabindex`. Null when none follows.
+ * The app sets no positive `tabindex`, so the page's order is the document's.
+ */
+export function nextInTabOrder(from: HTMLElement, skip: HTMLElement | null): HTMLElement | null {
+    for (const candidate of document.querySelectorAll<HTMLElement>(TAB_STOPS)) {
+        if (!(from.compareDocumentPosition(candidate) & Node.DOCUMENT_POSITION_FOLLOWING)) continue;
+        if (from.contains(candidate) || skip?.contains(candidate) || candidate.tabIndex < 0) continue;
+        if (candidate.closest("[inert]") || !isDrawn(candidate)) continue;
+        return candidate;
+    }
+    return null;
+}

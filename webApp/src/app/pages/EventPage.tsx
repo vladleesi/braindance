@@ -13,6 +13,7 @@ import { ExternalButtonLink } from "../components/ui/Button";
 import { CardSkeleton } from "../components/ui/CardSkeleton";
 import { useImageRatio } from "../components/ui/CoverCard";
 import { classes } from "../components/ui/classes";
+import { FallbackImage } from "../components/ui/FallbackImage";
 import { Icon } from "../components/ui/Icon";
 import { imageSrc } from "../components/ui/images";
 import { EmptySection, FailedSection } from "../components/ui/SectionNotice";
@@ -115,11 +116,18 @@ function EventContent({ view, holder }: { view: EventView; holder: EventScreen }
 function EventLogo({ event, name }: { event: EventCard | null | undefined; name: string }) {
     const src = event?.logo ? imageSrc(event.logo) : undefined;
     const ratio = useImageRatio(true, src);
+    const placeholder = (
+        <span className="bd-detail-art__placeholder" aria-hidden="true">
+            <Icon name="calendar" size={26} strokeWidth={1.6} />
+            <span className="bd-detail-art__name">{name}</span>
+        </span>
+    );
     return (
         <div className={classes("bd-detail-art", src && "bd-detail-art--image-ratio")} style={ratio.style}>
             {src ? (
-                <img
+                <FallbackImage
                     src={src}
+                    fallback={placeholder}
                     onLoad={ratio.onLoad}
                     alt={`${name} key art`}
                     width={448}
@@ -128,10 +136,7 @@ function EventLogo({ event, name }: { event: EventCard | null | undefined; name:
                     fetchPriority="high"
                 />
             ) : (
-                <span className="bd-detail-art__placeholder" aria-hidden="true">
-                    <Icon name="calendar" size={26} strokeWidth={1.6} />
-                    <span className="bd-detail-art__name">{name}</span>
-                </span>
+                placeholder
             )}
         </div>
     );

@@ -118,25 +118,37 @@ export function TableFrame({
     );
 }
 
-/** The status pill: the game's status, which opens the picker beside it, and takes the focus back when it closes. */
+/** Which of a row's menus is open, and for which game, so its button shows it pressed and its row stays tinted. */
+export type OpenRowMenu = { gameId: number; kind: RowMenuKind } | null;
+
+/** The pill's menu of statuses, or More. */
+export type RowMenuKind = "status" | "more";
+
+/** Opens a row's menu [kind] for [card] under [button], or closes it when it is the one open. */
+export type OnRowMenu = (card: LibraryCard, button: HTMLButtonElement, kind: RowMenuKind) => void;
+
+/** The status pill: the game's status, which opens the menu of statuses under it, and takes the focus back after. */
 function StatusPill({
     card,
     title,
-    onPick,
+    expanded,
+    onMenu,
 }: {
     card: LibraryCard;
     title: string;
-    onPick: (card: LibraryCard, button: HTMLButtonElement) => void;
+    expanded: boolean;
+    onMenu: OnRowMenu;
 }) {
     const label = cardLabel(card, false);
     return (
         <button
             type="button"
             className="bd-lib-pill"
-            aria-haspopup="dialog"
+            aria-haspopup="menu"
+            aria-expanded={expanded}
             data-game-control={card.id}
             aria-label={label ? table.pillName(title, label) : table.pillNameUnset(title)}
-            onClick={(event) => onPick(card, event.currentTarget)}
+            onClick={(event) => onMenu(card, event.currentTarget, "status")}
         >
             <span className="bd-lib-pill__mark">
                 <LabelMark card={card} onList={false} />
@@ -157,15 +169,17 @@ function SecondCell({
     card,
     second,
     title,
-    onPick,
+    expanded,
+    onMenu,
 }: {
     card: LibraryCard;
     second: SecondColumn;
     title: string;
-    onPick: (card: LibraryCard, button: HTMLButtonElement) => void;
+    expanded: boolean;
+    onMenu: OnRowMenu;
 }) {
     if (second === "status" && card.title != null && card.id != null) {
-        return <StatusPill card={card} title={title} onPick={onPick} />;
+        return <StatusPill card={card} title={title} expanded={expanded} onMenu={onMenu} />;
     }
     const text = secondText(card, second);
     if (!text) return null;
@@ -179,18 +193,21 @@ function SecondCell({
 
 /**
  * One game as a row of the table. The link is the cover and the title, and stretches over the whole row, so a click
- * anywhere on the row opens the game. The pill and the "more" button stand above it and open the picker, and they are
- * beside the link, never inside it.
+ * anywhere on the row opens the game. The pill and More stand above it and open their menus, and they are beside the
+ * link, never inside it. The pill changes the status, and More holds everything else, so a row never offers the
+ * status twice. While a menu is open its row keeps the hover tint and its button shows pressed.
  */
 function TableRow({
     card,
     second,
-    onPick,
+    open,
+    onMenu,
     lazy,
 }: {
     card: LibraryCard;
     second: SecondColumn;
-    onPick: (card: LibraryCard, button: HTMLButtonElement) => void;
+    open: RowMenuKind | null;
+    onMenu: OnRowMenu;
     lazy: boolean;
 }) {
     const title = card.title ?? words.unavailableGame;
@@ -215,7 +232,7 @@ function TableRow({
         </>
     );
     return (
-        <Row className="bd-lib-tr bd-lib-row">
+        <Row className={open ? "bd-lib-tr bd-lib-row is-open" : "bd-lib-tr bd-lib-row"}>
             <Cell className="bd-lib-row__game">
                 {card.path ? (
                     <Link to={card.path} className="bd-lib-row__link">
@@ -226,7 +243,7 @@ function TableRow({
                 )}
             </Cell>
             <Cell className="bd-lib-row__second">
-                <SecondCell card={card} second={second} title={title} onPick={onPick} />
+                <SecondCell card={card} second={second} title={title} expanded={open === "status"} onMenu={onMenu} />
             </Cell>
             <Cell className="bd-lib-row__added">{card.addedText ?? ""}</Cell>
             <Cell className="bd-lib-row__actions">
@@ -235,8 +252,11 @@ function TableRow({
                         type="button"
                         className="bd-lib-row__more"
                         data-game-control={card.id}
-                        aria-label={card.title == null ? words.quickLabelUnavailable : words.quickLabel(title)}
-                        onClick={(event) => onPick(card, event.currentTarget)}
+                        aria-haspopup="menu"
+                        aria-expanded={open === "more"}
+                        aria-label={card.title == null ? words.quickLabelUnavailable : words.rowMenu.moreName(title)}
+                        title={words.rowMenu.more}
+                        onClick={(event) => onMenu(card, event.currentTarget, "more")}
                     >
                         <Icon name="more" size={18} strokeWidth={3} />
                     </button>
@@ -252,13 +272,15 @@ export function LibraryTable({
     heading,
     second,
     sort,
-    onPick,
+    openMenu,
+    onMenu,
 }: {
     cards: LibraryCard[];
     heading: string;
     second: SecondColumn;
     sort: LibrarySortKey["name"];
-    onPick: (card: LibraryCard, button: HTMLButtonElement) => void;
+    openMenu: OpenRowMenu;
+    onMenu: OnRowMenu;
 }) {
     return (
         <TableFrame heading={heading} second={second} sort={sort}>
@@ -267,7 +289,8 @@ export function LibraryTable({
                     key={card.id ?? `gone-${index}`}
                     card={card}
                     second={second}
-                    onPick={onPick}
+                    open={openMenu && card.id === openMenu.gameId ? openMenu.kind : null}
+                    onMenu={onMenu}
                     lazy={index >= 12}
                 />
             ))}

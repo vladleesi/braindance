@@ -11,9 +11,11 @@ import { ExternalLink } from "./TextLink";
  * The button family. `primary` is the one action a screen is for and the only control with the trail. `secondary` is
  * a filled control. `ink` keeps Ink's colours in both themes, for the quiet action beside the hero's primary one.
  * `ghost` is bare until hovered. `outline` is for external links in rows of links. `text` is a quiet inline action,
- * such as See all. `danger` is for what cannot be undone, once per view, and never with the trail.
+ * such as See all. `danger` is for what cannot be undone, once per view, and never with the trail. `inverse` has the
+ * primary's fill without the trail, for a choice already made that opens again, such as a game's status in the
+ * collection.
  */
-export type ButtonVariant = "primary" | "secondary" | "ink" | "ghost" | "outline" | "text" | "danger";
+export type ButtonVariant = "primary" | "inverse" | "secondary" | "ink" | "ghost" | "outline" | "text" | "danger";
 
 interface Look {
     variant?: ButtonVariant;

@@ -191,6 +191,29 @@ export const libraryStrings = {
         pillNameUnset: (title: string) => `${setStatus} of ${title}`,
     },
 
+    /** The menus of a computer's list rows: the pill's statuses, and More with everything else. */
+    rowMenu: {
+        status: libraryPickerStatus,
+        more: "More actions",
+        moreName: (title: string) => `More actions for ${title}`,
+        moveTo: "Move to collection as",
+        leavesWishlist: "Leaves wishlist",
+        yourStatus: "Your status",
+        pickOne: libraryPickerPickOne,
+        lists: libraryPickerLists,
+        anyNumber: libraryPickerAnyNumber,
+        newList: libraryPickerNewList,
+        newListName: libraryPickerListName,
+        create: libraryPickerCreate,
+        removeFromCollection: libraryPickerRemoveCollection,
+        removeFromWishlist: libraryPickerRemoveWishlist,
+        removeFromList: (name: string) => `Remove from ${name}`,
+        loading: libraryPickerLoading,
+        failed: libraryFailed,
+        retry: libraryTryAgain,
+        nameProblem: libraryProblemName,
+        listCap: libraryListsCap,
+    },
     picker: {
         /** The heading's text, which is also the dialog's name, so the name holds the words that are on screen. */
         title: (game: string, inCollection: boolean) => `${inCollection ? captionIn : caption} ${game}`,

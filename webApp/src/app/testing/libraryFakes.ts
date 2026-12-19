@@ -128,6 +128,7 @@ export function libraryListView(overrides: Partial<Record<keyof LibraryListView,
         header: { id: LIST_ID, name: "Co-op nights", description: "Games for Friday", count: 2, countText: "2" },
         overview: overviewView(),
         notFound: false,
+        shareUrl: `https://braindancegg.com/lists/${LIST_ID}`,
         results: libraryResults({}, [libraryCard(1, { standing: StandingKind.NotInLibrary, status: null })]),
         ...overrides,
     } as unknown as LibraryListView;

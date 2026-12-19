@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { Fragment } from "react";
+import { Fragment, type ReactNode } from "react";
 import { Link } from "../../router/Link";
 import { strings } from "../../strings";
 import { classes } from "./classes";
@@ -38,5 +38,28 @@ export function Breadcrumb({ items, onHero = false }: { items: Crumb[]; onHero?:
                 ))}
             </ol>
         </nav>
+    );
+}
+
+/**
+ * The first row of a page that shows a trail: the breadcrumb, and [action] at the end, such as Share. Every page with a
+ * breadcrumb shows it through this row, at the top of the page, so the trail sits in the same spot on every page.
+ */
+export function CrumbRow({
+    items,
+    onHero = false,
+    action,
+    className,
+}: {
+    items: Crumb[];
+    onHero?: boolean;
+    action?: ReactNode;
+    className?: string;
+}) {
+    return (
+        <div className={classes("bd-crumb-row", className)}>
+            <Breadcrumb items={items} onHero={onHero} />
+            {action}
+        </div>
     );
 }

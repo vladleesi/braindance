@@ -23,7 +23,8 @@ export function releaseLine(card: LibraryCard): string | null {
     return card.releaseText ?? null;
 }
 
-const statusIcons = {
+/** Each status's icon, as the cards, the pill and the row menus draw it. */
+export const statusIcons = {
     Playing: "play",
     Completed: "check",
     Backlog: "clock",

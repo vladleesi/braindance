@@ -13,6 +13,7 @@ import {
     POPOVER_GAP,
     POPOVER_WIDTH_PX,
     placePopover,
+    placeUnderRow,
     roomsFor,
     type Scroll,
     toastAside,
@@ -115,6 +116,86 @@ export function forgetMeasuredPinned() {
 }
 
 /**
+ * Places a popover under [row], the buttons it belongs to, as [placeUnderRow] decides, and keeps it there: it is placed
+ * again only when the window, the row, or what the popover holds changes size, and that changes its cap, never where it
+ * stands. It is in page coordinates, so the page scrolls it with the row. A toast that would cover it stands aside.
+ * Returns what stops it.
+ */
+function followRow(
+    element: HTMLElement,
+    row: HTMLElement,
+    toast: Pick<ToastPresence, "showing" | "region">,
+    loading: boolean,
+    setPlaced: (update: (current: Placed) => Placed) => void,
+): () => void {
+    const { showing, region } = toast;
+    let placedOnce = false;
+    const place = () => {
+        if (!row.isConnected) return;
+        const { innerHeight, innerWidth, scrollX, scrollY } = window;
+        const rowBox = row.getBoundingClientRect();
+        const shown = element.getBoundingClientRect();
+        const toastBox = showing ? (region.current?.getBoundingClientRect() ?? null) : null;
+        const aside = toastBox && placedOnce && shown.width > 0 ? toastAside(shown, toastBox.width, innerWidth) : null;
+        if (typeof aside === "number") region.current?.style.setProperty(TOAST_LEFT_PROPERTY, `${aside}px`);
+        else region.current?.style.removeProperty(TOAST_LEFT_PROPERTY);
+        const measured = measureAt(element, "regular");
+        const under = placeUnderRow({
+            rowLeft: rowBox.left,
+            rowBottom: rowBox.bottom,
+            windowWidth: innerWidth,
+            windowHeight: innerHeight,
+            popoverWidth: shown.width > 0 ? shown.width : POPOVER_WIDTH_PX,
+            // The lists are not there yet, and are taken as many as can be, so the cap is the one the open popover
+            // will most likely have.
+            measured: loading ? { ...measured, natural: measured.pinned + ASSUMED_LISTS } : measured,
+        });
+        const next: Placed = {
+            ...START,
+            top: under.top + scrollY,
+            left: under.left + scrollX,
+            maxHeight: under.maxHeight,
+        };
+        setPlaced((current) => (sameAs(current, next) ? current : next));
+        placedOnce = true;
+    };
+    place();
+    let frame = 0;
+    const schedule = () => {
+        if (frame === 0) {
+            frame = requestAnimationFrame(() => {
+                frame = 0;
+                place();
+            });
+        }
+    };
+    let watch: ResizeObserver | undefined;
+    if (typeof ResizeObserver !== "undefined") {
+        // Observing reports the sizes once, which the placement above has just read.
+        let first = true;
+        watch = new ResizeObserver(() => {
+            if (first) first = false;
+            else schedule();
+        });
+        watch.observe(element);
+        watch.observe(row);
+    }
+    const contents = new MutationObserver(schedule);
+    contents.observe(element, { childList: true, subtree: true });
+    window.addEventListener("resize", schedule, { passive: true });
+    document.fonts?.addEventListener("loadingdone", schedule);
+    const toastRegion = region.current;
+    return () => {
+        toastRegion?.style.removeProperty(TOAST_LEFT_PROPERTY);
+        watch?.disconnect();
+        contents.disconnect();
+        window.removeEventListener("resize", schedule);
+        document.fonts?.removeEventListener("loadingdone", schedule);
+        cancelAnimationFrame(frame);
+    };
+}
+
+/**
  * Whether a scroll can move [opener]: the page's, or the scroll of a box that holds it. A box beside it, such as a
  * media carousel, or the popover's own lists scrolling, moves nothing it is placed by.
  */
@@ -129,13 +210,15 @@ function movesOpener(target: EventTarget | null, opener: HTMLElement): boolean {
  * does, and when a toast comes or goes. When the page or a box around the button scrolls, it stays attached to the
  * button, as Floating UI and Radix do unless asked to hide it, and is only moved and capped again by [keepPlacement],
  * reading the button and the window and writing nothing, until its density no longer fits. Each placement sets state
- * only when it changed, and the page is never scrolled for it.
+ * only when it changed, and the page is never scrolled for it. Given a [row], the popover hangs under the row instead,
+ * as [followRow] keeps it, and never turns into a dialog.
  */
 export function usePopoverPlacement(
     box: RefObject<HTMLElement | null>,
     opener: HTMLElement,
     toast: ToastPresence,
     choice: DialogChoice,
+    row: HTMLElement | null = null,
 ): PopoverPlacement {
     const [placed, setPlaced] = useState<Placed>(START);
     const { showing, region } = toast;
@@ -158,6 +241,7 @@ export function usePopoverPlacement(
     useLayoutEffect(() => {
         const element = box.current;
         if (!element) return;
+        if (row) return followRow(element, row, { showing, region }, content === "Loading", setPlaced);
         let kept: Kept | null = null;
         // The height the last placement asked for. A size change to it is the placement's own, not news.
         let askedHeight: number | null = null;
@@ -347,7 +431,7 @@ export function usePopoverPlacement(
             document.fonts?.removeEventListener("loadingdone", remeasure);
             cancelAnimationFrame(frame);
         };
-    }, [box, opener, showing, region, ready, content]);
+    }, [box, opener, row, showing, region, ready, content]);
     return useMemo(
         () => ({
             // Above its button the popover hangs from the edge it shares with the button, whatever its height, so what

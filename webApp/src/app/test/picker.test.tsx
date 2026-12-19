@@ -14,6 +14,7 @@ import {
     LIST_ID,
     LibraryAccountKind,
     libraryCard,
+    libraryListView,
     libraryResults,
     libraryView,
     NoticeKind,
@@ -68,8 +69,12 @@ describe("A game's library buttons", () => {
         expect(screen.getByRole("button", { name: strings.game.onWishlist }).getAttribute("aria-pressed")).toBe("true");
         wished.unmount();
         await renderApp("/games/42", gameApp(GameLibraryKind.InCollection, "Playing"));
-        expect(screen.getByRole("button", { name: /Playing/ })).toBeTruthy();
+        const status = screen.getByRole("button", { name: /Playing/ });
         expect(screen.queryByRole("button", { name: strings.game.wishlist })).toBeNull();
+        // A game already in the collection has the inverse button, without the primary's trail, and a chevron.
+        expect(status.className).toContain("bd-button--inverse");
+        expect(status.className).not.toContain("bd-button--primary");
+        expect(status.querySelector(".bd-button__trailing")).toBeTruthy();
     });
 
     it("name the lists the game is on under the buttons, each a link, and count the rest past two", async () => {
@@ -414,7 +419,83 @@ describe("The picker", () => {
         await userEvent.click(screen.getByRole("button", { name: words.retry }));
         expect(fake.games[0]?.picker.retry).toHaveBeenCalledOnce();
     });
+    describe("on the game page", () => {
+        const rowBox = { left: 558, top: 391, right: 734, bottom: 439, width: 176, height: 48 };
+
+        /** A window, the game page's row of buttons where the hero has it, and a popover 320px wide. */
+        function mockGamePage(windowHeight: number) {
+            Object.defineProperty(window, "innerHeight", { value: windowHeight, configurable: true });
+            Object.defineProperty(window, "innerWidth", { value: 1440, configurable: true });
+            vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+                const rect = this.classList.contains("bd-detail-actions__buttons")
+                    ? rowBox
+                    : this.classList.contains("bd-picker--popover")
+                      ? { left: 0, top: 0, right: 320, bottom: 600, width: 320, height: 600 }
+                      : { left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 };
+                return { ...rect, x: rect.left, y: rect.top, toJSON: () => ({}) } as DOMRect;
+            });
+        }
+
+        afterEach(() => {
+            vi.restoreAllMocks();
+            Object.defineProperty(window, "innerHeight", { value: 768, configurable: true });
+            Object.defineProperty(window, "innerWidth", { value: 1024, configurable: true });
+        });
+
+        it("hangs 12px under the row of buttons from its left edge, and stays there when the label changes", async () => {
+            mockGamePage(1100);
+            const fake = await open();
+            const popover = screen.getByRole("dialog", { name: words.title("Hades", false) });
+            expect(popover.classList).toContain("bd-picker--popover");
+            expect(popover.style.top).toBe("451px");
+            expect(popover.style.left).toBe("558px");
+            expect(popover.style.transform).toBe("");
+            // A status picked turns "Add to collection" into the status, a narrower button, and the popover stays.
+            act(() => fake.games[0]?.library.set(gameLibraryView(GameLibraryKind.InCollection, "Playing")));
+            await act(() => new Promise(requestAnimationFrame));
+            const after = screen.getByRole("dialog", { name: words.title("Hades", false) });
+            expect(after).toBe(popover);
+            expect(after.style.top).toBe("451px");
+            expect(after.style.left).toBe("558px");
+        });
+
+        it("stays a popover under the row in a window too short for it, and the page scrolls to the rest", async () => {
+            mockGamePage(500);
+            await open();
+            const popover = screen.getByRole("dialog", { name: words.title("Hades", false) });
+            expect(popover.classList).toContain("bd-picker--popover");
+            expect(popover.style.top).toBe("451px");
+            expect(popover.style.maxHeight).toBe("");
+            expect(document.querySelector(".bd-picker--dialog")).toBeNull();
+        });
+    });
+
     describe("placed in the window", () => {
+        // The game page's picker hangs under its row of buttons. A popover placed by the button that opened it is
+        // a library card's or a status pill's, so these open it from a card's quick button on a list page.
+        function cardApp(standing: StandingKind = StandingKind.NotInLibrary): FakeApp {
+            const fake = fakeApp();
+            const openList = fake.app.openLibraryList;
+            fake.app.openLibraryList = ((id: string) => {
+                const page = openList(id) as unknown as { state: { set: (next: unknown) => void } };
+                page.state.set(
+                    libraryListView({
+                        results: libraryResults({}, [libraryCard(1, { title: "Hades", standing, status: null })]),
+                    }),
+                );
+                return page as never;
+            }) as typeof fake.app.openLibraryList;
+            return fake;
+        }
+
+        const cardPicker = (fake: FakeApp) => fake.libraryLists[0]?.picker;
+
+        async function openFromCard(fake = cardApp()) {
+            await renderApp(`/lists/${LIST_ID}`, fake);
+            await userEvent.click(screen.getByRole("button", { name: libraryStrings.quickLabel("Hades") }));
+            return fake;
+        }
+
         const toastHeight = 48;
         const toastBottomGap = 24;
 
@@ -520,7 +601,7 @@ describe("The picker", () => {
         async function openPlaced(layout: Layout) {
             const placed = mockLayout(layout);
             const expectNoPageScroll = spyOnPageScroll();
-            const fake = await open();
+            const fake = await openFromCard();
             const dialog = screen.getByRole("dialog", { name: words.title("Hades", false) });
             // Under its button the popover hangs from its top, and above it from its bottom.
             const bottom = () =>
@@ -586,7 +667,7 @@ describe("The picker", () => {
             expect(dialog.style.maxHeight).toBe("664px");
             expect(dialog.style.top).toBe("148px");
             expect(bottom()).toBeLessThanOrEqual(toastTop - 16);
-            act(() => vi.advanceTimersByTime(8000));
+            act(() => vi.advanceTimersByTime(6000));
             expect(screen.getByRole("status").textContent).not.toContain("Added to Playing");
             expect(dialog.style.maxHeight).toBe("744px");
             expectNoPageScroll();
@@ -649,7 +730,7 @@ describe("The picker", () => {
             act(() => fake.notices.state.set(noticeView()));
             expect(dialog.dataset.density).toBe("compact");
             expect(dialog.style.maxHeight).toBe("364px");
-            act(() => vi.advanceTimersByTime(8000));
+            act(() => vi.advanceTimersByTime(6000));
             expect(dialog.dataset.density).toBe("regular");
             expect(dialog.style.maxHeight).toBe("384px");
         });
@@ -748,15 +829,15 @@ describe("The picker", () => {
         async function openLoading(
             layout: Layout,
             first: PickerKind = PickerKind.Loading,
-            library: GameLibraryKind = GameLibraryKind.NotInLibrary,
+            standing: StandingKind = StandingKind.NotInLibrary,
         ) {
             mockLayout(layout);
             spyOnPageScroll();
-            const fake = gameApp(library);
-            await renderApp("/games/42", fake);
-            const picker = fake.games[0]?.picker;
+            const fake = cardApp(standing);
+            await renderApp(`/lists/${LIST_ID}`, fake);
+            const picker = cardPicker(fake);
             picker?.open.mockImplementation(() => picker.state.set(pickerView({ kind: first })));
-            await userEvent.click(screen.getByRole("button", { name: /Add to collection|status/i }));
+            await userEvent.click(screen.getByRole("button", { name: libraryStrings.quickLabel("Hades") }));
             return { fake, picker };
         }
 
@@ -807,7 +888,7 @@ describe("The picker", () => {
             expect(short.picker?.state).toBeTruthy();
         });
 
-        it("allows for the wishlist note while loading, as the game page knows the game is wishlisted", async () => {
+        it("allows for the wishlist note while loading, as the card knows the game is wishlisted", async () => {
             // Below: 344. Compact rows need 200 pinned and 96 of the lists, 296. The note adds 50 once it is there.
             const layout = { ...noRoom, compact: { pinned: 200, lists: 160 }, regular: { pinned: 300, lists: 200 } };
             const plain = await openLoading(layout);
@@ -817,7 +898,7 @@ describe("The picker", () => {
             expect(plain.picker).toBeTruthy();
             cleanup();
             vi.restoreAllMocks();
-            const wished = await openLoading(layout, PickerKind.Loading, GameLibraryKind.OnWishlist);
+            const wished = await openLoading(layout, PickerKind.Loading, StandingKind.OnWishlist);
             const dialog = screen.getByRole("dialog", { name: words.title("Hades", false) });
             expect(screen.getByText(words.wishlistNote)).toBeTruthy();
             expect(dialog.classList, "200 + 50 + 96 does not fit in 344").toContain("bd-picker--dialog");
@@ -828,7 +909,7 @@ describe("The picker", () => {
 
         it("shows the footer the standing will show while loading, with its remove button disabled", async () => {
             const layout = { ...noRoom, compact: { pinned: 200, lists: 160 }, regular: { pinned: 300, lists: 200 } };
-            const { picker } = await openLoading(layout, PickerKind.Loading, GameLibraryKind.InCollection);
+            const { picker } = await openLoading(layout, PickerKind.Loading, StandingKind.InCollection);
             const remove = screen.getByRole("button", { name: words.removeFromCollection }) as HTMLButtonElement;
             expect(remove.disabled).toBe(true);
             expect(screen.getByRole("button", { name: words.done })).toBeTruthy();
@@ -839,7 +920,7 @@ describe("The picker", () => {
 
         it("shows the wishlist's Remove button disabled while loading, and the same button once it is open", async () => {
             const layout = { ...noRoom, compact: { pinned: 200, lists: 160 }, regular: { pinned: 300, lists: 200 } };
-            const { picker } = await openLoading(layout, PickerKind.Loading, GameLibraryKind.OnWishlist);
+            const { picker } = await openLoading(layout, PickerKind.Loading, StandingKind.OnWishlist);
             const remove = screen.getByRole("button", { name: words.removeFromWishlist }) as HTMLButtonElement;
             expect(remove.disabled).toBe(true);
             act(() => picker?.state.set(pickerView({ standing: StandingKind.OnWishlist })));
@@ -887,7 +968,7 @@ describe("The picker", () => {
             expect(screen.getByRole("dialog").classList.contains("bd-picker--dialog")).toBe(true);
             await userEvent.keyboard("{Escape}");
             expect(screen.queryByRole("dialog")).toBeNull();
-            await userEvent.click(screen.getByRole("button", { name: strings.game.addToCollection }));
+            await userEvent.click(screen.getByRole("button", { name: libraryStrings.quickLabel("Hades") }));
             expect(screen.getByRole("dialog").classList.contains("bd-picker--popover")).toBe(true);
         });
 
@@ -908,7 +989,7 @@ describe("The picker", () => {
 
         it("gives focus back to the button when the dialog closes, whichever way", async () => {
             const { dialog } = await openPlaced(noRoom);
-            const button = screen.getByRole("button", { name: strings.game.addToCollection, hidden: true });
+            const button = screen.getByRole("button", { name: libraryStrings.quickLabel("Hades"), hidden: true });
             expect(document.activeElement).toBe(dialog);
             await userEvent.keyboard("{Escape}");
             expect(document.activeElement).toBe(button);
@@ -921,9 +1002,9 @@ describe("The picker", () => {
         it("saves a pending choice when the dialog closes", async () => {
             const { fake } = await openPlaced(noRoom);
             await userEvent.click(screen.getByRole("radio", { name: /Completed/ }));
-            expect(fake.games[0]?.picker.pickStatus).toHaveBeenCalledExactlyOnceWith(LibraryStatusKey.Completed);
+            expect(cardPicker(fake)?.pickStatus).toHaveBeenCalledExactlyOnceWith(LibraryStatusKey.Completed);
             await userEvent.keyboard("{Escape}");
-            expect(fake.games[0]?.picker.close).toHaveBeenCalled();
+            expect(cardPicker(fake)?.close).toHaveBeenCalled();
         });
 
         it("stays open when the toast's Undo is pressed, and keeps focus in the popover", async () => {
@@ -960,14 +1041,14 @@ describe("The picker", () => {
 });
 
 describe("Library notices", () => {
-    it("show Undo for a change, keep it eight seconds, and undo through Kotlin", async () => {
+    it("show Undo for a change, keep it six seconds, and undo through Kotlin", async () => {
         const fake = fakeApp();
         await renderApp("/", fake);
         vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
         act(() => fake.notices.state.set(noticeView()));
         const region = screen.getByRole("status");
         expect(region.textContent).toContain("Added to Playing");
-        act(() => vi.advanceTimersByTime(7999));
+        act(() => vi.advanceTimersByTime(5999));
         expect(region.textContent).toContain("Added to Playing");
         await act(async () => {
             fireEvent.click(within(region).getByRole("button", { name: strings.libraryNotice.undo }));
@@ -976,12 +1057,12 @@ describe("Library notices", () => {
         vi.useRealTimers();
     });
 
-    it("end after eight seconds by dismissing the notice, so its Undo cannot be used", async () => {
+    it("end after six seconds by dismissing the notice, so its Undo cannot be used", async () => {
         const fake = fakeApp();
         await renderApp("/", fake);
         vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
         act(() => fake.notices.state.set(noticeView()));
-        act(() => vi.advanceTimersByTime(8000));
+        act(() => vi.advanceTimersByTime(6000));
         expect(screen.getByRole("status").textContent).not.toContain("Added to Playing");
         expect(fake.notices.dismiss).toHaveBeenCalledWith(1);
         vi.useRealTimers();

@@ -188,9 +188,9 @@ class LibraryAddedDateTest : ViewModelTest() {
             holdWrite()
             repository.setStatus(GAME, LibraryStatus.Wishlist)
             runCurrent()
-            assertEquals(listOf(null), library.days(), "in flight")
+            assertEquals(emptyList<LocalDate?>(), library.days(), "in flight: off All games, its date with it")
             answerHeldWrite()
-            assertEquals(listOf(null), library.days(), "applied")
+            assertEquals(emptyList<LocalDate?>(), library.days(), "applied")
             repository.undo(checkNotNull(repository.notice.value).id)
             advanceUntilIdle()
             assertEquals(
@@ -215,7 +215,7 @@ class LibraryAddedDateTest : ViewModelTest() {
             val library = shelf()
             repository.removeFromCollection(GAME)
             advanceUntilIdle()
-            assertEquals(listOf(null), library.days(), "removed")
+            assertEquals(emptyList<LocalDate?>(), library.days(), "removed: off the shelf")
             repository.setStatus(GAME, LibraryStatus.Playing)
             advanceUntilIdle()
             assertEquals(
@@ -242,7 +242,7 @@ class LibraryAddedDateTest : ViewModelTest() {
             holdWrite()
             repository.setStatus(GAME, LibraryStatus.Playing)
             runCurrent()
-            assertEquals(listOf(null), library.days(), "the move is in flight")
+            assertEquals(emptyList<LocalDate?>(), library.days(), "the move is in flight: off the wishlist")
             answerHeldWrite()
             assertEquals(
                 GameStanding.OnWishlist,
@@ -285,10 +285,10 @@ class LibraryAddedDateTest : ViewModelTest() {
             backend.gates["DELETE v1/me/library/7"] = CompletableDeferred()
             repository.removeFromCollection(GAME)
             runCurrent()
-            assertEquals(listOf(null), library.days(), "in flight")
+            assertEquals(emptyList<LocalDate?>(), library.days(), "in flight: off the shelf")
             backend.gates.getValue("DELETE v1/me/library/7").complete(Unit)
             advanceUntilIdle()
-            assertEquals(listOf(null), library.days(), "applied")
+            assertEquals(emptyList<LocalDate?>(), library.days(), "applied")
 
             backend.statuses[OTHER_GAME] = "playing"
             backend.shelfAddedAt[OTHER_GAME] = LIST_ADDED_AT

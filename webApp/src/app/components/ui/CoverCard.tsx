@@ -4,6 +4,7 @@ import type { ImageSources } from "braindance";
 import { type CSSProperties, type ImgHTMLAttributes, type ReactNode, type SyntheticEvent, useState } from "react";
 import { Link } from "../../router/Link";
 import { classes } from "./classes";
+import { useImageFailures } from "./FallbackImage";
 import { FallbackPlate, type PlateShape } from "./FallbackPlate";
 import { compactImageSrcSet, imageSrc, imageSrcSet } from "./images";
 
@@ -60,9 +61,6 @@ export interface CoverPictureProps
     plateSeed?: string;
 }
 
-/** How many times a picture that fails to load is asked for again before the plate takes its place. */
-const IMAGE_RETRIES = 1;
-
 /**
  * A cover from Kotlin's sources. On compact layouts the browser picks from the compact list, which stops at IGDB's
  * 264 px cover, so a phone never downloads the 540 px size its density would otherwise ask for. A cover without a
@@ -82,14 +80,13 @@ export function CoverPicture({
     ...imageProps
 }: CoverPictureProps) {
     const src = imageSrc(image);
-    const [failures, setFailures] = useState({ src, count: 0 });
-    // A new picture starts again with its own tries.
-    const count = failures.src === src ? failures.count : 0;
-    if (count > IMAGE_RETRIES) {
+    const tries = useImageFailures(src);
+    const count = tries.attempt;
+    if (tries.failed) {
         return <FallbackPlate shape={plate} seed={plateSeed ?? src} label={alt} className={imageProps.className} />;
     }
     const failed = (event: SyntheticEvent<HTMLImageElement>) => {
-        setFailures({ src, count: count + 1 });
+        tries.fail();
         onError?.(event);
     };
     const srcSet = imageSrcSet(image);

@@ -9,11 +9,16 @@ import {
     keepPlacement,
     LAST_RESORT_MIN_HEIGHT,
     LISTS_VIEWPORT_MIN,
+    MENU_GAP,
     type Measured,
     type PlacementInput,
     POPOVER_GAP,
+    placeMenu,
     placePopover,
+    placeUnderRow,
+    ROW_GAP,
     roomsFor,
+    SIDE_EDGE_CLEARANCE,
     TOAST_CLEARANCE,
     toastAside,
 } from "../components/library/popoverPlacement";
@@ -295,5 +300,102 @@ describe("Placing a popover", () => {
         expect(toastAside({ left: 743, right: 1063 }, 300, 1440), "centred in the 743 left of it").toBe(371.5);
         expect(toastAside({ left: 200, right: 520 + 100 }, 300, 1440), "or in the room right of it").toBe(1030);
         expect(toastAside({ left: 250, right: 1200 }, 300, 1440), "nowhere to go").toBeUndefined();
+    });
+});
+
+describe("A popover under a row of buttons", () => {
+    const row = { rowLeft: 558, rowBottom: 439, windowWidth: 1440, popoverWidth: 320 };
+
+    it("hangs 12px under the row from its left edge, whatever its height", () => {
+        const short = placeUnderRow({ ...row, windowHeight: 1200, measured: { natural: 400, pinned: 300 } });
+        const tall = placeUnderRow({ ...row, windowHeight: 1200, measured: { natural: 900, pinned: 530 } });
+        expect(short.top).toBe(439 + ROW_GAP);
+        expect(short.left).toBe(558);
+        expect(tall.top).toBe(short.top);
+        expect(tall.left).toBe(short.left);
+    });
+
+    it("caps its height to the room below, so the lists scroll, when the pinned part and some lists fit", () => {
+        const room = 1000 - EDGE_CLEARANCE - (439 + ROW_GAP);
+        const placed = placeUnderRow({ ...row, windowHeight: 1000, measured: { natural: 701, pinned: 400 } });
+        expect(placed.maxHeight).toBe(room);
+        expect(placeUnderRow({ ...row, windowHeight: 1200, measured: { natural: 701, pinned: 400 } }).maxHeight).toBe(
+            undefined,
+        );
+    });
+
+    it("is not capped when the room below cannot show the pinned part and some lists, and the page scrolls to it", () => {
+        const room = 900 - EDGE_CLEARANCE - (439 + ROW_GAP);
+        const pinned = room - LISTS_VIEWPORT_MIN + 1;
+        expect(placeUnderRow({ ...row, windowHeight: 900, measured: { natural: 701, pinned } }).maxHeight).toBe(
+            undefined,
+        );
+    });
+
+    it("stays inside the window's sides", () => {
+        const near = placeUnderRow({
+            ...row,
+            rowLeft: 1300,
+            windowHeight: 1200,
+            measured: { natural: 400, pinned: 300 },
+        });
+        expect(near.left).toBe(1440 - 320 - SIDE_EDGE_CLEARANCE);
+        const left = placeUnderRow({ ...row, rowLeft: 2, windowHeight: 1200, measured: { natural: 400, pinned: 300 } });
+        expect(left.left).toBe(SIDE_EDGE_CLEARANCE);
+    });
+});
+
+describe("A row's menu under its button (owner batch 2026-12-18)", () => {
+    const window900 = { windowWidth: 1440, windowHeight: 900, scrollX: 0, scrollY: 0 };
+    const button = (top: number, left: number) => ({ top, bottom: top + 36, left, right: left + 118 });
+
+    it("hangs 6px under the button, its left edge on the pill's, or its right edge on More's", () => {
+        const start = placeMenu({ ...window900, opener: button(400, 500), width: 232, height: 260, align: "start" });
+        // The design's 6px: 400 + 36 + 6.
+        expect(start).toEqual({ left: 500, top: 442, above: false, maxHeight: null });
+        const end = placeMenu({ ...window900, opener: button(400, 900), width: 296, height: 260, align: "end" });
+        expect(end.left).toBe(900 + 118 - 296);
+    });
+
+    it("opens upward near the bottom when the room above holds it, never over its button", () => {
+        const placed = placeMenu({ ...window900, opener: button(700, 500), width: 232, height: 300, align: "start" });
+        expect(placed.above).toBe(true);
+        expect(placed.top + 300, "6px above the button").toBe(694);
+        expect(placed.maxHeight).toBeNull();
+    });
+
+    it("stays under the button when exactly enough room is left there", () => {
+        const height = 900 - EDGE_CLEARANCE - (400 + 36 + MENU_GAP);
+        const placed = placeMenu({ ...window900, opener: button(400, 500), width: 232, height, align: "start" });
+        expect(placed.above).toBe(false);
+        expect(placed.maxHeight).toBeNull();
+    });
+
+    it("takes the side with more room, capped to it, when neither side holds it", () => {
+        const placed = placeMenu({ ...window900, opener: button(300, 500), width: 296, height: 800, align: "end" });
+        const below = 900 - EDGE_CLEARANCE - (300 + 36 + MENU_GAP);
+        expect(placed.above).toBe(false);
+        expect(placed.maxHeight).toBe(below);
+        const high = placeMenu({ ...window900, opener: button(600, 500), width: 296, height: 800, align: "end" });
+        const overhead = 600 - MENU_GAP - EDGE_CLEARANCE;
+        expect(high).toMatchObject({ above: true, top: EDGE_CLEARANCE, maxHeight: overhead });
+    });
+
+    it("keeps clear of the window's sides, and counts the page's scroll into its place", () => {
+        const right = placeMenu({ ...window900, opener: button(100, 1400), width: 232, height: 200, align: "start" });
+        expect(right.left).toBe(1440 - SIDE_EDGE_CLEARANCE - 232);
+        const left = placeMenu({ ...window900, opener: button(100, 20), width: 296, height: 200, align: "end" });
+        expect(left.left).toBe(SIDE_EDGE_CLEARANCE);
+        const scrolled = placeMenu({
+            ...window900,
+            scrollX: 10,
+            scrollY: 1200,
+            opener: button(400, 500),
+            width: 232,
+            height: 200,
+            align: "start",
+        });
+        expect(scrolled.top).toBe(1200 + 400 + 36 + MENU_GAP);
+        expect(scrolled.left).toBe(510);
     });
 });

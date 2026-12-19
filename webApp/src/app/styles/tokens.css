@@ -77,6 +77,8 @@
 
     --bd-page-width: 1360px;
     --bd-gutter: 40px;
+    /* How far under the header a page's breadcrumb starts, on every page that has one. */
+    --bd-crumb-top: 20px;
     --bd-reading-width: 720px;
 }
 

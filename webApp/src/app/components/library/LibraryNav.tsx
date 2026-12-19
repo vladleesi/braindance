@@ -88,12 +88,14 @@ export function ContentTitle({
 }) {
     return (
         <div className="bd-lib-content-title">
-            {pageHeading ? (
-                <PageHeading className="bd-lib-content-title__name">{title}</PageHeading>
-            ) : (
-                <h2 className="bd-lib-content-title__name">{title}</h2>
-            )}
-            {note !== undefined && <span className="bd-lib-content-title__note">{note}</span>}
+            <div className="bd-lib-content-title__main">
+                {pageHeading ? (
+                    <PageHeading className="bd-lib-content-title__name">{title}</PageHeading>
+                ) : (
+                    <h2 className="bd-lib-content-title__name">{title}</h2>
+                )}
+                {note !== undefined && <span className="bd-lib-content-title__note">{note}</span>}
+            </div>
             {action && <span className="bd-lib-content-title__action">{action}</span>}
         </div>
     );

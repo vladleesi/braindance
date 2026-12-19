@@ -20,6 +20,8 @@ import {
 } from "../components/detail/DetailParts";
 import { ButtonLink, ExternalButtonLink } from "../components/ui/Button";
 import { classes } from "../components/ui/classes";
+import { FallbackImage } from "../components/ui/FallbackImage";
+import { FallbackPlate } from "../components/ui/FallbackPlate";
 import { imageSrc } from "../components/ui/images";
 import { Skeleton } from "../components/ui/Skeleton";
 import { PageHeading } from "../router/PageHeading";
@@ -114,8 +116,9 @@ function GiveawayContent({ giveaway }: { giveaway: GiveawayDetails }) {
                 <div className="bd-detail-lead bd-detail-lead--art">
                     <div className={classes("bd-detail-art", ended && "bd-detail-art--ended")}>
                         {giveaway.image && (
-                            <img
+                            <FallbackImage
                                 src={imageSrc(giveaway.image)}
+                                fallback={<FallbackPlate shape="wide" seed={giveaway.title} label={giveaway.title} />}
                                 alt={giveaway.title}
                                 width={448}
                                 height={252}

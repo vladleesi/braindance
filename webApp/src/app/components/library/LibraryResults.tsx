@@ -14,7 +14,14 @@ import { Icon } from "../ui/Icon";
 import { FailedSection, SectionNotice } from "../ui/SectionNotice";
 import { CardMedia, cardLabel, LabelMark, releaseLine } from "./CardParts";
 import { EmptyBlock } from "./EmptyBlock";
-import { LibraryTable, PhoneRowsSkeleton, type SecondColumn, TableSkeleton } from "./LibraryTable";
+import {
+    LibraryTable,
+    type OnRowMenu,
+    type OpenRowMenu,
+    PhoneRowsSkeleton,
+    type SecondColumn,
+    TableSkeleton,
+} from "./LibraryTable";
 import { libraryStrings } from "./libraryStrings";
 
 const words = libraryStrings;
@@ -111,7 +118,13 @@ export function GameCard({
                     type="button"
                     className="bd-lib-card__quick"
                     data-game-control={card.id}
-                    aria-label={card.title == null ? words.quickLabelUnavailable : words.quickLabel(title)}
+                    aria-label={
+                        card.title == null
+                            ? words.quickLabelUnavailable
+                            : row
+                              ? words.rowMenu.moreName(title)
+                              : words.quickLabel(title)
+                    }
                     onClick={(event) => onPick(card, event.currentTarget)}
                 >
                     <Icon name="more" size={18} strokeWidth={3} />
@@ -167,28 +180,44 @@ export function ResultsToolbar({
                 )}
             </div>
             {count && <p className="bd-lib-toolbar__count">{count}</p>}
+            {/*
+             * The design's sort button: "Sort", the choice, and a chevron. The select lies over all of it, unseen, so
+             * a press anywhere opens the browser's own menu, and a screen reader meets one control named Sort. Chrome
+             * counts a click on a select as keyboard focus, so a press marks the select until a key is used, and the
+             * focus ring shows only for the keyboard.
+             */}
             <div className="bd-lib-sort">
                 <label htmlFor={sortId} className="bd-lib-sort__label">
                     {words.sortLabel}
                 </label>
-                <span className="bd-lib-sort__field">
-                    <select
-                        id={sortId}
-                        className="bd-lib-sort__select"
-                        value={results.sort.name}
-                        onChange={(event) => {
-                            const choice = sorts.find((sort) => sort.key.name === event.target.value);
-                            if (choice) onSort(choice.key);
-                        }}
-                    >
-                        {sorts.map((sort) => (
-                            <option key={sort.key.name} value={sort.key.name}>
-                                {sort.label}
-                            </option>
-                        ))}
-                    </select>
-                    <Icon className="bd-lib-sort__chevron" name="chevronDown" size={16} strokeWidth={2} />
+                <span className="bd-lib-sort__value" aria-hidden="true">
+                    {sorts.find((sort) => sort.key.name === results.sort.name)?.label}
                 </span>
+                <Icon className="bd-lib-sort__chevron" name="chevronDown" size={16} strokeWidth={2} />
+                <select
+                    id={sortId}
+                    className="bd-lib-sort__select"
+                    value={results.sort.name}
+                    onPointerDown={(event) => {
+                        event.currentTarget.dataset.pointer = "";
+                    }}
+                    onKeyDown={(event) => {
+                        delete event.currentTarget.dataset.pointer;
+                    }}
+                    onBlur={(event) => {
+                        delete event.currentTarget.dataset.pointer;
+                    }}
+                    onChange={(event) => {
+                        const choice = sorts.find((sort) => sort.key.name === event.target.value);
+                        if (choice) onSort(choice.key);
+                    }}
+                >
+                    {sorts.map((sort) => (
+                        <option key={sort.key.name} value={sort.key.name}>
+                            {sort.label}
+                        </option>
+                    ))}
+                </select>
             </div>
             <fieldset className="bd-lib-view">
                 <legend className="bd-visually-hidden">{words.viewLabel}</legend>
@@ -227,6 +256,8 @@ export function ResultsBody({
     onList,
     showRelease,
     onPick,
+    openMenu,
+    onMenu,
     onLoadMore,
     onRetry,
 }: {
@@ -238,6 +269,9 @@ export function ResultsBody({
     onList: boolean;
     showRelease: boolean;
     onPick: (card: LibraryCard, button: HTMLButtonElement) => void;
+    /** The menu a computer's list row has open, if any, and what opens one: see {@link LibraryTable}. */
+    openMenu: OpenRowMenu;
+    onMenu: OnRowMenu;
     onLoadMore: () => void;
     onRetry: () => void;
 }) {
@@ -292,7 +326,8 @@ export function ResultsBody({
                             heading={heading}
                             second={second}
                             sort={results.sort.name}
-                            onPick={onPick}
+                            openMenu={openMenu}
+                            onMenu={onMenu}
                         />
                     ) : (
                         <ul

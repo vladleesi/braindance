@@ -35,6 +35,7 @@ private const val ADDED_AT = "2026-12-14T23:30:00.123456Z"
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class LibraryFacadeTest : FacadeTest() {
     private var standing: String? = null
+    private var listed = false
     private var holdPatch = false
 
     private fun backendApp(extraModules: List<Module> = emptyList()): BraindanceWeb =
@@ -54,6 +55,12 @@ internal class LibraryFacadeTest : FacadeTest() {
                 path == "/v1/me/library/overview" -> json(overview())
                 path == "/v1/me/library" -> json(shelf())
                 path == "/v1/me/games/$GAME_ID" -> json(gameState())
+                path == "/v1/me/lists/$LIST_ID/games" ->
+                    json(
+                        """{"list":{"id":"$LIST_ID","name":"Co-op","description":null,"game_count":0,""" +
+                            """"deleted":false,"version":1,"created_at":"2026-12-01T00:00:00Z",""" +
+                            """"updated_at":"2026-12-01T00:00:00Z"},"items":[],"total":0,"next_cursor":null}""",
+                    )
                 path == "/v1/me/library/$GAME_ID" && request.method.value == "PATCH" -> {
                     standing = "playing"
                     json(entry())
@@ -62,9 +69,18 @@ internal class LibraryFacadeTest : FacadeTest() {
             }
         }
 
-    private fun overview() =
-        """{"collection":{"total":0,"playing":0,"completed":0,"backlog":0,"paused":0,"dropped":0},"wishlist":0,""" +
-            """"lists":[],"limits":{"games":5000,"lists":50,"games_per_list":500,"list_games_total":5000}}"""
+    private fun overview(): String {
+        val lists =
+            if (listed) {
+                """{"id":"$LIST_ID","name":"Co-op","description":null,"game_count":0,"deleted":false,"version":1,""" +
+                    """"created_at":"2026-12-01T00:00:00Z","updated_at":"2026-12-01T00:00:00Z","covers":[]}"""
+            } else {
+                ""
+            }
+        return """{"collection":{"total":0,"playing":0,"completed":0,"backlog":0,"paused":0,"dropped":0},""" +
+            """"wishlist":0,"lists":[$lists],""" +
+            """"limits":{"games":5000,"lists":50,"games_per_list":500,"list_games_total":5000}}"""
+    }
 
     /** The collection as the server holds it: the game, once a change to it was applied. */
     private fun shelf(): String {
@@ -108,6 +124,29 @@ internal class LibraryFacadeTest : FacadeTest() {
             assertEquals(LibraryAccountKind.SignedOut, list.state.get().account)
             assertEquals(GameLibraryKind.SignedOut, game.library.get().kind)
             assertEquals(0, requestsTo("/v1/me/library") + requestsTo("/v1/me/games") + requestsTo("/v1/me/lists"))
+        }
+
+    @Test
+    fun aListHasItsOwnLinkToShareOnceItIsKnown() =
+        runFacadeTest {
+            listed = true
+            val app = backendApp()
+            val guest = app.openLibraryList(LIST_ID).alsoDisposeLater { dispose() }
+            advanceUntilIdle()
+            // A guest's list is not known, so it has no link.
+            assertNull(guest.state.get().shareUrl)
+            signIn(app)
+            val list = app.openLibraryList(LIST_ID).alsoDisposeLater { dispose() }
+            advanceUntilIdle()
+            assertEquals(
+                "Co-op",
+                list.state
+                    .get()
+                    .header
+                    ?.name,
+            )
+            assertFalse(list.state.get().notFound)
+            assertEquals("$TEST_WEB/lists/$LIST_ID", list.state.get().shareUrl)
         }
 
     @Test

@@ -5,9 +5,11 @@
 /* Page container and type */
 
 .bd-page {
+    /* The page's top padding, which a breadcrumb at the top of the page offsets to sit at --bd-crumb-top. */
+    --bd-page-top: 32px;
     max-width: var(--bd-page-width);
     margin: 0 auto;
-    padding: 32px var(--bd-gutter) 72px;
+    padding: var(--bd-page-top) var(--bd-gutter) 72px;
     display: flex;
     flex-direction: column;
     gap: 56px;
@@ -15,7 +17,8 @@
 
 @media (width < 48em) {
     .bd-page {
-        padding: 8px var(--bd-gutter) 40px;
+        --bd-page-top: 8px;
+        padding: var(--bd-page-top) var(--bd-gutter) 40px;
         gap: 40px;
     }
 }
@@ -71,7 +74,8 @@
         box-shadow var(--bd-motion) ease,
         background-color var(--bd-motion) ease,
         border-color var(--bd-motion) ease,
-        color var(--bd-motion) ease;
+        color var(--bd-motion) ease,
+        opacity var(--bd-motion) ease;
 }
 
 .bd-button svg {
@@ -105,6 +109,28 @@
 }
 
 .bd-button--lg.bd-button--primary {
+    min-height: 52px;
+    font-size: 1rem;
+}
+
+/*
+ * Inverse: the primary's fill and type without the trail, for a choice already made that opens again, such as a game's
+ * status in the collection. It dims a little on hover instead of lifting.
+ */
+.bd-button--inverse {
+    min-height: 48px;
+    padding: 0 16px 0 18px;
+    background: var(--bd-inverse);
+    color: var(--bd-inverse-text);
+    font-size: 0.9375rem;
+    font-weight: 600;
+}
+
+.bd-button--inverse:hover {
+    opacity: 0.88;
+}
+
+.bd-button--lg.bd-button--inverse {
     min-height: 52px;
     font-size: 1rem;
 }
@@ -836,6 +862,25 @@
 }
 
 /* Breadcrumb */
+
+/*
+ * The row a breadcrumb sits in, with what goes beside it, such as Share. It is the first row of every page that has a
+ * trail and starts --bd-crumb-top under the header, so the trail is in the same spot from page to page: a hero's
+ * padding is that distance, and a page's own padding is offset here.
+ */
+.bd-crumb-row {
+    min-height: 44px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+}
+
+.bd-page > .bd-crumb-row,
+.bd-page > .bd-title-block > .bd-crumb-row {
+    margin-top: calc(var(--bd-crumb-top) - var(--bd-page-top));
+}
 
 .bd-breadcrumb ol {
     margin: 0;

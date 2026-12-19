@@ -18,7 +18,7 @@ import { Icon } from "../ui/Icon";
 /** A plain toast stays this long. */
 const SHOWN_MS = 4000;
 /** A toast with an action or a link stays longer, so there is time to reach it. */
-const SHOWN_WITH_ACTION_MS = 8000;
+const SHOWN_WITH_ACTION_MS = 6000;
 
 type ToastIcon = "check" | "clock" | "info" | "alert";
 

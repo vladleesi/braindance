@@ -57,7 +57,7 @@ class LibraryNoticeHostTest {
     private val failed = LibraryNoticeContent.Failed(LibraryFailure.Network)
 
     @Test
-    fun aNoticeWithAnActionShowsAfterTheSettleAndLastsEightSeconds() =
+    fun aNoticeWithAnActionShowsAfterTheSettleAndLastsSixSeconds() =
         runComposeUiTest {
             host()
             fake.postNotice(addedToPlaying, undo = {})
@@ -65,10 +65,10 @@ class LibraryNoticeHostTest {
             assertTrue(!shown("Added to Playing"), "not before 350 ms")
             mainClock.advanceTimeBy(20)
             assertTrue(shown("Added to Playing"), "at 350 ms")
-            mainClock.advanceTimeBy(7900)
+            mainClock.advanceTimeBy(5900)
             assertEquals(emptyList(), dismissals(), "not yet")
             mainClock.advanceTimeBy(150)
-            assertEquals(1, dismissals().size, "dismissed once at 8 s")
+            assertEquals(1, dismissals().size, "dismissed once at 6 s")
         }
 
     @Test
@@ -137,7 +137,7 @@ class LibraryNoticeHostTest {
             fake.postNotice(addedToPlaying, undo = {})
             mainClock.advanceTimeBy(100)
             assertTrue(shown("Added to Playing"), "no settle for the replacement")
-            mainClock.advanceTimeBy(7800)
+            mainClock.advanceTimeBy(5800)
             assertEquals(emptyList(), dismissals())
             mainClock.advanceTimeBy(300)
             assertEquals(listOf("dismiss ${first + 1}"), dismissals())
@@ -160,7 +160,7 @@ class LibraryNoticeHostTest {
         runComposeUiTest {
             host()
             fake.postNotice(addedToPlaying, undo = {})
-            mainClock.advanceTimeBy(5350)
+            mainClock.advanceTimeBy(3350)
             assertTrue(shown("Undo"))
             fake.forgetUndo()
             mainClock.advanceTimeBy(100)
@@ -221,7 +221,8 @@ class LibraryNoticeHostTest {
                 }
             host(manager)
             fake.postNotice(addedToPlaying, undo = {})
-            mainClock.advanceTimeBy(350 + 23_900)
+            // Three times the 6 s.
+            mainClock.advanceTimeBy(350 + 17_900)
             assertEquals(emptyList(), dismissals())
             mainClock.advanceTimeBy(200)
             assertEquals(1, dismissals().size)

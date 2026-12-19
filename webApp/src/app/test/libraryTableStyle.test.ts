@@ -85,7 +85,8 @@ describe("The library table's style sheet", () => {
         expect(px(row, "border-top")).toBe(1);
         expect(px(row, "gap")).toBe(12);
         const loaded = rule(".bd-lib-card--row .bd-card");
-        expect(loaded).toContain("padding: 8px 0;");
+        // 8px above and below, as the placeholder. The right side holds the row's button.
+        expect(loaded).toContain("padding: 8px 52px 8px 0;");
         const bars = rule(".bd-lib-skel-text");
         expect(px(bars, "gap")).toBe(9);
     });
@@ -366,5 +367,11 @@ describe("The library table's style sheet", () => {
         expect(line).toContain("display: flex;");
         expect(line).toContain("flex-wrap: wrap;");
         expect(rule(".bd-lib-meta__date")).toContain("white-space: nowrap;");
+    });
+
+    it("fills a hovered row with square corners, which meet the dividers between the rows", () => {
+        expect(rule(".bd-lib-row::before")).not.toContain("border-radius");
+        expect(rule(".bd-lib-row::before")).toContain("inset: 1px 0 0;");
+        expect(rule(".bd-lib-card--row .bd-card")).toContain("border-radius: 0;");
     });
 });

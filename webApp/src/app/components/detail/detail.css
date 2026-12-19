@@ -73,7 +73,8 @@
     position: relative;
     max-width: var(--bd-page-width);
     margin: 0 auto;
-    padding: 20px var(--bd-gutter) 48px;
+    /* The top row is the breadcrumb's, which starts at the same distance under the header as on every page. */
+    padding: var(--bd-crumb-top) var(--bd-gutter) 48px;
     display: flex;
     flex-direction: column;
     gap: 20px;
@@ -132,7 +133,9 @@
     background: var(--bd-ink-control-hover);
 }
 
-.bd-detail-hero .bd-button--primary {
+/* The hero is Ink in both themes, so the buttons that take the inverse colours take Ink's own inverse. */
+.bd-detail-hero .bd-button--primary,
+.bd-detail-hero .bd-button--inverse {
     background: var(--bd-ink-text);
     color: var(--bd-ink);
 }
@@ -187,7 +190,8 @@
     overflow: hidden;
 }
 
-.bd-detail-art img {
+.bd-detail-art img,
+.bd-detail-art .bd-plate {
     width: 100%;
     height: 100%;
     object-fit: cover;
@@ -198,7 +202,8 @@
     aspect-ratio: var(--bd-image-ratio, 16 / 9);
 }
 
-.bd-detail-art--image-ratio img {
+.bd-detail-art--image-ratio img,
+.bd-detail-art--image-ratio .bd-plate {
     object-fit: contain;
 }
 
@@ -707,7 +712,8 @@
     display: block;
 }
 
-.bd-media-preview img {
+.bd-media-preview img,
+.bd-media-preview .bd-plate {
     position: absolute;
     inset: 0;
     width: 100%;
@@ -842,7 +848,8 @@
     display: block;
 }
 
-.bd-thumb img {
+.bd-thumb img,
+.bd-thumb .bd-plate {
     position: absolute;
     inset: 0;
     width: 100%;
@@ -854,7 +861,9 @@
 }
 
 .bd-thumb:hover img,
-.bd-thumb[aria-current="true"] img {
+.bd-thumb:hover .bd-plate,
+.bd-thumb[aria-current="true"] img,
+.bd-thumb[aria-current="true"] .bd-plate {
     opacity: 1;
 }
 
@@ -1508,7 +1517,8 @@
         width: 112px;
     }
 
-    .bd-thumb img {
+    .bd-thumb img,
+    .bd-thumb .bd-plate {
         opacity: 0.65;
     }
 

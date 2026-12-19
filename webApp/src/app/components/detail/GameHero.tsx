@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import type { GameBadgeView, GameListLink, GamePage, GameScreen, ImageSources } from "braindance";
-import { Fragment, type ReactNode, useState } from "react";
+import { Fragment, type ReactNode, useRef, useState } from "react";
 import { useApp } from "../../bridge/AppContext";
 import { useObservable } from "../../bridge/useObservable";
 import { Link } from "../../router/Link";
@@ -266,10 +266,13 @@ function LibraryActions({
     const library = useObservable(screen.library);
     const lists = useObservable(screen.lists);
     const picker = usePickerTarget(screen.picker);
+    // The picker hangs under the row of buttons on a computer, as the design draws it, so it stays where it opened
+    // when the button's label changes from "Add to collection" to a status.
+    const row = useRef<HTMLDivElement>(null);
     const standing: Standing =
         library.kind.name === "InCollection" || library.kind.name === "OnWishlist" ? library.kind.name : "NotInLibrary";
     const open = (opener: HTMLButtonElement) =>
-        picker.open({ gameId: screen.libraryGameId, name, opener, image, standing });
+        picker.open({ gameId: screen.libraryGameId, name, opener, image, standing, row: row.current });
     const size = phone ? "lg" : "md";
     let buttons: ReactNode;
     switch (library.kind.name) {
@@ -308,9 +311,10 @@ function LibraryActions({
         case "InCollection":
             buttons = (
                 <Button
-                    variant="primary"
+                    variant="inverse"
                     size={size}
                     icon="check"
+                    trailingIcon="chevronDown"
                     aria-haspopup="dialog"
                     aria-label={strings.game.changeStatus(
                         library.status
@@ -362,6 +366,7 @@ function LibraryActions({
     return (
         <>
             <div
+                ref={row}
                 className={
                     phone ? "bd-detail-phone-actions" : "bd-detail-actions__buttons bd-detail-actions__buttons--tight"
                 }

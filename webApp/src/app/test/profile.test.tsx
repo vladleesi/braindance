@@ -5,6 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { strings } from "../strings";
 import { type FakeApp, fakeApp, sessionView } from "../testing/fakes";
+import { media } from "../testing/media";
 import { renderApp } from "../testing/render";
 
 function card(): HTMLElement {
@@ -132,5 +133,28 @@ describe("Profile theme cards", () => {
         expect(fake.choose).toHaveBeenCalledTimes(1);
         expect(checked()).toHaveLength(1);
         expect(checked()[0]?.textContent).toBe(strings.themeLight);
+    });
+});
+
+describe("Profile data credits", () => {
+    const credits = () =>
+        screen.getByRole("region", { name: strings.profilePage.about }).querySelector(".bd-about__credits");
+
+    it("leaves the IGDB and GamerPower credits to the footer on a computer", async () => {
+        await renderApp("/profile");
+
+        expect(credits()).toBeNull();
+        const footer = screen.getByRole("contentinfo");
+        expect(within(footer).getByRole("link", { name: new RegExp(strings.igdb) })).toBeTruthy();
+        expect(within(footer).getByRole("link", { name: new RegExp(strings.gamerPower) })).toBeTruthy();
+    });
+
+    it("keeps the credits on a phone, which has no footer", async () => {
+        media.desktop = false;
+        await renderApp("/profile");
+
+        expect(screen.queryByRole("contentinfo")).toBeNull();
+        expect(credits()?.textContent).toContain(strings.igdb);
+        expect(credits()?.textContent).toContain(strings.gamerPower);
     });
 });

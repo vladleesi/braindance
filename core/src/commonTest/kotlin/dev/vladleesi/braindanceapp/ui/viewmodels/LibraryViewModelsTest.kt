@@ -19,6 +19,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -78,39 +79,45 @@ class LibraryViewModelsTest : ViewModelTest() {
             assertEquals(2, backend.seen.count { it.path == "v1/me/library" }, "the next account loads its own page")
         }
 
+    private fun LibraryViewModel.shownIds(): List<Long> =
+        state.value.pager
+            ?.items
+            .orEmpty()
+            .map { it.gameId }
+
     @Test
-    fun aGameThatLeavesAFilteredViewStaysThereUntilTheNextBackgroundReload() =
+    fun aGameThatLeavesAFilteredViewLeavesAtOnceAndUndoPutsItBackWhereItWas() =
         test {
             session.value = AuthState.SignedIn("ann")
+            backend.statuses[GAME - 1] = "playing"
             backend.statuses[GAME] = "playing"
+            backend.statuses[GAME + 1] = "playing"
             val library = LibraryViewModel(LibrarySection.Playing, repository)
             library.load()
             advanceUntilIdle()
             val shelfReads = { backend.seen.count { it.path == "v1/me/library" } }
+            val before = library.shownIds()
+            assertEquals(setOf(GAME - 1, GAME, GAME + 1), before.toSet())
             assertEquals(
-                listOf(GAME),
+                3,
                 library.state.value.pager
-                    ?.items
-                    ?.map { it.gameId },
+                    ?.total,
             )
             val readsBefore = shelfReads()
 
             repository.setStatus(GAME, LibraryStatus.Completed)
             advanceUntilIdle()
 
-            val staying =
-                library.state.value.pager
-                    ?.items
-                    .orEmpty()
-            assertEquals(listOf(GAME), staying.map { it.gameId }, "still on the Playing page")
+            assertEquals(before - GAME, library.shownIds(), "gone from the Playing page, the others in their places")
             assertEquals(
-                GameStanding.InCollection(LibraryStatus.Completed),
-                staying.single().standing,
-                "shown with what it is now",
+                2,
+                library.state.value.pager
+                    ?.total,
+                "the total dropped with it",
             )
             assertEquals(readsBefore, shelfReads(), "the change reloaded no page")
             assertEquals(
-                0,
+                2,
                 library.state.value.summary
                     ?.counts
                     ?.get(LibraryStatus.Playing),
@@ -123,19 +130,54 @@ class LibraryViewModelsTest : ViewModelTest() {
                     ?.get(LibraryStatus.Completed),
             )
 
-            library.revalidate() // the first call after the load asks for nothing
+            val notice = assertNotNull(repository.notice.value)
+            repository.undo(notice.id)
             advanceUntilIdle()
-            assertEquals(readsBefore, shelfReads())
-            library.revalidate() // a page shown again: the background reload
-            advanceUntilIdle()
-            assertEquals(readsBefore + 1, shelfReads(), "the next background reload read the page")
+            assertEquals(before, library.shownIds(), "Undo put it back where it was")
             assertEquals(
-                emptyList(),
+                3,
                 library.state.value.pager
-                    ?.items
-                    ?.map { it.gameId },
-                "and the game is gone",
+                    ?.total,
             )
+            assertEquals(readsBefore, shelfReads(), "Undo reloaded no page either")
+        }
+
+    @Test
+    fun aStatusChangeKeepsTheGameOnAllGamesAndAMoveToTheCollectionTakesItOffTheWishlist() =
+        test {
+            session.value = AuthState.SignedIn("ann")
+            backend.statuses[GAME] = "playing"
+            backend.statuses[GAME + 1] = "wishlist"
+            val all = LibraryViewModel(LibrarySection.All, repository)
+            val wishlist = LibraryViewModel(LibrarySection.Wishlist, repository)
+            all.load()
+            wishlist.load()
+            advanceUntilIdle()
+
+            repository.setStatus(GAME, LibraryStatus.Dropped)
+            advanceUntilIdle()
+            assertEquals(listOf(GAME), all.shownIds(), "every status belongs on All games")
+            assertEquals(
+                GameStanding.InCollection(LibraryStatus.Dropped),
+                all.state.value.pager
+                    ?.items
+                    ?.single()
+                    ?.standing,
+                "shown with what it is now",
+            )
+
+            repository.setStatus(GAME + 1, LibraryStatus.Backlog)
+            advanceUntilIdle()
+            assertEquals(emptyList(), wishlist.shownIds(), "in the collection now, so off the wishlist")
+            assertEquals(
+                0,
+                wishlist.state.value.pager
+                    ?.total,
+            )
+
+            repository.removeFromCollection(GAME)
+            advanceUntilIdle()
+            assertEquals(emptyList(), all.shownIds(), "a removed game leaves the collection")
         }
 
     @Test

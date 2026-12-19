@@ -5,6 +5,7 @@ package dev.vladleesi.braindanceapp.ui.viewmodels
 import androidx.lifecycle.viewModelScope
 import dev.vladleesi.braindanceapp.data.auth.AuthState
 import dev.vladleesi.braindanceapp.data.library.LibraryStatus
+import dev.vladleesi.braindanceapp.data.repository.GameStanding
 import dev.vladleesi.braindanceapp.data.repository.LibraryMemory
 import dev.vladleesi.braindanceapp.data.repository.LibraryRead
 import dev.vladleesi.braindanceapp.data.repository.LibraryRepository
@@ -23,19 +24,21 @@ import kotlinx.datetime.TimeZone
 /**
  * One part of the library: the collection, one status of it, the wishlist, or the overview of lists. It loads the
  * overview and the first page when the signed-in account is known, and loads again when another account signs in.
- * A change to a game updates its card in place, and a card that no longer fits the view stays until the next
- * background reload ([revalidate]). [zone] is the device's, asked at every state, so a change of zone shows at the
- * next one.
+ * A change to a game updates its card in place. A card the change takes out of the view, such as Completed while the
+ * view is Playing, leaves at once and the total drops with it, and Undo puts it back where it was. A game the change
+ * brings into the view shows at the next background reload ([revalidate]). [zone] is the device's, asked at every
+ * state, so a change of zone shows at the next one.
  */
 class LibraryViewModel(
     val section: LibrarySection,
     private val repository: LibraryRepository,
     private val zone: () -> TimeZone = { TimeZone.currentSystemDefault() },
 ) : ScreenViewModel() {
+    private val shelf: Shelf? = shelfOf(section)
     private val pager: LibraryPager<ShelfEntry>? =
-        shelfOf(section)?.let { shelf ->
+        shelf?.let { source ->
             LibraryPager(viewModelScope, defaultSort(section), ShelfEntry::gameId) { sort, query, cursor ->
-                repository.shelf(ShelfRequest(shelf.wishlist, shelf.status, sort, query, cursor))
+                repository.shelf(ShelfRequest(source.wishlist, source.status, sort, query, cursor))
             }
         }
     private val summaryFailed = MutableStateFlow(false)
@@ -73,10 +76,19 @@ class LibraryViewModel(
         page: PagerState<ShelfEntry>,
         memory: LibraryMemory,
         zone: TimeZone,
-    ): PagerState<LibraryItem> =
-        page.mapItems { entry ->
-            entry.toItem(memory.games[entry.gameId]?.standing ?: entry.standing, zone, memory.datesCurrentFrom)
-        }
+    ): PagerState<LibraryItem> {
+        val standingOf = { entry: ShelfEntry -> memory.games[entry.gameId]?.standing ?: entry.standing }
+        // Only a change since the read takes a card out: what the server sent for this shelf belongs on it.
+        val fitting =
+            page.items.filter { entry ->
+                val standing = standingOf(entry)
+                standing == entry.standing || shelf?.holds(standing) ?: true
+            }
+        val left = page.items.size - fitting.size
+        return page
+            .copy(items = fitting, total = (page.total - left).coerceAtLeast(fitting.size))
+            .mapItems { entry -> entry.toItem(standingOf(entry), zone, memory.datesCurrentFrom) }
+    }
 
     override fun onLoad() {
         viewModelScope.launch { repository.account.collect(::follow) }
@@ -181,7 +193,15 @@ class LibraryViewModel(
     private class Shelf(
         val wishlist: Boolean,
         val status: LibraryStatus?,
-    )
+    ) {
+        /** Whether a game that stands as [standing] belongs on this shelf. */
+        fun holds(standing: GameStanding): Boolean =
+            when (standing) {
+                GameStanding.OnWishlist -> wishlist
+                GameStanding.NotInLibrary -> false
+                is GameStanding.InCollection -> !wishlist && (status == null || standing.status == status)
+            }
+    }
 
     private companion object {
         fun shelfOf(section: LibrarySection): Shelf? =

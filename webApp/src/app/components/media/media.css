@@ -155,6 +155,7 @@
 }
 
 .bd-viewer__media img,
+.bd-viewer__media .bd-plate,
 .bd-viewer__media iframe {
     position: absolute;
     inset: 0;
@@ -163,11 +164,13 @@
     border: 0;
 }
 
-.bd-viewer__media img {
+.bd-viewer__media img,
+.bd-viewer__media .bd-plate {
     object-fit: contain;
 }
 
-.bd-viewer__media.is-fill img {
+.bd-viewer__media.is-fill img,
+.bd-viewer__media.is-fill .bd-plate {
     object-fit: cover;
 }
 
@@ -259,6 +262,7 @@
 }
 
 .bd-viewer--phone .bd-thumb,
-.bd-viewer--phone .bd-thumb img {
+.bd-viewer--phone .bd-thumb img,
+.bd-viewer--phone .bd-thumb .bd-plate {
     border-radius: var(--bd-radius-thumb);
 }

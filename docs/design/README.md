@@ -38,15 +38,14 @@ step. No blur, glow, gradient, or gap. Draw it with `Modifier.echoTrail(step, ra
 - The chosen theme. Static, with no hover change.
 - Cover cards on hover and keyboard focus, desktop only. Never at rest, never on touch.
 - The active navigation item: a three-stripe mark (`NavMarker`, 7 × 3 dp bars). The parent tab stays selected when
-  a child screen opens.
+  a child screen opens. In the web header the mark spans the item: a 3 px bar in the text colour that ends in
+  three 6 px blocks of cyan, magenta, and yellow. The web's bottom bar draws the short form under the label: 14 px of
+  the text colour, then three 5 px blocks, with no gaps. The Android and iOS bottom bar keeps its three stripes.
 - The logo.
-- The web header's avatar ring, a deliberate exception to "no gradient rings" in the table at the end of this guide.
-  It is not a gradient but three equal flat arcs in cyan, magenta, and yellow, clockwise from the top. The ring is 2 px
-  wide with a 2 px gap, so it takes the room the outline had, and it shows while the account menu is open and on
-  Profile and Account. It marks where you are, not data. The keyboard focus ring then moves out to 6 px so the two
-  stay apart. In forced-colors mode the arcs give way to a plain 2 px outline. On the light theme the cyan arc
-  (about 1.5:1 on white) and the yellow arc (about 1.2:1) are too faint to carry the state alone, and the magenta arc
-  reaches 3.5:1. The state is therefore also in `aria-expanded` and `aria-current`, never in the ring alone.
+
+The web header's avatar does not use the brand colours. While the account menu is open, and on Profile and
+Account, it wears a plain 2 px ring in the text colour with a 2 px gap, as the header design draws it. The keyboard
+focus ring then moves out to 6 px so the two stay apart. The state is also in `aria-expanded` and `aria-current`.
 
 **Where it never goes:** headings and text, secondary buttons, cards, tags, badges, data (bars, scores), icons, a
 carousel's current item (use a 2 dp outline in the text color).
@@ -124,6 +123,11 @@ Headings use −2% to −3% letter spacing. Sentence case everywhere. Styles liv
   search field, and the account menu, and a footer below every page holds what Braindance is, the theme picker, every
   page, the community and legal links, and the version. Narrower windows get a compact header and the bottom bar.
   Sign-in and focused steps, such as deleting the account, keep a minimal header and no footer.
+- **Web breadcrumb.** A desktop page below the top level shows its trail in the same spot on every page: the first row
+  of the page, 20 px under the header (`--bd-crumb-top`), at the page's left edge, 44 px tall. Render it only through
+  `CrumbRow` in `Breadcrumb.tsx`, with any action for the row, such as Share, at its end. `CrumbRow` takes the
+  page's top padding into account and a hero's padding is the same 20 px. Don't place a bare `Breadcrumb` or add
+  spacing above the row. Phones show Back in its place.
 - **Game details.** A main column and a `detailsRailWidth` 300 dp rail: Where to buy, Time to beat, About.
 - **Control heights.** `controlSm` 36, `controlLg` 48 (regular buttons), `controlXl` 52 (phone primary button),
   `touchMin` 44 minimum for anything tappable.
@@ -265,12 +269,20 @@ attention. Nothing else in the app asks this way.
 (`ComingSoonToastHost`), centered and clear of the bottom bar.
 
 **Toasts with an action.** The library's toast is the same inverse pill with one underlined action at its end, such as
-Undo or View list, with a 44 dp target. It stays 8 seconds, or 4 without an action, and waits while a sheet or dialog
+Undo or View list, with a 44 dp target. It stays 6 seconds, or 4 without an action, and waits while a sheet or dialog
 covers the page (`LibraryNoticeHost`, `Toast`).
 
 **Collection picker.** One picker adds a game to the collection and the lists: a bottom sheet with a grabber on phones
 (`CollectionPickerSheet`), a popover under the button on computers that flips above and scrolls only its lists, or a
 centred dialog when no side has room (`PickerParts.tsx`). Choices save as they are made.
+
+**Row menus.** A web list row on a computer has two menus (`RowMenu.tsx`). Its status pill opens the five statuses,
+and More opens everything else: the lists with a box each, New list, and the red remove item last, under a divider.
+The wishlist's More starts with the statuses that move the game to the collection, and a list's More starts with
+removing it from that list. A status is never offered twice in one row. Menus hang 6 px under their button (the pill's
+from its left edge, More's from its right), open upward near the window's bottom, and have 44 px items. A phone's row
+keeps one 44 px More button that opens the collection picker's sheet. Removal confirms with the Undo toast, never a
+question.
 
 **Sign-out dialogs.** Signing out with unsaved changes, and a session that ends with changes lost, ask in the dialog
 above (`SignOutDialogs`).
@@ -317,6 +329,7 @@ Sentence case. Buttons start with a verb ("Add to collection", "Sign in"). Dates
 | Theme picker (Appearance) | [`ThemePicker.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/ThemePicker.kt) |
 | Navigation | [`BottomBar.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/BottomBar.kt) |
 | Collection picker (sheet, popover, and dialog) | [`CollectionPickerSheet.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/library/CollectionPickerSheet.kt), [`PickerParts.tsx`](../../webApp/src/app/components/library/PickerParts.tsx) |
+| Row menus (status and More) | [`RowMenu.tsx`](../../webApp/src/app/components/library/RowMenu.tsx) |
 | Toast with an action | [`LibraryNoticeHost.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/library/LibraryNoticeHost.kt), [`Toast.tsx`](../../webApp/src/app/components/shell/Toast.tsx) |
 | Dialog | [`AppDialog.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/AppDialog.kt), used by [`SignOutDialogs.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/screens/SignOutDialogs.kt) and [`ListDialogs.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/library/ListDialogs.kt) |
 | Danger button | [`Buttons.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/Buttons.kt) (`DangerButton`) |
@@ -337,7 +350,7 @@ add or update its story in the same change. A component the app does not use yet
 | Tag (static, outlined) | [`Tag.tsx`](../../webApp/src/app/components/ui/Tag.tsx) |
 | Cover card and its badges | [`CoverCard.tsx`](../../webApp/src/app/components/ui/CoverCard.tsx) |
 | Text links and external links | [`TextLink.tsx`](../../webApp/src/app/components/ui/TextLink.tsx) |
-| Breadcrumb and section header | [`Breadcrumb.tsx`](../../webApp/src/app/components/ui/Breadcrumb.tsx), [`SectionHeader.tsx`](../../webApp/src/app/components/ui/SectionHeader.tsx) |
+| Breadcrumb (`CrumbRow`) and section header | [`Breadcrumb.tsx`](../../webApp/src/app/components/ui/Breadcrumb.tsx), [`SectionHeader.tsx`](../../webApp/src/app/components/ui/SectionHeader.tsx) |
 | Empty and failed notices | [`SectionNotice.tsx`](../../webApp/src/app/components/ui/SectionNotice.tsx) |
 | Loader, page progress, and placeholders | [`Loader.tsx`](../../webApp/src/app/components/ui/Loader.tsx), [`Skeleton.tsx`](../../webApp/src/app/components/ui/Skeleton.tsx), [`CardSkeleton.tsx`](../../webApp/src/app/components/ui/CardSkeleton.tsx) |
 | Text field | [`Field.tsx`](../../webApp/src/app/components/ui/Field.tsx) |

@@ -2,6 +2,11 @@
 
 /* The library: its side column, toolbar, cards, picker, and dialogs. Neutral surfaces, the covers carry the colour. */
 
+/* Under a list's trail the layout starts 20px down, the content's own gap, and not the page's 56px. */
+.bd-library > .bd-crumb-row {
+    margin-bottom: -36px;
+}
+
 .bd-lib-layout {
     display: grid;
     grid-template-columns: 15rem minmax(0, 1fr);
@@ -36,32 +41,53 @@
     margin: 0;
 }
 
+/*
+ * The part's name and count, with the page's buttons at the end of the same row, as the design draws it. The row is
+ * 44px and centres the name, so its baseline meets the side title's, which is 32px in a 37px line.
+ */
 .bd-lib-content-title {
+    min-height: 44px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 16px;
+}
+
+.bd-lib-content-title__main {
+    min-width: 0;
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
-    gap: 4px 12px;
-    /* The side title is 32px in a 37px line, so the baselines meet. */
-    padding-top: 0.5rem;
-    min-height: 44px;
+    gap: 6px 12px;
 }
 
 .bd-lib-content-title__name {
     margin: 0;
-    font-size: 1.0625rem;
+    font-size: 1.375rem;
     line-height: 1.3;
     font-weight: 700;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.02em;
 }
 
 .bd-lib-content-title__note {
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
     color: var(--bd-muted);
 }
 
 .bd-lib-content-title__action {
     margin-left: auto;
-    align-self: center;
+}
+
+/* Share and Edit: the design's 40px secondary buttons, side by side. */
+.bd-lib-content-title__buttons {
+    display: flex;
+    gap: 8px;
+}
+
+.bd-lib-content-title__buttons .bd-button {
+    min-height: 40px;
+    padding: 0 16px 0 14px;
 }
 
 .bd-lib-skeleton {
@@ -283,49 +309,60 @@
  * Sort is plain text: "Sort by" quiet, the choice in semibold, and a chevron. The native select keeps the keyboard and
  * the menu.
  */
+/*
+ * The sort button: a filled pill on a computer, bare on a phone, as the designs draw them. The select covers it and is
+ * not seen, so the label and the choice under it are what shows.
+ */
 .bd-lib-sort {
+    position: relative;
     margin-left: auto;
     max-width: 100%;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0 6px;
-    font-size: 0.875rem;
-    color: var(--bd-muted);
-}
-
-.bd-lib-sort__field {
-    position: relative;
-    max-width: 100%;
+    min-height: 44px;
+    padding: 0 12px 0 18px;
+    border-radius: var(--bd-radius-pill);
+    background: var(--bd-control);
     display: inline-flex;
     align-items: center;
+    gap: 8px;
+    font-size: 0.875rem;
+    color: var(--bd-muted);
+    transition: background-color var(--bd-motion) ease;
+}
+
+.bd-lib-sort:hover {
+    background: var(--bd-control-hover);
+}
+
+.bd-lib-sort__value {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--bd-text);
+    font-weight: 500;
 }
 
 .bd-lib-sort__select {
-    max-width: 100%;
-    min-height: 44px;
-    padding: 0 22px 0 0;
-    border: 0;
-    border-radius: var(--bd-radius-row);
-    background: transparent;
-    color: var(--bd-text);
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
     font: inherit;
-    font-size: 0.875rem;
-    font-weight: 600;
     appearance: none;
     cursor: pointer;
 }
 
-.bd-lib-sort__select:focus-visible {
+/* The ring is the keyboard's: a press marks the select with data-pointer until a key is used. */
+.bd-lib-sort:has(.bd-lib-sort__select:focus-visible:not([data-pointer])) {
     outline: 2px solid var(--bd-focus);
     outline-offset: 2px;
 }
 
 .bd-lib-sort__chevron {
-    position: absolute;
-    right: 0;
+    flex: none;
     color: var(--bd-text);
-    pointer-events: none;
 }
 
 /* The choice of view: two round icons on a segmented track, each named for a screen reader. */
@@ -375,7 +412,13 @@
 
     .bd-lib-sort {
         margin-left: 0;
-        column-gap: 4px;
+        padding: 0;
+        background: transparent;
+        gap: 6px;
+    }
+
+    .bd-lib-sort:hover {
+        background: transparent;
     }
 
     .bd-lib-toolbar__count + .bd-lib-sort {
@@ -501,7 +544,8 @@
     align-items: center;
     gap: 14px;
     padding: 8px 56px 8px 8px;
-    border-radius: 12px;
+    /* Square, so the hover fill meets the dividers between the rows. */
+    border-radius: 0;
 }
 
 .bd-lib-card--row .bd-card__media {
@@ -540,7 +584,14 @@
 @media (width < 48em) {
     .bd-lib-card--row .bd-card {
         gap: 12px;
-        padding: 8px 0;
+        /* Room for the row's 44px button at its end, with the design's 8px before it. */
+        padding: 8px 52px 8px 0;
+    }
+
+    .bd-lib-card--row .bd-lib-card__quick {
+        right: 0;
+        width: 44px;
+        height: 44px;
     }
 
     .bd-lib-grid--rows .bd-card__title {
@@ -549,8 +600,9 @@
 }
 
 /*
- * The "more" button opens the picker. A mouse finds it on hover and focus. A finger has the game's page for this, so
- * on a coarse pointer it cannot be pressed and is seen only when the keyboard or a screen reader reaches it.
+ * The "more" button opens the picker. On a cover a mouse finds it on hover and focus. A finger has the game's page for
+ * this, so on a coarse pointer a cover's button cannot be pressed and is seen only when the keyboard or a screen reader
+ * reaches it. A row's button is always there.
  */
 .bd-lib-card__quick {
     position: absolute;
@@ -607,6 +659,14 @@
     }
 
     .bd-lib-card .bd-lib-card__quick:focus-visible {
+        opacity: 1;
+        pointer-events: auto;
+    }
+
+    /* A row's button stays in view for a finger, as the design draws it: it is the row's way to the sheet. */
+    .bd-lib-card.bd-lib-card--row .bd-lib-card__quick,
+    .bd-lib-card--row:hover .bd-lib-card__quick,
+    .bd-lib-card--row:focus-within .bd-lib-card__quick {
         opacity: 1;
         pointer-events: auto;
     }
@@ -686,9 +746,9 @@
 }
 
 /*
- * A row fills with the design's hover colour from edge to edge. The fill is behind the row's content, and the game's
- * link stretches over the row, above it, so a click anywhere on the row opens the game, the pill and the more button
- * excepted. Their stacking is above the link's.
+ * A row fills with the design's hover colour from edge to edge, with square corners that meet the dividers above and
+ * below. The fill is behind the row's content, and the game's link stretches over the row, above it, so a click
+ * anywhere on the row opens the game, the pill and the more button excepted. Their stacking is above the link's.
  */
 .bd-lib-row {
     position: relative;
@@ -699,7 +759,6 @@
     content: "";
     position: absolute;
     inset: 1px 0 0;
-    border-radius: 12px;
     z-index: -1;
 }
 
@@ -707,6 +766,11 @@
     .bd-lib-row:hover::before {
         background: var(--bd-control);
     }
+}
+
+/* While one of a row's menus is open, the row keeps the tint, so it is clear which game the menu belongs to. */
+.bd-lib-row.is-open::before {
+    background: var(--bd-control);
 }
 
 .bd-lib-row__game,
@@ -836,6 +900,12 @@
     outline-offset: 2px;
 }
 
+/* Open: the border in the text colour, over the stepped-up fill, while its menu is open. */
+.bd-lib-pill[aria-expanded="true"] {
+    border-color: var(--bd-text);
+    background: var(--bd-control-hover);
+}
+
 .bd-lib-pill__mark {
     display: flex;
     color: var(--bd-muted);
@@ -887,6 +957,12 @@
 .bd-lib-row__more:focus-visible {
     outline: 2px solid var(--bd-focus);
     outline-offset: 2px;
+}
+
+/* Stays filled while its menu is open. */
+.bd-lib-row__more[aria-expanded="true"] {
+    background: var(--bd-control-hover);
+    color: var(--bd-text);
 }
 
 @media (pointer: coarse) {
@@ -1134,10 +1210,16 @@
 
 .bd-lib-description {
     margin: 0;
-    max-width: var(--bd-reading-width);
-    font-size: 0.875rem;
+    max-width: 40rem;
+    font-size: 0.9375rem;
+    line-height: 1.6;
     color: var(--bd-muted);
     white-space: pre-line;
+}
+
+/* Under the title the description is 12px down, closer than the content's gap, as the design has it. */
+.bd-lib-content-title + .bd-lib-description {
+    margin-top: -8px;
 }
 
 /*
@@ -1928,5 +2010,252 @@
     .bd-lib-stack {
         max-width: 100%;
         overflow: hidden;
+    }
+}
+
+/*
+ * A computer's row menus: the pill's statuses, 232px wide, and More, 296px, lined up with their button 6px under it
+ * (see placeMenu). Both use the same 44px item: an 18px icon column, the label, and a check or a count at the end.
+ */
+.bd-row-menu {
+    position: absolute;
+    z-index: 20;
+    box-sizing: border-box;
+    padding: 8px;
+    border: 1px solid var(--bd-line);
+    border-radius: var(--bd-radius-card);
+    background: var(--bd-surface);
+    color: var(--bd-text);
+    box-shadow: var(--bd-menu-shadow);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.bd-row-menu:focus {
+    outline: none;
+}
+
+.bd-row-menu--status {
+    width: 232px;
+}
+
+.bd-row-menu--more {
+    width: 296px;
+}
+
+.bd-row-menu__group {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.bd-row-menu__head {
+    min-height: 32px;
+    padding: 0 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--bd-muted);
+}
+
+.bd-row-menu__hint {
+    font-weight: 400;
+}
+
+.bd-row-menu__item {
+    flex: none;
+    width: 100%;
+    min-height: 44px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--bd-text);
+    font-size: 0.875rem;
+    font-weight: 500;
+    text-align: left;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+}
+
+@media (hover: hover) {
+    .bd-row-menu__item:hover {
+        background: var(--bd-control);
+    }
+}
+
+/* The keyboard's ring sits inside the item, so it is never cut by the menu's edge. */
+.bd-row-menu__item:focus-visible {
+    outline: 2px solid var(--bd-focus);
+    outline-offset: -2px;
+}
+
+.bd-row-menu__item[aria-disabled="true"] {
+    cursor: default;
+    opacity: 0.5;
+}
+
+.bd-row-menu__item.is-current {
+    font-weight: 600;
+}
+
+.bd-row-menu__item--quiet {
+    color: var(--bd-muted);
+}
+
+/* The only red in a menu: what takes the game out, always last, below a divider. */
+.bd-row-menu__item--danger {
+    color: var(--bd-danger);
+}
+
+.bd-row-menu__icon {
+    flex: none;
+    width: 18px;
+    display: flex;
+    justify-content: center;
+    color: var(--bd-muted);
+}
+
+.bd-row-menu__item--danger .bd-row-menu__icon {
+    color: inherit;
+}
+
+.bd-row-menu__label {
+    flex: 1;
+    min-width: 0;
+}
+
+.bd-row-menu__label--clip {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.bd-row-menu__check {
+    flex: none;
+    display: flex;
+    opacity: 0;
+}
+
+.bd-row-menu__item.is-current .bd-row-menu__check {
+    opacity: 1;
+}
+
+.bd-row-menu__box {
+    flex: none;
+    box-sizing: border-box;
+    width: 18px;
+    height: 18px;
+    border: 2px solid var(--bd-line);
+    border-radius: 5px;
+    color: var(--bd-inverse-text);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.bd-row-menu__box > svg {
+    opacity: 0;
+}
+
+.bd-row-menu__item.is-current .bd-row-menu__box {
+    border-color: var(--bd-inverse);
+    background: var(--bd-inverse);
+}
+
+.bd-row-menu__item.is-current .bd-row-menu__box > svg {
+    opacity: 1;
+}
+
+.bd-row-menu__count {
+    flex: none;
+    font-size: 0.75rem;
+    font-weight: 400;
+    color: var(--bd-muted);
+}
+
+.bd-row-menu__divider {
+    flex: none;
+    height: 1px;
+    margin: 4px 12px;
+    background: var(--bd-line);
+}
+
+.bd-row-menu__note {
+    margin: 0;
+    padding: 8px 12px;
+    font-size: 0.8125rem;
+    color: var(--bd-muted);
+}
+
+.bd-row-menu__create {
+    padding: 4px 4px 4px 12px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+}
+
+.bd-row-menu__input {
+    min-width: 0;
+    height: 40px;
+    padding: 0 12px;
+    border: 1px solid var(--bd-line);
+    border-radius: 10px;
+    background: var(--bd-control);
+    color: var(--bd-text);
+    font: inherit;
+    font-size: 0.875rem;
+}
+
+.bd-row-menu__input:focus-visible {
+    outline: 2px solid var(--bd-focus);
+    outline-offset: 0;
+}
+
+.bd-row-menu__create-button {
+    height: 40px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: var(--bd-radius-pill);
+    background: var(--bd-control);
+    color: var(--bd-text);
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.bd-row-menu__create-button:hover {
+    background: var(--bd-control-hover);
+}
+
+.bd-row-menu__create-button:focus-visible {
+    outline: 2px solid var(--bd-focus);
+    outline-offset: 2px;
+}
+
+.bd-row-menu__problem {
+    grid-column: 1 / -1;
+    margin: 0;
+    font-size: 0.8125rem;
+    color: var(--bd-danger);
+}
+
+@media (forced-colors: active) {
+    .bd-row-menu {
+        border-color: CanvasText;
+    }
+
+    .bd-row-menu__item.is-current .bd-row-menu__box {
+        border-color: Highlight;
+        background: Highlight;
     }
 }

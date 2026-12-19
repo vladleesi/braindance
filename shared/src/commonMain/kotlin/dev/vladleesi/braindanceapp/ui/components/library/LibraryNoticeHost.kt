@@ -72,7 +72,7 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 /** How long a toast with an action stays, before the system's own wish for more time. */
-internal val ACTION_NOTICE = 8.seconds
+internal val ACTION_NOTICE = 6.seconds
 
 /** How long a toast without an action stays. */
 internal val PLAIN_NOTICE = 4.seconds
@@ -106,7 +106,7 @@ private fun LibraryNotice.action(): NoticeAction? {
 }
 
 /**
- * Shows the library's latest notice as a toast: an inverse pill with the words and its action, 8 seconds with an action
+ * Shows the library's latest notice as a toast: an inverse pill with the words and its action, 6 seconds with an action
  * and 4 without (longer when the system asks for more time to act). It is held, with its timer not started, while
  * anything covers the screen (the picker, a dialog, a media viewer) or the app is not resumed, and shows 350 ms after
  * it is free: the same notice, in full. A newer notice replaces the shown one at once. The timer stops while the action

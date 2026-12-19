@@ -328,3 +328,78 @@ export function placePopover(input: PlacementInput): Placement {
     }
     return { ...placeLastResort(measure("compact"), rooms), beside: null, dialog, compactPinned };
 }
+
+/** The gap between a row of buttons and the popover that hangs under it, as the game page's design draws it. */
+export const ROW_GAP = 12;
+
+export interface UnderRowInput {
+    /** The row's left edge and bottom in the window. */
+    rowLeft: number;
+    rowBottom: number;
+    windowWidth: number;
+    windowHeight: number;
+    popoverWidth: number;
+    /** The popover's heights, with nothing capped. */
+    measured: Measured;
+}
+
+/**
+ * A popover that hangs under a row of buttons, as the game page's picker does: [ROW_GAP] under the row, from its left
+ * edge, kept inside the window's sides. Where it stands depends on neither the buttons' labels nor its own height, so
+ * nothing moves it while it is open. Only its height is capped, so the lists scroll inside, when the window has room
+ * below for the pinned part and a little of the lists. With less room it is not capped and the page scrolls to it.
+ */
+export function placeUnderRow(input: UnderRowInput): { top: number; left: number; maxHeight: number | undefined } {
+    const top = input.rowBottom + ROW_GAP;
+    const left = Math.max(
+        SIDE_EDGE_CLEARANCE,
+        Math.min(input.rowLeft, input.windowWidth - input.popoverWidth - SIDE_EDGE_CLEARANCE),
+    );
+    const room = input.windowHeight - EDGE_CLEARANCE - top;
+    const { natural, pinned } = input.measured;
+    const fits = pinned + Math.min(natural - pinned, LISTS_VIEWPORT_MIN) <= room;
+    return { top, left, maxHeight: fits && natural > room ? room : undefined };
+}
+
+/** The gap between a row's menu and the button that opened it, as the design draws both menus. */
+export const MENU_GAP = 6;
+
+/** A row menu's button, its own size, and the window, all in window coordinates, and how far the page is scrolled. */
+export interface MenuInput {
+    opener: { left: number; right: number; top: number; bottom: number };
+    width: number;
+    height: number;
+    windowWidth: number;
+    windowHeight: number;
+    scrollX: number;
+    scrollY: number;
+    /** "start" lines the menu's left edge up with the button's, as the pill's menu does. "end" lines up the right edges. */
+    align: "start" | "end";
+}
+
+/** Where a row menu goes, in page coordinates, and the height it is capped to when neither side has room for it. */
+export interface MenuPlace {
+    left: number;
+    top: number;
+    above: boolean;
+    maxHeight: number | null;
+}
+
+/**
+ * Places a row menu under its button and lined up with it. When the room under the button is too short, it opens
+ * upward if the room above holds it, and otherwise on the side with more room, capped to that room, where it scrolls.
+ * It never covers its own button, and keeps [EDGE_CLEARANCE] from the window's top and bottom and [SIDE_EDGE_CLEARANCE]
+ * from its sides.
+ */
+export function placeMenu(input: MenuInput): MenuPlace {
+    const { opener, width, height, windowWidth, windowHeight, scrollX, scrollY, align } = input;
+    const below = windowHeight - EDGE_CLEARANCE - (opener.bottom + MENU_GAP);
+    const overhead = opener.top - MENU_GAP - EDGE_CLEARANCE;
+    const above = height > below && (height <= overhead || overhead > below);
+    const room = Math.max(0, above ? overhead : below);
+    const shown = Math.min(height, room);
+    const top = above ? opener.top - MENU_GAP - shown : opener.bottom + MENU_GAP;
+    const wanted = align === "start" ? opener.left : opener.right - width;
+    const left = Math.max(SIDE_EDGE_CLEARANCE, Math.min(wanted, windowWidth - SIDE_EDGE_CLEARANCE - width));
+    return { left: left + scrollX, top: top + scrollY, above, maxHeight: height > room ? room : null };
+}

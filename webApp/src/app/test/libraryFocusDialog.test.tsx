@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { cleanup, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { LibrarySection } from "braindance";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -74,20 +74,27 @@ afterEach(() => {
 });
 
 describe("Focus after the picker as a centred dialog closes (pitfall 18)", () => {
-    it("goes to the same game's visible button when the fold hid the pill that opened it", async () => {
-        await renderApp("/library", sectionApp(libraryView({ results: resultsOf(collection) })));
+    it("goes to the same game's visible button in the table when the view changed under it", async () => {
+        // The table's rows open their own menus, so the picker's dialog opens from a card of the grid here.
+        const fake = sectionApp(libraryView({ results: resultsOf(collection) }), LibraryViewKind.Grid);
+        await renderApp("/library", fake);
+        const quick = screen.getByRole("button", { name: words.quickLabel("Hades") });
+        await userEvent.click(quick);
+        const dialog = await screen.findByRole("dialog");
+        expect(dialog.classList.contains("bd-picker--dialog"), "the dialog variant").toBe(true);
+        act(() => fake.libraryChoice.state.set(LibraryViewKind.List));
+        expect(quick.isConnected, "the grid is gone").toBe(false);
         const [first] = within(tableOf("All games"))
             .getAllByRole("row")
             .filter((row) => within(row).queryAllByRole("columnheader").length === 0);
         if (!first) throw new Error("a row");
         const pill = within(first).getByRole("button", { name: words.table.pillName("Hades", "Playing") });
-        await userEvent.click(pill);
-        const dialog = await screen.findByRole("dialog");
-        expect(dialog.classList.contains("bd-picker--dialog"), "the dialog variant").toBe(true);
         // The fold hides the pill's cell, so a browser's focus() does nothing on it.
         (pill.closest('[role="cell"]') as HTMLElement).style.display = "none";
         await userEvent.keyboard("{Escape}");
         await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-        expect(document.activeElement).toBe(within(first).getByRole("button", { name: words.quickLabel("Hades") }));
+        expect(document.activeElement).toBe(
+            within(first).getByRole("button", { name: words.rowMenu.moreName("Hades") }),
+        );
     });
 });

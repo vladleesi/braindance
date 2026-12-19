@@ -163,6 +163,7 @@
     display: none;
 }
 
+/* The current page's marker: a bar in the text colour that ends in the three brand colours, 6px each. */
 .bd-nav__marker {
     position: absolute;
     left: 14px;
@@ -173,14 +174,31 @@
     opacity: 0;
 }
 
-.bd-nav__marker i,
+.bd-nav__marker::before {
+    content: "";
+    flex: 1;
+    background: var(--bd-text);
+}
+
 .bd-progress i {
     flex: 1;
 }
 
-.bd-bottom-nav__marker i {
+.bd-nav__marker i {
     flex: none;
     width: 6px;
+}
+
+/* The bottom bar's mark is the design's short one: 14px of the text colour, then three 5px colour blocks. */
+.bd-bottom-nav__marker::before {
+    content: "";
+    width: 14px;
+    background: var(--bd-text);
+}
+
+.bd-bottom-nav__marker i {
+    flex: none;
+    width: 5px;
 }
 
 .bd-nav__marker i:nth-child(1),
@@ -366,22 +384,15 @@
 }
 
 /*
- * The avatar of the open menu, of Profile, and of Account wears a ring of the three brand colours: three equal flat
- * arcs, cyan, magenta, yellow, clockwise from the top. It is 2px wide with a 2px gap, the footprint the outline had, so
- * nothing moves. It is a deliberate exception to "no gradient rings" in docs/design/README.md: it is a state, not data.
+ * The avatar of the open menu, of Profile, and of Account wears a plain ring in the text colour, 2px wide with a 2px
+ * gap, as the header design draws it. It is drawn apart from the outline, so the focus ring keeps its own place.
  */
 .bd-avatar.is-current::before {
     content: "";
     position: absolute;
     inset: -4px;
+    border: 2px solid var(--bd-text);
     border-radius: 50%;
-    background: conic-gradient(
-        var(--bd-cyan) 0deg 120deg,
-        var(--bd-magenta) 120deg 240deg,
-        var(--bd-yellow) 240deg 360deg
-    );
-    -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 2px));
-    mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 2px));
     pointer-events: none;
 }
 
@@ -832,7 +843,6 @@
 
 .bd-bottom-nav__marker {
     display: flex;
-    gap: 2px;
     height: 3px;
     opacity: 0;
 }

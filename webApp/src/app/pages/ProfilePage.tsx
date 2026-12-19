@@ -305,9 +305,13 @@ function Community() {
     );
 }
 
-/** Braindance itself: the wordmark and version, support, the legal pages, and the data credits. */
+/**
+ * Braindance itself: the wordmark and version, support, and the legal pages. The data credits show here only on a
+ * phone, which has no footer: on a computer the footer under the page carries them.
+ */
 function About() {
     const { links, build } = useApp();
+    const phone = usePhoneLayout();
     const version =
         build.staging && build.sourceCommit
             ? strings.stagingVersion(build.version, build.sourceCommit)
@@ -343,16 +347,18 @@ function About() {
                     ))}
                 </ul>
             </div>
-            <p className="bd-about__credits">
-                {strings.gameDataBy}{" "}
-                <ExternalTextLink href={links.igdb} arrow={false} className="bd-credit">
-                    {strings.igdb}
-                </ExternalTextLink>{" "}
-                · {strings.giveawaysBy}{" "}
-                <ExternalTextLink href={links.gamerPower} arrow={false} className="bd-credit">
-                    {strings.gamerPower}
-                </ExternalTextLink>
-            </p>
+            {phone && (
+                <p className="bd-about__credits">
+                    {strings.gameDataBy}{" "}
+                    <ExternalTextLink href={links.igdb} arrow={false} className="bd-credit">
+                        {strings.igdb}
+                    </ExternalTextLink>{" "}
+                    · {strings.giveawaysBy}{" "}
+                    <ExternalTextLink href={links.gamerPower} arrow={false} className="bd-credit">
+                        {strings.gamerPower}
+                    </ExternalTextLink>
+                </p>
+            )}
         </section>
     );
 }

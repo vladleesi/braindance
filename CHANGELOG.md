@@ -12,6 +12,7 @@ The Braindance API is versioned and released separately.
 - Your library is here, and it works offline. Add a game to your collection as Playing, Completed, Backlog, Paused, or
   Dropped, or save it to your wishlist, and make your own lists. Changes stay on your device and sync as soon as it is
   back online.
+- A game you move out of the part of your library you're viewing leaves it at once, and Undo brings it back.
 - Press and hold a cover to change its status or lists, or use the actions menu of your screen reader. Search with the
   field on the page. The filter chips run edge to edge, and at larger text sizes the covers get wider, so titles keep
   their words whole.
@@ -49,8 +50,8 @@ The Braindance API is versioned and released separately.
   your wishlist. A game is in one or the other, never both.
 - Make your own lists, such as Co-op nights, with any game, in your library or not. Lists are private, and deleting one
   can't be undone.
-- Changes save as you make them, and Undo takes back the last one. Search and sort each part of your library, and view
-  it as a grid or a list.
+- Changes save as you make them, and Undo takes back the last one. A game you move out of the part of your library
+  you're viewing leaves it at once. Search and sort each part of your library, and view it as a grid or a list.
 - The web app keeps your library only while the page is open, not in your browser's storage. It remembers only whether
   you view it as a grid or a list.
 - On phones the Library shows three covers across, and two wider ones at larger text sizes, and its filter chips run
@@ -64,11 +65,13 @@ The Braindance API is versioned and released separately.
 - If you sign out in another tab or window, or sign in there with another account, the pages you still have open while
   signed in load again at once instead of showing the previous account. Anything you were typing on them is not kept.
   Pages you have open as a guest stay as they are.
-- The list view shows when you added each game. On a computer the list is a table with the date in its own column, and
-  each status opens the picker. On a phone each row reads like "Playing · Added Dec 14".
+- The list view shows when you added each game. On a computer the list is a table with the date in its own column. A
+  game's status opens a menu to change it, and its "…" menu holds your lists and removal. On a phone each row reads
+  like "Playing · Added Dec 14", and its "…" opens the picker.
 - A game's page names the lists it is on, under the library buttons. Each opens its list, and "N more" opens the
   picker.
-- A cover that can't load now shows plain artwork with the game's name, the same for each game everywhere.
+- A cover that can't load now shows plain artwork with the game's name, the same for each game everywhere. Screenshots,
+  videos, related games, giveaways and event logos that can't load show plain artwork too.
 - Event logos show whole, at their own shape, on event cards and on the event's page.
 
 ### Website and documentation

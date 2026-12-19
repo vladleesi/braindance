@@ -116,4 +116,38 @@ describe("The library's style sheet", () => {
         expect(px(quick, "height")).toBe(36);
         expect(quick).toContain("opacity: 0;");
     });
+
+    it("gives a phone's row the design's 44px button at its end, in view for a finger, with room left for it", () => {
+        const phone = css.slice(
+            css.indexOf("@media (width < 48em)", css.indexOf("Room for the row's 44px button") - 200),
+        );
+        const button = rule(".bd-lib-card--row .bd-lib-card__quick", phone);
+        expect(px(button, "width")).toBe(44);
+        expect(px(button, "height")).toBe(44);
+        expect(button).toContain("right: 0;");
+        // 44 for the button and the design's 8px gap before it.
+        expect(rule(".bd-lib-card--row .bd-card", phone)).toContain("padding: 8px 52px 8px 0;");
+        const touch = css.slice(css.indexOf("@media (pointer: coarse)"));
+        const finger = rule(
+            [
+                ".bd-lib-card.bd-lib-card--row .bd-lib-card__quick",
+                ".bd-lib-card--row:hover .bd-lib-card__quick",
+                ".bd-lib-card--row:focus-within .bd-lib-card__quick",
+            ].join(",\n    "),
+            touch,
+        );
+        expect(finger).toContain("opacity: 1;");
+        expect(finger).toContain("pointer-events: auto;");
+        // A cover's button stays out of a finger's way.
+        expect(
+            rule(
+                [
+                    ".bd-lib-card .bd-lib-card__quick",
+                    ".bd-lib-card:hover .bd-lib-card__quick",
+                    ".bd-lib-card:focus-within .bd-lib-card__quick",
+                ].join(",\n    "),
+                touch,
+            ),
+        ).toContain("pointer-events: none;");
+    });
 });

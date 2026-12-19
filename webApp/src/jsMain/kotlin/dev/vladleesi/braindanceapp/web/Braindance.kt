@@ -141,7 +141,7 @@ class BraindanceWeb internal constructor(
     /** The list with [id], a canonical lowercase UUID. Any other value is a programming error. */
     fun openLibraryList(id: String): LibraryListScreen {
         require(LibraryRules.isListId(id)) { "Not a list ID" }
-        return LibraryListScreen(id, koin.get<LibraryRepository>())
+        return LibraryListScreen(id, koin.get<LibraryRepository>(), origins)
     }
 
     fun openGiveaway(id: Int): GiveawayScreen = GiveawayScreen(id.checkedId(), koin.get<GamerPowerRepo>(), origins)

@@ -5,7 +5,6 @@ package dev.vladleesi.braindanceapp.ui.viewmodels
 import dev.vladleesi.braindanceapp.data.auth.AuthState
 import dev.vladleesi.braindanceapp.data.library.LibraryStatus
 import dev.vladleesi.braindanceapp.data.repository.FakeLibraryBackend
-import dev.vladleesi.braindanceapp.data.repository.GameStanding
 import dev.vladleesi.braindanceapp.data.repository.LibrarySort
 import dev.vladleesi.braindanceapp.data.repository.RemoteLibraryRepository
 import dev.vladleesi.braindanceapp.navigation.routes.LibrarySection
@@ -108,12 +107,11 @@ class LibraryDatesLearnedTest : ViewModelTest() {
             moveAcrossOnAnotherDevice()
             repository.readGame(GAME)
             advanceUntilIdle()
-            val row =
-                library.state.value.pager!!
-                    .items
-                    .single()
-            assertEquals(GameStanding.OnWishlist, row.standing)
-            assertEquals(null, row.addedOn, "the memory knows of the move, and the date is the one the server replaced")
+            assertEquals(
+                emptyList<LocalDate?>(),
+                library.days(),
+                "the memory knows of the move, so the row and the date the server replaced leave All games",
+            )
 
             assertEquals(listOf(MovedDay), shelf(LibrarySection.Wishlist).days(), "a page read after it has the date")
         }
@@ -201,7 +199,11 @@ class LibraryDatesLearnedTest : ViewModelTest() {
             repository.setStatus(GAME, LibraryStatus.Completed)
             advanceUntilIdle()
 
-            assertEquals(listOf(null), library.days(), "a change inside the shelf, and the check found the move")
+            assertEquals(
+                emptyList<LocalDate?>(),
+                library.days(),
+                "the check found the move to the wishlist, so the row left All games",
+            )
             assertEquals(listOf(MovedDay), shelf(LibrarySection.Wishlist).days())
         }
 
