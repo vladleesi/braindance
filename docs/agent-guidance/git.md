@@ -14,6 +14,10 @@
   including deletions, modes, and symbolic links.
 - Under Conventional Commits, classify the whole diff. Split independent types
   where practical and mark and describe incompatible changes.
+- Make commit and pull request text stand on its own for its readers. State
+  limitations in the text, link only to material they can open, never to
+  ignored, local, or private notes, and list only risks and rollout steps under
+  a risks heading.
 
 ## Braindance
 
