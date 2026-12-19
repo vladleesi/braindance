@@ -129,7 +129,7 @@ class HomeScreenTest {
                     "Popular right now",
                     "Releasing this week",
                     "Most anticipated",
-                    "Latest Giveaways",
+                    "Latest giveaways",
                     "Gaming events",
                 )
             val tops = titles.map { top(it) }
@@ -199,7 +199,7 @@ class HomeScreenTest {
         runComposeUiTest {
             showHome(viewModel(fullWeekJson()), fontScale = 2f)
 
-            for (title in listOf("Releasing this week", "Most anticipated", "Latest Giveaways")) {
+            for (title in listOf("Releasing this week", "Most anticipated", "Latest giveaways")) {
                 val layouts = mutableListOf<TextLayoutResult>()
                 onNodeWithText(
                     title,

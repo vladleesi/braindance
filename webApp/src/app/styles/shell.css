@@ -163,6 +163,7 @@
     display: none;
 }
 
+/* The current page's marker: a bar in the text colour that ends in the three brand colours, 6px each. */
 .bd-nav__marker {
     position: absolute;
     left: 14px;
@@ -173,14 +174,31 @@
     opacity: 0;
 }
 
-.bd-nav__marker i,
+.bd-nav__marker::before {
+    content: "";
+    flex: 1;
+    background: var(--bd-text);
+}
+
 .bd-progress i {
     flex: 1;
 }
 
-.bd-bottom-nav__marker i {
+.bd-nav__marker i {
     flex: none;
     width: 6px;
+}
+
+/* The bottom bar's mark is the design's short one: 14px of the text colour, then three 5px colour blocks. */
+.bd-bottom-nav__marker::before {
+    content: "";
+    width: 14px;
+    background: var(--bd-text);
+}
+
+.bd-bottom-nav__marker i {
+    flex: none;
+    width: 5px;
 }
 
 .bd-nav__marker i:nth-child(1),
@@ -366,22 +384,15 @@
 }
 
 /*
- * The avatar of the open menu, of Profile, and of Account wears a ring of the three brand colours: three equal flat
- * arcs, cyan, magenta, yellow, clockwise from the top. It is 2px wide with a 2px gap, the footprint the outline had, so
- * nothing moves. It is a deliberate exception to "no gradient rings" in docs/design/README.md: it is a state, not data.
+ * The avatar of the open menu, of Profile, and of Account wears a plain ring in the text colour, 2px wide with a 2px
+ * gap, as the header design draws it. It is drawn apart from the outline, so the focus ring keeps its own place.
  */
 .bd-avatar.is-current::before {
     content: "";
     position: absolute;
     inset: -4px;
+    border: 2px solid var(--bd-text);
     border-radius: 50%;
-    background: conic-gradient(
-        var(--bd-cyan) 0deg 120deg,
-        var(--bd-magenta) 120deg 240deg,
-        var(--bd-yellow) 240deg 360deg
-    );
-    -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 2px));
-    mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 2px));
     pointer-events: none;
 }
 
@@ -832,7 +843,6 @@
 
 .bd-bottom-nav__marker {
     display: flex;
-    gap: 2px;
     height: 3px;
     opacity: 0;
 }
@@ -844,9 +854,10 @@
 /* Toast */
 
 /* As wide as its text up to the screen less 16px a side: left: 50% alone would shrink it to half the screen. */
+/* An open picker popover may move it aside, by --bd-toast-left, so it covers neither (see usePopoverPlacement). */
 .bd-toast-region {
     position: fixed;
-    left: 50%;
+    left: var(--bd-toast-left, 50%);
     bottom: 24px;
     z-index: 30;
     width: max-content;
@@ -855,20 +866,27 @@
 }
 
 @media (width < 48em) {
-    /* Near the bottom of the screen, and 8px above the bottom bar on the pages that have it (87px with its line). */
+    /*
+     * Near the bottom of the screen, and 8px above the bottom bar on the pages that have it. The bar's height is
+     * published by BottomNav, because the bar grows with the root font size. 87px is its height at 100% text.
+     */
     .bd-toast-region {
         bottom: 16px;
     }
 
     body:has(.bd-bottom-nav) .bd-toast-region {
-        bottom: 95px;
+        bottom: calc(var(--bd-bottom-nav-height, 87px) + 8px);
     }
 }
 
+/*
+ * A pill, as the design has it and as the apps draw it. The radius is half the minimum height and not the pill's
+ * 999px, so a toast that wraps to several lines keeps rounded corners and does not cut its text with a stadium's ends.
+ */
 .bd-toast {
     min-height: 48px;
-    padding: 0 8px 0 16px;
-    border-radius: var(--bd-radius-row);
+    padding: 12px 8px 12px 20px;
+    border-radius: 24px;
     background: var(--bd-inverse);
     color: var(--bd-inverse-text);
     display: inline-flex;
@@ -899,6 +917,23 @@
 
 .bd-toast__close:hover {
     opacity: 1;
+}
+
+/* Undo and View list: an underlined word in the toast's own colour, with a 44px target. */
+.bd-toast__action {
+    flex: none;
+    min-height: 44px;
+    padding: 0 8px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    display: inline-flex;
+    align-items: center;
+    cursor: pointer;
 }
 
 /* Menu rows: a muted icon before the label, and the keyboard's place drawn inside the row. */

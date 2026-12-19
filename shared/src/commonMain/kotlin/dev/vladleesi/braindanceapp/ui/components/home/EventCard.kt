@@ -11,7 +11,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
@@ -33,6 +36,7 @@ import dev.vladleesi.braindanceapp.ui.components.CarouselSection
 import dev.vladleesi.braindanceapp.ui.components.Tag
 import dev.vladleesi.braindanceapp.ui.components.TextLineSkeleton
 import dev.vladleesi.braindanceapp.ui.components.cardClickable
+import dev.vladleesi.braindanceapp.ui.components.pageGutter
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.CornerShapes
 import dev.vladleesi.braindanceapp.ui.style.Dimens
@@ -56,6 +60,9 @@ private const val STATUS_SKELETON_FRACTION = 0.5f
 private const val LIVE_TAG_FILL_ALPHA = 0.12f
 private const val EVENT_LOGO_RATIO = 16f / 9f
 
+// The narrowest frame a logo takes from its image: a taller logo shows whole inside a square.
+private const val NARROWEST_LOGO_RATIO = 1f
+
 @Composable
 internal fun EventsCarousel(
     events: SectionState<EventCardModel>,
@@ -71,6 +78,7 @@ internal fun EventsCarousel(
         onSeeAll = { navigate(EventsRoute()) },
         skeleton = { EventCardSkeleton(width) },
         modifier = modifier,
+        horizontalPadding = pageGutter(),
     ) { events ->
         items(events.size, key = { events[it].id }, contentType = { "event" }) { index ->
             val event = events[index]
@@ -130,20 +138,26 @@ internal fun EventCard(
     }
 }
 
+/**
+ * An event's logo, 16:9 until it loads and then at its own ratio, never narrower than a square, so a logo of another
+ * shape shows whole.
+ */
 @Composable
 internal fun EventLogo(
     url: String,
     modifier: Modifier = Modifier,
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
 ) {
+    var logoRatio by remember(url) { mutableFloatStateOf(EVENT_LOGO_RATIO) }
     CardCover(
         imageUrl = url,
         memoryCacheKey = "event-$url",
         contentDescription = stringResource(Res.string.event_logo_missing),
-        aspectRatio = EVENT_LOGO_RATIO,
+        aspectRatio = logoRatio,
         interactionSource = interactionSource,
         modifier = modifier.clearAndSetSemantics {},
         contentScale = ContentScale.Fit,
+        onImageRatio = { logoRatio = it.coerceAtLeast(NARROWEST_LOGO_RATIO) },
     )
 }
 

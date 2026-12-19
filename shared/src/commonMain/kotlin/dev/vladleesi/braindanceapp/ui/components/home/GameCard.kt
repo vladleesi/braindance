@@ -83,6 +83,7 @@ fun GameCard(
             // Each style has its own key: a desktop row shows them at different sizes, and a shared key would make
             // the memory cache swap one decoded size for the other.
             memoryCacheKey = if (showTitle) "gct-${card.id}" else "gcc-${card.id}",
+            titleOnPlate = !showTitle,
             contentDescription = card.title,
             aspectRatio = COVER_ASPECT_RATIO,
             interactionSource = interactionSource,

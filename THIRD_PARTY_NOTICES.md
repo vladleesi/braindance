@@ -6,20 +6,20 @@ converting, bundling, or distributing them. Include the full applicable license 
 ## Agent guidelines
 
 The imported rules in `AGENTS.md` and `docs/agent-guidance/*.md` come from
-[vladleesi/agent-guidelines v3.3.0](https://github.com/vladleesi/agent-guidelines/tree/v3.3.0),
-commit `0ea1f2a7435ba16dd7c16838bcad9fbac32c5cd3`.
+[vladleesi/agent-guidelines v4.4.0](https://github.com/vladleesi/agent-guidelines/tree/v4.4.0),
+commit `85176e27f0d8bf33bf80412602eeb24d2be13684`.
 Selected modules in order: agent-workflow, general, product, testing, security, git, ci, release, deployment,
 kotlin, compose, python and frontend. The imported rules are reproduced verbatim.
 The copyright and permission notice is retained in the
 [MIT license](LICENSES/Agent-guidelines-MIT.txt), separate from
-first-party MPL-2.0 instructions. This is a one-time import; fetching, comparing with, or updating the collection
-requires an explicit user request.
+first-party MPL-2.0 instructions. This is a one-time import. Agents may suggest updates under the imported
+agent-workflow rules, and updating requires explicit user approval.
 
-The repository skills in [.agents/skills](.agents/skills) and [.claude/skills](.claude/skills) (`deliver-change`,
-`verify-change`, `ship-release`) and the team delivery profiles in [.claude/agents](.claude/agents) and
-[.codex/agents](.codex/agents) come from the same release and commit, installed with its `scripts/install-team.py`,
-and use the same [MIT license](LICENSES/Agent-guidelines-MIT.txt). Local change: both Implementer profiles run at high
-effort instead of the release's medium.
+The repository skills in [.agents/skills](.agents/skills) (`deliver-change`, `verify-change`, `ship-release`) and
+the team delivery profiles in [.claude/agents](.claude/agents) and [.codex/agents](.codex/agents) come from the same
+release and commit, installed with its `scripts/install-team.py`, and use the same
+[MIT license](LICENSES/Agent-guidelines-MIT.txt). Codex and Claude Code share one skills folder: `.claude/skills` links
+to `.agents/skills`. Local change: both Architect profiles run at xhigh effort instead of the release's high.
 
 ## Bundled code and fonts
 
@@ -52,7 +52,7 @@ Library, Storybook with its docs and accessibility add-ons, and their dependenci
 in `kotlin-js-store/yarn.lock` (Karma, webpack, Mocha, and their dependencies) run only during builds and tests and are
 not shipped. Besides permissive licenses, they include packages under MPL-2.0 (`lightningcss`, and `axe-core`, which
 Storybook's accessibility add-on uses), 0BSD (`tslib`), BlueOak-1.0.0 (`lru-cache`, `graceful-fs`, `minipass`, and
-others), Python-2.0 (`argparse`), and CC-BY-4.0 (the `caniuse-lite` data).
+others), PSF-2.0 (`argparse`), and CC-BY-4.0 (the `caniuse-lite` data).
 
 Adaptive navigation uses JetBrains' Compose Multiplatform Material 3 and navigation suite
 (`org.jetbrains.compose.material3:material3` and `material3-adaptive-navigation-suite`, `1.13.0`),
@@ -69,6 +69,14 @@ Check bring are distributed under the
 [Android Software Development Kit License](https://developer.android.com/studio/terms), not an open-source license;
 they are linked into the Android app only. The App Check debug provider (`firebase-appcheck-debug`) is a debug-build
 dependency and never ships.
+
+The Android and iOS apps keep the player's library in SQLite through Room (`androidx.room3:room3-runtime` and
+`room3-common` 3.0.3, with `androidx.sqlite:sqlite`, `sqlite-async`, `sqlite-framework`, and `sqlite-bundled` 2.7.1),
+all under [Apache-2.0](LICENSES/Apache-2.0.txt). `sqlite-bundled` compiles SQLite itself into the app, which its authors
+dedicated to the public domain. Room's compiler (`room3-compiler`), its test helper (`room3-testing`, with
+`kotlinx-serialization-json-okio` 1.13.0 aligned to the JSON library the app already uses), and the Kotlin Symbol
+Processing Gradle plugin (`com.google.devtools.ksp` 2.3.15) run only while building and testing, under
+[Apache-2.0](LICENSES/Apache-2.0.txt), and are not shipped.
 
 The Android app includes Google's core library desugaring (`com.android.tools:desugar_jdk_libs` 2.1.5), which brings
 `java.time` and other Java APIs to Android versions before 8.0. It contains OpenJDK code under the

@@ -38,7 +38,7 @@ function stops(): string[] {
     );
 }
 
-const ada = { signedIn: true, label: "Ada", initial: "A" };
+const ada = { signedIn: true, label: "Ada" };
 
 function signIn(fake: FakeApp, overrides: Parameters<typeof sessionView>[0] = {}) {
     act(() => fake.session.set(sessionView({ ...ada, ...overrides })));
@@ -60,7 +60,7 @@ describe("Account menu for a guest", () => {
         expect(stops()).toEqual([
             strings.signIn,
             strings.profileAndSettings,
-            "theme:Dark",
+            "theme:dark",
             strings.releaseNotes,
             strings.contactSupport,
         ]);
@@ -102,7 +102,7 @@ describe("Account menu for someone signed in", () => {
         expect(stops()).toEqual([
             strings.profileAndSettings,
             strings.accountAndSecurity,
-            "theme:Dark",
+            "theme:dark",
             strings.releaseNotes,
             strings.contactSupport,
             strings.signOut,
@@ -118,7 +118,7 @@ describe("Account menu for someone signed in", () => {
         const fake = fakeApp();
         await renderApp("/", fake);
         const long = "a.very.long.address.that.does.not.fit.on.one.line@example.com";
-        signIn(fake, { label: long, initial: "A" });
+        signIn(fake, { label: long });
         await userEvent.click(accountButton());
 
         const label = within(menu()).getByText(long);
@@ -129,7 +129,7 @@ describe("Account menu for someone signed in", () => {
     it("shows a bar and never the word Signed in while the label is read", async () => {
         const fake = fakeApp();
         await renderApp("/", fake);
-        signIn(fake, { label: null, initial: null, resolving: true });
+        signIn(fake, { label: null, resolving: true });
         await userEvent.click(accountButton());
 
         expect(within(menu()).getByText(strings.signedInAs)).toBeTruthy();
@@ -141,7 +141,7 @@ describe("Account menu for someone signed in", () => {
     it("says only Signed in when no label can be read", async () => {
         const fake = fakeApp();
         await renderApp("/", fake);
-        signIn(fake, { label: null, initial: null, resolving: false });
+        signIn(fake, { label: null, resolving: false });
         await userEvent.click(accountButton());
 
         expect(within(menu()).getByText(strings.signedIn)).toBeTruthy();
@@ -175,7 +175,7 @@ describe("Header avatar", () => {
     it("shows the user icon while the account is not known", async () => {
         const fake = fakeApp();
         await renderApp("/", fake);
-        signIn(fake, { label: null, initial: null, resolving: true });
+        signIn(fake, { label: null, resolving: true });
 
         expect(accountButton().querySelector("svg")).toBeTruthy();
         expect(accountButton().textContent).toBe("");
@@ -311,7 +311,7 @@ describe("Account menu keyboard", () => {
         within(menu()).getByRole("link", { name: strings.profileAndSettings }).focus();
         await userEvent.tab();
         expect((document.activeElement as HTMLInputElement).type).toBe("radio");
-        expect((document.activeElement as HTMLInputElement).value).toBe("Dark");
+        expect((document.activeElement as HTMLInputElement).value).toBe("dark");
         await userEvent.tab();
         expect(document.activeElement?.textContent).toContain(strings.releaseNotes);
     });

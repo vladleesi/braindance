@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import { HomeSection, type ImageSources, ListKind } from "braindance";
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { useApp } from "../bridge/AppContext";
 import { useObservable } from "../bridge/useObservable";
 import { OnTheWayCard, SoonRow } from "../components/browse/ComingSoon";
 import { cardSizes, EventArt, GameCover, GiveawayArt } from "../components/browse/cards";
 import { Shelf } from "../components/browse/collections";
+import { heroCoverPicks } from "../components/browse/heroCovers";
 import { usePhoneLayout } from "../components/browse/PageParts";
 import { ButtonLink } from "../components/ui/Button";
 import { CoverPicture } from "../components/ui/CoverCard";
@@ -26,6 +27,14 @@ export default function HomePage(_: PageProps) {
     const home = usePageHolder("home", () => app.openHome());
     const view = useObservable(home.state);
     const phone = usePhoneLayout();
+    // Three covers from both rows, picked once both have finished loading, and the same for as long as the page lives.
+    const covers = useMemo(
+        () =>
+            view.popular.status.name === "Loading" || view.anticipated.status.name === "Loading"
+                ? []
+                : heroCoverPicks(view.popular.items, view.anticipated.items, view.coverSeed),
+        [view.popular, view.anticipated, view.coverSeed],
+    );
     useDocumentTitle(strings.homeDocumentTitle);
     useEffect(() => {
         const onVisibility = () => (document.hidden ? home.pageHidden() : home.pageShown());
@@ -41,7 +50,7 @@ export default function HomePage(_: PageProps) {
             <p className="bd-visually-hidden" aria-live="polite">
                 {firstLoad ? strings.home.loading : ""}
             </p>
-            <Hero covers={view.heroCovers} phone={phone} />
+            <Hero covers={covers} phone={phone} />
             {phone && (
                 <ul className="bd-soon-rows">
                     <SoonRow icon="star" title={strings.soon.recommended} description={strings.soon.recommendedShort} />

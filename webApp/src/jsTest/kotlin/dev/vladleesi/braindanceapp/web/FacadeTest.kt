@@ -3,11 +3,13 @@
 package dev.vladleesi.braindanceapp.web
 
 import dev.vladleesi.braindanceapp.data.api.clients.BackendClient
+import dev.vladleesi.braindanceapp.data.auth.BrowserTokenStore
 import dev.vladleesi.braindanceapp.data.auth.CredentialPolicy
 import dev.vladleesi.braindanceapp.data.auth.NativeProvider
 import dev.vladleesi.braindanceapp.data.auth.ProviderCredential
 import dev.vladleesi.braindanceapp.data.auth.RefreshLock
 import dev.vladleesi.braindanceapp.data.auth.SessionManager
+import dev.vladleesi.braindanceapp.data.auth.SignedInMarker
 import dev.vladleesi.braindanceapp.navigation.BrowserReturnPath
 import dev.vladleesi.braindanceapp.ui.auth.BrowserAuthReturn
 import dev.vladleesi.braindanceapp.ui.auth.PlatformCredentials
@@ -31,6 +33,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import org.koin.core.module.Module
 import org.koin.dsl.module
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -91,7 +94,8 @@ internal abstract class FacadeTest {
         credentials: PlatformCredentials = FakeCredentials(),
         browserReturn: BrowserAuthReturn? = null,
         restored: PageRestore = PageRestore(),
-        preferences: PreferenceStorage = BrowserPreferenceStorage,
+        signedInMarker: () -> SignedInMarker = BrowserTokenStore::signedInMarker,
+        extraModules: List<Module> = emptyList(),
         config: WebConfig = testConfig(),
         handler: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData,
     ): BraindanceWeb {
@@ -100,7 +104,7 @@ internal abstract class FacadeTest {
                 credentials = credentials,
                 returnPath = BrowserReturnPath(),
                 onPageRestored = restored::listen,
-                preferences = preferences,
+                signedInMarker = signedInMarker,
                 pageOrigin = TEST_WEB,
             )
         val engine =
@@ -126,7 +130,7 @@ internal abstract class FacadeTest {
                     }
                 }
             }
-        val app = createBraindance(config, services, browserReturn, overrides = listOf(client))
+        val app = createBraindance(config, services, browserReturn, overrides = listOf(client) + extraModules)
         return app.alsoDisposeLater { close() }
     }
 

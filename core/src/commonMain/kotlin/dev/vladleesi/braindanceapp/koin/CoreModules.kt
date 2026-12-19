@@ -11,6 +11,7 @@ import dev.vladleesi.braindanceapp.data.auth.AuthRemote
 import dev.vladleesi.braindanceapp.data.auth.AuthRepository
 import dev.vladleesi.braindanceapp.data.auth.ClientAttestation
 import dev.vladleesi.braindanceapp.data.auth.CredentialPolicy
+import dev.vladleesi.braindanceapp.data.auth.SessionEndListener
 import dev.vladleesi.braindanceapp.data.auth.SessionManager
 import dev.vladleesi.braindanceapp.data.auth.platformAuthModule
 import dev.vladleesi.braindanceapp.data.config.AppEndpoints
@@ -67,7 +68,18 @@ private val authModule =
         single { AccountCache() }
         single {
             val cache = get<AccountCache>()
-            SessionManager(remote = get(), store = get(), refreshLock = get(), onEnded = cache::clear)
+            val koin = getKoin()
+            SessionManager(
+                remote = get(),
+                store = get(),
+                refreshLock = get(),
+                // Whatever else holds the account's data in memory, such as the web app's library, joins in by
+                // declaring a SessionEndListener. Resolved when the session ends, since the manager is made first.
+                onEnded = {
+                    cache.clear()
+                    koin.getAll<SessionEndListener>().forEach(SessionEndListener::sessionEnded)
+                },
+            )
         }
         single { AuthRepository(remote = get(), session = get(), deviceName = get(), cache = get()) }
     }

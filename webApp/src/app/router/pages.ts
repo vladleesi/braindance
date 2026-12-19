@@ -59,6 +59,8 @@ const specs: Record<PageName, PageSpec> = {
     Releases: { ...own, tab: "releases", mobileTab: "releases", load: () => import("../pages/ReleasesPage") },
     News: { ...own, tab: "news", mobileTab: "news", load: () => import("../pages/NewsPage") },
     Library: { ...own, tab: "library", mobileTab: "library", load: () => import("../pages/LibraryPage") },
+    // A list is a page of the library: the Library tab stays current, and one module draws every library address.
+    LibraryList: { ...own, tab: "library", mobileTab: "library", load: () => import("../pages/LibraryPage") },
     Profile: { ...own, tab: null, mobileTab: null, account: true, load: () => import("../pages/ProfilePage") },
     // Sign-in and Account draw their own phone bar with Back and the step's title (WebMAuth, WebMAuthAccount), and
     // give phones the whole screen without the bottom bar.

@@ -7,16 +7,20 @@
 // index.html=src/app/pages/HomePage.tsx, which P5 checks the page's code links against.
 
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { join, relative, resolve } from "node:path";
+import { join, relative, resolve, sep } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const KB = 1024;
 const LIMITS = {
-    // P1: everything Home needs before its first content.
-    initial: 500 * KB,
+    // P1: everything Home needs before its first content. Raised from 500 KB to 530 KB for the 0.40.0 library, with
+    // the owner's approval: after trimming, the initial load measured 521.8 KB (484.5 KB without the library), so the
+    // excess of 21.8 KB was rounded up to 30 KB.
+    initial: 530 * KB,
     initialTarget: 400 * KB,
-    // P2: the Kotlin part of the bundle.
-    kotlin: 350 * KB,
+    // P2: the Kotlin part of the bundle. Raised from 350 KB to 390 KB for the 0.40.0 library, with the owner's
+    // approval: after trimming, the chunk measured 384.0 KB (347.7 KB without the library), so the excess of 34.0 KB was
+    // rounded up to 40 KB.
+    kotlin: 390 * KB,
     // P3: each page chunk loaded later, and all CSS.
     lazyChunk: 50 * KB,
     css: 40 * KB,
@@ -230,7 +234,9 @@ function checkHints(name) {
     pageCode.push({ name, files, size: files.reduce((sum, file) => sum + gzip(file), 0) });
 }
 
-for (const name of readdirSync(dist)
+// Every page file, in folders too: the library's pages are library/<x>.html.
+for (const name of [...walk(dist)]
+    .map((file) => file.split(sep).join("/"))
     .filter((file) => file.endsWith(".html") && file !== "404.html")
     .sort()) {
     checkHints(name);

@@ -1,0 +1,532 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 1,
+    "identityHash": "d616ccc2a7704b29bf14ef526dddd2e6",
+    "entities": [
+      {
+        "tableName": "entries",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`game_id` INTEGER NOT NULL, `shelf` INTEGER NOT NULL, `status` TEXT, `fields` TEXT, `added_at` INTEGER NOT NULL, `server_status` TEXT, `server_fields` TEXT, `server_added_at` INTEGER, `server_version` INTEGER, `seen_generation` INTEGER NOT NULL, PRIMARY KEY(`game_id`))",
+        "fields": [
+          {
+            "fieldPath": "gameId",
+            "columnName": "game_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "shelf",
+            "columnName": "shelf",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "status",
+            "columnName": "status",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "fields",
+            "columnName": "fields",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "addedAt",
+            "columnName": "added_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "serverStatus",
+            "columnName": "server_status",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "serverFields",
+            "columnName": "server_fields",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "serverAddedAt",
+            "columnName": "server_added_at",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "serverVersion",
+            "columnName": "server_version",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "seenGeneration",
+            "columnName": "seen_generation",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "game_id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_entries_shelf_added_at_game_id",
+            "unique": false,
+            "columnNames": [
+              "shelf",
+              "added_at",
+              "game_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_entries_shelf_added_at_game_id` ON `${TABLE_NAME}` (`shelf`, `added_at`, `game_id`)"
+          },
+          {
+            "name": "index_entries_status_added_at_game_id",
+            "unique": false,
+            "columnNames": [
+              "status",
+              "added_at",
+              "game_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_entries_status_added_at_game_id` ON `${TABLE_NAME}` (`status`, `added_at`, `game_id`)"
+          }
+        ]
+      },
+      {
+        "tableName": "games",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`game_id` INTEGER NOT NULL, `name` TEXT NOT NULL, `name_key` TEXT NOT NULL, `cover_url` TEXT, `release_date` TEXT, `release_precision` TEXT, `release_end` TEXT, `adult` INTEGER NOT NULL, `from_server` INTEGER NOT NULL, `seen_generation` INTEGER NOT NULL, PRIMARY KEY(`game_id`))",
+        "fields": [
+          {
+            "fieldPath": "gameId",
+            "columnName": "game_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "name",
+            "columnName": "name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nameKey",
+            "columnName": "name_key",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "coverUrl",
+            "columnName": "cover_url",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "releaseDate",
+            "columnName": "release_date",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "releasePrecision",
+            "columnName": "release_precision",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "releaseEnd",
+            "columnName": "release_end",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "adult",
+            "columnName": "adult",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fromServer",
+            "columnName": "from_server",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "seenGeneration",
+            "columnName": "seen_generation",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "game_id"
+          ]
+        }
+      },
+      {
+        "tableName": "lists",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `present` INTEGER NOT NULL, `name` TEXT, `description` TEXT, `created_at` INTEGER NOT NULL, `server_name` TEXT, `server_description` TEXT, `server_version` INTEGER, `seen_generation` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "present",
+            "columnName": "present",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "name",
+            "columnName": "name",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "description",
+            "columnName": "description",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "created_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "serverName",
+            "columnName": "server_name",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "serverDescription",
+            "columnName": "server_description",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "serverVersion",
+            "columnName": "server_version",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "seenGeneration",
+            "columnName": "seen_generation",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_lists_present_created_at_id",
+            "unique": false,
+            "columnNames": [
+              "present",
+              "created_at",
+              "id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_lists_present_created_at_id` ON `${TABLE_NAME}` (`present`, `created_at`, `id`)"
+          }
+        ]
+      },
+      {
+        "tableName": "list_items",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`list_id` TEXT NOT NULL, `game_id` INTEGER NOT NULL, `present` INTEGER NOT NULL, `added_at` INTEGER NOT NULL, `server_present` INTEGER NOT NULL, `server_added_at` INTEGER, `seen_generation` INTEGER NOT NULL, `server_seen` INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(`list_id`, `game_id`))",
+        "fields": [
+          {
+            "fieldPath": "listId",
+            "columnName": "list_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "gameId",
+            "columnName": "game_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "present",
+            "columnName": "present",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "addedAt",
+            "columnName": "added_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "serverPresent",
+            "columnName": "server_present",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "serverAddedAt",
+            "columnName": "server_added_at",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "seenGeneration",
+            "columnName": "seen_generation",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "serverSeen",
+            "columnName": "server_seen",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "list_id",
+            "game_id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_list_items_list_id_present_added_at_game_id",
+            "unique": false,
+            "columnNames": [
+              "list_id",
+              "present",
+              "added_at",
+              "game_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_list_items_list_id_present_added_at_game_id` ON `${TABLE_NAME}` (`list_id`, `present`, `added_at`, `game_id`)"
+          },
+          {
+            "name": "index_list_items_game_id",
+            "unique": false,
+            "columnNames": [
+              "game_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_list_items_game_id` ON `${TABLE_NAME}` (`game_id`)"
+          }
+        ]
+      },
+      {
+        "tableName": "pending_changes",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`kind` TEXT NOT NULL, `entity_key` TEXT NOT NULL, `list_id` TEXT, `game_id` INTEGER, `fields` TEXT NOT NULL, `removed` INTEGER NOT NULL, `modified_at` INTEGER NOT NULL, `revision` INTEGER NOT NULL, `sent_revision` INTEGER, `attempts` INTEGER NOT NULL, `next_attempt_at` INTEGER NOT NULL, `seq` INTEGER NOT NULL, PRIMARY KEY(`kind`, `entity_key`))",
+        "fields": [
+          {
+            "fieldPath": "kind",
+            "columnName": "kind",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "entityKey",
+            "columnName": "entity_key",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "listId",
+            "columnName": "list_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "gameId",
+            "columnName": "game_id",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "fields",
+            "columnName": "fields",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "removed",
+            "columnName": "removed",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "modifiedAt",
+            "columnName": "modified_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "revision",
+            "columnName": "revision",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sentRevision",
+            "columnName": "sent_revision",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "attempts",
+            "columnName": "attempts",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nextAttemptAt",
+            "columnName": "next_attempt_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "seq",
+            "columnName": "seq",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "kind",
+            "entity_key"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_pending_changes_next_attempt_at_seq",
+            "unique": false,
+            "columnNames": [
+              "next_attempt_at",
+              "seq"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_pending_changes_next_attempt_at_seq` ON `${TABLE_NAME}` (`next_attempt_at`, `seq`)"
+          }
+        ]
+      },
+      {
+        "tableName": "sync_state",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `owner_user_id` TEXT NOT NULL, `cursor` TEXT, `generation` INTEGER NOT NULL, `resyncing` INTEGER NOT NULL, `first_sync_done` INTEGER NOT NULL, `last_pull_at` INTEGER, `last_full_sync_at` INTEGER, `caps_at` INTEGER, `caps_etag` TEXT, `caps_games` INTEGER, `caps_lists` INTEGER, `caps_games_per_list` INTEGER, `caps_list_games_total` INTEGER, `next_seq` INTEGER NOT NULL, `failures` INTEGER NOT NULL, `retry_at` INTEGER, `drift_resync_at` INTEGER, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "ownerUserId",
+            "columnName": "owner_user_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "cursor",
+            "columnName": "cursor",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "generation",
+            "columnName": "generation",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "resyncing",
+            "columnName": "resyncing",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "firstSyncDone",
+            "columnName": "first_sync_done",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lastPullAt",
+            "columnName": "last_pull_at",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "lastFullSyncAt",
+            "columnName": "last_full_sync_at",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "capsAt",
+            "columnName": "caps_at",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "capsEtag",
+            "columnName": "caps_etag",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "capsGames",
+            "columnName": "caps_games",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "capsLists",
+            "columnName": "caps_lists",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "capsGamesPerList",
+            "columnName": "caps_games_per_list",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "capsListGamesTotal",
+            "columnName": "caps_list_games_total",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "nextSeq",
+            "columnName": "next_seq",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "failures",
+            "columnName": "failures",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "retryAt",
+            "columnName": "retry_at",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "driftResyncAt",
+            "columnName": "drift_resync_at",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        }
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'd616ccc2a7704b29bf14ef526dddd2e6')"
+    ]
+  }
+}

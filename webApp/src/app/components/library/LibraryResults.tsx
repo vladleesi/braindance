@@ -1,0 +1,382 @@
+// SPDX-License-Identifier: MPL-2.0
+
+import type { LibraryCard, LibraryResults, LibrarySortKey } from "braindance";
+import { useId } from "react";
+import { useApp, usePreferences } from "../../bridge/AppContext";
+import { LibraryViewKind } from "../../bridge/preferences";
+import { useObservable } from "../../bridge/useObservable";
+import { Link } from "../../router/Link";
+import { GridSkeleton } from "../browse/collections";
+import { usePhoneLayout } from "../browse/PageParts";
+import { Button, IconButton } from "../ui/Button";
+import { classes } from "../ui/classes";
+import { Icon } from "../ui/Icon";
+import { FailedSection, SectionNotice } from "../ui/SectionNotice";
+import { CardMedia, cardLabel, LabelMark, releaseLine } from "./CardParts";
+import { EmptyBlock } from "./EmptyBlock";
+import {
+    LibraryTable,
+    type OnRowMenu,
+    type OpenRowMenu,
+    PhoneRowsSkeleton,
+    type SecondColumn,
+    TableSkeleton,
+} from "./LibraryTable";
+import { libraryStrings } from "./libraryStrings";
+
+const words = libraryStrings;
+const cardSizes = "(width < 48em) 45vw, 12.5rem";
+
+/**
+ * A phone row's line under the title: the release on the wishlist, the status or where the game stands, then when the
+ * game was added. The status has its icon in front of it, wherever it comes in the line. The line breaks between its two
+ * pieces, the words and the date, and the date stays whole.
+ */
+function RowMeta({
+    card,
+    onList,
+    showRelease,
+    added,
+}: {
+    card: LibraryCard;
+    onList: boolean;
+    showRelease: boolean;
+    added: string | null;
+}) {
+    const release = showRelease ? releaseLine(card) : null;
+    const label = cardLabel(card, onList);
+    if (!release && !label && !added) return null;
+    return (
+        <span className="bd-card__meta bd-lib-meta">
+            {(release || label) && (
+                <span className="bd-lib-meta__part">
+                    {release && (label ? `${release} · ` : release)}
+                    {label && <LabelMark card={card} onList={onList} />}
+                    {label}
+                    {added && " ·"}
+                </span>
+            )}
+            {(release || label) && added && " "}
+            {added && <span className="bd-lib-meta__part bd-lib-meta__date">{added}</span>}
+        </span>
+    );
+}
+
+/**
+ * One game as a card: the cover and title link to its page, and a "more" button beside the link, never inside it, opens
+ * the picker. It shows on hover and focus with a mouse, and not at all for a finger, which has the game's page, but it
+ * stays in the page for a screen reader. A game IGDB no longer knows has no link and can only be removed. Adult games
+ * have the tag and no cover.
+ */
+export function GameCard({
+    card,
+    onList,
+    showRelease,
+    row,
+    onPick,
+    lazy,
+}: {
+    card: LibraryCard;
+    onList: boolean;
+    showRelease: boolean;
+    row: boolean;
+    onPick: (card: LibraryCard, button: HTMLButtonElement) => void;
+    lazy: boolean;
+}) {
+    const label = cardLabel(card, onList);
+    const lead = [showRelease ? releaseLine(card) : null, label].filter(Boolean).join(" · ");
+    const title = card.title ?? words.unavailableGame;
+    // A row says when the game was added, in its own piece, so a narrow line breaks between pieces and not in a date.
+    const added = row && card.addedShortText ? words.addedOn(card.addedShortText) : null;
+    const media = <CardMedia card={card} title={title} sizes={cardSizes} lazy={lazy} />;
+    const text = (
+        <span className="bd-card__text">
+            <span className="bd-card__title">{title}</span>
+            {row ? (
+                <RowMeta card={card} onList={onList} showRelease={showRelease} added={added} />
+            ) : (
+                lead && <span className="bd-card__meta">{lead}</span>
+            )}
+            {card.title == null && <span className="bd-card__meta">{words.unavailableHint}</span>}
+        </span>
+    );
+    return (
+        <div className={classes("bd-lib-card", row && "bd-lib-card--row")}>
+            {card.path ? (
+                <Link to={card.path} className="bd-card bd-card--cover bd-card--two-lines">
+                    {media}
+                    {text}
+                </Link>
+            ) : (
+                <div className="bd-card bd-card--cover bd-card--two-lines">
+                    {media}
+                    {text}
+                </div>
+            )}
+            {card.id != null && (
+                <button
+                    type="button"
+                    className="bd-lib-card__quick"
+                    data-game-control={card.id}
+                    aria-label={
+                        card.title == null
+                            ? words.quickLabelUnavailable
+                            : row
+                              ? words.rowMenu.moreName(title)
+                              : words.quickLabel(title)
+                    }
+                    onClick={(event) => onPick(card, event.currentTarget)}
+                >
+                    <Icon name="more" size={18} strokeWidth={3} />
+                </button>
+            )}
+        </div>
+    );
+}
+
+/**
+ * Search, sort, and the grid or list choice above a page's games. On a phone the search has a row of its own and the
+ * game count, the sort, and the choice of view share the one under it.
+ */
+export function ResultsToolbar({
+    results,
+    sorts,
+    count,
+    onSort,
+    onSearch,
+}: {
+    results: LibraryResults;
+    /** The sorts this page offers, the first being its default, with their names. */
+    sorts: Array<{ key: LibrarySortKey; label: string }>;
+    /** "33 games", shown in the toolbar on a phone. A computer has it in the page's title row. */
+    count?: string | undefined;
+    onSort: (key: LibrarySortKey) => void;
+    onSearch: (text: string) => void;
+}) {
+    const app = useApp();
+    const preferences = usePreferences();
+    const view = useObservable(preferences.libraryView.state);
+    const searchId = useId();
+    const sortId = useId();
+    return (
+        <div className="bd-lib-toolbar">
+            <div className="bd-lib-search">
+                <label htmlFor={searchId} className="bd-visually-hidden">
+                    {words.searchLabel}
+                </label>
+                <Icon name="search" size={18} strokeWidth={1.8} />
+                <input
+                    id={searchId}
+                    type="search"
+                    className="bd-lib-search__input"
+                    placeholder={words.searchPlaceholder}
+                    maxLength={app.libraryRules.maxSearch}
+                    value={results.searchText}
+                    onChange={(event) => onSearch(event.target.value)}
+                    autoComplete="off"
+                />
+                {results.searchText !== "" && (
+                    <IconButton icon="close" label={words.searchClear} size="sm" onClick={() => onSearch("")} />
+                )}
+            </div>
+            {count && <p className="bd-lib-toolbar__count">{count}</p>}
+            {/*
+             * The design's sort button: "Sort", the choice, and a chevron. The select lies over all of it, unseen, so
+             * a press anywhere opens the browser's own menu, and a screen reader meets one control named Sort. Chrome
+             * counts a click on a select as keyboard focus, so a press marks the select until a key is used, and the
+             * focus ring shows only for the keyboard.
+             */}
+            <div className="bd-lib-sort">
+                <label htmlFor={sortId} className="bd-lib-sort__label">
+                    {words.sortLabel}
+                </label>
+                <span className="bd-lib-sort__value" aria-hidden="true">
+                    {sorts.find((sort) => sort.key.name === results.sort.name)?.label}
+                </span>
+                <Icon className="bd-lib-sort__chevron" name="chevronDown" size={16} strokeWidth={2} />
+                <select
+                    id={sortId}
+                    className="bd-lib-sort__select"
+                    value={results.sort.name}
+                    onPointerDown={(event) => {
+                        event.currentTarget.dataset.pointer = "";
+                    }}
+                    onKeyDown={(event) => {
+                        delete event.currentTarget.dataset.pointer;
+                    }}
+                    onBlur={(event) => {
+                        delete event.currentTarget.dataset.pointer;
+                    }}
+                    onChange={(event) => {
+                        const choice = sorts.find((sort) => sort.key.name === event.target.value);
+                        if (choice) onSort(choice.key);
+                    }}
+                >
+                    {sorts.map((sort) => (
+                        <option key={sort.key.name} value={sort.key.name}>
+                            {sort.label}
+                        </option>
+                    ))}
+                </select>
+            </div>
+            <fieldset className="bd-lib-view">
+                <legend className="bd-visually-hidden">{words.viewLabel}</legend>
+                {[
+                    { kind: LibraryViewKind.Grid, label: words.viewGrid, icon: "grid" as const },
+                    { kind: LibraryViewKind.List, label: words.viewList, icon: "list" as const },
+                ].map((option) => (
+                    <label
+                        key={option.kind}
+                        className={classes("bd-lib-view__option", view === option.kind && "is-selected")}
+                    >
+                        <input
+                            type="radio"
+                            name={`${searchId}-view`}
+                            className="bd-visually-hidden"
+                            checked={view === option.kind}
+                            onChange={() => preferences.libraryView.choose(option.kind)}
+                        />
+                        <Icon name={option.icon} size={16} strokeWidth={1.8} />
+                        <span className="bd-visually-hidden">{option.label}</span>
+                    </label>
+                ))}
+            </fieldset>
+        </div>
+    );
+}
+
+/**
+ * A page's games in every state: the first load, a failure, nothing at all, no search match, and the loaded cards with
+ * "Showing X of Y" and Load more. A reload behind the cards keeps them and shows progress only.
+ */
+export function ResultsBody({
+    results,
+    heading,
+    empty,
+    onList,
+    showRelease,
+    onPick,
+    openMenu,
+    onMenu,
+    onLoadMore,
+    onRetry,
+}: {
+    results: LibraryResults;
+    /** The page's heading, which names the list or the table of games. */
+    heading: string;
+    /** What an empty page says when no search is active. */
+    empty: string;
+    onList: boolean;
+    showRelease: boolean;
+    onPick: (card: LibraryCard, button: HTMLButtonElement) => void;
+    /** The menu a computer's list row has open, if any, and what opens one: see {@link LibraryTable}. */
+    openMenu: OpenRowMenu;
+    onMenu: OnRowMenu;
+    onLoadMore: () => void;
+    onRetry: () => void;
+}) {
+    const preferences = usePreferences();
+    const view = useObservable(preferences.libraryView.state);
+    const phone = usePhoneLayout();
+    const row = view === LibraryViewKind.List;
+    // A computer's list view is a table, and a phone's is rows of the same games without its columns.
+    const table = row && !phone;
+    const second: SecondColumn = onList ? "yours" : showRelease ? "release" : "status";
+    switch (results.phase.name) {
+        case "Loading":
+            return (
+                <>
+                    <p className="bd-visually-hidden" role="status">
+                        {words.loading}
+                    </p>
+                    {!row ? (
+                        <GridSkeleton kind="covers" count={12} />
+                    ) : table ? (
+                        <TableSkeleton heading={heading} second={second} sort={results.sort.name} />
+                    ) : (
+                        <PhoneRowsSkeleton />
+                    )}
+                </>
+            );
+        case "Failed":
+            return <FailedSection error={results.error} onRetry={onRetry} />;
+        case "Empty":
+            return <EmptyBlock>{results.query == null ? empty : words.noMatches(results.query)}</EmptyBlock>;
+        default:
+            return (
+                <div className="bd-results" aria-busy={results.reloading || undefined}>
+                    {results.reloading && (
+                        <div className="bd-lib-progress" role="progressbar" aria-label={words.loading} />
+                    )}
+                    {results.reloadFailed && (
+                        <SectionNotice
+                            kind="failed"
+                            action={
+                                <Button variant="secondary" onClick={onRetry}>
+                                    {words.retry}
+                                </Button>
+                            }
+                        >
+                            {words.reloadFailed}
+                        </SectionNotice>
+                    )}
+                    {table ? (
+                        <LibraryTable
+                            cards={results.cards}
+                            heading={heading}
+                            second={second}
+                            sort={results.sort.name}
+                            openMenu={openMenu}
+                            onMenu={onMenu}
+                        />
+                    ) : (
+                        <ul
+                            className={classes("bd-lib-grid", row && "bd-lib-grid--rows")}
+                            aria-label={heading}
+                            tabIndex={-1}
+                            data-focus-fallback=""
+                        >
+                            {results.cards.map((card, index) => (
+                                <li key={card.id ?? `gone-${index}`} className="bd-lib-grid__item">
+                                    <GameCard
+                                        card={card}
+                                        onList={onList}
+                                        showRelease={showRelease}
+                                        row={row}
+                                        onPick={onPick}
+                                        lazy={index >= 12}
+                                    />
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                    <div className="bd-more">
+                        <p className="bd-more__count" aria-live="polite">
+                            {words.showing(results.loadedCountText, results.totalText)}
+                        </p>
+                        {results.more.name === "Failed" && (
+                            <SectionNotice
+                                kind="failed"
+                                action={
+                                    <Button variant="secondary" onClick={onRetry}>
+                                        {words.retry}
+                                    </Button>
+                                }
+                            >
+                                {words.moreFailed}
+                            </SectionNotice>
+                        )}
+                        {(results.more.name === "Available" || results.more.name === "Loading") && (
+                            <Button
+                                className="bd-more__button"
+                                busy={results.more.name === "Loading"}
+                                onClick={onLoadMore}
+                            >
+                                {words.loadMore}
+                            </Button>
+                        )}
+                    </div>
+                </div>
+            );
+    }
+}

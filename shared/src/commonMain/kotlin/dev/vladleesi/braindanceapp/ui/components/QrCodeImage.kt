@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
@@ -56,20 +55,18 @@ private const val FINDER_CENTER_INSET = 2
 private const val FINDER_CENTER_MODULES = 3
 
 /**
- * A QR code for [content] in the brand's style: brand ink on brand white, data modules with rounded outer corners
+ * A QR code for [code] in the brand's style: brand ink on brand white, data modules with rounded outer corners
  * where they stand alone, and rounded position markers. The code stays dark on light in every theme, since scanners
  * expect that, and keeps error correction level M with no logo in it, so every part a scanner relies on is as the
- * standard draws it. [description] is what a screen reader
- * announces, so it should say what the code is for, never the content itself.
+ * standard draws it. The caller encodes the link, so that the one rule for which links become a code is in core.
+ * [description] is what a screen reader announces, so it should say what the code is for, never the content itself.
  */
 @Composable
 fun QrCodeImage(
-    content: String,
+    code: QrCode,
     description: String,
     modifier: Modifier = Modifier,
 ) {
-    // Content that fits no QR code (an absurdly long link) draws nothing: the setup key beside it still works.
-    val code = remember(content) { QrCode.encodeOrNull(content) } ?: return
     val codeSize = qrCodeWidth(code.size)
     Canvas(
         modifier =
@@ -178,6 +175,9 @@ private fun QrCode.inFinder(
 @Composable
 internal fun QrCodeImagePreview() {
     BraindanceTheme {
-        QrCodeImage(content = "otpauth://totp/Braindance:player@example.com?secret=JBSWY3DPEHPK3PXP", description = "")
+        QrCodeImage(
+            code = QrCode.encode("otpauth://totp/Braindance:player@example.com?secret=JBSWY3DPEHPK3PXP"),
+            description = "",
+        )
     }
 }

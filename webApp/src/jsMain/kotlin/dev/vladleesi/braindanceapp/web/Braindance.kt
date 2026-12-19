@@ -3,11 +3,15 @@
 package dev.vladleesi.braindanceapp.web
 
 import dev.vladleesi.braindanceapp.data.auth.AuthRepository
+import dev.vladleesi.braindanceapp.data.auth.SessionManager
 import dev.vladleesi.braindanceapp.data.config.AppEndpoints
+import dev.vladleesi.braindanceapp.data.library.LibraryRules
 import dev.vladleesi.braindanceapp.data.repository.GameDetailsRepo
 import dev.vladleesi.braindanceapp.data.repository.GameSearchRepo
 import dev.vladleesi.braindanceapp.data.repository.GamerPowerRepo
 import dev.vladleesi.braindanceapp.data.repository.HomeRepo
+import dev.vladleesi.braindanceapp.data.repository.LibraryRepository
+import dev.vladleesi.braindanceapp.data.repository.RemoteLibraryRepository
 import dev.vladleesi.braindanceapp.koin.coreModules
 import dev.vladleesi.braindanceapp.logger.BLogger
 import dev.vladleesi.braindanceapp.navigation.AppPage
@@ -16,13 +20,14 @@ import dev.vladleesi.braindanceapp.navigation.toWebPath
 import dev.vladleesi.braindanceapp.ui.auth.BrowserAuthReturn
 import dev.vladleesi.braindanceapp.ui.auth.consumeBrowserAuthReturn
 import dev.vladleesi.braindanceapp.ui.auth.usableWith
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.todayIn
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import org.koin.core.Koin
 import org.koin.core.module.Module
 import org.koin.dsl.koinApplication
 import kotlin.js.JsExport
-import kotlin.time.Clock
 
 /**
  * The build settings the web app starts with. [apiBaseUrl] is this environment's API: HTTPS, or plain HTTP on this
@@ -57,11 +62,8 @@ internal fun createBraindance(
     overrides: List<Module> = emptyList(),
 ): BraindanceWeb {
     validate(config)
-    FixtureImages.configure(config.apiBaseUrl)
     // Logs and HTTP logging stay off in production builds.
     if (config.debug) BLogger.enable()
-    // The Compose web app's collapsed sidebar; nothing reads it any more.
-    services.preferences.remove(SIDEBAR_COLLAPSED_KEY)
     // Taken on every load, so a return path never outlives the return it was saved for.
     val returnTo = services.returnPath.take()
     val endpoints =
@@ -73,7 +75,15 @@ internal fun createBraindance(
         )
     // A build without an API starts and sends nothing (see noApiModule).
     val noApi = if (config.apiBaseUrl.isEmpty()) listOf(noApiModule) else emptyList()
-    val koin = koinApplication { modules(coreModules(endpoints, config.debug) + noApi + overrides) }.koin
+    val library = libraryModule(CoroutineScope(SupervisorJob() + Dispatchers.Main))
+    val modules =
+        buildList {
+            addAll(coreModules(endpoints, config.debug))
+            add(library)
+            addAll(noApi)
+            addAll(overrides)
+        }
+    val koin = koinApplication { modules(modules) }.koin
     return BraindanceWeb(config, koin, services, browserReturn, returnTo)
 }
 
@@ -89,7 +99,7 @@ class BraindanceWeb internal constructor(
     browserReturn: BrowserAuthReturn?,
     returnTo: String?,
 ) {
-    private val context = ViewContext(config.apiBaseUrl, config.webOrigin, services.pageOrigin)
+    private val origins = WebOrigins(config.apiBaseUrl, config.webOrigin, services.pageOrigin)
 
     // A return from a provider is for the next sign-in or Account page that opens, once.
     private var pendingSignIn: BrowserAuthReturn? = browserReturn?.takeIf { it !is BrowserAuthReturn.AccountReturn }
@@ -102,29 +112,43 @@ class BraindanceWeb internal constructor(
     val routes: Routes = Routes()
     val session: SessionHolder = SessionHolder(koin.get<AuthRepository>())
     val search: SearchHolder = SearchHolder(koin.get<GameSearchRepo>())
-    val theme: ThemeHolder = ThemeHolder(services.preferences)
     val authRules: AuthRules = AuthRules()
     val links: ProjectLinks = ProjectLinks()
-    val share: ShareLinks = ShareLinks(config.webOrigin)
     val build: BuildInfo = BuildInfo(config.appVersion, config.staging, config.sourceCommit)
 
-    fun openHome(): HomeScreen = HomeScreen(koin.get<HomeRepo>(), koin.get<GamerPowerRepo>(), context)
+    /** The latest library notice, with Undo, for the whole page. */
+    val libraryNotices: LibraryNotices = LibraryNotices(koin.get<LibraryRepository>(), koin.get<LibraryScope>().scope)
+
+    val libraryRules: LibraryFormRules = LibraryFormRules()
+
+    /** The three answers the page's back and forward cache guard (TypeScript) asks of the session. */
+    val pageCache: PageCacheAccess =
+        PageCacheAccess(koin.get<AuthRepository>(), koin.get<SessionManager>(), services.signedInMarker)
+
+    fun openHome(): HomeScreen = HomeScreen(koin.get<HomeRepo>(), koin.get<GamerPowerRepo>(), origins)
 
     fun openDiscover(): DiscoverScreen = DiscoverScreen(koin.get<HomeRepo>())
 
     fun openList(kind: ListKind): ListScreen =
-        ListScreen(kind, koin.get<HomeRepo>(), koin.get<GamerPowerRepo>(), context)
+        ListScreen(kind, koin.get<HomeRepo>(), koin.get<GamerPowerRepo>(), origins)
 
-    fun openGame(id: Int): GameScreen = GameScreen(id.checkedId(), koin.get<GameDetailsRepo>(), context)
+    fun openGame(id: Int): GameScreen =
+        GameScreen(id.checkedId(), koin.get<GameDetailsRepo>(), koin.get<LibraryRepository>(), origins)
 
-    fun openGiveaway(id: Int): GiveawayScreen = GiveawayScreen(id.checkedId(), koin.get<GamerPowerRepo>(), context)
+    /** One part of the library: the collection, a status, the wishlist, or the overview of lists. */
+    fun openLibrary(section: LibrarySection): LibraryScreen = LibraryScreen(section, koin.get<LibraryRepository>())
 
-    fun openEvents(): EventsScreen = EventsScreen(koin.get<HomeRepo>(), context)
+    /** The list with [id], a canonical lowercase UUID. Any other value is a programming error. */
+    fun openLibraryList(id: String): LibraryListScreen {
+        require(LibraryRules.isListId(id)) { "Not a list ID" }
+        return LibraryListScreen(id, koin.get<LibraryRepository>(), origins)
+    }
 
-    fun openEvent(id: Int): EventScreen = EventScreen(id.checkedId(), koin.get<HomeRepo>(), context)
+    fun openGiveaway(id: Int): GiveawayScreen = GiveawayScreen(id.checkedId(), koin.get<GamerPowerRepo>(), origins)
 
-    /** This week for the Releases preview, read from the clock and named in the browser's language when called. */
-    fun releaseWeek(): ReleaseWeek = releaseWeek(today = Clock.System.todayIn(TimeZone.currentSystemDefault()))
+    fun openEvents(): EventsScreen = EventsScreen(koin.get<HomeRepo>(), origins)
+
+    fun openEvent(id: Int): EventScreen = EventScreen(id.checkedId(), koin.get<HomeRepo>(), origins)
 
     /**
      * The sign-in page. [returnTo] is the app path of the page the person came from, where they go once signed in; an
@@ -159,11 +183,13 @@ class BraindanceWeb internal constructor(
     internal fun close() {
         session.dispose()
         search.dispose()
+        libraryNotices.dispose()
+        // Cancels what the library still sends: the page is gone, so nothing is left to tell.
+        koin.get<RemoteLibraryRepository>().close()
+        koin.get<LibraryScope>().scope.cancel()
         koin.close()
     }
 }
-
-private const val SIDEBAR_COLLAPSED_KEY = "braindance.sidebarCollapsed"
 
 // An app version such as 0.39.0 and a commit hash have well under this many characters.
 private const val MAX_CONFIG_VALUE_LENGTH = 64

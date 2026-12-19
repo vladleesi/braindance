@@ -14,6 +14,9 @@ object CornerShapes {
     val row = RoundedCornerShape(Dimens.radiusLg)
     val large = RoundedCornerShape(Dimens.radiusXl)
     val pill = RoundedCornerShape(percent = 50)
+
+    /** A sheet that rises from the bottom edge: round at the top only. */
+    val sheetTop = RoundedCornerShape(topStart = Dimens.radiusXl, topEnd = Dimens.radiusXl)
 }
 
 /** The outline of tags and outlined controls. Cards and panels are filled, not outlined. */

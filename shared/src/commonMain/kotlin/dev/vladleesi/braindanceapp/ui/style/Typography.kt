@@ -74,6 +74,7 @@ internal class ProductType(
     val h3Mobile = style(16.sp, 1.4.em, FontWeight.SemiBold, CARD_TRACKING.em, ink)
     val body = style(16.sp, 1.7.em, FontWeight.Normal)
     val bodyMobile = style(15.sp, 1.65.em, FontWeight.Normal)
+    val bodySmall = style(14.sp, 1.6.em, FontWeight.Normal)
     val label = style(14.sp, 1.4.em, FontWeight.Medium)
     val meta = style(13.sp, 1.5.em, FontWeight.Medium)
     val caption = style(12.sp, 1.4.em, FontWeight.Normal)

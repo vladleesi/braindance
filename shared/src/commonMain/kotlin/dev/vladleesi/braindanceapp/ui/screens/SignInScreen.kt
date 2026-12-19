@@ -101,6 +101,7 @@ import dev.vladleesi.braindanceapp.ui.viewmodels.SignInNotice
 import dev.vladleesi.braindanceapp.ui.viewmodels.SignInStage
 import dev.vladleesi.braindanceapp.ui.viewmodels.SignInUiState
 import dev.vladleesi.braindanceapp.ui.viewmodels.SignInViewModel
+import dev.vladleesi.braindanceapp.utils.asClock
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -454,7 +455,7 @@ private fun NewPasswordField(
     )
     Column(verticalArrangement = Arrangement.spacedBy(Dimens.space1), modifier = Modifier.fillMaxWidth()) {
         PasswordRequirement(
-            text = stringResource(Res.string.auth_password_rule_length),
+            text = stringResource(Res.string.auth_password_rule_length, MIN_PASSWORD_LENGTH),
             met = password.text.length >= MIN_PASSWORD_LENGTH,
         )
         Text(
@@ -504,12 +505,6 @@ private fun ConfirmEmailStep(
         )
     }
 }
-
-/** Seconds as `m:ss`, like the countdown in the guide. */
-internal fun Int.asClock(): String =
-    "${this / SECONDS_PER_MINUTE}:${(this % SECONDS_PER_MINUTE).toString().padStart(2, '0')}"
-
-private const val SECONDS_PER_MINUTE = 60
 
 @Composable
 private fun ForgotPasswordStep(

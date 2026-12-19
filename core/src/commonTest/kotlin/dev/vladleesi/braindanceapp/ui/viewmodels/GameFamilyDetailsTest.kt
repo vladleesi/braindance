@@ -464,4 +464,30 @@ class GameFamilyDetailsTest : ViewModelTest() {
                 )
             assertEquals(GameRelations(), incomplete.relations)
         }
+
+    @Test
+    fun theShownGameIdFollowsTheVersionTheScreenShowsNotTheGamesOwnId() =
+        runTest(dispatcher) {
+            val update =
+                """[{"id":230102,"name":"The Witcher 3: Wild Hunt - Free Next-Gen Update","kind":"update",""" +
+                    """"canonical_id":1942,"canonical":$witcher,$witcherFamily}]"""
+            val game = """[${witcher.dropLast(1)},"canonical_id":1942,$witcherFamily}]"""
+            // The page is opened on the update: its details carry the game's id (1942), which is not the shown one.
+            val viewModel = viewModel(230102, { id -> if (id == "230102") update else game }, mutableListOf())
+            assertEquals(230102L, viewModel.shownGameId.value, "before the page loads")
+
+            viewModel.load()
+            advanceUntilIdle()
+            assertEquals(230102L, viewModel.shownGameId.value, "the update, not its game")
+            assertEquals(1942, (viewModel.gameDetailsState.value as GameDetailsState.Success).gameDetails.id)
+
+            viewModel.showVersion(1942)
+            assertTrue((viewModel.gameDetailsState.value as GameDetailsState.Success).isSwitchingVersion)
+            assertEquals(1942L, viewModel.shownGameId.value, "at once, before the details arrive")
+            advanceUntilIdle()
+            assertEquals(1942L, viewModel.shownGameId.value)
+
+            viewModel.showVersion(230102)
+            assertEquals(230102L, viewModel.shownGameId.value, "a version already loaded shows at once")
+        }
 }

@@ -146,6 +146,8 @@ kotlin {
         commonMain.dependencies {
             // Data, sign-in, and view models without Compose
             api(project(":core"))
+            // The Android and iOS apps' on-device library and its sync, which the web app never uses
+            implementation(project(":persistence"))
             // Compose
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)
@@ -188,6 +190,8 @@ kotlin {
             implementation(libs.androidx.credentials)
             implementation(libs.androidx.credentials.play.services)
             implementation(libs.googleid)
+            // SharedPreferences.edit { }, for the theme and the library view the apps keep
+            implementation(libs.androidx.core.ktx)
         }
         getByName("androidHostTest") {
             dependencies {

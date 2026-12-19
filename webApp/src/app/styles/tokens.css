@@ -23,6 +23,11 @@
     --bd-hero-line: #12161f;
     --bd-skeleton: #1b202b;
     --bd-shimmer: rgb(255 255 255 / 0.1);
+    /* The plate a picture box shows when its picture cannot be shown: three tones and the marks over them. */
+    --bd-plate-a: #1b202b;
+    --bd-plate-b: #202a45;
+    --bd-plate-c: #161a23;
+    --bd-plate-mark: #3d4558;
     --bd-scrim: rgb(4 6 10 / 72%);
     --bd-danger: #ff3046;
     --bd-on-danger: #0a0d14;
@@ -42,6 +47,10 @@
     --bd-ink-rule: #262c39;
     --bd-ink-glass: rgb(27 32 43 / 85%);
     --bd-ink-deep: #070a10;
+    --bd-ink-plate-a: #1b202b;
+    --bd-ink-plate-b: #202a45;
+    --bd-ink-plate-c: #161a23;
+    --bd-ink-plate-mark: #3d4558;
     /* Detail heroes: Ink over the backdrop, from the side on desktop and from below on phones. */
     --bd-scrim-side: linear-gradient(90deg, #0a0d14 0%, rgb(10 13 20 / 90%) 38%, rgb(10 13 20 / 45%) 100%);
     --bd-scrim-down: linear-gradient(180deg, rgb(10 13 20 / 30%) 0, rgb(10 13 20 / 75%) 150px, #0a0d14 270px);
@@ -54,6 +63,8 @@
     --bd-focus: var(--bd-cyan);
     --bd-trail-sm: 2px 2px 0 var(--bd-cyan), 4px 4px 0 var(--bd-magenta), 6px 6px 0 var(--bd-yellow);
     --bd-trail-md: 3px 3px 0 var(--bd-cyan), 6px 6px 0 var(--bd-magenta), 9px 9px 0 var(--bd-yellow);
+    /* Between buttons that stack or sit side by side: the trail reaches 6px, 9px on hover. */
+    --bd-button-gap: 12px;
 
     --bd-font: Poppins, "Poppins Fallback", ui-sans-serif, system-ui, sans-serif;
     --bd-motion: 120ms;
@@ -66,6 +77,8 @@
 
     --bd-page-width: 1360px;
     --bd-gutter: 40px;
+    /* How far under the header a page's breadcrumb starts, on every page that has one. */
+    --bd-crumb-top: 20px;
     --bd-reading-width: 720px;
 }
 
@@ -88,6 +101,10 @@
     --bd-hero-line: #0a0d14;
     --bd-skeleton: #e1e5ec;
     --bd-shimmer: rgb(255 255 255 / 0.55);
+    --bd-plate-a: #e8ebf1;
+    --bd-plate-b: #dce2f0;
+    --bd-plate-c: #f1f3f7;
+    --bd-plate-mark: #b4bdcd;
     --bd-scrim: rgb(10 13 20 / 55%);
 }
 

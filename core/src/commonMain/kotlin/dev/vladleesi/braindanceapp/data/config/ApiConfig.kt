@@ -17,6 +17,42 @@ object ApiConfig {
         const val GIVEAWAYS = "v1/giveaways"
     }
 
+    /**
+     * The signed-in player's library and lists (backend README, "Game tracker"). They need an access token, which
+     * [AuthEndpoints.needsAccessToken] already covers for everything under `v1/me`.
+     */
+    object LibraryEndpoints {
+        const val LIBRARY = "v1/me/library"
+        const val OVERVIEW = "v1/me/library/overview"
+        const val CHANGES = "v1/me/library/changes"
+        const val SYNC = "v1/me/library/sync"
+        const val LISTS = "v1/me/lists"
+
+        fun entry(gameId: Long) = "v1/me/library/${gameId.positive()}"
+
+        fun game(gameId: Long) = "v1/me/games/${gameId.positive()}"
+
+        fun list(listId: String) = "v1/me/lists/${listId.listId()}"
+
+        fun listGames(listId: String) = "v1/me/lists/${listId.listId()}/games"
+
+        fun listGame(
+            listId: String,
+            gameId: Long,
+        ) = "v1/me/lists/${listId.listId()}/games/${gameId.positive()}"
+
+        private fun Long.positive(): Long {
+            require(this > 0) { INVALID_ID }
+            return this
+        }
+
+        // A list ID is a UUID the client made; anything else would change the path.
+        private fun String.listId(): String {
+            require(isNotEmpty() && all { it in 'a'..'f' || it in '0'..'9' || it == '-' }) { INVALID_ID }
+            return this
+        }
+    }
+
     /** Sign-in and account routes (backend README, "Sign-in"). */
     object AuthEndpoints {
         const val NONCE = "v1/auth/nonce"
@@ -93,9 +129,11 @@ object ApiConfig {
         // IDs come from the backend; anything but these characters would change the path.
         private fun String.pathSegment(): String {
             require(isNotEmpty() && all { it in 'a'..'z' || it in 'A'..'Z' || it in '0'..'9' || it == '-' }) {
-                "Invalid ID"
+                INVALID_ID
             }
             return this
         }
     }
 }
+
+private const val INVALID_ID = "Invalid ID"

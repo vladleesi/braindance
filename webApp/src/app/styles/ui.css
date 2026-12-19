@@ -5,9 +5,11 @@
 /* Page container and type */
 
 .bd-page {
+    /* The page's top padding, which a breadcrumb at the top of the page offsets to sit at --bd-crumb-top. */
+    --bd-page-top: 32px;
     max-width: var(--bd-page-width);
     margin: 0 auto;
-    padding: 32px var(--bd-gutter) 72px;
+    padding: var(--bd-page-top) var(--bd-gutter) 72px;
     display: flex;
     flex-direction: column;
     gap: 56px;
@@ -15,7 +17,8 @@
 
 @media (width < 48em) {
     .bd-page {
-        padding: 8px var(--bd-gutter) 40px;
+        --bd-page-top: 8px;
+        padding: var(--bd-page-top) var(--bd-gutter) 40px;
         gap: 40px;
     }
 }
@@ -71,7 +74,8 @@
         box-shadow var(--bd-motion) ease,
         background-color var(--bd-motion) ease,
         border-color var(--bd-motion) ease,
-        color var(--bd-motion) ease;
+        color var(--bd-motion) ease,
+        opacity var(--bd-motion) ease;
 }
 
 .bd-button svg {
@@ -109,6 +113,28 @@
     font-size: 1rem;
 }
 
+/*
+ * Inverse: the primary's fill and type without the trail, for a choice already made that opens again, such as a game's
+ * status in the collection. It dims a little on hover instead of lifting.
+ */
+.bd-button--inverse {
+    min-height: 48px;
+    padding: 0 16px 0 18px;
+    background: var(--bd-inverse);
+    color: var(--bd-inverse-text);
+    font-size: 0.9375rem;
+    font-weight: 600;
+}
+
+.bd-button--inverse:hover {
+    opacity: 0.88;
+}
+
+.bd-button--lg.bd-button--inverse {
+    min-height: 52px;
+    font-size: 1rem;
+}
+
 /* Secondary: a filled control, never a trail. */
 .bd-button--secondary {
     background: var(--bd-control);
@@ -136,6 +162,20 @@
 .bd-button--ink:hover,
 .bd-button--ink:active {
     background: var(--bd-ink-control-hover);
+}
+
+/* Danger: what cannot be undone, such as deleting a list. Digital red with Ink's label, never the trail. */
+.bd-button--danger {
+    background: var(--bd-danger);
+    color: var(--bd-on-danger);
+}
+
+.bd-button--danger:hover {
+    opacity: 0.9;
+}
+
+.bd-button--danger:active {
+    opacity: 0.8;
 }
 
 /* Ghost: bare until hovered. */
@@ -551,6 +591,12 @@
     aspect-ratio: 16 / 9;
 }
 
+/* The plate a picture box shows when its picture cannot be shown takes the picture's box and rounded corners. */
+.bd-plate {
+    display: block;
+    overflow: hidden;
+}
+
 .bd-card__image {
     position: absolute;
     inset: 0;
@@ -558,6 +604,15 @@
     height: 100%;
     object-fit: cover;
     border-radius: var(--bd-radius-image);
+}
+
+/* The media takes the image's ratio once it loads, and the image fits whole: before then, and inside a square frame. */
+.bd-card--image-ratio .bd-card__media {
+    aspect-ratio: var(--bd-image-ratio, 16 / 9);
+}
+
+.bd-card--image-ratio .bd-card__image {
+    object-fit: contain;
 }
 
 /* Keyboard focus rings the image, since the card's text is not the target. */
@@ -808,6 +863,25 @@
 
 /* Breadcrumb */
 
+/*
+ * The row a breadcrumb sits in, with what goes beside it, such as Share. It is the first row of every page that has a
+ * trail and starts --bd-crumb-top under the header, so the trail is in the same spot from page to page: a hero's
+ * padding is that distance, and a page's own padding is offset here.
+ */
+.bd-crumb-row {
+    min-height: 44px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+}
+
+.bd-page > .bd-crumb-row,
+.bd-page > .bd-title-block > .bd-crumb-row {
+    margin-top: calc(var(--bd-crumb-top) - var(--bd-page-top));
+}
+
 .bd-breadcrumb ol {
     margin: 0;
     padding: 0;
@@ -839,4 +913,33 @@
 .bd-breadcrumb--hero .bd-text-link:hover,
 .bd-breadcrumb--hero .bd-breadcrumb__current {
     color: var(--bd-ink-text);
+}
+
+/* The page behind a modal dialog does not scroll. */
+.bd-scroll-locked {
+    overflow: hidden;
+}
+
+/*
+ * A row that scrolls sideways. On phones every such row runs edge to edge, as the apps' carousels do: it leaves the
+ * page's gutter with a negative margin and takes the gutter back as padding, so the first item starts at the gutter and
+ * the rest slide out at the screen's edge. From 48em the row stays inside the page's column, and a component adds its
+ * own look for it, such as a thin scrollbar or wrapping. Scrollbars are hidden on phones, where the cut-off items show
+ * there is more.
+ */
+.bd-edge-scroll {
+    overflow-x: auto;
+}
+
+@media (width < 48em) {
+    .bd-edge-scroll {
+        margin-inline: calc(-1 * var(--bd-gutter));
+        padding-inline: var(--bd-gutter);
+        scroll-padding-inline: var(--bd-gutter);
+        scrollbar-width: none;
+    }
+
+    .bd-edge-scroll::-webkit-scrollbar {
+        display: none;
+    }
 }

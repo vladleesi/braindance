@@ -7,22 +7,33 @@ import {
     AccountPanelKind,
     AccountPhase,
     AuthProblemCode,
+    MethodActionKind,
+    MethodDetailKind,
     MethodKind,
+    MethodTitleKind,
+    PasskeyAddKind,
+    PasskeyKindKey,
+    PasskeyNoteKind,
+    PasskeyStepKind,
     SecondFactorKind,
     SignInStageKind,
 } from "braindance";
 import { describe, expect, it, vi } from "vitest";
 import { App } from "../App";
 import { authStrings } from "../components/auth/authStrings";
+import { accountRemoveNamed, accountSignOutDeviceNamed } from "../generated/resourceStrings.auth";
 import { Router } from "../router/router";
 import { strings } from "../strings";
 import {
     accountView,
+    deviceRow,
     type FakeAccount,
     type FakeApp,
     type FakeSignIn,
     fakeApp,
+    methodRow,
     panelView,
+    passkeyRow,
     problem,
     sessionView,
     signInView,
@@ -547,15 +558,16 @@ describe("Account", () => {
         const fake = fakeApp();
         window.history.replaceState(null, "", "/account");
         render(<App app={fake.app} router={new Router(fake.app.routes, window, "/", null)} />);
-        expect(await screen.findByRole("status", { name: authStrings.accountPage.loading })).toBeTruthy();
+        const placeholder = await screen.findByRole("status", { name: authStrings.accountPage.loading });
         expect(heading().textContent).toBe(authStrings.accountPage.title);
+        expect(placeholder.querySelectorAll(".bd-account-section")).toHaveLength(4);
     });
 
     it("shows who is signed in, the methods, security, devices, and the ways out", async () => {
         const { holder } = await openAccount();
         expect(main().getByText("Signed in with email and password")).toBeTruthy();
         expect(main().getByRole("heading", { level: 2, name: authStrings.accountPage.methods })).toBeTruthy();
-        expect(main().getByText(authStrings.accountPage.passkeysNone)).toBeTruthy();
+        expect(main().getByText(authStrings.accountPage.passkeyNotes.NoneYet)).toBeTruthy();
         expect(main().getByText(authStrings.accountPage.thisDevice)).toBeTruthy();
         // The account button in the header is current, and the footer is there.
         expect(screen.getByRole("button", { name: strings.account }).className).toContain("is-current");
@@ -575,20 +587,12 @@ describe("Account", () => {
         const { holder } = await openAccount(
             accountView(AccountPhase.Ready, {
                 sessions: [
-                    { id: "s1", name: "Chrome on macOS", current: true, activeNow: true, lastActiveOn: null },
-                    { id: "s2", name: null, current: false, activeNow: false, lastActiveOn: "Dec 5, 2026" },
+                    deviceRow({ id: "s1", name: "Chrome on macOS", current: true, activeNow: true }),
+                    deviceRow({ id: "s2", lastActiveOn: "Dec 5, 2026" }),
                 ],
-                passkeys: [
-                    {
-                        id: "pk1",
-                        name: "MacBook",
-                        kind: { name: "Synced" },
-                        onThisDevice: true,
-                        addedOn: "Dec 1, 2026",
-                        lastUsedOn: null,
-                    },
-                ],
-                passkeyStep: { name: "Saving" },
+                passkeys: [passkeyRow({ id: "pk1", name: "MacBook", marksThisDevice: true })],
+                passkeyStep: PasskeyStepKind.Saving,
+                passkeyNote: PasskeyNoteKind.Saving,
             }),
         );
         expect(main().getByText("Last active Dec 5, 2026")).toBeTruthy();
@@ -597,7 +601,7 @@ describe("Account", () => {
         await userEvent.click(main().getByRole("button", { name: "Remove MacBook" }));
         expect(holder.removePasskey).toHaveBeenCalledWith("pk1");
         expect(main().getByText(/This device · Synced passkey · Added Dec 1, 2026/)).toBeTruthy();
-        expect(main().getByText(authStrings.accountPage.passkeySaving)).toBeTruthy();
+        expect(main().getByText(authStrings.accountPage.passkeyNotes.Saving)).toBeTruthy();
     });
 
     it("keeps a loaded page on a failed background read and says why", async () => {
@@ -622,7 +626,7 @@ describe("Account", () => {
 
     it("leaves when the session ends, and the header shows a guest", async () => {
         const fake = fakeApp();
-        fake.session.set(sessionView({ signedIn: true, label: "Player", initial: "P" }));
+        fake.session.set(sessionView({ signedIn: true, label: "Player" }));
         await renderApp("/", fake);
         await userEvent.click(screen.getByRole("button", { name: strings.account }));
         await userEvent.click(screen.getByRole("link", { name: strings.accountAndSecurity }));
@@ -652,7 +656,7 @@ describe("Account", () => {
 
     it("leaves a cached Account entry reached again after the session ended, without showing it", async () => {
         const fake = fakeApp();
-        fake.session.set(sessionView({ signedIn: true, label: "Player", initial: "P" }));
+        fake.session.set(sessionView({ signedIn: true, label: "Player" }));
         const { router } = await renderApp("/", fake);
         await userEvent.click(screen.getByRole("button", { name: strings.account }));
         await userEvent.click(screen.getByRole("link", { name: strings.accountAndSecurity }));
@@ -771,17 +775,277 @@ describe("Account", () => {
         const view = accountView();
         const methods = [
             ...view.methods.slice(0, 1),
-            {
+            methodRow({
                 kind: MethodKind.Google,
-                connected: true,
-                hasPassword: false,
-                detail: "player.google@example.com",
-                action: { name: "Remove" },
-            },
+                title: MethodTitleKind.Google,
+                detail: MethodDetailKind.Address,
+                address: "player.google@example.com",
+                action: MethodActionKind.Remove,
+            }),
         ];
         const { holder } = await openAccount(accountView(AccountPhase.Ready, { methods }));
         await userEvent.click(main().getByRole("button", { name: "Remove" }));
         expect(holder.disconnect).toHaveBeenCalledWith(MethodKind.Google);
+    });
+
+    it("words each method row from its title, detail and action kinds", async () => {
+        // The words are spelled out, because a test that looks them up in the same map as the page proves nothing.
+        const cases = [
+            {
+                row: methodRow({
+                    title: MethodTitleKind.EmailNoPassword,
+                    action: MethodActionKind.SetPassword,
+                    address: "ann@example.test",
+                }),
+                title: "Email (no password)",
+                detail: "ann@example.test",
+                action: "Set a password",
+            },
+            {
+                row: methodRow({
+                    kind: MethodKind.Google,
+                    title: MethodTitleKind.Google,
+                    detail: MethodDetailKind.Connected,
+                    address: null,
+                    action: MethodActionKind.Remove,
+                }),
+                title: "Google",
+                detail: "Connected",
+                action: "Remove",
+            },
+            {
+                row: methodRow({
+                    kind: MethodKind.Google,
+                    title: MethodTitleKind.Google,
+                    detail: MethodDetailKind.NotConnected,
+                    address: null,
+                    action: MethodActionKind.Connect,
+                }),
+                title: "Google",
+                detail: "Not connected",
+                action: "Connect",
+            },
+            {
+                row: methodRow({
+                    title: MethodTitleKind.EmailAndPassword,
+                    detail: MethodDetailKind.NotAdded,
+                    address: null,
+                    action: MethodActionKind.AddEmail,
+                }),
+                title: "Email and password",
+                detail: "Not added",
+                action: "Add email address",
+            },
+            {
+                row: methodRow({
+                    kind: MethodKind.Apple,
+                    title: MethodTitleKind.Apple,
+                    detail: MethodDetailKind.NotConnected,
+                    address: null,
+                    action: MethodActionKind.Connect,
+                }),
+                title: "Apple",
+                detail: "Not connected",
+                action: "Connect",
+            },
+        ];
+        for (const { row, title, detail, action } of cases) {
+            await openAccount(accountView(AccountPhase.Ready, { methods: [row] }));
+            const line = main().getByText(title).closest(".bd-account-row") as HTMLElement;
+            expect(within(line).getByText(detail), `${row.title.name} detail`).toBeTruthy();
+            expect(within(line).getByRole("button", { name: action }), `${row.title.name} action`).toBeTruthy();
+            cleanup();
+        }
+    });
+
+    it("sends the kind of the row whose Remove was pressed", async () => {
+        const methods = [
+            methodRow({
+                kind: MethodKind.Google,
+                title: MethodTitleKind.Google,
+                action: MethodActionKind.Remove,
+            }),
+        ];
+        const { holder } = await openAccount(accountView(AccountPhase.Ready, { methods }));
+        await userEvent.click(main().getByRole("button", { name: authStrings.accountPage.methodActions.Remove }));
+        expect(holder.disconnect).toHaveBeenCalledWith(MethodKind.Google);
+        expect(holder.showSetPassword).not.toHaveBeenCalled();
+    });
+
+    describe("the Passkeys card", () => {
+        const words = authStrings.accountPage;
+
+        async function open(overrides: Parameters<typeof accountView>[1]) {
+            return openAccount(accountView(AccountPhase.Ready, overrides));
+        }
+
+        it("offers Try again and no Add when the list could not be read", async () => {
+            const { holder } = await open({ passkeyAdd: PasskeyAddKind.Unread, passkeyNote: null });
+            expect(main().getByText(words.passkeysUnread)).toBeTruthy();
+            expect(main().queryByRole("button", { name: words.addPasskey })).toBeNull();
+            await userEvent.click(main().getByRole("button", { name: authStrings.auth.tryAgain }));
+            expect(holder.reload).toHaveBeenCalledTimes(1);
+            expect(holder.addPasskey).not.toHaveBeenCalled();
+        });
+
+        it("offers Add with the hint of its note", async () => {
+            const notes = [
+                { note: PasskeyNoteKind.NoneYet, text: "None yet" },
+                { note: PasskeyNoteKind.Opening, text: "Opening…" },
+                { note: PasskeyNoteKind.Saving, text: "Saving…" },
+            ];
+            for (const { note, text } of notes) {
+                const { holder } = await open({ passkeyAdd: PasskeyAddKind.Offered, passkeyNote: note });
+                expect(main().getByText(text), note.name).toBeTruthy();
+                await userEvent.click(main().getByRole("button", { name: words.addPasskey }));
+                expect(holder.addPasskey).toHaveBeenCalledTimes(1);
+                cleanup();
+            }
+        });
+
+        it("offers Add with no hint when passkeys are listed and none is under way", async () => {
+            await open({
+                passkeyAdd: PasskeyAddKind.Offered,
+                passkeyNote: null,
+                passkeys: [passkeyRow({ id: "pk1", name: "MacBook" })],
+            });
+            expect(main().getByRole("button", { name: words.addPasskey })).toBeTruthy();
+            for (const note of Object.values(words.passkeyNotes)) expect(main().queryByText(note)).toBeNull();
+        });
+
+        it("says this browser cannot add one, with no Add", async () => {
+            await open({ passkeyAdd: PasskeyAddKind.Unsupported, passkeyNote: null });
+            expect(main().getByText(words.passkeysUnsupported)).toBeTruthy();
+            expect(main().queryByRole("button", { name: words.addPasskey })).toBeNull();
+        });
+
+        it("shows no Add and no hint when it is hidden", async () => {
+            await open({
+                passkeyAdd: PasskeyAddKind.Hidden,
+                passkeyNote: null,
+                passkeys: [passkeyRow({ id: "pk1", name: "MacBook" })],
+            });
+            expect(main().queryByRole("button", { name: words.addPasskey })).toBeNull();
+            expect(main().queryByText(words.passkeysUnsupported)).toBeNull();
+            expect(main().queryByText(words.passkeysUnread)).toBeNull();
+            expect(main().getByRole("button", { name: "Remove MacBook" })).toBeTruthy();
+        });
+
+        it("holds the passkey rows and the add row in its own card, apart from Security", async () => {
+            await open({
+                passkeyAdd: PasskeyAddKind.Offered,
+                passkeyNote: PasskeyNoteKind.NoneYet,
+                passkeys: [passkeyRow({ id: "pk1", name: "MacBook" })],
+            });
+            const card = within(main().getByRole("region", { name: words.passkeys }));
+            expect(card.getByRole("heading", { level: 2, name: words.passkeys })).toBeTruthy();
+            expect(card.getByRole("button", { name: "Remove MacBook" })).toBeTruthy();
+            expect(card.getByRole("button", { name: words.addPasskey })).toBeTruthy();
+            const security = within(main().getByRole("region", { name: words.security }));
+            expect(security.queryByRole("button", { name: "Remove MacBook" })).toBeNull();
+            expect(security.queryByRole("button", { name: words.addPasskey })).toBeNull();
+            expect(security.queryByText(words.passkeys)).toBeNull();
+            expect(security.queryByText(words.passkeyNotes.NoneYet)).toBeNull();
+        });
+
+        it("lists the unread line first, then the passkeys, then Add last", async () => {
+            const titles = () =>
+                [
+                    ...main().getByRole("region", { name: words.passkeys }).querySelectorAll(".bd-account-row__title"),
+                ].map((title) => title.textContent);
+            await open({
+                passkeyAdd: PasskeyAddKind.Unread,
+                passkeyNote: null,
+                passkeys: [passkeyRow({ id: "pk1", name: "MacBook" }), passkeyRow({ id: "pk2", name: "Phone" })],
+            });
+            expect(titles()).toEqual([words.passkeysUnread, "MacBook", "Phone"]);
+            cleanup();
+
+            await open({
+                passkeyAdd: PasskeyAddKind.Offered,
+                passkeyNote: null,
+                passkeys: [passkeyRow({ id: "pk1", name: "MacBook" }), passkeyRow({ id: "pk2", name: "Phone" })],
+            });
+            expect(titles()).toEqual(["MacBook", "Phone", words.addPasskey]);
+            cleanup();
+
+            await open({
+                passkeyAdd: PasskeyAddKind.Unsupported,
+                passkeyNote: null,
+                passkeys: [passkeyRow({ id: "pk1", name: "MacBook" })],
+            });
+            expect(titles()).toEqual(["MacBook", words.passkeysUnsupported]);
+        });
+
+        it("has no card, and no empty one, when nothing is offered and nothing is listed", async () => {
+            await open({ passkeyAdd: PasskeyAddKind.Hidden, passkeyNote: null, passkeys: [] });
+            expect(main().queryByRole("region", { name: words.passkeys })).toBeNull();
+            expect(main().queryByText(words.passkeys)).toBeNull();
+            expect(main().queryByRole("button", { name: words.addPasskey })).toBeNull();
+            expect(main().getByRole("region", { name: words.devices })).toBeTruthy();
+        });
+
+        it("gives passkey and device rows the compact padding and no other row", async () => {
+            await open({
+                passkeyAdd: PasskeyAddKind.Offered,
+                passkeyNote: PasskeyNoteKind.NoneYet,
+                passkeys: [passkeyRow({ id: "pk1", name: "MacBook" })],
+                sessions: [
+                    deviceRow({ id: "s1", name: "Chrome on macOS", current: true, activeNow: true }),
+                    deviceRow({ id: "s2", name: "Pixel 9" }),
+                ],
+            });
+            const rows = (name: string) =>
+                [...main().getByRole("region", { name }).querySelectorAll(".bd-account-row")] as HTMLElement[];
+            const compact = (row: HTMLElement) => row.classList.contains("bd-account-row--compact");
+            expect(rows(words.devices).map(compact)).toEqual([true, true]);
+            const [passkey, add] = rows(words.passkeys);
+            expect(compact(passkey as HTMLElement)).toBe(true);
+            expect(compact(add as HTMLElement)).toBe(false);
+            expect(rows(words.methods).map(compact)).not.toContain(true);
+            expect(rows(words.security).map(compact)).not.toContain(true);
+        });
+
+        it("shows Add on the pill, names it Add passkey, and announces what adding is doing", async () => {
+            const notes = [
+                { note: PasskeyNoteKind.NoneYet, text: "None yet" },
+                { note: PasskeyNoteKind.Opening, text: "Opening…" },
+                { note: PasskeyNoteKind.Saving, text: "Saving…" },
+            ];
+            for (const { note, text } of notes) {
+                await open({ passkeyAdd: PasskeyAddKind.Offered, passkeyNote: note });
+                const pill = main().getByRole("button", { name: words.addPasskey });
+                expect(pill.textContent, note.name).toBe(words.add);
+                expect(words.add).toBe("Add");
+                expect(main().getByText(text).getAttribute("aria-live"), note.name).toBe("polite");
+                expect(main().getByText(words.addPasskey, { selector: ".bd-account-row__title" })).toBeTruthy();
+                cleanup();
+            }
+        });
+
+        it("says Remove and Sign out for the item on the screen reader's name, from the generated words", () => {
+            expect(words.removePasskey).toBe(accountRemoveNamed);
+            expect(words.signOutDeviceNamed).toBe(accountSignOutDeviceNamed);
+            expect(words.removePasskey("MacBook")).toBe("Remove MacBook");
+            expect(words.signOutDeviceNamed("Pixel 9")).toBe("Sign out Pixel 9");
+        });
+
+        it("names this device only on a row that marks it", async () => {
+            await open({
+                passkeyAdd: PasskeyAddKind.Hidden,
+                passkeyNote: null,
+                passkeys: [
+                    passkeyRow({ id: "pk1", name: "MacBook", marksThisDevice: true }),
+                    passkeyRow({ id: "pk2", name: "Phone", addedOn: "Dec 2, 2026", lastUsedOn: "Dec 8, 2026" }),
+                    passkeyRow({ id: "pk3", name: "Laptop", kind: PasskeyKindKey.ThisDevice, addedOn: null }),
+                ],
+            });
+            expect(main().getByText(/^This device · Synced passkey · Added Dec 1, 2026/)).toBeTruthy();
+            expect(main().getByText(/^Synced passkey · Added Dec 2, 2026/)).toBeTruthy();
+            expect(main().queryByText(/This device · Synced passkey · Added Dec 2, 2026/)).toBeNull();
+            expect(main().getByText(new RegExp(words.passkeyLastUsed("Dec 8, 2026")))).toBeTruthy();
+            expect(main().getAllByText(words.passkeyNeverUsed, { exact: false }).length).toBeGreaterThan(0);
+        });
     });
 
     it("adds an email address with a code", async () => {

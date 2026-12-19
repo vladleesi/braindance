@@ -5,15 +5,18 @@ import type { ImageSources } from "braindance";
 import { type ReactNode, useId } from "react";
 import { strings } from "../../strings";
 import { BackLink, usePhoneLayout } from "../browse/PageParts";
-import { Breadcrumb, type Crumb } from "../ui/Breadcrumb";
+import { type Crumb, CrumbRow } from "../ui/Breadcrumb";
 import { classes } from "../ui/classes";
+import { useImageFailures } from "../ui/FallbackImage";
 import { Icon } from "../ui/Icon";
+import { imageSrc, imageSrcSet } from "../ui/images";
 import { Skeleton } from "../ui/Skeleton";
 import { ExternalLink } from "../ui/TextLink";
 
 /**
  * The Ink band at the top of a detail page, the same in both themes. With [backdrop] the image fills it behind a scrim;
- * with [coverBackdrop] the cover fades in from the side instead, for a game without key art.
+ * with [coverBackdrop] the cover fades in from the side instead, for a game without key art. Key art that cannot be
+ * shown, after one more try, gives way to the cover, and a cover that cannot be shown to the plain band.
  */
 export function DetailHero({
     backdrop,
@@ -26,28 +29,36 @@ export function DetailHero({
     className?: string;
     children: ReactNode;
 }) {
-    const image = backdrop ?? coverBackdrop;
+    const backdropTries = useImageFailures(backdrop ? imageSrc(backdrop) : "");
+    const coverTries = useImageFailures(coverBackdrop ? imageSrc(coverBackdrop) : "");
+    const shownBackdrop = backdrop && !backdropTries.failed ? backdrop : null;
+    const shownCover = !shownBackdrop && coverBackdrop && !coverTries.failed ? coverBackdrop : null;
+    const image = shownBackdrop ?? shownCover;
+    const tries = shownBackdrop ? backdropTries : coverTries;
+    const srcSet = image ? imageSrcSet(image) : undefined;
     return (
         <div
             className={classes(
                 "bd-detail-hero",
-                backdrop && "bd-detail-hero--backdrop",
-                !backdrop && coverBackdrop && "bd-detail-hero--cover",
+                shownBackdrop && "bd-detail-hero--backdrop",
+                shownCover && "bd-detail-hero--cover",
                 className,
             )}
         >
             {image && (
                 <>
                     <img
+                        key={`${shownBackdrop ? "art" : "cover"}-${tries.attempt}`}
                         className="bd-detail-hero__backdrop"
-                        src={image.src}
-                        srcSet={image.srcSet ?? undefined}
-                        sizes={image.srcSet ? "100vw" : undefined}
+                        src={imageSrc(image)}
+                        srcSet={srcSet}
+                        sizes={srcSet ? "100vw" : undefined}
                         alt=""
                         aria-hidden="true"
                         // The page's largest image, so the browser fetches it first.
-                        fetchPriority={backdrop ? "high" : "auto"}
+                        fetchPriority={shownBackdrop ? "high" : "auto"}
                         decoding="async"
+                        onError={tries.fail}
                     />
                     <span className="bd-detail-hero__scrim" aria-hidden="true" />
                 </>
@@ -60,9 +71,10 @@ export function DetailHero({
 /** The hero's top row: the trail and Share on desktop, Back and Share on phones. */
 export function HeroTop({ crumbs, share }: { crumbs: Crumb[]; share?: ReactNode }) {
     const phone = usePhoneLayout();
+    if (!phone) return <CrumbRow className="bd-detail-top" items={crumbs} onHero action={share} />;
     return (
         <div className="bd-detail-top">
-            {phone ? <BackLink /> : <Breadcrumb items={crumbs} onHero />}
+            <BackLink />
             {share}
         </div>
     );

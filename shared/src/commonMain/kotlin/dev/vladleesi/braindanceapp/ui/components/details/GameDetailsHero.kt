@@ -31,9 +31,12 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import dev.vladleesi.braindanceapp.system.windowSize
 import dev.vladleesi.braindanceapp.ui.components.COVER_ASPECT_RATIO
+import dev.vladleesi.braindanceapp.ui.components.FallbackPlate
 import dev.vladleesi.braindanceapp.ui.components.SpacerTopBarWithStatusBarInsets
+import dev.vladleesi.braindanceapp.ui.components.forAttempt
 import dev.vladleesi.braindanceapp.ui.components.pageColumn
 import dev.vladleesi.braindanceapp.ui.components.pageGutter
+import dev.vladleesi.braindanceapp.ui.components.rememberCoverRetries
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.CornerShapes
 import dev.vladleesi.braindanceapp.ui.style.Dimens
@@ -64,8 +67,8 @@ private const val LONG_TITLE_LENGTH = 32
 /**
  * The top of the game details screen. It is Ink in both themes: the game's art in full color under an Ink scrim, then
  * the cover (without a trail), the status badge, the title, [relation], the facts, the genre tags, the scores, and the
- * library actions with their coming-soon note. It starts under the top bar and status bar, so the art reaches the top
- * edge.
+ * library actions, which [libraryActions] draws for the width it is given. It starts under the top bar and status
+ * bar, so the art reaches the top edge.
  *
  * [expanded] is for tablets and wide windows: the cover is poster-sized and everything sits in the column beside it.
  * On phones the cover is small, the facts become a grid under it, and the actions span the width. The hero has no state
@@ -79,8 +82,7 @@ private const val LONG_TITLE_LENGTH = 32
 internal fun GameDetailsHero(
     details: GameDetails,
     expanded: Boolean,
-    libraryActions: LibraryActionsState,
-    onLibraryStatusChange: (LibraryStatus) -> Unit,
+    libraryActions: @Composable (fillWidth: Boolean) -> Unit,
     onGenreClick: ((GenreTag) -> Unit)?,
     modifier: Modifier = Modifier,
     relation: (@Composable () -> Unit)? = null,
@@ -136,7 +138,7 @@ internal fun GameDetailsHero(
                             itemVerticalAlignment = Alignment.CenterVertically,
                         ) {
                             GameScores(scores, compact = false, placeholder = loadingRelease)
-                            LibraryActions(libraryActions, fillWidth = false, onStatusChange = onLibraryStatusChange)
+                            libraryActions(false)
                         }
                     }
                 }
@@ -170,7 +172,7 @@ internal fun GameDetailsHero(
                         GenreTags(details.genres, onGenreClick, placeholder = loadingRelease, onHero = true)
                     }
                     GameScores(scores, compact = true, placeholder = loadingRelease)
-                    LibraryActions(libraryActions, fillWidth = true, onStatusChange = onLibraryStatusChange)
+                    libraryActions(true)
                 }
                 Spacer(Modifier.height(Dimens.space8))
             }
@@ -180,8 +182,8 @@ internal fun GameDetailsHero(
 
 /**
  * The cover at the hero's width and the covers' 3:4 ratio. Its size is fixed before the image loads, so nothing
- * moves when it arrives, and the raised neutral shows until then or if it fails to load. A game without a cover
- * keeps the tile, so the column beside it does not jump.
+ * moves when it arrives, and the raised neutral shows until then. A game without a cover, or whose cover fails to load
+ * after its retries, shows the plate in the same box, so the column beside it does not jump.
  */
 @Composable
 private fun HeroCover(
@@ -189,6 +191,24 @@ private fun HeroCover(
     width: Dp,
     placeholder: Boolean,
 ) {
+    val retries = rememberCoverRetries(details.coverImageUrl)
+    val box =
+        Modifier
+            .width(width)
+            .aspectRatio(COVER_ASPECT_RATIO)
+            .placeholder(visible = placeholder, shape = CornerShapes.small)
+            .clip(CornerShapes.small)
+            .background(heroControl)
+    val showsFallback = !placeholder && (details.coverImageUrl.isBlank() || retries.failed)
+    if (showsFallback) {
+        FallbackPlate(
+            seed = details.id.toString(),
+            contentDescription = details.name.toContentDescription(),
+            onInk = true,
+            modifier = box,
+        )
+        return
+    }
     AsyncImage(
         // Its own memory key: the hero shows the cover at another size than the cards, which would otherwise swap the
         // decoded size in the memory cache back and forth. The download itself is shared with the card's. Keyed by the
@@ -197,16 +217,11 @@ private fun HeroCover(
             rememberCachedImageRequest(
                 data = details.coverImageUrl,
                 memoryCacheKey = "gdc-${details.coverImageUrl}",
-            ),
+            ).forAttempt(retries.attempt),
         contentDescription = details.name.toContentDescription(),
         contentScale = ContentScale.Crop,
-        modifier =
-            Modifier
-                .width(width)
-                .aspectRatio(COVER_ASPECT_RATIO)
-                .placeholder(visible = placeholder, shape = CornerShapes.small)
-                .clip(CornerShapes.small)
-                .background(heroControl),
+        onError = { retries.onError() },
+        modifier = box,
     )
 }
 
@@ -261,8 +276,7 @@ internal fun GameDetailsHeroCompactPreview() {
         GameDetailsHero(
             details = PreviewDetails,
             expanded = false,
-            libraryActions = LibraryActionsState.Unavailable,
-            onLibraryStatusChange = {},
+            libraryActions = {},
             onGenreClick = null,
         )
     }
@@ -279,8 +293,7 @@ internal fun GameDetailsHeroExpandedPreview() {
                     badges = listOf(GameBadge.Status.EarlyAccess),
                 ),
             expanded = true,
-            libraryActions = LibraryActionsState.Unavailable,
-            onLibraryStatusChange = {},
+            libraryActions = {},
             onGenreClick = null,
         )
     }

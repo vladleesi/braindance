@@ -2,7 +2,7 @@
 
 import type { SessionView } from "braindance";
 import { type KeyboardEvent, useCallback, useEffect, useId, useRef, useState } from "react";
-import { useApp } from "../../bridge/AppContext";
+import { useApp, usePreferences } from "../../bridge/AppContext";
 import { useObservable } from "../../bridge/useObservable";
 import { Link } from "../../router/Link";
 import { useRouter } from "../../router/RouterContext";
@@ -14,6 +14,7 @@ import { Skeleton } from "../ui/Skeleton";
 import { ExternalLink } from "../ui/TextLink";
 import { useDismiss } from "../ui/useDismiss";
 import { AvatarFace } from "./AvatarFace";
+import { initialOf } from "./initialOf";
 import { ThemeSwitch, themeChoice } from "./Theme";
 
 /**
@@ -159,7 +160,8 @@ function Identity({ session }: { session: SessionView }) {
             </div>
         );
     }
-    const { label, initial, resolving } = session;
+    const { label, resolving } = session;
+    const initial = initialOf(label);
     return (
         <div className="bd-menu__identity">
             <span className="bd-menu__avatar" aria-hidden="true">
@@ -187,8 +189,8 @@ function Identity({ session }: { session: SessionView }) {
 
 /** The theme: the chosen one's icon and name, and the three choices as one group, one stop for the keyboard. */
 function ThemeRow() {
-    const app = useApp();
-    const { mode } = useObservable(app.theme.state);
+    const preferences = usePreferences();
+    const { mode } = useObservable(preferences.theme.state);
     const labelId = useId();
     const { icon, label } = themeChoice(mode);
     return (

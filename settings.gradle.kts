@@ -17,6 +17,7 @@ dependencyResolutionManagement {
 
 rootProject.name = "braindance"
 include(":core")
+include(":persistence")
 include(":shared")
 include(":androidApp")
 include(":baselineprofile")

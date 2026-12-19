@@ -1,9 +1,12 @@
 # Web application
-- Keep the web app's logic in Kotlin: data, sign-in, and view models in `core`, and the exported facade in
-  `webApp/src/jsMain`. The React and TypeScript UI in `webApp/src/app` lays out, styles, and animates, and handles
-  focus, scrolling, the keyboard, history, the clipboard, sharing, and the tab title. It never makes requests, touches
-  browser storage or cookies, validates input, decides whether an action is available, computes anything from API
-  data, builds URLs from data, or maps routes. See `docs/development.md#web-app-runtime`.
+- Put logic that more than one platform runs in Kotlin, in `core`, `persistence` and `shared`: requests, sign-in and
+  session storage, view models, the validation rules the API relies on, and library sync. The facade in
+  `webApp/src/jsMain` only exports that logic to the web and holds none of its own. Put logic only the web needs in
+  TypeScript in `webApp/src/app`, with Vitest tests: the page-cache guard, browser preferences, routing (history and
+  page mapping), share links, and web-only formatting. Ask of each piece whether Android or iOS runs it too. TypeScript
+  never makes API requests, reads or writes sign-in or session storage, or builds an API address. Its one storage module
+  (`bridge/preferences.ts`) saves only the theme, the library view, and the sidebar's collapsed flag, and a test proves
+  it never names a session key. See `docs/development.md#web-app-runtime`.
 - Treat the generated typings (`braindance.d.mts`) as the facade's API and read them rather than guessing. Export only
   strings, numbers, booleans, arrays, nullable forms, listener functions, and the facade's own classes and enums. No
   `Long`, Kotlin collections, flows, jobs, or Ktor and kotlinx types, and no token, password, code, or nonce in any

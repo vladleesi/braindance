@@ -4,7 +4,6 @@ import type { EventCard, GameCard, GiveawayCard } from "braindance";
 import { Fragment, type ReactNode } from "react";
 import { strings } from "../../strings";
 import { CardBadge, CoverCard } from "../ui/CoverCard";
-import { Icon } from "../ui/Icon";
 
 /**
  * The browser's `sizes` for each card width, phone first. Kotlin gives covers in widths from 180 to 540 px. Below 48em
@@ -117,7 +116,7 @@ export function GiveawayArt({ giveaway, lazy = true }: { giveaway: GiveawayCard;
     );
 }
 
-/** What an event card says about when the event is, as Kotlin dated it: a date is the day alone, as designed. */
+/** What an event card says about when the event is: a date is the start day alone, as designed, without the time. */
 export function eventDate(event: EventCard): string {
     switch (event.dateKind.name) {
         case "Today":
@@ -125,11 +124,11 @@ export function eventDate(event: EventCard): string {
         case "InDays":
             return strings.eventInDays(event.daysAway ?? 0);
         default:
-            return event.dayValue;
+            return event.startDay;
     }
 }
 
-/** An event's art card: its logo, or its name over a calendar when it has none, with its status. */
+/** An event's art card: its logo, or the wide plate when it has none, with its status. */
 export function EventArt({ event, lazy = true }: { event: EventCard; lazy?: boolean }) {
     const status = event.status.name;
     return (
@@ -141,13 +140,8 @@ export function EventArt({ event, lazy = true }: { event: EventCard; lazy?: bool
             aspect="art"
             sizes={cardSizes.art}
             lazy={lazy}
+            imageRatio
             className="bd-card--event"
-            placeholder={
-                <span className="bd-card__placeholder" aria-hidden="true">
-                    <Icon name="calendar" size={26} strokeWidth={1.6} />
-                    <span className="bd-card__placeholder-name">{event.name}</span>
-                </span>
-            }
             badges={
                 <CardBadge>
                     {status === "Live" && <span className="bd-live-dot" aria-hidden="true" />}

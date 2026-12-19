@@ -6,23 +6,33 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.vladleesi.braindanceapp.data.auth.Account
 import dev.vladleesi.braindanceapp.data.auth.AccountSnapshot
+import dev.vladleesi.braindanceapp.data.auth.AuthException
 import dev.vladleesi.braindanceapp.data.auth.AuthProblem
 import dev.vladleesi.braindanceapp.data.auth.AuthRepository
 import dev.vladleesi.braindanceapp.data.auth.AuthResult
+import dev.vladleesi.braindanceapp.data.auth.AuthState
 import dev.vladleesi.braindanceapp.data.auth.DeviceSession
 import dev.vladleesi.braindanceapp.data.auth.NativeProvider
 import dev.vladleesi.braindanceapp.data.auth.Passkey
 import dev.vladleesi.braindanceapp.data.auth.PersonAsked
 import dev.vladleesi.braindanceapp.data.auth.ProviderCredential
+import dev.vladleesi.braindanceapp.data.library.FlushResult
+import dev.vladleesi.braindanceapp.data.library.LibraryOutbox
+import dev.vladleesi.braindanceapp.data.repository.LibraryFailure
+import dev.vladleesi.braindanceapp.logger.BLogger
 import dev.vladleesi.braindanceapp.ui.auth.BrowserAuthReturn
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.datetime.TimeZone
 import kotlin.coroutines.EmptyCoroutineContext
+import kotlin.time.Clock
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 sealed interface AccountLoad {
     data object Loading : AccountLoad
@@ -87,6 +97,35 @@ enum class PasskeyStep {
     Saving,
 }
 
+/**
+ * What the person is asked before signing out while library changes made on this device may not have reached the
+ * account. It is a dialog over the page, not a panel: the web maps [AccountPanel] exhaustively and never gets a gate.
+ */
+sealed interface SignOutGate {
+    /** Whether the person asked to sign out on every device. */
+    val everywhere: Boolean
+
+    /** [changes] are being sent. */
+    data class Saving(
+        val changes: Int,
+        override val everywhere: Boolean,
+    ) : SignOutGate
+
+    /** [changes] could not be sent, for [failure]. [retrying] while another attempt runs in the same dialog. */
+    data class NotSaved(
+        val changes: Int,
+        val failure: LibraryFailure,
+        override val everywhere: Boolean,
+        val retrying: Boolean = false,
+    ) : SignOutGate
+
+    /** The device's copy of the library could not be checked, so what is pending is not known. */
+    data class Unchecked(
+        override val everywhere: Boolean,
+        val retrying: Boolean = false,
+    ) : SignOutGate
+}
+
 data class AccountUiState(
     val load: AccountLoad = AccountLoad.Loading,
     val panel: AccountPanel? = null,
@@ -98,15 +137,37 @@ data class AccountUiState(
     val devicePasskeyIds: List<String> = emptyList(),
     /** The session ended (signed out, deleted, or refused): the screen leaves. */
     val signedOut: Boolean = false,
+    /** Set while a sign-out waits for library changes to be sent. Always null on the web. */
+    val signOutGate: SignOutGate? = null,
 )
+
+/**
+ * The state of a page whose session is gone. It leaves, and until it does it holds nothing of the account: the
+ * details are replaced by the reason, the open step is closed along with the key or codes it shows, and the passkeys
+ * this device holds are forgotten, so the exit transition draws none of them.
+ */
+private fun AccountUiState.sessionEnded() =
+    copy(
+        load = AccountLoad.Failed(AuthProblem.SessionEnded),
+        panel = null,
+        devicePasskeyIds = emptyList(),
+        signedOut = true,
+    )
 
 /**
  * The account page. One change runs at a time. A change the backend refuses for a missing step-up opens [AccountPanel.StepUp]
  * and runs again once the step-up passes, so the person does not repeat it.
+ *
+ * Signing out first asks [outbox] to send the library changes made on this device, because the copy is deleted with
+ * the session. While it does, and while it cannot, [AccountUiState.signOutGate] says so and the page stays busy. The
+ * web has no such changes, so there the flush answers at once and the call is made as it always was.
  */
 @Suppress("TooManyFunctions")
 class AccountViewModel(
     private val repository: AuthRepository,
+    private val outbox: LibraryOutbox = LibraryOutbox.None,
+    private val clock: Clock = Clock.System,
+    private val zone: () -> TimeZone = { TimeZone.currentSystemDefault() },
 ) : ViewModel() {
     // What the screen showed last time opens at once; the placeholders are only for a first look with nothing cached.
     private val mutableState =
@@ -117,6 +178,17 @@ class AccountViewModel(
             ),
         )
     val state: StateFlow<AccountUiState> = mutableState.asStateFlow()
+
+    /**
+     * The page's rows for a [state] the screen is drawing, null until the account is read. It takes the state it was
+     * given so a screen never mixes rows of one state with text of another, and it reads the clock and the zone on
+     * every call, which makes "Active now" and the day labels right at the moment of drawing.
+     */
+    fun rows(
+        state: AccountUiState,
+        options: AccountRowOptions,
+    ): AccountRows? = accountRows(state, options, clock.now(), zone())
+
     private var job: Job? = null
     private var awaitingStepUp: (suspend () -> AuthResult<*>)? = null
 
@@ -157,7 +229,7 @@ class AccountViewModel(
                     val failed = (loaded as? AccountLoad.Failed)?.problem
                     val known = repository.devicePasskeyIds()
                     when {
-                        failed == AuthProblem.SessionEnded -> current.copy(load = loaded, signedOut = true)
+                        failed == AuthProblem.SessionEnded -> current.sessionEnded()
                         // A background reload that fails keeps the page that is showing and says so.
                         failed != null && !showPlaceholders -> current.copy(problem = failed)
                         else -> current.copy(load = loaded, devicePasskeyIds = known)
@@ -378,29 +450,239 @@ class AccountViewModel(
         }
     }
 
-    fun signOut() =
-        exclusive {
-            repository.signOut()
-            mutableState.update { it.copy(signedOut = true) }
-        }
+    // Sign-out: the gate in front of it and the call behind it
 
-    fun signOutEverywhere() =
-        change(reload = false) {
-            repository.signOutEverywhere().also {
-                if (it is AuthResult.Success) {
-                    mutableState.update { s ->
-                        s.copy(signedOut = true)
-                    }
+    /** Whether the person asked to sign out on every device, for the sign-out that is waiting on its gate. */
+    private var gateEverywhere = false
+
+    /**
+     * True from the tap of a gated entry until the gate closes or the call starts. A cancel, an answer that comes late,
+     * or a second tap after that has nothing to act on.
+     */
+    private var signOutActive = false
+
+    /** Grows whenever the gate closes or a flush is asked for, so that an answer of an older flush is for nobody. */
+    private var flushToken = 0
+    private var flushJob: Job? = null
+    private var pendingWatch: Job? = null
+    private var sessionWatch: Job? = null
+
+    // After the last property: the collector can run before this constructor returns, and a field declared below it
+    // would still be unset then, because the main dispatcher runs it at once.
+    init {
+        viewModelScope.launch { leaveWhenSessionEnds() }
+    }
+
+    fun signOut() = beginSignOut(everywhere = false)
+
+    fun signOutEverywhere() = beginSignOut(everywhere = true)
+
+    /**
+     * Asks the outbox to send what is pending, from this tap on. No dialog shows while nothing is pending: it shows
+     * once something is, and when the changes cannot be sent.
+     */
+    private fun beginSignOut(everywhere: Boolean) {
+        if (state.value.busy) return
+        mutableState.update { it.copy(busy = true, problem = null, notice = null) }
+        signOutActive = true
+        gateEverywhere = everywhere
+        pendingWatch =
+            viewModelScope.launch {
+                outbox.pending.collect(::onPendingChanged)
+            }
+        startFlush()
+    }
+
+    private fun startFlush() {
+        val token = ++flushToken
+        flushJob?.cancel()
+        flushJob =
+            viewModelScope.launch {
+                val result = outbox.flush(SIGN_OUT_FLUSH_BOUND)
+                if (token == flushToken && signOutActive) onFlushed(result)
+            }
+    }
+
+    private fun onFlushed(result: FlushResult) {
+        when (result) {
+            FlushResult.Saved -> runSignOut(forget = false)
+            FlushResult.SessionEnded -> sessionGone()
+            FlushResult.Unchecked -> showGate(SignOutGate.Unchecked(gateEverywhere))
+            // A flush that counts nothing is a saved one. The outbox answers it so, and this keeps the dialog from ever
+            // claiming that nothing is waiting to be sent.
+            is FlushResult.NotSaved ->
+                if (result.pending == 0) {
+                    runSignOut(forget = false)
+                } else {
+                    showGate(SignOutGate.NotSaved(result.pending, result.failure, gateEverywhere))
                 }
+        }
+    }
+
+    private fun showGate(gate: SignOutGate) {
+        mutableState.update { it.copy(signOutGate = gate) }
+        // From the first dialog on, a session that ends elsewhere closes it. Before that the flush says so itself.
+        if (sessionWatch == null) {
+            sessionWatch =
+                viewModelScope.launch {
+                    repository.state.collect { if (it == AuthState.SignedOut) sessionGone() }
+                }
+        }
+    }
+
+    /**
+     * The count of changes the dialog shows follows what the outbox holds, and never shows zero: a count that reaches
+     * zero is the flush about to answer. A dialog that was waiting on a failure goes on with the sign-out once the
+     * changes were sent by someone else, such as the background sync.
+     */
+    private fun onPendingChanged(count: Int) {
+        if (!signOutActive) return
+        when (val gate = state.value.signOutGate) {
+            null -> if (count > 0) showGate(SignOutGate.Saving(count, gateEverywhere))
+            is SignOutGate.Saving -> if (count > 0) setGate(gate.copy(changes = count))
+            is SignOutGate.NotSaved ->
+                when {
+                    count > 0 -> setGate(gate.copy(changes = count))
+                    // Asking the outbox again settles whether the session is still there and the copy still open.
+                    !gate.retrying -> startFlush()
+                }
+            is SignOutGate.Unchecked -> Unit
+        }
+    }
+
+    private fun setGate(gate: SignOutGate) {
+        mutableState.update { if (it.signOutGate == null) it else it.copy(signOutGate = gate) }
+    }
+
+    /** Sends the changes once more, in the same dialog, and says so. A try that is already running is not repeated. */
+    fun retrySignOutSave() {
+        if (!signOutActive) return
+        val retrying =
+            when (val gate = state.value.signOutGate) {
+                is SignOutGate.NotSaved -> if (gate.retrying) null else gate.copy(retrying = true)
+                is SignOutGate.Unchecked -> if (gate.retrying) null else gate.copy(retrying = true)
+                else -> null
+            } ?: return
+        setGate(retrying)
+        startFlush()
+    }
+
+    /** Signs out and drops the changes that could not be sent, without a message afterwards. */
+    fun signOutAnyway() {
+        if (!signOutActive) return
+        val retrying =
+            when (val gate = state.value.signOutGate) {
+                is SignOutGate.NotSaved -> gate.retrying
+                is SignOutGate.Unchecked -> gate.retrying
+                else -> return
+            }
+        if (!retrying) runSignOut(forget = true)
+    }
+
+    /** Stops waiting and keeps the session and every change. The sync run that is sending them may still finish. */
+    fun cancelSignOut() {
+        if (!signOutActive) return
+        closeGate()
+        mutableState.update { it.copy(signOutGate = null, busy = false) }
+    }
+
+    /** The session ended while the gate waited, so there is nothing to sign out of and nothing to ask. */
+    private fun sessionGone() {
+        if (!signOutActive) return
+        closeGate()
+        mutableState.update { it.copy(signOutGate = null, busy = false).sessionEnded() }
+    }
+
+    /**
+     * Leaves the page once the session it was opened for is gone: signed out, or another account signed in, here or in
+     * another tab. Reading the stored session is not an end. Once it has ended, the page stays ended, so one account's
+     * page never shows to the next.
+     */
+    private suspend fun leaveWhenSessionEnds() {
+        var owner: String? = null
+        repository.state.first { auth ->
+            when (auth) {
+                AuthState.Unknown -> false
+                AuthState.SignedOut -> true
+                is AuthState.SignedIn -> (owner ?: auth.userId.also { owner = it }) != auth.userId
             }
         }
+        if (signOutActive) sessionGone() else mutableState.update { it.sessionEnded() }
+    }
 
+    private fun closeGate() {
+        signOutActive = false
+        flushToken += 1
+        flushJob?.cancel()
+        pendingWatch?.cancel()
+        sessionWatch?.cancel()
+        flushJob = null
+        pendingWatch = null
+        sessionWatch = null
+    }
+
+    /**
+     * The call behind the gate. With [forget] the outbox drops what it still holds when the session ends and does not
+     * count it as lost, and goes back to counting when the call is over, whatever came of it.
+     */
+    private fun runSignOut(forget: Boolean) {
+        // The session that ended while the answer was on its way has no token to log out with.
+        if (repository.state.value == AuthState.SignedOut) return sessionGone()
+        val everywhere = gateEverywhere
+        closeGate()
+        mutableState.update { it.copy(signOutGate = null) }
+        viewModelScope.launch(PersonAsked) {
+            try {
+                if (everywhere) {
+                    performChange(reload = false, notice = null) { forgetting(forget) { callSignOutEverywhere() } }
+                } else {
+                    forgetting(forget) { callSignOut() }
+                }
+            } finally {
+                mutableState.update { it.copy(busy = false) }
+            }
+        }
+    }
+
+    private suspend fun callSignOut() {
+        try {
+            repository.signOut()
+        } catch (error: AuthException) {
+            // The server refused to end the session: too many requests, or a request it could not accept. The device
+            // has forgotten the session in any case, so the page leaves. Only the kind of problem is logged.
+            BLogger.warning(message = "The server refused the sign-out: ${error.problem::class.simpleName}")
+        }
+        mutableState.update { it.sessionEnded() }
+    }
+
+    private suspend fun callSignOutEverywhere(): AuthResult<Unit> =
+        repository.signOutEverywhere().also {
+            if (it is AuthResult.Success) mutableState.update { s -> s.sessionEnded() }
+        }
+
+    /**
+     * Runs [call], with the outbox told to drop its changes at the session's end when [forget]. It always goes back to
+     * counting afterwards, so a call that failed, was cancelled, or asked for a step-up forgets nothing for later.
+     */
+    private suspend fun <T> forgetting(
+        forget: Boolean,
+        call: suspend () -> T,
+    ): T {
+        if (forget) outbox.forgetPendingOnSessionEnd()
+        try {
+            return call()
+        } finally {
+            if (forget) outbox.keepCountingPending()
+        }
+    }
+
+    /** Erases the account and its library, so the changes made on this device are dropped without a gate or a count. */
     fun deleteAccount() =
         change(reload = false) {
-            repository.deleteAccount().also {
-                if (it is AuthResult.Success) {
-                    mutableState.update { s ->
-                        s.copy(signedOut = true)
+            forgetting(forget = true) {
+                repository.deleteAccount().also {
+                    if (it is AuthResult.Success) {
+                        mutableState.update { s -> s.sessionEnded() }
                     }
                 }
             }
@@ -414,7 +696,13 @@ class AccountViewModel(
         reload: Boolean = true,
         notice: AccountNotice? = null,
         action: suspend () -> AuthResult<*>,
-    ) = exclusive {
+    ) = exclusive { performChange(reload, notice, action) }
+
+    private suspend fun performChange(
+        reload: Boolean,
+        notice: AccountNotice?,
+        action: suspend () -> AuthResult<*>,
+    ) {
         val panelBefore = state.value.panel
         when (val result = action()) {
             is AuthResult.Success -> {
@@ -463,7 +751,7 @@ class AccountViewModel(
                 }
                 mutableState.update { it.copy(panel = AccountPanel.StepUp(problem.withAuthenticator), problem = null) }
             }
-            AuthProblem.SessionEnded -> mutableState.update { it.copy(signedOut = true) }
+            AuthProblem.SessionEnded -> mutableState.update { it.sessionEnded() }
             AuthProblem.Cancelled -> Unit
             else -> mutableState.update { it.copy(problem = problem) }
         }
@@ -488,5 +776,10 @@ class AccountViewModel(
                 if (!leaving) mutableState.update { it.copy(busy = false) }
             }
         }
+    }
+
+    private companion object {
+        /** How long a sign-out waits for the changes to be sent, from the tap. The server's work is bounded at 5 s. */
+        val SIGN_OUT_FLUSH_BOUND = 10.seconds
     }
 }

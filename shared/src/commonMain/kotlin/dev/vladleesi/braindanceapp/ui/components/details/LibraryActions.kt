@@ -7,207 +7,231 @@ import Heart
 import HeartFilled
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.tooling.preview.Preview
+import dev.vladleesi.braindanceapp.data.library.LibraryStatus
 import dev.vladleesi.braindanceapp.resources.Res
 import dev.vladleesi.braindanceapp.resources.game_details_add_to_collection
-import dev.vladleesi.braindanceapp.resources.game_details_collection_toast
-import dev.vladleesi.braindanceapp.resources.game_details_collections_coming_soon
-import dev.vladleesi.braindanceapp.resources.game_details_in_collection
 import dev.vladleesi.braindanceapp.resources.game_details_on_wishlist
 import dev.vladleesi.braindanceapp.resources.game_details_wishlist
-import dev.vladleesi.braindanceapp.resources.game_details_wishlist_toast
+import dev.vladleesi.braindanceapp.resources.library_hero_add_to_wishlist
+import dev.vladleesi.braindanceapp.resources.library_hero_failed
+import dev.vladleesi.braindanceapp.resources.library_hero_status_change
 import dev.vladleesi.braindanceapp.ui.components.ButtonPalette
-import dev.vladleesi.braindanceapp.ui.components.ComingSoonNote
 import dev.vladleesi.braindanceapp.ui.components.PrimaryButton
+import dev.vladleesi.braindanceapp.ui.components.TonalButton
 import dev.vladleesi.braindanceapp.ui.components.TonalIconButton
 import dev.vladleesi.braindanceapp.ui.components.TonalLabelButton
-import dev.vladleesi.braindanceapp.ui.components.rememberComingSoonAction
+import dev.vladleesi.braindanceapp.ui.components.library.label
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.Dimens
 import dev.vladleesi.braindanceapp.ui.style.hero
+import dev.vladleesi.braindanceapp.ui.style.productType
+import dev.vladleesi.braindanceapp.ui.viewmodels.GameLibraryState
 import org.jetbrains.compose.resources.stringResource
 
-/**
- * Where a game sits in the user's library. A game is in the collection or on the wishlist, never both, so the two
- * actions cannot contradict each other.
- */
-enum class LibraryStatus {
-    None,
-    Collection,
-    Wishlist,
-}
-
-/** The two library actions of the game details hero. */
-enum class LibraryAction {
-    Collection,
-    Wishlist,
-}
+/** What the hero's library buttons do. Each is a command: the screen decides where it leads. */
+internal class GameLibraryCommands(
+    val openPicker: () -> Unit,
+    val toggleWishlist: () -> Unit,
+    val signIn: () -> Unit,
+    val retry: () -> Unit,
+)
 
 /**
- * The status a press of [action] leads to. Pressing the active action removes the game again. Adding a wishlisted
- * game to the collection takes it off the wishlist; a game in the collection cannot be wishlisted, so the wishlist
- * press leaves it there.
- */
-fun LibraryStatus.after(action: LibraryAction): LibraryStatus =
-    when (action) {
-        LibraryAction.Collection ->
-            if (this ==
-                LibraryStatus.Collection
-            ) {
-                LibraryStatus.None
-            } else {
-                LibraryStatus.Collection
-            }
-        LibraryAction.Wishlist ->
-            when (this) {
-                LibraryStatus.None -> LibraryStatus.Wishlist
-                LibraryStatus.Wishlist -> LibraryStatus.None
-                LibraryStatus.Collection -> LibraryStatus.Collection
-            }
-    }
-
-/** What the library actions show; the screen that owns the user's library provides it. */
-sealed interface LibraryActionsState {
-    /** Accounts and collections do not exist yet: both actions are shown disabled and marked "Coming soon". */
-    data object Unavailable : LibraryActionsState
-
-    /**
-     * The game's [status]. While [saving] is set, that action's change is underway: [status] already shows the
-     * result, so the press has immediate feedback, and both actions wait until the change completes.
-     */
-    data class Ready(
-        val status: LibraryStatus,
-        val saving: LibraryAction? = null,
-    ) : LibraryActionsState
-}
-
-/**
- * The hero's library actions: the main action, Add to collection, and the wishlist beside it. While accounts and
- * collections do not exist ([LibraryActionsState.Unavailable]) both stay enabled: pressing one shows a short message,
- * and one muted line under them says why. They are never disabled, since a greyed-out control reads as broken.
+ * The hero's library buttons for the game shown now, by [state]. While [switching] to another version the game on
+ * screen is not the one the state is for, so they are a placeholder of the same height with nothing to press. A game
+ * not in the collection offers Add to collection, which opens the picker, and the wishlist beside it, a toggle. A game
+ * in the collection shows its status in place of both, and opens the picker. A guest's buttons lead to sign-in.
+ * [primaryFocus] is the main button's, so the picker can give focus back to it whichever of the two it is.
  *
- * With [fillWidth], for phones, the main action takes the row's free width and the wishlist is a round icon button;
- * otherwise both keep their natural width and the wishlist is labelled. [onStatusChange] receives the status the user
- * chose. The actions are for the Ink hero, so they use its colors in both themes.
+ * With [fillWidth], for phones, the main button takes the row's free width and the wishlist is a round icon button;
+ * otherwise both keep their natural width. The buttons are for the Ink hero, so they use its colors in both themes.
  */
 @Composable
-fun LibraryActions(
-    state: LibraryActionsState,
+internal fun GameLibraryActions(
+    state: GameLibraryState,
+    switching: Boolean,
     fillWidth: Boolean,
-    onStatusChange: (LibraryStatus) -> Unit,
+    commands: GameLibraryCommands,
+    primaryFocus: FocusRequester,
     modifier: Modifier = Modifier,
 ) {
-    val ready = state as? LibraryActionsState.Ready
-    val status = ready?.status ?: LibraryStatus.None
-    val comingSoon = ready == null
-    val collectionToast = rememberComingSoonAction(stringResource(Res.string.game_details_collection_toast))
-    val wishlistToast = rememberComingSoonAction(stringResource(Res.string.game_details_wishlist_toast))
-    val inCollection = status == LibraryStatus.Collection
-    val onWishlist = status == LibraryStatus.Wishlist
-    val collectionLabel =
-        stringResource(
-            if (inCollection) Res.string.game_details_in_collection else Res.string.game_details_add_to_collection,
-        )
-    val wishlistLabel =
-        stringResource(if (onWishlist) Res.string.game_details_on_wishlist else Res.string.game_details_wishlist)
-    val collectionState = ready.actionState(LibraryAction.Collection)
-    val wishlistState = ready.actionState(LibraryAction.Wishlist)
-    val onCollectionClick = {
-        if (comingSoon) collectionToast() else onStatusChange(status.after(LibraryAction.Collection))
-    }
-    val onWishlistClick = {
-        if (comingSoon) wishlistToast() else onStatusChange(status.after(LibraryAction.Wishlist))
-    }
-    Column(
-        modifier = modifier,
-        // The note sits 10 dp under the buttons on desktop and 8 dp on phones.
-        verticalArrangement = Arrangement.spacedBy(if (fillWidth) Dimens.space2 else Dimens.space2 + Dimens.micro),
-    ) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(Dimens.space3),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            PrimaryButton(
-                text = collectionLabel,
-                onClick = onCollectionClick,
+    val shown = if (switching) GameLibraryState.Unknown else state
+    when (shown) {
+        GameLibraryState.Unknown -> Box(modifier.heightIn(min = Dimens.controlXl).fillMaxWidth())
+        GameLibraryState.Failed ->
+            TonalButton(
+                onClick = commands.retry,
                 palette = ButtonPalette.OnDarkBackground,
-                enabled = collectionState != ActionState.Disabled,
-                loading = collectionState == ActionState.Saving,
-                leadingIcon = if (inCollection) Check else null,
-                modifier = if (fillWidth) Modifier.weight(1f) else Modifier,
-            )
-            if (fillWidth) {
-                TonalIconButton(
-                    icon = if (onWishlist) HeartFilled else Heart,
-                    contentDescription = wishlistLabel,
-                    onClick = onWishlistClick,
-                    enabled = wishlistState != ActionState.Disabled,
-                    shape = CircleShape,
-                    palette = ButtonPalette.OnDarkBackground,
-                    modifier = Modifier.size(Dimens.controlXl),
-                )
-            } else {
-                TonalLabelButton(
-                    text = wishlistLabel,
-                    icon = if (onWishlist) HeartFilled else Heart,
-                    onClick = onWishlistClick,
-                    enabled = wishlistState != ActionState.Disabled,
-                    palette = ButtonPalette.OnDarkBackground,
-                )
+                modifier = modifier.fillMaxWidth(),
+            ) {
+                Text(text = stringResource(Res.string.library_hero_failed), style = productType.label)
             }
-        }
-        if (comingSoon) {
-            ComingSoonNote(
-                text = stringResource(Res.string.game_details_collections_coming_soon),
-                onHero = true,
-                modifier = if (fillWidth) Modifier.align(Alignment.CenterHorizontally) else Modifier,
+        GameLibraryState.SignedOut ->
+            ActionRow(
+                modifier = modifier,
+                fillWidth = fillWidth,
+                primary = {
+                    PrimaryButton(
+                        text = stringResource(Res.string.game_details_add_to_collection),
+                        onClick = commands.signIn,
+                        palette = ButtonPalette.OnDarkBackground,
+                        modifier = it.focusRequester(primaryFocus),
+                    )
+                },
+                wishlist = {
+                    WishlistButton(
+                        on = false,
+                        toggles = false,
+                        fillWidth = fillWidth,
+                        onClick = commands.signIn,
+                    )
+                },
+            )
+        GameLibraryState.NotInLibrary, GameLibraryState.OnWishlist ->
+            ActionRow(
+                modifier = modifier,
+                fillWidth = fillWidth,
+                primary = {
+                    PrimaryButton(
+                        text = stringResource(Res.string.game_details_add_to_collection),
+                        onClick = commands.openPicker,
+                        palette = ButtonPalette.OnDarkBackground,
+                        modifier = it.focusRequester(primaryFocus),
+                    )
+                },
+                wishlist = {
+                    WishlistButton(
+                        on = shown == GameLibraryState.OnWishlist,
+                        toggles = true,
+                        fillWidth = fillWidth,
+                        onClick = commands.toggleWishlist,
+                    )
+                },
+            )
+        is GameLibraryState.InCollection -> {
+            val status = shown.status
+            val text = status?.label() ?: stringResource(Res.string.game_details_add_to_collection)
+            val described = status?.let { stringResource(Res.string.library_hero_status_change, it.label()) } ?: text
+            ActionRow(
+                modifier = modifier,
+                fillWidth = fillWidth,
+                primary = {
+                    PrimaryButton(
+                        text = text,
+                        onClick = commands.openPicker,
+                        leadingIcon = Check,
+                        palette = ButtonPalette.OnDarkBackground,
+                        // A label in front of the visible "Playing" read it twice, so the label stands for the
+                        // text. With no status the text is the label already.
+                        contentDescription = described.takeIf { status != null },
+                        modifier = it.focusRequester(primaryFocus),
+                    )
+                },
+                wishlist = null,
             )
         }
     }
 }
 
-/** Whether one action can be pressed now, is saving, or waits. */
-private enum class ActionState {
-    Enabled,
-    Saving,
-    Disabled,
+@Composable
+private fun ActionRow(
+    modifier: Modifier,
+    fillWidth: Boolean,
+    primary: @Composable (Modifier) -> Unit,
+    wishlist: (@Composable () -> Unit)?,
+) {
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(Dimens.space3),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        primary(if (fillWidth) Modifier.weight(1f) else Modifier)
+        wishlist?.invoke()
+    }
 }
 
 /**
- * [action]'s state: enabled while accounts are unavailable (a null state), so the press explains itself; disabled
- * while the other action saves; and the wishlist is disabled for a game in the collection, which cannot be wishlisted.
+ * The wishlist button: a round heart on phones and a labelled button on wide windows. For a signed-in player it is a
+ * toggle, pressed while the game is on the wishlist. For a guest it is a button that leads to sign-in.
  */
-private fun LibraryActionsState.Ready?.actionState(action: LibraryAction): ActionState =
-    when {
-        this == null -> ActionState.Enabled
-        saving == action -> ActionState.Saving
-        saving != null -> ActionState.Disabled
-        action == LibraryAction.Wishlist && status == LibraryStatus.Collection -> ActionState.Disabled
-        else -> ActionState.Enabled
+@Composable
+private fun WishlistButton(
+    on: Boolean,
+    toggles: Boolean,
+    fillWidth: Boolean,
+    onClick: () -> Unit,
+) {
+    val label = stringResource(if (on) Res.string.game_details_on_wishlist else Res.string.game_details_wishlist)
+    val described = if (on) label else stringResource(Res.string.library_hero_add_to_wishlist)
+    val semantics =
+        Modifier.semantics {
+            if (toggles) {
+                role = Role.Checkbox
+                toggleableState = ToggleableState(on)
+            }
+        }
+    if (fillWidth) {
+        TonalIconButton(
+            icon = if (on) HeartFilled else Heart,
+            contentDescription = described,
+            onClick = onClick,
+            shape = CircleShape,
+            palette = ButtonPalette.OnDarkBackground,
+            modifier = semantics.size(Dimens.controlXl),
+        )
+    } else {
+        TonalLabelButton(
+            text = label,
+            icon = if (on) HeartFilled else Heart,
+            onClick = onClick,
+            palette = ButtonPalette.OnDarkBackground,
+            modifier = semantics,
+        )
     }
+}
+
+private val NoCommands = GameLibraryCommands({}, {}, {}, {})
 
 @Preview
 @Composable
-internal fun LibraryActionsPreview() {
+internal fun GameLibraryActionsPreview() {
     BraindanceTheme {
         Column(
-            modifier = Modifier.padding(Dimens.space4).background(hero),
+            modifier = Modifier.background(hero).padding(Dimens.space4),
             verticalArrangement = Arrangement.spacedBy(Dimens.space4),
         ) {
-            LibraryActions(state = LibraryActionsState.Unavailable, fillWidth = false, onStatusChange = {})
-            LibraryActions(
-                state = LibraryActionsState.Ready(LibraryStatus.Wishlist),
+            val focus = remember { FocusRequester() }
+            GameLibraryActions(GameLibraryState.NotInLibrary, false, fillWidth = false, NoCommands, focus)
+            GameLibraryActions(GameLibraryState.OnWishlist, false, fillWidth = true, NoCommands, focus)
+            GameLibraryActions(
+                GameLibraryState.InCollection(LibraryStatus.Playing),
+                false,
                 fillWidth = true,
-                onStatusChange = {},
+                NoCommands,
+                focus,
             )
+            GameLibraryActions(GameLibraryState.Failed, false, fillWidth = true, NoCommands, focus)
         }
     }
 }

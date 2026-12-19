@@ -98,6 +98,7 @@ fun TopAppBar(
     onBackButtonPressed: () -> Unit = {},
     actions: (@Composable RowScope.() -> Unit)? = null,
     maxContentWidth: Dp = Dimens.pageMaxWidth,
+    barHeight: Dp = if (showBackButton) Dimens.backTopBarHeight else Dimens.topBarHeight,
 ) {
     val gutter = pageGutter()
     // The color spans the whole width; the back button, title, and actions line up with the page column below, which
@@ -106,7 +107,7 @@ fun TopAppBar(
         modifier =
             modifier
                 .fillMaxWidth()
-                .height(if (showBackButton) Dimens.backTopBarHeight else Dimens.topBarHeight)
+                .height(barHeight)
                 .background(tabBarColor)
                 .pageWidth(gutter, maxContentWidth)
                 .padding(start = gutter, end = if (actions == null) gutter else gutter - topBarActionInset),
@@ -169,7 +170,7 @@ fun TopAppBar(
 
 /**
  * The bar of a top-level screen: its [title], the screen's own [actions], and the profile button, which calls
- * [onProfileClick]. Nested screens use [TopAppBar] with a back button instead.
+ * [onProfileClick]. [barHeight] is the bar's height. Nested screens use [TopAppBar] with a back button instead.
  */
 @Composable
 fun TopLevelTopAppBar(
@@ -177,12 +178,14 @@ fun TopLevelTopAppBar(
     onProfileClick: () -> Unit,
     modifier: Modifier = Modifier,
     actions: @Composable RowScope.() -> Unit = {},
+    barHeight: Dp = Dimens.topBarHeight,
 ) {
     TopAppBar(
         modifier = modifier,
         title = title,
         titleStyle = MaterialTheme.typography.h2,
         tabBarColor = Color.Transparent,
+        barHeight = barHeight,
         actions = {
             actions()
             ProfileButton(onClick = onProfileClick)

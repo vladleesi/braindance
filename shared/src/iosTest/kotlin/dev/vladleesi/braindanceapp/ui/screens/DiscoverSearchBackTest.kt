@@ -135,8 +135,8 @@ class DiscoverSearchBackTest {
             waitUntil(timeoutMillis = RESULT_TIMEOUT_MILLIS) {
                 onAllNodesWithText("2020").fetchSemanticsNodes().isNotEmpty()
             }
-            // Without covers, each tile shows the title as well as the line under it.
-            assertEquals(2, onAllNodesWithText("Sample Hades", useUnmergedTree = true).fetchSemanticsNodes().size)
+            // Without a cover the tile shows the plate, and the title shows once, in the line under it.
+            assertEquals(1, onAllNodesWithText("Sample Hades", useUnmergedTree = true).fetchSemanticsNodes().size)
             assertEquals(0, onAllNodesWithText("What should I play next?").fetchSemanticsNodes().size)
 
             onNodeWithContentDescription("Clear search").performClick()

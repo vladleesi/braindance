@@ -60,7 +60,6 @@ import dev.vladleesi.braindanceapp.ui.components.details.GameDetailsHero
 import dev.vladleesi.braindanceapp.ui.components.details.GameOverview
 import dev.vladleesi.braindanceapp.ui.components.details.GameStoryline
 import dev.vladleesi.braindanceapp.ui.components.details.GameVersionSelector
-import dev.vladleesi.braindanceapp.ui.components.details.LibraryActionsState
 import dev.vladleesi.braindanceapp.ui.components.details.OriginLine
 import dev.vladleesi.braindanceapp.ui.components.details.RelatedGameRow
 import dev.vladleesi.braindanceapp.ui.components.details.RelatedHeader
@@ -146,23 +145,29 @@ fun GameDetailsScreen(
         viewModel.showVersion(route.id)
     }
 
-    GameDetailsContent(
-        route = route,
-        state = state,
-        recommendations = recommendations,
-        modifier = modifier,
-        onBack = { navigator.goBack() },
-        onRetry = { viewModel.refresh() },
-        onOpenGame = { id -> navigator.open(GameDetailsRoute(id)) },
-        // Versions share one page and change its address in place without adding a Back step.
-        onSelectVersion = { id -> navigator.replace(route.withVersion(id)) },
-    )
+    val library = rememberGameLibraryController(viewModel)
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        GameDetailsContent(
+            state = state,
+            recommendations = recommendations,
+            modifier = modifier,
+            onBack = { navigator.goBack() },
+            onRetry = { viewModel.refresh() },
+            onOpenGame = { id -> navigator.open(GameDetailsRoute(id)) },
+            // Versions share one page and change its address in place without adding a Back step.
+            onSelectVersion = { id -> navigator.replace(route.withVersion(id)) },
+            libraryActions = { shown, switching, fillWidth ->
+                GameLibraryButtons(library, shown, switching, fillWidth)
+            },
+        )
+        GameLibraryPicker(library)
+    }
 }
 
 @Suppress("LongParameterList")
 @Composable
 private fun GameDetailsContent(
-    route: GameDetailsRoute,
     state: GameDetailsState,
     recommendations: RecommendationsState,
     modifier: Modifier,
@@ -170,6 +175,7 @@ private fun GameDetailsContent(
     onRetry: () -> Unit,
     onOpenGame: (Int) -> Unit,
     onSelectVersion: (Int) -> Unit,
+    libraryActions: @Composable (details: GameDetails, switching: Boolean, fillWidth: Boolean) -> Unit,
 ) {
     when (state) {
         is GameDetailsState.Error ->
@@ -194,13 +200,13 @@ private fun GameDetailsContent(
         is GameDetailsState.Success -> {
             key(state.gameDetails.id) {
                 GameDetailsPage(
-                    route = route,
                     state = state,
                     recommendations = recommendations,
                     modifier = modifier,
                     onBackButtonPressed = onBack,
                     onOpenGame = onOpenGame,
                     onSelectVersion = onSelectVersion,
+                    libraryActions = libraryActions,
                 )
             }
         }
@@ -210,13 +216,13 @@ private fun GameDetailsContent(
 @Suppress("LongParameterList")
 @Composable
 private fun GameDetailsPage(
-    route: GameDetailsRoute,
     state: GameDetailsState.Success,
     recommendations: RecommendationsState,
     modifier: Modifier,
     onBackButtonPressed: () -> Unit,
     onOpenGame: (Int) -> Unit,
     onSelectVersion: (Int) -> Unit,
+    libraryActions: @Composable (details: GameDetails, switching: Boolean, fillWidth: Boolean) -> Unit,
 ) {
     val uriHandler = LocalUriHandler.current
 
@@ -246,10 +252,9 @@ private fun GameDetailsPage(
                     expanded = isLargeWindow,
                     // The hero is the first thing in the page, so the page's scroll is how far it has moved.
                     scrolledPx = { scrollState.value },
-                    // Accounts and collections do not exist yet, so the actions stay disabled and never call back.
-                    // The library will provide this state and handle onLibraryStatusChange.
-                    libraryActions = LibraryActionsState.Unavailable,
-                    onLibraryStatusChange = {},
+                    libraryActions = { fillWidth ->
+                        libraryActions(state.gameDetails, state.isSwitchingVersion, fillWidth)
+                    },
                     // Genres become chips once Discover can browse by genre; until then they are plain tags.
                     onGenreClick = null,
                     relation =
@@ -695,7 +700,6 @@ private fun PreviewGameDetailsContent(
 ) {
     BraindanceTheme {
         GameDetailsContent(
-            route = GameDetailsRoute(PreviewDetails.id),
             state = state,
             recommendations = recommendations,
             modifier = Modifier.background(background),
@@ -703,6 +707,7 @@ private fun PreviewGameDetailsContent(
             onRetry = {},
             onOpenGame = {},
             onSelectVersion = {},
+            libraryActions = { _, _, _ -> },
         )
     }
 }

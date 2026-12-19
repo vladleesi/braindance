@@ -281,6 +281,38 @@ describe("fixed pages", () => {
     });
 });
 
+describe("list pages", () => {
+    const LIST = "4b1f3a2e-0c5d-4e6f-8a7b-9c0d1e2f3a4b";
+
+    it("serve the app's page for a list with a generic noindex preview and never ask the API", async () => {
+        const { response, html } = await open(`/lists/${LIST}`);
+
+        assert.equal(response.status, 200);
+        assert.equal(meta(html, "robots"), "noindex");
+        assert.equal(canonical(html), `${PUBLIC_ORIGIN}/lists/${LIST}`);
+        assert.equal(title(html), "Braindance");
+        assert.equal(apiRequests.length, 0, "a private page is never looked up");
+        assert.doesNotMatch(html, /HomePage-/, "none of Home's code");
+    });
+
+    for (const path of [
+        "/lists",
+        "/lists/",
+        "/lists/abc",
+        `/lists/${LIST.toUpperCase()}`,
+        "/lists/00000000-0000-0000-0000-000000000000",
+        `/lists/${LIST}/`,
+        `/lists/${LIST.slice(0, -1)}`,
+    ]) {
+        it(`answer ${path} with 404 without asking the API`, async () => {
+            const { response } = await open(path);
+
+            assert.equal(response.status, 404);
+            assert.equal(apiRequests.length, 0);
+        });
+    }
+});
+
 describe("missing and invalid pages", () => {
     it("answer an unknown game with 404 and remember it", async () => {
         apiResponses.set(`${API}/v1/games/details?id=5`, json([]));

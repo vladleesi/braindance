@@ -2,8 +2,9 @@
 
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { LoadStatus, ThemeKind } from "braindance";
+import { LoadStatus } from "braindance";
 import { describe, expect, it } from "vitest";
+import { ThemeKind } from "../bridge/preferences";
 import { strings } from "../strings";
 import { fakeApp, homeView } from "../testing/fakes";
 import { media } from "../testing/media";

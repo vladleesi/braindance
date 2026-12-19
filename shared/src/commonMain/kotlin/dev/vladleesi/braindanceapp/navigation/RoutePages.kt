@@ -9,6 +9,7 @@ import dev.vladleesi.braindanceapp.navigation.routes.CompilationRoute
 import dev.vladleesi.braindanceapp.navigation.routes.EventsRoute
 import dev.vladleesi.braindanceapp.navigation.routes.GameDetailsRoute
 import dev.vladleesi.braindanceapp.navigation.routes.GiveawayDetailsRoute
+import dev.vladleesi.braindanceapp.navigation.routes.LibraryListRoute
 import dev.vladleesi.braindanceapp.navigation.routes.ProfileRoute
 import dev.vladleesi.braindanceapp.navigation.routes.SignInRoute
 import dev.vladleesi.braindanceapp.navigation.routes.SingleInstanceRoute
@@ -20,7 +21,7 @@ internal fun NavKey.toAppPage(): AppPage? =
         BottomBarRoute.DiscoverRoute -> AppPage.Discover
         BottomBarRoute.ReleasesRoute -> AppPage.Releases
         BottomBarRoute.NewsRoute -> AppPage.News
-        BottomBarRoute.LibraryRoute -> AppPage.Library
+        BottomBarRoute.LibraryRoute -> AppPage.Library()
         ProfileRoute -> AppPage.Profile
         SignInRoute -> AppPage.SignIn
         AccountRoute -> AppPage.Account
@@ -28,6 +29,7 @@ internal fun NavKey.toAppPage(): AppPage? =
         is EventsRoute -> AppPage.Events(id)
         is GameDetailsRoute -> AppPage.Game(id)
         is GiveawayDetailsRoute -> AppPage.Giveaway(id)
+        is LibraryListRoute -> AppPage.LibraryList(listId)
         else -> null
     }
 
@@ -38,7 +40,8 @@ internal fun AppPage.toRoute(): NavKey =
         AppPage.Discover -> BottomBarRoute.DiscoverRoute
         AppPage.Releases -> BottomBarRoute.ReleasesRoute
         AppPage.News -> BottomBarRoute.NewsRoute
-        AppPage.Library -> BottomBarRoute.LibraryRoute
+        is AppPage.Library -> BottomBarRoute.LibraryRoute
+        is AppPage.LibraryList -> LibraryListRoute(id)
         AppPage.Profile -> ProfileRoute
         AppPage.SignIn -> SignInRoute
         AppPage.Account -> AccountRoute

@@ -8,6 +8,7 @@ import {
     ErrorKind,
     EventStatusKey,
     HomeSection,
+    ImageSize,
     ListKind,
     LoadStatus,
     MoreKind,
@@ -15,6 +16,7 @@ import {
 } from "braindance";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cardSizes } from "../components/browse/cards";
+import { libraryStrings } from "../components/library/libraryStrings";
 import { strings } from "../strings";
 import {
     discoverView,
@@ -26,6 +28,7 @@ import {
     giveaway,
     homeView,
     igdbCover,
+    image,
     listView,
     searchView,
     sessionView,
@@ -601,7 +604,7 @@ describe("Events", () => {
         const events = only(fake.eventLists);
         act(() =>
             events.state.set(
-                eventsView(LoadStatus.Ready, [eventCard(1, EventStatusKey.Live)], [eventCard(2, EventStatusKey.Ended)]),
+                eventsView(LoadStatus.Ready, [eventCard(1, EventStatusKey.Live), eventCard(2, EventStatusKey.Ended)]),
             ),
         );
         const current = section(strings.events.liveAndUpcoming);
@@ -616,11 +619,9 @@ describe("Events", () => {
     it("says when nothing is live or upcoming, and leaves Past out when nothing ended", async () => {
         const fake = fakeApp();
         await renderApp("/events", fake);
-        act(() =>
-            only(fake.eventLists).state.set(eventsView(LoadStatus.Ready, [], [eventCard(2, EventStatusKey.Ended)])),
-        );
+        act(() => only(fake.eventLists).state.set(eventsView(LoadStatus.Ready, [eventCard(2, EventStatusKey.Ended)])));
         expect(within(section(strings.events.liveAndUpcoming)).getByText(strings.events.noLiveOrUpcoming)).toBeTruthy();
-        act(() => only(fake.eventLists).state.set(eventsView(LoadStatus.Ready, [eventCard(1)], [])));
+        act(() => only(fake.eventLists).state.set(eventsView(LoadStatus.Ready, [eventCard(1)])));
         expect(screen.queryByRole("heading", { level: 2, name: strings.events.past })).toBeNull();
     });
 
@@ -631,7 +632,7 @@ describe("Events", () => {
         expect(screen.getByText(strings.events.loading)).toBeTruthy();
         act(() => events.state.set(eventsView(LoadStatus.Empty)));
         expect(screen.getByText(strings.sectionEmpty)).toBeTruthy();
-        act(() => events.state.set(eventsView(LoadStatus.Failed, [], [], ErrorKind.Unknown)));
+        act(() => events.state.set(eventsView(LoadStatus.Failed, [], ErrorKind.Unknown)));
         await userEvent.click(screen.getByRole("button", { name: strings.tryAgain }));
         expect(events.retry).toHaveBeenCalledTimes(1);
     });
@@ -646,6 +647,33 @@ describe("Cover pictures", () => {
             .getByRole("link", { name: new RegExp(`Game ${id}`) })
             .querySelector("img");
 
+    it("holds back Home's hero collage until both game rows have loaded, and then keeps it still", async () => {
+        const fake = fakeApp();
+        await renderApp("/", fake);
+        const covers = () => document.querySelectorAll(".bd-hero__cover").length;
+        const games = [coverGame(1), coverGame(2), coverGame(3)];
+        const home = (popular: LoadStatus, anticipated: LoadStatus) =>
+            ({
+                ...homeView(LoadStatus.Ready),
+                popular: shelf(popular, games),
+                anticipated: shelf(anticipated, games),
+                coverSeed: 9,
+            }) as Record<string, unknown>;
+        act(() => only(fake.homes).state.set(home(LoadStatus.Ready, LoadStatus.Loading) as never));
+        expect(covers()).toBe(0);
+        act(() => only(fake.homes).state.set(home(LoadStatus.Loading, LoadStatus.Ready) as never));
+        expect(covers()).toBe(0);
+        act(() => only(fake.homes).state.set(home(LoadStatus.Ready, LoadStatus.Ready) as never));
+        expect(covers()).toBe(3);
+        const first = [...document.querySelectorAll(".bd-hero__cover")].map((image) => image.getAttribute("src"));
+        act(() =>
+            only(fake.homes).state.set({ ...home(LoadStatus.Ready, LoadStatus.Ready), refreshing: true } as never),
+        );
+        expect([...document.querySelectorAll(".bd-hero__cover")].map((image) => image.getAttribute("src"))).toEqual(
+            first,
+        );
+    });
+
     it("gives Home's three game shelves and its hero collage the compact list for phones", async () => {
         const fake = fakeApp();
         await renderApp("/", fake);
@@ -653,10 +681,10 @@ describe("Cover pictures", () => {
         act(() =>
             only(fake.homes).state.set({
                 ...homeView(LoadStatus.Ready),
-                popular: shelf(LoadStatus.Ready, [first]),
+                popular: shelf(LoadStatus.Ready, [first, second]),
                 releasingThisWeek: shelf(LoadStatus.Ready, [second]),
                 anticipated: shelf(LoadStatus.Ready, [third]),
-                heroCovers: [cover(1), cover(2), cover(3)],
+                coverSeed: 5,
             } as never),
         );
 
@@ -669,8 +697,9 @@ describe("Cover pictures", () => {
             expect(image.tagName).toBe("IMG");
             expect(image.getAttribute("alt")).toBe("");
         }
-        expectCompactPicture(collage[0] ?? null, cover(3), "(width < 48em) 94px, 168px");
-        expectCompactPicture(collage[2] ?? null, cover(1), "(width < 48em) 94px, 168px");
+        // TypeScript picks and orders the three covers by the page's seed, so each one is looked up by what it shows.
+        const shown = (id: number) => collage.find((image) => image.getAttribute("src") === cover(id).src) ?? null;
+        for (const id of [1, 2, 3]) expectCompactPicture(shown(id), cover(id), "(width < 48em) 94px, 168px");
         // A shelf card keeps what its image had without a picture.
         const image = coverOf(section(strings.releasingThisWeek), 2);
         expect(image?.getAttribute("class")).toBe("bd-card__image");
@@ -710,8 +739,8 @@ describe("Cover pictures", () => {
     it("draws a plain image for a cover without a compact list", async () => {
         const fake = fakeApp();
         await renderApp("/popular", fake);
-        const sampleCover = { src: "https://images.test/sample.webp", srcSet: null, compactSrcSet: null };
-        const withoutCompact = { ...cover(2), compactSrcSet: null };
+        const sampleCover = image("https://images.test/sample.webp");
+        const withoutCompact = image(cover(2).src, [[ImageSize.CoverP720, cover(2).src]]);
         act(() =>
             only(fake.lists).state.set(
                 listView(
@@ -736,7 +765,7 @@ describe("Cover pictures", () => {
     it("leaves a giveaway's art and an event's logo as plain images", async () => {
         const fake = fakeApp();
         await renderApp("/", fake);
-        const art = { src: "https://images.test/art.png", srcSet: null, compactSrcSet: null };
+        const art = image("https://images.test/art.png");
         act(() =>
             only(fake.homes).state.set({
                 ...homeView(LoadStatus.Ready),
@@ -752,30 +781,42 @@ describe("Cover pictures", () => {
 });
 
 describe("Planned tabs", () => {
-    it("draws this week from Kotlin on Releases, with today marked", async () => {
-        const fake = fakeApp();
-        await renderApp("/releases", fake);
-        // Read once per render of the page; React's development checks render it twice.
-        expect(fake.app.releaseWeek).toHaveBeenCalled();
-        expect(screen.getByText("December 2026")).toBeTruthy();
+    it("draws this week on Releases, named in the browser's language, with today marked", async () => {
+        vi.useFakeTimers({ toFake: ["Date"], now: new Date(2026, 11, 8, 12) });
+        try {
+            await renderApp("/releases");
+        } finally {
+            vi.useRealTimers();
+        }
+        expect(screen.getByText(/December 2026/)).toBeTruthy();
         expect(document.querySelector(".bd-week__date.is-today")?.textContent).toBe("8");
+        expect([...document.querySelectorAll(".bd-week__date")].map((day) => day.textContent)).toEqual([
+            "7",
+            "8",
+            "9",
+            "10",
+            "11",
+            "12",
+            "13",
+        ]);
         await userEvent.click(screen.getByRole("button", { name: strings.releases.wishlist }));
         expect(document.querySelector(".bd-toast")?.textContent).toContain(strings.releases.filterComingSoon);
     });
 
-    it("says News and Library are coming, with their actions enabled", async () => {
+    it("says News is coming, with its action enabled", async () => {
         await renderApp("/news");
         expect(screen.getByText(strings.soon.pageComingSoon)).toBeTruthy();
         await userEvent.click(screen.getByRole("button", { name: strings.news.customizeSources }));
         expect(document.querySelector(".bd-toast")?.textContent).toContain(strings.news.sourcesComingSoon);
     });
 
-    it("gives the phone's tab bar the large title and Profile", async () => {
+    it("gives the phone's tab bar the large title, Profile, and New list", async () => {
         media.desktop = false;
-        await renderApp("/library");
+        const fake = fakeApp();
+        await renderApp("/library", fake);
         expect(screen.getByRole("heading", { level: 1, name: strings.pages.Library })).toBeTruthy();
         expect(screen.getByRole("link", { name: strings.profile }).getAttribute("href")).toBe("/profile");
-        expect(screen.getByRole("button", { name: strings.library.createListComingSoon })).toBeTruthy();
+        expect(screen.getByRole("button", { name: libraryStrings.newList })).toBeTruthy();
     });
 });
 
@@ -789,7 +830,7 @@ describe("Profile", () => {
     it("names the signed-in person and links to Account", async () => {
         const fake = fakeApp();
         await renderApp("/profile", fake);
-        act(() => fake.session.set(sessionView({ signedIn: true, label: "Ada", initial: "A" })));
+        act(() => fake.session.set(sessionView({ signedIn: true, label: "Ada" })));
         expect(screen.getByRole("heading", { level: 2, name: "Ada" })).toBeTruthy();
         expect(screen.getByRole("link", { name: strings.accountAndSecurity }).getAttribute("href")).toBe("/account");
     });

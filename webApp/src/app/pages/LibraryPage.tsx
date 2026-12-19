@@ -1,71 +1,548 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { Panel } from "../components/browse/ComingSoon";
-import { SoonButton } from "../components/browse/PageParts";
-import { Icon, type IconName } from "../components/ui/Icon";
+import { type LibraryCard, LibrarySection, LibrarySortKey, type NewListView, type OverviewView } from "braindance";
+import { useEffect, useState } from "react";
+import { useApp } from "../bridge/AppContext";
+import { useObservable } from "../bridge/useObservable";
+import { BackBar, PageTitleRow, TabBar, usePhoneLayout } from "../components/browse/PageParts";
+import { ShareButton } from "../components/browse/ShareButton";
+import { FailedPage } from "../components/browse/StatusBlock";
+import { EmptyBlock } from "../components/library/EmptyBlock";
+import { ContentTitle, LibrarySide, LibraryTabs, SideTitle } from "../components/library/LibraryNav";
+import { ResultsBody, ResultsToolbar } from "../components/library/LibraryResults";
+import type { OpenRowMenu, RowMenuKind } from "../components/library/LibraryTable";
+import { DeleteListDialog, ListFormDialog } from "../components/library/ListDialogs";
+import { libraryStrings } from "../components/library/libraryStrings";
+import { PickerHost, type PickerTarget, usePickerTarget } from "../components/library/PickerParts";
+import type { RowPlace } from "../components/library/RowMenu";
+import { CrumbRow } from "../components/ui/Breadcrumb";
+import { Button, ButtonLink, IconButton } from "../components/ui/Button";
+import { FallbackImage } from "../components/ui/FallbackImage";
+import { FallbackPlate } from "../components/ui/FallbackPlate";
+import { Icon } from "../components/ui/Icon";
+import { imageSrc } from "../components/ui/images";
+import { SectionNotice } from "../components/ui/SectionNotice";
+import { Skeleton } from "../components/ui/Skeleton";
+import { Link } from "../router/Link";
 import type { PageProps } from "../router/pages";
+import { usePageHolder, useRouter } from "../router/RouterContext";
+import { usePageTitle } from "../router/title";
 import { strings } from "../strings";
-import { PlannedPage } from "./PlannedParts";
 
-/** The library's preview: the four lists every player will have, and custom lists to come. */
-export default function LibraryPage(_: PageProps) {
-    const library = strings.library;
-    const statuses: Array<{ icon: IconName; label: string }> = [
-        { icon: "play", label: library.playing },
-        { icon: "check", label: library.completed },
-        { icon: "library", label: library.backlog },
-        { icon: "heart", label: library.wishlist },
-    ];
+const words = libraryStrings;
+
+/**
+ * The library: a part of it (the collection, a status, the wishlist, the lists overview) or one list, depending on the
+ * address. A guest sees an invitation to sign in and nothing is requested. Everything here is data from Kotlin.
+ */
+export default function LibraryPage({ page }: PageProps) {
+    if (page?.kind.name === "LibraryList" && page.listId) return <ListRoute listId={page.listId} />;
+    return <SectionRoute section={page?.section ?? LibrarySection.All} />;
+}
+
+const sectionSorts = [
+    { key: LibrarySortKey.Added, label: words.sortRecent },
+    { key: LibrarySortKey.Name, label: words.sortName },
+    { key: LibrarySortKey.Release, label: words.sortRelease },
+];
+const wishlistSorts = [
+    { key: LibrarySortKey.Release, label: words.sortRelease },
+    { key: LibrarySortKey.Name, label: words.sortName },
+    { key: LibrarySortKey.Added, label: words.sortRecent },
+];
+const listSorts = [
+    { key: LibrarySortKey.Added, label: words.sortListOrder },
+    { key: LibrarySortKey.Name, label: words.sortName },
+    { key: LibrarySortKey.Release, label: words.sortRelease },
+];
+
+/** The game a row's button acts for, with what the row knows of it, so the picker or menu shows it as it opens. */
+function rowTarget(card: LibraryCard, opener: HTMLButtonElement) {
+    return {
+        gameId: card.id as number,
+        name: card.title ?? words.unavailableGame,
+        opener,
+        image: card.image,
+        standing: card.standing.name,
+        status: card.standing.name === "InCollection" ? (card.status?.name ?? null) : null,
+    };
+}
+
+/** The row menu that [target] has open, for its button and its row. */
+function openRowMenu(target: PickerTarget | null): OpenRowMenu {
+    return target?.menu ? { gameId: target.gameId, kind: target.menu.kind } : null;
+}
+
+function SectionRoute({ section }: { section: LibrarySection }) {
+    const app = useApp();
+    const holder = usePageHolder("library", () => app.openLibrary(section));
+    const view = useObservable(holder.state);
+    const phone = usePhoneLayout();
+    const picker = usePickerTarget(holder.picker);
+    const [creating, setCreating] = useState(false);
+    // A page shown again, such as through Back, asks whether anything changed. The first show has just loaded.
+    useEffect(() => holder.revalidate(), [holder]);
+    const title = section.name === "All" ? words.title : words.sections[section.name];
+    usePageTitle(title);
+    const place = { section };
+    const onPick = (card: LibraryCard, opener: HTMLButtonElement) => {
+        if (card.id != null) picker.open(rowTarget(card, opener));
+    };
+    const rowPlace: RowPlace = section.name === "Wishlist" ? { kind: "wishlist" } : { kind: "collection" };
+    const onMenu = (card: LibraryCard, opener: HTMLButtonElement, kind: RowMenuKind) => {
+        if (card.id != null) picker.toggle({ ...rowTarget(card, opener), menu: { kind, place: rowPlace } });
+    };
+    const overview = view.overview;
+    const count =
+        view.results && view.results.phase.name !== "Loading"
+            ? words.games(view.results.total, view.results.totalText)
+            : undefined;
+    const newListAction =
+        section.name === "Lists" && view.account.name === "SignedIn" ? (
+            <Button
+                variant="primary"
+                icon="plus"
+                disabled={overview ? !overview.canCreateList : false}
+                onClick={() => setCreating(true)}
+            >
+                {words.newList}
+            </Button>
+        ) : undefined;
+    const signedIn = view.account.name === "SignedIn";
     return (
-        <PlannedPage
-            title={strings.pages.Library}
-            action={<SoonButton icon="plus" label={library.createList} note={library.createListComingSoon} />}
-            phoneAction={
-                <SoonButton
-                    round
-                    tone="bare"
-                    icon="plus"
-                    label={library.createList}
-                    note={library.createListComingSoon}
+        <div className="bd-page bd-library">
+            {phone ? (
+                <TabBar
+                    title={words.title}
+                    actions={
+                        signedIn ? <NewListIcon overview={overview} onClick={() => setCreating(true)} /> : undefined
+                    }
                 />
+            ) : (
+                !signedIn && <PageTitleRow title={words.title} />
+            )}
+            {view.account.name === "Unknown" && <LibrarySkeleton />}
+            {view.account.name === "Unreadable" && <UnreadableBlock onRetry={() => holder.retry()} />}
+            {view.account.name === "SignedOut" && <GuestBlock />}
+            {signedIn && (
+                <div className="bd-lib-layout">
+                    {!phone && (
+                        <div className="bd-lib-side">
+                            <SideTitle />
+                            <LibrarySide overview={overview} place={place} onNewList={() => setCreating(true)} />
+                        </div>
+                    )}
+                    <div className="bd-lib-content">
+                        {!phone && (
+                            <ContentTitle
+                                title={section.name === "All" ? words.sections.All : title}
+                                {...(count ? { note: count } : {})}
+                                action={newListAction}
+                            />
+                        )}
+                        {phone && <LibraryTabs overview={overview} place={place} />}
+                        {/* One notice for one outage. A page that failed to load says so itself, with its own Try again. */}
+                        {view.overviewFailed && !overview && view.results?.phase.name !== "Failed" && (
+                            <SectionNotice
+                                kind="failed"
+                                action={
+                                    <Button variant="secondary" onClick={() => holder.retry()}>
+                                        {words.retry}
+                                    </Button>
+                                }
+                            >
+                                {words.failed}
+                            </SectionNotice>
+                        )}
+                        {section.name === "Lists" ? (
+                            <ListsOverview
+                                overview={overview}
+                                loading={!view.overviewFailed}
+                                phone={phone}
+                                onNewList={() => setCreating(true)}
+                            />
+                        ) : (
+                            view.results &&
+                            (view.overview?.isEmpty && section.name === "All" ? (
+                                <EmptyLibrary />
+                            ) : (
+                                <>
+                                    <ResultsToolbar
+                                        results={view.results}
+                                        sorts={section.name === "Wishlist" ? wishlistSorts : sectionSorts}
+                                        count={count}
+                                        onSort={(key) => holder.setSort(key)}
+                                        onSearch={(text) => holder.setSearch(text)}
+                                    />
+                                    <ResultsBody
+                                        results={view.results}
+                                        heading={section.name === "All" ? words.sections.All : title}
+                                        empty={emptyText(section)}
+                                        onList={false}
+                                        showRelease={section.name === "Wishlist"}
+                                        onPick={onPick}
+                                        openMenu={openRowMenu(picker.target)}
+                                        onMenu={onMenu}
+                                        onLoadMore={() => holder.loadMore()}
+                                        onRetry={() => holder.retry()}
+                                    />
+                                </>
+                            ))
+                        )}
+                    </div>
+                </div>
+            )}
+            <PickerHost picker={holder.picker} commit={picker.commit} target={picker.target} onClose={picker.close} />
+            {creating && (
+                <NewListDialog onClose={() => setCreating(false)} create={(n, d) => holder.createList(n, d)} />
+            )}
+        </div>
+    );
+}
+
+function emptyText(section: LibrarySection): string {
+    if (section.name === "Wishlist") return words.emptyWishlist;
+    if (section.name === "All") return words.emptyTitle;
+    return words.emptyStatus(strings.libraryNotice.status[section.name as keyof typeof strings.libraryNotice.status]);
+}
+
+function NewListDialog({
+    onClose,
+    create,
+}: {
+    onClose: () => void;
+    create: (name: string, description: string) => NewListView;
+}) {
+    const router = useRouter();
+    return (
+        <ListFormDialog
+            initial={null}
+            onClose={onClose}
+            onSubmit={(name, description) => {
+                const created = create(name, description);
+                if (created.path) router.navigate(created.path);
+                return created.problem ?? null;
+            }}
+        />
+    );
+}
+
+function NewListIcon({ overview, onClick }: { overview: OverviewView | null | undefined; onClick: () => void }) {
+    return (
+        <IconButton
+            icon="plus"
+            label={words.newList}
+            onClick={onClick}
+            disabled={overview ? !overview.canCreateList : false}
+        />
+    );
+}
+
+function LibrarySkeleton() {
+    return (
+        <div className="bd-lib-skeleton" aria-hidden="true">
+            <Skeleton />
+            <Skeleton shape="cover" />
+        </div>
+    );
+}
+
+/** What a guest sees at any library address: an invitation, and nothing is requested. */
+function GuestBlock() {
+    const app = useApp();
+    return (
+        <EmptyBlock
+            title={words.guestTitle}
+            titleId="bd-lib-guest-title"
+            actions={
+                <>
+                    <ButtonLink to={app.routes.signIn()} variant="primary" size="lg">
+                        {words.signIn}
+                    </ButtonLink>
+                    <ButtonLink to={app.routes.discover()} variant="secondary" size="lg">
+                        {words.discover}
+                    </ButtonLink>
+                </>
             }
         >
-            <section className="bd-library-section" aria-labelledby="bd-your-games">
-                <div className="bd-section-intro">
-                    <h2 id="bd-your-games" className="bd-section-header__title">
-                        {library.yourGames}
-                    </h2>
-                    <p className="bd-section-intro__text">{library.yourGamesDescription}</p>
-                </div>
-                <ul className="bd-status-tiles">
-                    {statuses.map((status) => (
-                        <li key={status.label} className="bd-status-tile">
-                            <span className="bd-icon-tile" aria-hidden="true">
-                                <Icon name={status.icon} size={22} strokeWidth={1.7} />
+            {words.guestBody}
+        </EmptyBlock>
+    );
+}
+
+/**
+ * What a session that cannot be read shows. The web never reaches it today, because the web's library repository
+ * always reports the account as readable. It stays as the exhaustive branch for the account kinds the facade maps from
+ * the shared view model, which has the kind for the mobile apps' keystore and keychain.
+ */
+function UnreadableBlock({ onRetry }: { onRetry: () => void }) {
+    return (
+        <EmptyBlock
+            actions={
+                <Button variant="secondary" size="lg" onClick={onRetry}>
+                    {words.retry}
+                </Button>
+            }
+        >
+            {words.sessionUnreadable}
+        </EmptyBlock>
+    );
+}
+
+function EmptyLibrary() {
+    const app = useApp();
+    return (
+        <EmptyBlock
+            title={words.emptyTitle}
+            titleId="bd-lib-empty-title"
+            actions={
+                <ButtonLink to={app.routes.discover()} variant="primary" size="lg">
+                    {words.discover}
+                </ButtonLink>
+            }
+        >
+            {words.emptyBody}
+        </EmptyBlock>
+    );
+}
+
+/** The overview of lists: each one as a card of stacked covers with its name and how many games it holds. */
+function ListsOverview({
+    overview,
+    loading,
+    phone,
+    onNewList,
+}: {
+    overview: OverviewView | null | undefined;
+    loading: boolean;
+    phone: boolean;
+    onNewList: () => void;
+}) {
+    if (!overview) return loading ? <LibrarySkeleton /> : null;
+    if (overview.lists.length === 0) {
+        return (
+            <EmptyBlock
+                actions={
+                    <Button
+                        variant="primary"
+                        size="lg"
+                        icon="plus"
+                        disabled={!overview.canCreateList}
+                        onClick={onNewList}
+                    >
+                        {words.newList}
+                    </Button>
+                }
+            >
+                {words.emptyLists}
+            </EmptyBlock>
+        );
+    }
+    return (
+        <>
+            {!overview.canCreateList && (
+                <SectionNotice kind="info">{words.listCap(String(overview.maxLists))}</SectionNotice>
+            )}
+            <ul className="bd-lib-lists">
+                {overview.lists.map((list) => (
+                    <li key={list.id}>
+                        <Link to={list.path} className="bd-lib-list-card">
+                            <span className={`bd-lib-stack bd-lib-stack--${list.covers.length}`} aria-hidden="true">
+                                {list.covers.length === 0 && (
+                                    <span className="bd-lib-stack__empty">
+                                        <Icon name="library" size={20} strokeWidth={1.7} />
+                                    </span>
+                                )}
+                                {list.covers.map((cover, index) => (
+                                    <FallbackImage
+                                        key={cover.src}
+                                        className={`bd-lib-stack__cover bd-lib-stack__cover--${index + 1}`}
+                                        src={imageSrc(cover)}
+                                        fallback={
+                                            <FallbackPlate
+                                                seed={cover.src}
+                                                className={`bd-lib-stack__cover bd-lib-stack__cover--${index + 1}`}
+                                            />
+                                        }
+                                        alt=""
+                                        loading="lazy"
+                                        decoding="async"
+                                    />
+                                ))}
                             </span>
-                            <span className="bd-status-tile__text">
-                                <span className="bd-status-tile__name">{status.label}</span>
-                                <span className="bd-status-tile__count">{library.noGamesYet}</span>
+                            <span className="bd-lib-list-card__text">
+                                <span className="bd-lib-list-card__name">{list.name}</span>
+                                <span className="bd-lib-list-card__count">
+                                    {words.gamesOnList(list.count, list.countText)}
+                                </span>
                             </span>
-                        </li>
-                    ))}
-                </ul>
-            </section>
-            <section className="bd-library-section" aria-labelledby="bd-custom-lists">
-                <div className="bd-section-intro">
-                    <h2 id="bd-custom-lists" className="bd-section-header__title">
-                        {library.customLists}
-                    </h2>
-                    <p className="bd-section-intro__text">{library.customListsDescription}</p>
-                </div>
-                <Panel
-                    icon="library"
-                    soon
-                    headingLevel={3}
-                    title={library.noListsYet}
-                    description={library.noListsHint}
+                            <span className="bd-lib-list-card__arrow" aria-hidden="true">
+                                <Icon name="chevronRight" size={18} strokeWidth={2} />
+                            </span>
+                        </Link>
+                    </li>
+                ))}
+            </ul>
+            <div className="bd-lib-lists-footer">
+                {phone && overview.canCreateList && (
+                    <Button variant="secondary" block icon="plus" onClick={onNewList}>
+                        {words.newList}
+                    </Button>
+                )}
+                <p className="bd-lib-lists-footer__caption">{words.listsCaption}</p>
+            </div>
+        </>
+    );
+}
+
+function ListRoute({ listId }: { listId: string }) {
+    const app = useApp();
+    const router = useRouter();
+    const holder = usePageHolder("library-list", () => app.openLibraryList(listId));
+    const view = useObservable(holder.state);
+    const phone = usePhoneLayout();
+    const picker = usePickerTarget(holder.picker);
+    const [dialog, setDialog] = useState<"new" | "edit" | "delete" | null>(null);
+    useEffect(() => holder.revalidate(), [holder]);
+    const header = view.header;
+    usePageTitle(view.notFound ? words.listNotFound : (header?.name ?? words.title));
+    const overview = view.overview;
+    const place = { listId };
+    const onPick = (card: LibraryCard, opener: HTMLButtonElement) => {
+        if (card.id != null) picker.open(rowTarget(card, opener));
+    };
+    const onMenu = (card: LibraryCard, opener: HTMLButtonElement, kind: RowMenuKind) => {
+        if (card.id == null) return;
+        const place: RowPlace = { kind: "list", id: listId, name: header?.name ?? words.title };
+        picker.toggle({ ...rowTarget(card, opener), menu: { kind, place } });
+    };
+    const title = view.notFound ? words.listNotFound : (header?.name ?? words.title);
+    const share = view.shareUrl ? <ShareButton url={view.shareUrl} title={title} /> : undefined;
+    const edit = header && (
+        <Button variant="secondary" icon="edit" onClick={() => setDialog("edit")}>
+            {words.editList}
+        </Button>
+    );
+    if (view.results.phase.name === "Failed" && !view.notFound && view.account.name === "SignedIn") {
+        return <FailedPage error={view.results.error} onRetry={() => holder.retry()} />;
+    }
+    const signedIn = view.account.name === "SignedIn";
+    const crumbs = [{ label: words.title, to: app.routes.library() }, { label: title }];
+    return (
+        <div className="bd-page bd-library">
+            {phone ? (
+                <BackBar
+                    title={title}
+                    action={
+                        <>
+                            {share}
+                            {edit && (
+                                <IconButton
+                                    icon="edit"
+                                    label={words.editList}
+                                    tone="filled"
+                                    onClick={() => setDialog("edit")}
+                                />
+                            )}
+                        </>
+                    }
                 />
-            </section>
-        </PlannedPage>
+            ) : signedIn ? (
+                // The side column and the title below it carry the headings, so only the way back is added.
+                <CrumbRow items={crumbs} />
+            ) : (
+                <PageTitleRow title={words.title} crumbs={crumbs} />
+            )}
+            {view.account.name === "Unknown" && <LibrarySkeleton />}
+            {view.account.name === "Unreadable" && <UnreadableBlock onRetry={() => holder.retry()} />}
+            {view.account.name === "SignedOut" && <GuestBlock />}
+            {signedIn && (
+                <div className="bd-lib-layout">
+                    {!phone && (
+                        <div className="bd-lib-side">
+                            <SideTitle heading={false} />
+                            <LibrarySide overview={overview} place={place} onNewList={() => setDialog("new")} />
+                        </div>
+                    )}
+                    <div className="bd-lib-content">
+                        {!phone && (
+                            <ContentTitle
+                                pageHeading
+                                title={title}
+                                {...(header ? { note: words.gamesOnList(header.count, header.countText) } : {})}
+                                action={
+                                    (share || edit) && (
+                                        <span className="bd-lib-content-title__buttons">
+                                            {share}
+                                            {edit}
+                                        </span>
+                                    )
+                                }
+                            />
+                        )}
+                        {phone && <LibraryTabs overview={overview} place={place} />}
+                        {view.notFound ? (
+                            <EmptyBlock
+                                title={words.listNotFound}
+                                titleId="bd-lib-gone"
+                                actions={
+                                    <ButtonLink to={app.routes.library()} variant="primary" size="lg">
+                                        {words.backToLibrary}
+                                    </ButtonLink>
+                                }
+                            >
+                                {words.listNotFoundBody}
+                            </EmptyBlock>
+                        ) : (
+                            <>
+                                {header?.description && <p className="bd-lib-description">{header.description}</p>}
+                                <ResultsToolbar
+                                    results={view.results}
+                                    sorts={listSorts}
+                                    count={header ? words.gamesOnList(header.count, header.countText) : undefined}
+                                    onSort={(key) => holder.setSort(key)}
+                                    onSearch={(text) => holder.setSearch(text)}
+                                />
+                                <ResultsBody
+                                    results={view.results}
+                                    heading={title}
+                                    empty={words.emptyList}
+                                    onList
+                                    showRelease={false}
+                                    onPick={onPick}
+                                    openMenu={openRowMenu(picker.target)}
+                                    onMenu={onMenu}
+                                    onLoadMore={() => holder.loadMore()}
+                                    onRetry={() => holder.retry()}
+                                />
+                            </>
+                        )}
+                    </div>
+                </div>
+            )}
+            <PickerHost picker={holder.picker} commit={picker.commit} target={picker.target} onClose={picker.close} />
+            {dialog === "new" && (
+                <NewListDialog onClose={() => setDialog(null)} create={(n, d) => holder.createList(n, d)} />
+            )}
+            {dialog === "edit" && header && (
+                <ListFormDialog
+                    initial={{ name: header.name, description: header.description ?? "" }}
+                    onClose={() => setDialog(null)}
+                    onSubmit={(name, description) => holder.edit(name, description) ?? null}
+                    onDelete={() => setDialog("delete")}
+                />
+            )}
+            {dialog === "delete" && header && (
+                <DeleteListDialog
+                    name={header.name}
+                    onCancel={() => setDialog(null)}
+                    onConfirm={() => {
+                        setDialog(null);
+                        holder.delete();
+                        router.navigate(app.routes.librarySection(LibrarySection.Lists), { replace: true });
+                    }}
+                />
+            )}
+        </div>
     );
 }

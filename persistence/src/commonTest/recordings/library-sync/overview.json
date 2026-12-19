@@ -1,0 +1,632 @@
+{
+  "format": 1,
+  "group": "overview",
+  "scenarios": [
+    {
+      "cells": ["T5"],
+      "cursors": {},
+      "env": {
+        "limits": {
+          "games": 5000,
+          "games_per_list": 500,
+          "list_games_total": 5000,
+          "lists": 50,
+          "tombstones": 1000
+        },
+        "name": "default",
+        "unknown_games": []
+      },
+      "id": "O-01",
+      "steps": [
+        {
+          "at": "PT5S",
+          "igdb": "up",
+          "request": {
+            "body": {
+              "changes": [
+                {
+                  "fields": {
+                    "status": "playing"
+                  },
+                  "igdb_game_id": 1701,
+                  "modified_at": "PT1S"
+                },
+                {
+                  "fields": {
+                    "status": "completed"
+                  },
+                  "igdb_game_id": 1702,
+                  "modified_at": "PT1S"
+                },
+                {
+                  "fields": {
+                    "status": "wishlist"
+                  },
+                  "igdb_game_id": 1703,
+                  "modified_at": "PT1S"
+                },
+                {
+                  "fields": {
+                    "name": "Shelf B"
+                  },
+                  "id": "00000000-0000-4000-8000-000000000702",
+                  "kind": "list",
+                  "modified_at": "PT1S"
+                },
+                {
+                  "fields": {
+                    "name": "Shelf A"
+                  },
+                  "id": "00000000-0000-4000-8000-000000000701",
+                  "kind": "list",
+                  "modified_at": "PT1S"
+                },
+                {
+                  "fields": {
+                    "name": "Shelf C"
+                  },
+                  "id": "00000000-0000-4000-8000-000000000703",
+                  "kind": "list",
+                  "modified_at": "PT1S"
+                }
+              ]
+            },
+            "content_type": "application/json",
+            "method": "POST",
+            "path": "/v1/me/library/sync",
+            "query": {}
+          },
+          "response": {
+            "body": {
+              "results": [
+                {
+                  "entry": {
+                    "added_at": "PT1S",
+                    "finished_on": null,
+                    "hours": null,
+                    "igdb_game_id": 1701,
+                    "notes": null,
+                    "platform_id": null,
+                    "rating": null,
+                    "removed": false,
+                    "started_on": null,
+                    "status": "playing",
+                    "updated_at": "<instant>",
+                    "version": 1
+                  },
+                  "igdb_game_id": 1701,
+                  "kind": "entry",
+                  "outcome": "applied"
+                },
+                {
+                  "entry": {
+                    "added_at": "PT1S",
+                    "finished_on": null,
+                    "hours": null,
+                    "igdb_game_id": 1702,
+                    "notes": null,
+                    "platform_id": null,
+                    "rating": null,
+                    "removed": false,
+                    "started_on": null,
+                    "status": "completed",
+                    "updated_at": "<instant>",
+                    "version": 1
+                  },
+                  "igdb_game_id": 1702,
+                  "kind": "entry",
+                  "outcome": "applied"
+                },
+                {
+                  "entry": {
+                    "added_at": "PT1S",
+                    "finished_on": null,
+                    "hours": null,
+                    "igdb_game_id": 1703,
+                    "notes": null,
+                    "platform_id": null,
+                    "rating": null,
+                    "removed": false,
+                    "started_on": null,
+                    "status": "wishlist",
+                    "updated_at": "<instant>",
+                    "version": 1
+                  },
+                  "igdb_game_id": 1703,
+                  "kind": "entry",
+                  "outcome": "applied"
+                },
+                {
+                  "id": "00000000-0000-4000-8000-000000000702",
+                  "kind": "list",
+                  "list": {
+                    "created_at": "PT5S",
+                    "deleted": false,
+                    "description": null,
+                    "game_count": 0,
+                    "id": "00000000-0000-4000-8000-000000000702",
+                    "name": "Shelf B",
+                    "updated_at": "<instant>",
+                    "version": 1
+                  },
+                  "outcome": "applied"
+                },
+                {
+                  "id": "00000000-0000-4000-8000-000000000701",
+                  "kind": "list",
+                  "list": {
+                    "created_at": "PT5S",
+                    "deleted": false,
+                    "description": null,
+                    "game_count": 0,
+                    "id": "00000000-0000-4000-8000-000000000701",
+                    "name": "Shelf A",
+                    "updated_at": "<instant>",
+                    "version": 1
+                  },
+                  "outcome": "applied"
+                },
+                {
+                  "id": "00000000-0000-4000-8000-000000000703",
+                  "kind": "list",
+                  "list": {
+                    "created_at": "PT5S",
+                    "deleted": false,
+                    "description": null,
+                    "game_count": 0,
+                    "id": "00000000-0000-4000-8000-000000000703",
+                    "name": "Shelf C",
+                    "updated_at": "<instant>",
+                    "version": 1
+                  },
+                  "outcome": "applied"
+                }
+              ]
+            },
+            "headers": {},
+            "status": 200
+          },
+          "scripted": false
+        },
+        {
+          "at": "PT6S",
+          "igdb": "up",
+          "request": {
+            "body": {
+              "changes": [
+                {
+                  "id": "00000000-0000-4000-8000-000000000703",
+                  "kind": "list",
+                  "modified_at": "PT5.5S",
+                  "removed": true
+                }
+              ]
+            },
+            "content_type": "application/json",
+            "method": "POST",
+            "path": "/v1/me/library/sync",
+            "query": {}
+          },
+          "response": {
+            "body": {
+              "results": [
+                {
+                  "id": "00000000-0000-4000-8000-000000000703",
+                  "kind": "list",
+                  "list": {
+                    "created_at": "PT5S",
+                    "deleted": true,
+                    "description": null,
+                    "game_count": 0,
+                    "id": "00000000-0000-4000-8000-000000000703",
+                    "name": null,
+                    "updated_at": "<instant>",
+                    "version": 2
+                  },
+                  "outcome": "applied"
+                }
+              ]
+            },
+            "headers": {},
+            "status": 200
+          },
+          "scripted": false
+        },
+        {
+          "at": "PT7S",
+          "igdb": "up",
+          "request": {
+            "body": {
+              "changes": [
+                {
+                  "fields": {
+                    "name": "Shelf D"
+                  },
+                  "id": "00000000-0000-4000-8000-000000000704",
+                  "kind": "list",
+                  "modified_at": "PT6.5S"
+                }
+              ]
+            },
+            "content_type": "application/json",
+            "method": "POST",
+            "path": "/v1/me/library/sync",
+            "query": {}
+          },
+          "response": {
+            "body": {
+              "results": [
+                {
+                  "id": "00000000-0000-4000-8000-000000000704",
+                  "kind": "list",
+                  "list": {
+                    "created_at": "PT7S",
+                    "deleted": false,
+                    "description": null,
+                    "game_count": 0,
+                    "id": "00000000-0000-4000-8000-000000000704",
+                    "name": "Shelf D",
+                    "updated_at": "<instant>",
+                    "version": 1
+                  },
+                  "outcome": "applied"
+                }
+              ]
+            },
+            "headers": {},
+            "status": 200
+          },
+          "scripted": false
+        },
+        {
+          "at": "PT8S",
+          "igdb": "up",
+          "request": {
+            "method": "GET",
+            "path": "/v1/me/library/overview",
+            "query": {}
+          },
+          "response": {
+            "body": {
+              "collection": {
+                "backlog": 0,
+                "completed": 1,
+                "dropped": 0,
+                "paused": 0,
+                "playing": 1,
+                "total": 2
+              },
+              "limits": {
+                "games": 5000,
+                "games_per_list": 500,
+                "list_games_total": 5000,
+                "lists": 50
+              },
+              "lists": [
+                {
+                  "covers": [],
+                  "created_at": "PT5S",
+                  "deleted": false,
+                  "description": null,
+                  "game_count": 0,
+                  "id": "00000000-0000-4000-8000-000000000701",
+                  "name": "Shelf A",
+                  "updated_at": "<instant>",
+                  "version": 1
+                },
+                {
+                  "covers": [],
+                  "created_at": "PT5S",
+                  "deleted": false,
+                  "description": null,
+                  "game_count": 0,
+                  "id": "00000000-0000-4000-8000-000000000702",
+                  "name": "Shelf B",
+                  "updated_at": "<instant>",
+                  "version": 1
+                },
+                {
+                  "covers": [],
+                  "created_at": "PT7S",
+                  "deleted": false,
+                  "description": null,
+                  "game_count": 0,
+                  "id": "00000000-0000-4000-8000-000000000704",
+                  "name": "Shelf D",
+                  "updated_at": "<instant>",
+                  "version": 1
+                }
+              ],
+              "wishlist": 1
+            },
+            "headers": {
+              "ETag": "<etag:1>"
+            },
+            "status": 200
+          },
+          "scripted": false
+        },
+        {
+          "at": "PT9S",
+          "igdb": "up",
+          "request": {
+            "body": {
+              "changes": [
+                {
+                  "fields": {
+                    "status": "playing"
+                  },
+                  "igdb_game_id": 1701,
+                  "modified_at": "PT1S"
+                },
+                {
+                  "fields": {
+                    "name": "Shelf D"
+                  },
+                  "id": "00000000-0000-4000-8000-000000000704",
+                  "kind": "list",
+                  "modified_at": "PT6.5S"
+                }
+              ]
+            },
+            "content_type": "application/json",
+            "method": "POST",
+            "path": "/v1/me/library/sync",
+            "query": {}
+          },
+          "response": {
+            "body": {
+              "results": [
+                {
+                  "entry": {
+                    "added_at": "PT1S",
+                    "finished_on": null,
+                    "hours": null,
+                    "igdb_game_id": 1701,
+                    "notes": null,
+                    "platform_id": null,
+                    "rating": null,
+                    "removed": false,
+                    "started_on": null,
+                    "status": "playing",
+                    "updated_at": "<instant>",
+                    "version": 1
+                  },
+                  "igdb_game_id": 1701,
+                  "kind": "entry",
+                  "outcome": "ignored"
+                },
+                {
+                  "id": "00000000-0000-4000-8000-000000000704",
+                  "kind": "list",
+                  "list": {
+                    "created_at": "PT7S",
+                    "deleted": false,
+                    "description": null,
+                    "game_count": 0,
+                    "id": "00000000-0000-4000-8000-000000000704",
+                    "name": "Shelf D",
+                    "updated_at": "<instant>",
+                    "version": 1
+                  },
+                  "outcome": "ignored"
+                }
+              ]
+            },
+            "headers": {},
+            "status": 200
+          },
+          "scripted": false
+        },
+        {
+          "at": "PT10S",
+          "igdb": "up",
+          "request": {
+            "method": "GET",
+            "path": "/v1/me/library/overview",
+            "query": {}
+          },
+          "response": {
+            "body": {
+              "collection": {
+                "backlog": 0,
+                "completed": 1,
+                "dropped": 0,
+                "paused": 0,
+                "playing": 1,
+                "total": 2
+              },
+              "limits": {
+                "games": 5000,
+                "games_per_list": 500,
+                "list_games_total": 5000,
+                "lists": 50
+              },
+              "lists": [
+                {
+                  "covers": [],
+                  "created_at": "PT5S",
+                  "deleted": false,
+                  "description": null,
+                  "game_count": 0,
+                  "id": "00000000-0000-4000-8000-000000000701",
+                  "name": "Shelf A",
+                  "updated_at": "<instant>",
+                  "version": 1
+                },
+                {
+                  "covers": [],
+                  "created_at": "PT5S",
+                  "deleted": false,
+                  "description": null,
+                  "game_count": 0,
+                  "id": "00000000-0000-4000-8000-000000000702",
+                  "name": "Shelf B",
+                  "updated_at": "<instant>",
+                  "version": 1
+                },
+                {
+                  "covers": [],
+                  "created_at": "PT7S",
+                  "deleted": false,
+                  "description": null,
+                  "game_count": 0,
+                  "id": "00000000-0000-4000-8000-000000000704",
+                  "name": "Shelf D",
+                  "updated_at": "<instant>",
+                  "version": 1
+                }
+              ],
+              "wishlist": 1
+            },
+            "headers": {
+              "ETag": "<etag:1>"
+            },
+            "status": 200
+          },
+          "scripted": false
+        },
+        {
+          "at": "PT11S",
+          "igdb": "up",
+          "request": {
+            "headers": {
+              "If-None-Match": "<etag:1>"
+            },
+            "method": "GET",
+            "path": "/v1/me/library/overview",
+            "query": {}
+          },
+          "response": {
+            "headers": {
+              "ETag": "<etag:1>"
+            },
+            "status": 304
+          },
+          "scripted": false
+        },
+        {
+          "at": "PT12S",
+          "igdb": "up",
+          "request": {
+            "body": {
+              "changes": [
+                {
+                  "fields": {
+                    "status": "backlog"
+                  },
+                  "igdb_game_id": 1704,
+                  "modified_at": "PT11.5S"
+                }
+              ]
+            },
+            "content_type": "application/json",
+            "method": "POST",
+            "path": "/v1/me/library/sync",
+            "query": {}
+          },
+          "response": {
+            "body": {
+              "results": [
+                {
+                  "entry": {
+                    "added_at": "PT11.5S",
+                    "finished_on": null,
+                    "hours": null,
+                    "igdb_game_id": 1704,
+                    "notes": null,
+                    "platform_id": null,
+                    "rating": null,
+                    "removed": false,
+                    "started_on": null,
+                    "status": "backlog",
+                    "updated_at": "<instant>",
+                    "version": 1
+                  },
+                  "igdb_game_id": 1704,
+                  "kind": "entry",
+                  "outcome": "applied"
+                }
+              ]
+            },
+            "headers": {},
+            "status": 200
+          },
+          "scripted": false
+        },
+        {
+          "at": "PT13S",
+          "igdb": "up",
+          "request": {
+            "headers": {
+              "If-None-Match": "<etag:1>"
+            },
+            "method": "GET",
+            "path": "/v1/me/library/overview",
+            "query": {}
+          },
+          "response": {
+            "body": {
+              "collection": {
+                "backlog": 1,
+                "completed": 1,
+                "dropped": 0,
+                "paused": 0,
+                "playing": 1,
+                "total": 3
+              },
+              "limits": {
+                "games": 5000,
+                "games_per_list": 500,
+                "list_games_total": 5000,
+                "lists": 50
+              },
+              "lists": [
+                {
+                  "covers": [],
+                  "created_at": "PT5S",
+                  "deleted": false,
+                  "description": null,
+                  "game_count": 0,
+                  "id": "00000000-0000-4000-8000-000000000701",
+                  "name": "Shelf A",
+                  "updated_at": "<instant>",
+                  "version": 1
+                },
+                {
+                  "covers": [],
+                  "created_at": "PT5S",
+                  "deleted": false,
+                  "description": null,
+                  "game_count": 0,
+                  "id": "00000000-0000-4000-8000-000000000702",
+                  "name": "Shelf B",
+                  "updated_at": "<instant>",
+                  "version": 1
+                },
+                {
+                  "covers": [],
+                  "created_at": "PT7S",
+                  "deleted": false,
+                  "description": null,
+                  "game_count": 0,
+                  "id": "00000000-0000-4000-8000-000000000704",
+                  "name": "Shelf D",
+                  "updated_at": "<instant>",
+                  "version": 1
+                }
+              ],
+              "wishlist": 1
+            },
+            "headers": {
+              "ETag": "<etag:2>"
+            },
+            "status": 200
+          },
+          "scripted": false
+        }
+      ],
+      "title": "The overview counts live rows, orders lists, and revalidates by ETag"
+    }
+  ]
+}

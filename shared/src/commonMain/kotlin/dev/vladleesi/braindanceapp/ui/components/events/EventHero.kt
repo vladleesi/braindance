@@ -18,12 +18,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.ScaleFactor
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
@@ -68,23 +71,10 @@ import org.jetbrains.compose.resources.stringResource
 private val BesideLogoMinWidth = 720.dp
 private val LogoWidthExpanded = 450.dp
 private const val LOGO_ASPECT_RATIO = 16f / 9f
+
+// The narrowest frame a logo takes from its image: a taller logo shows whole inside a square.
+private const val NARROWEST_LOGO_RATIO = 1f
 private val FactGapExpanded = Dimens.space10
-
-// IGDB's logos are 284 x 160, a little wider than 16:9. Within this much of the frame's ratio the logo stretches to
-// fill it, which no eye can see, instead of leaving a one-pixel sliver of the frame at its sides.
-private const val NEARLY_FRAME_RATIO = 0.02f
-
-/** Fills the frame when the image is nearly its ratio, and fits inside it otherwise, so a logo is never cut. */
-private object FillWhenNearlyFramed : ContentScale {
-    override fun computeScaleFactor(
-        srcSize: Size,
-        dstSize: Size,
-    ): ScaleFactor {
-        val fill = ContentScale.FillBounds.computeScaleFactor(srcSize, dstSize)
-        val nearly = kotlin.math.abs(fill.scaleX / fill.scaleY - 1f) <= NEARLY_FRAME_RATIO
-        return if (nearly) fill else ContentScale.Fit.computeScaleFactor(srcSize, dstSize)
-    }
-}
 
 private val SkeletonTagWidth = 72.dp
 private val SkeletonTagHeight = 28.dp
@@ -123,19 +113,28 @@ internal fun EventHeroSkeleton(modifier: Modifier = Modifier) {
 }
 
 /**
- * The event's logo in a 16:9 frame in the hero's own neutral, so it looks the same in both themes. The frame keeps its
- * size before the image loads and if there is none.
+ * The event's logo in a frame in the hero's own neutral, so it looks the same in both themes. The frame is 16:9 before
+ * the image loads and if there is none, and then takes the logo's own ratio, never narrower than a square, as the
+ * event cards do, so a logo of another shape shows whole.
  */
 @Composable
-private fun EventHeroLogo(
+internal fun EventHeroLogo(
     url: String,
     modifier: Modifier,
 ) {
+    var logoRatio by remember(url) { mutableFloatStateOf(LOGO_ASPECT_RATIO) }
     AsyncImage(
         model = rememberCachedImageRequest(data = url, memoryCacheKey = "event-hero-$url"),
         contentDescription = null,
-        contentScale = FillWhenNearlyFramed,
-        modifier = modifier.aspectRatio(LOGO_ASPECT_RATIO).clip(CornerShapes.small).background(heroControl),
+        contentScale = ContentScale.Fit,
+        onSuccess = { loaded ->
+            val size = loaded.painter.intrinsicSize
+            val hasSize = size.isSpecified && size.width > 0f && size.height > 0f
+            if (hasSize) {
+                logoRatio = (size.width / size.height).coerceAtLeast(NARROWEST_LOGO_RATIO)
+            }
+        },
+        modifier = modifier.aspectRatio(logoRatio).clip(CornerShapes.small).background(heroControl),
     )
 }
 

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { EventCard } from "braindance";
 import {
@@ -11,7 +11,6 @@ import {
     EventStatusKey,
     GiveawayEndingKind,
     LoadStatus,
-    ShareSheetResult,
 } from "braindance";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "../App";
@@ -32,6 +31,7 @@ import {
     giveawayPage,
     giveawayView,
     igdbCover,
+    image,
     shelf,
     versionChips,
 } from "../testing/fakes";
@@ -99,8 +99,9 @@ describe("Game page", () => {
         expect(screen.getByText("Based on 2 players")).toBeTruthy();
     });
 
-    it("shares the Kotlin link from a menu where the browser has no share sheet", async () => {
+    it("shares the page's link from a menu where the browser has no share sheet", async () => {
         const writeText = vi.fn(() => Promise.resolve());
+        vi.stubEnv("VITE_WEB_ORIGIN", "https://app.test");
         vi.stubGlobal("navigator", { ...navigator, share: undefined, clipboard: { writeText } });
         const fake = fakeApp();
         startWith(fake, "openGame", gameView(DetailPhase.Ready, gamePage()));
@@ -108,12 +109,11 @@ describe("Game page", () => {
         const share = screen.getByRole("button", { name: "Share Phantom Blade Zero" });
         await userEvent.click(share);
         expect(share.getAttribute("aria-expanded")).toBe("true");
-        expect(fake.app.share.targets).toHaveBeenCalledWith(
-            "https://app.test/games/42",
-            strings.shareMessage("Phantom Blade Zero"),
-        );
         const menu = document.getElementById(share.getAttribute("aria-controls") ?? "") as HTMLElement;
-        expect(within(menu).getByRole("link", { name: /Email/ }).getAttribute("href")).toMatch(/^mailto:/);
+        const message = encodeURIComponent(strings.shareMessage("Phantom Blade Zero")).replaceAll("'", "%27");
+        expect(within(menu).getByRole("link", { name: /Email/ }).getAttribute("href")).toBe(
+            `mailto:?subject=${message}&body=https%3A%2F%2Fapp.test%2Fgames%2F42`,
+        );
         expect(within(menu).getByRole("link", { name: /^X/ }).getAttribute("rel")).toBe("noopener noreferrer");
         await userEvent.keyboard("{Escape}");
         expect(share.getAttribute("aria-expanded")).toBe("false");
@@ -123,40 +123,42 @@ describe("Game page", () => {
         await userEvent.click(screen.getByRole("button", { name: strings.copyLink }));
         expect(writeText).toHaveBeenCalledWith("https://app.test/games/42");
         expect(share.getAttribute("aria-expanded")).toBe("false");
+        vi.unstubAllEnvs();
     });
 
-    it("opens the system's share sheet through Kotlin on a large screen where the browser has one", async () => {
+    it("opens the system's share sheet on a large screen where the browser has one", async () => {
+        const sheet = vi.fn(() => Promise.resolve());
+        vi.stubEnv("VITE_WEB_ORIGIN", "https://app.test");
+        vi.stubGlobal("navigator", { ...navigator, share: sheet });
         const fake = fakeApp();
-        vi.mocked(fake.app.share.openSheet).mockImplementation((_url, _text, onResult) =>
-            onResult(ShareSheetResult.Shared),
-        );
         startWith(fake, "openGame", gameView(DetailPhase.Ready, gamePage()));
         await renderApp("/games/42", fake);
         const share = screen.getByRole("button", { name: "Share Phantom Blade Zero" });
         await userEvent.click(share);
-        expect(fake.app.share.openSheet).toHaveBeenCalledWith(
-            "https://app.test/games/42",
-            strings.shareMessage("Phantom Blade Zero"),
-            expect.any(Function),
-        );
+        expect(sheet).toHaveBeenCalledWith({
+            title: strings.shareMessage("Phantom Blade Zero"),
+            url: "https://app.test/games/42",
+        });
         expect(share.getAttribute("aria-expanded")).toBe("false");
-        expect(fake.app.share.targets).not.toHaveBeenCalled();
+        expect(screen.queryByRole("link", { name: /Email/ })).toBeNull();
+        vi.unstubAllEnvs();
     });
 
     it("stays quiet when the share sheet is closed without sharing", async () => {
         const writeText = vi.fn(() => Promise.resolve());
-        vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
+        const sheet = vi.fn(() => Promise.reject(new DOMException("closed", "AbortError")));
+        vi.stubEnv("VITE_WEB_ORIGIN", "https://app.test");
+        vi.stubGlobal("navigator", { ...navigator, share: sheet, clipboard: { writeText } });
         const fake = fakeApp();
-        vi.mocked(fake.app.share.openSheet).mockImplementation((_url, _text, onResult) =>
-            onResult(ShareSheetResult.Cancelled),
-        );
         startWith(fake, "openGame", gameView(DetailPhase.Ready, gamePage()));
         await renderApp("/games/42", fake);
         const share = screen.getByRole("button", { name: "Share Phantom Blade Zero" });
         await userEvent.click(share);
+        expect(sheet).toHaveBeenCalled();
         expect(share.getAttribute("aria-expanded")).toBe("false");
         expect(writeText).not.toHaveBeenCalled();
         expect(screen.queryByRole("status", { name: strings.linkCopied })).toBeNull();
+        vi.unstubAllEnvs();
     });
 
     it("says what failed and retries through Kotlin, with the offline message for no connection", async () => {
@@ -499,7 +501,8 @@ describe("Game page", () => {
         await renderApp("/games/42", fake);
         expect(screen.getByRole("link", { name: strings.back })).toBeTruthy();
         expect(screen.queryByRole("navigation", { name: strings.mainNavigation })).toBeNull();
-        expect(screen.getByRole("button", { name: strings.game.addToWishlist })).toBeTruthy();
+        // A guest's library buttons lead to sign-in.
+        expect(screen.getByRole("link", { name: strings.game.addToWishlist }).getAttribute("href")).toBe("/sign-in");
     });
 });
 
@@ -692,7 +695,7 @@ describe("Event page", () => {
         ...eventCard(1, EventStatusKey.Ended, "INDIE Live Expo"),
         dateKind: EventDateKind.Absolute,
         dateValue: "Dec 1, 2026, 4:00 AM",
-        dayValue: "Dec 1, 2026",
+        startDay: "Dec 1, 2026",
     } as unknown as EventCard;
 
     it("shows an ended event with its day, time, stream, and featured games", async () => {
@@ -709,6 +712,23 @@ describe("Event page", () => {
         expect(screen.getByText("2")).toBeTruthy();
         const trail = screen.getByRole("navigation", { name: strings.breadcrumb });
         expect(within(trail).getByRole("link", { name: strings.gamingEvents }).getAttribute("href")).toBe("/events");
+    });
+
+    it("gives its logo the logo's own ratio once it loads, so a square logo shows whole", async () => {
+        const fake = fakeApp();
+        const logo = "https://images.igdb.com/igdb/image/upload/t_logo_med/el1.webp";
+        startWith(fake, "openEvent", eventView(EventPhase.Ready, { ...ended, logo: image(logo) } as EventCard));
+        await renderApp("/events/1", fake);
+        const art = document.querySelector(".bd-detail-art") as HTMLElement;
+        const img = art.querySelector("img") as HTMLImageElement;
+
+        expect(art.classList.contains("bd-detail-art--image-ratio")).toBe(true);
+        expect(art.style.getPropertyValue("--bd-image-ratio")).toBe("");
+        Object.defineProperty(img, "naturalWidth", { value: 160, configurable: true });
+        Object.defineProperty(img, "naturalHeight", { value: 160, configurable: true });
+        fireEvent.load(img);
+
+        expect(art.style.getPropertyValue("--bd-image-ratio")).toBe("1");
     });
 
     it("keeps its games' covers at full size on phones, since two fill the screen", async () => {
@@ -783,7 +803,7 @@ describe("Event dates on cards", () => {
             ...eventCard(1, EventStatusKey.Ended),
             dateKind: EventDateKind.Absolute,
             dateValue: "Dec 1, 2026, 12:54 PM",
-            dayValue: "Dec 1, 2026",
+            startDay: "Dec 1, 2026",
         } as unknown as Parameters<typeof eventDate>[0];
     }
 });

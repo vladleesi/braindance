@@ -4,7 +4,7 @@
 // Chrome comes from CHROME_BIN or the platform's usual place. No request can leave this computer: every host name but
 // localhost resolves to nothing, and every other request, an IP address included, goes to a local proxy that closes
 // the connection. Only the live mode names hosts that may be reached (`reachableHosts`), and only those. Each page gets
-// its own browser context, so pages share no storage or cache.
+// its own browser context, so pages share no storage or cache, unless a test asks for another tab of one.
 
 import { spawn } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
@@ -119,16 +119,23 @@ export async function launchChrome(flags = [], { reachableHosts = [] } = {}) {
             socket.send(JSON.stringify({ id, method, params, sessionId }));
         });
 
-    /** A page in a new, empty browser context. */
-    async function newPage({ width = 1440, height = 900 } = {}) {
-        const { browserContextId } = await send("Target.createBrowserContext", {
-            proxyServer: `http://127.0.0.1:${proxy.address().port}`,
-            proxyBypassList: bypassList,
-        });
+    /**
+     * A page in a new, empty browser context, or, with [sameContextAs], another tab of that page's context, which
+     * shares its storage. A page of a shared context closes only its own tab, and the page that made the context
+     * closes the context with every tab in it.
+     */
+    async function newPage({ width = 1440, height = 900, sameContextAs = null } = {}) {
+        const { browserContextId } = sameContextAs
+            ? { browserContextId: sameContextAs.browserContextId }
+            : await send("Target.createBrowserContext", {
+                  proxyServer: `http://127.0.0.1:${proxy.address().port}`,
+                  proxyBypassList: bypassList,
+              });
         const { targetId } = await send("Target.createTarget", { url: "about:blank", browserContextId });
         const { sessionId } = await send("Target.attachToTarget", { targetId, flatten: true });
         listeners.set(sessionId, []);
         const page = {
+            browserContextId,
             send: (method, params) => send(method, params, sessionId),
             on: (listener) => listeners.get(sessionId).push(listener),
             async evaluate(expression) {
@@ -160,7 +167,8 @@ export async function launchChrome(flags = [], { reachableHosts = [] } = {}) {
             },
             async close() {
                 listeners.delete(sessionId);
-                await send("Target.disposeBrowserContext", { browserContextId }).catch(() => {});
+                if (sameContextAs) await send("Target.closeTarget", { targetId }).catch(() => {});
+                else await send("Target.disposeBrowserContext", { browserContextId }).catch(() => {});
             },
         };
         await page.resize(width, height);

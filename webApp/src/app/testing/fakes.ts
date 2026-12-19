@@ -17,6 +17,7 @@ import {
     type BraindanceWeb,
     CardLabelKind,
     DetailPhase,
+    type DeviceRow,
     type DiscoverScreen,
     type DiscoverView,
     type ErrorKind,
@@ -41,7 +42,9 @@ import {
     type GiveawayView,
     type HomeScreen,
     type HomeView,
+    ImageSize,
     type ImageSources,
+    LibrarySection,
     type ListKind,
     type ListScreen,
     type ListView,
@@ -49,66 +52,47 @@ import {
     type MediaItem,
     MediaKind,
     MethodActionKind,
+    MethodDetailKind,
     MethodKind,
     type MethodRow,
+    MethodTitleKind,
     MoreKind,
     PageKind,
     type PageRef,
+    PasskeyAddKind,
+    PasskeyKindKey,
+    PasskeyNoteKind,
+    type PasskeyRow,
     PasskeyStepKind,
     PlatformKey,
     ProviderKind,
-    type ReleaseWeek,
     SearchPhase,
     type SearchView,
     SecurityActionKind,
     type SecurityRow,
     SecurityRowKind,
     type SessionView,
-    ShareSheetResult,
     type Shelf,
     SignInMethodKind,
     type SignInScreen,
     SignInStageKind,
     type SignInView,
-    ThemeKind,
-    type ThemeView,
 } from "braindance";
 import { vi } from "vitest";
+import { type Preferences, ThemeKind, type ThemeView } from "../bridge/preferences";
 import type { RouteTable } from "../router/router";
+import { type FakeLibrary, type FakeLibraryList, fakeGameLibrary, fakeLibraryParts } from "./libraryFakes";
 
-/** A Kotlin Observable: the same value until [set] changes it, and each listener told once per change. */
-export class FakeObservable<T> {
-    private readonly listeners = new Set<() => void>();
-    subscriptions = 0;
+export { FakeObservable } from "./observable";
 
-    constructor(private value: T) {}
+import { FakeObservable } from "./observable";
 
-    get(): T {
-        return this.value;
-    }
-
-    subscribe(listener: () => void): () => void {
-        this.subscriptions += 1;
-        const own = () => listener();
-        this.listeners.add(own);
-        return () => {
-            this.listeners.delete(own);
-        };
-    }
-
-    set(next: T): void {
-        if (next === this.value) return;
-        this.value = next;
-        for (const listener of [...this.listeners]) listener();
-    }
-
-    get listenerCount(): number {
-        return this.listeners.size;
-    }
-}
-
-export function pageRef(kind: PageKind, id: number | null = null): PageRef {
-    return { kind, id } as unknown as PageRef;
+export function pageRef(
+    kind: PageKind,
+    id: number | null = null,
+    extra: { section?: LibrarySection; listId?: string } = {},
+): PageRef {
+    return { kind, id, section: null, listId: null, ...extra } as unknown as PageRef;
 }
 
 const fixed: Record<string, PageKind> = {
@@ -122,6 +106,13 @@ const fixed: Record<string, PageKind> = {
     "/releases": PageKind.Releases,
     "/news": PageKind.News,
     "/library": PageKind.Library,
+    "/library/playing": PageKind.Library,
+    "/library/completed": PageKind.Library,
+    "/library/backlog": PageKind.Library,
+    "/library/paused": PageKind.Library,
+    "/library/dropped": PageKind.Library,
+    "/library/wishlist": PageKind.Library,
+    "/library/lists": PageKind.Library,
     "/profile": PageKind.Profile,
     "/sign-in": PageKind.SignIn,
     "/account": PageKind.Account,
@@ -138,7 +129,15 @@ export class FakeRoutes implements RouteTable {
     resolve(appPath: string): PageRef | null {
         const path = appPath.length > 1 ? appPath.replace(/\/$/, "") : appPath;
         const kind = fixed[path];
-        if (kind) return pageRef(kind);
+        if (kind) {
+            const part = /^\/library\/([a-z]+)$/.exec(path)?.[1];
+            const section = part
+                ? LibrarySection.valueOf(part.charAt(0).toUpperCase() + part.slice(1))
+                : LibrarySection.All;
+            return kind === PageKind.Library ? pageRef(kind, null, { section }) : pageRef(kind);
+        }
+        const list = /^\/lists\/([0-9a-f-]{36})$/.exec(path)?.[1];
+        if (list) return pageRef(PageKind.LibraryList, null, { listId: list });
         const match = /^\/([a-z-]+)\/([1-9][0-9]*)$/.exec(path);
         const detail = match?.[1] ? withId[match[1]] : undefined;
         return detail ? pageRef(detail, Number(match?.[2])) : null;
@@ -153,6 +152,10 @@ export class FakeRoutes implements RouteTable {
                 return `/giveaway/${id}`;
             case "Event":
                 return `/events/${id}`;
+            case "LibraryList":
+                return `/lists/${page.listId}`;
+            case "Library":
+                return this.librarySection(page.section ?? LibrarySection.All);
             default:
                 return Object.entries(fixed).find(([, kind]) => kind.name === page.kind.name)?.[0] ?? "/";
         }
@@ -171,6 +174,9 @@ export class FakeRoutes implements RouteTable {
     releases = () => "/releases";
     news = () => "/news";
     library = () => "/library";
+    librarySection = (section: { name: string }) =>
+        section.name === "All" ? "/library" : `/library/${section.name.toLowerCase()}`;
+    libraryList = (id: string) => `/lists/${id}`;
 }
 
 /** A shelf in [status] with [items], failed for [error]. */
@@ -178,15 +184,22 @@ export function shelf<T>(status: LoadStatus = LoadStatus.Loading, items: T[] = [
     return { status, items, error } as unknown as Shelf<T>;
 }
 
-/** An IGDB cover as Kotlin gives one: the 720p size with the smaller sizes in the full list and the compact list. */
+/** An image as Kotlin gives one: its address and, for an IGDB image, its address at each size, smallest first. */
+export function image(src: string, variants: [ImageSize, string][] = []): ImageSources {
+    return {
+        src,
+        variants: variants.map(([size, url]) => ({ size, url })),
+    } as unknown as ImageSources;
+}
+
+/** An IGDB cover as Kotlin gives one: the 720p size with the addresses of the two smaller sizes before it. */
 export function igdbCover(id: string): ImageSources {
     const size = (name: string) => `https://images.igdb.com/igdb/image/upload/${name}/${id}.webp`;
-    const compactSrcSet = `${size("t_cover_small_2x")} 180w, ${size("t_cover_big")} 264w`;
-    return {
-        src: size("t_720p"),
-        srcSet: `${compactSrcSet}, ${size("t_720p")} 540w`,
-        compactSrcSet,
-    } as unknown as ImageSources;
+    return image(size("t_720p"), [
+        [ImageSize.CoverSmall2x, size("t_cover_small_2x")],
+        [ImageSize.CoverBig, size("t_cover_big")],
+        [ImageSize.CoverP720, size("t_720p")],
+    ]);
 }
 
 /** A game card that opens /games/[id]. */
@@ -195,17 +208,13 @@ export function game(
     title = `Game ${id}`,
     label: CardLabelKind | null = CardLabelKind.NewRelease,
     labelValue: string | null = null,
-    image: ImageSources = {
-        src: `https://images.igdb.com/igdb/image/upload/t_720p/cover${id}.webp`,
-        srcSet: null,
-        compactSrcSet: null,
-    },
+    cover: ImageSources = image(`https://images.igdb.com/igdb/image/upload/t_720p/cover${id}.webp`),
 ): GameCard {
     return {
         id,
         title,
         path: `/games/${id}`,
-        image,
+        image: cover,
         labelKind: label,
         labelValue,
     } as unknown as GameCard;
@@ -239,7 +248,6 @@ export function eventCard(
         status,
         dateKind: EventDateKind.InDays,
         dateValue: "",
-        dayValue: "",
         daysAway: 2,
         startDay: "Dec 1, 2026",
         endDay: null,
@@ -259,7 +267,7 @@ export function homeView(status: LoadStatus = LoadStatus.Loading): HomeView {
         giveaways: shelf(status),
         events: shelf(status),
         refreshing: false,
-        heroCovers: [],
+        coverSeed: 1,
     } as unknown as HomeView;
 }
 
@@ -328,11 +336,10 @@ export interface FakeList {
 
 export function eventsView(
     phase: LoadStatus = LoadStatus.Loading,
-    liveAndUpcoming: EventCard[] = [],
-    past: EventCard[] = [],
+    events: EventCard[] = [],
     error: ErrorKind | null = null,
 ): EventsView {
-    return { phase, liveAndUpcoming, past, error, shareUrl: "https://app.test/events" } as unknown as EventsView;
+    return { phase, events, error, shareUrl: "https://app.test/events" } as unknown as EventsView;
 }
 
 export interface FakeEvents {
@@ -343,7 +350,7 @@ export interface FakeEvents {
 
 function themeView(kind: ThemeKind): ThemeView {
     const lightOverride = kind === ThemeKind.Light ? true : kind === ThemeKind.Dark ? false : null;
-    return { mode: kind, lightOverride } as unknown as ThemeView;
+    return { mode: kind, lightOverride };
 }
 
 /** A search view in [phase] for [text], with [games] as results. */
@@ -374,7 +381,7 @@ export function mediaItem(number: number, kind: MediaKind = MediaKind.Screenshot
         kind,
         key: `${video ? "video" : "shot"}-${number}`,
         thumb: `https://images.test/thumb-${number}.jpg`,
-        preview: { src: `https://images.test/preview-${number}.jpg`, srcSet: null, compactSrcSet: null },
+        preview: image(`https://images.test/preview-${number}.jpg`),
         hdPoster: video ? `https://images.test/poster-${number}.jpg` : null,
         original: video ? null : `https://images.test/original-${number}.jpg`,
         embedUrl: video ? `https://www.youtube-nocookie.com/embed/vid${number}?autoplay=1` : null,
@@ -395,8 +402,8 @@ export function gamePage(
         name,
         summary: "A swordsman has sixty-six days to live.",
         storyline: null,
-        cover: { src: "https://images.test/cover.jpg", srcSet: null, compactSrcSet: null },
-        backdrop: { src: "https://images.test/backdrop.jpg", srcSet: null, compactSrcSet: null },
+        cover: image("https://images.test/cover.jpg"),
+        backdrop: image("https://images.test/backdrop.jpg"),
         releaseDate: "Oct 29, 2026",
         platforms: [PlatformKey.PC],
         platformNames: ["PC", "PlayStation 5"],
@@ -453,7 +460,7 @@ export function gameView(
     } as unknown as GameView;
 }
 
-export interface FakeGame {
+export interface FakeGame extends ReturnType<typeof fakeGameLibrary> {
     id: number;
     state: FakeObservable<GameView>;
     dispose: ReturnType<typeof vi.fn>;
@@ -466,7 +473,7 @@ export interface FakeGame {
 export function giveawayPage(overrides: Partial<Record<keyof GiveawayPage, unknown>> = {}): GiveawayPage {
     return {
         title: "Untitled Goose Game (Epic Games) Giveaway",
-        image: { src: "https://api.test/images/giveaway.png", srcSet: null, compactSrcSet: null },
+        image: image("https://api.test/images/giveaway.png"),
         worth: "$19.99",
         type: "Game",
         claimedCount: 12480,
@@ -650,55 +657,69 @@ function fakeSignIn(returnTo: string | null): FakeSignIn {
     };
 }
 
+/**
+ * A plain object with exactly the readable members of [T], standing in for a Kotlin view. The library's classes cannot
+ * be built here, so the shape is the check: a member that is renamed, retyped, removed or added fails the type check.
+ */
+type Shape<T> = { -readonly [K in keyof T]: T[K] };
+
+function shaped<T>(shape: Shape<T>): T {
+    return shape as unknown as T;
+}
+
 export function accountInfo(overrides: Partial<Record<keyof AccountInfo, unknown>> = {}): AccountInfo {
     return {
-        label: "player@example.com",
-        signedInWith: SignInMethodKind.Password,
-        authenticatorOn: false,
-        recoveryCodesLeft: 0,
-        hasPassword: true,
-        passkeyCount: 0,
+        ...shaped<AccountInfo>({
+            label: "player@example.com",
+            signedInWith: SignInMethodKind.Password,
+            authenticatorOn: false,
+            recoveryCodesLeft: 0,
+            hasPassword: true,
+            passkeyCount: 0,
+        }),
         ...overrides,
     } as unknown as AccountInfo;
 }
 
 export function methodRows(): MethodRow[] {
     return [
-        {
+        shaped<MethodRow>({
             kind: MethodKind.Email,
-            connected: true,
-            hasPassword: true,
-            detail: "player@example.com",
+            title: MethodTitleKind.EmailAndPassword,
+            detail: MethodDetailKind.Address,
+            address: "player@example.com",
             action: MethodActionKind.ChangePassword,
-        },
-        {
+        }),
+        shaped<MethodRow>({
             kind: MethodKind.Google,
-            connected: false,
-            hasPassword: false,
-            detail: null,
+            title: MethodTitleKind.Google,
+            detail: MethodDetailKind.NotConnected,
+            address: null,
             action: MethodActionKind.Connect,
-        },
-    ] as unknown as MethodRow[];
+        }),
+    ];
 }
 
 export function securityRows(on = false): SecurityRow[] {
     const rows = [
-        {
+        shaped<SecurityRow>({
             kind: SecurityRowKind.Authenticator,
             on,
             recoveryCodesLeft: null,
             action: on ? SecurityActionKind.TurnOff : SecurityActionKind.SetUp,
-        },
+        }),
     ];
     if (on) {
-        rows.push({
-            kind: SecurityRowKind.RecoveryCodes,
-            on: true,
-            recoveryCodesLeft: 8,
-            action: SecurityActionKind.NewCodes,
-        } as never);
+        rows.push(
+            shaped<SecurityRow>({
+                kind: SecurityRowKind.RecoveryCodes,
+                on: true,
+                recoveryCodesLeft: 8,
+                action: SecurityActionKind.NewCodes,
+            }),
+        );
     }
-    return rows as unknown as SecurityRow[];
+    return rows;
 }
 
 export function panelView(
@@ -711,7 +732,6 @@ export function panelView(
         codeSentTo: null,
         withAuthenticator: false,
         offersPasskey: false,
-        qrAvailable: false,
         recoveryCodeCount: 0,
         ...overrides,
     } as unknown as AccountPanelView;
@@ -724,26 +744,59 @@ export function accountView(
 ): AccountView {
     const ready = phase === AccountPhase.Ready;
     return {
-        phase,
-        loadProblem: null,
-        account: ready ? accountInfo() : null,
-        methods: ready ? methodRows() : [],
-        security: ready ? securityRows() : [],
-        passkeys: [],
-        passkeysUnread: false,
-        addPasskeyOffered: ready,
-        passkeysUnsupported: false,
-        passkeyStep: PasskeyStepKind.Idle,
-        sessions: ready
-            ? [{ id: "s1", name: "Chrome on macOS", current: true, activeNow: true, lastActiveOn: null }]
-            : [],
-        panel: null,
-        busy: false,
-        problem: null,
-        notice: null,
-        signedOut: false,
+        ...shaped<AccountView>({
+            phase,
+            loadProblem: null,
+            account: ready ? accountInfo() : null,
+            methods: ready ? methodRows() : [],
+            security: ready ? securityRows() : [],
+            passkeys: [],
+            passkeyAdd: ready ? PasskeyAddKind.Offered : PasskeyAddKind.Hidden,
+            passkeyNote: ready ? PasskeyNoteKind.NoneYet : null,
+            passkeyStep: PasskeyStepKind.Idle,
+            sessions: ready ? [deviceRow({ id: "s1", name: "Chrome on macOS", current: true, activeNow: true })] : [],
+            panel: null,
+            busy: false,
+            problem: null,
+            notice: null,
+            signedOut: false,
+        }),
         ...overrides,
     } as unknown as AccountView;
+}
+
+/** A method row of the Account page. */
+export function methodRow(fields: Partial<Shape<MethodRow>> = {}): MethodRow {
+    return shaped<MethodRow>({
+        kind: MethodKind.Email,
+        title: MethodTitleKind.EmailAndPassword,
+        detail: MethodDetailKind.Address,
+        address: "player@example.com",
+        action: MethodActionKind.ChangePassword,
+        ...fields,
+    });
+}
+
+/** A passkey row of the Account page. */
+export function passkeyRow(fields: Partial<Shape<PasskeyRow>> & Pick<PasskeyRow, "id" | "name">): PasskeyRow {
+    return shaped<PasskeyRow>({
+        kind: PasskeyKindKey.Synced,
+        marksThisDevice: false,
+        addedOn: "Dec 1, 2026",
+        lastUsedOn: null,
+        ...fields,
+    });
+}
+
+/** A device row of the Account page. */
+export function deviceRow(fields: Partial<Shape<DeviceRow>> & Pick<DeviceRow, "id">): DeviceRow {
+    return shaped<DeviceRow>({
+        name: null,
+        current: false,
+        activeNow: false,
+        lastActiveOn: null,
+        ...fields,
+    });
 }
 
 export type FakeAccount = Record<
@@ -824,7 +877,6 @@ export function sessionView(
     overrides: Partial<{
         signedIn: boolean;
         label: string | null;
-        initial: string | null;
         resolving: boolean;
         signingOut: boolean;
     }> = {},
@@ -832,7 +884,6 @@ export function sessionView(
     return {
         signedIn: false,
         label: null,
-        initial: null,
         resolving: false,
         signingOut: false,
         ...overrides,
@@ -851,6 +902,8 @@ export interface FakeApp {
     };
     theme: FakeObservable<ThemeView>;
     choose: ReturnType<typeof vi.fn>;
+    /** The look preferences, which the page keeps in the browser: here a dark theme the test can drive. */
+    preferences: Preferences;
     homes: FakeHome[];
     discovers: FakeDiscover[];
     lists: FakeList[];
@@ -860,6 +913,10 @@ export interface FakeApp {
     eventPages: FakeEvent[];
     signIns: FakeSignIn[];
     accounts: FakeAccount[];
+    libraries: FakeLibrary[];
+    libraryLists: FakeLibraryList[];
+    notices: ReturnType<typeof fakeLibraryParts>["notices"];
+    libraryChoice: ReturnType<typeof fakeLibraryParts>["view"];
 }
 
 /** A started app with Kotlin's shape: a guest, an idle search, the dark theme, and Home holders the test can drive. */
@@ -869,10 +926,8 @@ export function fakeApp(): FakeApp {
     const signOut = vi.fn(() => {
         const current = session.get();
         if (current.signedIn && !current.signingOut) {
-            const { signedIn, label, initial, resolving } = current;
-            session.set(
-                sessionView({ signedIn, label: label ?? null, initial: initial ?? null, resolving, signingOut: true }),
-            );
+            const { signedIn, label, resolving } = current;
+            session.set(sessionView({ signedIn, label: label ?? null, resolving, signingOut: true }));
         }
     });
     const searchState = new FakeObservable(searchView("")) as FakeObservable<SearchView> & { text: string };
@@ -887,6 +942,7 @@ export function fakeApp(): FakeApp {
     const eventPages: FakeEvent[] = [];
     const signIns: FakeSignIn[] = [];
     const accounts: FakeAccount[] = [];
+    const library = fakeLibraryParts();
     const searchCalls = {
         setText: vi.fn((text: string) => searchState.set(searchView(text))),
         submit: vi.fn(),
@@ -897,7 +953,6 @@ export function fakeApp(): FakeApp {
         routes: new FakeRoutes(),
         session: { state: session, signOut },
         search: { state: searchState, maxLength: 128, ...searchCalls, loadMore: vi.fn(), retry: vi.fn() },
-        theme: { state: theme, choose },
         links: {
             repository: "https://github.com/example/braindance",
             releaseNotes: "https://github.com/example/braindance/releases",
@@ -913,16 +968,6 @@ export function fakeApp(): FakeApp {
             gamerPower: "https://gamerpower.example",
             supportEmail: "support@example.com",
             supportMail: "mailto:support@example.com",
-        },
-        share: {
-            // No share sheet unless a test opens one, as in a desktop browser without Web Share.
-            openSheet: vi.fn((_url: string, _text: string, onResult: (result: ShareSheetResult) => void) =>
-                onResult(ShareSheetResult.Unavailable),
-            ),
-            targets: vi.fn((url: string, text: string) => [
-                { kind: { name: "Email" }, url: `mailto:?subject=${text}&body=${url}` },
-                { kind: { name: "X" }, url: `https://x.example/post?url=${url}` },
-            ]),
         },
         build: { version: "0.39.0", staging: false, sourceCommit: null },
         authRules: fakeAuthRules(),
@@ -970,6 +1015,7 @@ export function fakeApp(): FakeApp {
         }),
         openGame: vi.fn((id: number): GameScreen => {
             const screen: FakeGame = {
+                ...fakeGameLibrary(id),
                 id,
                 state: new FakeObservable(gameView()),
                 dispose: vi.fn(),
@@ -995,18 +1041,7 @@ export function fakeApp(): FakeApp {
             eventPages.push(screen);
             return screen as unknown as EventScreen;
         }),
-        releaseWeek: vi.fn(
-            (): ReleaseWeek =>
-                ({
-                    month: "December 2026",
-                    days: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((weekday, index) => ({
-                        weekday,
-                        narrowWeekday: weekday.charAt(0),
-                        dayOfMonth: 7 + index,
-                        today: index === 1,
-                    })),
-                }) as unknown as ReleaseWeek,
-        ),
+        ...library.parts,
     } as unknown as BraindanceWeb;
     return {
         app,
@@ -1016,6 +1051,10 @@ export function fakeApp(): FakeApp {
         searchCalls,
         theme,
         choose,
+        preferences: {
+            theme: { state: theme, choose },
+            libraryView: library.view,
+        },
         homes,
         discovers,
         lists,
@@ -1025,5 +1064,9 @@ export function fakeApp(): FakeApp {
         eventPages,
         signIns,
         accounts,
+        libraries: library.libraries,
+        libraryLists: library.libraryLists,
+        notices: library.notices,
+        libraryChoice: library.view,
     };
 }

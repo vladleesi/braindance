@@ -8,9 +8,6 @@ import dev.vladleesi.braindanceapp.data.auth.AuthProblem
 import dev.vladleesi.braindanceapp.data.auth.AuthRepository
 import dev.vladleesi.braindanceapp.data.auth.AuthState
 import dev.vladleesi.braindanceapp.logger.BLogger
-import dev.vladleesi.braindanceapp.system.LIGHT_THEME_KEY
-import dev.vladleesi.braindanceapp.system.THEME_KEY
-import dev.vladleesi.braindanceapp.system.ThemeMode
 import dev.vladleesi.braindanceapp.ui.components.ProjectUrls
 import dev.vladleesi.braindanceapp.ui.viewmodels.ProfileAccount
 import dev.vladleesi.braindanceapp.ui.viewmodels.ProfileAccountViewModel
@@ -22,15 +19,14 @@ import kotlin.js.JsExport
 
 /**
  * Whether someone is signed in, for the header, its menu, and Profile. [label] is the account's display name, else its
- * first address, as soon as it is known, and [initial] is the one character that stands for it in the avatar. While
- * the label is being read without one, [resolving] is true and a placeholder shows instead of a guess. [signingOut]
+ * first address, as soon as it is known. While the label is being read without one, [resolving] is true and a
+ * placeholder shows instead of a guess. [signingOut]
  * is true from the moment Sign out starts until this browser is signed out.
  */
 @JsExport
 class SessionView internal constructor(
     val signedIn: Boolean,
     val label: String?,
-    val initial: String?,
     val resolving: Boolean,
     val signingOut: Boolean,
 )
@@ -93,7 +89,6 @@ class SessionHolder internal constructor(
                 SessionView(
                     signedIn = false,
                     label = null,
-                    initial = null,
                     resolving = false,
                     signingOut = inputs.signingOut,
                 )
@@ -101,67 +96,9 @@ class SessionHolder internal constructor(
                 SessionView(
                     signedIn = true,
                     label = account.name,
-                    initial = initialOf(account.name),
                     resolving = account.resolving,
                     signingOut = inputs.signingOut,
                 )
-        }
-}
-
-@JsExport
-enum class ThemeKind {
-    Light,
-    System,
-    Dark,
-}
-
-/**
- * The chosen theme. [lightOverride] is true or false when the person chose one, and null to follow the device, which
- * the web app reads from `prefers-color-scheme`.
- */
-@JsExport
-class ThemeView internal constructor(
-    val mode: ThemeKind,
-    val lightOverride: Boolean?,
-)
-
-/** The theme choice, kept in `localStorage` under the key the page's startup script reads before it paints. */
-@JsExport
-class ThemeHolder internal constructor(
-    private val storage: PreferenceStorage,
-) {
-    private val view = DerivedView(restore(), ::toView)
-
-    val state: Observable<ThemeView> = view.observable
-
-    fun choose(choice: ThemeKind) {
-        val next = choice.toMode()
-        storage.set(THEME_KEY, next.storedValue)
-        view.publish(next)
-    }
-
-    private fun restore(): ThemeMode =
-        ThemeMode.restore(
-            stored = storage.get(THEME_KEY),
-            legacyLight = storage.get(LIGHT_THEME_KEY)?.toBooleanStrictOrNull(),
-        )
-
-    private fun toView(mode: ThemeMode): ThemeView =
-        ThemeView(
-            mode =
-                when (mode) {
-                    ThemeMode.Light -> ThemeKind.Light
-                    ThemeMode.System -> ThemeKind.System
-                    ThemeMode.Dark -> ThemeKind.Dark
-                },
-            lightOverride = mode.lightOverride,
-        )
-
-    private fun ThemeKind.toMode(): ThemeMode =
-        when (this) {
-            ThemeKind.Light -> ThemeMode.Light
-            ThemeKind.System -> ThemeMode.System
-            ThemeKind.Dark -> ThemeMode.Dark
         }
 }
 

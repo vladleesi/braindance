@@ -3,6 +3,7 @@
 package dev.vladleesi.braindanceapp.navigation
 
 import dev.vladleesi.braindanceapp.navigation.routes.Compilation
+import dev.vladleesi.braindanceapp.navigation.routes.LibrarySection
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -22,7 +23,7 @@ class AppPageTest {
             AppPage.Discover,
             AppPage.Releases,
             AppPage.News,
-            AppPage.Library,
+            AppPage.LibraryList(LIST_ID),
             AppPage.Profile,
             AppPage.SignIn,
             AppPage.Account,
@@ -31,7 +32,7 @@ class AppPageTest {
             AppPage.Game(7),
             AppPage.Game(Int.MAX_VALUE),
             AppPage.Giveaway(12),
-        ) + Compilation.entries.map(AppPage::List)
+        ) + Compilation.entries.map(AppPage::List) + LibrarySection.entries.map { AppPage.Library(it) }
 
     @Test
     fun everyPageIsReadBackFromItsAddressAndItsLink() {
@@ -49,6 +50,33 @@ class AppPageTest {
         assertEquals(origin + "/all-time", AppPage.List(Compilation.AllTime).shareUrl(origin))
         assertNull(webPathToPage("/all-time/"))
         assertNull(webPathToPage("/alltime"))
+    }
+
+    @Test
+    fun everyPartOfTheLibraryHasItsOwnAddressAndAListIsReadOnlyByACanonicalUuid() {
+        assertEquals("/library", AppPage.Library().toWebPath())
+        assertEquals("/library/paused", AppPage.Library(LibrarySection.Paused).toWebPath())
+        assertEquals(AppPage.Library(LibrarySection.Lists), webPathToPage("/library/lists"))
+        assertEquals("/lists/$LIST_ID", AppPage.LibraryList(LIST_ID).toWebPath())
+        assertEquals(AppPage.LibraryList(LIST_ID), webPathToPage("/lists/$LIST_ID"))
+        for (
+        path in
+        listOf(
+            "/lists",
+            "/lists/",
+            "/lists/abc",
+            "/lists/${LIST_ID.uppercase()}",
+            "/lists/00000000-0000-0000-0000-000000000000",
+            "/lists/$LIST_ID/",
+            "/lists/${LIST_ID.dropLast(1)}",
+            "/library/other",
+            "/library/lists/$LIST_ID",
+            "/library/Playing",
+        )
+        ) {
+            assertNull(webPathToPage(path), path)
+            assertNull(appLinkPage(origin + path, origin), path)
+        }
     }
 
     @Test
@@ -91,6 +119,7 @@ class AppPageTest {
         }
 
     private companion object {
+        const val LIST_ID = "4b1f3a2e-0c5d-4e6f-8a7b-9c0d1e2f3a4b"
         const val SEED = 20261208
         const val ATTEMPTS = 3000
         val prefixes =

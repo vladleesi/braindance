@@ -14,9 +14,10 @@ import org.junit.runner.RunWith
 /**
  * Records the code paths of a cold start, of browsing Home and a section's full list, of Discover's shelves and the
  * full list behind them, and of searching games on Discover, which the release build then precompiles. The journeys
- * wait for live data, so run them with the backend reachable. The two journeys that go further down a screen than the
+ * wait for live data, so run them with the backend reachable. The journeys that go further down a screen than the
  * first fling fail loudly when what they look for never shows, because a profile recorded without it would miss the
- * path silently.
+ * path silently. The Library and a game's library buttons are recorded signed out: a profile build never signs in, so
+ * the signed-in paths, such as the on-device store, stay unrecorded.
  */
 @RunWith(AndroidJUnit4::class)
 class BaselineProfileGenerator {
@@ -107,6 +108,28 @@ class BaselineProfileGenerator {
         }
 
     @Test
+    fun browseLibraryAndGameAsGuest() =
+        rule.collect(packageName = PACKAGE_NAME) {
+            pressHome()
+            startActivityAndWait()
+            // The profile is recorded signed out, since a profile build never signs in: the Library shows its guest
+            // block, and the game page its hero with the library buttons that lead to sign-in.
+            device.wait(Until.findObject(By.text(LIBRARY_LABEL)), CONTENT_TIMEOUT_MILLIS)?.click()
+                ?: error("The $LIBRARY_LABEL tab never showed")
+            check(device.wait(Until.hasObject(By.text(GUEST_TITLE)), CONTENT_TIMEOUT_MILLIS)) {
+                "The Library never showed \"$GUEST_TITLE\""
+            }
+            device.wait(Until.findObject(By.text(HOME_LABEL)), CONTENT_TIMEOUT_MILLIS)?.click()
+                ?: error("The $HOME_LABEL tab never showed")
+            device.wait(Until.hasObject(By.descStartsWith(COVER_DESCRIPTION_PREFIX)), CONTENT_TIMEOUT_MILLIS)
+            device.findObject(By.descStartsWith(COVER_DESCRIPTION_PREFIX))?.click()
+                ?: error("Home never showed a game to open")
+            check(device.wait(Until.hasObject(By.text(ADD_TO_COLLECTION)), CONTENT_TIMEOUT_MILLIS)) {
+                "The game page never showed \"$ADD_TO_COLLECTION\""
+            }
+        }
+
+    @Test
     fun searchGames() =
         rule.collect(packageName = PACKAGE_NAME) {
             pressHome()
@@ -133,6 +156,10 @@ class BaselineProfileGenerator {
         const val PACKAGE_NAME = "dev.vladleesi.braindanceapp"
         const val CONTENT_TIMEOUT_MILLIS = 15_000L
         const val DISCOVER_LABEL = "Discover"
+        const val LIBRARY_LABEL = "Library"
+        const val HOME_LABEL = "Home"
+        const val GUEST_TITLE = "Sign in to start your library"
+        const val ADD_TO_COLLECTION = "Add to collection"
         const val SEE_ALL_PREFIX = "See all "
         const val EDIT_TEXT_CLASS = "android.widget.EditText"
 

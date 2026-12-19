@@ -39,7 +39,13 @@ const vectors = JSON.parse(readFileSync(join(here, "../edgeTest/route-vectors.js
 const GAME = "/games/101";
 const HOME_HEADING = "Discover your next obsession.";
 // The only keys the app may keep in browser storage.
-const STORAGE_KEYS = ["braindance.theme", "braindance.signedIn", "braindance.passkeys", "braindance.returnTo"];
+const STORAGE_KEYS = [
+    "braindance.theme",
+    "braindance.signedIn",
+    "braindance.passkeys",
+    "braindance.returnTo",
+    "braindance.libraryView",
+];
 
 const SHELVES_WITH_CARDS = `[...document.querySelectorAll('main section')]
     .filter((s) => s.querySelector('a[href^="/games/"], a[href^="/giveaway/"], a[href^="/events/"]')).length`;
@@ -234,6 +240,7 @@ describe(`web app in ${mode} mode`, () => {
 
     themeJourney();
     pictureJourney();
+    libraryGuestJourney();
     if (mode === "fixtures") fixtureJourneys();
     else offlineJourneys();
 });
@@ -623,6 +630,97 @@ function offlineJourneys() {
         },
         { allowedErrors: API_FAILURE },
     );
+
+    journey(
+        "5. A page showing an account loads again when another tab signs out, and the tab that signed out does not",
+        async (first) => {
+            // Two tabs of one browser context share storage. The flag alone makes a page that account's page, and its
+            // refresh fails as the network being down, not as the session being refused, so the session stays.
+            const FLAG = "braindance.signedIn";
+            const setFlag = (value) => `localStorage.setItem(${q(FLAG)}, ${q(value)})`;
+            const second = await openPage(1440, API_FAILURE, first);
+            try {
+                await first.open("/");
+                await first.evaluate(setFlag("e2e-ann"));
+                await first.open("/library");
+                await openAccountMenu(first);
+                await first.settle(menuHasButton("Sign out"));
+                await second.open("/");
+                await openAccountMenu(second);
+                await second.settle(menuHasButton("Sign out"));
+                const marked = (page, name) => page.evaluate(`window.__tab = ${q(name)}`);
+                await marked(first, "first");
+                await marked(second, "second");
+                // The harness step must still hold right before the action it prepares.
+                for (const page of [first, second]) {
+                    assert.equal(await page.evaluate(`localStorage.getItem(${q(FLAG)})`), "e2e-ann", "the flag holds");
+                }
+                const loadsOf = (page) => page.evaluate("performance.getEntriesByType('navigation')[0].type");
+                const stays = async (page, name, why) => {
+                    await sleep(1200);
+                    assert.equal(await page.evaluate("window.__tab"), name, why);
+                };
+
+                // Another key in the shared storage is none of the page's business: the flag still names its account.
+                await second.evaluate(`localStorage.setItem("braindance.theme", "light")`);
+                await stays(first, "first", "a storage change that leaves the flag alone");
+
+                await clickInMenu(second, "Sign out");
+                // The sign-out forgot the session, offline too. Whether a "Signed out" note shows depends on the build.
+                await second.waitFor(`localStorage.getItem(${q(FLAG)}) === null`);
+                await first.waitFor("window.__tab === undefined", 15_000);
+                await first.settle("!!document.querySelector('h1')");
+                assert.equal(await loadsOf(first), "reload", "the page that stayed open loaded again");
+                await openAccountMenu(first);
+                await first.settle(
+                    `[...document.querySelectorAll('.bd-menu a')].some((a) => a.textContent.trim() === "Sign in")`,
+                );
+                assert.equal(await second.evaluate("window.__tab"), "second", "the tab that signed out stays as it is");
+                assert.notEqual(await loadsOf(second), "reload", "and did not load again");
+
+                // A guest page shows no account, so it stays when another account signs in elsewhere.
+                await marked(first, "guest");
+                await second.evaluate(setFlag("e2e-bob"));
+                await stays(first, "guest", "a guest page never loads again");
+
+                // Once it shows bob, a change to anyone else makes it leave.
+                await first.reload();
+                await openAccountMenu(first);
+                await first.settle(menuHasButton("Sign out"));
+                assert.equal(await first.evaluate(`localStorage.getItem(${q(FLAG)})`), "e2e-bob", "the flag holds");
+                await marked(first, "bob's");
+                await second.evaluate(setFlag("e2e-cy"));
+                await first.waitFor("window.__tab === undefined", 15_000);
+                await first.settle("!!document.querySelector('h1')");
+                assert.equal(await loadsOf(first), "reload");
+            } finally {
+                await second.close();
+            }
+        },
+        { allowedErrors: API_FAILURE },
+    );
+}
+
+/** Opens the header's account menu. */
+function openAccountMenu(page) {
+    return page.evaluate(`(() => {
+        const button = document.querySelector('button[aria-label="Account"]');
+        if (button.getAttribute('aria-expanded') !== 'true') button.click();
+    })()`);
+}
+
+/** Whether the account menu has a button named [label]. */
+const menuHasButton = (label) =>
+    `[...document.querySelectorAll('.bd-menu button')].some((b) => b.textContent.trim() === ${q(label)})`;
+
+/** Presses the button named [label] in the open account menu. */
+function clickInMenu(page, label) {
+    return page.evaluate(`(() => {
+        const button = [...document.querySelectorAll('.bd-menu button')]
+            .find((b) => b.textContent.trim() === ${q(label)});
+        if (!button) throw new Error('No menu button ' + ${q(label)});
+        button.click();
+    })()`);
 }
 
 /**
@@ -755,6 +853,47 @@ async function signInWithInvalidAddress(page) {
     assert.deepEqual(page.requests.slice(before), [], "nothing was sent");
 }
 
+/** A guest at any library address sees the invitation, sends no request, and the page stores no library data. */
+function libraryGuestJourney() {
+    journey("G1. A guest at every library address sees the invitation, and nothing is requested or stored", async (page) => {
+        const list = "/lists/4b1f3a2e-0c5d-4e6f-8a7b-9c0d1e2f3a4b";
+        for (const path of ["/library", "/library/playing", "/library/wishlist", "/library/lists", list]) {
+            const before = page.requests.length;
+            await page.open(path);
+            await page.settle(
+                "[...document.querySelectorAll('main h2')].some((h) => h.textContent.trim() === 'Sign in to start your library')",
+            );
+            const state = await page.state();
+            assert.ok(state.header, `${path}: the shell`);
+            assert.equal(
+                await page.evaluate("document.querySelector('main a[href=\"/sign-in\"]')?.textContent.trim()"),
+                "Sign in",
+                path,
+            );
+            assert.equal(
+                await page.evaluate("document.querySelector('meta[name=robots]')?.content"),
+                "noindex",
+                `${path}: noindex`,
+            );
+            assert.deepEqual(
+                page.requests.slice(before).filter((host) => host === "API"),
+                [],
+                `${path}: no API request`,
+            );
+        }
+        const keys = await page.evaluate("[...Object.keys(localStorage), ...Object.keys(sessionStorage)]");
+        assert.deepEqual(
+            keys.filter((key) => !STORAGE_KEYS.includes(key)),
+            [],
+        );
+        // The list's page names its own address, on the site's public origin, and no preview of its content.
+        assert.ok(
+            (await page.evaluate("document.querySelector('link[rel=canonical]')?.href")).endsWith(list),
+            "the list's canonical address",
+        );
+    });
+}
+
 const q = (value) => JSON.stringify(value);
 /** What the live mode's request summary calls a host, which it never names. */
 const liveHostName = (host) =>
@@ -826,8 +965,9 @@ function journey(name, body, { width = 1440, allowedErrors = null } = {}) {
     });
 }
 
-async function openPage(width, allowedErrors) {
-    const page = await chrome.newPage({ width, height: 900 });
+/** A page in a browser context of its own, or, with [sameContextAs], another tab of that page's context. */
+async function openPage(width, allowedErrors, sameContextAs = null) {
+    const page = await chrome.newPage({ width, height: 900, sameContextAs });
     const siteHost = new URL(base).host;
     const allowedHosts = new Set([siteHost, apiHost(), ...policyHosts].filter(Boolean));
     const log = [];

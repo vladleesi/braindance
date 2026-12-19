@@ -11,6 +11,14 @@ import dev.vladleesi.braindanceapp.data.auth.NativeProvider
 import dev.vladleesi.braindanceapp.data.auth.PasskeyAssertion
 import dev.vladleesi.braindanceapp.data.auth.RefreshOutcome
 import dev.vladleesi.braindanceapp.data.auth.SignInResponse
+import dev.vladleesi.braindanceapp.data.library.LibraryEntryChange
+import dev.vladleesi.braindanceapp.data.library.LibraryRemote
+import dev.vladleesi.braindanceapp.data.library.LibraryStatus
+import dev.vladleesi.braindanceapp.data.library.ListChange
+import dev.vladleesi.braindanceapp.data.library.ListOrder
+import dev.vladleesi.braindanceapp.data.library.Shelf
+import dev.vladleesi.braindanceapp.data.library.ShelfOrder
+import dev.vladleesi.braindanceapp.data.library.SyncChange
 import dev.vladleesi.braindanceapp.testing.mockBackendClient
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.request.HttpRequestData
@@ -24,6 +32,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
@@ -60,6 +69,7 @@ class ApiClientConformanceTest {
     private val games = GamesRemote(client)
     private val giveaways = GamerPowerRemote(client)
     private val auth = AuthRemote(client)
+    private val library = LibraryRemote(client)
 
     /** One call of the app's remotes per contract operation, keyed by its operationId. */
     private val calls: Map<String, suspend () -> Any?> =
@@ -113,6 +123,55 @@ class ApiClientConformanceTest {
             "addEmailVerify" to { auth.addEmailVerify(EMAIL, CODE) },
             "setPassword" to { auth.setPassword("a new password") },
             "removePassword" to { auth.removePassword() },
+            "libraryOverview" to { library.overview(ifNoneMatch = "\"s1\"") },
+            "libraryShelf" to {
+                library.shelf(
+                    Shelf.Collection,
+                    LibraryStatus.Playing,
+                    ShelfOrder.Name,
+                    query = "sample",
+                    cursor = "cursor-1",
+                    limit = PAGE_SIZE,
+                )
+            },
+            "libraryChanges" to { library.changes(cursor = "12", limit = 250) },
+            "librarySync" to { library.sync(SYNC_CHANGES) },
+            "libraryEntry" to { library.entry(GAME_ID.toLong()) },
+            "saveLibraryEntry" to {
+                library.save(
+                    GAME_ID.toLong(),
+                    LibraryEntryChange(
+                        status = JsonPrimitive("playing"),
+                        notes = JsonNull,
+                        hours = JsonPrimitive(12.5),
+                    ),
+                    ifMatch = 2,
+                )
+            },
+            "removeLibraryEntry" to { library.remove(GAME_ID.toLong(), ifMatch = 2) },
+            "gameState" to { library.gameState(GAME_ID.toLong()) },
+            "createList" to { library.createList(LIST_ID, "Co-op nights", "Games for two") },
+            "updateList" to
+                {
+                    library.updateList(
+                        LIST_ID,
+                        ListChange(name = JsonPrimitive("Couch co-op"), description = JsonNull),
+                        1,
+                    )
+                },
+            "deleteList" to { library.deleteList(LIST_ID) },
+            "listGames" to
+                {
+                    library.listGames(
+                        LIST_ID,
+                        ListOrder.Name,
+                        query = "sample",
+                        cursor = "cursor-1",
+                        limit = PAGE_SIZE,
+                    )
+                },
+            "addListGame" to { library.addToList(LIST_ID, GAME_ID.toLong()) },
+            "removeListGame" to { library.removeFromList(LIST_ID, GAME_ID.toLong()) },
         )
 
     @Test
@@ -228,7 +287,8 @@ class ApiClientConformanceTest {
         if (body != null && content.contentType?.match(ContentType.Application.Json) != true) {
             problems += "a body of type ${content.contentType}"
         }
-        val check = contract.checkRequest(request.method.value, request.url.encodedPath, query, body)
+        val check =
+            contract.checkRequest(request.method.value, request.url.encodedPath, query, body, content.contentLength)
         if (check.operation?.id != operation.id) problems += "matched ${check.operation?.id}"
         problems += check.violations.map { "request $it" }
         return problems
@@ -241,11 +301,35 @@ class ApiClientConformanceTest {
 
     private companion object {
         const val GAME_ID = 101
+        const val LIST_ID = "0c2a1d2e-5b1e-4d6f-9a31-6a2f2f6f5c11"
         const val PAGE_SIZE = 20
         const val DEVICE = "Pixel 9"
         const val EMAIL = "person@example.com"
         const val CODE = "123456"
         val RETRY_KEY = "k".repeat(32)
+
+        /** One change of each kind, with the fields each can carry. */
+        val SYNC_CHANGES =
+            listOf(
+                SyncChange(
+                    igdbGameId = GAME_ID.toLong(),
+                    modifiedAt = "2026-12-02T10:15:00Z",
+                    fields = JsonObject(mapOf("status" to JsonPrimitive("completed"), "rating" to JsonNull)),
+                ),
+                SyncChange(
+                    kind = "list",
+                    id = LIST_ID,
+                    modifiedAt = "2026-12-02T10:16:00Z",
+                    fields = JsonObject(mapOf("name" to JsonPrimitive("Offline"), "description" to JsonNull)),
+                ),
+                SyncChange(
+                    kind = "list_item",
+                    listId = LIST_ID,
+                    igdbGameId = GAME_ID.toLong(),
+                    modifiedAt = "2026-12-02T10:17:00Z",
+                    removed = true,
+                ),
+            )
         val CREDENTIAL: JsonObject =
             JsonObject(
                 mapOf(

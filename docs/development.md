@@ -12,13 +12,14 @@ repository root and install only the tooling you need. For feedback and pull req
 - iOS: macOS, Xcode, and an iOS Simulator; minimum iOS 15.0. Device builds need your own signing configuration.
 - Web: no further tooling. Gradle downloads Node.js 24 and installs the web app's npm packages exactly as
   `webApp/package-lock.json` lists them, without install scripts. The app needs an up-to-date browser: the build
-  targets ES2022 and its styles use `:has()`. Web support is experimental.
+  targets ES2022 and its styles use `:has()`.
 
 `core` owns the data, sign-in, and ViewModel logic without Compose, with the browser implementations of its platform
 code. `shared` builds the Compose UI for Android and iOS on top of it. `androidApp` and `iosApp` are the mobile hosts.
 `webApp` is the web app: a Kotlin/JS facade that exports `core`'s logic (`src/jsMain`), a React and TypeScript UI
-(`src/app`), the HTML shell, and the site's static files. Keep platform APIs in platform source sets or hosts, and
-never put API credentials in client code or builds.
+(`src/app`), the HTML shell, and the site's static files. `persistence` keeps the player's library on the device for the
+Android and iOS apps, in a Room database with the sync that keeps it in step with the server, and the web never uses it.
+Keep platform APIs in platform source sets or hosts, and never put API credentials in client code or builds.
 
 ## Configure client builds
 
@@ -78,7 +79,9 @@ need their public client IDs from the API owner, which belong in ignored files:
   Apple and passkeys need the app's Apple capabilities and the domain's `apple-app-site-association`.
 - **Web:** nothing. Google runs through the API's redirect flow and returns to `/sign-in`. Connecting Google in Account
   uses the same flow and returns to `/account`. Apple is hidden on the web
-  and on iOS until the Apple Developer account exists, because the API has no Apple sign-in configured yet.
+  and on iOS until the Apple Developer account exists, because the API has no Apple sign-in configured yet. Account
+  lists no Apple method on any platform for the same reason, even for an Apple identity that is connected
+  (`showApple = false` in `AccountActions.kt` and the web's `AccountScreen.kt`).
 - **App Check:** release builds with the Firebase configuration attest with Play Integrity or App Attest. Android
   debug builds with it use the debug provider, whose token is registered in the Firebase console; iOS debug builds
   run without Firebase and send no token.
@@ -92,7 +95,7 @@ Sessions stay on the device: Android encrypts them under an Android Keystore key
 | --- | --- |
 | Android | Run `androidApp` in Android Studio or `./gradlew :androidApp:assembleDebug`. |
 | iOS | Open `iosApp/iosApp.xcodeproj` in Xcode and run `iosApp` on an iOS Simulator. |
-| Web (experimental) | Run `./gradlew :webApp:webDev` and open `http://localhost:8080/`. |
+| Web | Run `./gradlew :webApp:webDev` and open `http://localhost:8080/`. |
 
 Android APKs are in `androidApp/build/outputs/apk/debug/`. Xcode invokes
 `:shared:embedAndSignAppleFrameworkForXcode`; configure your own development team and bundle identifier for devices
@@ -109,8 +112,14 @@ or distribution.
   as `jobs` for a list of `Job`s. Never give a value a domain word that names something else, such as `sections` for a
   view model, and avoid stutter such as `topOfYearYear`. Booleans read as a statement (`isLoaded`, `showRank`), and
   test helpers follow the same rules.
+- Declare one top-level class, interface, or object per file, named after it. A private type only that file uses may
+  stay. Name a file for its type or for what its functions have in common, and keep helpers no feature depends on out
+  of a feature's file (`persistence/JsonColumns.kt`, not `LibraryJson.kt`).
+- Use `kotlin.time.Duration` and its overloads (`delay(350.milliseconds)`), not `Long` milliseconds. Convert only for an
+  API that takes a number, such as `tween(durationMillis)`, and put the unit in that constant's name.
 - Declare dependency and plugin versions only in `gradle/libs.versions.toml` and use its aliases in build files.
-- Pass business dependencies through constructors. In suspending code, rethrow `CancellationException`.
+- Pass business dependencies through constructors. In suspending code, catch `CancellationException` in its own clause
+  before any broad `catch` and rethrow it.
 - Name a composable's root `Modifier` parameter `modifier`. Detekt's `ComposableParamOrder` rule checks that
   required parameters come first, followed by `modifier: Modifier = Modifier` and other optional parameters.
   A trailing lambda can come last.
@@ -153,6 +162,11 @@ default content color.
   The web app has its own copy of the palette in `webApp/src/app/styles/tokens.css`. Keep it, the colors and storage
   key in the inline theme script of `webApp/index.html`, and `THEME_KEY` in `core` in step with `Colors.kt` and the
   preference.
+- The Library's grid or list choice is a device setting kept beside the theme (`braindance.libraryView`, `grid` or
+  `list`, in the apps' preferences, with `LibraryViewMode` and `LibraryViewChoice` in `core` and `shared`). A missing or
+  unknown value reads as the grid, and signing out leaves it alone. The list is one column of rows on every window
+  size. On Android the backup rules leave the file out, as they do the theme. On iOS the choice is in the app's
+  `NSUserDefaults`, which iCloud and computer backups include, as they do the theme.
 
 | Piece | Where | Use |
 | --- | --- | --- |
@@ -254,7 +268,7 @@ Only a narrow set of prose and landing changes can skip client builds. Hotfix an
 | --- | --- |
 | Android build | `./gradlew :androidApp:build` |
 | Android unit tests | `./gradlew :androidApp:testDebugUnitTest :shared:testAndroidHostTest :core:testAndroidHostTest` |
-| Android device/emulator | `./gradlew -PAPI_FIXTURES=true -PSTAGING_WEB_APP_URL=https://app.example.test :androidApp:connectedCheck` (the journeys read the fixture data and open links to that placeholder web app) |
+| Android device/emulator | `./gradlew -PAPI_FIXTURES=true -PSTAGING_WEB_APP_URL=https://app.example.test :androidApp:connectedCheck :persistence:connectedAndroidDeviceTest` (the journeys read the fixture data and open links to that placeholder web app, and the persistence test opens the real database with the bundled SQLite, whose native code only a device or emulator can load) |
 | Android baseline profile | `./gradlew :androidApp:generateReleaseBaselineProfile` (rooted emulator or API 33+ device, backend reachable); commit the regenerated `androidApp/src/release/generated/baselineProfiles/` |
 | Web logic and facade tests | `./gradlew :core:jsBrowserTest :webApp:jsBrowserTest` (headless Chrome) |
 | Web app checks | `./gradlew :webApp:webCheck` (TypeScript, including the stories, Biome, Vitest, and the size budget of a production build) |
@@ -262,17 +276,30 @@ Only a narrow set of prose and landing changes can skip client builds. Hotfix an
 | Link-preview worker | `node --test webApp/src/edgeTest/*.test.mjs` |
 | Web browser smoke test | `./gradlew -PAPI_FIXTURES=true :webApp:webE2e` walks the main journeys on the fixture data, and `./gradlew :webApp:webE2e` checks the build with an API that cannot be reached, or with none (headless Chrome, or `CHROME_BIN`) |
 | iOS Simulator framework | `./gradlew :shared:linkDebugFrameworkIosSimulatorArm64` |
-| iOS Simulator tests | `./gradlew :shared:iosSimulatorArm64Test :core:iosSimulatorArm64Test` |
+| iOS Simulator tests | `./gradlew :shared:iosSimulatorArm64Test :core:iosSimulatorArm64Test :persistence:iosSimulatorArm64Test` (the persistence tests run only here: its common tests have no Android target) |
+| Common metadata of `persistence` | `./gradlew :persistence:compileCommonMainKotlinMetadata :persistence:compileIosMainKotlinMetadata` (the platform compilations each see their own actual declarations, so only these compile the code every target shares) |
 | Formatting and static analysis | `./gradlew ktlintFormat detekt` |
 | License notices | `python3 .github/scripts/check-licenses.py` |
+| Generated web strings | `python3 -I .github/scripts/generate-web-strings.py --check` and `python3 -B -m unittest discover -s .github/scripts -p 'test_generate_web_strings.py'` (the web app's shared words come from `strings.xml`. `webCheck` runs the check too, and `python3 -I .github/scripts/generate-web-strings.py` writes them again after you change a string or `webApp/web-strings.json`. It needs Python 3.9 or newer and says so when it is older, such as 3.8. `/usr/bin/python3` on macOS is 3.9, and the check and the tests run with it too) |
+| Library recordings | `python3 .github/scripts/sync-library-recordings.py --check` and `python3 -B -m unittest discover -s .github/scripts -p 'test_sync_library_recordings.py'` (offline: the recorded answers of the library API that the persistence tests replay, against their lock and the contract) |
 | Deployment scripts | `python3 -B -m unittest discover -s .github/scripts -p 'test_deploy_*.py'` (local fakes of the site, the API, Cloudflare and Discord) |
 | Live journey self-test | `WEB_E2E_DIST=webApp/build/dist/web node --test webApp/src/e2eTest/live.selftest.mjs` (a production-form distribution, local servers only) |
 | Landing site | `python3 .github/scripts/check-landing.py` (pages, tags, links, structured data, sitemap) |
 
-Android connected checks need a device/emulator; CI covers API 24 and 35, including packaged backup rules.
-Use an emulator of your own for them (`ANDROID_SERIAL` picks one), because they install the debug app over the one on
-the device. Fixture builds cannot also name an API: with API URLs in `local.properties`, add
+Android connected checks need a device/emulator. CI covers API 24, 28, 31, 34, 35, 36 and 37.0, including packaged
+backup rules. Use an emulator of your own for them (`ANDROID_SERIAL` picks one), because they install the debug app over
+the one on the device. Fixture builds cannot also name an API: with API URLs in `local.properties`, add
 `-PBACKEND_BASE_URL= -PSTAGING_BACKEND_BASE_URL=` to the fixture commands.
+
+The app packages native code for `arm64-v8a`, `armeabi-v7a`, and `x86_64` only (`abiFilters` in
+`androidApp/build.gradle.kts`). It no longer installs on a 32-bit `x86` emulator image or device: use an `x86_64` or
+`arm64-v8a` image. CI's emulators are `x86_64`.
+
+The persistence tests check their fake of the library API against answers the real API gave
+(`persistence/src/commonTest/recordings/library-sync`, synthetic data only). When the API's behavior changes, its
+maintainers record the answers again and `python3 .github/scripts/sync-library-recordings.py --source DIR` copies them
+in with their lock. The `--check` run in CI needs no access to the API's repository. A fake that disagrees with a
+recording is wrong, not the recording.
 
 iOS checks need macOS/Xcode and target the ARM64 Simulator. Some test tasks have no test sources, so success alone
 does not establish behavior coverage. Review ktlint formatting changes and report unavailable checks.
@@ -285,7 +312,8 @@ every file in `assets/` blocked to prove that the inline theme script alone appl
 page carries the script that its policy's hash allows and its own page code, and that a direct load of a fixed page
 requests only scripts its HTML names. The run without fixtures takes the build's
 API URL (`STAGING_BACKEND_BASE_URL`, or `BACKEND_BASE_URL` for `WEB_ENVIRONMENT=production`), which it never reaches,
-or none, as in pull request builds. A failed
+or none, as in pull request builds. It also opens two tabs of one browser context (`newPage({ sameContextAs })`) to
+check that a page showing an account loads again when the other tab signs out. A failed
 journey leaves its screenshot, DOM, and log in `webApp/build/e2e/`. The same test's live mode (`:webApp:webE2eLive`),
 which CI runs after a staging deployment, walks a deployed site read-only instead: it reaches only the site and the
 hosts the served page's policy names, sends only GET requests, adds the Access service token to the site's requests
@@ -313,12 +341,15 @@ until the API reports that version (see [releases.md](releases.md#hotfixes)). Th
 (which the shared unit task runs) check it without an OpenAPI library:
 
 - `ApiContractTest`: the paths equal the client's endpoints, each schema has exactly its model's fields, the game
-  kinds and sign-in providers equal the contract's lists, and the minimum API version is `MAJOR.MINOR.PATCH`.
-- `ApiClientConformanceTest`: every request the app's remotes send fits its operation, and the app reads each success
-  answer with only the required fields, with every field, and with nullable fields null and unknown values in open
-  lists (`x-extensible-enum`).
+  kinds and sign-in providers equal the contract's lists, the list name and description limits equal the contract's
+  `maxLength`, and the minimum API version is `MAJOR.MINOR.PATCH`.
+- `ApiClientConformanceTest`: every request the app's remotes send fits its operation, its body within
+  `x-max-body-bytes`, and the app reads each success answer with only the required fields, with every field, and with
+  nullable fields null and unknown values in open lists (`x-extensible-enum`).
 - `ApiFixtureContractTest`: every answer of the offline fixtures fits the contract, and every error status they use
   is documented.
+  The fixtures hold no library or list answers: a fixture build has no sign-in routes, so it is always signed out. The
+  library's remote (`LibraryRemote`) is checked by the conformance test above and by `LibraryRemoteTest`.
 - `ApiContractCompatibilityTest`: nothing an installed app relies on changed since
   [openapi-released.json](openapi-released.json), the contract of the newest release published before this version,
   and the baseline names that release as `CHANGELOG.md` and `version.xcconfig` give it.
@@ -326,14 +357,19 @@ until the API reports that version (see [releases.md](releases.md#hotfixes)). Th
   uses and refuse any other when the contract loads. Add support there, and in the API's copy of that file, before
   the contract uses a new keyword.
 
-A change that could break an installed app, such as a removed field or status, a field that can now be null, or a
-new required request field, fails the compatibility test, which prints the change's ID. If the break is intended, add
-that ID with a reason to [openapi-accepted-changes.json](openapi-accepted-changes.json). The release pull request
-shows these records, and reviewing it approves them. A new value in an open list needs no record. Request bodies are
-compared only where the baseline lists their properties. Contracts before 0.39.0 describe bodies in prose, so while
-the baseline is `app-v0.38.1`, a changed request body passes every check and needs review by eye. The API's tests
-check a pinned copy of this file, so deploy a changed API before the clients that need it. The first change on each
-new branch moves the baseline ([releases.md](releases.md#version-changes)).
+Size limits are machine-readable: `maxItems` and `maxLength` in the schemas, with text lengths in UTF-16 code units, and
+`x-max-body-bytes`, the largest request body in bytes. It is set at the document's root for every operation, and on a
+`requestBody` that allows more, such as sync's 256 KiB. The API's tests check that each limit equals what it enforces,
+and the persistence tests check that a sync batch with its envelope stays within them.
+
+A change that could break an installed app, such as a removed field or status, a field that can now be null, a new
+required request field, or a lower body limit, fails the compatibility test, which prints the change's ID. If the break
+is intended, add that ID with a reason to [openapi-accepted-changes.json](openapi-accepted-changes.json). The release
+pull request shows these records, and reviewing it approves them. A new value in an open list needs no record. Request
+bodies are compared only where the baseline lists their properties. Contracts before 0.39.0 describe bodies in prose, so
+while the baseline is `app-v0.38.1`, a changed request body passes every check and needs review by eye. The API's tests
+check a pinned copy of this file, so deploy a changed API before the clients that need it. The first change on each new
+branch moves the baseline ([releases.md](releases.md#version-changes)).
 
 Version and changelog rules are in [releases.md](releases.md#version-changes).
 
@@ -350,6 +386,13 @@ to a route (`toRoute` in `RoutePages.kt`):
 | `/games/{id}` (also the earlier `/game/{id}`), `/giveaway/{id}`, `/events/{id}` | Game, giveaway, or event details |
 | `/popular`, `/anticipated`, `/giveaways`, `/all-time`, `/events` | The full list behind a See all on Home or Discover |
 | `/profile` | Profile |
+
+The library's other addresses (`/library/playing` and the rest of its parts, and `/lists/{id}`) are Web only. The Web
+app opens a list's page from `/lists/{id}`. The Android manifest claims only `/library` of them, so Android sends a
+link to a list to the browser. iOS claims no addresses yet: it has no associated-domains entitlement (`applinks:`) and
+the site serves no apple-app-site-association file. `appLinkRoute` would still map `/lists/{id}` if a link reached the
+app. Claiming list addresses is a later decision that needs a manifest prefix, a row in this table, and a sample ID per
+prefix in `RouteSourcesTest`.
 
 A link opens its screen on top of the current tab, and a tab's link switches to that tab, so Back returns to where
 the user was; at launch, the screen opens on top of Home. Mobile apps accept only `https` links to that exact host
@@ -398,8 +441,10 @@ each page's HTML head. Every address therefore gets its own title, description, 
 | Pages | Served by | Indexed |
 | --- | --- | --- |
 | `/`, `/popular`, `/anticipated`, `/giveaways`, `/all-time`, `/events` | Files written by the build (`popular.html` is served at `/popular`) | Yes, and listed in `sitemap.xml` |
-| `/discover`, `/releases`, `/news`, `/library`, `/profile` | Files written by the build | No: placeholders or personal pages |
+| `/discover`, `/releases`, `/news`, `/profile` | Files written by the build | No: placeholders or personal pages |
+| `/library`, `/library/playing`, `/library/completed`, `/library/backlog`, `/library/paused`, `/library/dropped`, `/library/wishlist`, `/library/lists` | Files written by the build, in `library/` (`library/playing.html` is served at `/library/playing`) | No: personal pages |
 | `/games/{id}`, `/game/{id}`, `/giveaway/{id}`, `/events/{id}` | `_worker.js`, a Cloudflare Pages Function, from the API | No: previews for shared links |
+| `/lists/{id}` | `_worker.js`, with a generic preview and no API request | No: a private page |
 | Any other address, or an unknown game or giveaway ID | `404.html` or `_worker.js`, with status 404 | No |
 
 - **Fixed pages:** `webPages` in `webApp/build.gradle.kts` holds their titles and descriptions, and the module of the
@@ -442,6 +487,13 @@ each page's HTML head. Every address therefore gets its own title, description, 
   the production distribution with `npx wrangler@4.172.1 pages dev webApp/build/dist/web`; the app's own API requests
   then fail CORS, but the HTML, statuses, and previews are the same as on Cloudflare.
 
+- **Library addresses:** one page module, `LibraryPage.tsx`, draws every library address and a list. The library is
+  personal, so none of these pages is indexed. `/lists/{id}` is a list's page, where the ID is one the app made when the
+  list was created. The worker serves the app's page with the generic preview and its own address as canonical, never
+  asks the API, and answers 404 for an ID that is not a lowercase UUID, for the nil UUID, and for `/lists` and
+  `/lists/`. The route table accepts the same IDs (`LibraryRules.isListId`). Mobile apps claim none of these addresses
+  (see [Links](#links)).
+
 A new fixed path needs an entry in `webPages`; a new ID path needs the worker's routes, `_routes.json`, and
 `_redirects`. Otherwise the address answers 404.
 
@@ -462,20 +514,58 @@ route, and it handles Android's Back key itself, because Compose would spend the
   window size through `windowSize()` (`system/WindowSize.kt`): on Android, `LocalWindowInfo.containerSize` trails one
   rotation behind.
 
+## Mobile library
+
+The Android and iOS apps keep the player's library on the device so it opens and changes offline. It lives in
+`persistence` (`dev.vladleesi.braindanceapp.persistence`), and the web app, which holds the library in memory only
+(see the Library item of the [web app runtime](#web-app-runtime)), never uses it.
+
+- **Storage:** one Room database (`BraindanceDatabase`, with the bundled SQLite) holds one account's library, its
+  lists, the changes not yet sent, and the sync's own state, with the owner's user ID. A different account never reads
+  it: signing in as another account first wipes the database. The Android file is `databases/braindance.db`, the iOS
+  files are under `Application Support/persistence/`.
+- **Wipe:** the database and its `-wal`, `-shm`, and `-journal` files are deleted when the player signs out and when the
+  session ends for another reason, such as a revoked one. Sign-out first saves what is waiting and asks when it cannot
+  (`SignOutDialogs.kt`). The memory the screens read is emptied in the same moment.
+- **Sync:** changes are sent two seconds after the last edit, and the library is read again when the app comes to the
+  foreground, at most once a minute, and on pull to refresh. Runs keep six seconds apart. A failed run waits 5 s, 15 s,
+  1 min, 5 min, and then 15 min, and the wait for a failure that did not reach the server is cut to one to three seconds
+  when the network returns (`SyncController`, `NetworkSignal`). A wait the server asked for is always kept.
+- **Backups:** the database is outside both platforms' backups. Android's rules allow only an allowlisted path, which
+  the database is not in (`BackupPolicyTest`), and iOS marks the directory `NSURLIsExcludedFromBackupKey`
+  (`IosBackupExclusionTest`). See [Android backups](security.md#android-backups) and
+  [iOS backups](security.md#ios-backups).
+- **Tests:** the sync and the store are tested against recorded answers of the library API (see the validation
+  section) and on a device (`persistence:connectedAndroidDeviceTest`, which opens the real database).
+
 ## Web app runtime
 
 The web app is a React and TypeScript UI (`webApp/src/app`) over a Kotlin/JS facade
 (`webApp/src/jsMain/kotlin/dev/vladleesi/braindanceapp/web`), which exports `core`'s logic with generated typings
 (`webApp/build/dist/js/productionLibrary/braindance.d.mts`, the authoritative API). Vite bundles both. Gradle runs every
 web command with the Node.js the Kotlin plugin downloads (`webApp/build.gradle.kts`): `npmCi`, `webTypecheck`,
-`webLint` (Biome), `webTest` (Vitest), `webBudget`, `webTypecheckStorybook`, `webCheck` (those five),
+`webLint` (Biome), `webTest` (Vitest), `webBudget`, `webTypecheckStorybook`, `checkWebStrings`, `webCheck` (those six),
 `webDistribution`, `webDev`, `webStorybook`, and `webStorybookBuild`.
 
-- **Boundary:** Kotlin owns every request, browser storage, validation, the rules for when an action is available,
-  everything computed from API data, the route table, and sign-in. TypeScript lays out, styles, and animates, and
-  handles focus, scrolling, the keyboard, history, the clipboard, sharing, and the tab title. Biome and the source
-  scan test (`src/app/test/sources.test.ts`) reject network calls, browser storage, HTML injection, and `eval` in
-  `src/app`.
+- **Boundary:** Kotlin, in `core` and `shared`, holds the logic more than one platform runs: every request, sign-in and
+  the session's storage, validation, the rules for when an action is available, everything computed from API data, the
+  route table, and the library's sync. The facade (`webApp/src/jsMain`) only exports it, and holds no logic of its own.
+  TypeScript lays out, styles, and animates, handles focus, scrolling, the keyboard, history, the clipboard, and the tab
+  title, and holds what only the web needs: the back and forward cache guard (`bridge/pageCacheGuard.ts`), the look
+  preferences (`bridge/preferences.ts`), sharing (`components/browse/share.ts`), the release week, the avatar's
+  initial, and the hero's covers. TypeScript never makes a request, reads or writes sign-in or session storage, or
+  builds an API address. Biome and the source scan test (`src/app/test/sources.test.ts`) reject network calls, session
+  storage, cookies, HTML injection, and `eval` in `src/app`, and allow `localStorage` in `bridge/preferences.ts` alone,
+  which saves `braindance.theme`, `braindance.lightTheme`, `braindance.libraryView`, and `braindance.sidebarCollapsed`
+  (the last only to remove it) and a test proves it never names a sign-in key.
+- **Words:** the words the web app shares with Android and iOS come from `shared/.../values/strings.xml`.
+  `.github/scripts/generate-web-strings.py` writes them into `src/app/generated`, checked in, from the keys of
+  `webApp/web-strings.json`, one module for the first download and one each for the sign-in and library pages, so those
+  words load with their pages. Never edit a generated file. A web-only word stays in `strings.ts`,
+  `components/auth/authStrings.ts`, or `components/library/libraryStrings.ts`. Take a key from the surface the web
+  shows it on, not by its words: a key whose words another string also has needs a `note` in the manifest saying which
+  surface it is for, and a generic word with no key of its own, such as Close or Loading, is recorded under `webOnly`
+  with the reason.
 - **Startup:** `startBraindance` runs once per page (`bridge/start.ts`). It checks the build's settings, starts the
   Kotlin graph, and takes a sign-in return marker from the address before the router reads it. A second start would
   share the first one's HTTP client, so hot reload keeps the started app on the page.
@@ -487,17 +577,100 @@ web command with the Node.js the Kotlin plugin downloads (`webApp/build.gradle.k
   opens the page in place, and modified or middle clicks stay with the browser. The router (`router/router.ts`) reads
   addresses only through Kotlin's route table, never pushes an entry while it handles Back or Forward, and moves focus
   to the page's heading. The media viewer has its own history entry, so Back closes it.
+- **Library:** `RemoteLibraryRepository` (`core/.../data/repository`) keeps the player's library in the open page's
+  memory only, never in browser storage, and has no storage dependency. The one thing the web app remembers about it is
+  whether pages show a grid or a list (`braindance.libraryView` in `localStorage`, one of two words, read defensively,
+  in `bridge/preferences.ts`). Whatever ends a session empties the repository, through `SessionEndListener`, which the
+  session manager calls before it publishes the new state, also for a sign-in by cookie (a return from a provider) and
+  for a refresh the cookie answers for another account. A change shows at once, saves in the background with the newest
+  intent per item winning, and is taken back with a notice when the server refuses it. A notice's Undo works only for
+  the latest notice. The picker's status radios are native, so the arrow keys check each radio as they pass and the
+  choice is saved once the keys rest for 600 ms, at once for a click, Space, or Enter, and always when the picker closes
+  or the page is hidden (`useStatusCommit`). The desktop popover sits under its button and keeps its heading, statuses,
+  and footer in view, so only the lists scroll inside it. It flips above the button when that side holds more, and keeps
+  clear of the toast only while one shows, placing itself again when a toast comes or goes (`usePopoverPlacement`, with
+  the decision in `popoverPlacement.ts`, which reads the popover's own width because 20rem is wider than 320 px when the
+  root font size is larger). In a window too short for the pinned part and a little of the lists, its rows tighten to 44
+  px apart, and then the whole popover scrolls. Where the pinned part and 96 px of the lists fit neither above nor below
+  the button, the picker opens as a centred dialog instead (`Modal`, with the page inert and toasts waiting). That is
+  decided once, as it opens, from the five statuses it shows disabled while the choices load, and never changes while it
+  is open. The popover follows its button as the page scrolls by keeping its density and only moving and capping again
+  (`keepPlacement`), and measures every tier again only on a resize, a size change, or a toast. A press on the toast,
+  such as Undo, does not close it. Deleting a list is permanent: the apps ask first, and there is no restore. The
+  library's words are in `components/library/libraryStrings.ts` and, for notices, in `strings.ts`.
+- **Back and forward cache:** a browser can restore a page exactly as it was left, with the previous account's library
+  and details still in memory, after the session ended on another page. Chrome paints that page before any of its code
+  runs, so `PageCacheGuard` (`bridge/pageCacheGuard.ts`, TypeScript) hides a signed-in page as it goes into the cache
+  (`pagehide` with `persisted`, through `document.documentElement.style.visibility`, which the content security policy
+  allows, unlike a `style` attribute, in `bridge/browserPageCache.ts`). Kotlin answers three questions for it
+  (`PageCacheAccess`): who is signed in, what the browser's signed-in flag (`braindance.signedIn`) says, and, when told,
+  to forget the session in memory (`SessionManager.dropFromMemory`, which touches neither storage nor the backend). On
+  the `pageshow` that restores the page, it is shown again when the flag still names its account. When the flag is gone
+  or names another account, the page stays hidden while the session is dropped and the page is reloaded, which leaves
+  nothing of the old account behind. That path fails closed: the page stays hidden and the reload is tried even when
+  dropping the session throws, and so does an error while reading the session or the flag of a page the guard hid, which
+  cannot be told from a gone account. Nothing that began before the drop, such as a refresh, a sign-in, a read of the
+  stored session, or a write of the label or the passkey IDs, stores or publishes afterwards (`SessionManager` counts
+  drops). Guest pages, pages whose session is not known yet, and browsers with blocked storage are never hidden, so Back
+  stays instant. A page is never left hidden for good: any other `pageshow` and a reload that has not replaced the page
+  after ten seconds show it. A browser that keeps the page but sends no `pageshow` afterwards, as WebKit may on a tab or
+  app switch, is covered by running the same check when the page becomes visible or takes focus while it is hidden. The
+  guard starts with the app, in `bridge/start.ts`. Vitest covers each case with a fake cache, and `startGuard.test.ts`
+  covers the wiring of Kotlin's answers into the guard.
+
+  Hiding is not what keeps the old account off the screen. Chrome shows a restored page's last frame, and a style
+  change made in `pagehide` only reaches it if a frame is drawn before the page freezes. Probes of Chrome 159 over
+  CDP, with screencast frames compared to a screenshot of the library, showed the old library on screen for two to
+  three frames (about 40 ms) after Back, in every run, although the page was hidden when read. So the pages of this
+  origin tell each other when the account changes (`bridge/accountBroadcast.ts`): after the session is known, any
+  change of the signed-in account, to none, to another, or from none, posts a message with no data on a
+  `BroadcastChannel`, and every page listens on it. Chrome does not restore a cached page that is sent a message on a
+  channel it listens to (the reason it reports is `BroadcastChannelOnMessage`), so Back loads it again and nothing of
+  the old account is painted, while a page whose account did not change stays instant. The guard stays for browsers that
+  restore the page anyway.
+
+  Pages that are open follow the account too. The same message reaches them, and a page that shows an account which is
+  no longer the signed-in one leaves (`PageCacheGuard.accountChanged`) the way a restored page does: hidden, its session
+  dropped from memory, reloaded, and shown again after ten seconds only if the reload never came. It loads again as a
+  guest or as the new account. Three signals tell a page to look, because none is enough alone. The message comes first
+  and is the only signal where the browser's storage is blocked. In a probe of Chrome 159 with two tabs in separate
+  processes it reached the page before the flag it announces in about 1 of 40 deliveries, so the page also looks when
+  the browser reports that another page changed its storage, which it does only once the change can be read. The
+  listener reads nothing from that event, and Kotlin reads the flag again. A tab the browser froze while the change
+  happened hears neither, so the page looks again when it becomes visible or takes focus. A page compares the account it
+  shows (`signedInUserId`) with the flag. It leaves when the flag is gone or names another account, and when either read
+  throws. A flag that cannot be read counts as a change after a message, which says that an account changed and not
+  whose, and does not after the other two signals, so a page in a browser with blocked storage is not reloaded each time
+  it takes focus. Guest pages and pages whose session is not known yet never react. Kotlin answers null for both, and a
+  guest shows no account. The page that made the change does not react to it: a channel does not hear its own post, and
+  the browser sends no storage event to the page that wrote. A page that is already leaving ignores every further
+  signal, so one change is one reload per page. With several tabs signed in as the old account, a change makes one
+  reload in each, and when another account signs in their refreshes take turns through the `braindance-refresh` Web
+  Lock. Chrome cancels a reload under way when the page moves through its history (a probe that went Back 2 to 50 ms
+  after the reload cancelled it in 9 of 9 runs, while `pushState` and `replaceState` did not), and the Account page
+  leaves by going back when its session ends, so a page that is leaving loads again on `popstate`, and only then. Text
+  typed on a page that leaves is not kept. It belongs to the account that ended, and none of it may be stored or reach
+  the next account. Firefox refuses to build a channel when cookies are blocked, so `browserAccountChannel` returns null
+  there and the page starts without one. The tests are `pageCacheGuard.test.ts` for every case with a fake cache,
+  `startAccountBroadcast.test.ts` for the wiring, and journey 5 of the offline browser test for two tabs of one browser.
 - **Sign-in fields:** password, code, and recovery-code fields are uncontrolled inputs, read once on submit and then
   cleared, because React copies a controlled value into the `value` attribute. Every field takes its length limit
   from Kotlin (`AuthRules`). The sign-in and account wording is in `components/auth/authStrings.ts`, outside the
   initial load.
 - **Media:** a video is a still with a play button until the user presses it. Only then does the privacy-enhanced
   YouTube player load, from the address Kotlin built (`components/media/MediaViewer.tsx`).
-- **Cover sizes:** Kotlin gives an IGDB cover as `ImageSources` with `srcSet` (180, 264, and 540 px wide) and
-  `compactSrcSet` (180 and 264 px). `CoverPicture` (`components/ui/CoverCard.tsx`) draws a `<picture>` whose source
-  takes the compact list below 48em, so a phone downloads the 264 px cover where its density would ask for the 540 px
-  one, which looks slightly softer on the sharpest screens. Only covers carry the compact list. A cover drawn large on
-  phones, such as the event page's games, opts out with `fullSizeOnPhones`. The `bd-picture` element adds no box.
+- **Cover sizes:** Kotlin checks an image address and derives its sizes, and gives an IGDB cover as `ImageSources`
+  with its address and a list of `ImageVariant`s, one per IGDB size. TypeScript only formats them
+  (`components/ui/images.ts`): the widths (180, 264, and 540 px for a cover) and the `srcset` lists, with a compact
+  list of the 180 and 264 px sizes. It never builds or changes an address. `CoverPicture`
+  (`components/ui/CoverCard.tsx`) draws a `<picture>` whose source takes the compact list below 48em, so a phone
+  downloads the 264 px cover where its density would ask for the 540 px one, which looks slightly softer on the
+  sharpest screens. Only covers carry the compact list. A cover drawn large on phones, such as the event page's games,
+  opts out with `fullSizeOnPhones`. The `bd-picture` element adds no box.
+- **Fixture images:** a fixtures build draws each sample image as a solid colour in a `data:` URL, since the fixtures'
+  addresses never resolve (`fixtures/fixtureImages.ts`, used by `images.ts`). A build without fixtures bundles
+  `fixtures/noFixtureImages.ts` in its place (`vite.config.ts`), and `webDistribution` fails if the output names the
+  fixtures' address, source maps included.
 - **Failures:** each page's code, and the media viewer's, loads when it first opens (`router/retryableLazy.ts`). When
   it cannot load, because the connection dropped or a new deployment replaced the file, the header and navigation stay
   and the page's place offers Try again and Reload page. The viewer closes through history and says so instead.

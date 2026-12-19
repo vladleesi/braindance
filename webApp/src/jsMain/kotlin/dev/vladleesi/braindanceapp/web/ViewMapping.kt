@@ -19,11 +19,12 @@ import io.ktor.http.URLProtocol
 import io.ktor.http.Url
 
 /**
- * What the views are built against: the configured API's origin, whose own image addresses are allowed beside HTTPS
- * ones (an API run locally serves plain HTTP), the web app's public origin for share links, and the origin of the page
- * that runs, which YouTube's player answers to.
+ * The three origins the views are built against, and the two checks that use them: whether an image address is safe to
+ * load, and the share link of a page. [apiBaseUrl] gives the API's origin, whose own image addresses are allowed beside
+ * HTTPS ones (an API run locally serves plain HTTP). [webOrigin] is the web app's public origin for share links.
+ * [pageOrigin] is the origin of the page that runs, which YouTube's player answers to.
  */
-internal class ViewContext(
+internal class WebOrigins(
     apiBaseUrl: String,
     val webOrigin: String,
     val pageOrigin: String,
@@ -33,7 +34,7 @@ internal class ViewContext(
     /** [url] when it is safe to load as an image: HTTPS without credentials, or on the configured API's origin. */
     fun imageUrl(url: String?): String? {
         val candidate = url?.trim()?.takeIf(String::isNotEmpty) ?: return null
-        candidate.toSafeExternalUrl()?.let { return FixtureImages.dataUrlOrNull(it) ?: it }
+        candidate.toSafeExternalUrl()?.let { return it }
         return candidate.takeIf { apiOrigin != null && originOf(it) == apiOrigin }
     }
 
@@ -82,33 +83,31 @@ internal inline fun <M, reified T> SectionState<M>.toShelf(toCard: (M) -> T): Sh
             }
     }
 
-// IGDB's cover sizes below the 720p one cards request, with their widths: about 13 KB and 21 KB as WebP.
-private const val COVER_SMALL_2X_WIDTH = 180
-private const val COVER_BIG_WIDTH = 264
-private const val P_720_COVER_WIDTH = 540
+// The cover sizes below the 720p one that cards request, smallest first. TypeScript knows each one's width.
 private val coverLadder =
     listOf(
-        CoverSize.COVER_SMALL_2X to COVER_SMALL_2X_WIDTH,
-        CoverSize.COVER_BIG to COVER_BIG_WIDTH,
+        CoverSize.COVER_SMALL_2X to ImageSize.CoverSmall2x,
+        CoverSize.COVER_BIG to ImageSize.CoverBig,
     )
 
 /**
- * An IGDB cover at the 720p size the app requests, with IGDB's smaller sizes for narrow cards. The compact list stops
- * at the 264 px size, so a phone's cover density can fall to about 2x instead of loading the 540 px size.
+ * An IGDB cover at the 720p size the app requests, with the addresses of IGDB's smaller sizes for narrow cards. Only a
+ * cover that passed the safe-link check gets any, and each address is derived from it here: TypeScript formats these
+ * addresses into `srcset` lists and never builds one. A cover that is not IGDB's has the one address and no sizes.
  */
 internal fun coverSources(url: String?): ImageSources? {
     val src = url?.takeIf(String::isNotEmpty)?.toSafeExternalUrl() ?: return null
-    FixtureImages.dataUrlOrNull(src)?.let { return ImageSources(it, null) }
     val smaller =
         coverLadder
-            .mapNotNull { (size, width) -> src.largeCoverUrlAtOrNull(size)?.let { "$it ${width}w" } }
+            .mapNotNull { (size, key) -> src.largeCoverUrlAtOrNull(size)?.let { ImageVariant(key, it) } }
             .takeIf { it.size == coverLadder.size }
-    val srcSet = smaller?.plus("$src ${P_720_COVER_WIDTH}w")?.joinToString(", ")
-    return ImageSources(src, srcSet, smaller?.joinToString(", "))
+            .orEmpty()
+    val variants = if (smaller.isEmpty()) smaller else smaller + ImageVariant(ImageSize.CoverP720, src)
+    return ImageSources(src, variants.toTypedArray())
 }
 
 /** An image with one size, such as a giveaway's from the API. */
-internal fun ViewContext.singleImage(url: String?): ImageSources? = imageUrl(url)?.let { ImageSources(it, null) }
+internal fun WebOrigins.singleImage(url: String?): ImageSources? = imageUrl(url)?.let { ImageSources(it) }
 
 internal fun GameCardModel.toCard(): GameCard = GameCard(this)
 
@@ -125,7 +124,7 @@ internal fun ParentPlatformType.toKey(): PlatformKey =
         ParentPlatformType.Other -> PlatformKey.Other
     }
 
-internal fun ViewContext.giveawayCard(model: GiveawayItemModel): GiveawayCard = GiveawayCard(model, this)
+internal fun WebOrigins.giveawayCard(model: GiveawayItemModel): GiveawayCard = GiveawayCard(model, this)
 
 internal fun EventStatus.toKey(): EventStatusKey =
     when (this) {

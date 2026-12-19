@@ -11,8 +11,12 @@ import { MediaStill } from "../media/MediaStill";
 import { useMediaQuery } from "../shell/useMediaQuery";
 import { Button, ExternalButtonLink } from "../ui/Button";
 import { RadioChip, TabChip } from "../ui/Chip";
+import { CoverPicture } from "../ui/CoverCard";
 import { classes } from "../ui/classes";
+import { FallbackImage } from "../ui/FallbackImage";
+import { FallbackPlate } from "../ui/FallbackPlate";
 import { Icon } from "../ui/Icon";
+import { imageUrl } from "../ui/images";
 import { DetailSection, PillLink, PlayGlyph, RailCard } from "./DetailParts";
 
 /** How many related releases show before "Show all". */
@@ -233,7 +237,7 @@ export function MediaSection({
                     )}
                 </button>
                 <div className="bd-media-thumbs">
-                    <ul ref={list} className="bd-media-thumbs__list">
+                    <ul ref={list} className="bd-media-thumbs__list bd-edge-scroll">
                         {items.map((thumb, position) => (
                             <li key={thumb.key}>
                                 <MediaThumb
@@ -270,7 +274,15 @@ export function MediaThumb({
             aria-current={current ? "true" : undefined}
             onClick={onClick}
         >
-            <img src={item.thumb} alt="" width={320} height={180} loading="lazy" decoding="async" />
+            <FallbackImage
+                src={imageUrl(item.thumb)}
+                fallback={<FallbackPlate shape="wide" seed={item.thumb} />}
+                alt=""
+                width={320}
+                height={180}
+                loading="lazy"
+                decoding="async"
+            />
             {item.kind.name === "Video" && (
                 <span className="bd-thumb__play" aria-hidden="true">
                     <PlayGlyph size={10} />
@@ -331,9 +343,11 @@ export function Related({ groups }: { groups: RelatedGroupView[] }) {
                         <li key={game.id}>
                             <Link to={game.path} className="bd-related-row">
                                 {game.cover ? (
-                                    <img
+                                    <CoverPicture
+                                        image={game.cover}
+                                        sizes="48px"
+                                        plateSeed={String(game.id)}
                                         className="bd-related-row__cover"
-                                        src={game.cover.src}
                                         alt=""
                                         width={48}
                                         height={64}
@@ -341,7 +355,7 @@ export function Related({ groups }: { groups: RelatedGroupView[] }) {
                                         decoding="async"
                                     />
                                 ) : (
-                                    <span className="bd-related-row__cover" aria-hidden="true" />
+                                    <FallbackPlate seed={String(game.id)} className="bd-related-row__cover" />
                                 )}
                                 <span className="bd-related-row__text">
                                     <span className="bd-related-row__title">{game.title}</span>

@@ -6,7 +6,6 @@ import {
     type AccountView,
     type DeviceRow,
     FieldKind,
-    MethodKind,
     type MethodRow,
     type PasskeyRow,
     type SecurityRow,
@@ -130,14 +129,15 @@ function panelTitle(panel: AccountPanelView): string {
     return text.panelTitles[kind];
 }
 
-// The loading placeholder's cards: sign-in methods, security, devices.
+// The loading placeholder's cards: sign-in methods, security, passkeys, devices.
 const skeletonSections = [
     { id: "methods", rows: ["email", "google"] },
-    { id: "security", rows: ["authenticator", "passkeys"] },
+    { id: "security", rows: ["authenticator"] },
+    { id: "passkeys", rows: ["add"] },
     { id: "devices", rows: ["this"] },
 ];
 
-/** The page's shape while it is read for the first time: the header and three cards of rows. */
+/** The page's shape while it is read for the first time: the header and four cards of rows. */
 function AccountSkeleton() {
     return (
         <div className="bd-account" role="status" aria-label={text.loading}>
@@ -232,22 +232,28 @@ function AccountContent({ screen, view }: PartProps) {
                         onAction={act(`security-${row.kind.name}`, () => securityAction(screen, row))}
                     />
                 ))}
-                <PasskeysLine
-                    view={view}
-                    running={running("passkey-add") || view.passkeyStep.name !== "Idle"}
-                    onAdd={act("passkey-add", () => screen.addPasskey())}
-                    onRetry={act("passkey-retry", () => screen.reload())}
-                />
-                {view.passkeys.map((passkey) => (
-                    <PasskeyLine
-                        key={passkey.id}
-                        passkey={passkey}
-                        busy={view.busy}
-                        running={running(`passkey-${passkey.id}`)}
-                        onRemove={act(`passkey-${passkey.id}`, () => screen.removePasskey(passkey.id))}
-                    />
-                ))}
             </Section>
+            {(view.passkeyAdd.name !== "Hidden" || view.passkeys.length > 0) && (
+                <Section title={text.passkeys}>
+                    {view.passkeyAdd.name === "Unread" && (
+                        <PasskeysUnreadLine busy={view.busy} onRetry={act("passkey-retry", () => screen.reload())} />
+                    )}
+                    {view.passkeys.map((passkey) => (
+                        <PasskeyLine
+                            key={passkey.id}
+                            passkey={passkey}
+                            busy={view.busy}
+                            running={running(`passkey-${passkey.id}`)}
+                            onRemove={act(`passkey-${passkey.id}`, () => screen.removePasskey(passkey.id))}
+                        />
+                    ))}
+                    <PasskeyAddLine
+                        view={view}
+                        running={running("passkey-add") || view.passkeyStep.name !== "Idle"}
+                        onAdd={act("passkey-add", () => screen.addPasskey())}
+                    />
+                </Section>
+            )}
             <Section title={text.devices}>
                 {view.sessions.map((device) => (
                     <DeviceLine
@@ -302,7 +308,7 @@ function methodAction(screen: AccountScreen, row: MethodRow) {
         case "Connect":
             return screen.connectGoogle();
         case "Remove":
-            return screen.disconnect(MethodKind.Google);
+            return screen.disconnect(row.kind);
     }
 }
 
@@ -395,17 +401,10 @@ function MethodLine({
     running: boolean;
     onAction: () => void;
 }) {
-    const email = row.kind.name === "Email";
-    const title = email
-        ? row.connected && !row.hasPassword
-            ? text.emailNoPassword
-            : text.emailAndPassword
-        : text.google;
-    const detail = row.connected ? (row.detail ?? text.connected) : email ? text.notAdded : text.notConnected;
     return (
         <Row
-            title={title}
-            detail={detail}
+            title={text.methodTitles[row.title.name]}
+            detail={row.detail.name === "Address" ? row.address : text.methodDetails[row.detail.name]}
             trailing={
                 <RowButton busy={busy} running={running} danger={row.action.name === "Remove"} onClick={onAction}>
                     {text.methodActions[row.action.name]}
@@ -446,42 +445,40 @@ function SecurityLine({
     );
 }
 
+/** The Passkeys card's first row when the list could not be read: it says so, and offers Try again, not "none". */
+function PasskeysUnreadLine({ busy, onRetry }: { busy: boolean; onRetry: () => void }) {
+    return (
+        <Row
+            title={text.passkeysUnread}
+            trailing={
+                <RowButton busy={busy} running={false} onClick={onRetry}>
+                    {authStrings.auth.tryAgain}
+                </RowButton>
+            }
+        />
+    );
+}
+
 /**
- * The Passkeys row of Security, as drawn: none yet and Add, or what adding is doing. When the list could not be read,
- * it says so with Try again instead of guessing that there are none.
+ * The Passkeys card's last row, as the apps draw it: Add passkey with what adding is doing, or why this browser cannot.
+ * Its pill says Add, and its accessible name is Add passkey, which holds the visible word. Nothing shows while the
+ * list is unread or when the account has one on this device.
  */
-function PasskeysLine({
-    view,
-    running,
-    onAdd,
-    onRetry,
-}: {
-    view: AccountView;
-    running: boolean;
-    onAdd: () => void;
-    onRetry: () => void;
-}) {
-    let detail: string | null = null;
-    if (view.passkeyStep.name === "Opening") detail = text.passkeyOpening;
-    else if (view.passkeyStep.name === "Saving") detail = text.passkeySaving;
-    else if (view.passkeysUnread) detail = text.passkeysUnread;
-    else if (view.passkeysUnsupported) detail = text.passkeysUnsupported;
-    else if (view.passkeys.length === 0) detail = text.passkeysNone;
-    let trailing: ReactNode = null;
-    if (view.passkeysUnread) {
-        trailing = (
-            <RowButton busy={view.busy} running={false} onClick={onRetry}>
-                {authStrings.auth.tryAgain}
-            </RowButton>
-        );
-    } else if (view.addPasskeyOffered) {
-        trailing = (
-            <RowButton busy={view.busy} running={running} onClick={onAdd}>
-                {text.addPasskey}
-            </RowButton>
-        );
-    }
-    return <Row title={text.passkeys} detail={detail} live trailing={trailing} />;
+function PasskeyAddLine({ view, running, onAdd }: { view: AccountView; running: boolean; onAdd: () => void }) {
+    if (view.passkeyAdd.name === "Unsupported") return <Row title={text.passkeysUnsupported} />;
+    if (view.passkeyAdd.name !== "Offered") return null;
+    return (
+        <Row
+            title={text.addPasskey}
+            detail={view.passkeyNote ? text.passkeyNotes[view.passkeyNote.name] : null}
+            live
+            trailing={
+                <RowButton label={text.addPasskey} busy={view.busy} running={running} onClick={onAdd}>
+                    {text.add}
+                </RowButton>
+            }
+        />
+    );
 }
 
 function PasskeyLine({
@@ -497,7 +494,7 @@ function PasskeyLine({
 }) {
     const kind = text.passkeyKinds[passkey.kind.name];
     // "This device" names where a synced passkey or a security key lives too, before its kind.
-    const here = passkey.onThisDevice && passkey.kind.name !== "ThisDevice" ? text.thisDevice : null;
+    const here = passkey.marksThisDevice ? text.passkeyKinds.ThisDevice : null;
     const first = [here, kind, passkey.addedOn ? text.passkeyAdded(passkey.addedOn) : null].filter(Boolean).join(" · ");
     const used = passkey.lastUsedOn ? text.passkeyLastUsed(passkey.lastUsedOn) : text.passkeyNeverUsed;
     return (
@@ -543,6 +540,7 @@ function DeviceLine({
     else if (device.lastActiveOn) detail = text.lastActive(device.lastActiveOn);
     return (
         <Row
+            compact
             title={name}
             detail={detail}
             trailing={

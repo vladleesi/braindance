@@ -36,6 +36,11 @@ const paths = {
     filter: "M4 7h10M18 7h2M4 17h4M12 17h8M14 4v6M8 14v6",
     rss: "M5 19h.01M5 12a7 7 0 0 1 7 7M5 5a14 14 0 0 1 14 14",
     plus: "M12 5v14M5 12h14",
+    // Three dots, drawn as zero-length strokes that the round caps make into dots.
+    more: "M5 12h.01M12 12h.01M19 12h.01",
+    // A list of lines, for a custom list, and a grid of four squares, for the covers view.
+    list: "M5 7h14M5 12h14M5 17h14",
+    grid: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",
     play: "M8 5v14l11-7z",
     heart: "M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z",
     chat: "M4 5h16v11H9l-5 4z",
@@ -45,7 +50,13 @@ const paths = {
     // The sign-in artboards' passkey and show-password icons.
     key: "M8 11a4 4 0 1 0 0-8a4 4 0 1 0 0 8M11 9h10M18 9v3M15 9v2",
     eye: "M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6",
+    // Paused: two bars in a circle. Dropped: a circle with a slash through it.
+    edit: "M4 20h4L19 9l-4-4L4 16zM13 7l4 4",
+    pause: "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M10 9v6M14 9v6",
+    dropped: "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M5.6 5.6l12.8 12.8",
     eyeOff: "M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6M4 4l16 16",
+    trash: "M4 7h16M10 11v6M14 11v6M6 7l1 12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-12M9 7V4h6v3",
+    minusCircle: "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M8 12h8",
 } as const;
 
 export type IconName = keyof typeof paths;

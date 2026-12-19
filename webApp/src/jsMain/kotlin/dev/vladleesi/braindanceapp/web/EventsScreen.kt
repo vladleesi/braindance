@@ -8,21 +8,19 @@ import dev.vladleesi.braindanceapp.navigation.AppPage
 import dev.vladleesi.braindanceapp.ui.components.home.GameCardModel
 import dev.vladleesi.braindanceapp.ui.viewmodels.EventCardModel
 import dev.vladleesi.braindanceapp.ui.viewmodels.EventDetail
-import dev.vladleesi.braindanceapp.ui.viewmodels.EventStatus
 import dev.vladleesi.braindanceapp.ui.viewmodels.EventsViewModel
 import dev.vladleesi.braindanceapp.ui.viewmodels.SectionState
 import kotlin.js.JsExport
 
 /**
- * The events list in the API's order, split into the events that are live or still to come and those that ended. A
- * card's status follows the clock, so an event moves between the two while the page is open. [shareUrl] is the list's
+ * The events list in the API's order. A card's status follows the clock, so an event's status changes while the page
+ * is open. The page groups the events by status, since only the web lists them in groups. [shareUrl] is the list's
  * public link, or null when the build has no public origin.
  */
 @JsExport
 class EventsView internal constructor(
     val phase: LoadStatus,
-    val liveAndUpcoming: Array<EventCard>,
-    val past: Array<EventCard>,
+    val events: Array<EventCard>,
     val error: ErrorKind?,
     val shareUrl: String?,
 )
@@ -30,7 +28,7 @@ class EventsView internal constructor(
 @JsExport
 class EventsScreen internal constructor(
     repo: HomeRepo,
-    private val context: ViewContext,
+    private val origins: WebOrigins,
 ) {
     private val scope = HolderScope()
     private val viewModel = scope.viewModel("events") { EventsViewModel(id = null, homeRepo = repo) }
@@ -52,7 +50,6 @@ class EventsScreen internal constructor(
 
     private fun toView(state: SectionState<EventCardModel>): EventsView {
         val events = (state as? SectionState.Success)?.items.orEmpty()
-        val (ended, current) = events.partition { it.status == EventStatus.ENDED }
         return EventsView(
             phase =
                 when {
@@ -61,10 +58,9 @@ class EventsScreen internal constructor(
                     events.isEmpty() -> LoadStatus.Empty
                     else -> LoadStatus.Ready
                 },
-            liveAndUpcoming = current.map(EventCardModel::toCard).toTypedArray(),
-            past = ended.map(EventCardModel::toCard).toTypedArray(),
+            events = events.map(EventCardModel::toCard).toTypedArray(),
             error = (state as? SectionState.Error)?.error?.toKind(),
-            shareUrl = context.shareUrl(AppPage.Events()),
+            shareUrl = origins.shareUrl(AppPage.Events()),
         )
     }
 }
@@ -87,7 +83,7 @@ enum class EventPhase {
 class EventView internal constructor(
     id: Int,
     detail: EventDetail,
-    context: ViewContext,
+    origins: WebOrigins,
 ) {
     val phase: EventPhase =
         when (detail) {
@@ -105,14 +101,14 @@ class EventView internal constructor(
             .map(GameCardModel::toCard)
             .toTypedArray()
     val title: String? = event?.name?.takeIf(String::isNotBlank)
-    val shareUrl: String? = context.shareUrl(AppPage.Events(id))
+    val shareUrl: String? = origins.shareUrl(AppPage.Events(id))
 }
 
 @JsExport
 class EventScreen internal constructor(
     private val id: Int,
     repo: HomeRepo,
-    private val context: ViewContext,
+    private val origins: WebOrigins,
 ) {
     private val scope = HolderScope()
     private val viewModel = scope.viewModel("event") { EventsViewModel(id = id, homeRepo = repo) }
@@ -132,7 +128,7 @@ class EventScreen internal constructor(
 
     fun dispose() = scope.dispose()
 
-    private fun toView(detail: EventDetail): EventView = EventView(id, detail, context)
+    private fun toView(detail: EventDetail): EventView = EventView(id, detail, origins)
 }
 
 /** The event when the list has it, which a failed page may still show. */

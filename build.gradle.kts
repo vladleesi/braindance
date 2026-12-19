@@ -34,6 +34,8 @@ plugins {
     alias(libs.plugins.buildkonfig) apply false
     alias(libs.plugins.google.services) apply false
     alias(libs.plugins.firebase.crashlytics) apply false
+    alias(libs.plugins.ksp) apply false
+    alias(libs.plugins.room3) apply false
 }
 
 val detektTaskName = "detekt"
@@ -43,6 +45,12 @@ val detektTaskName = "detekt"
 // GHSA-37g9-w4hg-h9qr: ws 8.23.0 bounds the buffered automatic pong replies.
 // Mocha, the js test runner, also pulls in serialize-javascript.
 // GHSA-5c6j-r48x-rmvq: 7.0.3 stops RegExp flags and Date values from injecting code. Mocha 12 uses 7.x itself.
+// Mocha 12 replaces the Kotlin plugin's 11.7.6 and brings diff 9 (GHSA-73rr-hh4g-fpgx).
+// GHSA-3g3m-2fjr-6pw4 and GHSA-c6wh-w8c3-cv3g: Mocha's glob moves to 14.0.6 or later.
+// GHSA-g3hv-75wg-m249 and GHSA-c859-jr93-m5j4: Mocha's and karma-webpack's minimatch move to 11.0.8 or later, which
+// keeps the named export they call.
+// Glob 7 stays for karma, karma-webpack and rimraf. Karma needs the glob 7 API, glob 7 has no patched release, and
+// none of them passes the `ignore` option that GHSA-c6wh-w8c3-cv3g concerns.
 plugins.withType<YarnPlugin> {
     extensions.configure<YarnRootExtension> {
         resolution("ws", libs.versions.ws.get())
@@ -51,15 +59,23 @@ plugins.withType<YarnPlugin> {
             libs.versions.serialize.javascript
                 .get(),
         )
+        resolution("mocha", libs.versions.mocha.get())
+        resolution("**/mocha/glob", libs.versions.glob.get())
+        listOf("mocha", "karma-webpack").forEach { tool ->
+            resolution("**/$tool/minimatch", libs.versions.minimatch.get())
+        }
     }
 }
 
-// Android lint, ktlint, and Kotlin's Swift export resolve their own tool classpaths with the same kinds of libraries.
-// None of these classpaths ships in an app.
+// Android lint, ktlint, Kotlin's Swift export, and KSP's annotation processors (Room's compiler, one `ksp...`
+// configuration per compilation) resolve their own tool classpaths with the same kinds of libraries. None of these
+// classpaths ships in an app.
 val toolClasspaths = setOf("androidLintTool", "ktlint", "swiftExportClasspath")
 
+fun isToolClasspath(name: String) = name in toolClasspaths || name.startsWith("ksp")
+
 allprojects {
-    configurations.matching { it.name in toolClasspaths }.configureEach {
+    configurations.matching { isToolClasspath(it.name) }.configureEach {
         libs.bundles.tool.security.floors.get().forEach { floor ->
             dependencyConstraints.add(project.dependencies.constraints.create(floor))
         }
@@ -90,9 +106,9 @@ tasks.named<Delete>("clean") {
     delete(rootProject.layout.buildDirectory)
 }
 
-// The core and shared Android tasks supply the classpath needed for type resolution.
+// The core, persistence, and shared Android tasks supply the classpath needed for type resolution.
 tasks.named(detektTaskName) {
-    dependsOn(":core:detektAndroidMain", ":shared:detektAndroidMain")
+    dependsOn(":core:detektAndroidMain", ":persistence:detektAndroidMain", ":shared:detektAndroidMain")
 }
 
 fun configureDetektTasks(tasks: NamedDomainObjectContainer<Task>) {

@@ -2,7 +2,9 @@
 
 package dev.vladleesi.braindanceapp.navigation
 
+import dev.vladleesi.braindanceapp.data.library.LibraryRules
 import dev.vladleesi.braindanceapp.navigation.routes.Compilation
+import dev.vladleesi.braindanceapp.navigation.routes.LibrarySection
 
 /**
  * A page of the app as its address names it, without any UI: the table that browser addresses, app links, and shared
@@ -17,7 +19,15 @@ sealed interface AppPage {
 
     data object News : AppPage
 
-    data object Library : AppPage
+    /** The library, or one part of it. Mobile apps show every part in their Library tab. */
+    data class Library(
+        val section: LibrarySection = LibrarySection.All,
+    ) : AppPage
+
+    /** One of the player's own lists, by its ID: a lowercase UUID, as [LibraryRules.isListId] accepts. */
+    data class LibraryList(
+        val id: String,
+    ) : AppPage
 
     data object Profile : AppPage
 
@@ -51,12 +61,13 @@ private const val LEGACY_GAME_PREFIX = "/game/"
 private const val GIVEAWAY_PREFIX = "/giveaway/"
 private const val EVENTS_PATH = "/events"
 private const val EVENTS_PREFIX = "$EVENTS_PATH/"
+private const val LIST_PREFIX = "/lists/"
 
 // Links longer than this are not app addresses; the bound keeps parsing cheap for arbitrary input.
 private const val MAX_APP_LINK_LENGTH = 2048
 
 // Each fixed path also needs a page in webPages (webApp/build.gradle.kts), and the ID paths a route in the Web app's
-// _routes.json and _worker.js, so Cloudflare Pages answers them with the app instead of a 404.
+// _routes.json, _redirects and _worker.js, so Cloudflare Pages answers them with the app instead of a 404.
 private val fixedPaths =
     mapOf<AppPage, String>(
         AppPage.Events() to EVENTS_PATH,
@@ -64,7 +75,6 @@ private val fixedPaths =
         AppPage.Discover to "/discover",
         AppPage.Releases to "/releases",
         AppPage.News to "/news",
-        AppPage.Library to "/library",
         AppPage.Profile to "/profile",
         AppPage.SignIn to "/sign-in",
         AppPage.Account to "/account",
@@ -72,7 +82,7 @@ private val fixedPaths =
         AppPage.List(Compilation.Anticipated) to "/anticipated",
         AppPage.List(Compilation.Giveaways) to "/giveaways",
         AppPage.List(Compilation.AllTime) to "/all-time",
-    )
+    ) + LibrarySection.entries.associate { section -> AppPage.Library(section) to section.path }
 
 /** The address of [this] page; equal pages always produce the same path. */
 fun AppPage.toWebPath(): String =
@@ -80,6 +90,7 @@ fun AppPage.toWebPath(): String =
         is AppPage.Events -> id?.let { "$EVENTS_PREFIX$it" } ?: EVENTS_PATH
         is AppPage.Game -> "$GAME_PREFIX$id"
         is AppPage.Giveaway -> "$GIVEAWAY_PREFIX$id"
+        is AppPage.LibraryList -> "$LIST_PREFIX$id"
         else -> fixedPaths[this] ?: "/"
     }
 
@@ -101,6 +112,12 @@ fun webPathToPage(path: String?): AppPage? {
     (id(GAME_PREFIX) ?: id(LEGACY_GAME_PREFIX))?.let { return AppPage.Game(it) }
     id(EVENTS_PREFIX)?.let { return AppPage.Events(it) }
     id(GIVEAWAY_PREFIX)?.let { return AppPage.Giveaway(it) }
+    // Only a canonical lowercase UUID names a list. The same rule decides what the backend accepts.
+    normalized
+        .takeIf { it.startsWith(LIST_PREFIX) }
+        ?.removePrefix(LIST_PREFIX)
+        ?.takeIf(LibraryRules::isListId)
+        ?.let { return AppPage.LibraryList(it) }
     return null
 }
 

@@ -10,6 +10,7 @@ import dev.vladleesi.braindanceapp.navigation.routes.Compilation
 import dev.vladleesi.braindanceapp.navigation.routes.CompilationRoute
 import dev.vladleesi.braindanceapp.navigation.routes.GameDetailsRoute
 import dev.vladleesi.braindanceapp.navigation.routes.GiveawayDetailsRoute
+import dev.vladleesi.braindanceapp.navigation.routes.LibraryListRoute
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -128,6 +129,60 @@ class AppLinkTest {
                 received,
             )
         }
+
+    private val listId = "4b1f3a2e-0c5d-4e6f-8a7b-9c0d1e2f3a4b"
+    private val otherListId = "9c0d1e2f-3a4b-4c5d-8e6f-0a1b2c3d4e5f"
+
+    @Test
+    fun aListAddressOpensTheListPageAndTheRouteGivesTheAddressBack() {
+        val route = appLinkRoute("https://app.example.com/lists/$listId", ORIGIN)
+
+        assertEquals(LibraryListRoute(listId), route)
+        assertEquals(AppPage.LibraryList(listId), route?.toAppPage())
+        assertEquals(LibraryListRoute(listId), AppPage.LibraryList(listId).toRoute())
+        assertEquals("/lists/$listId", route?.toWebPath())
+    }
+
+    @Test
+    fun sectionAddressesOpenTheLibraryRootWhoseAddressIsTheLibrary() {
+        for (path in listOf("/library", "/library/wishlist", "/library/lists", "/library/dropped")) {
+            assertEquals(BottomBarRoute.LibraryRoute, appLinkRoute("https://app.example.com$path", ORIGIN), path)
+        }
+        assertEquals(AppPage.Library(), BottomBarRoute.LibraryRoute.toAppPage())
+    }
+
+    @Test
+    fun aBadListAddressOpensNothing() {
+        for (path in listOf("/lists/ABC", "/lists/${listId.uppercase()}", "/lists/", "/lists", "/lists/$listId/x")) {
+            assertNull(appLinkRoute("https://app.example.com$path", ORIGIN), path)
+        }
+    }
+
+    @Test
+    fun aLaunchOnAListAddressOpensItOnTopOfTheStartScreen() {
+        val snapshot =
+            applyDeepLink(null, appLinkRoute("https://app.example.com/lists/$listId", ORIGIN), home, tabs)
+
+        assertEquals(home, snapshot?.topLevelRoute)
+        assertEquals(listOf(home, LibraryListRoute(listId)), snapshot?.backStack(home))
+    }
+
+    @Test
+    fun aListAddressWhileRunningOpensOnTopOfTheCurrentTabAndRepeatsAreNoOps() {
+        val navigator = navigator()
+        navigator.navigate(BottomBarRoute.LibraryRoute)
+
+        navigator.openLink(LibraryListRoute(listId))
+        navigator.openLink(LibraryListRoute(listId))
+        navigator.openLink(LibraryListRoute(otherListId))
+
+        assertEquals(
+            listOf(BottomBarRoute.LibraryRoute, LibraryListRoute(listId), LibraryListRoute(otherListId)),
+            navigator.state.backStacks
+                .getValue(BottomBarRoute.LibraryRoute)
+                .toList(),
+        )
+    }
 
     private fun navigator() =
         Navigator(

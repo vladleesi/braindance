@@ -2,11 +2,13 @@
 
 package dev.vladleesi.braindanceapp.web
 
+import dev.vladleesi.braindanceapp.data.library.LibraryRules
 import dev.vladleesi.braindanceapp.navigation.AppPage
 import dev.vladleesi.braindanceapp.navigation.routes.Compilation
 import dev.vladleesi.braindanceapp.navigation.toWebPath
 import dev.vladleesi.braindanceapp.navigation.webPathToPage
 import kotlin.js.JsExport
+import dev.vladleesi.braindanceapp.navigation.routes.LibrarySection as CoreLibrarySection
 
 /** A full list behind a Home section. */
 @JsExport
@@ -15,6 +17,22 @@ enum class ListKind {
     Anticipated,
     Giveaways,
     AllTime,
+}
+
+/** A part of the library that has an address, in the order the side column lists them. */
+@JsExport
+enum class LibrarySection {
+    /** Every game in the collection. */
+    All,
+    Playing,
+    Completed,
+    Backlog,
+    Paused,
+    Dropped,
+    Wishlist,
+
+    /** The overview of the player's own lists. */
+    Lists,
 }
 
 /** Which page an address opens: one entry per page the web app draws. */
@@ -33,16 +51,24 @@ enum class PageKind {
     Releases,
     News,
     Library,
+
+    /** One of the player's own lists, named by [PageRef.listId]. */
+    LibraryList,
     Profile,
     SignIn,
     Account,
 }
 
-/** A page with its [id] for the pages of one game, giveaway, or event, else null. */
+/**
+ * A page with its [id] for the pages of one game, giveaway, or event, its [section] for a library page, and its
+ * [listId] for one list. Each other value is null.
+ */
 @JsExport
 class PageRef internal constructor(
     val kind: PageKind,
     val id: Int?,
+    val section: LibrarySection? = null,
+    val listId: String? = null,
 )
 
 /**
@@ -91,7 +117,14 @@ class Routes internal constructor() {
 
     fun news(): String = AppPage.News.toWebPath()
 
-    fun library(): String = AppPage.Library.toWebPath()
+    fun library(): String = AppPage.Library().toWebPath()
+
+    /** The address of one part of the library. */
+    fun librarySection(section: LibrarySection): String = AppPage.Library(section.toCore()).toWebPath()
+
+    /** The address of the list [id], or the library when [id] is not a list ID. */
+    fun libraryList(id: String): String =
+        (id.takeIf(LibraryRules::isListId)?.let(AppPage::LibraryList) ?: AppPage.Library()).toWebPath()
 
     private companion object {
         // The same bound the page table applies to links.
@@ -113,7 +146,8 @@ internal fun AppPage.toRef(): PageRef =
         AppPage.Discover -> PageRef(PageKind.Discover, null)
         AppPage.Releases -> PageRef(PageKind.Releases, null)
         AppPage.News -> PageRef(PageKind.News, null)
-        AppPage.Library -> PageRef(PageKind.Library, null)
+        is AppPage.Library -> PageRef(PageKind.Library, null, section = section.toFacade())
+        is AppPage.LibraryList -> PageRef(PageKind.LibraryList, null, listId = id)
         AppPage.Profile -> PageRef(PageKind.Profile, null)
         AppPage.SignIn -> PageRef(PageKind.SignIn, null)
         AppPage.Account -> PageRef(PageKind.Account, null)
@@ -145,9 +179,14 @@ internal fun PageRef.toAppPage(): AppPage? {
         PageKind.Event -> positiveId?.let { AppPage.Events(it) }
         PageKind.Releases -> AppPage.Releases
         PageKind.News -> AppPage.News
-        PageKind.Library -> AppPage.Library
+        PageKind.Library -> AppPage.Library(section?.toCore() ?: CoreLibrarySection.All)
+        PageKind.LibraryList -> listId?.takeIf(LibraryRules::isListId)?.let(AppPage::LibraryList)
         PageKind.Profile -> AppPage.Profile
         PageKind.SignIn -> AppPage.SignIn
         PageKind.Account -> AppPage.Account
     }
 }
+
+internal fun CoreLibrarySection.toFacade(): LibrarySection = LibrarySection.valueOf(name)
+
+internal fun LibrarySection.toCore(): CoreLibrarySection = CoreLibrarySection.valueOf(name)

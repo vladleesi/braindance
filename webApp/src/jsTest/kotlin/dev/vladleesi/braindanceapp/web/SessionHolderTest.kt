@@ -49,7 +49,6 @@ internal class SessionHolderTest : FacadeTest() {
             val view = app.session.state.get()
             assertTrue(view.signedIn)
             assertEquals("Ann", view.label)
-            assertEquals("A", view.initial)
             assertFalse(view.resolving)
             assertFalse(view.signingOut)
         }
@@ -62,7 +61,6 @@ internal class SessionHolderTest : FacadeTest() {
 
             val view = app.session.state.get()
             assertEquals("ann@example.com", view.label)
-            assertEquals("A", view.initial)
         }
 
     @Test
@@ -82,7 +80,6 @@ internal class SessionHolderTest : FacadeTest() {
             val reading = app.session.state.get()
             assertTrue(reading.signedIn)
             assertNull(reading.label)
-            assertNull(reading.initial)
             assertTrue(reading.resolving, "a bar shows while the name is read")
 
             advanceUntilIdle()
@@ -115,7 +112,6 @@ internal class SessionHolderTest : FacadeTest() {
             val other = app.session.state.get()
             assertTrue(other.signedIn)
             assertNull(other.label, "Ann is not the new account's name")
-            assertNull(other.initial)
         }
 
     @Test
@@ -150,7 +146,6 @@ internal class SessionHolderTest : FacadeTest() {
             assertFalse(after.signedIn)
             assertFalse(after.signingOut)
             assertNull(after.label)
-            assertNull(after.initial)
             assertEquals("true/true", seen.first(), "$seen")
             assertEquals("false/false", seen.last(), "$seen")
             assertFalse("true/false" in seen, "the old account never shows without the sign-out running: $seen")
@@ -218,7 +213,6 @@ internal class SessionHolderTest : FacadeTest() {
         val view = app.session.state.get()
         assertFalse(view.signedIn)
         assertNull(view.label)
-        assertNull(view.initial)
         assertFalse(view.resolving)
         assertFalse(view.signingOut)
     }

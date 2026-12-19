@@ -2,9 +2,9 @@
     "openapi": "3.1.0",
     "info": {
         "title": "Braindance API (client contract)",
-        "version": "1.2.0",
-        "x-min-backend-version": "0.25.0",
-        "description": "JSON API that serves game data from IGDB and giveaways from GamerPower, and the sign-in and account routes the clients use. Sign-in requests are never retried, except a refresh, up to twice, with its retry key. Responses may contain fields not listed here, which clients ignore. Clients retry 502, 503, and 504 and treat 429 as rate limiting. A 429 or 503 may carry Retry-After in seconds, which browsers can read on the sign-in and account routes.",
+        "version": "1.3.0",
+        "x-min-backend-version": "0.26.0",
+        "description": "JSON API that serves game data from IGDB and giveaways from GamerPower, the sign-in and account routes, and the library and lists the clients use. Sign-in requests are never retried, except a refresh, up to twice, with its retry key. Responses may contain fields not listed here, which clients ignore. Clients retry 502, 503, and 504 and treat 429 as rate limiting. A 429 or 503 may carry Retry-After in seconds, which browsers can read on the sign-in and account routes. A request body may hold at most x-max-body-bytes bytes: 16,384 (16 KiB) as the document sets it, or what its operation's requestBody sets. A longer one is refused with 413 payload_too_large, and nothing in it applies. Text lengths (minLength, maxLength) count UTF-16 code units, as Kotlin and JavaScript strings do, so a character outside the Basic Multilingual Plane, such as most emoji, counts as two.",
         "license": {
             "name": "MPL-2.0",
             "identifier": "MPL-2.0"
@@ -15,6 +15,7 @@
             "url": "https://api.example.com"
         }
     ],
+    "x-max-body-bytes": 16384,
     "paths": {
         "/v1/games/trending": {
             "get": {
@@ -1713,6 +1714,781 @@
                     }
                 }
             }
+        },
+        "/v1/me/library/overview": {
+            "get": {
+                "summary": "Counts, lists with covers, and the account's limits.",
+                "operationId": "libraryOverview",
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "description": "Carries an ETag that changes with every library write; a matching If-None-Match costs one lookup and answers 304.",
+                "responses": {
+                    "200": {
+                        "description": "Success.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LibraryOverview"
+                                }
+                            }
+                        }
+                    },
+                    "304": {
+                        "description": "Not modified: If-None-Match named the current ETag. No body."
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/me/library": {
+            "get": {
+                "summary": "One page of the collection or the wishlist.",
+                "operationId": "libraryShelf",
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "description": "Every order ends with the game ID, so pages never skip or repeat a game. Carries an ETag like the overview.",
+                "parameters": [
+                    {
+                        "name": "shelf",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "collection",
+                                "wishlist"
+                            ]
+                        },
+                        "description": "collection when left out."
+                    },
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "x-extensible-enum": [
+                                "backlog",
+                                "playing",
+                                "paused",
+                                "completed",
+                                "dropped",
+                                "wishlist"
+                            ]
+                        },
+                        "description": "Only with shelf=collection; wishlist is a shelf, not a status here."
+                    },
+                    {
+                        "name": "sort",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "added",
+                                "name",
+                                "release"
+                            ]
+                        },
+                        "description": "added (newest first) for the collection and release for the wishlist when left out. release sorts by the end of the period the date names, soonest first, to be announced last."
+                    },
+                    {
+                        "name": "q",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 100
+                        },
+                        "description": "Search the names, anywhere in them and ignoring case; % and _ match themselves. A search has its own request budget."
+                    },
+                    {
+                        "name": "cursor",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 64
+                        },
+                        "description": "From the previous page. It works only with the same other parameters (400 invalid_cursor otherwise)."
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 100
+                        },
+                        "description": "Page size, 50 when left out."
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Success.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ShelfPage"
+                                }
+                            }
+                        }
+                    },
+                    "304": {
+                        "description": "Not modified: If-None-Match named the current ETag. No body."
+                    },
+                    "400": {
+                        "description": "A parameter is invalid (invalid_shelf, invalid_status, invalid_sort, invalid_q, invalid_cursor).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/me/library/changes": {
+            "get": {
+                "summary": "Changes after a change number: entries, lists, and games on lists, removals included.",
+                "operationId": "libraryChanges",
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "cursor",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 72
+                        },
+                        "description": "The `cursor` of the previous answer, sent back unchanged. Leave out to start. 400 invalid_cursor when it is not one this server gave this account."
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 500
+                        },
+                        "description": "Page size, 100 when left out."
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Success.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LibraryChanges"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "invalid_cursor, or an invalid limit.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "410": {
+                        "description": "cursor_expired: the server deleted a removal that this cursor's copy may not have received. Start again without a cursor.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/me/library/sync": {
+            "post": {
+                "summary": "Sends up to 100 offline changes, each judged on its own, last write wins per field.",
+                "operationId": "librarySync",
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "description": "Games IGDB has not been asked about are looked up once before the changes apply. A change that needs a game IGDB could not answer for comes back deferred. A batch holds at most 100 changes and 262,144 bytes (256 KiB), whichever it reaches first, so a device with more sends several batches. A refused batch (400 or 413) applies none of its changes, so they can be sent again in smaller batches.",
+                "requestBody": {
+                    "required": true,
+                    "x-max-body-bytes": 262144,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SyncRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Success.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SyncResponse"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "invalid_request: the body is not an object with changes and nothing else, or it holds more than 100 changes. Any other code, such as unknown_field or invalid_modified_at, says why the server cannot read one of the changes. Nothing in the batch applies.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "413": {
+                        "$ref": "#/components/responses/PayloadTooLarge"
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/me/library/{gameId}": {
+            "get": {
+                "summary": "One entry.",
+                "operationId": "libraryEntry",
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/LibraryGameId"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Success.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LibraryEntry"
+                                }
+                            }
+                        }
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            },
+            "patch": {
+                "summary": "Sets the fields sent on an entry, creating it when it is new.",
+                "operationId": "saveLibraryEntry",
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "description": "Optional If-Match: \"<version>\" and If-None-Match: *. A new game is checked with IGDB once; 503 games_unavailable with Retry-After when IGDB cannot say.",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/LibraryGameId"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/LibraryEntryChange"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Success.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LibraryEntry"
+                                }
+                            }
+                        }
+                    },
+                    "201": {
+                        "description": "The entry was created.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LibraryEntry"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "game_not_found: IGDB has no such game.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "library_full: the account holds as many games as it may.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "412": {
+                        "description": "precondition_failed: If-Match named another version, or If-None-Match: * found an entry. ETag is the current version.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            },
+            "delete": {
+                "summary": "Removes an entry, leaving a tombstone for other devices.",
+                "operationId": "removeLibraryEntry",
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/LibraryGameId"
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Success, no body."
+                    },
+                    "412": {
+                        "description": "precondition_failed: If-Match named another version.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/me/games/{gameId}": {
+            "get": {
+                "summary": "Whether a game is in the library, and on which lists.",
+                "operationId": "gameState",
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "description": "Always 200 for a well-formed ID, whether or not the player has the game.",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/LibraryGameId"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Success.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GameState"
+                                }
+                            }
+                        }
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/me/lists": {
+            "post": {
+                "summary": "Makes a list with the ID the client chose.",
+                "operationId": "createList",
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/NewList"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The account already has this list, so this is a repeated request.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LibraryList"
+                                }
+                            }
+                        }
+                    },
+                    "201": {
+                        "description": "The list was created.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LibraryList"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "list_deleted: a list with this id was deleted, and ids are never reused. Make a new one. list_limit_reached: the account holds as many lists as it may.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/me/lists/{listId}": {
+            "patch": {
+                "summary": "Renames a list or changes its description.",
+                "operationId": "updateList",
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/ListId"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ListChange"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Success.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LibraryList"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "list_not_found: unknown, deleted, or not this account's, which look alike.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "412": {
+                        "description": "precondition_failed: If-Match named another version.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            },
+            "delete": {
+                "summary": "Deletes a list and its games for good. Nothing can bring them back, so ask the player first.",
+                "operationId": "deleteList",
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "description": "204 also when the list is already deleted. Other devices learn of it from the change feed, as a list with deleted true. Its id is never used again.",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/ListId"
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Success, no body."
+                    },
+                    "404": {
+                        "description": "list_not_found: no such list for this account, which for a delete means it is gone.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/me/lists/{listId}/games": {
+            "get": {
+                "summary": "One page of a list's games, with the list on the first page.",
+                "operationId": "listGames",
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/ListId"
+                    },
+                    {
+                        "name": "sort",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "list",
+                                "name",
+                                "release"
+                            ]
+                        },
+                        "description": "list (the order games were added) when left out."
+                    },
+                    {
+                        "name": "q",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 100
+                        },
+                        "description": "Search the names, anywhere in them and ignoring case; % and _ match themselves. A search has its own request budget."
+                    },
+                    {
+                        "name": "cursor",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 64
+                        },
+                        "description": "From the previous page. It works only with the same other parameters (400 invalid_cursor otherwise)."
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 100
+                        },
+                        "description": "Page size, 50 when left out."
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Success.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ListGamesPage"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "list_not_found.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            },
+            "post": {
+                "summary": "Puts a game on a list.",
+                "operationId": "addListGame",
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/ListId"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AddListGame"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The game was already on the list.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ListGameAdded"
+                                }
+                            }
+                        }
+                    },
+                    "201": {
+                        "description": "The game was added.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ListGameAdded"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "list_not_found, or game_not_found: IGDB has no such game.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "list_full or list_items_full: no room under the limits.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/me/lists/{listId}/games/{gameId}": {
+            "delete": {
+                "summary": "Takes a game off a list.",
+                "operationId": "removeListGame",
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "description": "204 also when the game is not on the list.",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/ListId"
+                    },
+                    {
+                        "$ref": "#/components/parameters/LibraryGameId"
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Success, no body."
+                    },
+                    "404": {
+                        "description": "list_not_found.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
         }
     },
     "components": {
@@ -1792,6 +2568,27 @@
                 "schema": {
                     "type": "string"
                 }
+            },
+            "LibraryGameId": {
+                "name": "gameId",
+                "in": "path",
+                "required": true,
+                "description": "An IGDB game ID.",
+                "schema": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9999999999
+                }
+            },
+            "ListId": {
+                "name": "listId",
+                "in": "path",
+                "required": true,
+                "description": "A list's ID, a lowercase UUID the client made.",
+                "schema": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                }
             }
         },
         "responses": {
@@ -1807,6 +2604,16 @@
             },
             "Error": {
                 "description": "An error. Clients branch on its code, and on its status when the code is unknown to them.",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/Error"
+                        }
+                    }
+                }
+            },
+            "PayloadTooLarge": {
+                "description": "payload_too_large: the body is longer than its operation's x-max-body-bytes, whether or not Content-Length declared its length. Nothing in it applies.",
                 "content": {
                     "application/json": {
                         "schema": {
@@ -2733,18 +3540,50 @@
                                     "app_check_failed",
                                     "bad_request",
                                     "conflict",
+                                    "cursor_expired",
                                     "email_already_set",
                                     "email_in_use",
                                     "email_required",
                                     "error",
                                     "forbidden",
+                                    "game_not_found",
+                                    "games_unavailable",
                                     "identity_in_use",
                                     "internal",
+                                    "invalid_change",
                                     "invalid_code",
                                     "invalid_credentials",
+                                    "invalid_cursor",
+                                    "invalid_dates",
+                                    "invalid_description",
                                     "invalid_email",
                                     "invalid_email_code",
+                                    "invalid_finished_on",
+                                    "invalid_hours",
+                                    "invalid_igdb_game_id",
+                                    "invalid_kind",
+                                    "invalid_known",
+                                    "invalid_list_id",
+                                    "invalid_modified_at",
+                                    "invalid_name",
+                                    "invalid_notes",
+                                    "invalid_platform_id",
+                                    "invalid_q",
+                                    "invalid_rating",
+                                    "invalid_removed",
+                                    "invalid_request",
+                                    "invalid_shelf",
+                                    "invalid_sort",
+                                    "invalid_started_on",
+                                    "invalid_status",
                                     "last_sign_in_method",
+                                    "library_busy",
+                                    "library_full",
+                                    "list_deleted",
+                                    "list_full",
+                                    "list_items_full",
+                                    "list_limit_reached",
+                                    "list_not_found",
                                     "mfa_backoff",
                                     "mfa_locked",
                                     "not_found",
@@ -2756,14 +3595,17 @@
                                     "password_too_long",
                                     "password_too_short",
                                     "payload_too_large",
+                                    "precondition_failed",
                                     "rate_limited",
                                     "reauthentication_required",
                                     "refresh_superseded",
                                     "second_factor_required",
                                     "setup_not_started",
+                                    "status_required",
                                     "turnstile_failed",
                                     "unauthorized",
                                     "unavailable",
+                                    "unknown_field",
                                     "unsupported_media_type",
                                     "upstream_unavailable"
                                 ]
@@ -3071,6 +3913,906 @@
                 "properties": {
                     "code": {
                         "type": "string"
+                    }
+                }
+            },
+            "LibraryEntry": {
+                "type": "object",
+                "description": "A game in the library, or a removal tombstone (removed true, every field null).",
+                "required": [
+                    "igdb_game_id",
+                    "status",
+                    "rating",
+                    "hours",
+                    "platform_id",
+                    "started_on",
+                    "finished_on",
+                    "notes",
+                    "removed",
+                    "version",
+                    "added_at",
+                    "updated_at"
+                ],
+                "properties": {
+                    "igdb_game_id": {
+                        "type": "integer"
+                    },
+                    "status": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "x-extensible-enum": [
+                            "backlog",
+                            "playing",
+                            "paused",
+                            "completed",
+                            "dropped",
+                            "wishlist"
+                        ],
+                        "description": "Null on a removal. A status this client does not know shows the game without a label."
+                    },
+                    "rating": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "x-extensible-enum": [
+                            "not_for_me",
+                            "mixed",
+                            "like",
+                            "love"
+                        ]
+                    },
+                    "hours": {
+                        "type": [
+                            "number",
+                            "null"
+                        ]
+                    },
+                    "platform_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "started_on": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "YYYY-MM-DD, in the player's own calendar."
+                    },
+                    "finished_on": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "YYYY-MM-DD, in the player's own calendar."
+                    },
+                    "notes": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "removed": {
+                        "type": "boolean"
+                    },
+                    "version": {
+                        "type": "integer",
+                        "description": "Also the entry's ETag."
+                    },
+                    "added_at": {
+                        "type": "string",
+                        "description": "When the game entered the collection or the wishlist. It starts again when the game moves between them, or comes back after a removal."
+                    },
+                    "updated_at": {
+                        "type": "string"
+                    }
+                }
+            },
+            "LibraryEntryChange": {
+                "type": "object",
+                "description": "Fields to set on an entry. A field left out keeps its value and null clears it. Creating an entry needs status.",
+                "properties": {
+                    "status": {
+                        "type": "string",
+                        "x-extensible-enum": [
+                            "backlog",
+                            "playing",
+                            "paused",
+                            "completed",
+                            "dropped",
+                            "wishlist"
+                        ]
+                    },
+                    "rating": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "x-extensible-enum": [
+                            "not_for_me",
+                            "mixed",
+                            "like",
+                            "love"
+                        ]
+                    },
+                    "hours": {
+                        "type": [
+                            "number",
+                            "null"
+                        ],
+                        "description": "0 to 99999.9, one decimal at most."
+                    },
+                    "platform_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "started_on": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "finished_on": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "notes": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Line breaks and tabs are the only control characters it may hold.",
+                        "maxLength": 2000
+                    }
+                }
+            },
+            "GameRelease": {
+                "type": "object",
+                "description": "A release date and what it means. date is the first day of the period precision names.",
+                "required": [
+                    "date",
+                    "precision"
+                ],
+                "properties": {
+                    "date": {
+                        "type": "string",
+                        "description": "YYYY-MM-DD."
+                    },
+                    "precision": {
+                        "type": "string",
+                        "x-extensible-enum": [
+                            "day",
+                            "month",
+                            "quarter",
+                            "year"
+                        ]
+                    }
+                }
+            },
+            "LibraryGame": {
+                "type": "object",
+                "description": "A game as library screens show it. An adult game has no cover. Kept by the API from IGDB and refreshed when a read finds it older than a week.",
+                "required": [
+                    "name",
+                    "adult"
+                ],
+                "properties": {
+                    "igdb_game_id": {
+                        "type": "integer",
+                        "description": "Only in the change feed's games."
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "cover": {
+                        "$ref": "#/components/schemas/Cover",
+                        "description": "Left out when the game has none, always for an adult game."
+                    },
+                    "release": {
+                        "$ref": "#/components/schemas/GameRelease",
+                        "description": "Left out when the release date is unknown or to be announced."
+                    },
+                    "adult": {
+                        "type": "boolean"
+                    }
+                }
+            },
+            "LibraryList": {
+                "type": "object",
+                "description": "A private list of games, or a deletion tombstone (deleted true, name and description null, game_count 0). The client chooses its id, a lowercase UUID.",
+                "required": [
+                    "id",
+                    "name",
+                    "description",
+                    "game_count",
+                    "deleted",
+                    "version",
+                    "created_at",
+                    "updated_at"
+                ],
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Null only on a deleted list."
+                    },
+                    "description": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "game_count": {
+                        "type": "integer",
+                        "description": "Live games on the list."
+                    },
+                    "deleted": {
+                        "type": "boolean",
+                        "description": "True when the list and its games are gone for good. Drop them: no removals of its games follow."
+                    },
+                    "version": {
+                        "type": "integer",
+                        "description": "Also the list's ETag."
+                    },
+                    "created_at": {
+                        "type": "string"
+                    },
+                    "updated_at": {
+                        "type": "string"
+                    }
+                }
+            },
+            "OverviewList": {
+                "type": "object",
+                "description": "A list with up to four covers of its first games.",
+                "required": [
+                    "id",
+                    "name",
+                    "description",
+                    "game_count",
+                    "deleted",
+                    "version",
+                    "created_at",
+                    "updated_at",
+                    "covers"
+                ],
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "description": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "game_count": {
+                        "type": "integer",
+                        "description": "Live games on the list."
+                    },
+                    "deleted": {
+                        "type": "boolean",
+                        "description": "Always false: the overview holds live lists only."
+                    },
+                    "version": {
+                        "type": "integer",
+                        "description": "Also the list's ETag."
+                    },
+                    "created_at": {
+                        "type": "string"
+                    },
+                    "updated_at": {
+                        "type": "string"
+                    },
+                    "covers": {
+                        "type": "array",
+                        "maxItems": 4,
+                        "items": {
+                            "$ref": "#/components/schemas/Cover"
+                        }
+                    }
+                }
+            },
+            "ListItem": {
+                "type": "object",
+                "description": "A game on a list, or a removal tombstone (removed true).",
+                "required": [
+                    "list_id",
+                    "igdb_game_id",
+                    "added_at",
+                    "removed"
+                ],
+                "properties": {
+                    "list_id": {
+                        "type": "string"
+                    },
+                    "igdb_game_id": {
+                        "type": "integer"
+                    },
+                    "added_at": {
+                        "type": "string"
+                    },
+                    "removed": {
+                        "type": "boolean"
+                    }
+                }
+            },
+            "StatusCounts": {
+                "type": "object",
+                "description": "Games in the collection, in total and by status. The wishlist is counted apart.",
+                "required": [
+                    "total",
+                    "playing",
+                    "completed",
+                    "backlog",
+                    "paused",
+                    "dropped"
+                ],
+                "properties": {
+                    "total": {
+                        "type": "integer"
+                    },
+                    "playing": {
+                        "type": "integer"
+                    },
+                    "completed": {
+                        "type": "integer"
+                    },
+                    "backlog": {
+                        "type": "integer"
+                    },
+                    "paused": {
+                        "type": "integer"
+                    },
+                    "dropped": {
+                        "type": "integer"
+                    }
+                }
+            },
+            "LibraryLimits": {
+                "type": "object",
+                "description": "What one account may hold. A write past a limit is 409 with library_full, list_limit_reached, list_full, or list_items_full.",
+                "required": [
+                    "games",
+                    "lists",
+                    "games_per_list",
+                    "list_games_total"
+                ],
+                "properties": {
+                    "games": {
+                        "type": "integer"
+                    },
+                    "lists": {
+                        "type": "integer"
+                    },
+                    "games_per_list": {
+                        "type": "integer"
+                    },
+                    "list_games_total": {
+                        "type": "integer"
+                    }
+                }
+            },
+            "LibraryOverview": {
+                "type": "object",
+                "required": [
+                    "collection",
+                    "wishlist",
+                    "lists",
+                    "limits"
+                ],
+                "properties": {
+                    "collection": {
+                        "$ref": "#/components/schemas/StatusCounts"
+                    },
+                    "wishlist": {
+                        "type": "integer"
+                    },
+                    "lists": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/OverviewList"
+                        }
+                    },
+                    "limits": {
+                        "$ref": "#/components/schemas/LibraryLimits"
+                    }
+                }
+            },
+            "ShelfItem": {
+                "type": "object",
+                "required": [
+                    "igdb_game_id",
+                    "status",
+                    "added_at",
+                    "version"
+                ],
+                "properties": {
+                    "igdb_game_id": {
+                        "type": "integer"
+                    },
+                    "status": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "x-extensible-enum": [
+                            "backlog",
+                            "playing",
+                            "paused",
+                            "completed",
+                            "dropped",
+                            "wishlist"
+                        ]
+                    },
+                    "added_at": {
+                        "type": "string"
+                    },
+                    "version": {
+                        "type": "integer"
+                    },
+                    "game": {
+                        "$ref": "#/components/schemas/LibraryGame",
+                        "description": "Left out when IGDB no longer knows the game."
+                    }
+                }
+            },
+            "ShelfPage": {
+                "type": "object",
+                "required": [
+                    "items",
+                    "total",
+                    "next_cursor"
+                ],
+                "properties": {
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ShelfItem"
+                        }
+                    },
+                    "total": {
+                        "type": "integer",
+                        "description": "Games that match, on every page."
+                    },
+                    "next_cursor": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Null on the last page."
+                    }
+                }
+            },
+            "ListGame": {
+                "type": "object",
+                "required": [
+                    "igdb_game_id",
+                    "added_at",
+                    "library_status"
+                ],
+                "properties": {
+                    "igdb_game_id": {
+                        "type": "integer"
+                    },
+                    "added_at": {
+                        "type": "string"
+                    },
+                    "library_status": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "x-extensible-enum": [
+                            "backlog",
+                            "playing",
+                            "paused",
+                            "completed",
+                            "dropped",
+                            "wishlist"
+                        ],
+                        "description": "The game's status in the library, wishlist included, or null when it is not in the library."
+                    },
+                    "game": {
+                        "$ref": "#/components/schemas/LibraryGame",
+                        "description": "Left out when IGDB no longer knows the game."
+                    }
+                }
+            },
+            "ListGamesPage": {
+                "type": "object",
+                "required": [
+                    "items",
+                    "total",
+                    "next_cursor"
+                ],
+                "properties": {
+                    "list": {
+                        "$ref": "#/components/schemas/LibraryList",
+                        "description": "The list itself, on the first page only."
+                    },
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ListGame"
+                        }
+                    },
+                    "total": {
+                        "type": "integer"
+                    },
+                    "next_cursor": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                }
+            },
+            "GameStateEntry": {
+                "type": "object",
+                "required": [
+                    "status",
+                    "added_at",
+                    "version"
+                ],
+                "properties": {
+                    "status": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "x-extensible-enum": [
+                            "backlog",
+                            "playing",
+                            "paused",
+                            "completed",
+                            "dropped",
+                            "wishlist"
+                        ]
+                    },
+                    "added_at": {
+                        "type": "string"
+                    },
+                    "version": {
+                        "type": "integer"
+                    }
+                }
+            },
+            "GameState": {
+                "type": "object",
+                "description": "Whether a game is in the library and on which lists.",
+                "required": [
+                    "list_ids"
+                ],
+                "properties": {
+                    "entry": {
+                        "$ref": "#/components/schemas/GameStateEntry",
+                        "description": "Left out when the game is not in the library."
+                    },
+                    "list_ids": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    }
+                }
+            },
+            "ListGameAdded": {
+                "type": "object",
+                "required": [
+                    "list_id",
+                    "igdb_game_id",
+                    "added_at",
+                    "removed",
+                    "game_count"
+                ],
+                "properties": {
+                    "list_id": {
+                        "type": "string"
+                    },
+                    "igdb_game_id": {
+                        "type": "integer"
+                    },
+                    "added_at": {
+                        "type": "string"
+                    },
+                    "removed": {
+                        "type": "boolean"
+                    },
+                    "game_count": {
+                        "type": "integer",
+                        "description": "The list's live games now."
+                    }
+                }
+            },
+            "LibraryChanges": {
+                "type": "object",
+                "description": "Changes after a change number, oldest first. Every change has one number for the account, across the three lists. A deleted list takes its games with it, so no removals of them follow. A tombstone for a list the device does not know can be ignored.",
+                "required": [
+                    "entries",
+                    "lists",
+                    "list_items",
+                    "games",
+                    "cursor",
+                    "has_more"
+                ],
+                "properties": {
+                    "entries": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/LibraryEntry"
+                        }
+                    },
+                    "lists": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/LibraryList"
+                        }
+                    },
+                    "list_items": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ListItem"
+                        }
+                    },
+                    "games": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/LibraryGame"
+                        },
+                        "description": "The games the entries and list items name, once for the page."
+                    },
+                    "cursor": {
+                        "type": "string",
+                        "maxLength": 72,
+                        "description": "Opaque. Send it back unchanged as `cursor`, also after `has_more` is false."
+                    },
+                    "has_more": {
+                        "type": "boolean"
+                    }
+                }
+            },
+            "NewList": {
+                "type": "object",
+                "required": [
+                    "id",
+                    "name"
+                ],
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "description": "A lowercase UUID the client made; unique within the account."
+                    },
+                    "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 60,
+                        "description": "Trimmed, without control characters."
+                    },
+                    "description": {
+                        "type": "string",
+                        "maxLength": 300
+                    }
+                }
+            },
+            "ListChange": {
+                "type": "object",
+                "description": "Fields to change on a list. A field left out keeps its value; a null description clears it.",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 60
+                    },
+                    "description": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 300
+                    }
+                }
+            },
+            "AddListGame": {
+                "type": "object",
+                "required": [
+                    "igdb_game_id"
+                ],
+                "properties": {
+                    "igdb_game_id": {
+                        "type": "integer",
+                        "minimum": 1
+                    }
+                }
+            },
+            "SyncChange": {
+                "type": "object",
+                "description": "One offline change, with the time the device made it. kind is entry (or left out), list, or list_item. An entry names igdb_game_id, a list names id, and a list item names list_id and igdb_game_id. fields holds what was set; removed says the entry, list, or list item was removed.",
+                "required": [
+                    "modified_at"
+                ],
+                "properties": {
+                    "kind": {
+                        "type": "string",
+                        "x-extensible-enum": [
+                            "entry",
+                            "list",
+                            "list_item"
+                        ]
+                    },
+                    "igdb_game_id": {
+                        "type": "integer"
+                    },
+                    "id": {
+                        "type": "string"
+                    },
+                    "list_id": {
+                        "type": "string"
+                    },
+                    "modified_at": {
+                        "type": "string",
+                        "description": "UTC, ISO 8601. A time ahead of the server's counts as the server's time."
+                    },
+                    "fields": {
+                        "type": "object",
+                        "properties": {
+                            "status": {
+                                "type": "string"
+                            },
+                            "rating": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "hours": {
+                                "type": [
+                                    "number",
+                                    "null"
+                                ]
+                            },
+                            "platform_id": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ]
+                            },
+                            "started_on": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "finished_on": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "notes": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "maxLength": 2000
+                            },
+                            "name": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 60
+                            },
+                            "description": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "maxLength": 300
+                            }
+                        }
+                    },
+                    "removed": {
+                        "type": "boolean"
+                    },
+                    "known": {
+                        "type": "boolean",
+                        "description": "True when this device has already had this entry, list, or list item from the server. If the server no longer holds it, it was deleted, and the change is judged against that deletion: an older change is ignored, and a list is not created again. Left out means false. Anything but a boolean is refused with invalid_known."
+                    }
+                }
+            },
+            "SyncRequest": {
+                "type": "object",
+                "description": "A batch: changes and nothing else.",
+                "required": [
+                    "changes"
+                ],
+                "properties": {
+                    "changes": {
+                        "type": "array",
+                        "maxItems": 100,
+                        "items": {
+                            "$ref": "#/components/schemas/SyncChange"
+                        }
+                    }
+                }
+            },
+            "SyncChangeResult": {
+                "type": "object",
+                "required": [
+                    "kind",
+                    "outcome"
+                ],
+                "properties": {
+                    "kind": {
+                        "type": "string",
+                        "x-extensible-enum": [
+                            "entry",
+                            "list",
+                            "list_item"
+                        ]
+                    },
+                    "igdb_game_id": {
+                        "type": "integer"
+                    },
+                    "id": {
+                        "type": "string"
+                    },
+                    "list_id": {
+                        "type": "string"
+                    },
+                    "outcome": {
+                        "type": "string",
+                        "x-extensible-enum": [
+                            "applied",
+                            "ignored",
+                            "rejected",
+                            "deferred"
+                        ],
+                        "description": "ignored: a newer change is stored, or a removal at or after it, including one the server no longer keeps. rejected: see error, and sending it again will not help. deferred: IGDB could not say whether a new game exists, so nothing was judged; keep the change and send it later."
+                    },
+                    "error": {
+                        "type": "string"
+                    },
+                    "entry": {
+                        "$ref": "#/components/schemas/LibraryEntry",
+                        "description": "The entry's state now, for an entry change, when there is one. An ignored change of something the server no longer holds comes back without one."
+                    },
+                    "list": {
+                        "$ref": "#/components/schemas/LibraryList",
+                        "description": "The list's state now, for a list change, when there is one. An ignored change of something the server no longer holds comes back without one."
+                    },
+                    "item": {
+                        "$ref": "#/components/schemas/ListItem",
+                        "description": "The game's place on the list, for a list item change, when there is one. An ignored change of something the server no longer holds comes back without one."
+                    }
+                }
+            },
+            "SyncResponse": {
+                "type": "object",
+                "required": [
+                    "results"
+                ],
+                "properties": {
+                    "results": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/SyncChangeResult"
+                        }
                     }
                 }
             }

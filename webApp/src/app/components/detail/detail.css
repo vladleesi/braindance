@@ -8,6 +8,11 @@
 /* Hero: Ink in both themes */
 
 .bd-detail-hero {
+    --bd-plate-a: var(--bd-ink-plate-a);
+    --bd-plate-b: var(--bd-ink-plate-b);
+    --bd-plate-c: var(--bd-ink-plate-c);
+    --bd-plate-mark: var(--bd-ink-plate-mark);
+
     position: relative;
     overflow: hidden;
     background: var(--bd-ink);
@@ -68,7 +73,8 @@
     position: relative;
     max-width: var(--bd-page-width);
     margin: 0 auto;
-    padding: 20px var(--bd-gutter) 48px;
+    /* The top row is the breadcrumb's, which starts at the same distance under the header as on every page. */
+    padding: var(--bd-crumb-top) var(--bd-gutter) 48px;
     display: flex;
     flex-direction: column;
     gap: 20px;
@@ -127,7 +133,9 @@
     background: var(--bd-ink-control-hover);
 }
 
-.bd-detail-hero .bd-button--primary {
+/* The hero is Ink in both themes, so the buttons that take the inverse colours take Ink's own inverse. */
+.bd-detail-hero .bd-button--primary,
+.bd-detail-hero .bd-button--inverse {
     background: var(--bd-ink-text);
     color: var(--bd-ink);
 }
@@ -182,10 +190,21 @@
     overflow: hidden;
 }
 
-.bd-detail-art img {
+.bd-detail-art img,
+.bd-detail-art .bd-plate {
     width: 100%;
     height: 100%;
     object-fit: cover;
+}
+
+/* Art that takes its logo's ratio once it loads, and the logo fits whole: before then, and inside a square frame. */
+.bd-detail-art--image-ratio {
+    aspect-ratio: var(--bd-image-ratio, 16 / 9);
+}
+
+.bd-detail-art--image-ratio img,
+.bd-detail-art--image-ratio .bd-plate {
+    object-fit: contain;
 }
 
 .bd-detail-art--ended {
@@ -415,6 +434,48 @@
 
 .bd-detail-actions__buttons--tight {
     gap: 12px;
+}
+
+/*
+ * "On your lists" under the library buttons: quiet text with the lists' names as underlined links, in the hero's ink
+ * colours, which stay dark in both themes.
+ */
+.bd-on-lists {
+    margin: 0;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    font-size: 0.875rem;
+    line-height: 1.6;
+    color: var(--bd-ink-muted);
+}
+
+.bd-on-lists > svg {
+    flex: none;
+    margin-top: 3px;
+}
+
+.bd-on-lists__link {
+    color: var(--bd-ink-text);
+    font-weight: 500;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+}
+
+.bd-on-lists__more {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+@media (width < 48em) {
+    .bd-on-lists {
+        font-size: 0.8125rem;
+    }
 }
 
 .bd-hero-note {
@@ -651,7 +712,8 @@
     display: block;
 }
 
-.bd-media-preview img {
+.bd-media-preview img,
+.bd-media-preview .bd-plate {
     position: absolute;
     inset: 0;
     width: 100%;
@@ -702,12 +764,18 @@
    which has no such parts, draws its own thin one. The padding after the thumbnails keeps the bar clear of the
    selected one's ring. */
 .bd-media-thumbs__list {
-    margin: 0;
-    padding: 4px 4px 12px;
+    margin-block: 0;
+    padding-block: 4px 12px;
     list-style: none;
     display: flex;
     gap: 12px;
-    overflow-x: auto;
+}
+
+@media (width >= 48em) {
+    .bd-media-thumbs__list {
+        margin-inline: 0;
+        padding-inline: 4px;
+    }
 }
 
 .bd-media-thumbs__list::-webkit-scrollbar {
@@ -780,7 +848,8 @@
     display: block;
 }
 
-.bd-thumb img {
+.bd-thumb img,
+.bd-thumb .bd-plate {
     position: absolute;
     inset: 0;
     width: 100%;
@@ -792,7 +861,9 @@
 }
 
 .bd-thumb:hover img,
-.bd-thumb[aria-current="true"] img {
+.bd-thumb:hover .bd-plate,
+.bd-thumb[aria-current="true"] img,
+.bd-thumb[aria-current="true"] .bd-plate {
     opacity: 1;
 }
 
@@ -1357,6 +1428,11 @@
         flex: 1;
     }
 
+    /* A wishlisted game shows a filled heart: the round button has no word to say so. */
+    .bd-wish-round.is-selected svg {
+        fill: currentColor;
+    }
+
     .bd-wish-round {
         flex: none;
         width: 52px;
@@ -1427,12 +1503,12 @@
         font-size: 0.6875rem;
     }
 
+    /* The row bleeds through the gutter itself (bd-edge-scroll), so the wrapper's desktop outdent goes. */
     .bd-media-thumbs {
-        margin: 0 calc(-1 * var(--bd-gutter));
+        margin: 0;
     }
 
     .bd-media-thumbs__list {
-        padding: 4px var(--bd-gutter) 12px;
         gap: 10px;
     }
 
@@ -1441,7 +1517,8 @@
         width: 112px;
     }
 
-    .bd-thumb img {
+    .bd-thumb img,
+    .bd-thumb .bd-plate {
         opacity: 0.65;
     }
 
@@ -1564,4 +1641,9 @@
 .bd-detail-skeleton__heading {
     width: 220px;
     height: 28px;
+}
+
+/* A wishlisted game shows a filled heart on the wide layout too. */
+.bd-detail-hero .bd-button[aria-pressed="true"] svg {
+    fill: currentColor;
 }

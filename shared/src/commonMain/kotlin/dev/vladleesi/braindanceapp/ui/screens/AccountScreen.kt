@@ -30,7 +30,6 @@ import dev.vladleesi.braindanceapp.data.auth.AccountReadMaxAge
 import dev.vladleesi.braindanceapp.data.auth.DeviceSession
 import dev.vladleesi.braindanceapp.data.auth.IdentityProvider
 import dev.vladleesi.braindanceapp.data.auth.LinkedIdentity
-import dev.vladleesi.braindanceapp.data.auth.NativeProvider
 import dev.vladleesi.braindanceapp.data.auth.Passkey
 import dev.vladleesi.braindanceapp.resources.Res
 import dev.vladleesi.braindanceapp.resources.account_email_added
@@ -43,7 +42,6 @@ import dev.vladleesi.braindanceapp.resources.auth_try_again
 import dev.vladleesi.braindanceapp.ui.auth.AuthBody
 import dev.vladleesi.braindanceapp.ui.auth.AuthPage
 import dev.vladleesi.braindanceapp.ui.auth.NoticeText
-import dev.vladleesi.braindanceapp.ui.auth.PlatformCredentials
 import dev.vladleesi.braindanceapp.ui.auth.ProblemText
 import dev.vladleesi.braindanceapp.ui.auth.rememberPlatformCredentials
 import dev.vladleesi.braindanceapp.ui.components.PrimaryButton
@@ -54,15 +52,24 @@ import dev.vladleesi.braindanceapp.ui.style.CornerShapes
 import dev.vladleesi.braindanceapp.ui.style.Dimens
 import dev.vladleesi.braindanceapp.ui.style.productType
 import dev.vladleesi.braindanceapp.ui.style.surface
+import dev.vladleesi.braindanceapp.ui.viewmodels.AccountDeviceRow
+import dev.vladleesi.braindanceapp.ui.viewmodels.AccountHeading
 import dev.vladleesi.braindanceapp.ui.viewmodels.AccountLoad
+import dev.vladleesi.braindanceapp.ui.viewmodels.AccountMethodRow
 import dev.vladleesi.braindanceapp.ui.viewmodels.AccountNotice
 import dev.vladleesi.braindanceapp.ui.viewmodels.AccountPanel
+import dev.vladleesi.braindanceapp.ui.viewmodels.AccountPasskeyRow
+import dev.vladleesi.braindanceapp.ui.viewmodels.AccountPasskeys
+import dev.vladleesi.braindanceapp.ui.viewmodels.AccountRowOptions
+import dev.vladleesi.braindanceapp.ui.viewmodels.AccountRows
+import dev.vladleesi.braindanceapp.ui.viewmodels.AccountSecurityRow
 import dev.vladleesi.braindanceapp.ui.viewmodels.AccountUiState
 import dev.vladleesi.braindanceapp.ui.viewmodels.AccountViewModel
 import dev.vladleesi.braindanceapp.utils.shimmerEffect
+import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
-import kotlin.time.Clock
+import kotlin.time.Instant
 
 @Composable
 fun AccountScreen(
@@ -78,56 +85,39 @@ fun AccountScreen(
         viewModel.load(maxAge = AccountReadMaxAge)
     }
     LaunchedEffect(state.signedOut) { if (state.signedOut) onBackButtonPressed() }
+    val actions = remember(viewModel, credentials, links) { AccountActions(viewModel, credentials, links.emailSupport) }
     AccountContent(
         state = state,
-        actions =
-            remember(
-                viewModel,
-                credentials,
-                links,
-            ) { AccountActions(viewModel, credentials, links.emailSupport) },
+        rows = rememberAccountRows(state, actions.rowOptions, viewModel::rows),
+        actions = actions,
         onBackButtonPressed = { if (state.panel != null) viewModel.dismissPanel() else onBackButtonPressed() },
         modifier = modifier,
     )
-}
-
-/** Where a browser comes back to after connecting a provider. The marker in the address says how it went. */
-private const val ACCOUNT_RETURN = "/account"
-
-/** Binds the page to the ViewModel and the platform's credential pieces. */
-internal class AccountActions(
-    val viewModel: AccountViewModel?,
-    val credentials: PlatformCredentials?,
-    /** Starts an email to support, for someone who lost the second factor a step-up asks for. */
-    val emailSupport: () -> Unit,
-) {
-    val linkable: Set<NativeProvider> get() = credentials?.let { it.nativeProviders + it.redirectProviders }.orEmpty()
-    val passkeys: Boolean get() = credentials?.supportsPasskeys == true
-
-    /** Connects [provider]: with the device's own sign-in sheet where it has one, else through the provider's page. */
-    fun link(provider: NativeProvider) {
-        val credentials = credentials ?: return
-        if (provider in credentials.nativeProviders) {
-            viewModel?.link(provider) { nonce -> credentials.credential(provider, nonce) }
-        } else if (provider in credentials.redirectProviders) {
-            viewModel?.linkInBrowser(provider, ACCOUNT_RETURN, credentials::redirect)
-        }
-    }
-
-    fun addPasskey() {
-        val credentials = credentials ?: return
-        viewModel?.addPasskey(credentials::createPasskey)
-    }
-
-    fun stepUpWithPasskey() {
-        val credentials = credentials ?: return
-        viewModel?.stepUpWithPasskey(credentials::getPasskey)
+    state.signOutGate?.let { gate ->
+        SignOutGateDialog(
+            gate = gate,
+            onTryAgain = viewModel::retrySignOutSave,
+            onSignOutAnyway = viewModel::signOutAnyway,
+            onCancel = viewModel::cancelSignOut,
+        )
     }
 }
+
+/**
+ * The page's rows for [state] and [options], decided again whenever either changes. Rows kept from an older state would
+ * list a passkey that was removed or hide one that was added.
+ */
+@Composable
+internal fun rememberAccountRows(
+    state: AccountUiState,
+    options: AccountRowOptions,
+    rowsOf: (AccountUiState, AccountRowOptions) -> AccountRows?,
+): AccountRows? = remember(state, options) { rowsOf(state, options) }
 
 @Composable
 internal fun AccountContent(
     state: AccountUiState,
+    rows: AccountRows?,
     actions: AccountActions,
     onBackButtonPressed: () -> Unit,
     modifier: Modifier = Modifier,
@@ -138,14 +128,14 @@ internal fun AccountContent(
     val title = stringResource(panel?.title() ?: Res.string.account_title)
     AuthPage(title, onBackButtonPressed, modifier) {
         when {
-            panel != null -> Panel(panel, (load as? AccountLoad.Loaded)?.account?.label().orEmpty(), state, actions)
+            panel != null -> Panel(panel, rows?.heading?.label.orEmpty(), state, actions)
             load is AccountLoad.Loading -> AccountSkeleton()
             load is AccountLoad.Failed -> {
                 AuthBody(stringResource(Res.string.account_load_failed))
                 ProblemText(load.problem)
                 PrimaryButton(stringResource(Res.string.auth_try_again), { viewModel?.reload() })
             }
-            load is AccountLoad.Loaded -> {
+            rows != null -> {
                 when (state.notice) {
                     AccountNotice.PasswordSaved -> NoticeText(stringResource(Res.string.account_password_saved))
                     AccountNotice.EmailAdded -> NoticeText(stringResource(Res.string.account_email_added))
@@ -153,18 +143,11 @@ internal fun AccountContent(
                     null -> Unit
                 }
                 ProblemText(state.problem)
-                AccountHeader(load.account, load.sessions)
-                MethodsSection(load.account, state.busy, actions)
-                SecuritySection(load.account, state.busy, actions)
-                PasskeysSection(
-                    load.passkeys,
-                    state.busy,
-                    actions,
-                    state.devicePasskeyIds,
-                    state.passkeyStep,
-                    load.passkeysUnread,
-                )
-                DevicesSection(load.sessions, state.busy, actions)
+                AccountHeader(rows.heading)
+                MethodsSection(rows.methods, state.busy, actions)
+                SecuritySection(rows.security, state.busy, actions)
+                PasskeysSection(rows.passkeys, state.busy, actions)
+                DevicesSection(rows.devices, state.busy, actions)
                 SignOutActions(state.busy, actions)
                 DeleteAccountRow(state.busy) { viewModel?.showPanel(AccountPanel.ConfirmDelete) }
             }
@@ -263,11 +246,15 @@ private fun AccountPreview(state: AccountUiState) {
     BraindanceTheme {
         AccountContent(
             state = state,
+            rows = PreviewRows,
             actions = AccountActions(viewModel = null, credentials = null, emailSupport = {}),
             onBackButtonPressed = {},
         )
     }
 }
+
+/** A fixed moment, so a preview draws the same on every day. */
+private val PreviewLastUsedAt = Instant.parse("2026-12-05T10:00:00Z")
 
 private val PreviewLoaded =
     AccountLoad.Loaded(
@@ -278,7 +265,7 @@ private val PreviewLoaded =
                 avatarUrl = null,
                 identities =
                     listOf(
-                        LinkedIdentity("1", IdentityProvider.Email, "you@example.com", false),
+                        LinkedIdentity("1", IdentityProvider.Email, PREVIEW_ADDRESS, false),
                         LinkedIdentity("2", IdentityProvider.Google, "player@example.com", false),
                     ),
                 authenticatorApp = true,
@@ -288,8 +275,85 @@ private val PreviewLoaded =
             ),
         sessions =
             listOf(
-                DeviceSession("s", "Chrome on macOS", null, "password", Clock.System.now(), current = true),
+                DeviceSession("s", "Chrome on macOS", null, "password", PreviewLastUsedAt, current = true),
                 DeviceSession("t", "Pixel 9", null, "google", null, current = false),
             ),
         passkeys = listOf(Passkey("p", "Phone", null, null)),
+    )
+
+private const val PREVIEW_ADDRESS = "you@example.com"
+private val PreviewAddedOn = LocalDate.parse("2026-12-01")
+private val PreviewLastActiveOn = LocalDate.parse("2026-12-05")
+
+/** What the preview's account lists, decided here instead of by the view model, which a preview does not have. */
+private val PreviewRows =
+    AccountRows(
+        heading = AccountHeading(label = PREVIEW_ADDRESS, signedInWith = AccountHeading.SignInMethod.Password),
+        methods =
+            listOf(
+                AccountMethodRow(
+                    method = AccountMethodRow.Method.Email,
+                    title = AccountMethodRow.Title.EmailAndPassword,
+                    detail = AccountMethodRow.Detail.Address,
+                    address = PREVIEW_ADDRESS,
+                    action = AccountMethodRow.Action.ChangePassword,
+                    identityId = "1",
+                ),
+                AccountMethodRow(
+                    method = AccountMethodRow.Method.Google,
+                    title = AccountMethodRow.Title.Google,
+                    detail = AccountMethodRow.Detail.Address,
+                    address = "player@example.com",
+                    action = AccountMethodRow.Action.Remove,
+                    identityId = "2",
+                ),
+            ),
+        security =
+            listOf(
+                AccountSecurityRow(
+                    kind = AccountSecurityRow.Kind.Authenticator,
+                    on = true,
+                    recoveryCodesLeft = null,
+                    action = AccountSecurityRow.Action.TurnOff,
+                ),
+                AccountSecurityRow(
+                    kind = AccountSecurityRow.Kind.RecoveryCodes,
+                    on = true,
+                    recoveryCodesLeft = 8,
+                    action = AccountSecurityRow.Action.NewCodes,
+                ),
+            ),
+        passkeys =
+            AccountPasskeys(
+                rows =
+                    listOf(
+                        AccountPasskeyRow(
+                            id = "p",
+                            name = "Phone",
+                            kind = AccountPasskeyRow.Kind.Synced,
+                            marksThisDevice = true,
+                            addedOn = PreviewAddedOn,
+                            lastUsedOn = null,
+                        ),
+                    ),
+                add = AccountPasskeys.Add.Hidden,
+                note = null,
+            ),
+        devices =
+            listOf(
+                AccountDeviceRow(
+                    id = "s",
+                    name = "Chrome on macOS",
+                    current = true,
+                    activeNow = true,
+                    lastActiveOn = null,
+                ),
+                AccountDeviceRow(
+                    id = "t",
+                    name = "Pixel 9",
+                    current = false,
+                    activeNow = false,
+                    lastActiveOn = PreviewLastActiveOn,
+                ),
+            ),
     )

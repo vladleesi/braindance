@@ -175,27 +175,6 @@
     outline-offset: -1px;
 }
 
-.bd-card__placeholder {
-    position: absolute;
-    inset: 0;
-    padding: 0 24px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
-    text-align: center;
-    color: var(--bd-ink-muted);
-}
-
-.bd-card__placeholder-name {
-    font-size: 0.9375rem;
-    font-weight: 600;
-    line-height: 1.3;
-    color: var(--bd-ink-text);
-    overflow-wrap: anywhere;
-}
-
 .bd-live-dot {
     width: 6px;
     height: 6px;
@@ -279,13 +258,17 @@
      * Room around the cards for the focus ring and the hover trail. The row ends at the column's edge, as the section
      * title and See all do, so no slice of a card shows past it; the padding after the last card keeps its trail.
      */
-    margin: -4px 0 -12px -4px;
-    padding: 4px 12px 12px 4px;
     list-style: none;
     display: flex;
     gap: 16px;
-    overflow-x: auto;
     scrollbar-width: none;
+}
+
+@media (width >= 48em) {
+    .bd-shelf__row {
+        margin: -4px 0 -12px -4px;
+        padding: 4px 12px 12px 4px;
+    }
 }
 
 .bd-shelf__row::-webkit-scrollbar {
@@ -470,7 +453,7 @@
     margin-top: 12px;
     display: flex;
     flex-wrap: wrap;
-    gap: 12px;
+    gap: var(--bd-button-gap);
 }
 
 /* The primary button on the hero keeps its light fill in both themes. */
@@ -779,7 +762,7 @@
     flex-wrap: wrap;
     justify-content: center;
     align-items: center;
-    gap: 12px;
+    gap: var(--bd-button-gap);
 }
 
 /* Planned tabs */
@@ -1371,8 +1354,6 @@
     }
 
     .bd-shelf__row {
-        margin: 0 calc(-1 * var(--bd-gutter));
-        padding: 0 var(--bd-gutter);
         gap: 12px;
     }
 
@@ -1533,11 +1514,7 @@
     .bd-filters__row {
         width: calc(100% + 2 * var(--bd-gutter));
         min-width: 0;
-        margin: 0 calc(-1 * var(--bd-gutter));
-        padding: 0 var(--bd-gutter);
         gap: 8px;
-        overflow-x: auto;
-        scrollbar-width: none;
     }
 
     .bd-filters__row .bd-button {

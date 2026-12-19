@@ -3,6 +3,7 @@
 package dev.vladleesi.braindanceapp.ui.auth
 
 import android.app.Activity
+import android.app.KeyguardManager
 import android.content.Context
 import android.content.ContextWrapper
 import android.os.Build
@@ -16,13 +17,8 @@ import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.GetPublicKeyCredentialOption
 import androidx.credentials.PublicKeyCredential
-import androidx.credentials.exceptions.CreateCredentialCancellationException
 import androidx.credentials.exceptions.CreateCredentialException
-import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.exceptions.GetCredentialException
-import androidx.credentials.exceptions.NoCredentialException
-import androidx.credentials.exceptions.domerrors.InvalidStateError
-import androidx.credentials.exceptions.publickeycredential.CreatePublicKeyCredentialDomException
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.android.libraries.identity.googleid.GoogleIdTokenParsingException
@@ -33,6 +29,10 @@ import dev.vladleesi.braindanceapp.data.auth.ProviderCredential
 import dev.vladleesi.braindanceapp.data.config.LocalAppEndpoints
 import org.koin.core.module.Module
 import org.koin.dsl.module
+
+/** The names of the flows in a debug log line, as `deviceFailure` writes them. */
+private const val GOOGLE_FLOW = "Google sign-in"
+private const val PASSKEY_FLOW = "Passkey"
 
 /** The Android app registers its App Check provider itself (see `initKoin`), so the bridge adds nothing. */
 internal actual fun platformCredentialsModule(): Module = module { }
@@ -82,17 +82,23 @@ private class AndroidCredentials(
                 .Builder(serverClientId = googleClientId)
                 .setNonce(nonce)
                 .build()
-        val credential = get(GetCredentialRequest.Builder().addCredentialOption(option).build())
+        val request = GetCredentialRequest.Builder().addCredentialOption(option).build()
+        val credential =
+            try {
+                checkNotNull(manager).getCredential(checkNotNull(activity), request).credential
+            } catch (error: GetCredentialException) {
+                throw deviceFailure(GOOGLE_FLOW, googleSignInProblem(error), error)
+            }
         if (credential !is CustomCredential ||
             credential.type != GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
         ) {
-            throw AuthException(AuthProblem.Unexpected)
+            throw deviceFailure(GOOGLE_FLOW, googleWrongCredential)
         }
         return try {
             val google = GoogleIdTokenCredential.createFrom(credential.data)
             ProviderCredential(idToken = google.idToken, displayName = google.displayName)
         } catch (error: GoogleIdTokenParsingException) {
-            throw AuthException(AuthProblem.Unexpected, error)
+            throw deviceFailure(GOOGLE_FLOW, googleTokenParsing, error)
         }
     }
 
@@ -114,17 +120,15 @@ private class AndroidCredentials(
         val response =
             try {
                 manager.createCredential(activity, CreatePublicKeyCredentialRequest(optionsJson))
-            } catch (error: CreateCredentialCancellationException) {
-                throw AuthException(AuthProblem.Cancelled, error)
-            } catch (error: CreatePublicKeyCredentialDomException) {
-                // InvalidStateError: a passkey in the exclude list, this account's, is already on this device.
-                val exists = error.domError is InvalidStateError
-                throw AuthException(if (exists) AuthProblem.PasskeyExists else AuthProblem.PasskeyRejected, error)
             } catch (error: CreateCredentialException) {
-                throw AuthException(AuthProblem.PasskeyRejected, error)
+                throw deviceFailure(
+                    PASSKEY_FLOW,
+                    passkeySaveProblem(error, screenLockSet = activity.hasScreenLock()),
+                    error,
+                )
             }
         return (response as? CreatePublicKeyCredentialResponse)?.registrationResponseJson
-            ?: throw AuthException(AuthProblem.PasskeyRejected)
+            ?: throw deviceFailure(PASSKEY_FLOW, passkeyWrongResponse)
     }
 
     override fun redirect(url: String) = Unit
@@ -132,14 +136,13 @@ private class AndroidCredentials(
     private suspend fun get(request: GetCredentialRequest) =
         try {
             checkNotNull(manager).getCredential(checkNotNull(activity), request).credential
-        } catch (error: GetCredentialCancellationException) {
-            throw AuthException(AuthProblem.Cancelled, error)
-        } catch (error: NoCredentialException) {
-            throw AuthException(AuthProblem.Unsupported, error)
         } catch (error: GetCredentialException) {
-            throw AuthException(AuthProblem.Unexpected, error)
+            throw AuthException(passkeySignInProblem(error), error)
         }
 }
+
+/** Read after a failure to name a missing lock. A device that cannot say counts as locked, so no lock is blamed. */
+private fun Activity.hasScreenLock(): Boolean = getSystemService(KeyguardManager::class.java)?.isDeviceSecure ?: true
 
 private tailrec fun Context.findActivity(): Activity? =
     when (this) {

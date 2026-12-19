@@ -32,7 +32,7 @@ sealed interface Route : NavKey {
      * Identifies the screen's content, its saved state, and its ViewModel. Routes with the same key are one screen:
      * replacing one with another updates the screen in place, without a transition.
      */
-    val contentKey: String get() = toString()
+    val contentKey: String get() = toString().replace(IdentityHash, "")
 
     @Composable
     fun Content(
@@ -40,6 +40,10 @@ sealed interface Route : NavKey {
         paddingValues: PaddingValues,
     )
 }
+
+// What an `object`'s toString ends with, such as `@1b2c3d`. It changes with every process,
+// so it is never part of a key.
+private val IdentityHash = Regex("@[0-9a-f]+$")
 
 /** A screen open at most once across all tabs: opening it again moves it to the current tab (see [Navigator]). */
 interface SingleInstanceRoute : Route

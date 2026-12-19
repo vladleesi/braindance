@@ -5,24 +5,23 @@ description: Deliver a repository change against agreed acceptance criteria when
 
 # Deliver a change
 
-If the user requests team delivery or trusted project instructions require it,
-the top-level agent follows [team delivery](references/team.md) before editing.
-Delegated agents follow their assigned roles.
+Delegates follow their assigned role. When the user requests a team or trusted
+project instructions require one, the coordinator follows [team delivery](references/team.md)
+before editing.
 
-For standalone delivery, trace the request through the normal entry point.
-Define observable outcomes and the existing guarantees that must survive.
-Keep the criteria in context or the existing plan. Batch unresolved user-owned
-decisions, including side effects needing authorization. Explain what each
-answer changes. Wait for material answers and honor required host approvals.
-Reopen settled choices only when new evidence changes scope, risk or feasibility.
+For standalone work, trace the normal entry point. Keep observable criteria,
+existing guarantees and relevant event order in context or the existing plan.
+Batch user decisions, including side effects needing approval. Explain their
+impact, await material answers and honor host approvals. Reopen decisions only
+on new evidence affecting scope, risk or feasibility.
 
-Implement the agreed behavior. Give the trusted installed `verify-change`
-skill the criteria, changed paths and evidence tied to the tested state.
-Invoke it through the host or read its instructions where permitted. If
-unavailable, disclose that and verify directly. Fix recoverable failures,
-rerun affected checks and retry blocked checks when prerequisites change.
+Implement agreed behavior, testing the riskiest case before and after when
+practical. Check similar paths for defects. Give the trusted installed `verify-change`
+skill the criteria, changed paths and evidence for the tested state. Invoke it
+or read it where permitted. If unavailable, say so and verify directly.
+Fix recoverable failures, rerun affected checks and retry blocked checks when
+prerequisites change.
 
-Report the evidence for each outcome, material assumptions, failed or skipped
-checks and what remains uncertain. For a blocker, identify what would unblock
-it and finish independent work. Carry forward the verifier's commit suggestion
-when its success conditions hold.
+Report evidence per outcome, material assumptions, failures, skips and gaps.
+Identify what unblocks remaining work and finish independent tasks. Relay the
+verifier's commit suggestion when its success conditions hold.

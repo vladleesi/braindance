@@ -1,0 +1,41 @@
+// SPDX-License-Identifier: MPL-2.0
+
+package dev.vladleesi.braindanceapp.data.repository
+
+/** Why a change did not save, as the player is told. The backend's own messages are never shown. */
+sealed interface LibraryFailure {
+    /** The backend could not be reached, or its answer was lost and the change did not show on the server. */
+    data object Network : LibraryFailure
+
+    data object TooManyRequests : LibraryFailure
+
+    /** The backend or IGDB could not do it now. */
+    data object Unavailable : LibraryFailure
+
+    /** IGDB does not know the game. */
+    data object GameNotAddable : LibraryFailure
+
+    /** The list is unknown, deleted, or another account's. */
+    data object ListGone : LibraryFailure
+
+    /** [games] is the account's cap, or null when it is not known. */
+    data class LibraryFull(
+        val games: Int?,
+    ) : LibraryFailure
+
+    data class ListFull(
+        val listName: String?,
+        val gamesPerList: Int?,
+    ) : LibraryFailure
+
+    data class ListItemsFull(
+        val listGamesTotal: Int?,
+    ) : LibraryFailure
+
+    data class ListLimit(
+        val lists: Int?,
+    ) : LibraryFailure
+
+    /** Anything else, such as an answer this app cannot read. */
+    data object Other : LibraryFailure
+}

@@ -32,19 +32,20 @@ step. No blur, glow, gradient, or gap. Draw it with `Modifier.echoTrail(step, ra
 
 **Where it lives**
 
-- The primary button, one per screen or hero. Pressed, it slides 2 dp into the trail and the trail disappears.
+- The primary button, one per screen or hero. Pressed, it slides 2 dp into the trail and the trail disappears. Leave
+  `Dimens.buttonGap` (12 dp, `--bd-button-gap` on the web) between it and a button below or beside it: the trail
+  reaches 6 dp, 9 dp on hover, so a smaller gap lets it touch the next button.
 - The chosen theme. Static, with no hover change.
 - Cover cards on hover and keyboard focus, desktop only. Never at rest, never on touch.
 - The active navigation item: a three-stripe mark (`NavMarker`, 7 × 3 dp bars). The parent tab stays selected when
-  a child screen opens.
+  a child screen opens. In the web header the mark spans the item: a 3 px bar in the text colour that ends in
+  three 6 px blocks of cyan, magenta, and yellow. The web's bottom bar draws the short form under the label: 14 px of
+  the text colour, then three 5 px blocks, with no gaps. The Android and iOS bottom bar keeps its three stripes.
 - The logo.
-- The web header's avatar ring, a deliberate exception to "no gradient rings" in the table at the end of this guide.
-  It is not a gradient but three equal flat arcs in cyan, magenta, and yellow, clockwise from the top. The ring is 2 px
-  wide with a 2 px gap, so it takes the room the outline had, and it shows while the account menu is open and on
-  Profile and Account. It marks where you are, not data. The keyboard focus ring then moves out to 6 px so the two
-  stay apart. In forced-colors mode the arcs give way to a plain 2 px outline. On the light theme the cyan arc
-  (about 1.5:1 on white) and the yellow arc (about 1.2:1) are too faint to carry the state alone, and the magenta arc
-  reaches 3.5:1. The state is therefore also in `aria-expanded` and `aria-current`, never in the ring alone.
+
+The web header's avatar does not use the brand colours. While the account menu is open, and on Profile and
+Account, it wears a plain 2 px ring in the text colour with a 2 px gap, as the header design draws it. The keyboard
+focus ring then moves out to 6 px so the two stay apart. The state is also in `aria-expanded` and `aria-current`.
 
 **Where it never goes:** headings and text, secondary buttons, cards, tags, badges, data (bars, scores), icons, a
 carousel's current item (use a 2 dp outline in the text color).
@@ -96,6 +97,7 @@ Headings use −2% to −3% letter spacing. Sentence case everywhere. Styles liv
 | `h2` | 22 / 1.3 Bold | `h2Mobile` 20 | Section heading |
 | `h3` | 17 / 1.4 SemiBold | `h3Mobile` 16 | Card title |
 | `body` | 16 / 1.7 | `bodyMobile` 15 / 1.65 | Overview text, at most 720 dp wide |
+| `bodySmall` | 14 / 1.6 | 14 / 1.6 | Short supporting text under a title, such as the body of an empty or signed-out block |
 | `label` | 14 Medium | 14 | Rows, fact values. Buttons use 15 (16 on phones) |
 | `meta` | 13 Medium | 13 | Field labels, notes |
 | `caption` | 12 | 12 | Fact labels, badges, cover meta |
@@ -121,6 +123,11 @@ Headings use −2% to −3% letter spacing. Sentence case everywhere. Styles liv
   search field, and the account menu, and a footer below every page holds what Braindance is, the theme picker, every
   page, the community and legal links, and the version. Narrower windows get a compact header and the bottom bar.
   Sign-in and focused steps, such as deleting the account, keep a minimal header and no footer.
+- **Web breadcrumb.** A desktop page below the top level shows its trail in the same spot on every page: the first row
+  of the page, 20 px under the header (`--bd-crumb-top`), at the page's left edge, 44 px tall. Render it only through
+  `CrumbRow` in `Breadcrumb.tsx`, with any action for the row, such as Share, at its end. `CrumbRow` takes the
+  page's top padding into account and a hero's padding is the same 20 px. Don't place a bare `Breadcrumb` or add
+  spacing above the row. Phones show Back in its place.
 - **Game details.** A main column and a `detailsRailWidth` 300 dp rail: Where to buy, Time to beat, About.
 - **Control heights.** `controlSm` 36, `controlLg` 48 (regular buttons), `controlXl` 52 (phone primary button),
   `touchMin` 44 minimum for anything tappable.
@@ -152,6 +159,14 @@ spans the width. Featured games follow on the page ground, with their count besi
 **Long and missing content.** Titles wrap and are never cut. The developer is one line with an ellipsis at 280 dp on
 desktop and up to two lines on phones. Platforms show three, then a "+N" pill that expands the list in place. Missing
 data is hidden, never "Unknown" or "—". With one score, show one.
+
+**Sideways scrollers.** Every sideways scroller runs edge to edge on Android, iOS, and phone web: a shelf, the
+filter and status chips, the media strip, the library's chips. The row leaves the gutter, takes it back as padding, and
+its items slide out at the screen's edge. In Compose use `Modifier.scrollThroughGutter` (`PageColumn.kt`) for a row in
+a scrolling column, or a `LazyRow` with the gutter as `contentPadding` (and `bleedPast` under a parent that insets it).
+On the web add `bd-edge-scroll`, which does it below 48em. From 48em the row stays in the page's column: shelves and the
+media strip scroll there, filters and chips wrap. Exceptions: the library's segmented tab track, a control that scrolls
+inside its own pill, and the full screen media viewers.
 
 **Shelves.** A shelf is one line of cover cards. On Home's desktop layout the row fits as many cards as the page
 column holds and never scrolls. On phones, and for Similar games on Game details, a shelf scrolls sideways, edge to
@@ -215,23 +230,62 @@ nothing jumps. A failed read behind a page that is showing keeps the page and sa
 replaces it with an error and Try again. The name on Profile never shows a generic word that later turns into a name:
 it shows the remembered name, or a bar while it is being read, and "Signed in" only when it cannot be read.
 
-**QR codes (authenticator setup).** Brand ink modules on brand white, in a `large` card, in both themes, since scanners
-expect dark on light. Data modules round only the outer corners where they stand alone, and the three position markers
-are rounded rings, so every part a scanner relies on keeps the standard's proportions. Keep what makes a code readable: error correction level M and no logo inside the code, a quiet
-zone of 4 modules, no color but ink on white, and at least 5 dp per module (the code grows from 240 to at most 320 dp for
-a denser link). Authenticator setup lays itself out by width. From about 640 dp the code and a collapsed "Can't scan? Enter the key by
-hand" sit in the left column, and two numbered steps with the code field and Verify in the right, so the whole task
-shows without scrolling. Narrower, and so on phones, it is one column that starts with the key to copy (a code on the same screen cannot be
-scanned) and keeps the code behind "Show the QR code for another device". It has no "open in app" link, since a custom
-scheme such as `otpauth://` can be claimed by any installed app, which would then receive the secret.
-The key is always reachable, since it is the accessible alternative to the code. Recovery codes share the card with
-Copy and sit two to a row when two of the widest fit at the current font size, measured, not guessed. Copy is the same
-tonal pill as the other row actions. Before changing the style, decode it with two decoders (CoreImage and Vision) under blur, a quarter
-of the resolution, rotation, tilt, low contrast, noise, and heavy JPEG, next to a plain square render of the same link:
-it must decode everywhere the square one does.
+**QR codes (authenticator setup).** On Android and iOS, brand ink modules on brand white, in a `large` card, in both
+themes, since scanners expect dark on light. Data modules round only the outer corners where they stand alone, and the
+three position markers are rounded rings, so every part a scanner relies on keeps the standard's proportions. Keep what
+makes a code readable: error correction level M and no logo inside the code, a quiet zone of 4 modules, no color but ink
+on white, and at least 5 dp per module (the code grows from 240 to at most 320 dp for a denser link). Only an
+`otpauth://` link of at most 512 characters becomes a code, on every platform, and a longer one shows the key alone. The
+web draws the same size in CSS pixels, with each module a whole number of device pixels so that no edge blurs: the next
+whole number up from 5 CSS pixels a module when the code still fits in 320 CSS pixels, and the number below when it does
+not, so a denser link can be drawn a little smaller than a usual one (279 against 285 CSS pixels). It keeps square black
+modules on white: a rounded drawing of the apps' style was decoded against the plain square in 0.40, and in 2 and 3 of
+588 cells in two runs, at a blur of half a module, the square decoded and the rounded one did not, so it was not
+shipped. A smaller rounding (0.2 and 0.1 of a module, with and without the apps' finder rounding, in brand colors and in
+black and white) was decoded the same way and also lost cells, so the web keeps squares. Authenticator setup lays itself
+out by width. From about 640 dp the code and a collapsed "Can't scan? Enter the key by hand" sit in the left column, and
+two numbered steps with the code field and Verify in the right, so the whole task shows without scrolling. Narrower, and
+so on phones, it is one column that starts with the key to copy (a code on the same screen cannot be scanned) and keeps
+the code behind "Show the QR code for another device". It has no "open in app" link, since a custom scheme such as
+`otpauth://` can be claimed by any installed app, which would then receive the secret. The key is always reachable,
+since it is the accessible alternative to the code. Recovery codes share the card with Copy and sit two to a row when
+two of the widest fit at the current font size, measured, not guessed. Copy is the same tonal pill as the other row
+actions. Before changing the style, decode it with two decoders (CoreImage and Vision) under blur, a quarter of the
+resolution, rotation, tilt, low contrast, noise, and heavy JPEG, next to a plain square render of the same link: it must
+decode everywhere the square one does.
+
+**Dialogs.** A modal card (`AppDialog`) in the `surface` fill and `large` corners, at most `Dimens.authFormWidth` wide,
+for a question the person must answer before anything goes on, such as signing out while changes have not been saved.
+Order: a heading, the words, a reason line when something failed, then the buttons stacked at full width, `buttonGap`
+apart. The primary action is the way to fix it (Try again), the `DangerButton` is the one that gives something up, and
+Cancel is the quiet way out. Back is Cancel. A tap outside does nothing, and no button has focus until the person picks
+one, so a screen reader starts at the heading. The whole card scrolls at large text. A reason line has the alert icon in
+`danger`, and says "Saving…" in plain text while another try runs. A form dialog, such as a list's name and its
+description or deleting a list (`ListDialogs.kt`), is the same card with a close X in the header and its fields as the
+words. Use a dialog only when the page cannot go on without an answer, or for a short form that needs the whole person's
+attention. Nothing else in the app asks this way.
 
 **Messages.** A short message, such as the coming-soon note a pressed control shows, is a pill in the inverse colors
 (`ComingSoonToastHost`), centered and clear of the bottom bar.
+
+**Toasts with an action.** The library's toast is the same inverse pill with one underlined action at its end, such as
+Undo or View list, with a 44 dp target. It stays 6 seconds, or 4 without an action, and waits while a sheet or dialog
+covers the page (`LibraryNoticeHost`, `Toast`).
+
+**Collection picker.** One picker adds a game to the collection and the lists: a bottom sheet with a grabber on phones
+(`CollectionPickerSheet`), a popover under the button on computers that flips above and scrolls only its lists, or a
+centred dialog when no side has room (`PickerParts.tsx`). Choices save as they are made.
+
+**Row menus.** A web list row on a computer has two menus (`RowMenu.tsx`). Its status pill opens the five statuses,
+and More opens everything else: the lists with a box each, New list, and the red remove item last, under a divider.
+The wishlist's More starts with the statuses that move the game to the collection, and a list's More starts with
+removing it from that list. A status is never offered twice in one row. Menus hang 6 px under their button (the pill's
+from its left edge, More's from its right), open upward near the window's bottom, and have 44 px items. A phone's row
+keeps one 44 px More button that opens the collection picker's sheet. Removal confirms with the Undo toast, never a
+question.
+
+**Sign-out dialogs.** Signing out with unsaved changes, and a session that ends with changes lost, ask in the dialog
+above (`SignOutDialogs`).
 
 **Links.** In running text, links use underlined `text`. Data credits use `InlineAction`, which underlines on hover and press.
 External destinations carry an arrow.
@@ -274,6 +328,10 @@ Sentence case. Buttons start with a verb ("Add to collection", "Sign in"). Dates
 | Disclosure button | [`DisclosureButton.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/DisclosureButton.kt) |
 | Theme picker (Appearance) | [`ThemePicker.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/ThemePicker.kt) |
 | Navigation | [`BottomBar.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/BottomBar.kt) |
+| Collection picker (sheet, popover, and dialog) | [`CollectionPickerSheet.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/library/CollectionPickerSheet.kt), [`PickerParts.tsx`](../../webApp/src/app/components/library/PickerParts.tsx) |
+| Row menus (status and More) | [`RowMenu.tsx`](../../webApp/src/app/components/library/RowMenu.tsx) |
+| Toast with an action | [`LibraryNoticeHost.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/library/LibraryNoticeHost.kt), [`Toast.tsx`](../../webApp/src/app/components/shell/Toast.tsx) |
+| Dialog | [`AppDialog.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/AppDialog.kt), used by [`SignOutDialogs.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/screens/SignOutDialogs.kt) and [`ListDialogs.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/library/ListDialogs.kt) |
 | Danger button | [`Buttons.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/Buttons.kt) (`DangerButton`) |
 | Sign-in and account fields, chips, links, and notices | [`AuthFields.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/auth/AuthFields.kt), [`AuthComponents.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/auth/AuthComponents.kt) |
 | Sign in with Google | [`GoogleSignInButton.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/auth/GoogleSignInButton.kt) |
@@ -292,7 +350,7 @@ add or update its story in the same change. A component the app does not use yet
 | Tag (static, outlined) | [`Tag.tsx`](../../webApp/src/app/components/ui/Tag.tsx) |
 | Cover card and its badges | [`CoverCard.tsx`](../../webApp/src/app/components/ui/CoverCard.tsx) |
 | Text links and external links | [`TextLink.tsx`](../../webApp/src/app/components/ui/TextLink.tsx) |
-| Breadcrumb and section header | [`Breadcrumb.tsx`](../../webApp/src/app/components/ui/Breadcrumb.tsx), [`SectionHeader.tsx`](../../webApp/src/app/components/ui/SectionHeader.tsx) |
+| Breadcrumb (`CrumbRow`) and section header | [`Breadcrumb.tsx`](../../webApp/src/app/components/ui/Breadcrumb.tsx), [`SectionHeader.tsx`](../../webApp/src/app/components/ui/SectionHeader.tsx) |
 | Empty and failed notices | [`SectionNotice.tsx`](../../webApp/src/app/components/ui/SectionNotice.tsx) |
 | Loader, page progress, and placeholders | [`Loader.tsx`](../../webApp/src/app/components/ui/Loader.tsx), [`Skeleton.tsx`](../../webApp/src/app/components/ui/Skeleton.tsx), [`CardSkeleton.tsx`](../../webApp/src/app/components/ui/CardSkeleton.tsx) |
 | Text field | [`Field.tsx`](../../webApp/src/app/components/ui/Field.tsx) |

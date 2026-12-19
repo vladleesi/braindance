@@ -3,15 +3,13 @@
 package dev.vladleesi.braindanceapp.ui.screens
 
 import dev.vladleesi.braindanceapp.data.auth.Account
-import dev.vladleesi.braindanceapp.data.auth.AuthProblem
 import dev.vladleesi.braindanceapp.resources.Res
 import dev.vladleesi.braindanceapp.resources.account_step_up_recent
 import dev.vladleesi.braindanceapp.resources.account_step_up_recent_no_passkey
 import dev.vladleesi.braindanceapp.ui.viewmodels.AccountLoad
+import dev.vladleesi.braindanceapp.ui.viewmodels.offersStepUpPasskey
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 
 class AccountPanelsTest {
     private fun loaded(passkeys: Int) =
@@ -30,25 +28,6 @@ class AccountPanelsTest {
             sessions = emptyList(),
             passkeys = emptyList(),
         )
-
-    @Test
-    fun theStepUpOffersAPasskeyOnlyWhenTheAccountHasOne() {
-        assertTrue(offersStepUpPasskey(true, loaded(passkeys = 1)))
-        assertTrue(offersStepUpPasskey(true, loaded(passkeys = 4)))
-        assertFalse(offersStepUpPasskey(true, loaded(passkeys = 0)), "none on the account")
-    }
-
-    @Test
-    fun anAccountThatIsNotLoadedStillShowsTheLinkAndTheBackendDecides() {
-        assertTrue(offersStepUpPasskey(true, AccountLoad.Loading))
-        assertTrue(offersStepUpPasskey(true, AccountLoad.Failed(AuthProblem.Network)))
-    }
-
-    @Test
-    fun aPlatformWithoutPasskeysNeverOffersOne() {
-        assertFalse(offersStepUpPasskey(false, loaded(passkeys = 2)))
-        assertFalse(offersStepUpPasskey(false, AccountLoad.Loading))
-    }
 
     @Test
     fun theStepUpLineNamesAPasskeyOnlyWhenTheLinkShows() {

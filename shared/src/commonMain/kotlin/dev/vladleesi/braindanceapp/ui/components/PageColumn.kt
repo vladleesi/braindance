@@ -2,7 +2,9 @@
 
 package dev.vladleesi.braindanceapp.ui.components
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -62,6 +64,21 @@ fun Modifier.bleedPast(sidePadding: Dp): Modifier =
         val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
         layout(constraints.maxWidth, placeable.height) { placeable.place(-extra / 2, 0) }
     }
+
+/**
+ * Makes a row that scrolls sideways run edge to edge, as every sideways scroller does on Android, iOS, and phone web.
+ * The row spans the whole width of a parent that insets its items by [parentInset] (see [bleedPast]), scrolls with
+ * [scrollState], and takes [parentInset] back as padding, so its first item starts where the page's content does and
+ * the rest slide out at the screen's edge. A lazy row gets the same from `contentPadding` and, under a parent that
+ * insets it, `bleedPast`.
+ */
+fun Modifier.scrollThroughGutter(
+    scrollState: ScrollState,
+    parentInset: Dp,
+): Modifier =
+    bleedPast(parentInset)
+        .horizontalScroll(scrollState)
+        .padding(horizontal = parentInset)
 
 /**
  * Lays this element out as the page column: as wide as the space allows, up to [maxContentWidth] plus a [gutter] on

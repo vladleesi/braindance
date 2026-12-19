@@ -23,7 +23,7 @@ export default defineConfig({
     publicDir,
     // Only the VITE_* values Gradle sets reach the app; no .env file is read.
     envDir: false,
-    plugins: [react(), developmentPolicy(), notFoundPages()],
+    plugins: [react(), developmentPolicy(), notFoundPages(), fixtureImagesOnlyInFixtureBuilds()],
     resolve: {
         alias: [
             { find: /^braindance$/, replacement: resolve(library, "braindance.mjs") },
@@ -68,6 +68,27 @@ export default defineConfig({
         restoreMocks: true,
     },
 });
+
+/**
+ * Keeps the sample images of API fixtures out of every build that has no fixtures. `images.ts` imports the module that
+ * draws them, and a build without fixtures gets a module that draws none, so neither their addresses nor their code
+ * is bundled, source maps included. Gradle says which build this is. The development server and the tests use the real
+ * module, which checks the build's API itself.
+ */
+function fixtureImagesOnlyInFixtureBuilds(): Plugin {
+    const standIn = resolve(root, "src/app/fixtures/noFixtureImages.ts");
+    return {
+        name: "braindance-fixture-images",
+        apply: "build",
+        enforce: "pre",
+        resolveId(source, importer) {
+            if (env.BRAINDANCE_API_FIXTURES === "true" || !importer || !/(^|\/)fixtures\/fixtureImages$/.test(source)) {
+                return null;
+            }
+            return standIn;
+        },
+    };
+}
 
 /**
  * The development server's page needs what production never does: React's refresh preamble and Vite's client run
@@ -120,11 +141,20 @@ function notFoundPages(): Plugin {
         "/releases",
         "/news",
         "/library",
+        "/library/playing",
+        "/library/completed",
+        "/library/backlog",
+        "/library/paused",
+        "/library/dropped",
+        "/library/wishlist",
+        "/library/lists",
         "/profile",
         "/sign-in",
         "/account",
     ]);
     const detail = /^\/(?:games|game|events|giveaway)\/([1-9][0-9]{0,9})$/;
+    const list =
+        /^\/lists\/(?!0{8}-0{4}-0{4}-0{4}-0{12}$)[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
     return {
         name: "braindance-not-found-pages",
         apply: "serve",
@@ -138,7 +168,7 @@ function notFoundPages(): Plugin {
                 if (!url.pathname.startsWith(`${prefix}/`)) return next();
                 const path = url.pathname.slice(prefix.length) || "/";
                 const id = detail.exec(path)?.[1];
-                if (screens.has(path) || (id && Number(id) <= 2147483647)) return next();
+                if (screens.has(path) || list.test(path) || (id && Number(id) <= 2147483647)) return next();
                 const page = publicDir ? resolve(publicDir, "404.html") : "";
                 if (!page || !existsSync(page)) return next();
                 response.statusCode = 404;

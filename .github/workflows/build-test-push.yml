@@ -77,6 +77,20 @@ jobs:
         # Local fakes only: HTTP servers on 127.0.0.1 standing in for the site, the API, Cloudflare and Discord.
         run: python3 -B -m unittest discover -s .github/scripts -p 'test_deploy_*.py'
 
+      - name: Check Library Recordings
+        # The recorded answers the persistence tests replay: their hashes, format and contract version, offline.
+        run: python3 .github/scripts/sync-library-recordings.py --check
+
+      - name: Exercise the library recordings check offline
+        run: python3 -B -m unittest discover -s .github/scripts -p 'test_sync_library_recordings.py'
+
+      - name: Check the generated web strings
+        # The web app's shared words come from the apps' string resources: generated, checked in, and never edited.
+        run: python3 -I .github/scripts/generate-web-strings.py --check
+
+      - name: Exercise the web strings generator
+        run: python3 -B -m unittest discover -s .github/scripts -p 'test_generate_web_strings.py'
+
       - name: Check Repository License Notices
         run: python3 .github/scripts/check-licenses.py
 

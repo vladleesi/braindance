@@ -1,0 +1,612 @@
+// SPDX-License-Identifier: MPL-2.0
+
+import { act, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { LibrarySection, LoadStatus, MoreKind } from "braindance";
+import { describe, expect, it, vi } from "vitest";
+import { LibraryViewKind } from "../bridge/preferences";
+import { libraryStrings } from "../components/library/libraryStrings";
+import { strings } from "../strings";
+import { type FakeApp, fakeApp } from "../testing/fakes";
+import {
+    ErrorKind,
+    type fakeLibrary,
+    LIST_ID,
+    LibraryAccountKind,
+    libraryCard,
+    libraryListView,
+    libraryResults,
+    libraryView,
+    overviewView,
+} from "../testing/libraryFakes";
+import { media } from "../testing/media";
+import { renderApp } from "../testing/render";
+
+const words = libraryStrings;
+
+/** An app whose library screen for [section] starts as [view]. */
+function appWith(view: ReturnType<typeof libraryView>, _section: LibrarySection = LibrarySection.All): FakeApp {
+    const fake = fakeApp();
+    const open = fake.app.openLibrary;
+    fake.app.openLibrary = ((requested: LibrarySection) => {
+        const screen = open(requested) as unknown as ReturnType<typeof fakeLibrary>;
+        screen.state.set(view);
+        return screen as never;
+    }) as typeof fake.app.openLibrary;
+    return fake;
+}
+
+describe("Library pages", () => {
+    it("shows the guest block at a library address, with sign-in and Discover, and asks for nothing", async () => {
+        const fake = appWith(libraryView({ account: LibraryAccountKind.SignedOut, overview: null, results: null }));
+        await renderApp("/library/playing", fake);
+        expect(screen.getByRole("heading", { level: 2, name: words.guestTitle })).toBeTruthy();
+        expect(screen.getByText(words.guestBody)).toBeTruthy();
+        expect(screen.getByRole("link", { name: words.signIn }).getAttribute("href")).toBe("/sign-in");
+        expect(screen.getByRole("link", { name: words.discover }).getAttribute("href")).toBe("/discover");
+        expect(screen.queryByRole("navigation", { name: words.sectionsNav })).toBeNull();
+        expect(screen.queryByRole("button", { name: words.newList })).toBeNull();
+    });
+
+    it("marks the Library tab and the current section in the side column, with counts in the link names", async () => {
+        const fake = appWith(libraryView({}, LibrarySection.Playing), LibrarySection.Playing);
+        await renderApp("/library/playing", fake);
+        const nav = screen.getByRole("navigation", { name: words.sectionsNav });
+        const current = within(nav).getByRole("link", { current: "page" });
+        expect(current.textContent).toContain("Playing");
+        expect(current.getAttribute("href")).toBe("/library/playing");
+        expect(within(nav).getByRole("link", { name: "Completed 2" }).getAttribute("href")).toBe("/library/completed");
+        expect(
+            within(nav)
+                .getByRole("link", { name: /Co-op nights/ })
+                .getAttribute("href"),
+        ).toBe(`/lists/${LIST_ID}`);
+        const tabs = screen.getAllByRole("link", { name: strings.navigation.library });
+        expect(tabs.some((tab) => tab.getAttribute("aria-current") === "page")).toBe(true);
+    });
+
+    it("orders the statuses Playing, Completed, Backlog, Paused, Dropped in the side column", async () => {
+        await renderApp("/library", appWith(libraryView()));
+        const nav = screen.getByRole("navigation", { name: words.sectionsNav });
+        const names = within(nav)
+            .getAllByRole("link")
+            .map((link) => link.textContent ?? "");
+        const order = ["Playing", "Completed", "Backlog", "Paused", "Dropped"].map((status) =>
+            names.findIndex((name) => name.startsWith(status)),
+        );
+        expect(order).toEqual([...order].sort((a, b) => a - b));
+        expect(order.every((index) => index >= 0)).toBe(true);
+    });
+
+    it("says one thing, with one Try again, when the counts and the page both failed to load", async () => {
+        const fake = appWith(
+            libraryView({
+                overview: null,
+                overviewFailed: true,
+                results: libraryResults({ phase: LoadStatus.Failed, error: ErrorKind.Network }),
+            }),
+        );
+        await renderApp("/library", fake);
+        expect(screen.getAllByRole("button", { name: strings.tryAgain })).toHaveLength(1);
+        expect(screen.queryByText(words.failed)).toBeNull();
+    });
+
+    it("says so, with a Try again, when only the counts failed to load", async () => {
+        const fake = appWith(libraryView({ overview: null, overviewFailed: true }));
+        await renderApp("/library", fake);
+        expect(screen.getByText(words.failed)).toBeTruthy();
+        await userEvent.click(screen.getByRole("button", { name: words.retry }));
+        expect(fake.libraries[0]?.retry).toHaveBeenCalled();
+    });
+
+    it("draws each state: loading, failed, empty, no match, and the whole library empty", async () => {
+        const loading = appWith(libraryView({ results: libraryResults({ phase: LoadStatus.Loading }) }));
+        const view = await renderApp("/library", loading);
+        expect(screen.getAllByRole("status").map((status) => status.textContent)).toContain(words.loading);
+        view.unmount();
+
+        const failed = appWith(
+            libraryView({ results: libraryResults({ phase: LoadStatus.Failed, error: ErrorKind.Network }) }),
+        );
+        const failedView = await renderApp("/library", failed);
+        await userEvent.click(screen.getByRole("button", { name: strings.tryAgain }));
+        expect(failed.libraries[0]?.retry).toHaveBeenCalled();
+        failedView.unmount();
+
+        const empty = appWith(
+            libraryView({ results: libraryResults({ phase: LoadStatus.Empty }) }, LibrarySection.Completed),
+            LibrarySection.Completed,
+        );
+        const emptyView = await renderApp("/library/completed", empty);
+        expect(screen.getByText(words.emptyStatus("Completed"))).toBeTruthy();
+        emptyView.unmount();
+
+        const noMatch = appWith(
+            libraryView({ results: libraryResults({ phase: LoadStatus.Empty, query: "zelda", searchText: "zelda" }) }),
+        );
+        const noMatchView = await renderApp("/library", noMatch);
+        expect(screen.getByText(words.noMatches("zelda"))).toBeTruthy();
+        noMatchView.unmount();
+
+        const nothing = appWith(
+            libraryView({
+                overview: overviewView({ isEmpty: true }),
+                results: libraryResults({ phase: LoadStatus.Empty }),
+            }),
+        );
+        await renderApp("/library", nothing);
+        expect(screen.getByRole("heading", { level: 2, name: words.emptyTitle })).toBeTruthy();
+        expect(screen.getByText(words.emptyBody)).toBeTruthy();
+    });
+
+    it("says what is empty on the wishlist and on the lists overview", async () => {
+        const wishlist = appWith(
+            libraryView({ results: libraryResults({ phase: LoadStatus.Empty }) }, LibrarySection.Wishlist),
+            LibrarySection.Wishlist,
+        );
+        const view = await renderApp("/library/wishlist", wishlist);
+        expect(screen.getByText(words.emptyWishlist)).toBeTruthy();
+        view.unmount();
+        const lists = appWith(
+            libraryView({ overview: overviewView({ lists: [] }) }, LibrarySection.Lists),
+            LibrarySection.Lists,
+        );
+        await renderApp("/library/lists", lists);
+        expect(screen.getByText(words.emptyLists)).toBeTruthy();
+    });
+
+    it("shows how many games load, offers Load more, and says when a page could not load", async () => {
+        const cards = [libraryCard(1), libraryCard(2)];
+        const fake = appWith(
+            libraryView({ results: libraryResults({ total: 90, totalText: "90", more: MoreKind.Available }, cards) }),
+        );
+        await renderApp("/library", fake);
+        expect(screen.getByText(words.showing("2", "90"))).toBeTruthy();
+        await userEvent.click(screen.getByRole("button", { name: words.loadMore }));
+        expect(fake.libraries[0]?.loadMore).toHaveBeenCalledOnce();
+        act(() =>
+            fake.libraries[0]?.state.set(
+                libraryView({
+                    results: libraryResults({ more: MoreKind.Failed, moreError: ErrorKind.Network }, cards),
+                }),
+            ),
+        );
+        expect(screen.getByText(words.moreFailed)).toBeTruthy();
+    });
+
+    it("keeps the cards on screen while a reload runs or has failed, and says so", async () => {
+        const cards = [libraryCard(1)];
+        const fake = appWith(libraryView({ results: libraryResults({ reloading: true }, cards) }));
+        await renderApp("/library", fake);
+        expect(document.querySelector(".bd-results")?.getAttribute("aria-busy")).toBe("true");
+        expect(screen.getByRole("link", { name: /Game 1/ })).toBeTruthy();
+        act(() =>
+            fake.libraries[0]?.state.set(libraryView({ results: libraryResults({ reloadFailed: true }, cards) })),
+        );
+        expect(screen.getByText(words.reloadFailed)).toBeTruthy();
+        expect(screen.getByRole("link", { name: /Game 1/ })).toBeTruthy();
+    });
+
+    it("sends the search and the sort to Kotlin and names its controls", async () => {
+        const fake = appWith(libraryView());
+        await renderApp("/library", fake);
+        const search = screen.getByRole("searchbox", { name: words.searchLabel });
+        expect(search.getAttribute("maxlength")).toBe("100");
+        await userEvent.type(search, "ab");
+        expect(fake.libraries[0]?.setSearch).toHaveBeenLastCalledWith("b");
+        await userEvent.selectOptions(screen.getByRole("combobox", { name: words.sortLabel }), "Name");
+        expect(fake.libraries[0]?.setSort).toHaveBeenCalledOnce();
+    });
+
+    it("remembers the grid or list choice through Kotlin and shows a table for the list view", async () => {
+        const fake = appWith(libraryView());
+        await renderApp("/library", fake);
+        const group = screen.getByRole("group", { name: words.viewLabel });
+        await userEvent.click(within(group).getByRole("radio", { name: words.viewList }));
+        expect(fake.libraryChoice.choose).toHaveBeenCalledWith(LibraryViewKind.List);
+        // A computer's list view is a table. A phone's is rows, which libraryTable.test.tsx holds.
+        expect(screen.getByRole("table", { name: words.allGames })).toBeTruthy();
+        expect(document.querySelector(".bd-lib-grid")).toBeNull();
+    });
+
+    it("keeps the quick button beside the card's link, never inside it", async () => {
+        await renderApp("/library", appWith(libraryView()));
+        for (const quick of document.querySelectorAll(".bd-lib-card__quick")) {
+            expect(quick.closest("a")).toBeNull();
+            expect(quick.tagName).toBe("BUTTON");
+        }
+        expect(document.querySelectorAll("a button, button a")).toHaveLength(0);
+    });
+
+    it("shows an adult game with its tag and the plate for a cover, and a game IGDB dropped without a link", async () => {
+        const cards = [
+            libraryCard(1, { adult: true, image: null }),
+            libraryCard(2, { title: null, path: null, image: null }),
+        ];
+        await renderApp("/library", appWith(libraryView({ results: libraryResults({}, cards) })));
+        expect(screen.getByText(words.adult)).toBeTruthy();
+        expect(document.querySelectorAll("img.bd-card__image")).toHaveLength(0);
+        expect(document.querySelectorAll("svg.bd-plate"), "the plate in each picture box").toHaveLength(2);
+        expect(screen.getByText(words.unavailableGame)).toBeTruthy();
+        expect(screen.getByRole("button", { name: words.quickLabelUnavailable })).toBeTruthy();
+    });
+
+    it("draws the lists overview as cards that link to each list", async () => {
+        const fake = appWith(libraryView({}, LibrarySection.Lists), LibrarySection.Lists);
+        await renderApp("/library/lists", fake);
+        const cardLink = within(document.querySelector(".bd-lib-lists") as HTMLElement).getByRole("link", {
+            name: /Co-op nights/,
+        });
+        expect(cardLink.getAttribute("href")).toBe(`/lists/${LIST_ID}`);
+        expect(cardLink.textContent).toContain(words.gamesOnList(2, "2"));
+    });
+
+    it("draws a list card as in the design: overlapping covers, then name and count, then an arrow", async () => {
+        const list = (id: string, name: string, covers: number) => ({
+            id,
+            name,
+            path: `/lists/${id}`,
+            count: covers,
+            countText: String(covers),
+            covers: Array.from({ length: covers }, (_, index) => ({ src: `/cover-${id}-${index}.jpg` })),
+        });
+        const overview = overviewView({
+            lists: [
+                list(LIST_ID, "Co-op nights", 4),
+                list("11111111-1111-4111-8111-111111111111", "Two", 2),
+                list("22222222-2222-4222-8222-222222222222", "Empty", 0),
+            ],
+        });
+        const fake = appWith(libraryView({ overview }, LibrarySection.Lists), LibrarySection.Lists);
+        await renderApp("/library/lists", fake);
+        const cards = [...document.querySelectorAll<HTMLElement>(".bd-lib-list-card")];
+        expect(cards).toHaveLength(3);
+        const [full, two, none] = cards as [HTMLElement, HTMLElement, HTMLElement];
+        const strip = (card: HTMLElement) => card.querySelector(".bd-lib-stack") as HTMLElement;
+        expect(strip(full).className).toContain("bd-lib-stack--4");
+        expect([...strip(full).querySelectorAll("img")].map((img) => img.className)).toEqual([
+            "bd-lib-stack__cover bd-lib-stack__cover--1",
+            "bd-lib-stack__cover bd-lib-stack__cover--2",
+            "bd-lib-stack__cover bd-lib-stack__cover--3",
+            "bd-lib-stack__cover bd-lib-stack__cover--4",
+        ]);
+        expect(strip(two).className).toContain("bd-lib-stack--2");
+        expect(strip(none).querySelector(".bd-lib-stack__empty")).toBeTruthy();
+        expect(strip(none).querySelectorAll("img")).toHaveLength(0);
+        for (const card of cards) {
+            const children = [...card.children].map((child) => child.className.split(" ")[0]);
+            expect(children).toEqual(["bd-lib-stack", "bd-lib-list-card__text", "bd-lib-list-card__arrow"]);
+        }
+        expect(full.querySelector(".bd-lib-list-card__name")?.textContent).toBe("Co-op nights");
+        for (const card of cards) {
+            const arrow = card.querySelector(".bd-lib-list-card__arrow") as HTMLElement;
+            expect(arrow.hidden).toBe(false);
+            expect(arrow.getAttribute("aria-hidden")).toBe("true");
+            expect(arrow.querySelector("svg")).toBeTruthy();
+        }
+        expect(document.querySelectorAll("[style]")).toHaveLength(0);
+    });
+
+    it("tells a player at the list cap, and disables every New list entry", async () => {
+        const fake = appWith(libraryView({ overview: overviewView({ canCreateList: false, maxLists: 2 }) }));
+        await renderApp("/library", fake);
+        expect(screen.getByText(words.listCap("2"))).toBeTruthy();
+        expect((screen.getByRole("button", { name: words.newList }) as HTMLButtonElement).disabled).toBe(true);
+    });
+
+    it("on phones links Collection, Wishlist, and Lists with their counts, and the statuses below", async () => {
+        media.desktop = false;
+        await renderApp(
+            "/library/completed",
+            appWith(libraryView({}, LibrarySection.Completed), LibrarySection.Completed),
+        );
+        const nav = screen.getByRole("navigation", { name: words.sectionsNav });
+        expect(
+            within(nav)
+                .getByRole("link", { name: /Wishlist 2/ })
+                .getAttribute("href"),
+        ).toBe("/library/wishlist");
+        expect(
+            within(nav)
+                .getByRole("link", { name: /Completed 2/ })
+                .getAttribute("aria-current"),
+        ).toBe("page");
+        expect(within(nav).queryByRole("tab")).toBeNull();
+    });
+});
+
+describe("The library on a phone, as the design has it", () => {
+    it("is headed Library, and puts the part's name in the tab title", async () => {
+        media.desktop = false;
+        await renderApp(
+            "/library/wishlist",
+            appWith(libraryView({}, LibrarySection.Wishlist), LibrarySection.Wishlist),
+        );
+        expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(words.title);
+        expect(document.title).toBe(`${words.sections.Wishlist}${strings.titleSuffix}`);
+    });
+
+    it("has three tabs on one track, a check on the chosen chip, and All games with its count", async () => {
+        media.desktop = false;
+        await renderApp("/library", appWith(libraryView()));
+        const nav = screen.getByRole("navigation", { name: words.sectionsNav });
+        const track = nav.querySelector(".bd-lib-tabs__track");
+        expect(track?.querySelectorAll("a")).toHaveLength(3);
+        const chosen = within(nav).getByRole("link", { name: `${words.allGames} 6` });
+        expect(chosen.getAttribute("aria-current")).toBe("page");
+        expect(chosen.querySelector("svg")).toBeTruthy();
+        expect(within(nav).getByRole("link", { name: "Playing 3" }).querySelector("svg")).toBeNull();
+    });
+
+    it("scrolls a track that does not fit to the current tab, as at a large zoom", async () => {
+        media.desktop = false;
+        // jsdom lays nothing out: the current link is 120 wide at 300 in a track 200 wide.
+        const spies = [
+            vi.spyOn(HTMLElement.prototype, "offsetLeft", "get").mockReturnValue(300),
+            vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(120),
+            vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(200),
+        ];
+        try {
+            await renderApp("/library/lists", appWith(libraryView({}, LibrarySection.Lists), LibrarySection.Lists));
+            const track = document.querySelector(".bd-lib-tabs__track") as HTMLElement;
+            expect(track.scrollLeft).toBe(300 - (200 - 120) / 2);
+        } finally {
+            for (const spy of spies) spy.mockRestore();
+        }
+    });
+
+    it("centres the current tab again when the labels change size after the first layout", async () => {
+        media.desktop = false;
+        const callbacks: Array<() => void> = [];
+        const observed: Element[] = [];
+        const disconnects = vi.fn();
+        class Watch {
+            constructor(callback: () => void) {
+                callbacks.push(callback);
+            }
+            observe(element: Element) {
+                observed.push(element);
+            }
+            disconnect = disconnects;
+        }
+        vi.stubGlobal("ResizeObserver", Watch);
+        let left = 300;
+        const spies = [
+            vi.spyOn(HTMLElement.prototype, "offsetLeft", "get").mockImplementation(() => left),
+            vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(120),
+            vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(200),
+        ];
+        try {
+            const view = await renderApp(
+                "/library/lists",
+                appWith(libraryView({}, LibrarySection.Lists), LibrarySection.Lists),
+            );
+            const track = document.querySelector(".bd-lib-tabs__track") as HTMLElement;
+            expect(track.scrollLeft).toBe(300 - (200 - 120) / 2);
+            // Both the track, whose own size changes with the window, and the set of links in it, whose size changes
+            // with the text and the web font, are watched.
+            expect(observed.filter((element) => track.contains(element))).toEqual([track, track.firstElementChild]);
+            // The web font arrives, or the text size changes: the current tab moved, and the track follows it.
+            left = 420;
+            for (const callback of callbacks) callback();
+            expect(track.scrollLeft).toBe(420 - (200 - 120) / 2);
+            view.unmount();
+            expect(disconnects).toHaveBeenCalled();
+        } finally {
+            vi.unstubAllGlobals();
+            for (const spy of spies) spy.mockRestore();
+        }
+    });
+
+    it("shows no chips of zeros when the collection is empty", async () => {
+        media.desktop = false;
+        const empty = overviewView({ collectionCount: 0, collectionCountText: "0", isEmpty: false });
+        await renderApp("/library", appWith(libraryView({ overview: empty })));
+        const nav = screen.getByRole("navigation", { name: words.sectionsNav });
+        expect(nav.querySelector(".bd-lib-tabs__row--chips")).toBeNull();
+        expect(within(nav).getAllByRole("link")).toHaveLength(3);
+    });
+
+    it("has the count, the sort, and an icon-only view choice on one row under the search", async () => {
+        media.desktop = false;
+        await renderApp("/library", appWith(libraryView()));
+        const toolbar = document.querySelector(".bd-lib-toolbar") as HTMLElement;
+        expect(within(toolbar).getByText(/games$/).className).toContain("bd-lib-toolbar__count");
+        const view = within(toolbar).getByRole("group", { name: words.viewLabel });
+        // Each choice has only an icon to see, and its name for a screen reader.
+        for (const name of [words.viewGrid, words.viewList]) {
+            const radio = within(view).getByRole("radio", { name });
+            expect(radio.closest("label")?.querySelector("svg")).toBeTruthy();
+        }
+        expect(within(toolbar).getByRole("combobox", { name: words.sortLabel })).toBeTruthy();
+    });
+
+    it("has no plus on a cover: the more button is for a mouse and a screen reader", async () => {
+        await renderApp("/library", appWith(libraryView()));
+        const quick = document.querySelector(".bd-lib-card__quick") as HTMLElement;
+        expect(quick.getAttribute("aria-label")).toContain("Change status or lists");
+        // The icon is three dots, not a cross.
+        expect(quick.querySelector("path")?.getAttribute("d")).toBe("M5 12h.01M12 12h.01M19 12h.01");
+    });
+
+    it("centres the empty states with an icon tile and a button, and makes a list from the empty lists", async () => {
+        media.desktop = false;
+        const lists = appWith(
+            libraryView({ overview: overviewView({ lists: [] }) }, LibrarySection.Lists),
+            LibrarySection.Lists,
+        );
+        await renderApp("/library/lists", lists);
+        const block = screen.getByText(words.emptyLists).closest(".bd-lib-empty") as HTMLElement;
+        expect(block.querySelector(".bd-lib-empty__tile")).toBeTruthy();
+        await userEvent.click(within(block).getByRole("button", { name: words.newList }));
+        expect(screen.getByRole("dialog", { name: words.form.newTitle })).toBeTruthy();
+    });
+
+    it("ends the lists overview with a full-width New list and a centred caption", async () => {
+        media.desktop = false;
+        await renderApp("/library/lists", appWith(libraryView({}, LibrarySection.Lists), LibrarySection.Lists));
+        const footer = document.querySelector(".bd-lib-lists-footer") as HTMLElement;
+        expect(within(footer).getByRole("button", { name: words.newList }).className).toContain("bd-button--block");
+        expect(within(footer).getByText(words.listsCaption)).toBeTruthy();
+    });
+
+    it("says its sign-in could not be read, with a Try again that asks Kotlin again", async () => {
+        const fake = appWith(libraryView({ account: LibraryAccountKind.Unreadable, overview: null, results: null }));
+        await renderApp("/library", fake);
+        expect(screen.getByText(words.sessionUnreadable)).toBeTruthy();
+        expect(document.querySelector(".bd-lib-skeleton")).toBeNull();
+        await userEvent.click(screen.getByRole("button", { name: words.retry }));
+        expect(fake.libraries[0]?.retry).toHaveBeenCalledOnce();
+    });
+});
+
+describe("The list dialog, as the design has it", () => {
+    async function openNewList() {
+        await renderApp("/library/lists", appWith(libraryView({}, LibrarySection.Lists), LibrarySection.Lists));
+        // The title row's button, the first of the New list buttons on a computer.
+        await userEvent.click(screen.getAllByRole("button", { name: words.newList })[0] as HTMLElement);
+        return screen.getByRole("dialog", { name: words.form.newTitle });
+    }
+
+    it("has a close X in the header that closes it without making a list", async () => {
+        const dialog = await openNewList();
+        const close = within(dialog).getByRole("button", { name: words.form.close });
+        expect(close.closest(".bd-list-form__header")).toBeTruthy();
+        await userEvent.click(close);
+        expect(screen.queryByRole("dialog")).toBeNull();
+    });
+
+    it("asks what the list is for, and puts each counter on its label's line", async () => {
+        const dialog = await openNewList();
+        const description = within(dialog).getByRole("textbox", { name: /Description/ });
+        expect(description.getAttribute("placeholder")).toBe(words.form.descriptionPlaceholder);
+        expect(within(dialog).getByText(words.form.optional).textContent).toBe("(optional)");
+        for (const row of dialog.querySelectorAll(".bd-field__label-row")) {
+            expect(row.querySelector(".bd-field__counter")?.textContent).toMatch(/^0 \/ \d+$/);
+        }
+    });
+});
+
+describe("The library on a computer, as the design has it", () => {
+    it("has Library at the top of the side column and the part's name at the top of the content", async () => {
+        await renderApp(
+            "/library/wishlist",
+            appWith(libraryView({}, LibrarySection.Wishlist), LibrarySection.Wishlist),
+        );
+        const side = document.querySelector(".bd-lib-side") as HTMLElement;
+        expect(side.firstElementChild?.textContent).toBe(words.title);
+        expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(words.title);
+        const content = document.querySelector(".bd-lib-content") as HTMLElement;
+        expect(content.firstElementChild?.querySelector("h2")?.textContent).toBe(words.sections.Wishlist);
+        // The wishlist is a link in the column, with no heading of its own, and a list has the list icon.
+        expect(within(side).queryByRole("heading", { name: words.wishlist })).toBeNull();
+    });
+});
+
+describe("A list's page", () => {
+    function listApp(view: ReturnType<typeof libraryListView>) {
+        const fake = fakeApp();
+        const open = fake.app.openLibraryList;
+        fake.app.openLibraryList = ((id: string) => {
+            const screen = open(id) as unknown as { state: { set: (next: unknown) => void } };
+            screen.state.set(view);
+            return screen as never;
+        }) as typeof fake.app.openLibraryList;
+        return fake;
+    }
+
+    it("shows the name, the count, the description with its line breaks, and Edit", async () => {
+        await renderApp(`/lists/${LIST_ID}`, listApp(libraryListView()));
+        expect(screen.getByRole("heading", { level: 1, name: "Co-op nights" })).toBeTruthy();
+        expect(screen.getByText("Games for Friday")).toBeTruthy();
+        expect(screen.getByRole("button", { name: words.editList })).toBeTruthy();
+        expect(document.title).toBe(`Co-op nights${strings.titleSuffix}`);
+        const tabs = screen.getAllByRole("link", { name: strings.navigation.library });
+        expect(tabs.some((tab) => tab.getAttribute("aria-current") === "page")).toBe(true);
+    });
+
+    it("shows the way back on a computer, Library and then the list, and has none on a phone", async () => {
+        media.desktop = true;
+        const view = await renderApp(`/lists/${LIST_ID}`, listApp(libraryListView()));
+        const crumbs = screen.getByRole("navigation", { name: strings.breadcrumb });
+        expect(within(crumbs).getByRole("link", { name: words.title }).getAttribute("href")).toBe("/library");
+        expect(crumbs.querySelector('[aria-current="page"]')?.textContent).toBe("Co-op nights");
+        view.unmount();
+        media.desktop = false;
+        await renderApp(`/lists/${LIST_ID}`, listApp(libraryListView()));
+        expect(screen.queryByRole("navigation", { name: strings.breadcrumb })).toBeNull();
+    });
+
+    it("puts Share and Edit at the end of the title row, and Share offers the list's own link", async () => {
+        const view = await renderApp(`/lists/${LIST_ID}`, listApp(libraryListView()));
+        const row = screen.getByRole("heading", { level: 1, name: "Co-op nights" }).closest(".bd-lib-content-title");
+        if (!(row instanceof HTMLElement)) throw new Error("the title row");
+        const share = within(row).getByRole("button", { name: strings.shareList("Co-op nights") });
+        const edit = within(row).getByRole("button", { name: words.editList });
+        expect(share.compareDocumentPosition(edit) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        // Lists are private: the page has no "Public" badge.
+        expect(within(row).queryByText(/public/i)).toBeNull();
+        view.unmount();
+        // A phone has both in its top bar.
+        media.desktop = false;
+        await renderApp(`/lists/${LIST_ID}`, listApp(libraryListView()));
+        expect(screen.getByRole("button", { name: strings.shareList("Co-op nights") })).toBeTruthy();
+        expect(screen.getByRole("button", { name: words.editList })).toBeTruthy();
+    });
+
+    it("offers no Share for a list that is not known", async () => {
+        await renderApp(
+            `/lists/${LIST_ID}`,
+            listApp(libraryListView({ header: null, notFound: true, shareUrl: null })),
+        );
+        expect(screen.queryByRole("button", { name: /share/i })).toBeNull();
+    });
+
+    it("looks the same for a list that is not found, whatever the reason", async () => {
+        await renderApp(`/lists/${LIST_ID}`, listApp(libraryListView({ header: null, notFound: true })));
+        expect(screen.getByRole("heading", { level: 2, name: words.listNotFound })).toBeTruthy();
+        expect(screen.getByRole("link", { name: words.backToLibrary }).getAttribute("href")).toBe("/library");
+    });
+
+    it("asks before deleting, focuses Cancel first, and deletes only on Delete list", async () => {
+        const fake = listApp(libraryListView());
+        await renderApp(`/lists/${LIST_ID}`, fake);
+        await userEvent.click(screen.getByRole("button", { name: words.editList }));
+        await userEvent.click(screen.getByRole("button", { name: words.form.delete }));
+        const dialog = screen.getByRole("dialog", { name: words.confirmDelete.title("Co-op nights") });
+        expect(within(dialog).getByText(/You can't undo this/)).toBeTruthy();
+        await waitFor(() =>
+            expect(document.activeElement).toBe(
+                within(dialog).getByRole("button", { name: words.confirmDelete.cancel }),
+            ),
+        );
+        expect(fake.libraryLists[0]?.delete).not.toHaveBeenCalled();
+
+        await userEvent.click(within(dialog).getByRole("button", { name: words.confirmDelete.confirm }));
+        expect(fake.libraryLists[0]?.delete).toHaveBeenCalledOnce();
+        await waitFor(() => expect(window.location.pathname).toBe("/library/lists"));
+    });
+
+    it("Cancel and Escape leave the list alone", async () => {
+        const fake = listApp(libraryListView());
+        await renderApp(`/lists/${LIST_ID}`, fake);
+        await userEvent.click(screen.getByRole("button", { name: words.editList }));
+        await userEvent.click(screen.getByRole("button", { name: words.form.delete }));
+        await userEvent.keyboard("{Escape}");
+        expect(screen.queryByRole("dialog")).toBeNull();
+        expect(fake.libraryLists[0]?.delete).not.toHaveBeenCalled();
+    });
+
+    it("saves an edit through Kotlin and shows what Kotlin says is wrong", async () => {
+        const fake = listApp(libraryListView());
+        await renderApp(`/lists/${LIST_ID}`, fake);
+        await userEvent.click(screen.getByRole("button", { name: words.editList }));
+        const dialog = screen.getByRole("dialog", { name: words.form.editTitle });
+        const name = within(dialog).getByRole("textbox", { name: words.form.name });
+        await userEvent.clear(name);
+        await userEvent.type(name, "Friday");
+        await userEvent.click(within(dialog).getByRole("button", { name: words.form.save }));
+        expect(fake.libraryLists[0]?.edit).toHaveBeenCalledWith("Friday", "Games for Friday");
+        expect(screen.queryByRole("dialog")).toBeNull();
+    });
+});

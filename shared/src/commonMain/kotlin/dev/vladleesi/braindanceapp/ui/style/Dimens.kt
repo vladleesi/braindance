@@ -28,6 +28,8 @@ object Dimens {
     val radiusXl = 16.dp
     val radiusPill = 999.dp
 
+    /** The gap between stacked or neighbouring buttons: a primary button's trail reaches 6 dp, 9 dp on hover. */
+    val buttonGap = 12.dp
     val trailSm = 2.dp
     val trailMd = 3.dp
     val primaryHoverLift = 1.dp
@@ -41,6 +43,9 @@ object Dimens {
     val controlXl = 52.dp
     val touchMin = 44.dp
     val mobileAppBarHeight = 64.dp
+
+    /** The Library's bar: its search is a field in the page, so the bar holds the title and two buttons only. */
+    val libraryTopBarHeight = 56.dp
     val detailsRailWidth = 300.dp
 
     val one = 1.dp

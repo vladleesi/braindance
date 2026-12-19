@@ -55,5 +55,16 @@ pushes.
 - Keep credentials, private databases, and device-specific state outside it.
 - Cloud backup requires client-side encryption on Android 9+; Android 7–8.1 exclude all app data.
 - Review the legacy and Android 12+ rules before adding persistent user data.
+- The on-device library database (`databases/braindance.db` and its `-wal`, `-shm`, and `-journal` files) is
+  outside the allowlist on purpose, so neither cloud backup nor device transfer carries it. `BackupPolicyTest` guards
+  the rules, and `PersistenceDeviceTest` checks where the file lives.
+
+## iOS backups
+
+- The iOS app keeps its on-device database in `Application Support/persistence/`. The app creates that directory and
+  sets `NSURLIsExcludedFromBackupKey` on it before the first open, so iCloud and iTunes backups leave the database out.
+  `IosBackupExclusionTest` reads the mark back.
+- File protection stays at the iOS default, which keeps the files unreadable until the device is first unlocked.
+  The database holds no tokens or secrets: session storage stays in the Keychain.
 
 See the [development guide](development.md#validation) for local validation commands.
