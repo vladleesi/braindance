@@ -16,17 +16,15 @@
   and compiler compatibility. Scope experimental opt-ins narrowly; verify migrations
   on supported targets.
 - Test portable behavior in common tests and platform contracts in platform tests.
-- Declare one top-level class, interface, or object per file and name the
-  file after it, so a type is found by its file name. Kotlin's conventions
-  allow related declarations together, and this is stricter on purpose. Nest
-  the subtypes of a sealed type inside it. A private type that only that file
-  uses may stay with it.
-- Before upgrading a library, check the Kotlin version that built it. Kotlin does
-  not guarantee forward binary compatibility, so a library built by a newer
-  compiler can break native targets and raises the standard library version.
-- On Android, Java APIs newer than `minSdk`, such as `java.time` below API 26,
-  need core library desugaring. Run code that newly reaches them on a `minSdk`
-  device.
+- Declare one top-level class, interface, or object per file. Name the file
+  after that type. Nest the subtypes of a sealed type inside it. A private type
+  used only in that file may stay alongside the main type.
+- Write each condition so it reads in one pass. Negate with `!`, not with
+  `.not()` at the end of a call chain, and give a compound, null-chained, or
+  multi-line condition a named `val` before the `if` or `when`.
+- Before upgrading a library, check which Kotlin compiler version built it.
+- On Android, use core library desugaring for Java APIs newer than `minSdk`.
+  Run any code path that newly reaches those APIs on a `minSdk` device.
 
 ## Braindance
 

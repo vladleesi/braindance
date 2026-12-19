@@ -3,7 +3,7 @@
 - When the user makes or rejects a project-level decision and the project keeps a
   decision record, add it there with the reason. Create no record unasked.
 - When approaches differ, choose the one with fewer security and performance
-  risks, and state the trade-off.
+  risks. State the trade-off.
 - Before adding a dependency, service, or abstraction, identify the concrete
   constraint the existing implementation cannot meet.
 - Preserve distinctions callers rely on between absent, empty, invalid, and
@@ -14,16 +14,15 @@
   operational risk.
 - When reverting a change, remove code used only by that change and validate
   the restored behavior.
-- Name parameters, properties, locals, and test helpers for the value they hold.
-  Name a collection for its elements, and when a scope holds several values of
-  one kind, name each for its role. Never reuse a domain term for a different
-  kind of value. Check every name you add or change before handing work back.
-- Name a source file for the type it declares or for what its functions have
-  in common. Put helpers that no feature depends on in a generically named
-  file at the lowest level that uses them, never in a feature's file.
-- In code comments and API docs, state why the code exists or departs from the
-  obvious, such as the failure it prevents or the platform behavior it works
-  around. Describe how only where the code cannot show it.
+- Name parameters, properties, locals, and test helpers for their values.
+  Name collections for their elements. Distinguish values of the same kind
+  in one scope by role. Never reuse a domain term for a different kind of
+  value. Review every new or changed name before handoff.
+- Name source files for the declared type or the shared purpose of their
+  functions. Put helpers that no feature depends on in a generically named
+  file at the lowest level that uses them. Never put them in a feature's file.
+- In code comments and API docs, explain why the code exists or departs from
+  the obvious. Describe how it works only when the code cannot show it.
 - Match project prose to its audience and established voice. Keep prerequisites
   near the steps that need them and use examples you have run. Update generated
   specifications at their source and check affected links, anchors, and examples.

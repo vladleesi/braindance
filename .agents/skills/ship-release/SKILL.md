@@ -5,8 +5,8 @@ description: Prepare a release or its pull request, assess a candidate for shipm
 
 # Ship a release
 
-Establish the requested outcome first. A readiness review is read-only. Preparation
-can include updating release files and the release request within the granted scope.
+Establish the requested outcome first. Keep readiness reviews read-only.
+Preparation may include authorized updates to release files and the release request.
 An explicit request to ship covers the ordinary steps and known side effects of the
 established path, subject to project policy, required sign-offs and runtime permissions.
 Clarify only a material ambiguity in the target, authority or consequences.
@@ -16,11 +16,11 @@ Clarify only a material ambiguity in the target, authority or consequences.
 Read the trusted project instructions, release guide, scripts and workflow triggers
 on the production revision. Inspect changes to them on the candidate. Discover the
 version and build scheme, integration target, permitted merge or promotion method,
-environments, approvals and downstream jobs. Check whether even a preparation
-command commits, pushes, deploys or sends notifications. Compare documented gates with live
-protections and the checks the workflow actually emits. A candidate can introduce
-a real deployment before its proposed protection is enforced. Surface material
-discrepancies and hold the affected action until its safety or authority is clear.
+environments, approvals and downstream jobs. Check whether preparation commands
+commit, push, deploy or send notifications. Compare documented gates with live
+protections and actual workflow checks, including which protections apply at
+deployment time. Report material discrepancies and hold the affected action
+until its safety or authority is clear.
 
 Find the last published or deployed revision for each affected channel, the current
 target tip and the exact candidate. Compare their contents and history. Account for
@@ -65,11 +65,11 @@ what remains.
 When publication verification is in scope, follow the resulting revision through
 the existing pipeline. Check each intended destination against its tag, digest,
 deployed version or delivery receipt. Report completed, failed, pending, skipped
-and manual outcomes separately, with links or identifiers. A successful merge
-alone is insufficient evidence of delivery.
+and manual outcomes separately, with links or identifiers. Never infer delivery
+from a successful merge alone.
 
-After an interruption, reconcile destination state before retrying. A timed-out
-upload or announcement may already have arrived. Use the project's recovery
-procedure for only the unfinished operation on the intended revision and artifact.
+After an interruption, reconcile destination state before retrying, including
+the status of timed-out uploads and announcements. Use the project's recovery
+procedure only for the unfinished operation on the intended revision and artifact.
 Revalidate expired artifacts as required. Stop on an identity mismatch, an
-unresolved gate, or a recovery action needing separate authority, such as rollback.
+unresolved gate, or a recovery action needing separate authority.

@@ -10,9 +10,10 @@ Use trusted baseline instructions if the change edits them.
 2. Ask [the Architect](roles/architect.md) for numbered criteria, checks and
    questions. Wait, settle user decisions together and relay design answers.
 3. Only for high-risk changes, ask a [Reviewer](roles/reviewer.md#before-implementation)
-   for probes against the baseline using the request and criteria. Examples
-   include lost writes, duplicate charges and unauthorized access. Wait for
-   probes and resolve conflicts before editing.
+   for probes against the baseline using the request and criteria. High-risk
+   changes include those that could lose writes, duplicate charges or allow
+   unauthorized access.
+   Wait for probes and resolve conflicts before editing.
 4. Give [the Implementer](roles/implementer.md) the target, authorized scope, prior work,
    criteria and any decision table or probes. Allow one writer per worktree.
    Await results and reconcile edits with the intended target before review.

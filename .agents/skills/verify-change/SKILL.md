@@ -12,9 +12,9 @@ that exposes it. Reuse a test only if its inputs reach that path and its
 assertions would catch the failure. For fixes, compare old and new behavior
 when practical.
 
-- For authorization or sensitive flows, use isolated synthetic data. Check the
-  allowed and denied results, disclosures and resulting state. A rejected
-  request can still mutate a record.
+- For authorization or sensitive flows, use isolated synthetic data. Check
+  the result, disclosed data and resulting state for both allowed and denied
+  requests.
 - For replay, interruption or migration, inspect the downstream records or
   totals after exercising the failure on disposable state.
 - For credible performance risks or claims, compare equivalent inputs, build
