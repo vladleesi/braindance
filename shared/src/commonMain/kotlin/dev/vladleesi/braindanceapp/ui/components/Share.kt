@@ -196,6 +196,8 @@ private val ShareTarget.shareMessageResource: StringResource
             is ShareTarget.Event -> Res.string.share_event_message
             is ShareTarget.Giveaway -> Res.string.share_giveaway_message
             is ShareTarget.CompilationList -> Res.string.share_compilation_message
+            // A list's name, then its link, as for Home's lists.
+            is ShareTarget.LibraryList -> Res.string.share_compilation_message
         }
 
 @Preview

@@ -77,11 +77,14 @@ export function SideTitle({ heading = true }: { heading?: boolean }) {
 export function ContentTitle({
     title,
     note,
+    badge,
     action,
     pageHeading = false,
 }: {
     title: string;
     note?: ReactNode;
+    /** A label after the note, such as a list's Private. */
+    badge?: ReactNode;
     action?: ReactNode;
     /** Whether it is the page's heading, as a list's name is, and not a heading under it. */
     pageHeading?: boolean;
@@ -95,6 +98,7 @@ export function ContentTitle({
                     <h2 className="bd-lib-content-title__name">{title}</h2>
                 )}
                 {note !== undefined && <span className="bd-lib-content-title__note">{note}</span>}
+                {badge}
             </div>
             {action && <span className="bd-lib-content-title__action">{action}</span>}
         </div>

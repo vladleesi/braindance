@@ -3,11 +3,14 @@
 package dev.vladleesi.braindanceapp.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyGridState
@@ -44,6 +47,7 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 import dev.vladleesi.braindanceapp.data.auth.AuthState
 import dev.vladleesi.braindanceapp.data.repository.LibrarySort
 import dev.vladleesi.braindanceapp.navigation.LocalNavigator
+import dev.vladleesi.braindanceapp.navigation.ShareTarget
 import dev.vladleesi.braindanceapp.navigation.routes.BottomBarRoute
 import dev.vladleesi.braindanceapp.navigation.routes.GameDetailsRoute
 import dev.vladleesi.braindanceapp.navigation.routes.LibraryListRoute
@@ -54,12 +58,15 @@ import dev.vladleesi.braindanceapp.resources.library_list_edit
 import dev.vladleesi.braindanceapp.resources.library_list_empty
 import dev.vladleesi.braindanceapp.resources.library_list_not_found
 import dev.vladleesi.braindanceapp.resources.library_list_not_found_body
+import dev.vladleesi.braindanceapp.resources.library_list_private
 import dev.vladleesi.braindanceapp.resources.library_list_title_fallback
 import dev.vladleesi.braindanceapp.resources.library_no_match
 import dev.vladleesi.braindanceapp.resources.library_session_unreadable
 import dev.vladleesi.braindanceapp.system.LocalLibraryViewChoice
 import dev.vladleesi.braindanceapp.ui.components.PrimaryButton
+import dev.vladleesi.braindanceapp.ui.components.ShareButton
 import dev.vladleesi.braindanceapp.ui.components.SpacerStatusBarInsets
+import dev.vladleesi.braindanceapp.ui.components.Tag
 import dev.vladleesi.braindanceapp.ui.components.TopAppBar
 import dev.vladleesi.braindanceapp.ui.components.bleedPast
 import dev.vladleesi.braindanceapp.ui.components.library.BindPage
@@ -105,6 +112,9 @@ private const val EDIT_DIALOG = 1
 private const val DELETE_DIALOG = 2
 private val EditTarget = 44.dp
 private val EditIconSize = 20.dp
+
+// The label and the description under the bar are 10 dp apart.
+private val AboutGap = Dimens.space3 - Dimens.micro
 
 @Composable
 fun LibraryListScreen(
@@ -240,6 +250,7 @@ private fun LibraryListScreenBody(
                     loading = loading,
                     firstFailure = firstFailure,
                     canEdit = canEdit,
+                    shareTarget = ShareTarget.LibraryList(listId = route.listId, name = title),
                     onBack = navigator::goBack,
                     onEdit = { dialog = EDIT_DIALOG },
                     onSignIn = { navigator.navigate(SignInRoute) },
@@ -325,6 +336,7 @@ private fun LazyGridScope.listHeader(
     loading: Boolean,
     firstFailure: Boolean,
     canEdit: Boolean,
+    shareTarget: ShareTarget,
     onBack: () -> Unit,
     onEdit: () -> Unit,
     onSignIn: () -> Unit,
@@ -343,7 +355,8 @@ private fun LazyGridScope.listHeader(
                 showBackButton = true,
                 onBackButtonPressed = onBack,
                 modifier = Modifier.bleedPast(sidePadding),
-                actions = if (canEdit) ({ EditAction(onEdit) }) else null,
+                // Share and Edit, as on the web. Both need the list to be the player's own and known.
+                actions = if (canEdit) ({ ListActions(shareTarget = shareTarget, onEdit = onEdit) }) else null,
             )
         }
     }
@@ -380,19 +393,11 @@ private fun LazyGridScope.listHeader(
                 blockItem("failure") { LibraryFailureBlock(onRetry = onRetry) }
                 return
             }
-            // The banner and the description are known before the read, from the sync and the overview, so they are
-            // drawn while the page loads, in the items they have after: nothing under them moves when the games arrive.
+            // The banner, the label and the description are known before the read, from the sync and the overview,
+            // so they are drawn while the page loads, in the items they have after: nothing under them moves when the
+            // games arrive.
             banner?.let { kind -> fullSpanItem("banner") { LibraryBanner(kind) } }
-            state.header?.description?.takeIf { it.isNotBlank() }?.let { description ->
-                fullSpanItem("description") {
-                    Text(
-                        text = description,
-                        style = productType.bodySmall,
-                        color = textMuted,
-                        modifier = Modifier.widthIn(max = Dimens.readableTextWidth),
-                    )
-                }
-            }
+            state.header?.let { header -> fullSpanItem("about") { ListAbout(description = header.description) } }
             // The toolbar stays while the page loads, with a bar for its count, so the placeholders sit where the games
             // will.
             toolbarItem(loading = loading, toolbar = toolbar)
@@ -408,6 +413,37 @@ private fun LazyGridScope.listHeader(
             }
         }
     }
+}
+
+/** The list's Private label, then its description when it has one. Every list is private for now. */
+@Composable
+private fun ListAbout(description: String?) {
+    Column(verticalArrangement = Arrangement.spacedBy(AboutGap)) {
+        Tag(text = stringResource(Res.string.library_list_private))
+        description?.takeIf { it.isNotBlank() }?.let {
+            Text(
+                text = it,
+                style = productType.bodySmall,
+                color = textMuted,
+                modifier = Modifier.widthIn(max = Dimens.readableTextWidth),
+            )
+        }
+    }
+}
+
+@Composable
+private fun RowScope.ListActions(
+    shareTarget: ShareTarget,
+    onEdit: () -> Unit,
+) {
+    // The same circle as Back and Edit, 8 dp before Edit.
+    ShareButton(
+        target = shareTarget,
+        backgroundColor = navBar,
+        modifier = Modifier.size(EditTarget).clip(CircleShape),
+    )
+    Spacer(Modifier.width(Dimens.space2))
+    EditAction(onEdit)
 }
 
 @Composable

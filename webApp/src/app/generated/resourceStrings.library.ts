@@ -83,11 +83,15 @@ export const libraryGuestTitle = "Sign in to start your library";
 
 export const libraryListEdit = "Edit list";
 
+export const libraryListEditShort = "Edit";
+
 export const libraryListEmpty = "This list is empty. On any game, open Add to collection and tick this list.";
 
 export const libraryListNotFound = "List not found";
 
 export const libraryListNotFoundBody = "This list is unknown, was deleted, or belongs to another account.";
+
+export const libraryListPrivate = "Private";
 
 export function libraryListsCap(arg1: string): string {
     return `You have ${arg1} lists, the most you can have. Delete one to make another.`;

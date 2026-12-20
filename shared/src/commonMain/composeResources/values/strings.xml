@@ -568,6 +568,8 @@
     <string name="library_back_to_library">Back to Library</string>
     <string name="library_list_empty">This list is empty. On any game, open Add to collection and tick this list.</string>
     <string name="library_list_edit">Edit list</string>
+    <string name="library_list_edit_short">Edit</string>
+    <string name="library_list_private">Private</string>
     <string name="library_dialog_new_title">New list</string>
     <string name="library_dialog_create">Create list</string>
     <string name="library_dialog_edit_title">Edit list</string>

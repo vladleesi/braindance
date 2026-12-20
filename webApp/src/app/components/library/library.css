@@ -1222,6 +1222,24 @@
     margin-top: -8px;
 }
 
+/* A list's Private label: centred on the line of its name, which the rest of the line sits on by baseline. */
+.bd-lib-content-title__main .bd-lib-privacy {
+    align-self: center;
+}
+
+/* On a phone an opened list's label and description sit under its bar, 10px apart, in the smaller body size. */
+.bd-lib-list-about {
+    margin-top: -4px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+}
+
+.bd-lib-list-about .bd-lib-description {
+    font-size: 0.875rem;
+}
+
 /*
  * Empty, guest, and not-found blocks: centred, with an icon tile. A phone has no card around it and a full-width
  * button. A computer has the surface card.

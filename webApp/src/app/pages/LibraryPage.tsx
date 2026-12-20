@@ -23,6 +23,7 @@ import { Icon } from "../components/ui/Icon";
 import { imageSrc } from "../components/ui/images";
 import { SectionNotice } from "../components/ui/SectionNotice";
 import { Skeleton } from "../components/ui/Skeleton";
+import { Tag } from "../components/ui/Tag";
 import { Link } from "../router/Link";
 import type { PageProps } from "../router/pages";
 import { usePageHolder, useRouter } from "../router/RouterContext";
@@ -419,9 +420,15 @@ function ListRoute({ listId }: { listId: string }) {
     const title = view.notFound ? words.listNotFound : (header?.name ?? words.title);
     const share = view.shareUrl ? <ShareButton url={view.shareUrl} title={title} /> : undefined;
     const edit = header && (
-        <Button variant="secondary" icon="edit" onClick={() => setDialog("edit")}>
-            {words.editList}
+        <Button variant="secondary" icon="edit" aria-label={words.editList} onClick={() => setDialog("edit")}>
+            {words.editListShort}
         </Button>
+    );
+    // Every list is private for now: only its owner can open it.
+    const privacy = header && (
+        <Tag size="sm" className="bd-lib-privacy">
+            {words.listPrivate}
+        </Tag>
     );
     if (view.results.phase.name === "Failed" && !view.notFound && view.account.name === "SignedIn") {
         return <FailedPage error={view.results.error} onRetry={() => holder.retry()} />;
@@ -470,6 +477,7 @@ function ListRoute({ listId }: { listId: string }) {
                                 pageHeading
                                 title={title}
                                 {...(header ? { note: words.gamesOnList(header.count, header.countText) } : {})}
+                                badge={privacy}
                                 action={
                                     (share || edit) && (
                                         <span className="bd-lib-content-title__buttons">
@@ -480,7 +488,6 @@ function ListRoute({ listId }: { listId: string }) {
                                 }
                             />
                         )}
-                        {phone && <LibraryTabs overview={overview} place={place} />}
                         {view.notFound ? (
                             <EmptyBlock
                                 title={words.listNotFound}
@@ -495,7 +502,18 @@ function ListRoute({ listId }: { listId: string }) {
                             </EmptyBlock>
                         ) : (
                             <>
-                                {header?.description && <p className="bd-lib-description">{header.description}</p>}
+                                {phone && header ? (
+                                    // An opened list is its own screen on a phone: no tabs, and its label and
+                                    // description under the bar.
+                                    <div className="bd-lib-list-about">
+                                        {privacy}
+                                        {header.description && (
+                                            <p className="bd-lib-description">{header.description}</p>
+                                        )}
+                                    </div>
+                                ) : (
+                                    header?.description && <p className="bd-lib-description">{header.description}</p>
+                                )}
                                 <ResultsToolbar
                                     results={view.results}
                                     sorts={listSorts}

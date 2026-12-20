@@ -32,6 +32,8 @@ The Braindance API is versioned and released separately.
   the game's status and when you added it, such as "Playing · Added Dec 14". The app remembers your choice.
 - A game's page names the lists it is on, under the library buttons. Each opens its list, and "N more" opens the
   picker.
+- An opened list has Share beside Edit, as on the web, and says it is Private above its description. Its link opens
+  the list only for you.
 - A cover that can't load now shows plain artwork with the game's name, the same for each game everywhere.
 - Event logos show whole, at their own shape, on event cards and on the event's page.
 
@@ -74,6 +76,8 @@ The Braindance API is versioned and released separately.
   like "Playing · Added Dec 14", and its "…" opens the picker.
 - A game's page names the lists it is on, under the library buttons. Each opens its list, and "N more" opens the
   picker.
+- An opened list says it is Private. On phones it opens as its own screen, without the Library's tabs, with the label
+  and the description under its bar.
 - A cover that can't load now shows plain artwork with the game's name, the same for each game everywhere. Screenshots,
   videos, related games, giveaways and event logos that can't load show plain artwork too.
 - Event logos show whole, at their own shape, on event cards and on the event's page.

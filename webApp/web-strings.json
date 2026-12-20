@@ -600,9 +600,15 @@
         "library_list_edit": {
             "note": "The edit list button on a list page."
         },
+        "library_list_edit_short": {
+            "note": "The visible label of the edit button beside a list's name on a computer."
+        },
         "library_list_empty": {},
         "library_list_not_found": {},
         "library_list_not_found_body": {},
+        "library_list_private": {
+            "note": "The label beside or under an opened list's name. Every list is private for now."
+        },
         "library_lists_cap": {
             "note": "The Lists tab and the picker when the account has all the lists it can have."
         },

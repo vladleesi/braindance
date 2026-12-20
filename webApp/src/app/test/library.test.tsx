@@ -554,6 +554,22 @@ describe("A list's page", () => {
         expect(screen.getByRole("button", { name: words.editList })).toBeTruthy();
     });
 
+    it("says the list is private, by its name on a computer and under the bar on a phone, with no tabs", async () => {
+        media.desktop = true;
+        const view = await renderApp(`/lists/${LIST_ID}`, listApp(libraryListView()));
+        const row = screen.getByRole("heading", { level: 1, name: "Co-op nights" }).closest(".bd-lib-content-title");
+        if (!(row instanceof HTMLElement)) throw new Error("the title row");
+        expect(within(row).getByText(words.listPrivate)).toBeTruthy();
+        view.unmount();
+        // On a phone an opened list is its own screen: the library's tabs belong to the library's top level.
+        media.desktop = false;
+        await renderApp(`/lists/${LIST_ID}`, listApp(libraryListView()));
+        expect(screen.queryByRole("navigation", { name: words.sectionsNav })).toBeNull();
+        const label = screen.getByText(words.listPrivate);
+        const description = screen.getByText("Games for Friday");
+        expect(label.compareDocumentPosition(description) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
     it("offers no Share for a list that is not known", async () => {
         await renderApp(
             `/lists/${LIST_ID}`,

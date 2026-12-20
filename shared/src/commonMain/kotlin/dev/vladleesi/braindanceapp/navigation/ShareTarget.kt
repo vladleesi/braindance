@@ -8,6 +8,7 @@ import dev.vladleesi.braindanceapp.navigation.routes.CompilationRoute
 import dev.vladleesi.braindanceapp.navigation.routes.EventsRoute
 import dev.vladleesi.braindanceapp.navigation.routes.GameDetailsRoute
 import dev.vladleesi.braindanceapp.navigation.routes.GiveawayDetailsRoute
+import dev.vladleesi.braindanceapp.navigation.routes.LibraryListRoute
 
 /**
  * Content people can share. Each one links to its screen in the Web app, whose address the Android app also opens as
@@ -51,6 +52,14 @@ sealed interface ShareTarget {
         override val name: String,
     ) : ShareTarget {
         override val route: NavKey get() = CompilationRoute(compilation)
+    }
+
+    /** One of the player's lists. Lists are private, so the link opens the list only for its owner, as on the web. */
+    data class LibraryList(
+        val listId: String,
+        override val name: String,
+    ) : ShareTarget {
+        override val route: NavKey get() = LibraryListRoute(listId)
     }
 }
 
