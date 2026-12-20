@@ -25,10 +25,12 @@ import dev.vladleesi.braindanceapp.system.LocalThemeChoice
 import dev.vladleesi.braindanceapp.system.rememberLibraryViewChoice
 import dev.vladleesi.braindanceapp.system.rememberThemeChoice
 import dev.vladleesi.braindanceapp.ui.components.LocalOverlayHost
+import dev.vladleesi.braindanceapp.ui.components.LocalStatusBarIcons
 import dev.vladleesi.braindanceapp.ui.components.NavigationGraph
 import dev.vladleesi.braindanceapp.ui.components.NavigationScaffold
 import dev.vladleesi.braindanceapp.ui.components.OverlayHost
 import dev.vladleesi.braindanceapp.ui.components.OverlayHostLayout
+import dev.vladleesi.braindanceapp.ui.components.StatusBarIcons
 import dev.vladleesi.braindanceapp.ui.components.library.ForegroundHosts
 import dev.vladleesi.braindanceapp.ui.components.library.ForgetLibraryScreensOnSignOut
 import dev.vladleesi.braindanceapp.ui.components.library.LibraryForeground
@@ -40,7 +42,8 @@ import org.koin.compose.koinInject
 
 /**
  * The app. Hosts pass the link to the Web app that launched them as [launchLink], and later links as they arrive
- * through [appLinks].
+ * through [appLinks]. The app draws under a status bar with no background of its own, and
+ * [onLightStatusBarIconsChanged] says whether its icons should be light: in the dark theme, and over a hero's art.
  */
 @Composable
 fun BraindanceApp(
@@ -49,6 +52,7 @@ fun BraindanceApp(
     appLinks: AppLinkInbox? = null,
     onLightThemeChanged: (Boolean) -> Unit = {},
     onThemeOverrideChanged: (Boolean?) -> Unit = {},
+    onLightStatusBarIconsChanged: (Boolean) -> Unit = {},
 ) {
     // Coil documents this as safe to call repeatedly; an image loader that already exists is never replaced.
     ImageLoaderInitializer.initialize()
@@ -73,6 +77,9 @@ fun BraindanceApp(
     val lightTheme = lightOverride ?: !isSystemInDarkTheme()
     LaunchedEffect(lightTheme) { onLightThemeChanged(lightTheme) }
     LaunchedEffect(lightOverride) { onThemeOverrideChanged(lightOverride) }
+    val statusBarIcons = remember { StatusBarIcons() }
+    val lightStatusBarIcons = !lightTheme || statusBarIcons.overDarkArt
+    LaunchedEffect(lightStatusBarIcons) { onLightStatusBarIconsChanged(lightStatusBarIcons) }
 
     CompositionLocalProvider(
         LocalNavigator provides navigator,
@@ -80,6 +87,7 @@ fun BraindanceApp(
         LocalOverlayHost provides overlayHost,
         LocalThemeChoice provides theme,
         LocalLibraryViewChoice provides libraryView,
+        LocalStatusBarIcons provides statusBarIcons,
     ) {
         BraindanceTheme(darkTheme = !lightTheme) {
             OverlayHostLayout(overlayHost) {

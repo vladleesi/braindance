@@ -243,6 +243,9 @@ footer, and phone bars follow the [product design guide](design/README.md). The 
   column, as Home, Library, and Profile do. Game, giveaway, and event pages keep their bar over the hero. It starts
   clear and fills with the page title as the content scrolls under it. Loading and error states use the same Back
   position. On dark backgrounds, Back uses a stronger light ripple clipped to the circle.
+- The status bar has no background on Android or iOS: every screen draws under it, and a hero's art reaches the top
+  of the screen. Its icons follow the theme, except over dark art. `HeroTopAppBar` asks for light icons with
+  `LightStatusBarIcons` until its bar is half full, and the hosts color the icons as `BraindanceApp` tells them.
 - Heroes with artwork (game and giveaway pages) leave a band of it between the bar and their content: 16 dp on phones
   and 32 dp on large screens. On large screens the game backdrop is the smallest IGDB size that fills the window's pixel
   width, up to 1080p (`BackdropImage.wideUrlFor`), chosen by the window rather than the page. Phones keep the small

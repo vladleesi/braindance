@@ -196,7 +196,13 @@ fun TopLevelTopAppBar(
 private const val HERO_BUTTON_ALPHA = 0.85f
 private val HeroButtonBackground = heroControl.copy(alpha = HERO_BUTTON_ALPHA)
 
-/** The back and share controls over Ink artwork, with a title that appears as the page scrolls under the bar. */
+// How full the bar is when the status bar icons stop showing over the art and take the bar's colors.
+private const val BAR_FILLED_FOR_ICONS = 0.5f
+
+/**
+ * The back and share controls over Ink artwork, with a title that appears as the page scrolls under the bar. The art
+ * reaches under the status bar, whose icons stay light until the bar has filled.
+ */
 @Suppress("LongParameterList")
 @Composable
 internal fun HeroTopAppBar(
@@ -211,6 +217,8 @@ internal fun HeroTopAppBar(
     val fraction by remember(scrolledPx, fadeDistance) {
         derivedStateOf { (scrolledPx() / fadeDistance).coerceIn(0f, 1f) }
     }
+    val overArt by remember { derivedStateOf { fraction < BAR_FILLED_FOR_ICONS } }
+    LightStatusBarIcons(overDarkArt = overArt)
     val barColor = navBar.copy(alpha = fraction)
     val buttonColor = HeroButtonBackground.copy(alpha = HERO_BUTTON_ALPHA * (1f - fraction))
     val iconColor = lerp(heroText, foreground, fraction)

@@ -6,15 +6,12 @@ import SwiftUI
 import shared
 
 struct ComposeView: UIViewControllerRepresentable {
-    let onThemeOverrideChanged: (ColorScheme?) -> Void
-
     func updateUIViewController(_ uiViewController: UIViewControllerType, context: Context) {
         // ignore
     }		
 
+    // The shared code sets the theme and the status bar's icons itself.
     func makeUIViewController(context: Context) -> some UIViewController {
-        BraindanceAppIOSKt.mainViewController { lightOverride in
-            onThemeOverrideChanged(lightOverride.map { $0.boolValue ? .light : .dark })
-        }
+        BraindanceAppIOSKt.mainViewController()
     }
 }

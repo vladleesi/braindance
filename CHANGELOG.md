@@ -37,10 +37,14 @@ The Braindance API is versioned and released separately.
 
 ### Android
 
+- The art of game, giveaway, and event pages now reaches the top of the screen, under the status bar, as on iOS, and
+  the status bar shows each screen's own colors.
 - The app no longer installs on a 32-bit x86 emulator or device. Use an x86_64 or arm64 one.
 
 ### iOS
 
+- On game, giveaway, and event pages, the status bar's icons turn light over the art, so they stay readable in the
+  light theme too.
 - Known limitation: after iOS closes the app in the background, it opens at the start again, not on the screen you were
   on. Your library and the changes waiting to sync are kept.
 
