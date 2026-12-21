@@ -1,7 +1,17 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { type CollectionPicker, type ImageSources, LibraryStatusKey, type PickerView } from "braindance";
-import { type KeyboardEvent, useCallback, useEffect, useId, useRef, useState } from "react";
+import { type CollectionPicker, type ImageSources, LibraryStatusKey, type PickerView, StandingKind } from "braindance";
+import {
+    type CSSProperties,
+    type KeyboardEvent,
+    type RefObject,
+    useCallback,
+    useEffect,
+    useId,
+    useLayoutEffect,
+    useRef,
+    useState,
+} from "react";
 import { createPortal } from "react-dom";
 import { useApp } from "../../bridge/AppContext";
 import { useObservable } from "../../bridge/useObservable";
@@ -16,10 +26,11 @@ import { Icon } from "../ui/Icon";
 import { Modal } from "../ui/Modal";
 import { useDismiss } from "../ui/useDismiss";
 import { useKeepFocus } from "../ui/useKeepFocus";
+import { statusIcons } from "./CardParts";
 import { returnFocus } from "./focusReturn";
 import "./library.css";
 import { libraryStrings } from "./libraryStrings";
-import { RowMenu, type RowMenuSpec } from "./RowMenu";
+import { type MenuPlace, placeMenu } from "./popoverPlacement";
 import { usePopoverPlacement } from "./usePopoverPlacement";
 import { type StatusCommit, useStatusCommit } from "./useStatusCommit";
 
@@ -46,6 +57,12 @@ const statuses = [
     LibraryStatusKey.Dropped,
 ] as const;
 
+/**
+ * Which part of the picker shows: all of it, the statuses alone, which is what a row's status pill opens, or everything
+ * but the statuses, for More on a row whose pill already shows the status.
+ */
+export type PickerPart = "all" | "status" | "lists";
+
 /** The game the picker is open for, and the button that opened it, which takes focus back when it closes. */
 export interface PickerTarget {
     gameId: number;
@@ -54,22 +71,26 @@ export interface PickerTarget {
     /** The game's cover for the picker's header, when the opener has it. */
     image?: ImageSources | null | undefined;
     /**
-     * Where the game stands in the library, when the button that opened the picker knows. The picker shows what that
-     * state will show, the wishlist note and the matching footer, while it loads, so nothing moves when it is open.
+     * Where the game stands in the library, as the screen that opened the picker shows it. With it the picker opens
+     * ready, and only the list ticks wait for their read. Without it the picker waits for the game's read.
      */
     standing?: Standing;
+    /** The game's status as the screen shows it, which a game in the collection needs for the picker to open ready. */
+    status?: LibraryStatusKey["name"] | null;
     /**
      * The row of buttons the picker hangs under on a computer, as the game page's library buttons are, so it stays put
      * when a button's label changes. Without it the popover is placed by the button that opened it.
      */
     row?: HTMLElement | null;
+    /** The part of the picker to show. All of it when not set, and always all of it in a phone's sheet. */
+    part?: PickerPart;
     /**
-     * Set when a computer's list row opened it: the row's own menu shows instead of the picker, the pill's statuses or
-     * More. On a phone the row opens the picker's sheet all the same.
+     * Set when a computer's list row opened it: the picker hangs from that button, lined up with the button's start, as
+     * under the status pill, or its end, as under More. On a phone the row opens the picker's sheet all the same.
      */
-    menu?: RowMenuSpec;
-    /** The game's status as the row shows it, for the menu's check before the picker has read it. */
-    status?: string | null;
+    align?: "start" | "end";
+    /** The list the game was shown on, when it was opened there: the picker starts with taking the game off it. */
+    fromList?: { id: string; name: string };
 }
 
 /** Where a game stands in the library. */
@@ -86,7 +107,11 @@ export function usePickerTarget(picker: CollectionPicker) {
         (next: PickerTarget) => {
             commit.flush();
             setTarget(next);
-            picker.open(next.gameId);
+            picker.open(
+                next.gameId,
+                next.standing ? StandingKind[next.standing] : undefined,
+                next.status ? LibraryStatusKey[next.status] : undefined,
+            );
         },
         [picker, commit],
     );
@@ -95,15 +120,59 @@ export function usePickerTarget(picker: CollectionPicker) {
         picker.close();
         setTarget(null);
     }, [picker, commit]);
-    // A row's button opens its menu, and closes it when it is the one open, as a menu button does.
+    // A row's button opens its part of the picker, and closes it when it is the one open, as a menu button does.
     const toggle = useCallback(
         (next: PickerTarget) => {
-            if (target && target.opener === next.opener && target.menu?.kind === next.menu?.kind) close();
+            if (target && target.opener === next.opener && (target.part ?? "all") === (next.part ?? "all")) close();
             else open(next);
         },
         [target, open, close],
     );
-    return { target, open, close, toggle, commit };
+    const prefetch = usePrefetchIntent(picker);
+    return { target, open, close, toggle, commit, prefetch };
+}
+
+/** What a button that opens the picker spreads on itself to start reading early: see usePrefetchIntent. */
+export type PickerIntent = ReturnType<typeof usePickerTarget>["prefetch"];
+
+/**
+ * How long the pointer rests on a button before the picker it opens starts reading, so a pointer passing by reads
+ * nothing.
+ */
+const INTENT_MILLIS = 80;
+
+/**
+ * Handlers for a button that opens the picker, which start reading what the picker will show as soon as the player
+ * shows the intent to press it: the pointer resting on it, a finger or the mouse going down, or the keyboard focus.
+ * The press comes a moment later, and the picker opens with the game's lists already there. Each game is read once a
+ * minute at most, however often this asks.
+ */
+function usePrefetchIntent(picker: CollectionPicker) {
+    const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const cancel = useCallback(() => {
+        if (timer.current !== null) clearTimeout(timer.current);
+        timer.current = null;
+    }, []);
+    useEffect(() => cancel, [cancel]);
+    return useCallback(
+        (gameId: number | null | undefined) => {
+            if (gameId == null) return {};
+            const now = () => {
+                cancel();
+                picker.prefetch(gameId);
+            };
+            return {
+                onPointerEnter: () => {
+                    cancel();
+                    timer.current = setTimeout(now, INTENT_MILLIS);
+                },
+                onPointerLeave: cancel,
+                onPointerDown: now,
+                onFocus: now,
+            };
+        },
+        [picker, cancel],
+    );
 }
 
 /**
@@ -127,9 +196,7 @@ export function PickerHost({
     // however the window changes, until the picker closes.
     const [dialogFor, setDialogFor] = useState<PickerTarget | null>(null);
     if (!target) return null;
-    if (target.menu && !phone) {
-        return <RowMenu picker={picker} commit={commit} target={target} spec={target.menu} onClose={onClose} />;
-    }
+    if (target.align && !phone) return <RowPicker picker={picker} commit={commit} target={target} onClose={onClose} />;
     if (phone) return <PickerSheet picker={picker} commit={commit} target={target} onClose={onClose} />;
     if (dialogFor === target) return <PickerDialog picker={picker} commit={commit} target={target} onClose={onClose} />;
     return (
@@ -203,15 +270,7 @@ function PickerDialog({
             className={classes("bd-picker bd-picker--pinned bd-picker--dialog", !revealed && "is-settling")}
             data={{ "data-density": short ? "compact" : "regular", "data-scroll": veryShort ? "panel" : "lists" }}
         >
-            <PickerBody
-                picker={picker}
-                commit={commit}
-                name={target.name}
-                image={target.image}
-                titleId={titleId}
-                standing={target.standing}
-                onClose={onClose}
-            />
+            <PickerBody picker={picker} commit={commit} target={target} titleId={titleId} onClose={onClose} />
         </Modal>
     );
 }
@@ -241,15 +300,7 @@ function PickerSheet({
             sheet
             className={classes("bd-picker", !revealed && "is-settling")}
         >
-            <PickerBody
-                picker={picker}
-                commit={commit}
-                name={target.name}
-                image={target.image}
-                titleId={titleId}
-                standing={target.standing}
-                onClose={onClose}
-            />
+            <PickerBody picker={picker} commit={commit} target={target} titleId={titleId} onClose={onClose} />
         </Modal>
     );
 }
@@ -309,13 +360,136 @@ function PickerPopover({
             data-scroll={placement.scroll}
             style={placement.style}
         >
+            <PickerBody picker={picker} commit={commit} target={target} titleId={titleId} onClose={onClose} />
+        </div>,
+        document.body,
+    );
+}
+
+/**
+ * Places a row's picker under its button, or above it near the window's bottom, from the first frame on: it is
+ * measured before it is painted, and placed again when its size or the window's changes. It is drawn in the page's
+ * coordinates, so it scrolls with the row it belongs to.
+ */
+function useRowPlacement(
+    panel: RefObject<HTMLDivElement | null>,
+    opener: HTMLElement,
+    align: "start" | "end",
+): CSSProperties {
+    const [place, setPlace] = useState<MenuPlace | null>(null);
+    useLayoutEffect(() => {
+        const box = panel.current;
+        if (!box) return;
+        const update = () => {
+            const borders = box.offsetHeight - box.clientHeight;
+            const next = placeMenu({
+                opener: opener.getBoundingClientRect(),
+                width: box.offsetWidth,
+                height: box.scrollHeight + borders,
+                windowWidth: document.documentElement.clientWidth || window.innerWidth,
+                windowHeight: window.innerHeight,
+                scrollX: window.scrollX,
+                scrollY: window.scrollY,
+                align,
+            });
+            setPlace((shown) =>
+                shown &&
+                shown.left === next.left &&
+                shown.top === next.top &&
+                shown.above === next.above &&
+                shown.maxHeight === next.maxHeight
+                    ? shown
+                    : next,
+            );
+        };
+        update();
+        // Every browser the app supports has it. The guard is for test runners without one.
+        const sized = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(update);
+        sized?.observe(box);
+        window.addEventListener("resize", update);
+        return () => {
+            sized?.disconnect();
+            window.removeEventListener("resize", update);
+        };
+    }, [panel, opener, align]);
+    // Placed before the first paint, so this is never seen. It is not `visibility: hidden`, which would refuse the
+    // focus the picker gives in the same frame.
+    if (!place) return { left: 0, top: 0, opacity: 0 };
+    return { left: place.left, top: place.top, ...(place.maxHeight != null ? { maxHeight: place.maxHeight } : {}) };
+}
+
+/**
+ * The picker as a popover from a computer's list row: 6px under the status pill, lined up with its left edge, or under
+ * More, lined up with its right edge, and above its button near the window's bottom. It is the same picker as
+ * everywhere, in the part the button asks for, without the header, since the row it belongs to stays tinted. The
+ * statuses alone put the focus on the chosen one, or the first, so the arrow keys move it at once. Escape or a press
+ * outside closes it with the focus back on its button.
+ */
+function RowPicker({
+    picker,
+    commit,
+    target,
+    onClose,
+}: {
+    picker: CollectionPicker;
+    commit: StatusCommit;
+    target: PickerTarget;
+    onClose: () => void;
+}) {
+    const titleId = useId();
+    const panel = useRef<HTMLDivElement>(null);
+    const opener = useRef<HTMLElement | null>(target.opener);
+    opener.current = target.opener;
+    // The toast is outside the picker but belongs to what it did: pressing Undo leaves the picker open.
+    const toast = useToastPresence();
+    useDismiss(true, onClose, opener, panel, toast.region);
+    useKeepFocus(panel, toast.region);
+    const kind = useObservable(picker.state).kind.name;
+    const revealed = useRevealed(kind === "Loading");
+    const part = target.part ?? "all";
+    const style = useRowPlacement(panel, target.opener, target.align ?? "start");
+    useEffect(() => {
+        panel.current?.focus({ preventScroll: true });
+        const button = target.opener;
+        const gameId = target.gameId;
+        return () => returnFocus(button, gameId);
+    }, [target.opener, target.gameId]);
+    const radioFocused = useRef(false);
+    // After the effect above has given the picker the focus, which it keeps while it reads.
+    useEffect(() => {
+        const box = panel.current;
+        if (part !== "status" || kind !== "Open" || radioFocused.current || !box) return;
+        if (!box.contains(document.activeElement)) return;
+        radioFocused.current = true;
+        const radios = [...box.querySelectorAll<HTMLInputElement>('input[type="radio"]')];
+        (radios.find((radio) => radio.checked) ?? radios[0])?.focus({ preventScroll: true });
+        // A picker put up again, as React's strict mode does once, gives the radio the focus again.
+        return () => {
+            radioFocused.current = false;
+        };
+    }, [part, kind]);
+    // Drawn in body, at page coordinates, so the table's rows clip nothing of it.
+    return createPortal(
+        <div
+            ref={panel}
+            role="dialog"
+            aria-label={part === "status" ? words.status : undefined}
+            aria-labelledby={part === "status" ? undefined : titleId}
+            aria-busy={kind === "Loading" || undefined}
+            tabIndex={-1}
+            className={classes(
+                "bd-picker bd-picker--row",
+                part === "status" && "bd-picker--status",
+                !revealed && "is-settling",
+            )}
+            style={style}
+        >
             <PickerBody
                 picker={picker}
                 commit={commit}
-                name={target.name}
-                image={target.image}
+                target={target}
                 titleId={titleId}
-                standing={target.standing}
+                head={part === "status" ? "none" : "hidden"}
                 onClose={onClose}
             />
         </div>,
@@ -323,47 +497,51 @@ function PickerPopover({
     );
 }
 
+/**
+ * What every picker holds. [head] is the header with the game's cover and name, "hidden" for a popover from a row,
+ * which keeps the name for screen readers only, or "none" for the statuses alone, which their dialog names.
+ */
 function PickerBody({
     picker,
     commit,
-    name,
-    image,
+    target,
     titleId,
-    standing,
+    head = "shown",
     onClose,
 }: {
     picker: CollectionPicker;
     commit: StatusCommit;
-    name: string;
-    image: ImageSources | null | undefined;
+    target: PickerTarget;
     titleId: string;
-    standing: Standing | undefined;
+    head?: "shown" | "hidden" | "none";
     onClose: () => void;
 }) {
     const view = useObservable(picker.state);
-    const known = view.kind.name === "Open" ? (view.standing?.name ?? "NotInLibrary") : standing;
+    const known = view.kind.name === "Open" ? (view.standing?.name ?? "NotInLibrary") : target.standing;
     return (
         <>
-            <div className="bd-picker__head">
-                {image && (
-                    <CoverPicture
-                        image={image}
-                        sizes="40px"
-                        className="bd-picker__cover"
-                        alt=""
-                        loading="eager"
-                        decoding="async"
-                    />
-                )}
-                <h2 id={titleId} className="bd-picker__title">
-                    <span className="bd-picker__caption">
-                        {known === "InCollection" ? words.captionIn : words.caption}
-                    </span>{" "}
-                    <span className="bd-picker__name">{name}</span>
-                </h2>
-            </div>
+            {head !== "none" && (
+                <div className={head === "hidden" ? "bd-visually-hidden" : "bd-picker__head"}>
+                    {head === "shown" && target.image && (
+                        <CoverPicture
+                            image={target.image}
+                            sizes="40px"
+                            className="bd-picker__cover"
+                            alt=""
+                            loading="eager"
+                            decoding="async"
+                        />
+                    )}
+                    <h2 id={titleId} className="bd-picker__title">
+                        <span className="bd-picker__caption">
+                            {known === "InCollection" ? words.captionIn : words.caption}
+                        </span>{" "}
+                        <span className="bd-picker__name">{target.name}</span>
+                    </h2>
+                </div>
+            )}
             {(view.kind.name === "Loading" || view.kind.name === "Open") && (
-                <PickerChoices picker={picker} commit={commit} view={view} standing={standing} onClose={onClose} />
+                <PickerChoices picker={picker} commit={commit} view={view} target={target} onClose={onClose} />
             )}
             {view.kind.name === "Failed" && (
                 <>
@@ -419,8 +597,14 @@ function useChosenStatus(commit: StatusCommit, saved: string | undefined) {
     };
     return {
         shown: chosen ?? saved,
-        /** Arrow keys move the checked radio. Every other way to check one is a decision. */
-        onChange: (status: LibraryStatusKey) => choose(status, !arrows.current),
+        /** Arrow keys move the checked radio. Every other way to check one is a decision, and says so. */
+        onChange(status: LibraryStatusKey): boolean {
+            const decided = !arrows.current;
+            choose(status, decided);
+            return decided;
+        },
+        /** Whether the key that is down is an arrow key, which moves the checked radio without deciding. */
+        moving: () => arrows.current,
         onKeyDown(event: KeyboardEvent<HTMLInputElement>, status: LibraryStatusKey) {
             arrows.current = ARROW_KEYS.has(event.key);
             if (arrows.current) return;
@@ -443,10 +627,20 @@ function useChosenStatus(commit: StatusCommit, saved: string | undefined) {
 type ChosenStatus = ReturnType<typeof useChosenStatus>;
 
 /**
- * The five statuses. While the choices are being read they are there, disabled, because the popover or the dialog is
- * sized by this part, and so is the decision between the two, which is made before the choices arrive.
+ * The five statuses, each an icon in a round mark that fills for the chosen one, on a tinted row. While where the game
+ * stands is read they are there, disabled, because the popover or the dialog is sized by this part. [alone] is the
+ * part a row's status pill opens: no visible heading and no hints, and a decision closes it ([onDecided]), as a pick
+ * in a menu does. Arrow keys still move the choice without closing it.
  */
-function StatusGroup({ status }: { status: ChosenStatus | null }) {
+function StatusGroup({
+    status,
+    alone,
+    onDecided,
+}: {
+    status: ChosenStatus | null;
+    alone: boolean;
+    onDecided: () => void;
+}) {
     const groupName = useId();
     const nameId = useId();
     return (
@@ -456,7 +650,7 @@ function StatusGroup({ status }: { status: ChosenStatus | null }) {
             onKeyUp={status?.endKey}
             onPointerDown={status?.endKey}
         >
-            <legend className="bd-picker__legend">
+            <legend className={alone ? "bd-visually-hidden" : "bd-picker__legend"}>
                 <span className="bd-picker__legend-row">
                     <span id={nameId}>{words.status}</span>
                     <span className="bd-picker__any">{words.pickOne}</span>
@@ -466,21 +660,37 @@ function StatusGroup({ status }: { status: ChosenStatus | null }) {
                 const selected = status?.shown === option.name;
                 const label = strings.libraryNotice.status[option.name];
                 return (
-                    <label key={option.name} className={classes("bd-picker__option", selected && "is-selected")}>
+                    <label
+                        key={option.name}
+                        className={classes("bd-picker__option bd-picker__option--status", selected && "is-selected")}
+                    >
                         <input
                             type="radio"
                             name={groupName}
                             className="bd-visually-hidden"
                             checked={selected}
                             disabled={status === null}
-                            onChange={() => status?.onChange(option)}
-                            onKeyDown={(event) => status?.onKeyDown(event, option)}
+                            onChange={() => {
+                                if (status?.onChange(option) && alone) onDecided();
+                            }}
+                            // A press on the status that is already chosen changes nothing, and still decides.
+                            onClick={() => {
+                                if (alone && selected && status && !status.moving()) onDecided();
+                            }}
+                            onKeyDown={(event) => {
+                                status?.onKeyDown(event, option);
+                                if (alone && status && event.key === "Enter") onDecided();
+                            }}
                         />
-                        <span className="bd-picker__dot" aria-hidden="true" />
-                        <span className="bd-picker__option-name">{label}</span>
-                        <span className="bd-picker__option-hint">
-                            {words.hints[option.name as keyof typeof words.hints]}
+                        <span className="bd-picker__mark" aria-hidden="true">
+                            <Icon name={statusIcons[option.name]} size={14} strokeWidth={2.2} />
                         </span>
+                        <span className="bd-picker__option-name">{label}</span>
+                        {!alone && (
+                            <span className="bd-picker__option-hint">
+                                {words.hints[option.name as keyof typeof words.hints]}
+                            </span>
+                        )}
                     </label>
                 );
             })}
@@ -489,64 +699,148 @@ function StatusGroup({ status }: { status: ChosenStatus | null }) {
 }
 
 /**
- * The statuses, the lists, and the footer, loading or open. They are the same elements in both, so nothing moves or
- * loses focus when the choices arrive: while it loads the statuses are disabled, the lists say so, and the footer is
- * the one the game's standing will show, as far as the button that opened the picker knew it.
+ * Taking the game off the list the picker was opened from, first, above a divider. It is there from the start, since
+ * the game was shown on the list, and leaves only once the picker knows the game is no longer on it. It saves, closes
+ * the picker, and the toast offers Undo.
  */
-function PickerChoices({
+function ListRemoval({
     picker,
     commit,
     view,
-    standing: expected,
+    list,
     onClose,
 }: {
     picker: CollectionPicker;
     commit: StatusCommit;
     view: PickerView;
-    standing: Standing | undefined;
+    list: { id: string; name: string };
     onClose: () => void;
 }) {
     const open = view.kind.name === "Open";
-    const standing: Standing = open ? (view.standing?.name ?? "NotInLibrary") : (expected ?? "NotInLibrary");
-    const status = useChosenStatus(commit, view.status?.name);
-    const listsNameId = useId();
+    if (open && view.listsKnown && !view.lists.some((each) => each.id === list.id && each.ticked)) return null;
     return (
         <>
-            {standing === "OnWishlist" && <p className="bd-picker__note">{words.wishlistNote}</p>}
-            <StatusGroup status={open ? status : null} />
+            <button
+                type="button"
+                className="bd-picker__action"
+                disabled={!open}
+                onClick={() => {
+                    commit.flush();
+                    picker.removeFromList(list.id);
+                    onClose();
+                }}
+            >
+                <span className="bd-picker__icon" aria-hidden="true">
+                    <Icon name="minusCircle" size={16} strokeWidth={1.8} />
+                </span>
+                {words.removeFromList(list.name)}
+            </button>
             <span className="bd-picker__divider" aria-hidden="true" />
-            <div className="bd-picker__lists">
-                <fieldset className="bd-picker__group" aria-labelledby={listsNameId}>
-                    <legend className="bd-picker__legend">
-                        <span className="bd-picker__legend-row">
-                            <span id={listsNameId}>{words.lists}</span>
-                            <span className="bd-picker__any">{words.anyNumber}</span>
-                        </span>
-                    </legend>
-                    {!open && <p className="bd-picker__note">{words.loading}</p>}
-                    {open &&
-                        view.lists.map((list) => (
-                            <label key={list.id} className={classes("bd-picker__option", list.ticked && "is-selected")}>
-                                <input
-                                    type="checkbox"
-                                    className="bd-visually-hidden"
-                                    checked={list.ticked}
-                                    onChange={() => picker.toggleList(list.id)}
-                                />
-                                <span className="bd-picker__box" aria-hidden="true">
-                                    {list.ticked && <Icon name="check" size={12} strokeWidth={3} />}
-                                </span>
-                                <span className="bd-picker__option-name">{list.name}</span>
-                                <span className="bd-picker__option-hint">
-                                    {list.countText}
-                                    <span className="bd-visually-hidden"> {words.gamesUnit(list.count)}</span>
-                                </span>
-                            </label>
-                        ))}
-                    {open && <NewListRow picker={picker} view={view} />}
-                </fieldset>
-            </div>
-            <PickerFooter standing={standing} loading={!open} commit={commit} picker={picker} onClose={onClose} />
+        </>
+    );
+}
+
+/**
+ * The lists, each with a box. Until the game's place on them is read they are there with their names, their boxes
+ * empty and not yet pressable, so the picker keeps the room they take. Until the lists themselves are read, a note
+ * says so. A failed read offers to try again.
+ */
+function ListsGroup({ picker, view }: { picker: CollectionPicker; view: PickerView }) {
+    const nameId = useId();
+    const open = view.kind.name === "Open";
+    return (
+        <div className="bd-picker__lists">
+            <fieldset className="bd-picker__group" aria-labelledby={nameId} aria-busy={!view.listsKnown || undefined}>
+                <legend className="bd-picker__legend">
+                    <span className="bd-picker__legend-row">
+                        <span id={nameId}>{words.lists}</span>
+                        <span className="bd-picker__any">{words.anyNumber}</span>
+                    </span>
+                </legend>
+                {view.listsFailed ? (
+                    <div className="bd-picker__note" role="alert">
+                        <p>{words.failed}</p>
+                        <Button variant="secondary" onClick={() => picker.retry()}>
+                            {words.retry}
+                        </Button>
+                    </div>
+                ) : (
+                    !view.listsRead && <p className="bd-picker__note">{words.loading}</p>
+                )}
+                {!view.listsFailed &&
+                    view.lists.map((list) => (
+                        <label
+                            key={list.id}
+                            className={classes(
+                                "bd-picker__option",
+                                list.ticked && "is-selected",
+                                !view.listsKnown && "is-pending",
+                            )}
+                        >
+                            <input
+                                type="checkbox"
+                                className="bd-visually-hidden"
+                                checked={list.ticked}
+                                disabled={!view.listsKnown}
+                                onChange={() => picker.toggleList(list.id)}
+                            />
+                            <span className="bd-picker__box" aria-hidden="true">
+                                {list.ticked && <Icon name="check" size={12} strokeWidth={3} />}
+                            </span>
+                            <span className="bd-picker__option-name">{list.name}</span>
+                            <span className="bd-picker__option-hint">
+                                {list.countText}
+                                <span className="bd-visually-hidden"> {words.gamesUnit(list.count)}</span>
+                            </span>
+                        </label>
+                    ))}
+                {open && view.listsRead && <NewListRow picker={picker} view={view} />}
+            </fieldset>
+        </div>
+    );
+}
+
+/**
+ * The parts of the picker [target] asks for, loading or open. They are the same elements in both, so nothing moves or
+ * loses focus when the choices arrive. The picker is open as soon as where the game stands is known, which the
+ * screen that opened it usually tells it: only the lists then wait. The footer is the one the game's standing shows.
+ */
+function PickerChoices({
+    picker,
+    commit,
+    view,
+    target,
+    onClose,
+}: {
+    picker: CollectionPicker;
+    commit: StatusCommit;
+    view: PickerView;
+    target: PickerTarget;
+    onClose: () => void;
+}) {
+    const open = view.kind.name === "Open";
+    const part = target.part ?? "all";
+    const standing: Standing = open ? (view.standing?.name ?? "NotInLibrary") : (target.standing ?? "NotInLibrary");
+    const status = useChosenStatus(commit, view.status?.name);
+    return (
+        <>
+            {target.fromList && part !== "status" && (
+                <ListRemoval picker={picker} commit={commit} view={view} list={target.fromList} onClose={onClose} />
+            )}
+            {standing === "OnWishlist" && part !== "status" && (
+                <p className="bd-picker__note bd-picker__note--wishlist">
+                    <Icon name="heart" size={16} strokeWidth={1.8} />
+                    <span>{words.wishlistNote}</span>
+                </p>
+            )}
+            {part !== "lists" && (
+                <StatusGroup status={open ? status : null} alone={part === "status"} onDecided={onClose} />
+            )}
+            {part === "all" && <span className="bd-picker__divider" aria-hidden="true" />}
+            {part !== "status" && <ListsGroup picker={picker} view={view} />}
+            {part !== "status" && (
+                <PickerFooter standing={standing} loading={!open} commit={commit} picker={picker} onClose={onClose} />
+            )}
         </>
     );
 }
@@ -629,7 +923,9 @@ function NewListRow({ picker, view }: { picker: CollectionPicker; view: PickerVi
     if (!editing) {
         return (
             <button ref={newListButton} type="button" className="bd-picker__new" onClick={() => setEditing(true)}>
-                <Icon name="plus" size={16} strokeWidth={2} />
+                <span className="bd-picker__icon" aria-hidden="true">
+                    <Icon name="plus" size={16} strokeWidth={2} />
+                </span>
                 {words.newList}
             </button>
         );

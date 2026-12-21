@@ -88,7 +88,7 @@ describe("Focus when the picker's button has left the page (pitfall 18)", () => 
         expect(pill.isConnected, "the table is gone").toBe(false);
         await userEvent.keyboard("{Escape}");
         await waitFor(() => expect(shownPanel()).toBeNull());
-        const control = screen.getByRole("button", { name: words.rowMenu.moreName("Hades") });
+        const control = screen.getByRole("button", { name: words.row.moreName("Hades") });
         expect(document.activeElement).toBe(control);
     });
 
@@ -134,7 +134,7 @@ describe("Focus when the picker's button has left the page (pitfall 18)", () => 
         await renderApp("/library", sectionApp(libraryView({ results: resultsOf(collection) })));
         const [first] = dataRows(tableOf("All games"));
         if (!first) throw new Error("a row");
-        const more = within(first).getByRole("button", { name: words.rowMenu.moreName("Hades") });
+        const more = within(first).getByRole("button", { name: words.row.moreName("Hades") });
         await userEvent.click(more);
         await panelShown();
         await userEvent.keyboard("{Escape}");
@@ -157,15 +157,13 @@ describe("Focus when the picker's button has left the page (pitfall 18)", () => 
         hide(pill);
         await userEvent.keyboard("{Escape}");
         await waitFor(() => expect(shownPanel()).toBeNull());
-        expect(document.activeElement).toBe(
-            within(first).getByRole("button", { name: words.rowMenu.moreName("Hades") }),
-        );
+        expect(document.activeElement).toBe(within(first).getByRole("button", { name: words.row.moreName("Hades") }));
     });
 
     it("goes to the same game's visible button, not a hidden one that comes first, when the table folds under the sheet", async () => {
         media.desktop = false;
         await renderApp("/library", sectionApp(libraryView({ results: resultsOf(collection) })));
-        await userEvent.click(screen.getByRole("button", { name: words.rowMenu.moreName("Hades") }));
+        await userEvent.click(screen.getByRole("button", { name: words.row.moreName("Hades") }));
         await panelShown();
         act(() => media.set({ desktop: true }));
         const [first] = dataRows(tableOf("All games"));
@@ -173,15 +171,13 @@ describe("Focus when the picker's button has left the page (pitfall 18)", () => 
         hide(within(first).getByRole("button", { name: words.table.pillName("Hades", "Playing") }));
         await userEvent.keyboard("{Escape}");
         await waitFor(() => expect(shownPanel()).toBeNull());
-        expect(document.activeElement).toBe(
-            within(first).getByRole("button", { name: words.rowMenu.moreName("Hades") }),
-        );
+        expect(document.activeElement).toBe(within(first).getByRole("button", { name: words.row.moreName("Hades") }));
     });
 
     it("treats an opener that is connected but not rendered as gone, for the dialog too", async () => {
         media.desktop = false;
         await renderApp("/library", sectionApp(libraryView({ results: resultsOf(collection) })));
-        const opener = screen.getByRole("button", { name: words.rowMenu.moreName("Hades") });
+        const opener = screen.getByRole("button", { name: words.row.moreName("Hades") });
         await userEvent.click(opener);
         const dialog = await panelShown();
         opener.style.display = "none";
@@ -204,7 +200,7 @@ describe("Focus when the picker's button has left the page (pitfall 18)", () => 
         await userEvent.click(within(first).getByRole("button", { name: words.table.pillName("Hades", "Playing") }));
         await panelShown();
         act(() => media.set({ desktop: false }));
-        const phoneButton = screen.getByRole("button", { name: words.rowMenu.moreName("Hades") });
+        const phoneButton = screen.getByRole("button", { name: words.row.moreName("Hades") });
         phoneButton.style.opacity = "0";
         await userEvent.keyboard("{Escape}");
         await waitFor(() => expect(shownPanel()).toBeNull());
@@ -216,7 +212,7 @@ describe("Focus when the picker's button has left the page (pitfall 18)", () => 
         const [first] = dataRows(tableOf("All games"));
         if (!first) throw new Error("a row");
         const pill = within(first).getByRole("button", { name: words.table.pillName("Hades", "Playing") });
-        const more = within(first).getByRole("button", { name: words.rowMenu.moreName("Hades") });
+        const more = within(first).getByRole("button", { name: words.row.moreName("Hades") });
         await userEvent.click(pill);
         await panelShown();
         hide(pill);

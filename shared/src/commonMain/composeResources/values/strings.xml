@@ -521,6 +521,7 @@
     <string name="library_search_clear">Clear search</string>
     <string name="library_sort_label">Sort</string>
     <string name="library_sort_named">Sort by, %1$s</string>
+    <string name="library_sort_by">Sort by</string>
     <string name="library_sort_added">Recently added</string>
     <string name="library_sort_name">Name</string>
     <string name="library_sort_release">Release date</string>
@@ -609,6 +610,7 @@
     <string name="library_picker_saved">Saved as you go</string>
     <string name="library_picker_remove_collection">Remove from collection</string>
     <string name="library_picker_remove_wishlist">Remove from wishlist</string>
+    <string name="library_picker_remove_from_list">Remove from %1$s</string>
     <string name="library_picker_done">Done</string>
     <string name="library_picker_close">Close</string>
     <string name="library_picker_loading">Loading</string>

@@ -3,6 +3,8 @@
 package dev.vladleesi.braindanceapp.web
 
 import androidx.lifecycle.viewModelScope
+import dev.vladleesi.braindanceapp.data.library.LibraryStatus
+import dev.vladleesi.braindanceapp.data.repository.GameStanding
 import dev.vladleesi.braindanceapp.ui.viewmodels.CollectionPickerViewModel
 import kotlin.js.JsExport
 
@@ -24,9 +26,21 @@ class CollectionPicker internal constructor(
         view.follow(viewModel.viewModelScope, viewModel.state)
     }
 
-    /** Opens the picker for the game [gameId] and reads where it stands and the lists. */
-    fun open(gameId: Int) {
-        if (!isDisposed() && gameId.isWholeId()) viewModel.open(gameId.toLong())
+    /**
+     * Opens the picker for the game [gameId] and reads where it stands and the lists. [standing] and [status] are where
+     * the screen showed the game, which makes the picker ready at once: without them it waits for the read.
+     */
+    fun open(
+        gameId: Int,
+        standing: StandingKind? = null,
+        status: LibraryStatusKey? = null,
+    ) {
+        if (!isDisposed() && gameId.isWholeId()) viewModel.open(gameId.toLong(), expectedStanding(standing, status))
+    }
+
+    /** Starts reading what the picker for [gameId] will show, for a player about to open it. */
+    fun prefetch(gameId: Int) {
+        if (!isDisposed() && gameId.isWholeId()) viewModel.prefetch(gameId.toLong())
     }
 
     fun close() {
@@ -55,7 +69,28 @@ class CollectionPicker internal constructor(
         if (!isDisposed()) viewModel.toggleList(id)
     }
 
+    /** Takes the game off the list [id], which the screen showed it on, without waiting for the game's lists. */
+    fun removeFromList(id: String) {
+        if (!isDisposed()) viewModel.removeFromList(id)
+    }
+
     /** Makes a list and puts the game on it. Returns what is wrong with [name], or null when the list is on its way. */
     fun createList(name: String): ListProblemKey? =
         if (isDisposed()) ListProblemKey.NotAvailable else viewModel.createList(name)?.toKey()
 }
+
+/**
+ * Where a screen showed a game, as the picker takes it. A collection game with a status this app does not know is
+ * none.
+ */
+private fun expectedStanding(
+    standing: StandingKind?,
+    status: LibraryStatusKey?,
+): GameStanding? =
+    when (standing) {
+        null -> null
+        StandingKind.NotInLibrary -> GameStanding.NotInLibrary
+        StandingKind.OnWishlist -> GameStanding.OnWishlist
+        StandingKind.InCollection ->
+            status?.toStatus()?.takeIf { it != LibraryStatus.Wishlist }?.let { GameStanding.InCollection(it) }
+    }

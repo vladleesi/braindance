@@ -2,7 +2,7 @@
 
 import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { LibrarySection, LoadStatus, ReleaseKind } from "braindance";
+import { LibrarySection, LoadStatus, MoreKind, ReleaseKind } from "braindance";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LibraryViewKind } from "../bridge/preferences";
 import { libraryStrings } from "../components/library/libraryStrings";
@@ -148,13 +148,13 @@ describe("The list view on a computer: the table (criteria 10 and 11)", () => {
             name: words.table.pillName("Hades", "Playing"),
         });
         expect(pill.textContent).toBe("Playing");
-        expect(pill.getAttribute("aria-haspopup"), "it opens a menu").toBe("menu");
+        expect(pill.getAttribute("aria-haspopup"), "it opens the picker").toBe("dialog");
         expect(pill.getAttribute("aria-expanded")).toBe("false");
         expect(pill.getAttribute("aria-label"), "its name holds the words it shows").toContain(pill.textContent);
         expect(cells[2]?.textContent).toBe("Dec 14, 2026");
-        const more = within(cells[3] as HTMLElement).getByRole("button", { name: words.rowMenu.moreName("Hades") });
-        expect(more.getAttribute("aria-haspopup")).toBe("menu");
-        expect(more.getAttribute("title")).toBe(words.rowMenu.more);
+        const more = within(cells[3] as HTMLElement).getByRole("button", { name: words.row.moreName("Hades") });
+        expect(more.getAttribute("aria-haspopup")).toBe("dialog");
+        expect(more.getAttribute("title")).toBe(words.row.more);
         expect(
             within(second).getByRole("button", { name: words.table.pillName("Celeste", "Completed") }).textContent,
         ).toBe("Completed");
@@ -206,28 +206,63 @@ describe("The list view on a computer: the table (criteria 10 and 11)", () => {
         expect(within(first).getByRole("link", { name: /2020/ })).toBeTruthy();
     });
 
-    it("marks the sort control while a press is what focused it, so its ring shows only for the keyboard", async () => {
-        await renderApp("/library", sectionApp(libraryView({ results: resultsOf(collection) })));
-        const sort = screen.getByRole("combobox", { name: words.sortLabel });
-        fireEvent.pointerDown(sort);
-        expect(sort.hasAttribute("data-pointer")).toBe(true);
-        fireEvent.keyDown(sort, { key: "ArrowDown" });
-        expect(sort.hasAttribute("data-pointer")).toBe(false);
-        fireEvent.pointerDown(sort);
-        fireEvent.blur(sort);
-        expect(sort.hasAttribute("data-pointer")).toBe(false);
-        // What shows is the choice's name beside the word Sort. The select itself is not seen.
-        expect(sort.closest(".bd-lib-sort")?.querySelector(".bd-lib-sort__value")?.textContent).toBe(
-            (sort as HTMLSelectElement).selectedOptions[0]?.textContent,
+    it("opens the design's list of sorts from the pill, the current one chosen and focused, and closes on a choice", async () => {
+        const fake = sectionApp(libraryView({ results: resultsOf(collection) }));
+        await renderApp("/library", fake);
+        const sort = screen.getByRole("button", { name: new RegExp(`^${words.sortLabel}`) });
+        expect(sort.getAttribute("aria-haspopup")).toBe("listbox");
+        expect(sort.querySelector(".bd-lib-sort__value")?.textContent).toBe(words.sortRecent);
+        await userEvent.click(sort);
+        const list = screen.getByRole("listbox", { name: words.sortBy });
+        expect(sort.getAttribute("aria-expanded")).toBe("true");
+        expect(
+            within(list)
+                .getAllByRole("option")
+                .map((option) => option.textContent),
+        ).toEqual([words.sortRecent, words.sortName, words.sortRelease]);
+        const recent = within(list).getByRole("option", { name: words.sortRecent });
+        expect(recent.getAttribute("aria-selected")).toBe("true");
+        expect(recent.querySelector("svg"), "the check of the chosen one").toBeTruthy();
+        expect(document.activeElement).toBe(recent);
+        await userEvent.keyboard("{ArrowDown}");
+        expect(document.activeElement).toBe(within(list).getByRole("option", { name: words.sortName }));
+        await userEvent.keyboard("{ArrowUp}{ArrowUp}");
+        expect(document.activeElement, "round to the last").toBe(
+            within(list).getByRole("option", { name: words.sortRelease }),
         );
+        await userEvent.keyboard("{Enter}");
+        expect(fake.libraries[0]?.setSort.mock.calls[0]?.[0]).toBe(LibrarySortKey.Release);
+        expect(screen.queryByRole("listbox")).toBeNull();
+        expect(document.activeElement).toBe(sort);
+
+        await userEvent.click(sort);
+        await userEvent.keyboard("{Escape}");
+        expect(screen.queryByRole("listbox")).toBeNull();
+        expect(document.activeElement).toBe(sort);
+        await userEvent.click(sort);
+        await userEvent.click(screen.getByRole("option", { name: words.sortRecent }));
+        expect(fake.libraries[0]?.setSort, "the sort already chosen sorts nothing again").toHaveBeenCalledTimes(1);
+        expect(screen.queryByRole("listbox")).toBeNull();
     });
 
-    it("names the sort control Sort for a screen reader, with the word in a label of its own", async () => {
-        await renderApp("/library", sectionApp(libraryView({ results: resultsOf(collection) })));
-        const sort = screen.getByRole("combobox", { name: words.sortLabel });
-        const label = document.querySelector(`label[for="${sort.id}"]`);
-        expect(label?.textContent).toBe(words.sortLabel);
-        expect(label?.classList.contains("bd-lib-sort__label")).toBe(true);
+    it("opens the sorts as a sheet on a phone, Sort by with Close, and closes on a choice", async () => {
+        media.desktop = false;
+        const fake = sectionApp(libraryView({ results: resultsOf(collection) }));
+        await renderApp("/library", fake);
+        const sort = screen.getByRole("button", { name: new RegExp(`^${words.sortLabel}`) });
+        expect(sort.getAttribute("aria-haspopup")).toBe("dialog");
+        await userEvent.click(sort);
+        const sheet = screen.getByRole("dialog", { name: words.sortBy });
+        const recent = within(sheet).getByRole("radio", { name: words.sortRecent });
+        expect((recent as HTMLInputElement).checked).toBe(true);
+        expect(document.activeElement).toBe(recent);
+        await userEvent.click(within(sheet).getByRole("radio", { name: words.sortName }));
+        expect(fake.libraries[0]?.setSort.mock.calls[0]?.[0]).toBe(LibrarySortKey.Name);
+        expect(screen.queryByRole("dialog")).toBeNull();
+        await userEvent.click(sort);
+        await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: words.form.close }));
+        expect(screen.queryByRole("dialog")).toBeNull();
+        await waitFor(() => expect(document.activeElement).toBe(sort));
     });
 
     it("shows the release as plain text on the wishlist, and 'To be announced' with no date", async () => {
@@ -463,11 +498,11 @@ describe("The headers as sort indicators (criterion 13)", () => {
             expect(header.matches("button, a, [tabindex]")).toBe(false);
             expect(header.querySelector("button, a, [tabindex], input")).toBeNull();
         }
-        expect(screen.getByRole("combobox", { name: words.sortLabel })).toBeTruthy();
+        expect(screen.getByRole("button", { name: new RegExp(`^${words.sortLabel}`) })).toBeTruthy();
     });
 });
 
-describe("The row's two menus: the pill's statuses and More (criteria 14, 15 and 18a, owner batch 2026-12-18)", () => {
+describe("The row's two buttons open the one picker (owner design 2026-12-20: two controls, one picker)", () => {
     function rect(top: number, left: number) {
         return {
             x: left,
@@ -494,7 +529,13 @@ describe("The row's two menus: the pill's statuses and More (criteria 14, 15 and
     });
 
     /** Makes the page's picker read [game] as standing [standing] with [status], on the lists [ticked] of two. */
-    function readsAs(fake: FakeApp, standing: unknown, status: string | null, ticked: string[] = []) {
+    function readsAs(
+        fake: FakeApp,
+        standing: unknown,
+        status: string | null,
+        ticked: string[] = [],
+        extra: Record<string, unknown> = {},
+    ) {
         const picker = (fake.libraries[0] ?? fake.libraryLists[0])?.picker;
         if (!picker) throw new Error("a page");
         picker.open.mockImplementation(() =>
@@ -512,211 +553,163 @@ describe("The row's two menus: the pill's statuses and More (criteria 14, 15 and
                         },
                         { id: "fav", name: "Favorites", count: 8, countText: "8", ticked: ticked.includes("fav") },
                     ],
+                    ...extra,
                 }),
             ),
         );
         return picker;
     }
 
-    function itemNames(menu: HTMLElement) {
-        return [...menu.querySelectorAll('[role^="menuitem"]')].map((item) => item.textContent?.trim());
+    /** The names of the statuses a picker shows, in order. */
+    function statusNames(picker: HTMLElement) {
+        return within(picker)
+            .queryAllByRole("radio")
+            .map((radio) => radio.closest("label")?.querySelector(".bd-picker__option-name")?.textContent);
     }
 
-    it("opens the five statuses from the pill, with the current one checked and focused, and nothing else", async () => {
+    function hadesPill(row: HTMLElement) {
+        return within(row).getByRole("button", { name: words.table.pillName("Hades", "Playing") });
+    }
+
+    it("opens the picker's statuses alone from the pill, ready at once, with the current one checked and focused", async () => {
         const fake = sectionApp(libraryView({ results: resultsOf(collection) }));
         await renderApp("/library", fake);
         const picker = readsAs(fake, StandingKind.InCollection, "Playing");
         const [first] = dataRows(tableOf("All games"));
         if (!first) throw new Error("a row");
-        const pill = within(first).getByRole("button", { name: words.table.pillName("Hades", "Playing") });
+        const pill = hadesPill(first);
+        expect(pill.getAttribute("aria-haspopup")).toBe("dialog");
         await userEvent.click(pill);
-        expect(picker.open).toHaveBeenCalledWith(1);
-        const menu = screen.getByRole("menu", { name: words.rowMenu.status });
-        expect(itemNames(menu)).toEqual(["Playing", "Completed", "Backlog", "Paused", "Dropped"]);
-        const playing = within(menu).getByRole("menuitemradio", { name: "Playing" });
-        expect(playing.getAttribute("aria-checked")).toBe("true");
-        expect(within(menu).getAllByRole("menuitemradio", { checked: true })).toHaveLength(1);
+        // The row knows where the game stands, so the picker needs no read before the statuses can be used.
+        expect(picker.open).toHaveBeenCalledWith(
+            1,
+            StandingKind.InCollection,
+            expect.objectContaining({ name: "Playing" }),
+        );
+        const part = screen.getByRole("dialog", { name: words.picker.status });
+        expect(part.classList.contains("bd-picker--status")).toBe(true);
+        expect(statusNames(part)).toEqual(["Playing", "Completed", "Backlog", "Paused", "Dropped"]);
+        const playing = within(part).getByRole("radio", { name: "Playing" });
+        expect((playing as HTMLInputElement).checked).toBe(true);
         expect(document.activeElement).toBe(playing);
+        expect(within(part).queryByRole("checkbox"), "no lists in the pill's part").toBeNull();
+        expect(within(part).queryByRole("button", { name: words.picker.done }), "and no footer").toBeNull();
+        expect(part.querySelector(".bd-picker__option-hint"), "and no hints").toBeNull();
         expect(pill.getAttribute("aria-expanded"), "pressed while open").toBe("true");
         expect(first.classList.contains("is-open"), "the row keeps its tint").toBe(true);
-        expect(screen.queryByRole("dialog"), "not the picker").toBeNull();
     });
 
-    it("saves a picked status and closes, with the focus back on the pill", async () => {
+    it("saves a picked status and closes, and closes on the current one, with the focus back on the pill", async () => {
         const fake = sectionApp(libraryView({ results: resultsOf(collection) }));
         await renderApp("/library", fake);
         const picker = readsAs(fake, StandingKind.InCollection, "Playing");
         const [first] = dataRows(tableOf("All games"));
         if (!first) throw new Error("a row");
-        const pill = within(first).getByRole("button", { name: words.table.pillName("Hades", "Playing") });
+        const pill = hadesPill(first);
         await userEvent.click(pill);
-        await userEvent.click(screen.getByRole("menuitemradio", { name: "Completed" }));
+        await userEvent.click(screen.getByRole("radio", { name: "Completed" }));
         expect(picker.pickStatus).toHaveBeenCalledTimes(1);
         expect(picker.pickStatus.mock.calls[0]?.[0]?.name).toBe("Completed");
-        expect(screen.queryByRole("menu")).toBeNull();
+        expect(screen.queryByRole("dialog")).toBeNull();
         expect(picker.close).toHaveBeenCalled();
         await waitFor(() => expect(document.activeElement).toBe(pill));
         expect(pill.getAttribute("aria-expanded")).toBe("false");
+
+        await userEvent.click(pill);
+        await userEvent.click(screen.getByRole("radio", { name: "Playing" }));
+        expect(screen.queryByRole("dialog"), "the current status closes it too").toBeNull();
+        expect(picker.pickStatus, "and saves nothing").toHaveBeenCalledTimes(1);
     });
 
-    it("moves through the items with the arrows, Home, End and a letter, and closes on Escape", async () => {
+    it("moves the status with the arrows without closing, decides with Enter, and closes on Escape", async () => {
         const fake = sectionApp(libraryView({ results: resultsOf(collection) }));
         await renderApp("/library", fake);
-        readsAs(fake, StandingKind.InCollection, "Playing");
+        const picker = readsAs(fake, StandingKind.InCollection, "Playing");
         const [first] = dataRows(tableOf("All games"));
         if (!first) throw new Error("a row");
-        const pill = within(first).getByRole("button", { name: words.table.pillName("Hades", "Playing") });
+        const pill = hadesPill(first);
         await userEvent.click(pill);
-        const item = (name: string) => screen.getByRole("menuitemradio", { name });
         await userEvent.keyboard("{ArrowDown}");
-        expect(document.activeElement).toBe(item("Completed"));
-        await userEvent.keyboard("{End}");
-        expect(document.activeElement).toBe(item("Dropped"));
-        await userEvent.keyboard("{ArrowDown}");
-        expect(document.activeElement, "round to the first").toBe(item("Playing"));
-        await userEvent.keyboard("{ArrowUp}");
-        expect(document.activeElement, "round to the last").toBe(item("Dropped"));
-        await userEvent.keyboard("{Home}");
-        expect(document.activeElement).toBe(item("Playing"));
-        await userEvent.keyboard("p");
-        expect(document.activeElement, "the next one with P").toBe(item("Paused"));
-        await userEvent.keyboard("b");
-        expect(document.activeElement).toBe(item("Backlog"));
+        expect(document.activeElement).toBe(screen.getByRole("radio", { name: "Completed" }));
+        expect(screen.getByRole("dialog"), "an arrow is no decision").toBeTruthy();
+        await userEvent.keyboard("{Enter}");
+        expect(screen.queryByRole("dialog")).toBeNull();
+        expect(picker.pickStatus.mock.calls.at(-1)?.[0]?.name).toBe("Completed");
+        await userEvent.click(pill);
         await userEvent.keyboard("{Escape}");
-        expect(screen.queryByRole("menu")).toBeNull();
+        expect(screen.queryByRole("dialog")).toBeNull();
         await waitFor(() => expect(document.activeElement).toBe(pill));
     });
 
-    it("sits just after its button for Tab: Tab closes it and goes on, Shift+Tab closes it and goes back", async () => {
+    it("closes when its button is pressed again or another opens, so only one picker is open", async () => {
         const fake = sectionApp(libraryView({ results: resultsOf(collection) }));
         await renderApp("/library", fake);
         readsAs(fake, StandingKind.InCollection, "Playing");
         const [first, second] = dataRows(tableOf("All games"));
         if (!first || !second) throw new Error("two rows");
-        const pill = within(first).getByRole("button", { name: words.table.pillName("Hades", "Playing") });
-        const more = within(first).getByRole("button", { name: words.rowMenu.moreName("Hades") });
+        const pill = hadesPill(first);
         await userEvent.click(pill);
-        await userEvent.keyboard("{ArrowDown}");
-        await userEvent.tab();
-        expect(screen.queryByRole("menu")).toBeNull();
-        expect(document.activeElement, "the control after the pill").toBe(more);
-        await userEvent.click(more);
-        await userEvent.tab();
-        expect(screen.queryByRole("menu")).toBeNull();
-        expect(document.activeElement, "the next row's link").toBe(
-            within(second).getByRole("link", { name: /Celeste/ }),
-        );
+        expect(screen.getAllByRole("dialog")).toHaveLength(1);
         await userEvent.click(pill);
-        await userEvent.tab({ shift: true });
-        expect(screen.queryByRole("menu")).toBeNull();
-        expect(document.activeElement, "back on the pill").toBe(pill);
-
-        await userEvent.click(more);
-        await userEvent.click(screen.getByRole("menuitem", { name: words.rowMenu.newList }));
-        await userEvent.type(screen.getByRole("textbox", { name: words.rowMenu.newListName }), "Soulslikes");
-        await userEvent.tab();
-        expect(screen.getByRole("menu"), "Tab in the name field stays in the form").toBeTruthy();
-        expect(document.activeElement).toBe(screen.getByRole("button", { name: words.rowMenu.create }));
-    });
-
-    it("closes when its button is pressed again or another opens, so only one menu is open", async () => {
-        const fake = sectionApp(libraryView({ results: resultsOf(collection) }));
-        await renderApp("/library", fake);
-        readsAs(fake, StandingKind.InCollection, "Playing");
-        const [first, second] = dataRows(tableOf("All games"));
-        if (!first || !second) throw new Error("two rows");
-        const pill = within(first).getByRole("button", { name: words.table.pillName("Hades", "Playing") });
+        expect(screen.queryByRole("dialog")).toBeNull();
         await userEvent.click(pill);
-        expect(screen.getAllByRole("menu")).toHaveLength(1);
-        await userEvent.click(pill);
-        expect(screen.queryByRole("menu")).toBeNull();
-        await userEvent.click(pill);
-        await userEvent.click(within(second).getByRole("button", { name: words.rowMenu.moreName("Celeste") }));
-        expect(screen.getAllByRole("menu")).toHaveLength(1);
-        expect(screen.getByRole("menu", { name: words.rowMenu.more })).toBeTruthy();
+        await userEvent.click(within(second).getByRole("button", { name: words.row.moreName("Celeste") }));
+        expect(screen.getAllByRole("dialog")).toHaveLength(1);
+        expect(screen.getByRole("dialog", { name: words.picker.title("Celeste", true) })).toBeTruthy();
         expect(pill.getAttribute("aria-expanded")).toBe("false");
         expect(first.classList.contains("is-open")).toBe(false);
         expect(second.classList.contains("is-open")).toBe(true);
     });
 
-    it("holds the lists, New list, and Remove from collection in More on the collection, and no status", async () => {
+    it("opens the picker without its statuses from More where the pill has them, with the lists and the footer", async () => {
         const fake = sectionApp(libraryView({ results: resultsOf(collection) }));
         await renderApp("/library", fake);
         const picker = readsAs(fake, StandingKind.InCollection, "Playing", [LIST_ID]);
         const [first] = dataRows(tableOf("All games"));
         if (!first) throw new Error("a row");
-        const more = within(first).getByRole("button", { name: words.rowMenu.moreName("Hades") });
+        const more = within(first).getByRole("button", { name: words.row.moreName("Hades") });
+        expect(more.getAttribute("aria-haspopup")).toBe("dialog");
         await userEvent.click(more);
-        const menu = screen.getByRole("menu", { name: words.rowMenu.more });
-        expect(itemNames(menu)).toEqual([
-            "Co-op nights2",
-            "Favorites8",
-            words.rowMenu.newList,
-            words.rowMenu.removeFromCollection,
-        ]);
-        expect(within(menu).queryAllByRole("menuitemradio"), "the pill has the status").toHaveLength(0);
-        expect(within(menu).getByRole("group", { name: words.rowMenu.lists })).toBeTruthy();
-        expect(document.activeElement).toBe(within(menu).getByRole("menuitemcheckbox", { name: /Co-op nights/ }));
+        const part = screen.getByRole("dialog", { name: words.picker.title("Hades", true) });
+        expect(within(part).queryAllByRole("radio"), "the pill has the status").toHaveLength(0);
+        expect(within(part).getByRole("group", { name: words.picker.lists })).toBeTruthy();
+        expect(
+            within(part)
+                .getAllByRole("checkbox")
+                .map((box) => (box as HTMLInputElement).checked),
+        ).toEqual([true, false]);
+        expect(within(part).getByRole("button", { name: words.picker.newList })).toBeTruthy();
         expect(more.getAttribute("aria-expanded")).toBe("true");
 
-        await userEvent.click(within(menu).getByRole("menuitemcheckbox", { name: /Favorites/ }));
+        await userEvent.click(within(part).getByRole("checkbox", { name: /Favorites/ }));
         expect(picker.toggleList).toHaveBeenCalledWith("fav");
-        expect(screen.getByRole("menu"), "a tick leaves the menu open").toBeTruthy();
-
-        await userEvent.click(within(menu).getByRole("menuitem", { name: words.rowMenu.removeFromCollection }));
+        expect(screen.getByRole("dialog"), "a tick leaves the picker open").toBeTruthy();
+        await userEvent.click(within(part).getByRole("button", { name: words.picker.removeFromCollection }));
         expect(picker.removeFromCollection).toHaveBeenCalledTimes(1);
-        expect(screen.queryByRole("menu")).toBeNull();
     });
 
-    it("waits for the lists before it moves the focus in More, and never onto the red item", async () => {
+    it("keeps the lists' room with their names while their ticks are read, and ticks nothing until then", async () => {
         const fake = sectionApp(libraryView({ results: resultsOf(collection) }));
         await renderApp("/library", fake);
-        const picker = readsAs(fake, StandingKind.InCollection, "Playing");
-        picker.open.mockImplementation(() => picker.state.set(pickerView({ kind: PickerKind.Loading })));
+        const picker = readsAs(fake, StandingKind.InCollection, "Playing", [], { listsKnown: false });
         const [first] = dataRows(tableOf("All games"));
         if (!first) throw new Error("a row");
-        await userEvent.click(within(first).getByRole("button", { name: words.rowMenu.moreName("Hades") }));
-        const menu = screen.getByRole("menu", { name: words.rowMenu.more });
-        expect(document.activeElement, "on the menu while the lists load").toBe(menu);
-        const remove = within(menu).getByRole("menuitem", { name: words.rowMenu.removeFromCollection });
-        expect(remove.getAttribute("aria-disabled")).toBe("true");
-        await userEvent.click(remove);
-        expect(picker.removeFromCollection, "not before the game is read").not.toHaveBeenCalled();
+        await userEvent.click(within(first).getByRole("button", { name: words.row.moreName("Hades") }));
+        const part = screen.getByRole("dialog");
+        const boxes = within(part).getAllByRole("checkbox");
+        expect(boxes, "both lists are there").toHaveLength(2);
+        expect(boxes.every((box) => (box as HTMLInputElement).disabled)).toBe(true);
+        await userEvent.click(boxes[1] as HTMLElement);
+        expect(picker.toggleList).not.toHaveBeenCalled();
+        expect(
+            within(part).getByRole("button", { name: words.picker.removeFromCollection }),
+            "removal does not wait for the lists",
+        ).toHaveProperty("disabled", false);
         act(() => picker.state.set(pickerView({ standing: StandingKind.InCollection, status: { name: "Playing" } })));
-        expect(document.activeElement).toBe(within(menu).getByRole("menuitemcheckbox", { name: /Co-op nights/ }));
+        expect((within(part).getAllByRole("checkbox")[0] as HTMLInputElement).disabled).toBe(false);
     });
 
-    it("turns New list into a name field that makes the list and keeps the menu, and Escape leaves the field", async () => {
-        const fake = sectionApp(libraryView({ results: resultsOf(collection) }));
-        await renderApp("/library", fake);
-        const picker = readsAs(fake, StandingKind.InCollection, "Playing");
-        const [first] = dataRows(tableOf("All games"));
-        if (!first) throw new Error("a row");
-        await userEvent.click(within(first).getByRole("button", { name: words.rowMenu.moreName("Hades") }));
-        await userEvent.click(screen.getByRole("menuitem", { name: words.rowMenu.newList }));
-        const field = screen.getByRole("textbox", { name: words.rowMenu.newListName });
-        expect(document.activeElement).toBe(field);
-        await userEvent.keyboard("{ArrowDown}");
-        expect(document.activeElement, "the arrows stay in the field").toBe(field);
-        await userEvent.keyboard("{Escape}");
-        expect(screen.getByRole("menu"), "Escape leaves the field, not the menu").toBeTruthy();
-        expect(document.activeElement).toBe(screen.getByRole("menuitem", { name: words.rowMenu.newList }));
-        await userEvent.click(screen.getByRole("menuitem", { name: words.rowMenu.newList }));
-        await userEvent.type(screen.getByRole("textbox", { name: words.rowMenu.newListName }), "Soulslikes{Enter}");
-        expect(picker.createList).toHaveBeenCalledWith("Soulslikes");
-        expect(screen.getByRole("menu")).toBeTruthy();
-        expect(screen.queryByRole("textbox")).toBeNull();
-
-        picker.createList.mockReturnValue({ name: "NameEmpty" });
-        await userEvent.click(screen.getByRole("menuitem", { name: words.rowMenu.newList }));
-        await userEvent.type(screen.getByRole("textbox", { name: words.rowMenu.newListName }), " {Enter}");
-        expect(screen.getByRole("alert").textContent).toBe(words.rowMenu.nameProblem);
-        expect(screen.getByRole("textbox", { name: words.rowMenu.newListName }).getAttribute("aria-invalid")).toBe(
-            "true",
-        );
-    });
-
-    it("on the wishlist, has no pill and starts More with the statuses that move the game to the collection", async () => {
+    it("on the wishlist, has no pill, and More opens the whole picker with the note and Remove from wishlist", async () => {
         const wishlist: Cards = [
             libraryCard(3, { title: "Hollow Knight: Silksong", standing: StandingKind.OnWishlist, status: null }),
         ];
@@ -729,132 +722,120 @@ describe("The row's two menus: the pill's statuses and More (criteria 14, 15 and
         if (!first) throw new Error("a row");
         expect(within(first).queryByRole("button", { name: /Status of/ })).toBeNull();
         await userEvent.click(
-            within(first).getByRole("button", { name: words.rowMenu.moreName("Hollow Knight: Silksong") }),
+            within(first).getByRole("button", { name: words.row.moreName("Hollow Knight: Silksong") }),
         );
-        const menu = screen.getByRole("menu", { name: words.rowMenu.more });
-        const move = within(menu).getByRole("group", { name: words.rowMenu.moveTo });
-        expect(within(move).getByText(words.rowMenu.leavesWishlist)).toBeTruthy();
-        expect(itemNames(menu)).toEqual([
-            "Playing",
-            "Completed",
-            "Backlog",
-            "Paused",
-            "Dropped",
-            "Co-op nights2",
-            "Favorites8",
-            words.rowMenu.newList,
-            words.rowMenu.removeFromWishlist,
-        ]);
-        expect(within(menu).queryAllByRole("menuitemradio", { checked: true })).toHaveLength(0);
-        await userEvent.click(within(menu).getByRole("menuitemradio", { name: "Backlog" }));
+        const whole = screen.getByRole("dialog");
+        expect(within(whole).getByText(words.picker.wishlistNote)).toBeTruthy();
+        expect(statusNames(whole)).toEqual(["Playing", "Completed", "Backlog", "Paused", "Dropped"]);
+        expect(within(whole).getAllByRole("checkbox")).toHaveLength(2);
+        await userEvent.click(within(whole).getByRole("radio", { name: /^Backlog/ }));
         expect(picker.pickStatus.mock.calls[0]?.[0]?.name).toBe("Backlog");
-        expect(screen.queryByRole("menu"), "a status closes the menu").toBeNull();
-        await userEvent.click(
-            within(first).getByRole("button", { name: words.rowMenu.moreName("Hollow Knight: Silksong") }),
-        );
-        await userEvent.click(screen.getByRole("menuitem", { name: words.rowMenu.removeFromWishlist }));
+        expect(screen.getByRole("dialog"), "the whole picker stays open, as everywhere, until Done").toBeTruthy();
+        await userEvent.click(within(whole).getByRole("button", { name: words.picker.removeFromWishlist }));
         expect(picker.removeFromWishlist).toHaveBeenCalledTimes(1);
     });
 
-    it("on a list, starts More with Remove from the list, then the status, the lists, and the remove for where it stands", async () => {
+    it("on a list, starts the whole picker with Remove from the list, which works before the lists are read", async () => {
         const cards: Cards = [
             libraryCard(1, { title: "Hades", standing: StandingKind.InCollection, status: { name: "Completed" } }),
         ];
         const fake = listApp(libraryListView({ results: resultsOf(cards, LibrarySortKey.Added) }));
         await renderApp(`/lists/${LIST_ID}`, fake);
-        const picker = readsAs(fake, StandingKind.InCollection, "Completed", [LIST_ID]);
+        const picker = readsAs(fake, StandingKind.InCollection, "Completed", [], { listsKnown: false });
         const [first] = dataRows(tableOf("Co-op nights"));
         if (!first) throw new Error("a row");
         expect(within(first).queryByRole("button", { name: /Status of/ }), "status is plain text here").toBeNull();
-        const more = within(first).getByRole("button", { name: words.rowMenu.moreName("Hades") });
-        await userEvent.click(more);
-        const menu = screen.getByRole("menu", { name: words.rowMenu.more });
-        expect(itemNames(menu)).toEqual([
-            words.rowMenu.removeFromList("Co-op nights"),
-            "Playing",
-            "Completed",
-            "Backlog",
-            "Paused",
-            "Dropped",
-            "Co-op nights2",
-            "Favorites8",
-            words.rowMenu.newList,
-            words.rowMenu.removeFromCollection,
-        ]);
-        const yours = within(menu).getByRole("group", { name: words.rowMenu.yourStatus });
-        expect(within(yours).getByRole("menuitemradio", { name: "Completed" }).getAttribute("aria-checked")).toBe(
-            "true",
-        );
-        await userEvent.click(
-            within(menu).getByRole("menuitem", { name: words.rowMenu.removeFromList("Co-op nights") }),
-        );
-        expect(picker.toggleList).toHaveBeenCalledWith(LIST_ID);
-        expect(screen.queryByRole("menu")).toBeNull();
+        await userEvent.click(within(first).getByRole("button", { name: words.row.moreName("Hades") }));
+        const whole = screen.getByRole("dialog");
+        const remove = within(whole).getByRole("button", { name: words.picker.removeFromList("Co-op nights") });
+        expect(whole.querySelector("button, input"), "it comes first").toBe(remove);
+        expect(statusNames(whole)).toHaveLength(5);
+        expect((within(whole).getByRole("radio", { name: /^Completed/ }) as HTMLInputElement).checked).toBe(true);
+        await userEvent.click(remove);
+        expect(picker.removeFromList).toHaveBeenCalledWith(LIST_ID);
+        expect(picker.toggleList, "not a tick, which waits for the lists").not.toHaveBeenCalled();
+        expect(screen.queryByRole("dialog")).toBeNull();
     });
 
-    it("on a list, leaves out Remove from the list once the game is off it, and the remove for a game not in the library", async () => {
+    it("on a list, leaves out Remove from the list once it is read that the game is off it", async () => {
         const fake = listApp(libraryListView());
         await renderApp(`/lists/${LIST_ID}`, fake);
         readsAs(fake, StandingKind.NotInLibrary, null);
         const [first] = dataRows(tableOf("Co-op nights"));
         if (!first) throw new Error("a row");
         await userEvent.click(within(first).getByRole("button", { name: /^More actions for/ }));
-        const menu = screen.getByRole("menu", { name: words.rowMenu.more });
-        expect(itemNames(menu)).toEqual([
-            "Playing",
-            "Completed",
-            "Backlog",
-            "Paused",
-            "Dropped",
-            "Co-op nights2",
-            "Favorites8",
-            words.rowMenu.newList,
-        ]);
+        const whole = screen.getByRole("dialog");
+        expect(within(whole).queryByRole("button", { name: /^Remove from Co-op nights/ })).toBeNull();
+        expect(within(whole).queryByRole("button", { name: words.picker.removeFromCollection })).toBeNull();
+        expect(within(whole).getByText(words.picker.saved)).toBeTruthy();
     });
 
-    it("says when the game could not be read, with Try again in the menu", async () => {
+    it("says when the game could not be read, with Try again in the picker", async () => {
         const fake = sectionApp(libraryView({ results: resultsOf(collection) }));
         await renderApp("/library", fake);
         const picker = readsAs(fake, StandingKind.InCollection, "Playing");
         picker.open.mockImplementation(() => picker.state.set(pickerView({ kind: PickerKind.Failed })));
         const [first] = dataRows(tableOf("All games"));
         if (!first) throw new Error("a row");
-        await userEvent.click(within(first).getByRole("button", { name: words.rowMenu.moreName("Hades") }));
-        const menu = screen.getByRole("menu");
-        expect(within(menu).getByRole("alert").textContent).toBe(words.rowMenu.failed);
-        await userEvent.click(within(menu).getByRole("menuitem", { name: words.rowMenu.retry }));
+        await userEvent.click(within(first).getByRole("button", { name: words.row.moreName("Hades") }));
+        const whole = screen.getByRole("dialog");
+        expect(within(whole).getByRole("alert").textContent).toContain(words.picker.failed);
+        await userEvent.click(within(whole).getByRole("button", { name: words.picker.retry }));
         expect(picker.retry).toHaveBeenCalledTimes(1);
     });
 
-    it("hangs the pill's menu 6px under it, lined up on the left, More's on the right, and opens upward near the bottom", async () => {
-        vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(296);
+    it("starts reading the game when the pointer rests on a button or the focus reaches it, and not in passing", async () => {
+        const fake = sectionApp(libraryView({ results: resultsOf(collection) }));
+        await renderApp("/library", fake);
+        const picker = fake.libraries[0]?.picker;
+        const [first] = dataRows(tableOf("All games"));
+        if (!first || !picker) throw new Error("a row");
+        vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+        try {
+            const more = within(first).getByRole("button", { name: words.row.moreName("Hades") });
+            fireEvent.pointerEnter(more);
+            fireEvent.pointerLeave(more);
+            act(() => vi.advanceTimersByTime(200));
+            expect(picker.prefetch, "a pointer passing by reads nothing").not.toHaveBeenCalled();
+            fireEvent.pointerEnter(more);
+            act(() => vi.advanceTimersByTime(80));
+            expect(picker.prefetch).toHaveBeenCalledWith(1);
+            act(() => hadesPill(first).focus());
+            expect(picker.prefetch).toHaveBeenCalledTimes(2);
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    it("hangs the pill's part 6px under it, lined up on the left, More's on the right, and opens upward near the bottom", async () => {
+        vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(340);
         const fake = sectionApp(libraryView({ results: resultsOf(collection) }));
         await renderApp("/library", fake);
         readsAs(fake, StandingKind.InCollection, "Completed");
         const [first, second] = dataRows(tableOf("All games"));
         if (!first || !second) throw new Error("two rows");
         const pill = within(second).getByRole("button", { name: words.table.pillName("Celeste", "Completed") });
-        const more = within(second).getByRole("button", { name: words.rowMenu.moreName("Celeste") });
-        const firstPill = within(first).getByRole("button", { name: words.table.pillName("Hades", "Playing") });
+        const more = within(second).getByRole("button", { name: words.row.moreName("Celeste") });
+        const firstPill = hadesPill(first);
         vi.spyOn(pill, "getBoundingClientRect").mockReturnValue(rect(400, 500) as DOMRect);
         vi.spyOn(more, "getBoundingClientRect").mockReturnValue(rect(400, 900) as DOMRect);
         vi.spyOn(firstPill, "getBoundingClientRect").mockReturnValue(rect(700, 500) as DOMRect);
         await userEvent.click(pill);
-        let menu = screen.getByRole("menu");
+        let shown = screen.getByRole("dialog");
         // The pill's bottom is 36 under its top, and six pixels of gap.
-        expect(menu.style.top).toBe("442px");
-        expect(menu.style.left).toBe("500px");
+        expect(shown.style.top).toBe("442px");
+        expect(shown.style.left).toBe("500px");
         await userEvent.keyboard("{Escape}");
         await userEvent.click(more);
-        menu = screen.getByRole("menu");
-        expect(menu.style.top).toBe("442px");
-        expect(menu.style.left, "right edges lined up: 1018 less 296").toBe("722px");
+        shown = screen.getByRole("dialog");
+        expect(shown.style.top).toBe("442px");
+        expect(shown.style.left, "right edges lined up: 1018 less 340").toBe("678px");
         await userEvent.keyboard("{Escape}");
         await userEvent.click(firstPill);
-        menu = screen.getByRole("menu");
+        shown = screen.getByRole("dialog");
         // 300 tall, and 150 under the button: it opens upward, its bottom 6 above the pill's top.
-        expect(menu.style.top).toBe("394px");
-        expect(menu.style.maxHeight).toBe("");
+        expect(shown.style.top).toBe("394px");
+        expect(shown.style.maxHeight).toBe("");
     });
 
     it("keeps the link, the pill, and the more button in that tab order, none inside another", async () => {
@@ -875,15 +856,15 @@ describe("The row's two menus: the pill's statuses and More (criteria 14, 15 and
         expect(document.activeElement).toBe(stops[2]);
     });
 
-    it("shows on a touch screen at a computer's width, and opens its menu there", async () => {
+    it("shows on a touch screen at a computer's width, and opens its picker there", async () => {
         media.precisePointer = false;
         const fake = sectionApp(libraryView({ results: resultsOf(collection) }));
         await renderApp("/library", fake);
         const [first] = dataRows(tableOf("All games"));
         if (!first) throw new Error("a row");
-        await userEvent.click(within(first).getByRole("button", { name: words.table.pillName("Hades", "Playing") }));
-        expect(fake.libraries[0]?.picker.open).toHaveBeenCalledWith(1);
-        expect(screen.getByRole("menu")).toBeTruthy();
+        await userEvent.click(hadesPill(first));
+        expect(fake.libraries[0]?.picker.open.mock.calls[0]?.[0]).toBe(1);
+        expect(screen.getByRole("dialog")).toBeTruthy();
     });
 
     it("gives way to the picker's sheet, for the same game, when the window turns into a phone's", async () => {
@@ -891,9 +872,9 @@ describe("The row's two menus: the pill's statuses and More (criteria 14, 15 and
         await renderApp("/library", fake);
         const [first] = dataRows(tableOf("All games"));
         if (!first) throw new Error("a row");
-        await userEvent.click(within(first).getByRole("button", { name: words.table.pillName("Hades", "Playing") }));
+        await userEvent.click(hadesPill(first));
         act(() => media.set({ desktop: false }));
-        expect(screen.queryByRole("menu")).toBeNull();
+        expect(document.querySelector(".bd-picker--row")).toBeNull();
         expect(screen.getByRole("dialog")).toBeTruthy();
         expect(fake.libraries[0]?.picker.open).toHaveBeenCalledTimes(1);
     });
@@ -1006,7 +987,7 @@ describe("The list view on a phone (criteria 19 to 21)", () => {
     it("has no table, and the more button, as before, in the page for a screen reader", async () => {
         await renderApp("/library", sectionApp(libraryView({ results: resultsOf(collection) })));
         expect(screen.queryByRole("table")).toBeNull();
-        expect(screen.getAllByRole("button", { name: words.rowMenu.moreName("Hades") })).toHaveLength(1);
+        expect(screen.getAllByRole("button", { name: words.row.moreName("Hades") })).toHaveLength(1);
         expect(screen.queryByRole("button", { name: /Status of/ })).toBeNull();
     });
 });
@@ -1058,9 +1039,35 @@ describe("The placeholders while the library loads (criterion 22)", () => {
         expect(screen.getByText(words.loading).getAttribute("role")).toBe("status");
     });
 
-    it("still fill the grid of covers when the view is the grid", async () => {
+    it("fill the library's own grid with twelve covers, each with the design's two lines, when the view is the grid", async () => {
         await renderApp("/library", sectionApp(libraryView({ results: loading }), LibraryViewKind.Grid));
-        expect(document.querySelector(".bd-grid--covers")).toBeTruthy();
+        // The library's grid, the one the games come in, so the columns and gaps do not change when they arrive.
+        const grid = document.querySelector("ul.bd-lib-grid") as HTMLElement;
+        expect(grid.getAttribute("aria-hidden")).toBe("true");
+        const cards = grid.querySelectorAll(":scope > .bd-lib-grid__item > .bd-lib-skel-card");
+        expect(cards).toHaveLength(12);
+        expect(
+            cards[0]?.querySelectorAll(".bd-lib-skel--card-cover, .bd-lib-skel--card-title, .bd-lib-skel--meta"),
+        ).toHaveLength(3);
         expect(document.querySelector(".bd-lib-skel-row")).toBeNull();
+    });
+
+    it("hold the places of the next page's first games while it loads: six covers, or four rows", async () => {
+        const more = { ...resultsOf(collection), more: MoreKind.Loading };
+        await renderApp("/library", sectionApp(libraryView({ results: more }), LibraryViewKind.Grid));
+        const grid = document.querySelector("ul.bd-lib-grid") as HTMLElement;
+        expect(grid.querySelectorAll(":scope > [aria-hidden='true'] > .bd-lib-skel-card")).toHaveLength(6);
+        cleanup();
+        await renderApp("/library", sectionApp(libraryView({ results: more })));
+        const table = tableOf("All games");
+        expect(table.querySelectorAll("[role='row'][aria-hidden='true']")).toHaveLength(4);
+        expect(within(table).getAllByRole("row").length, "the header and the two games, the placeholders hidden").toBe(
+            3,
+        );
+    });
+
+    it("leave no placeholders after the games once the next page has come", async () => {
+        await renderApp("/library", sectionApp(libraryView({ results: resultsOf(collection) }), LibraryViewKind.Grid));
+        expect(document.querySelector(".bd-lib-skel-card")).toBeNull();
     });
 });

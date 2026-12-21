@@ -59,7 +59,8 @@ describe("A game's library buttons", () => {
         await userEvent.click(screen.getByRole("button", { name: strings.game.wishlist }));
         expect(fake.games[0]?.toggleWishlist).toHaveBeenCalledOnce();
         await userEvent.click(screen.getByRole("button", { name: strings.game.addToCollection }));
-        expect(fake.games[0]?.picker.open).toHaveBeenCalledWith(42);
+        // The page says where the game stands, so the picker opens ready without waiting for its read.
+        expect(fake.games[0]?.picker.open).toHaveBeenCalledWith(42, StandingKind.NotInLibrary, undefined);
         expect(screen.getByRole("dialog", { name: words.title("Hades", false) })).toBeTruthy();
         expect(screen.getByRole("dialog", { name: `${words.caption} Hades` })).toBeTruthy();
     });
@@ -97,7 +98,7 @@ describe("A game's library buttons", () => {
         );
         expect(line.textContent).toBe("On your lists: Co-op nights, Favorites and 2 more");
         await userEvent.click(within(line).getByRole("button", { name: "2 more" }));
-        expect(game?.picker.open).toHaveBeenCalledWith(42);
+        expect(game?.picker.open.mock.calls.at(-1)?.[0]).toBe(42);
         expect(screen.getByRole("dialog", { name: /Hades/ })).toBeTruthy();
     });
 

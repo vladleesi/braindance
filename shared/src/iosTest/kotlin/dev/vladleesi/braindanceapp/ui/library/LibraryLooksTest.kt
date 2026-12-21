@@ -87,9 +87,17 @@ class LibraryLooksTest {
                     PickerList(list("4b1f3a2e-0c5d-4e6f-8a7b-000000000002", "Plain", 3), ticked = false),
                 )
             val state =
-                PickerState.Open(7, GameStanding.NotInLibrary, lists, true, LibraryCaps(5000, 50, 500, 5000))
+                PickerState.Open(
+                    7,
+                    GameStanding.NotInLibrary,
+                    lists,
+                    listsKnown = true,
+                    listsFailed = false,
+                    canCreateList = true,
+                    caps = LibraryCaps(5000, 50, 500, 5000),
+                )
             val target = PickerTarget(7, "Zelda", null, adult = false, expected = null, opener = null)
-            val actions = PickerActions({}, {}, { null }, {}, {}, {}, {}, {})
+            val actions = PickerActions({}, {}, { null }, {}, {}, {}, {}, {}, {})
             with(ScreenHarness()) {
                 show { Box(Modifier.size(400.dp, 1200.dp)) { CollectionPickerContent(target, state, null, actions) } }
             }
@@ -99,7 +107,9 @@ class LibraryLooksTest {
                 val row = onNodeWithContentDescription(name)
                 val bounds = row.fetchSemanticsNode().boundsInRoot
                 val image = row.captureToImage().toPixelMap()
-                // Inside the box, above the tick and clear of its outline: 10 dp across, 6 dp above the middle.
+                // Inside the box, above the tick and clear of its outline. The row's text sits 12 dp in, and the 18 dp
+                // box is centred in the 28 dp column of marks, so it spans 17 to 35 dp: 22 dp across, 6 dp above the
+                // middle.
                 val x = (BOX_FILL_PROBE_X_DP * density.density).toInt()
                 val y = (bounds.height / 2 - BOX_FILL_PROBE_ABOVE_DP * density.density).toInt()
                 return image[x, y]
@@ -109,7 +119,7 @@ class LibraryLooksTest {
         }
 
     private companion object {
-        const val BOX_FILL_PROBE_X_DP = 10f
+        const val BOX_FILL_PROBE_X_DP = 22f
         const val BOX_FILL_PROBE_ABOVE_DP = 6f
         const val EDGE_X = 11
         const val EDGE_Y = 2

@@ -83,6 +83,7 @@ import dev.vladleesi.braindanceapp.ui.components.library.LibraryToolbar
 import dev.vladleesi.braindanceapp.ui.components.library.ListFormDialog
 import dev.vladleesi.braindanceapp.ui.components.library.ListFormMode
 import dev.vladleesi.braindanceapp.ui.components.library.PageModel
+import dev.vladleesi.braindanceapp.ui.components.library.PickerListRef
 import dev.vladleesi.braindanceapp.ui.components.library.PickerTarget
 import dev.vladleesi.braindanceapp.ui.components.library.PullToRefresh
 import dev.vladleesi.braindanceapp.ui.components.library.blockItem
@@ -289,7 +290,10 @@ private fun LibraryListScreenBody(
                     showRelease = false,
                     onList = true,
                     onOpen = { id -> navigator.open(GameDetailsRoute(id.toInt())) },
-                    onQuickAction = { target = item.toPickerTarget(requester) },
+                    onQuickAction = {
+                        val list = header?.let { PickerListRef(route.listId, it.name) }
+                        target = item.toPickerTarget(requester, list)
+                    },
                     quickActionFocus = requester,
                 )
             },

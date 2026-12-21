@@ -1,28 +1,33 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import type { LibraryCard, LibraryResults, LibrarySortKey } from "braindance";
-import { useId } from "react";
+import { type ReactNode, useId } from "react";
 import { useApp, usePreferences } from "../../bridge/AppContext";
 import { LibraryViewKind } from "../../bridge/preferences";
 import { useObservable } from "../../bridge/useObservable";
 import { Link } from "../../router/Link";
-import { GridSkeleton } from "../browse/collections";
 import { usePhoneLayout } from "../browse/PageParts";
 import { Button, IconButton } from "../ui/Button";
 import { classes } from "../ui/classes";
 import { Icon } from "../ui/Icon";
+import { ProgressBar } from "../ui/Loader";
 import { FailedSection, SectionNotice } from "../ui/SectionNotice";
 import { CardMedia, cardLabel, LabelMark, releaseLine } from "./CardParts";
 import { EmptyBlock } from "./EmptyBlock";
 import {
+    CoverPlaceholder,
     LibraryTable,
-    type OnRowMenu,
-    type OpenRowMenu,
+    type OnRowButton,
+    type OpenRowPicker,
+    PhoneRowPlaceholder,
     PhoneRowsSkeleton,
+    PLACEHOLDER_ROWS,
     type SecondColumn,
     TableSkeleton,
 } from "./LibraryTable";
 import { libraryStrings } from "./libraryStrings";
+import type { PickerIntent } from "./PickerParts";
+import { SortControl } from "./SortControl";
 
 const words = libraryStrings;
 const cardSizes = "(width < 48em) 45vw, 12.5rem";
@@ -74,6 +79,7 @@ export function GameCard({
     showRelease,
     row,
     onPick,
+    intent,
     lazy,
 }: {
     card: LibraryCard;
@@ -81,6 +87,7 @@ export function GameCard({
     showRelease: boolean;
     row: boolean;
     onPick: (card: LibraryCard, button: HTMLButtonElement) => void;
+    intent: PickerIntent;
     lazy: boolean;
 }) {
     const label = cardLabel(card, onList);
@@ -122,10 +129,11 @@ export function GameCard({
                         card.title == null
                             ? words.quickLabelUnavailable
                             : row
-                              ? words.rowMenu.moreName(title)
+                              ? words.row.moreName(title)
                               : words.quickLabel(title)
                     }
                     onClick={(event) => onPick(card, event.currentTarget)}
+                    {...intent(card.id)}
                 >
                     <Icon name="more" size={18} strokeWidth={3} />
                 </button>
@@ -149,7 +157,7 @@ export function ResultsToolbar({
     /** The sorts this page offers, the first being its default, with their names. */
     sorts: Array<{ key: LibrarySortKey; label: string }>;
     /** "33 games", shown in the toolbar on a phone. A computer has it in the page's title row. */
-    count?: string | undefined;
+    count?: ReactNode;
     onSort: (key: LibrarySortKey) => void;
     onSearch: (text: string) => void;
 }) {
@@ -157,7 +165,6 @@ export function ResultsToolbar({
     const preferences = usePreferences();
     const view = useObservable(preferences.libraryView.state);
     const searchId = useId();
-    const sortId = useId();
     return (
         <div className="bd-lib-toolbar">
             <div className="bd-lib-search">
@@ -180,45 +187,7 @@ export function ResultsToolbar({
                 )}
             </div>
             {count && <p className="bd-lib-toolbar__count">{count}</p>}
-            {/*
-             * The design's sort button: "Sort", the choice, and a chevron. The select lies over all of it, unseen, so
-             * a press anywhere opens the browser's own menu, and a screen reader meets one control named Sort. Chrome
-             * counts a click on a select as keyboard focus, so a press marks the select until a key is used, and the
-             * focus ring shows only for the keyboard.
-             */}
-            <div className="bd-lib-sort">
-                <label htmlFor={sortId} className="bd-lib-sort__label">
-                    {words.sortLabel}
-                </label>
-                <span className="bd-lib-sort__value" aria-hidden="true">
-                    {sorts.find((sort) => sort.key.name === results.sort.name)?.label}
-                </span>
-                <Icon className="bd-lib-sort__chevron" name="chevronDown" size={16} strokeWidth={2} />
-                <select
-                    id={sortId}
-                    className="bd-lib-sort__select"
-                    value={results.sort.name}
-                    onPointerDown={(event) => {
-                        event.currentTarget.dataset.pointer = "";
-                    }}
-                    onKeyDown={(event) => {
-                        delete event.currentTarget.dataset.pointer;
-                    }}
-                    onBlur={(event) => {
-                        delete event.currentTarget.dataset.pointer;
-                    }}
-                    onChange={(event) => {
-                        const choice = sorts.find((sort) => sort.key.name === event.target.value);
-                        if (choice) onSort(choice.key);
-                    }}
-                >
-                    {sorts.map((sort) => (
-                        <option key={sort.key.name} value={sort.key.name}>
-                            {sort.label}
-                        </option>
-                    ))}
-                </select>
-            </div>
+            <SortControl sorts={sorts} current={results.sort} onSort={onSort} />
             <fieldset className="bd-lib-view">
                 <legend className="bd-visually-hidden">{words.viewLabel}</legend>
                 {[
@@ -256,8 +225,9 @@ export function ResultsBody({
     onList,
     showRelease,
     onPick,
-    openMenu,
-    onMenu,
+    intent,
+    openPicker,
+    onRowButton,
     onLoadMore,
     onRetry,
 }: {
@@ -269,9 +239,14 @@ export function ResultsBody({
     onList: boolean;
     showRelease: boolean;
     onPick: (card: LibraryCard, button: HTMLButtonElement) => void;
-    /** The menu a computer's list row has open, if any, and what opens one: see {@link LibraryTable}. */
-    openMenu: OpenRowMenu;
-    onMenu: OnRowMenu;
+    /** Starts reading what the picker of a game will show, from the intent to open it. */
+    intent: PickerIntent;
+    /**
+     * The picker a computer's list row has open, if any, and which of its buttons opened it: see
+     * {@link LibraryTable}.
+     */
+    openPicker: OpenRowPicker;
+    onRowButton: OnRowButton;
     onLoadMore: () => void;
     onRetry: () => void;
 }) {
@@ -282,6 +257,9 @@ export function ResultsBody({
     // A computer's list view is a table, and a phone's is rows of the same games without its columns.
     const table = row && !phone;
     const second: SecondColumn = onList ? "yours" : showRelease ? "release" : "status";
+    // While the next page is read, its first games' places hold placeholders, as the design draws them: six covers, or
+    // four rows.
+    const pending = results.phase.name !== "Loading" && results.more.name === "Loading" ? (row ? 4 : 6) : 0;
     switch (results.phase.name) {
         case "Loading":
             return (
@@ -290,7 +268,14 @@ export function ResultsBody({
                         {words.loading}
                     </p>
                     {!row ? (
-                        <GridSkeleton kind="covers" count={12} />
+                        <ul className="bd-lib-grid" aria-hidden="true">
+                            {Array.from({ length: PLACEHOLDER_ROWS }, (_, index) => (
+                                // biome-ignore lint/suspicious/noArrayIndexKey: placeholders have no identity.
+                                <li key={index} className="bd-lib-grid__item">
+                                    <CoverPlaceholder index={index} />
+                                </li>
+                            ))}
+                        </ul>
                     ) : table ? (
                         <TableSkeleton heading={heading} second={second} sort={results.sort.name} />
                     ) : (
@@ -305,8 +290,12 @@ export function ResultsBody({
         default:
             return (
                 <div className="bd-results" aria-busy={results.reloading || undefined}>
+                    {/* The page's top-edge bar stands over the page, so the games stay put as it comes and goes. */}
                     {results.reloading && (
-                        <div className="bd-lib-progress" role="progressbar" aria-label={words.loading} />
+                        <>
+                            <span className="bd-visually-hidden" role="progressbar" aria-label={words.loading} />
+                            <ProgressBar />
+                        </>
                     )}
                     {results.reloadFailed && (
                         <SectionNotice
@@ -326,8 +315,10 @@ export function ResultsBody({
                             heading={heading}
                             second={second}
                             sort={results.sort.name}
-                            openMenu={openMenu}
-                            onMenu={onMenu}
+                            openPicker={openPicker}
+                            onRowButton={onRowButton}
+                            intent={intent}
+                            pending={pending}
                         />
                     ) : (
                         <ul
@@ -344,8 +335,19 @@ export function ResultsBody({
                                         showRelease={showRelease}
                                         row={row}
                                         onPick={onPick}
+                                        intent={intent}
                                         lazy={index >= 12}
                                     />
+                                </li>
+                            ))}
+                            {Array.from({ length: pending }, (_, index) => (
+                                <li
+                                    // biome-ignore lint/suspicious/noArrayIndexKey: placeholders have no identity.
+                                    key={`pending-${index}`}
+                                    className="bd-lib-grid__item"
+                                    aria-hidden="true"
+                                >
+                                    {row ? <PhoneRowPlaceholder index={index} /> : <CoverPlaceholder index={index} />}
                                 </li>
                             ))}
                         </ul>

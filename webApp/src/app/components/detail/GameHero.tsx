@@ -271,8 +271,10 @@ function LibraryActions({
     const row = useRef<HTMLDivElement>(null);
     const standing: Standing =
         library.kind.name === "InCollection" || library.kind.name === "OnWishlist" ? library.kind.name : "NotInLibrary";
+    const status = library.kind.name === "InCollection" ? (library.status?.name ?? null) : null;
     const open = (opener: HTMLButtonElement) =>
-        picker.open({ gameId: screen.libraryGameId, name, opener, image, standing, row: row.current });
+        picker.open({ gameId: screen.libraryGameId, name, opener, image, standing, status, row: row.current });
+    const intent = picker.prefetch(screen.libraryGameId);
     const size = phone ? "lg" : "md";
     let buttons: ReactNode;
     switch (library.kind.name) {
@@ -322,6 +324,7 @@ function LibraryActions({
                             : strings.game.addToCollection,
                     )}
                     onClick={(event) => open(event.currentTarget)}
+                    {...intent}
                 >
                     {library.status ? strings.libraryNotice.status[library.status.name] : strings.game.addToCollection}
                 </Button>
@@ -336,6 +339,7 @@ function LibraryActions({
                         size={size}
                         aria-haspopup="dialog"
                         onClick={(event) => open(event.currentTarget)}
+                        {...intent}
                     >
                         {strings.game.addToCollection}
                     </Button>

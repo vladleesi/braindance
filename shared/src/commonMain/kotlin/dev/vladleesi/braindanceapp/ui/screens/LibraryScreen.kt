@@ -87,6 +87,7 @@ import dev.vladleesi.braindanceapp.ui.components.library.LibraryToolbar
 import dev.vladleesi.braindanceapp.ui.components.library.ListFormDialog
 import dev.vladleesi.braindanceapp.ui.components.library.ListFormMode
 import dev.vladleesi.braindanceapp.ui.components.library.PageModel
+import dev.vladleesi.braindanceapp.ui.components.library.PickerListRef
 import dev.vladleesi.braindanceapp.ui.components.library.PickerTarget
 import dev.vladleesi.braindanceapp.ui.components.library.PullToRefresh
 import dev.vladleesi.braindanceapp.ui.components.library.blockItem
@@ -356,8 +357,14 @@ private fun PagerState<LibraryItem>?.hasNoGames(): Boolean =
 private fun LibraryViewChoice.modeOn(section: LibrarySection): LibraryViewMode =
     if (section == LibrarySection.Lists) LibraryViewMode.Grid else mode
 
-/** The card's picker target: where the game stood on the card, and the card's quick action to give focus back to. */
-internal fun LibraryItem.toPickerTarget(opener: FocusRequester): PickerTarget =
+/**
+ * The card's picker target: where the game stood on the card, and the card's quick action to give focus back to.
+ * On a list, [fromList] is that list, which the picker offers to take the game off first.
+ */
+internal fun LibraryItem.toPickerTarget(
+    opener: FocusRequester,
+    fromList: PickerListRef? = null,
+): PickerTarget =
     PickerTarget(
         gameId = gameId,
         title = facts?.name,
@@ -365,6 +372,7 @@ internal fun LibraryItem.toPickerTarget(opener: FocusRequester): PickerTarget =
         adult = facts?.adult == true,
         expected = standing,
         opener = opener,
+        fromList = fromList,
     )
 
 /** What a card says under its title in [section]: only what the section does not already say. */

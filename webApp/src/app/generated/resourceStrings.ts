@@ -387,6 +387,10 @@ export const libraryNoticeUndo = "Undo";
 
 export const libraryNoticeViewList = "View list";
 
+export function libraryPickerRemoveFromList(arg1: string): string {
+    return `Remove from ${arg1}`;
+}
+
 export const libraryPickerRemoveWishlist = "Remove from wishlist";
 
 export const libraryStatusBacklog = "Backlog";

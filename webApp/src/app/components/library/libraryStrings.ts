@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import {
+    libraryPickerRemoveFromList,
     libraryPickerRemoveWishlist,
     libraryStatusBacklog,
     libraryStatusCompleted,
@@ -83,6 +84,7 @@ import {
     librarySessionUnreadable,
     librarySignIn,
     librarySortAdded,
+    librarySortBy,
     librarySortLabel,
     librarySortListOrder,
     librarySortName,
@@ -136,6 +138,7 @@ export const libraryStrings = {
     searchPlaceholder: librarySearchPlaceholder,
     searchClear: librarySearchClear,
     sortLabel: librarySortLabel,
+    sortBy: librarySortBy,
     sortRecent: librarySortAdded,
     sortName: librarySortName,
     sortRelease: librarySortRelease,
@@ -195,28 +198,10 @@ export const libraryStrings = {
         pillNameUnset: (title: string) => `${setStatus} of ${title}`,
     },
 
-    /** The menus of a computer's list rows: the pill's statuses, and More with everything else. */
-    rowMenu: {
-        status: libraryPickerStatus,
+    /** A computer's list row's More button, which opens the picker. */
+    row: {
         more: "More actions",
         moreName: (title: string) => `More actions for ${title}`,
-        moveTo: "Move to collection as",
-        leavesWishlist: "Leaves wishlist",
-        yourStatus: "Your status",
-        pickOne: libraryPickerPickOne,
-        lists: libraryPickerLists,
-        anyNumber: libraryPickerAnyNumber,
-        newList: libraryPickerNewList,
-        newListName: libraryPickerListName,
-        create: libraryPickerCreate,
-        removeFromCollection: libraryPickerRemoveCollection,
-        removeFromWishlist: libraryPickerRemoveWishlist,
-        removeFromList: (name: string) => `Remove from ${name}`,
-        loading: libraryPickerLoading,
-        failed: libraryFailed,
-        retry: libraryTryAgain,
-        nameProblem: libraryProblemName,
-        listCap: libraryListsCap,
     },
     picker: {
         /** The heading's text, which is also the dialog's name, so the name holds the words that are on screen. */
@@ -236,6 +221,7 @@ export const libraryStrings = {
         close: libraryPickerClose,
         removeFromCollection: libraryPickerRemoveCollection,
         removeFromWishlist: libraryPickerRemoveWishlist,
+        removeFromList: libraryPickerRemoveFromList,
         wishlistNote: libraryPickerWishlistNote,
         loading: libraryPickerLoading,
         failed: libraryFailed,

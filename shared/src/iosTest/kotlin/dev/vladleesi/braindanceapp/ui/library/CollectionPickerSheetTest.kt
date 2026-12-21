@@ -45,6 +45,7 @@ import dev.vladleesi.braindanceapp.data.repository.LibraryNoticeContent
 import dev.vladleesi.braindanceapp.ui.components.library.CollectionPicker
 import dev.vladleesi.braindanceapp.ui.components.library.CollectionPickerContent
 import dev.vladleesi.braindanceapp.ui.components.library.PickerActions
+import dev.vladleesi.braindanceapp.ui.components.library.PickerListRef
 import dev.vladleesi.braindanceapp.ui.components.library.PickerTarget
 import dev.vladleesi.braindanceapp.ui.viewmodels.CollectionPickerViewModel
 import dev.vladleesi.braindanceapp.ui.viewmodels.ListFormProblem
@@ -69,7 +70,7 @@ class CollectionPickerSheetTest {
         standing: GameStanding = GameStanding.NotInLibrary,
         lists: List<PickerList> = listOf(PickerList(list(LIST_ID, "Co-op", 3), ticked = false)),
         canCreate: Boolean = true,
-    ) = PickerState.Open(GAME, standing, lists, canCreate, caps)
+    ) = PickerState.Open(GAME, standing, lists, listsKnown = true, listsFailed = false, canCreate, caps)
 
     private class Log(
         val events: MutableList<String> = mutableListOf(),
@@ -85,6 +86,7 @@ class CollectionPickerSheetTest {
                 },
                 onRemoveFromCollection = { events += "removeCollection" },
                 onRemoveFromWishlist = { events += "removeWishlist" },
+                onRemoveFromList = { events += "removeFromList $it" },
                 onRetry = { events += "retry" },
                 onDone = { events += "done" },
                 onClose = { events += "close" },
@@ -160,6 +162,38 @@ class CollectionPickerSheetTest {
                 listOf("pick Completed", "toggle $LIST_ID", "removeCollection", "done"),
                 log.events,
             )
+        }
+
+    @Test
+    fun onAListThePickerStartsWithRemovingTheGameFromItBeforeTheListsAreRead() =
+        runComposeUiTest {
+            val log = Log()
+            val fromList = target.copy(fromList = PickerListRef(LIST_ID, "Co-op nights"))
+            val waiting =
+                PickerState.Open(
+                    GAME,
+                    GameStanding.InCollection(LibraryStatus.Playing),
+                    listOf(PickerList(list(LIST_ID, "Co-op nights", 3), ticked = false)),
+                    listsKnown = false,
+                    listsFailed = false,
+                    canCreateList = true,
+                    caps = caps,
+                )
+            content(waiting, log, fromList)
+            val remove = onNodeWithText("Remove from Co-op nights")
+            val statuses = onNodeWithContentDescription("Playing, Started, not finished")
+            assertTrue(remove.getBoundsInRoot().top < statuses.getBoundsInRoot().top, "it comes first")
+            // A tick waits for the read, and the removal does not.
+            onNodeWithContentDescription("Co-op nights, 3 games").assertIsNotEnabled().performClick()
+            remove.performClick()
+            assertEquals(listOf("removeFromList $LIST_ID"), log.events)
+        }
+
+    @Test
+    fun onAListTheRemovalIsGoneOnceTheListsSayTheGameIsOffIt() =
+        runComposeUiTest {
+            content(open(), pickerTarget = target.copy(fromList = PickerListRef(LIST_ID, "Co-op")))
+            onNodeWithText("Remove from Co-op").assertDoesNotExist()
         }
 
     @Test

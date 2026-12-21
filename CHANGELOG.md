@@ -36,6 +36,8 @@ The Braindance API is versioned and released separately.
   the list only for you.
 - A cover that can't load now shows plain artwork with the game's name, the same for each game everywhere.
 - Event logos show whole, at their own shape, on event cards and on the event's page.
+- The picker opens ready to use: its statuses work at once while it checks which of your lists the game is on. Each
+  status has its icon in a round mark, and inside a list the picker starts with removing the game from that list.
 
 ### Android
 
@@ -72,8 +74,15 @@ The Braindance API is versioned and released separately.
   signed in load again at once instead of showing the previous account. Anything you were typing on them is not kept.
   Pages you have open as a guest stay as they are.
 - The list view shows when you added each game. On a computer the list is a table with the date in its own column. A
-  game's status opens a menu to change it, and its "…" menu holds your lists and removal. On a phone each row reads
+  game's status opens the picker's statuses, and its "…" opens the picker with your lists. On a phone each row reads
   like "Playing · Added Dec 14", and its "…" opens the picker.
+- The picker opens ready to use, at once: its statuses work while it checks which of your lists the game is on, and it
+  starts reading when you point at its button. Each status has its icon in a round mark, and inside a list the picker
+  starts with removing the game from that list.
+- Sort opens its own list under the button, or a "Sort by" sheet on a phone.
+- While your library loads, the game count, the statuses, your lists, and the covers keep their places, so nothing
+  jumps when they arrive. Sorting no longer pushes the games down while it loads, and loading more holds the next
+  games' places.
 - A game's page names the lists it is on, under the library buttons. Each opens its list, and "N more" opens the
   picker.
 - An opened list says it is Private. On phones it opens as its own screen, without the Library's tabs, with the label

@@ -235,6 +235,9 @@
         "library_notice_undo": {},
         "library_notice_view_list": {},
         "library_picker_remove_wishlist": {},
+        "library_picker_remove_from_list": {
+            "note": "The picker's first row when it is opened from a game on one of your lists. The list's name."
+        },
         "library_status_backlog": {},
         "library_status_completed": {},
         "library_status_dropped": {},
@@ -663,6 +666,9 @@
             "note": "The Library guest block button."
         },
         "library_sort_added": {},
+        "library_sort_by": {
+            "note": "The heading of the sort's choices, over its menu or its sheet."
+        },
         "library_sort_label": {},
         "library_sort_list_order": {},
         "library_sort_name": {

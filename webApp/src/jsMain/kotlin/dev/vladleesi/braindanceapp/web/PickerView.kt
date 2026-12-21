@@ -38,6 +38,18 @@ class PickerView internal constructor(
             }.orEmpty()
             .toTypedArray()
 
+    /**
+     * False while the lists or the game's place on them are being read: no list can be ticked then, and [lists] holds
+     * the lists already known, none ticked.
+     */
+    val listsKnown: Boolean = open?.listsKnown ?: false
+
+    /** Whether the player's lists have been read, so [lists] are all of them, ticked or not. */
+    val listsRead: Boolean = open?.caps != null
+
+    /** Set when reading the lists failed: the picker offers to try again. */
+    val listsFailed: Boolean = open?.listsFailed ?: false
+
     /** False when the player has all the lists they can make. */
     val canCreateList: Boolean = open?.canCreateList ?: false
     val maxLists: Int? = open?.caps?.lists

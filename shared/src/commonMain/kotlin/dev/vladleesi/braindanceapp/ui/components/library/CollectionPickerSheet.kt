@@ -3,6 +3,7 @@
 package dev.vladleesi.braindanceapp.ui.components.library
 
 import Check
+import Heart
 import Plus
 import androidx.compose.animation.core.snap
 import androidx.compose.foundation.LocalIndication
@@ -25,6 +26,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.selection.LocalTextSelectionColors
 import androidx.compose.material.Icon
@@ -49,6 +52,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -96,6 +100,7 @@ import dev.vladleesi.braindanceapp.resources.library_picker_new_list
 import dev.vladleesi.braindanceapp.resources.library_picker_option
 import dev.vladleesi.braindanceapp.resources.library_picker_pick_one
 import dev.vladleesi.braindanceapp.resources.library_picker_remove_collection
+import dev.vladleesi.braindanceapp.resources.library_picker_remove_from_list
 import dev.vladleesi.braindanceapp.resources.library_picker_remove_wishlist
 import dev.vladleesi.braindanceapp.resources.library_picker_saved
 import dev.vladleesi.braindanceapp.resources.library_picker_status
@@ -113,8 +118,10 @@ import dev.vladleesi.braindanceapp.ui.style.control
 import dev.vladleesi.braindanceapp.ui.style.danger
 import dev.vladleesi.braindanceapp.ui.style.divider
 import dev.vladleesi.braindanceapp.ui.style.foreground
+import dev.vladleesi.braindanceapp.ui.style.icons.MinusCircle
 import dev.vladleesi.braindanceapp.ui.style.inverse
 import dev.vladleesi.braindanceapp.ui.style.inverseText
+import dev.vladleesi.braindanceapp.ui.style.line
 import dev.vladleesi.braindanceapp.ui.style.productType
 import dev.vladleesi.braindanceapp.ui.style.shimmer
 import dev.vladleesi.braindanceapp.ui.style.surface
@@ -141,7 +148,17 @@ private val PickerStatuses =
 private val RowHeight = 48.dp
 private val CoverWidth = 40.dp
 private val CoverHeight = 53.dp
-private val BoxSize = 20.dp
+
+/** The column of a row's mark: a status's round mark, and the icons and list boxes centred in the same width. */
+private val MarkSize = 28.dp
+private val MarkStroke = 1.5.dp
+private val MarkIconSize = 14.dp
+private val RowIconSize = 16.dp
+private val BoxSize = 18.dp
+private val BoxShape = RoundedCornerShape(5.dp)
+
+/** How far a row's text sits in from its tinted edge, which the headings, the dividers and the footer line up with. */
+private val RowInset = Dimens.space3
 private val HandleWidth = 36.dp
 private val HandleHeight = 4.dp
 
@@ -164,7 +181,7 @@ internal fun CollectionPicker(
     val noticeAtOpen = remember(target) { repository.notice.value?.id }
     var failureId by remember(target) { mutableStateOf<Int?>(null) }
     var seenOpen by remember(target) { mutableStateOf(false) }
-    LaunchedEffect(target) { viewModel.open(target.gameId) }
+    LaunchedEffect(target) { viewModel.open(target.gameId, target.expected) }
     LaunchedEffect(notice) {
         val current = notice
         failureId =
@@ -180,7 +197,7 @@ internal fun CollectionPicker(
         onClose()
         target.opener?.requestFocus()
     }
-    val shown = state.takeIf { it.gameIdOrNull() == target.gameId } ?: PickerState.Loading(target.gameId)
+    val shown = state.takeIf { it.gameIdOrNull() == target.gameId } ?: target.firstState()
     LaunchedEffect(state) {
         if (state !is PickerState.Closed) {
             seenOpen = true
@@ -201,12 +218,30 @@ internal fun CollectionPicker(
                 onCreateList = viewModel::createList,
                 onRemoveFromCollection = viewModel::removeFromCollection,
                 onRemoveFromWishlist = viewModel::removeFromWishlist,
+                onRemoveFromList = viewModel::removeFromList,
                 onRetry = viewModel::retry,
                 onDone = close,
                 onClose = close,
             ),
     )
 }
+
+/**
+ * What the sheet shows in its first frame, before the view model has taken the game: ready, as the view model will
+ * be, when the opener knew where the game stands, with the lists still to come. Without that, it waits.
+ */
+private fun PickerTarget.firstState(): PickerState =
+    expected?.let { standing ->
+        PickerState.Open(
+            gameId = gameId,
+            standing = standing,
+            lists = emptyList(),
+            listsKnown = false,
+            listsFailed = false,
+            canCreateList = false,
+            caps = null,
+        )
+    } ?: PickerState.Loading(gameId)
 
 private fun PickerState.gameIdOrNull(): Long? =
     when (this) {
@@ -261,6 +296,11 @@ internal fun CollectionPickerSheet(
                             onCreateList = actions.onCreateList,
                             onRemoveFromCollection = actions.onRemoveFromCollection,
                             onRemoveFromWishlist = actions.onRemoveFromWishlist,
+                            // It saves at once, and the sheet closes as Done closes it, while the toast offers Undo.
+                            onRemoveFromList = { listId ->
+                                actions.onRemoveFromList(listId)
+                                scope.launch { sheetState.hide() }.invokeOnCompletion { actions.onDone() }
+                            },
                             onRetry = actions.onRetry,
                             onDone = { scope.launch { sheetState.hide() }.invokeOnCompletion { actions.onDone() } },
                             onClose = actions.onClose,
@@ -341,29 +381,45 @@ internal fun CollectionPickerContent(
         modifier = modifier.fillMaxWidth().navigationBarsPadding(),
         contentPadding =
             PaddingValues(
-                horizontal = Dimens.space5,
+                horizontal = Dimens.space2,
                 vertical = Dimens.space2,
             ),
         verticalArrangement = Arrangement.spacedBy(Dimens.space3),
     ) {
-        item(key = "header") { PickerHeader(target = target, inCollection = standing is GameStanding.InCollection) }
+        item(key = "header") {
+            PickerHeader(
+                target = target,
+                inCollection = standing is GameStanding.InCollection,
+                modifier = Modifier.padding(horizontal = RowInset),
+            )
+        }
         if (state is PickerState.Failed) {
-            item(key = "failed") { FailedBlock(actions) }
+            item(key = "failed") { FailedBlock(actions, Modifier.padding(horizontal = RowInset)) }
             return@LazyColumn
         }
         failure?.let { notice ->
             item(key = "failure") {
-                LibraryProblemText(text = (notice.content as LibraryNoticeContent.Failed).failure.pickerText())
+                Box(Modifier.padding(horizontal = RowInset)) {
+                    LibraryProblemText(text = (notice.content as LibraryNoticeContent.Failed).failure.pickerText())
+                }
+            }
+        }
+        target.fromList?.let { list ->
+            // Ready before the lists are read, and gone once they say the game is no longer on this one.
+            val off = open?.listsKnown == true && open.lists.none { it.list.id == list.id && it.ticked }
+            if (!off) {
+                item(key = "remove-from-list") {
+                    ActionRow(
+                        icon = MinusCircle,
+                        text = stringResource(Res.string.library_picker_remove_from_list, list.name),
+                        enabled = enabled,
+                    ) { actions.onRemoveFromList(list.id) }
+                }
+                item(key = "divider0") { Divider() }
             }
         }
         if (standing == GameStanding.OnWishlist) {
-            item(key = "note") {
-                Text(
-                    text = stringResource(Res.string.library_picker_wishlist_note),
-                    style = productType.label,
-                    color = textMuted,
-                )
-            }
+            item(key = "note") { WishlistNote() }
         }
         item(key = "status") { SectionTitle(Res.string.library_picker_status, Res.string.library_picker_pick_one) }
         item(key = "statuses") {
@@ -376,13 +432,21 @@ internal fun CollectionPickerContent(
         }
         item(key = "divider1") { Divider() }
         item(key = "lists") { SectionTitle(Res.string.library_picker_lists, Res.string.library_picker_any_number) }
-        if (open == null) {
+        // The list names are on hand once the overview is read, and their ticks once the game is: until then each
+        // keeps its row, so nothing moves when the ticks arrive.
+        val caps = open?.caps
+        if (open?.listsFailed == true) {
+            // Only the lists failed: the statuses above still work, and Done below still closes.
+            item(key = "lists-failed") {
+                FailedBlock(actions, Modifier.padding(horizontal = RowInset), withClose = false)
+            }
+        } else if (open == null || caps == null) {
             item(key = "list-skeleton") { ListSkeleton() }
         } else {
             item(key = "list-rows") {
                 Column {
                     for (row in open.lists) {
-                        ListRow(row, rowFocus.getOrPut(row.list.id) { FocusRequester() }) {
+                        ListRow(row, open.listsKnown, rowFocus.getOrPut(row.list.id) { FocusRequester() }) {
                             actions.onToggleList(row.list.id)
                         }
                     }
@@ -391,7 +455,7 @@ internal fun CollectionPickerContent(
             item(key = "new-list") {
                 NewListRow(
                     canCreate = open.canCreateList,
-                    cap = open.caps.lists,
+                    cap = caps.lists,
                     creating = creating,
                     newListFocus = newListFocus,
                     onStart = { creating = true },
@@ -415,6 +479,7 @@ internal fun CollectionPickerContent(
 private fun PickerHeader(
     target: PickerTarget,
     inCollection: Boolean,
+    modifier: Modifier = Modifier,
 ) {
     val label =
         stringResource(if (inCollection) Res.string.library_picker_label_in else Res.string.library_picker_label_add)
@@ -422,7 +487,7 @@ private fun PickerHeader(
     val named = stringResource(Res.string.library_picker_header, label, name)
     Row(
         modifier =
-            Modifier.fillMaxWidth().clearAndSetSemantics {
+            modifier.fillMaxWidth().clearAndSetSemantics {
                 heading()
                 contentDescription = named
             },
@@ -451,14 +516,20 @@ private fun PickerHeader(
 }
 
 @Composable
-private fun FailedBlock(actions: PickerActions) {
-    Column(verticalArrangement = Arrangement.spacedBy(Dimens.space3)) {
+private fun FailedBlock(
+    actions: PickerActions,
+    modifier: Modifier = Modifier,
+    withClose: Boolean = true,
+) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Dimens.space3)) {
         Text(text = stringResource(Res.string.library_failed), style = productType.body, color = foreground)
         TonalButton(onClick = actions.onRetry, modifier = Modifier.fillMaxWidth()) {
             Text(text = stringResource(Res.string.library_try_again), style = productType.label)
         }
-        TonalButton(onClick = actions.onClose, modifier = Modifier.fillMaxWidth()) {
-            Text(text = stringResource(Res.string.library_picker_close), style = productType.label)
+        if (withClose) {
+            TonalButton(onClick = actions.onClose, modifier = Modifier.fillMaxWidth()) {
+                Text(text = stringResource(Res.string.library_picker_close), style = productType.label)
+            }
         }
     }
 }
@@ -469,7 +540,7 @@ private fun SectionTitle(
     caption: org.jetbrains.compose.resources.StringResource,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = RowInset),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -480,7 +551,88 @@ private fun SectionTitle(
 
 @Composable
 private fun Divider() {
-    Box(Modifier.fillMaxWidth().height(Dimens.one).background(divider))
+    Box(
+        Modifier
+            .padding(horizontal = RowInset)
+            .fillMaxWidth()
+            .height(Dimens.one)
+            .background(divider),
+    )
+}
+
+/** The wishlist's note: a tinted box with the heart, which says a status moves the game to the collection. */
+@Composable
+private fun WishlistNote() {
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clip(CornerShapes.row)
+                .background(control)
+                .padding(horizontal = RowInset, vertical = Dimens.space3),
+        horizontalArrangement = Arrangement.spacedBy(Dimens.space3),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Heart, contentDescription = null, tint = textMuted, modifier = Modifier.size(RowIconSize))
+        Text(
+            text = stringResource(Res.string.library_picker_wishlist_note),
+            style = productType.label,
+            color = textMuted,
+        )
+    }
+}
+
+/** A row that does one thing at once, its icon in the marks' column: taking the game off the list it was shown on. */
+@Composable
+private fun ActionRow(
+    icon: ImageVector,
+    text: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = RowHeight)
+                .clip(CornerShapes.row)
+                .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+                .padding(horizontal = RowInset),
+        horizontalArrangement = Arrangement.spacedBy(Dimens.space3),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(MarkSize), contentAlignment = Alignment.Center) {
+            Icon(icon, contentDescription = null, tint = textMuted, modifier = Modifier.size(RowIconSize))
+        }
+        Text(text = text, style = productType.label, color = if (enabled) foreground else textMuted)
+    }
+}
+
+/**
+ * A status's round mark, its icon inside. An open line around a muted icon, or filled with the inverse colour when
+ * it is the game's status.
+ */
+@Composable
+private fun StatusMark(
+    status: LibraryStatus,
+    chosen: Boolean,
+) {
+    Box(
+        modifier =
+            Modifier
+                .size(MarkSize)
+                .clip(CircleShape)
+                .background(if (chosen) inverse else Color.Transparent)
+                .border(MarkStroke, if (chosen) inverse else line, CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            status.icon(),
+            contentDescription = null,
+            tint = if (chosen) inverseText else textMuted,
+            modifier = Modifier.size(MarkIconSize),
+        )
+    }
 }
 
 @Composable
@@ -498,15 +650,18 @@ private fun StatusRow(
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = RowHeight)
+                .clip(CornerShapes.row)
+                .background(if (chosen) control else Color.Transparent)
                 .selectable(selected = chosen, enabled = enabled, role = Role.RadioButton) { if (!chosen) onPick() }
-                .clearAndSetSemantics { contentDescription = named },
+                .clearAndSetSemantics { contentDescription = named }
+                .padding(horizontal = RowInset),
         horizontalArrangement = Arrangement.spacedBy(Dimens.space3),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        RadioDot(chosen = chosen)
+        StatusMark(status, chosen)
         Text(
             text = label,
-            style = productType.label.copy(fontWeight = if (chosen) FontWeight.Bold else FontWeight.Medium),
+            style = productType.label.copy(fontWeight = if (chosen) FontWeight.SemiBold else FontWeight.Medium),
             color = foreground,
         )
         Text(
@@ -532,9 +687,11 @@ private fun LibraryStatus.hint() =
 @Composable
 private fun ListRow(
     row: PickerList,
+    known: Boolean,
     focus: FocusRequester,
     onToggle: () -> Unit,
 ) {
+    val ticked = known && row.ticked
     val games =
         pluralStringResource(
             Res.plurals.library_games_count,
@@ -546,22 +703,29 @@ private fun ListRow(
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = RowHeight)
+                .clip(CornerShapes.row)
                 .focusRequester(focus)
-                .toggleable(value = row.ticked, role = Role.Checkbox) { onToggle() }
-                .clearAndSetSemantics { contentDescription = "${row.list.name}, $games" },
+                .toggleable(value = ticked, enabled = known, role = Role.Checkbox) { onToggle() }
+                .clearAndSetSemantics { contentDescription = "${row.list.name}, $games" }
+                .padding(horizontal = RowInset),
         horizontalArrangement = Arrangement.spacedBy(Dimens.space3),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            modifier =
-                Modifier
-                    .size(BoxSize)
-                    .clip(CornerShapes.thumbnail)
-                    .background(if (row.ticked) inverse else Color.Transparent)
-                    .border(Dimens.focusStroke, if (row.ticked) inverse else foreground, CornerShapes.thumbnail),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (row.ticked) Icon(Check, contentDescription = null, tint = inverseText, modifier = Modifier.size(14.dp))
+        // Centred in the marks' column, so the boxes line up with the status marks above them.
+        Box(Modifier.size(MarkSize), contentAlignment = Alignment.Center) {
+            Box(
+                modifier =
+                    Modifier
+                        .size(BoxSize)
+                        .clip(BoxShape)
+                        .background(if (ticked) inverse else Color.Transparent)
+                        .border(Dimens.focusStroke, if (ticked) inverse else line, BoxShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (ticked) {
+                    Icon(Check, contentDescription = null, tint = inverseText, modifier = Modifier.size(MarkIconSize))
+                }
+            }
         }
         Text(
             text = row.list.name,
@@ -579,7 +743,7 @@ private fun ListRow(
 private fun ListSkeleton() {
     val loading = stringResource(Res.string.library_picker_loading)
     Column(
-        modifier = Modifier.semantics { contentDescription = loading },
+        modifier = Modifier.padding(horizontal = RowInset).semantics { contentDescription = loading },
         verticalArrangement = Arrangement.spacedBy(Dimens.space3),
     ) {
         repeat(2) {
@@ -609,6 +773,7 @@ private fun NewListRow(
             text = stringResource(Res.string.library_lists_cap, cap.withThousandsSeparators()),
             style = productType.label,
             color = textMuted,
+            modifier = Modifier.padding(horizontal = RowInset),
         )
         return
     }
@@ -618,7 +783,8 @@ private fun NewListRow(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .heightIn(min = Dimens.touchMin)
+                    .heightIn(min = RowHeight)
+                    .clip(CornerShapes.row)
                     .focusRequester(newListFocus)
                     .clickable(
                         interactionSource = interaction,
@@ -626,15 +792,17 @@ private fun NewListRow(
                         role = Role.Button,
                     ) {
                         onStart()
-                    },
+                    }.padding(horizontal = RowInset),
             horizontalArrangement = Arrangement.spacedBy(Dimens.space3),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(Plus, contentDescription = null, tint = foreground, modifier = Modifier.size(BoxSize))
+            Box(Modifier.size(MarkSize), contentAlignment = Alignment.Center) {
+                Icon(Plus, contentDescription = null, tint = textMuted, modifier = Modifier.size(RowIconSize))
+            }
             Text(
                 text = stringResource(Res.string.library_picker_new_list),
-                style = productType.body.copy(fontWeight = FontWeight.Medium),
-                color = foreground,
+                style = productType.label,
+                color = textMuted,
             )
         }
         return
@@ -644,7 +812,10 @@ private fun NewListRow(
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
     val submit = { problem = onCreate(name.text.toString()) }
-    Column(verticalArrangement = Arrangement.spacedBy(Dimens.space2)) {
+    Column(
+        modifier = Modifier.padding(horizontal = RowInset),
+        verticalArrangement = Arrangement.spacedBy(Dimens.space2),
+    ) {
         LibraryTextField(
             state = name,
             label = stringResource(Res.string.library_picker_list_name),
@@ -667,7 +838,10 @@ private fun Footer(
     enabled: Boolean,
     actions: PickerActions,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(Dimens.space2)) {
+    Column(
+        modifier = Modifier.padding(horizontal = RowInset),
+        verticalArrangement = Arrangement.spacedBy(Dimens.space2),
+    ) {
         when (standing) {
             is GameStanding.InCollection ->
                 RemoveButton(Res.string.library_picker_remove_collection, enabled, actions.onRemoveFromCollection)
@@ -744,6 +918,8 @@ private val PreviewOpen =
                 PickerList(ListSummary("a", "Co-op nights", null, PREVIEW_COOP_GAMES, emptyList()), ticked = true),
                 PickerList(ListSummary("b", "Short games", null, PREVIEW_SHORT_GAMES, emptyList()), ticked = false),
             ),
+        listsKnown = true,
+        listsFailed = false,
         canCreateList = true,
         caps = PreviewCaps,
     )
@@ -755,6 +931,7 @@ private val NoPickerActions =
         onCreateList = { null },
         onRemoveFromCollection = {},
         onRemoveFromWishlist = {},
+        onRemoveFromList = {},
         onRetry = {},
         onDone = {},
         onClose = {},

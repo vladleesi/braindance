@@ -8,13 +8,12 @@ import { BackBar, PageTitleRow, TabBar, usePhoneLayout } from "../components/bro
 import { ShareButton } from "../components/browse/ShareButton";
 import { FailedPage } from "../components/browse/StatusBlock";
 import { EmptyBlock } from "../components/library/EmptyBlock";
-import { ContentTitle, LibrarySide, LibraryTabs, SideTitle } from "../components/library/LibraryNav";
+import { ContentTitle, CountSkeleton, LibrarySide, LibraryTabs, SideTitle } from "../components/library/LibraryNav";
 import { ResultsBody, ResultsToolbar } from "../components/library/LibraryResults";
-import type { OpenRowMenu, RowMenuKind } from "../components/library/LibraryTable";
+import type { OpenRowPicker, RowButton } from "../components/library/LibraryTable";
 import { DeleteListDialog, ListFormDialog } from "../components/library/ListDialogs";
 import { libraryStrings } from "../components/library/libraryStrings";
 import { PickerHost, type PickerTarget, usePickerTarget } from "../components/library/PickerParts";
-import type { RowPlace } from "../components/library/RowMenu";
 import { CrumbRow } from "../components/ui/Breadcrumb";
 import { Button, ButtonLink, IconButton } from "../components/ui/Button";
 import { FallbackImage } from "../components/ui/FallbackImage";
@@ -57,8 +56,8 @@ const listSorts = [
     { key: LibrarySortKey.Release, label: words.sortRelease },
 ];
 
-/** The game a row's button acts for, with what the row knows of it, so the picker or menu shows it as it opens. */
-function rowTarget(card: LibraryCard, opener: HTMLButtonElement) {
+/** The game a row's button acts for, with what the row knows of it, so the picker opens ready with it. */
+function rowTarget(card: LibraryCard, opener: HTMLButtonElement): PickerTarget {
     return {
         gameId: card.id as number,
         name: card.title ?? words.unavailableGame,
@@ -69,9 +68,10 @@ function rowTarget(card: LibraryCard, opener: HTMLButtonElement) {
     };
 }
 
-/** The row menu that [target] has open, for its button and its row. */
-function openRowMenu(target: PickerTarget | null): OpenRowMenu {
-    return target?.menu ? { gameId: target.gameId, kind: target.menu.kind } : null;
+/** The row button that has [target]'s picker open, for the button and its row. */
+function openRowPicker(target: PickerTarget | null): OpenRowPicker {
+    if (!target?.align) return null;
+    return { gameId: target.gameId, kind: target.part === "status" ? "status" : "more" };
 }
 
 function SectionRoute({ section }: { section: LibrarySection }) {
@@ -89,15 +89,25 @@ function SectionRoute({ section }: { section: LibrarySection }) {
     const onPick = (card: LibraryCard, opener: HTMLButtonElement) => {
         if (card.id != null) picker.open(rowTarget(card, opener));
     };
-    const rowPlace: RowPlace = section.name === "Wishlist" ? { kind: "wishlist" } : { kind: "collection" };
-    const onMenu = (card: LibraryCard, opener: HTMLButtonElement, kind: RowMenuKind) => {
-        if (card.id != null) picker.toggle({ ...rowTarget(card, opener), menu: { kind, place: rowPlace } });
+    // A row never offers the status twice: where its pill shows the status, More opens the picker without it. The
+    // wishlist's rows have no pill, so their More opens all of it.
+    const morePart = section.name === "Wishlist" ? "all" : "lists";
+    const onRowButton = (card: LibraryCard, opener: HTMLButtonElement, kind: RowButton) => {
+        if (card.id == null) return;
+        picker.toggle(
+            kind === "status"
+                ? { ...rowTarget(card, opener), part: "status", align: "start" }
+                : { ...rowTarget(card, opener), part: morePart, align: "end" },
+        );
     };
     const overview = view.overview;
+    // While the first page is read, the count's place holds a placeholder of its size, so nothing moves when it comes.
     const count =
-        view.results && view.results.phase.name !== "Loading"
-            ? words.games(view.results.total, view.results.totalText)
-            : undefined;
+        view.results && view.results.phase.name !== "Loading" ? (
+            words.games(view.results.total, view.results.totalText)
+        ) : section.name !== "Lists" ? (
+            <CountSkeleton />
+        ) : undefined;
     const newListAction =
         section.name === "Lists" && view.account.name === "SignedIn" ? (
             <Button
@@ -130,7 +140,12 @@ function SectionRoute({ section }: { section: LibrarySection }) {
                     {!phone && (
                         <div className="bd-lib-side">
                             <SideTitle />
-                            <LibrarySide overview={overview} place={place} onNewList={() => setCreating(true)} />
+                            <LibrarySide
+                                overview={overview}
+                                place={place}
+                                loading={!view.overviewFailed}
+                                onNewList={() => setCreating(true)}
+                            />
                         </div>
                     )}
                     <div className="bd-lib-content">
@@ -182,8 +197,9 @@ function SectionRoute({ section }: { section: LibrarySection }) {
                                         onList={false}
                                         showRelease={section.name === "Wishlist"}
                                         onPick={onPick}
-                                        openMenu={openRowMenu(picker.target)}
-                                        onMenu={onMenu}
+                                        intent={picker.prefetch}
+                                        openPicker={openRowPicker(picker.target)}
+                                        onRowButton={onRowButton}
                                         onLoadMore={() => holder.loadMore()}
                                         onRetry={() => holder.retry()}
                                     />
@@ -308,6 +324,32 @@ function EmptyLibrary() {
 }
 
 /** The overview of lists: each one as a card of stacked covers with its name and how many games it holds. */
+/** The design's widths of a list card's two placeholder lines, for each of three cards. */
+const LIST_PLACEHOLDERS = [
+    { name: "72%", count: "40%" },
+    { name: "54%", count: "32%" },
+    { name: "86%", count: "46%" },
+];
+
+/** Three list cards' places while the lists are read: the covers' stack and two lines, in a card's size. */
+function ListsSkeleton() {
+    return (
+        <ul className="bd-lib-lists" aria-hidden="true">
+            {LIST_PLACEHOLDERS.map((widths) => (
+                <li key={widths.name}>
+                    <span className="bd-lib-list-card bd-lib-list-card--placeholder">
+                        <Skeleton className="bd-lib-list-card__stack-placeholder" />
+                        <span className="bd-lib-list-card__text bd-lib-list-card__text--placeholder">
+                            <Skeleton className="bd-lib-list-card__name-placeholder" width={widths.name} />
+                            <Skeleton width={widths.count} />
+                        </span>
+                    </span>
+                </li>
+            ))}
+        </ul>
+    );
+}
+
 function ListsOverview({
     overview,
     loading,
@@ -319,7 +361,7 @@ function ListsOverview({
     phone: boolean;
     onNewList: () => void;
 }) {
-    if (!overview) return loading ? <LibrarySkeleton /> : null;
+    if (!overview) return loading ? <ListsSkeleton /> : null;
     if (overview.lists.length === 0) {
         return (
             <EmptyBlock
@@ -409,13 +451,13 @@ function ListRoute({ listId }: { listId: string }) {
     usePageTitle(view.notFound ? words.listNotFound : (header?.name ?? words.title));
     const overview = view.overview;
     const place = { listId };
+    // Every way to the picker on a list starts it with taking the game off this list.
+    const fromList = { id: listId, name: header?.name ?? words.title };
     const onPick = (card: LibraryCard, opener: HTMLButtonElement) => {
-        if (card.id != null) picker.open(rowTarget(card, opener));
+        if (card.id != null) picker.open({ ...rowTarget(card, opener), fromList });
     };
-    const onMenu = (card: LibraryCard, opener: HTMLButtonElement, kind: RowMenuKind) => {
-        if (card.id == null) return;
-        const place: RowPlace = { kind: "list", id: listId, name: header?.name ?? words.title };
-        picker.toggle({ ...rowTarget(card, opener), menu: { kind, place } });
+    const onRowButton = (card: LibraryCard, opener: HTMLButtonElement) => {
+        if (card.id != null) picker.toggle({ ...rowTarget(card, opener), fromList, align: "end" });
     };
     const title = view.notFound ? words.listNotFound : (header?.name ?? words.title);
     const share = view.shareUrl ? <ShareButton url={view.shareUrl} title={title} /> : undefined;
@@ -434,6 +476,11 @@ function ListRoute({ listId }: { listId: string }) {
         return <FailedPage error={view.results.error} onRetry={() => holder.retry()} />;
     }
     const signedIn = view.account.name === "SignedIn";
+    const listCount = header ? (
+        words.gamesOnList(header.count, header.countText)
+    ) : view.notFound ? undefined : (
+        <CountSkeleton />
+    );
     const crumbs = [{ label: words.title, to: app.routes.library() }, { label: title }];
     return (
         <div className="bd-page bd-library">
@@ -468,7 +515,14 @@ function ListRoute({ listId }: { listId: string }) {
                     {!phone && (
                         <div className="bd-lib-side">
                             <SideTitle heading={false} />
-                            <LibrarySide overview={overview} place={place} onNewList={() => setDialog("new")} />
+                            <LibrarySide
+                                overview={overview}
+                                place={place}
+                                // A list's page is not told when the overview fails, so its placeholders stop when
+                                // the list itself fails.
+                                loading={view.results.phase.name !== "Failed"}
+                                onNewList={() => setDialog("new")}
+                            />
                         </div>
                     )}
                     <div className="bd-lib-content">
@@ -476,7 +530,7 @@ function ListRoute({ listId }: { listId: string }) {
                             <ContentTitle
                                 pageHeading
                                 title={title}
-                                {...(header ? { note: words.gamesOnList(header.count, header.countText) } : {})}
+                                note={listCount}
                                 badge={privacy}
                                 action={
                                     (share || edit) && (
@@ -517,7 +571,7 @@ function ListRoute({ listId }: { listId: string }) {
                                 <ResultsToolbar
                                     results={view.results}
                                     sorts={listSorts}
-                                    count={header ? words.gamesOnList(header.count, header.countText) : undefined}
+                                    count={listCount}
                                     onSort={(key) => holder.setSort(key)}
                                     onSearch={(text) => holder.setSearch(text)}
                                 />
@@ -528,8 +582,9 @@ function ListRoute({ listId }: { listId: string }) {
                                     onList
                                     showRelease={false}
                                     onPick={onPick}
-                                    openMenu={openRowMenu(picker.target)}
-                                    onMenu={onMenu}
+                                    intent={picker.prefetch}
+                                    openPicker={openRowPicker(picker.target)}
+                                    onRowButton={onRowButton}
                                     onLoadMore={() => holder.loadMore()}
                                     onRetry={() => holder.retry()}
                                 />

@@ -9,6 +9,7 @@ import { strings } from "../../strings";
 import { IconButton } from "../ui/Button";
 import { classes } from "../ui/classes";
 import { Icon, type IconName } from "../ui/Icon";
+import { Skeleton } from "../ui/Skeleton";
 import "./library.css";
 import { libraryStrings } from "./libraryStrings";
 
@@ -24,6 +25,32 @@ const statusIcons: Record<StatusName, IconName> = {
     Paused: "pause",
     Dropped: "dropped",
 };
+
+const STATUS_NAMES: StatusName[] = ["Playing", "Completed", "Backlog", "Paused", "Dropped"];
+
+/** Widths of the side column's list placeholders, as the design draws three. */
+const LIST_PLACEHOLDERS = ["96px", "120px", "84px"];
+
+/**
+ * The statuses' links. They are the same five before the overview is read, with no counts yet, so the column and the
+ * chips keep their places when the counts arrive.
+ */
+function useStatusLinks(overview: OverviewView | null | undefined) {
+    const app = useApp();
+    return (
+        overview?.statuses.map((status) => ({
+            name: status.status.name as StatusName,
+            path: status.path,
+            countText: status.countText,
+        })) ??
+        STATUS_NAMES.map((name) => ({ name, path: app.routes.librarySection(LibrarySection[name]), countText: "" }))
+    );
+}
+
+/** The game count's placeholder beside a title or in a phone's toolbar, while the count is read. */
+export function CountSkeleton() {
+    return <Skeleton className="bd-lib-count-skeleton" width="72px" />;
+}
 
 function isSection(place: LibraryPlace, section: LibrarySection): boolean {
     return "section" in place && place.section === section;
@@ -112,14 +139,18 @@ export function ContentTitle({
 export function LibrarySide({
     overview,
     place,
+    loading = false,
     onNewList,
 }: {
     overview: OverviewView | null | undefined;
     place: LibraryPlace;
+    /** Whether the overview is being read, so the lists' places show placeholders. */
+    loading?: boolean;
     onNewList: () => void;
 }) {
     const app = useApp();
     const words = libraryStrings;
+    const statuses = useStatusLinks(overview);
     const sectionPath = (section: LibrarySection) => app.routes.librarySection(section);
     return (
         <nav className="bd-lib-nav" aria-label={words.sectionsNav}>
@@ -134,13 +165,13 @@ export function LibrarySide({
                         count={overview?.collectionCountText ?? ""}
                     />
                 </li>
-                {overview?.statuses.map((status) => (
-                    <li key={status.status.name}>
+                {statuses.map((status) => (
+                    <li key={status.name}>
                         <NavLink
                             to={status.path}
-                            current={"section" in place && place.section.name === status.status.name}
-                            icon={statusIcons[status.status.name as StatusName]}
-                            label={strings.libraryNotice.status[status.status.name]}
+                            current={"section" in place && place.section.name === status.name}
+                            icon={statusIcons[status.name]}
+                            label={strings.libraryNotice.status[status.name]}
                             count={status.countText}
                         />
                     </li>
@@ -186,6 +217,14 @@ export function LibrarySide({
                         />
                     </li>
                 ))}
+                {!overview &&
+                    loading &&
+                    LIST_PLACEHOLDERS.map((width) => (
+                        <li key={width} className="bd-lib-nav__placeholder" aria-hidden="true">
+                            <Skeleton className="bd-lib-nav__placeholder-icon" />
+                            <Skeleton width={width} />
+                        </li>
+                    ))}
                 {overview && overview.lists.length === 0 && (
                     <li>
                         <button type="button" className="bd-lib-nav__link" onClick={onNewList}>
@@ -214,6 +253,7 @@ export function LibraryTabs({ overview, place }: { overview: OverviewView | null
     // With nothing in the collection every chip would count zero, so only the tabs show. A chip chosen before the last
     // game left stays, so the player can go back to All.
     const collectionEmpty = overview != null && overview.collectionCount === 0 && isSection(place, LibrarySection.All);
+    const statuses = useStatusLinks(overview);
     const track = useRef<HTMLDivElement>(null);
     // A track that scrolls, as at a large zoom, shows the current link: it is centred without scrolling the page. The
     // labels change size after the first layout when the web font arrives or the text size changes, so it is centred
@@ -269,13 +309,13 @@ export function LibraryTabs({ overview, place }: { overview: OverviewView | null
                     >
                         {words.allGames} {overview?.collectionCountText ?? ""}
                     </Chip>
-                    {overview?.statuses.map((status) => (
+                    {statuses.map((status) => (
                         <Chip
-                            key={status.status.name}
+                            key={status.name}
                             to={status.path}
-                            current={"section" in place && place.section.name === status.status.name}
+                            current={"section" in place && place.section.name === status.name}
                         >
-                            {strings.libraryNotice.status[status.status.name]} {status.countText}
+                            {strings.libraryNotice.status[status.name]} {status.countText}
                         </Chip>
                     ))}
                 </div>

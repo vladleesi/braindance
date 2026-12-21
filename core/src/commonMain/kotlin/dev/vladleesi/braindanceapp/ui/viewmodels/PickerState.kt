@@ -9,7 +9,7 @@ import dev.vladleesi.braindanceapp.data.repository.LibraryCaps
 sealed interface PickerState {
     data object Closed : PickerState
 
-    /** The game's standing or the lists are being read. */
+    /** Where the game stands is being read, because the screen that opened the picker did not know. */
     data class Loading(
         val gameId: Long,
     ) : PickerState
@@ -20,14 +20,19 @@ sealed interface PickerState {
     ) : PickerState
 
     /**
-     * [standing] decides what the status radios show. [lists] are the player's lists in creation order, and
-     * [canCreateList] is false once the account's list limit is reached, with [caps] naming it.
+     * [standing] decides what the status radios show, and they can be used at once. [lists] are the player's lists in
+     * creation order, ticked for the ones the game is on. [listsKnown] is false while the lists or the game's place on
+     * them are still being read: then no list can be ticked, and [lists] has every list already known, none ticked, so
+     * the picker can keep their room. [caps] is null until the lists are read, and [listsFailed] is set when reading
+     * them failed. [canCreateList] is false once the account's list limit is reached, with [caps] naming it.
      */
     data class Open(
         val gameId: Long,
         val standing: GameStanding,
         val lists: List<PickerList>,
+        val listsKnown: Boolean,
+        val listsFailed: Boolean,
         val canCreateList: Boolean,
-        val caps: LibraryCaps,
+        val caps: LibraryCaps?,
     ) : PickerState
 }

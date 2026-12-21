@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { LibrarySection, LoadStatus, MoreKind } from "braindance";
@@ -187,6 +189,24 @@ describe("Library pages", () => {
         expect(screen.getByRole("link", { name: /Game 1/ })).toBeTruthy();
     });
 
+    it("shows a new sort's reload as the page's top-edge bar, which stands over the page and moves no game", async () => {
+        const cards = [libraryCard(1)];
+        await renderApp("/library", appWith(libraryView({ results: libraryResults({ reloading: true }, cards) })));
+        const results = document.querySelector(".bd-results") as HTMLElement;
+        const bar = results.querySelector(".bd-progress") as HTMLElement;
+        expect(bar, "the app's fixed bar, not a line in the flow above the games").toBeTruthy();
+        expect(bar.getAttribute("aria-hidden")).toBe("true");
+        expect(within(results).getByRole("progressbar", { name: words.loading })).toBeTruthy();
+        // Everything else ahead of the games is hidden from sight, so the games start where they did.
+        const before = [...results.children].slice(
+            0,
+            [...results.children].indexOf(results.querySelector("ul") as Element),
+        );
+        expect(before.every((child) => child.matches(".bd-progress, .bd-visually-hidden"))).toBe(true);
+        const sheet = readFileSync(resolve(import.meta.dirname, "../styles/ui.css"), "utf8");
+        expect(sheet).toMatch(/\.bd-progress \{\s*position: fixed;/);
+    });
+
     it("sends the search and the sort to Kotlin and names its controls", async () => {
         const fake = appWith(libraryView());
         await renderApp("/library", fake);
@@ -194,7 +214,8 @@ describe("Library pages", () => {
         expect(search.getAttribute("maxlength")).toBe("100");
         await userEvent.type(search, "ab");
         expect(fake.libraries[0]?.setSearch).toHaveBeenLastCalledWith("b");
-        await userEvent.selectOptions(screen.getByRole("combobox", { name: words.sortLabel }), "Name");
+        await userEvent.click(screen.getByRole("button", { name: new RegExp(`^${words.sortLabel}`) }));
+        await userEvent.click(screen.getByRole("option", { name: words.sortName }));
         expect(fake.libraries[0]?.setSort).toHaveBeenCalledOnce();
     });
 
@@ -315,6 +336,67 @@ describe("Library pages", () => {
     });
 });
 
+describe("The library's placeholders while it loads, so nothing moves when it arrives (owner 2026-12-20)", () => {
+    const firstLoad = () => libraryView({ overview: null, results: libraryResults({ phase: LoadStatus.Loading }) });
+
+    it("holds the count's place beside the title with a 72px placeholder, and then shows the count there", async () => {
+        const fake = appWith(firstLoad());
+        await renderApp("/library", fake);
+        const note = document.querySelector(".bd-lib-content-title__note") as HTMLElement;
+        const placeholder = note.querySelector(".bd-lib-count-skeleton") as HTMLElement;
+        expect(placeholder.style.width).toBe("72px");
+        expect(placeholder.getAttribute("aria-hidden")).toBe("true");
+        act(() => fake.libraries[0]?.state.set(libraryView()));
+        expect(document.querySelector(".bd-lib-content-title__note")?.textContent).toBe(words.games(2, "2"));
+        expect(document.querySelector(".bd-lib-count-skeleton")).toBeNull();
+    });
+
+    it("holds the count's place in a phone's toolbar", async () => {
+        media.desktop = false;
+        await renderApp("/library", appWith(firstLoad()));
+        expect(document.querySelector(".bd-lib-toolbar__count .bd-lib-count-skeleton")).toBeTruthy();
+    });
+
+    it("keeps the five statuses in the side column with no counts, and three list placeholders under Lists", async () => {
+        await renderApp("/library", appWith(firstLoad()));
+        const side = document.querySelector(".bd-lib-side") as HTMLElement;
+        for (const name of ["Playing", "Completed", "Backlog", "Paused", "Dropped"] as const) {
+            const link = within(side).getByRole("link", { name: new RegExp(`^${strings.libraryNotice.status[name]}`) });
+            expect(link.querySelector(".bd-lib-nav__count")?.textContent).toBe("");
+        }
+        const placeholders = side.querySelectorAll(".bd-lib-nav__placeholder");
+        expect([...placeholders].map((row) => (row.lastElementChild as HTMLElement).style.width)).toEqual([
+            "96px",
+            "120px",
+            "84px",
+        ]);
+        expect([...placeholders].every((row) => row.getAttribute("aria-hidden") === "true")).toBe(true);
+    });
+
+    it("draws no list placeholders once the overview could not be read", async () => {
+        await renderApp("/library", appWith(libraryView({ overview: null, overviewFailed: true })));
+        expect(document.querySelector(".bd-lib-nav__placeholder")).toBeNull();
+    });
+
+    it("keeps the five status chips on a phone before the counts come", async () => {
+        media.desktop = false;
+        await renderApp("/library", appWith(firstLoad()));
+        const chips = document.querySelectorAll(".bd-lib-tabs__row--chips .bd-chip");
+        expect(chips).toHaveLength(6);
+    });
+
+    it("draws three list cards' placeholders on the Lists page, not covers", async () => {
+        await renderApp(
+            "/library/lists",
+            appWith(libraryView({ overview: null }, LibrarySection.Lists), LibrarySection.Lists),
+        );
+        const cards = document.querySelectorAll(".bd-lib-lists .bd-lib-list-card--placeholder");
+        expect(cards).toHaveLength(3);
+        expect(cards[0]?.querySelector(".bd-lib-list-card__stack-placeholder")).toBeTruthy();
+        expect(document.querySelector(".bd-grid--covers, .bd-lib-skel-card")).toBeNull();
+    });
+});
+
 describe("The library on a phone, as the design has it", () => {
     it("is headed Library, and puts the part's name in the tab title", async () => {
         media.desktop = false;
@@ -418,7 +500,7 @@ describe("The library on a phone, as the design has it", () => {
             const radio = within(view).getByRole("radio", { name });
             expect(radio.closest("label")?.querySelector("svg")).toBeTruthy();
         }
-        expect(within(toolbar).getByRole("combobox", { name: words.sortLabel })).toBeTruthy();
+        expect(within(toolbar).getByRole("button", { name: new RegExp(`^${words.sortLabel}`) })).toBeTruthy();
     });
 
     it("has no plus on a cover: the more button is for a mouse and a screen reader", async () => {

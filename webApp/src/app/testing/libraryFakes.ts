@@ -135,11 +135,16 @@ export function libraryListView(overrides: Partial<Record<keyof LibraryListView,
 }
 
 export function pickerView(overrides: Partial<Record<keyof PickerView, unknown>> = {}): PickerView {
+    // As Kotlin has it, only an open picker has read the lists, and every other kind has none.
+    const open = (overrides.kind ?? PickerKind.Open) === PickerKind.Open;
     return {
         kind: PickerKind.Open,
         standing: StandingKind.NotInLibrary,
         status: null,
-        lists: [{ id: LIST_ID, name: "Co-op nights", count: 2, countText: "2", ticked: false }],
+        lists: open ? [{ id: LIST_ID, name: "Co-op nights", count: 2, countText: "2", ticked: false }] : [],
+        listsKnown: open,
+        listsRead: open,
+        listsFailed: false,
         canCreateList: true,
         maxLists: 50,
         maxGamesPerList: 500,
@@ -156,6 +161,8 @@ export interface FakePicker {
     removeFromCollection: ReturnType<typeof vi.fn>;
     removeFromWishlist: ReturnType<typeof vi.fn>;
     toggleList: ReturnType<typeof vi.fn>;
+    removeFromList: ReturnType<typeof vi.fn>;
+    prefetch: ReturnType<typeof vi.fn>;
     createList: ReturnType<typeof vi.fn>;
 }
 
@@ -170,6 +177,8 @@ export function fakePicker(): FakePicker {
         removeFromCollection: vi.fn(),
         removeFromWishlist: vi.fn(),
         toggleList: vi.fn(),
+        removeFromList: vi.fn(),
+        prefetch: vi.fn(),
         createList: vi.fn(() => null),
     };
 }

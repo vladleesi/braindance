@@ -167,6 +167,8 @@ export const librarySignIn = "Sign in";
 
 export const librarySortAdded = "Recently added";
 
+export const librarySortBy = "Sort by";
+
 export const librarySortLabel = "Sort";
 
 export const librarySortListOrder = "List order";

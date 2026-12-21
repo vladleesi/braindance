@@ -93,8 +93,6 @@ describe("Focus after the picker as a centred dialog closes (pitfall 18)", () =>
         (pill.closest('[role="cell"]') as HTMLElement).style.display = "none";
         await userEvent.keyboard("{Escape}");
         await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-        expect(document.activeElement).toBe(
-            within(first).getByRole("button", { name: words.rowMenu.moreName("Hades") }),
-        );
+        expect(document.activeElement).toBe(within(first).getByRole("button", { name: words.row.moreName("Hades") }));
     });
 });

@@ -272,17 +272,31 @@ attention. Nothing else in the app asks this way.
 Undo or View list, with a 44 dp target. It stays 6 seconds, or 4 without an action, and waits while a sheet or dialog
 covers the page (`LibraryNoticeHost`, `Toast`).
 
-**Collection picker.** One picker adds a game to the collection and the lists: a bottom sheet with a grabber on phones
-(`CollectionPickerSheet`), a popover under the button on computers that flips above and scrolls only its lists, or a
-centred dialog when no side has room (`PickerParts.tsx`). Choices save as they are made.
+**Collection picker.** One picker adds a game to the collection and the lists, everywhere: the game page's buttons,
+a cover's "…", a row's status pill and "…", and the phone's sheet. It opens ready from where the screen shows the game,
+so its statuses work at once, and only the list boxes wait while the game's lists are read, keeping their rows. It is a
+bottom sheet with a grabber on phones (`CollectionPickerSheet`), a popover under the button on computers that flips
+above and scrolls only its lists (a list row's scrolls whole, under its footer), or a centred dialog when no side has
+room (`PickerParts.tsx`). Choices save as they
+are made. Statuses are 48 px rows with a 28 px round mark holding the status's icon: a line around a muted icon, or
+filled with the inverse colour on a tinted row with a 600 label when chosen. Lists are 18 px boxes centred in the same
+28 px column, and New list and a removal line up with the marks. A popover is 340 px wide.
 
-**Row menus.** A web list row on a computer has two menus (`RowMenu.tsx`). Its status pill opens the five statuses,
-and More opens everything else: the lists with a box each, New list, and the red remove item last, under a divider.
-The wishlist's More starts with the statuses that move the game to the collection, and a list's More starts with
-removing it from that list. A status is never offered twice in one row. Menus hang 6 px under their button (the pill's
-from its left edge, More's from its right), open upward near the window's bottom, and have 44 px items. A phone's row
-keeps one 44 px More button that opens the collection picker's sheet. Removal confirms with the Undo toast, never a
-question.
+**Picker parts.** A web list row on a computer opens the picker under the button pressed (`RowPicker` in
+`PickerParts.tsx`), never a second menu. The status pill opens the picker's statuses alone: 240 px, the five rows, no
+hints, heading or footer, and a choice closes it. "…" opens the picker without its statuses where the pill shows them,
+the whole picker with the wishlist's note on the wishlist, and the whole picker starting with "Remove from" the list on
+a list, as the phone's sheet does there. A picker hangs 6 px under its button (the pill's from its left edge, "…"'s
+from its right) and opens upward near the window's bottom. Removal confirms with the Undo toast, never a question. Do
+not add a second dialog, menu, or component for a job an existing one already does.
+
+**Sort.** The sort opens its own list on a computer, 272 px under the pill and lined up on its right, with a check on
+the current sort, and a "Sort by" sheet on a phone (`SortControl.tsx`). A choice closes either.
+
+**Placeholders.** A placeholder has the size of what replaces it, so nothing moves when data arrives: the game count
+beside the title, the statuses and three list rows in the side column, list cards on the Lists page, covers with two
+title lines in the grid, and table rows. While the next page loads, six covers or four rows hold its first games'
+places. A new sort shows the page's top-edge bar, which takes no room.
 
 **Sign-out dialogs.** Signing out with unsaved changes, and a session that ends with changes lost, ask in the dialog
 above (`SignOutDialogs`).
@@ -329,7 +343,7 @@ Sentence case. Buttons start with a verb ("Add to collection", "Sign in"). Dates
 | Theme picker (Appearance) | [`ThemePicker.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/ThemePicker.kt) |
 | Navigation | [`BottomBar.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/BottomBar.kt) |
 | Collection picker (sheet, popover, and dialog) | [`CollectionPickerSheet.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/library/CollectionPickerSheet.kt), [`PickerParts.tsx`](../../webApp/src/app/components/library/PickerParts.tsx) |
-| Row menus (status and More) | [`RowMenu.tsx`](../../webApp/src/app/components/library/RowMenu.tsx) |
+| Sort (list and sheet) | [`SortControl.tsx`](../../webApp/src/app/components/library/SortControl.tsx) |
 | Toast with an action | [`LibraryNoticeHost.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/library/LibraryNoticeHost.kt), [`Toast.tsx`](../../webApp/src/app/components/shell/Toast.tsx) |
 | Dialog | [`AppDialog.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/AppDialog.kt), used by [`SignOutDialogs.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/screens/SignOutDialogs.kt) and [`ListDialogs.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/library/ListDialogs.kt) |
 | Danger button | [`Buttons.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/Buttons.kt) (`DangerButton`) |

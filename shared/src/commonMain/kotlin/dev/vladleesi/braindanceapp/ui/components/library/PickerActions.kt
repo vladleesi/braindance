@@ -15,6 +15,8 @@ internal class PickerActions(
     val onCreateList: (String) -> ListFormProblem?,
     val onRemoveFromCollection: () -> Unit,
     val onRemoveFromWishlist: () -> Unit,
+    /** Takes the game off the list the picker was opened from, by its ID. */
+    val onRemoveFromList: (String) -> Unit,
     val onRetry: () -> Unit,
     val onDone: () -> Unit,
     val onClose: () -> Unit,

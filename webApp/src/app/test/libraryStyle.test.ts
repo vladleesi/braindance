@@ -73,13 +73,13 @@ describe("The library's style sheet", () => {
         // starts where the label above it does. The scrolling lists keep that much room, so the fill is not clipped.
         const padding = (declarations: string) => declarations.match(/padding: \d+(?:px)? (\d+)px/)?.[1];
         const row = rule(".bd-picker__option");
-        expect(padding(row)).toBe("8");
-        expect(px(row, "margin-inline")).toBe(-8);
-        expect(px(rule(".bd-picker__new"), "margin-inline")).toBe(-8);
+        expect(padding(row)).toBe("12");
+        expect(px(row, "margin-inline")).toBe(-12);
+        expect(px(rule(".bd-picker__action"), "margin-inline")).toBe(-12);
         expect(rule(".bd-picker__legend")).not.toMatch(/padding: 0 [1-9]/);
         const lists = rule(".bd-picker--pinned .bd-picker__lists");
-        expect(lists).toContain("margin: -4px -8px;");
-        expect(lists).toContain("padding: 4px 8px;");
+        expect(lists).toContain("margin: -4px -12px;");
+        expect(lists).toContain("padding: 4px 12px;");
     });
 
     it("rounds a toast by half its minimum height, so several lines of text stay inside its corners", () => {
@@ -149,5 +149,17 @@ describe("The library's style sheet", () => {
                 touch,
             ),
         ).toContain("pointer-events: none;");
+    });
+
+    it("gives every sheet and dialog over the page a surface of its own, since the modal's panel has none", () => {
+        expect(rule(".bd-modal__panel")).not.toContain("background");
+        for (const panel of [".bd-picker", ".bd-modal__panel--sheet.bd-sort-sheet"]) {
+            expect(rule(panel), panel).toContain("background: var(--bd-surface);");
+        }
+    });
+
+    it("lets a row's picker that the window caps scroll whole, with no part of it squeezed", () => {
+        expect(rule(".bd-picker--row")).toContain("overflow-y: auto;");
+        expect(rule(".bd-picker--row > *")).toContain("flex-shrink: 0;");
     });
 });

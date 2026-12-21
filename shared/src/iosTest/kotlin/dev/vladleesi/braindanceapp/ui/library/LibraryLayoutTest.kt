@@ -178,11 +178,13 @@ class LibraryLayoutTest {
                     7,
                     GameStanding.InCollection(LibraryStatus.Playing),
                     lists,
-                    true,
-                    LibraryCaps(5000, 50, 500, 5000),
+                    listsKnown = true,
+                    listsFailed = false,
+                    canCreateList = true,
+                    caps = LibraryCaps(5000, 50, 500, 5000),
                 )
             val target = PickerTarget(7, "A game with a long name that goes on", null, false, null, null)
-            val actions = PickerActions({}, {}, { null }, {}, {}, {}, {}, {})
+            val actions = PickerActions({}, {}, { null }, {}, {}, {}, {}, {}, {})
             for (size in sizes) {
                 inSize(size) { CollectionPickerContent(target, state, null, actions) }
                 onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Done"))

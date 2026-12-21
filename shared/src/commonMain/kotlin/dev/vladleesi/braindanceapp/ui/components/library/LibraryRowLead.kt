@@ -2,20 +2,14 @@
 
 package dev.vladleesi.braindanceapp.ui.components.library
 
-import Check
 import Heart
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
-import dev.vladleesi.braindanceapp.data.library.LibraryStatus
 import dev.vladleesi.braindanceapp.data.repository.GameStanding
 import dev.vladleesi.braindanceapp.data.repository.label
 import dev.vladleesi.braindanceapp.resources.Res
 import dev.vladleesi.braindanceapp.resources.library_card_to_be_announced
 import dev.vladleesi.braindanceapp.resources.library_card_unavailable_body
-import dev.vladleesi.braindanceapp.ui.style.icons.Clock
-import dev.vladleesi.braindanceapp.ui.style.icons.Dropped
-import dev.vladleesi.braindanceapp.ui.style.icons.Pause
-import dev.vladleesi.braindanceapp.ui.style.icons.Play
 import dev.vladleesi.braindanceapp.ui.viewmodels.LibraryItem
 import org.jetbrains.compose.resources.stringResource
 
@@ -27,16 +21,6 @@ internal class LibraryRowLead(
     val text: String?,
     val icon: ImageVector?,
 )
-
-private fun LibraryStatus.icon(): ImageVector =
-    when (this) {
-        LibraryStatus.Playing -> Play
-        LibraryStatus.Completed -> Check
-        LibraryStatus.Backlog -> Clock
-        LibraryStatus.Paused -> Pause
-        LibraryStatus.Dropped -> Dropped
-        LibraryStatus.Wishlist -> Heart
-    }
 
 /**
  * What a row says before the date. A wishlist row starts with when the game comes out. The status follows, with its
