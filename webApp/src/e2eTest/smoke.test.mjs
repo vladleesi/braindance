@@ -47,7 +47,9 @@ const STORAGE_KEYS = [
     "braindance.libraryView",
 ];
 
-const SHELVES_WITH_CARDS = `[...document.querySelectorAll('main section')]
+// Home's banner is a section with game links too, but it is not a shelf.
+const SHELF = "main section:not(.bd-hero)";
+const SHELVES_WITH_CARDS = `[...document.querySelectorAll('${SHELF}')]
     .filter((s) => s.querySelector('a[href^="/games/"], a[href^="/giveaway/"], a[href^="/events/"]')).length`;
 const LOAD_MORE = `[...document.querySelectorAll('main button')].some((b) => b.textContent.trim() === 'Load more')`;
 const TRY_AGAIN_COUNT = `[...document.querySelectorAll('main button')]
@@ -249,8 +251,10 @@ function fixtureJourneys() {
     journey("1. Home shows five shelves with cards, in order", async (page) => {
         await page.open("/", `${SHELVES_WITH_CARDS} === 5`);
         const titles = await page.evaluate(
-            `[...document.querySelectorAll('main section h2')].map((h) => h.textContent.trim())`,
+            `[...document.querySelectorAll('${SHELF} h2')].map((h) => h.textContent.trim())`,
         );
+        // The banner shows three covers: two from Popular and one from Most anticipated.
+        assert.equal(await page.evaluate(`document.querySelectorAll('main .bd-hero__cover').length`), 3);
         assert.deepEqual(titles, [
             "Popular right now",
             "Releasing this week",
@@ -266,9 +270,9 @@ function fixtureJourneys() {
         async (page) => {
             await page.open("/");
             const href = await page.evaluate(
-                `document.querySelector('main section a[href^="/games/"]').getAttribute('href')`,
+                `document.querySelector('${SHELF} a[href^="/games/"]').getAttribute('href')`,
             );
-            await page.evaluate(`document.querySelector('main section a[href="${href}"]').click()`);
+            await page.evaluate(`document.querySelector('${SHELF} a[href="${href}"]').click()`);
             await page.settle(
                 `location.pathname === "${href}" && document.querySelector('h1')?.textContent !== ${q(HOME_HEADING)}`,
             );
@@ -744,11 +748,11 @@ function liveJourneys() {
 
     journey("L3. The first game card opens its page with a heading and title", async (page) => {
         await page.open("/");
-        await page.settle(`!!document.querySelector('main section a[href^="/games/"]')`, LIVE_WAIT);
+        await page.settle(`!!document.querySelector('${SHELF} a[href^="/games/"]')`, LIVE_WAIT);
         const href = await page.evaluate(
-            `document.querySelector('main section a[href^="/games/"]').getAttribute('href')`,
+            `document.querySelector('${SHELF} a[href^="/games/"]').getAttribute('href')`,
         );
-        await page.evaluate(`document.querySelector('main section a[href="${href}"]').click()`);
+        await page.evaluate(`document.querySelector('${SHELF} a[href="${href}"]').click()`);
         await page.settle(
             `(() => {
                 const heading = document.querySelector('h1')?.textContent;
