@@ -89,8 +89,11 @@ import dev.vladleesi.braindanceapp.ui.viewmodels.RelatedGame
 import dev.vladleesi.braindanceapp.ui.viewmodels.RelatedGroup
 import dev.vladleesi.braindanceapp.ui.viewmodels.VersionOption
 import dev.vladleesi.braindanceapp.ui.viewmodels.VersionSelector
+import dev.vladleesi.braindanceapp.utils.COMPACT_SHOWN_CHOICES
+import dev.vladleesi.braindanceapp.utils.WIDE_SHOWN_CHOICES
 import dev.vladleesi.braindanceapp.utils.designLineHeight
 import dev.vladleesi.braindanceapp.utils.focusRing
+import dev.vladleesi.braindanceapp.utils.foldedChoices
 import dev.vladleesi.braindanceapp.utils.isFocusVisible
 import dev.vladleesi.braindanceapp.utils.rememberCachedImageRequest
 import dev.vladleesi.braindanceapp.utils.smoothResize
@@ -101,11 +104,6 @@ import dev.vladleesi.braindanceapp.ui.style.divider as dividerColor
 private const val ORIGIN_LINE_HEIGHT = 1.5f
 private const val ROW_TITLE_LINE_HEIGHT = 1.35f
 
-/** Choices a phone shows before "+N more": the selected one. */
-private const val COMPACT_SHOWN_CHOICES = 1
-
-/** Versions a wide layout shows before "+N more"; the selected one is always among them. */
-private const val WIDE_SHOWN_CHOICES = 6
 private const val COVER_ASPECT_RATIO = 3f / 4f
 private val ChevronSize = 18.dp
 private val RowCoverWidth = 48.dp
@@ -221,7 +219,7 @@ private fun <T> CollapsibleChoices(
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     val selectedIndex = choices.indexOfFirst(isSelected)
-    val collapsed = remember(choices, maxShown, selectedIndex) { collapsedChoices(choices, maxShown, selectedIndex) }
+    val collapsed = remember(choices, maxShown, selectedIndex) { foldedChoices(choices, maxShown, selectedIndex) }
     val shown = if (expanded) choices else collapsed
     FlowRow(
         modifier = Modifier.selectableGroup().smoothResize(),
@@ -246,21 +244,6 @@ private fun <T> CollapsibleChoices(
             )
         }
     }
-}
-
-/**
- * The choices a collapsed row shows: all of them when at most one would be hidden, otherwise the first [maxShown] in
- * order, with the one at [selectedIndex] in the last place if it is not among them.
- */
-internal fun <T> collapsedChoices(
-    choices: List<T>,
-    maxShown: Int,
-    selectedIndex: Int,
-): List<T> {
-    if (choices.size <= maxShown + 1) return choices
-    val indices = (0 until maxShown).toMutableList()
-    if (selectedIndex >= maxShown) indices[indices.lastIndex] = selectedIndex
-    return indices.map(choices::get)
 }
 
 @Composable

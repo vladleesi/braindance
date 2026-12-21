@@ -122,7 +122,8 @@ Headings use −2% to −3% letter spacing. Sentence case everywhere. Styles liv
 - **Web chrome.** From 768 px (48em at the default text size), a 72 px header holds the logo, the navigation, the
   search field, and the account menu, and a footer below every page holds what Braindance is, the theme picker, every
   page, the community and legal links, and the version. Narrower windows get a compact header and the bottom bar.
-  Sign-in and focused steps, such as deleting the account, keep a minimal header and no footer.
+  Sign-in and focused steps, such as deleting the account, keep a minimal header and no footer. While the app is in
+  alpha, both headers show an "Alpha" badge beside the logo and outside its link (`AlphaLabel.tsx`).
 - **Web breadcrumb.** A desktop page below the top level shows its trail in the same spot on every page: the first row
   of the page, 20 px under the header (`--bd-crumb-top`), at the page's left edge, 44 px tall. Render it only through
   `CrumbRow` in `Breadcrumb.tsx`, with any action for the row, such as Share, at its end. `CrumbRow` takes the
@@ -157,8 +158,11 @@ trail. The time reads "your time" only beside the logo. Phones set the facts in 
 spans the width. Featured games follow on the page ground, with their count beside the heading.
 
 **Long and missing content.** Titles wrap and are never cut. The developer is one line with an ellipsis at 280 dp on
-desktop and up to two lines on phones. Platforms show three, then a "+N" pill that expands the list in place. Missing
-data is hidden, never "Unknown" or "—". With one score, show one.
+desktop and up to two lines on phones. Platforms show three, then a 24 dp "+N" pill that expands the list in place. On a
+phone a finger may press anywhere on the fact, or on the web a 44 px frame around the pill. Editions and updates fold
+by one rule from `core` (`ChoiceFolding.kt`): a phone shows the chosen one and "Show N more", a wider layout six with
+the chosen one among them, and nothing folds when only one would be hidden. Missing data is hidden, never "Unknown" or
+"—". With one score, show one.
 
 **Sideways scrollers.** Every sideways scroller runs edge to edge on Android, iOS, and phone web: a shelf, the
 filter and status chips, the media strip, the library's chips. The row leaves the gutter, takes it back as padding, and
@@ -277,7 +281,9 @@ a cover's "…", a row's status pill and "…", and the phone's sheet. It opens 
 so its statuses work at once, and only the list boxes wait while the game's lists are read, keeping their rows. It is a
 bottom sheet with a grabber on phones (`CollectionPickerSheet`), a popover under the button on computers that flips
 above and scrolls only its lists (a list row's scrolls whole, under its footer), or a centred dialog when no side has
-room (`PickerParts.tsx`). Choices save as they
+room (`PickerParts.tsx`). On the game page it hangs 12 px under the row of buttons and never sends the page scrolling:
+whole in a tall window, else capped to the room below with the lists scrolling, then in compact rows, then scrolling
+whole above its footer, and above the row only when less than 160 px is left below. Choices save as they
 are made. Statuses are 48 px rows with a 28 px round mark holding the status's icon: a line around a muted icon, or
 filled with the inverse colour on a tinted row with a 600 label when chosen. Lists are 18 px boxes centred in the same
 28 px column, and New list and a removal line up with the marks. A popover is 340 px wide.
@@ -291,12 +297,19 @@ from its right) and opens upward near the window's bottom. Removal confirms with
 not add a second dialog, menu, or component for a job an existing one already does.
 
 **Sort.** The sort opens its own list on a computer, 272 px under the pill and lined up on its right, with a check on
-the current sort, and a "Sort by" sheet on a phone (`SortControl.tsx`). A choice closes either.
+the current sort, and a "Sort by" sheet on a phone (`SortControl.tsx`). Android and iOS always use the sheet
+(`LibraryToolbar.kt`), in the app's sheet frame (`AppBottomSheet.kt`), which the picker shares. A choice closes either.
+
+**View.** Grid and List end the count and sort line as an 80 by 42 pill in the control colour holding two 36 dp
+circles 2 apart, 3 in from its ends, the chosen one in the inverse colour with a 16 dp icon, in both themes
+(`LibraryViewToggle.kt`). Each circle's press area is the platform's touch square, wider than the pill.
 
 **Placeholders.** A placeholder has the size of what replaces it, so nothing moves when data arrives: the game count
 beside the title, the statuses and three list rows in the side column, list cards on the Lists page, covers with two
 title lines in the grid, and table rows. While the next page loads, six covers or four rows hold its first games'
-places. A new sort shows the page's top-edge bar, which takes no room.
+places. A new sort or search on the web shows the page's top-edge bar, which takes no room, and the game page's sweep
+of light over each game still shown, in its place, until the new order arrives (`shimmer.css`). A background reload
+shows the bar alone. Android and iOS sort on the device at once and need neither.
 
 **Sign-out dialogs.** Signing out with unsaved changes, and a session that ends with changes lost, ask in the dialog
 above (`SignOutDialogs`).
@@ -343,7 +356,9 @@ Sentence case. Buttons start with a verb ("Add to collection", "Sign in"). Dates
 | Theme picker (Appearance) | [`ThemePicker.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/ThemePicker.kt) |
 | Navigation | [`BottomBar.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/BottomBar.kt) |
 | Collection picker (sheet, popover, and dialog) | [`CollectionPickerSheet.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/library/CollectionPickerSheet.kt), [`PickerParts.tsx`](../../webApp/src/app/components/library/PickerParts.tsx) |
-| Sort (list and sheet) | [`SortControl.tsx`](../../webApp/src/app/components/library/SortControl.tsx) |
+| Sort (list and sheet) | [`SortControl.tsx`](../../webApp/src/app/components/library/SortControl.tsx), [`LibraryToolbar.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/library/LibraryToolbar.kt) |
+| Bottom sheet frame | [`AppBottomSheet.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/AppBottomSheet.kt) |
+| Alpha badge (web header) | [`AlphaLabel.tsx`](../../webApp/src/app/components/ui/AlphaLabel.tsx) |
 | Toast with an action | [`LibraryNoticeHost.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/library/LibraryNoticeHost.kt), [`Toast.tsx`](../../webApp/src/app/components/shell/Toast.tsx) |
 | Dialog | [`AppDialog.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/AppDialog.kt), used by [`SignOutDialogs.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/screens/SignOutDialogs.kt) and [`ListDialogs.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/library/ListDialogs.kt) |
 | Danger button | [`Buttons.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/Buttons.kt) (`DangerButton`) |

@@ -16,6 +16,7 @@ import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -84,6 +85,35 @@ class LibraryScreenSemanticsTest {
                 hasText("Name") and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton),
             ).performClick()
             waitUntil(timeoutMillis = 3_000) { fake.shelfRequests.any { it.sort == LibrarySort.Name } }
+        }
+
+    /** Owner batch 2026-12-20, item 2: the sort is the design's "Sort by" sheet on Android and iOS, not a dropdown. */
+    @Test
+    fun theSortIsTheDesignsSortBySheetWithCloseAndTheCurrentSortChecked() =
+        runComposeUiTest {
+            val fake = screen()
+            onNodeWithContentDescription("Sort by, Recently added").performClick()
+            waitForIdle()
+            onNode(hasText("Sort by") and isHeading()).assertExists()
+            val radio = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton)
+            onNode(hasText("Recently added") and radio).assertIsSelected()
+            onNode(hasText("Name") and radio).assertExists()
+            onNode(hasText("Release date") and radio).assertExists()
+            val close = onNodeWithContentDescription("Close").fetchSemanticsNode()
+            assertTrue(close.size.width >= 44 * density.density, "Close is a finger's 44 dp: ${close.size}")
+            onNodeWithContentDescription("Close").performClick()
+            waitUntil(
+                timeoutMillis = 3_000,
+            ) { onAllNodes(hasText("Sort by") and isHeading()).fetchSemanticsNodes().isEmpty() }
+
+            onNodeWithContentDescription("Sort by, Recently added").performClick()
+            waitForIdle()
+            onNode(hasText("Release date") and radio).performClick()
+            waitUntil(timeoutMillis = 3_000) { fake.shelfRequests.any { it.sort == LibrarySort.Release } }
+            waitUntil(
+                timeoutMillis = 3_000,
+            ) { onAllNodes(hasText("Sort by") and isHeading()).fetchSemanticsNodes().isEmpty() }
+            onNodeWithContentDescription("Sort by, Release date").assertExists()
         }
 
     @Test

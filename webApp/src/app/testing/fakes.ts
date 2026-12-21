@@ -396,7 +396,7 @@ export function gamePage(
     name = "Phantom Blade Zero",
     overrides: Partial<Record<keyof GamePage, unknown>> = {},
 ): GamePage {
-    return {
+    const page = {
         id: 42,
         releaseId: 42,
         name,
@@ -435,6 +435,10 @@ export function gamePage(
         shareUrl: "https://app.test/games/42",
         ...overrides,
     } as unknown as GamePage;
+    // Kotlin folds a long row of versions (ChoiceFoldingTest). A test that gives only the versions has none folded.
+    const fold = page as unknown as { foldedVersions?: () => unknown };
+    fold.foldedVersions ??= () => page.versions;
+    return page;
 }
 
 /** The two-version chips of game 42: the base game and its deluxe edition, with [selected] chosen. */

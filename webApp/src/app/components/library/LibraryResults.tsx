@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import type { LibraryCard, LibraryResults, LibrarySortKey } from "braindance";
-import { type ReactNode, useId } from "react";
+import { type ReactNode, useId, useState } from "react";
 import { useApp, usePreferences } from "../../bridge/AppContext";
 import { LibraryViewKind } from "../../bridge/preferences";
 import { useObservable } from "../../bridge/useObservable";
@@ -28,6 +28,7 @@ import {
 import { libraryStrings } from "./libraryStrings";
 import type { PickerIntent } from "./PickerParts";
 import { SortControl } from "./SortControl";
+import "../ui/shimmer.css";
 
 const words = libraryStrings;
 const cardSizes = "(width < 48em) 45vw, 12.5rem";
@@ -260,6 +261,19 @@ export function ResultsBody({
     // While the next page is read, its first games' places hold placeholders, as the design draws them: six covers, or
     // four rows.
     const pending = results.phase.name !== "Loading" && results.more.name === "Loading" ? (row ? 4 : 6) : 0;
+    // The games on screen are about to move only when a new sort or search reads them again, so only then does a light
+    // sweep over them. A background reload after a change elsewhere keeps the bar alone. Kotlin names the new sort
+    // before its read starts, so the games are known to be in the order of [loadedFor] only once a read has finished
+    // well, or while none are shown.
+    const asked = `${results.sort.name}\n${results.query ?? ""}`;
+    const [loadedFor, setLoadedFor] = useState(asked);
+    const [wasReloading, setWasReloading] = useState(results.reloading);
+    if (wasReloading !== results.reloading) {
+        setWasReloading(results.reloading);
+        if (!results.reloading && !results.reloadFailed) setLoadedFor(asked);
+    }
+    if (!results.reloading && results.cards.length === 0 && loadedFor !== asked) setLoadedFor(asked);
+    const resorting = results.reloading && loadedFor !== asked;
     switch (results.phase.name) {
         case "Loading":
             return (
@@ -289,7 +303,10 @@ export function ResultsBody({
             return <EmptyBlock>{results.query == null ? empty : words.noMatches(results.query)}</EmptyBlock>;
         default:
             return (
-                <div className="bd-results" aria-busy={results.reloading || undefined}>
+                <div
+                    className={classes("bd-results", resorting && "bd-results--resorting")}
+                    aria-busy={results.reloading || undefined}
+                >
                     {/* The page's top-edge bar stands over the page, so the games stay put as it comes and goes. */}
                     {results.reloading && (
                         <>

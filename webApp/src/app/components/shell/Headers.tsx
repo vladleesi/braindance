@@ -7,6 +7,7 @@ import { Link } from "../../router/Link";
 import type { PageFrame } from "../../router/pages";
 import { useLocation } from "../../router/RouterContext";
 import { strings } from "../../strings";
+import { AlphaLabel } from "../ui/AlphaLabel";
 import { IconButton } from "../ui/Button";
 import { classes } from "../ui/classes";
 import { Icon } from "../ui/Icon";
@@ -31,7 +32,7 @@ function NotificationsButton() {
 }
 
 /**
- * The desktop header: the wordmark, the five tabs with the current one marked by the trail stripes, search,
+ * The desktop header: the wordmark and the alpha label, the five tabs with the current one marked by the trail stripes, search,
  * notifications, and the account menu. The minimal form, for sign-in, has only the wordmark and a way out: back to the
  * page before, or the end of a page's focused step when [onClose] is given.
  */
@@ -41,9 +42,12 @@ export function DesktopHeader({ frame, onClose }: { frame: PageFrame; onClose?: 
     return (
         <header className="bd-header">
             <div className="bd-header__inner">
-                <Link to={app.routes.home()} className="bd-header__logo" aria-label={strings.homeLink}>
-                    <HeaderLogo />
-                </Link>
+                <div className="bd-header__brand">
+                    <Link to={app.routes.home()} className="bd-header__logo" aria-label={strings.homeLink}>
+                        <HeaderLogo />
+                    </Link>
+                    <AlphaLabel />
+                </div>
                 {frame.chrome === "minimal" ? (
                     <>
                         <span className="bd-header__spacer" />
@@ -90,14 +94,17 @@ export function DesktopHeader({ frame, onClose }: { frame: PageFrame; onClose?: 
     );
 }
 
-/** The phone header: the mark, search, notifications, and Profile. */
+/** The phone header: the mark and the alpha label, search, notifications, and Profile. */
 export function MobileHeader({ frame }: { frame: PageFrame }) {
     const app = useApp();
     return (
         <header className="bd-mobile-header">
-            <Link to={app.routes.home()} className="bd-mobile-header__logo" aria-label={strings.homeLink}>
-                <Mark />
-            </Link>
+            <div className="bd-mobile-header__brand">
+                <Link to={app.routes.home()} className="bd-mobile-header__logo" aria-label={strings.homeLink}>
+                    <Mark />
+                </Link>
+                <AlphaLabel />
+            </div>
             <SearchField variant="mobile" />
             <NotificationsButton />
             <Link

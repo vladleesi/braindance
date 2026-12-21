@@ -148,7 +148,9 @@ function GameContent({ game, view, holder }: { game: GameDetails; view: GameView
         />
     ) : undefined;
     const rail = hasRail(game) ? <GameRail game={game} /> : null;
-    const versions = game.versions.length > 1 && <Versions versions={game.versions} onSelect={selectVersion} />;
+    const versions = game.versions.length > 1 && (
+        <Versions versions={game.versions} fold={(phone) => game.foldedVersions(phone)} onSelect={selectVersion} />
+    );
     const overview = (game.summary || game.highlights.length > 0 || game.adult) && <Overview game={game} />;
     const media = game.media.length > 0 && (
         <MediaSection game={game} selected={index} onSelect={setSelected} onOpen={openViewer} />

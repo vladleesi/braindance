@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { LibrarySection, LoadStatus, MoreKind } from "braindance";
+import { LibrarySection, LibrarySortKey, LoadStatus, MoreKind } from "braindance";
 import { describe, expect, it, vi } from "vitest";
 import { LibraryViewKind } from "../bridge/preferences";
 import { libraryStrings } from "../components/library/libraryStrings";
@@ -205,6 +205,36 @@ describe("Library pages", () => {
         expect(before.every((child) => child.matches(".bd-progress, .bd-visually-hidden"))).toBe(true);
         const sheet = readFileSync(resolve(import.meta.dirname, "../styles/ui.css"), "utf8");
         expect(sheet).toMatch(/\.bd-progress \{\s*position: fixed;/);
+    });
+
+    /** Owner batch 2026-12-20: shimmers while the library sorts. */
+    it("sweeps a shimmer over the games in place while a new sort or search loads, and not for a background reload", async () => {
+        const cards = [libraryCard(1), libraryCard(2)];
+        const fake = appWith(libraryView({ results: libraryResults({}, cards) }));
+        await renderApp("/library", fake);
+        const sweeping = () => document.querySelector(".bd-results")?.classList.contains("bd-results--resorting");
+        const show = (overrides: Record<string, unknown>) =>
+            act(() => fake.libraries[0]?.state.set(libraryView({ results: libraryResults(overrides, cards) })));
+        show({ reloading: true });
+        expect(sweeping(), "a background reload with the same sort and search").toBe(false);
+        show({});
+        // As Kotlin does it: the new sort first, then its read.
+        show({ sort: LibrarySortKey.Name });
+        show({ reloading: true, sort: LibrarySortKey.Name });
+        expect(sweeping(), "a new sort").toBe(true);
+        expect(screen.getByRole("link", { name: /Game 1/ }), "the games stay").toBeTruthy();
+        show({ sort: LibrarySortKey.Name });
+        expect(sweeping(), "the new order has arrived").toBe(false);
+        show({ reloading: true, sort: LibrarySortKey.Name });
+        expect(sweeping(), "a background reload after the sort").toBe(false);
+        show({ sort: LibrarySortKey.Name });
+        show({ sort: LibrarySortKey.Name, query: "zel" });
+        show({ reloading: true, sort: LibrarySortKey.Name, query: "zel" });
+        expect(sweeping(), "a new search").toBe(true);
+        const sheet = readFileSync(resolve(import.meta.dirname, "../components/library/library.css"), "utf8");
+        expect(sheet).toMatch(
+            /\.bd-results--resorting [^{]*\.bd-lib-grid__item[^{]*::after \{[^}]*animation: bd-shimmer/,
+        );
     });
 
     it("sends the search and the sort to Kotlin and names its controls", async () => {

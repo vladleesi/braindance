@@ -117,8 +117,9 @@ export function forgetMeasuredPinned() {
 
 /**
  * Places a popover under [row], the buttons it belongs to, as [placeUnderRow] decides, and keeps it there: it is placed
- * again only when the window, the row, or what the popover holds changes size, and that changes its cap, never where it
- * stands. It is in page coordinates, so the page scrolls it with the row. A toast that would cover it stands aside.
+ * again only when the window, the row, or what the popover holds changes size, and that changes its cap and rows, never
+ * its side, unless the room under the row is gone. It is in page coordinates, so the page scrolls it with the row. A
+ * toast that would cover it stands aside.
  * Returns what stops it.
  */
 function followRow(
@@ -139,22 +140,30 @@ function followRow(
         const aside = toastBox && placedOnce && shown.width > 0 ? toastAside(shown, toastBox.width, innerWidth) : null;
         if (typeof aside === "number") region.current?.style.setProperty(TOAST_LEFT_PROPERTY, `${aside}px`);
         else region.current?.style.removeProperty(TOAST_LEFT_PROPERTY);
-        const measured = measureAt(element, "regular");
         const under = placeUnderRow({
             rowLeft: rowBox.left,
+            rowTop: rowBox.top,
             rowBottom: rowBox.bottom,
             windowWidth: innerWidth,
             windowHeight: innerHeight,
             popoverWidth: shown.width > 0 ? shown.width : POPOVER_WIDTH_PX,
-            // The lists are not there yet, and are taken as many as can be, so the cap is the one the open popover
-            // will most likely have.
-            measured: loading ? { ...measured, natural: measured.pinned + ASSUMED_LISTS } : measured,
+            measure: (density) => {
+                const measured = measureAt(element, density);
+                // The lists are not there yet, and are taken as many as can be, so the cap is the one the open popover
+                // will most likely have.
+                return loading ? { ...measured, natural: measured.pinned + ASSUMED_LISTS } : measured;
+            },
         });
+        // The last density measured is not always the one chosen.
+        if (element.dataset.density !== under.density) element.dataset.density = under.density;
         const next: Placed = {
             ...START,
             top: under.top + scrollY,
             left: under.left + scrollX,
+            above: under.above,
             maxHeight: under.maxHeight,
+            density: under.density,
+            scroll: under.scroll,
         };
         setPlaced((current) => (sameAs(current, next) ? current : next));
         placedOnce = true;

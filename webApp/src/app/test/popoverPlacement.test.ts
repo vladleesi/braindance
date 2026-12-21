@@ -304,43 +304,67 @@ describe("Placing a popover", () => {
 });
 
 describe("A popover under a row of buttons", () => {
-    const row = { rowLeft: 558, rowBottom: 439, windowWidth: 1440, popoverWidth: 320 };
+    const row = { rowLeft: 558, rowTop: 391, rowBottom: 439, windowWidth: 1440, popoverWidth: 320 };
+    /** Heights at the regular density, and at the compact one, which is 15% shorter in each part. */
+    const heights = (natural: number, pinned: number) => (density: "regular" | "compact") =>
+        density === "regular"
+            ? { natural, pinned }
+            : { natural: Math.round(natural * 0.85), pinned: Math.round(pinned * 0.85) };
+    const under = (windowHeight: number) => windowHeight - EDGE_CLEARANCE - (439 + ROW_GAP);
 
     it("hangs 12px under the row from its left edge, whatever its height", () => {
-        const short = placeUnderRow({ ...row, windowHeight: 1200, measured: { natural: 400, pinned: 300 } });
-        const tall = placeUnderRow({ ...row, windowHeight: 1200, measured: { natural: 900, pinned: 530 } });
+        const short = placeUnderRow({ ...row, windowHeight: 1200, measure: heights(400, 300) });
+        const tall = placeUnderRow({ ...row, windowHeight: 1200, measure: heights(900, 530) });
         expect(short.top).toBe(439 + ROW_GAP);
         expect(short.left).toBe(558);
+        expect(short.above).toBe(false);
         expect(tall.top).toBe(short.top);
         expect(tall.left).toBe(short.left);
     });
 
-    it("caps its height to the room below, so the lists scroll, when the pinned part and some lists fit", () => {
-        const room = 1000 - EDGE_CLEARANCE - (439 + ROW_GAP);
-        const placed = placeUnderRow({ ...row, windowHeight: 1000, measured: { natural: 701, pinned: 400 } });
-        expect(placed.maxHeight).toBe(room);
-        expect(placeUnderRow({ ...row, windowHeight: 1200, measured: { natural: 701, pinned: 400 } }).maxHeight).toBe(
-            undefined,
-        );
+    it("shows all of itself under the row when a tall window has the room, as the design draws it", () => {
+        const placed = placeUnderRow({ ...row, windowHeight: 1200, measure: heights(701, 400) });
+        expect(placed).toMatchObject({ maxHeight: undefined, density: "regular", scroll: "lists", above: false });
     });
 
-    it("is not capped when the room below cannot show the pinned part and some lists, and the page scrolls to it", () => {
-        const room = 900 - EDGE_CLEARANCE - (439 + ROW_GAP);
+    it("caps its height to the room below, so the lists scroll, when the pinned part and some lists fit", () => {
+        const placed = placeUnderRow({ ...row, windowHeight: 1000, measure: heights(701, 400) });
+        expect(placed).toMatchObject({ maxHeight: under(1000), density: "regular", scroll: "lists", above: false });
+    });
+
+    it("tightens its rows when only the compact pinned part and some lists fit under the row", () => {
+        const room = under(900);
+        // The regular pinned part and the least of the lists are 1px too tall, and the compact ones fit.
         const pinned = room - LISTS_VIEWPORT_MIN + 1;
-        expect(placeUnderRow({ ...row, windowHeight: 900, measured: { natural: 701, pinned } }).maxHeight).toBe(
-            undefined,
-        );
+        const placed = placeUnderRow({ ...row, windowHeight: 900, measure: heights(pinned + 300, pinned) });
+        expect(placed).toMatchObject({ maxHeight: room, density: "compact", scroll: "lists", above: false });
+    });
+
+    it("never sends the page scrolling: in a laptop's window it scrolls whole, compact, in the room under the row", () => {
+        // A 14-inch laptop's browser window, with the game page's popover of 654px, the statuses 522px of it.
+        const placed = placeUnderRow({ ...row, windowHeight: 860, measure: heights(654, 522) });
+        expect(placed).toMatchObject({ maxHeight: under(860), density: "compact", scroll: "panel", above: false });
+        expect(placed.top).toBe(439 + ROW_GAP);
+    });
+
+    it("hangs above the row only when the room under it cannot show the least a popover shows, and above has more", () => {
+        // The page is scrolled so far that the row sits near the window's bottom.
+        const low = { ...row, rowTop: 700, rowBottom: 748 };
+        const placed = placeUnderRow({ ...low, windowHeight: 860, measure: heights(654, 522) });
+        // Above it there is 700 - 12 - 88 = 600px, which holds the whole popover in compact rows.
+        expect(700 - ROW_GAP - ABOVE_CLEARANCE).toBe(600);
+        expect(placed).toMatchObject({ above: true, top: 700 - ROW_GAP, maxHeight: undefined, density: "compact" });
+        // With the least it shows still under the row, it stays there.
+        const lowish = { ...row, rowTop: 600, rowBottom: 648 };
+        const kept = placeUnderRow({ ...lowish, windowHeight: 860, measure: heights(654, 522) });
+        expect(kept.above).toBe(false);
+        expect(kept.maxHeight).toBe(LAST_RESORT_MIN_HEIGHT + 32);
     });
 
     it("stays inside the window's sides", () => {
-        const near = placeUnderRow({
-            ...row,
-            rowLeft: 1300,
-            windowHeight: 1200,
-            measured: { natural: 400, pinned: 300 },
-        });
+        const near = placeUnderRow({ ...row, rowLeft: 1300, windowHeight: 1200, measure: heights(400, 300) });
         expect(near.left).toBe(1440 - 320 - SIDE_EDGE_CLEARANCE);
-        const left = placeUnderRow({ ...row, rowLeft: 2, windowHeight: 1200, measured: { natural: 400, pinned: 300 } });
+        const left = placeUnderRow({ ...row, rowLeft: 2, windowHeight: 1200, measure: heights(400, 300) });
         expect(left.left).toBe(SIDE_EDGE_CLEARANCE);
     });
 });

@@ -156,7 +156,7 @@ function gameFacts(game: GamePage): Fact[] {
  * The first platforms by name, and "+N" for the rest, which opens them in place. The rest stay in the page while
  * closed, so opening only reveals them: the line keeps its first names and its button, and the new names fade in.
  */
-function Platforms({ names }: { names: string[] }) {
+export function Platforms({ names }: { names: string[] }) {
     const [open, setOpen] = useState(false);
     const extra = names.length - PLATFORMS_SHOWN;
     if (extra <= 0) return <>{names.join(", ")}</>;

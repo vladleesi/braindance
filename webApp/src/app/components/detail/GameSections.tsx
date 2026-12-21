@@ -51,15 +51,32 @@ function rovingIndex(event: KeyboardEvent, current: number, count: number): numb
 
 /**
  * Editions and updates as radios drawn as chips. Choosing one shows it in place: Kotlin loads it while the page stays,
- * and the address changes without a new history entry. The arrow keys move between them, as for any radios.
+ * and the address changes without a new history entry. The arrow keys move between the radios shown, as for any radios.
+ *
+ * A long row folds as the apps fold it, by Kotlin's rule: a phone shows the chosen one and "Show N more", which keeps
+ * the row one line, and a wider window shows six, the chosen one always among them. "Show fewer" folds it again.
  */
-export function Versions({ versions, onSelect }: { versions: VersionChip[]; onSelect: (chip: VersionChip) => void }) {
+export function Versions({
+    versions,
+    fold,
+    onSelect,
+}: {
+    versions: VersionChip[];
+    /** Kotlin's folded row for a phone or a wider window. */
+    fold: (phone: boolean) => VersionChip[];
+    onSelect: (chip: VersionChip) => void;
+}) {
     const name = useId();
+    const phone = usePhoneLayout();
+    const [open, setOpen] = useState(false);
+    const folded = fold(phone);
+    const hidden = versions.length - folded.length;
+    const shown = open || hidden === 0 ? versions : folded;
     return (
         <fieldset className="bd-detail-section bd-versions">
             <legend className="bd-detail-label">{strings.game.versions}</legend>
             <div className="bd-choices">
-                {versions.map((chip) => (
+                {shown.map((chip) => (
                     <RadioChip
                         key={chip.id}
                         name={name}
@@ -70,6 +87,17 @@ export function Versions({ versions, onSelect }: { versions: VersionChip[]; onSe
                         {chip.label ?? strings.game.baseGame}
                     </RadioChip>
                 ))}
+                {hidden > 0 && (
+                    <Button
+                        variant="text"
+                        trailingIcon="chevronDown"
+                        className="bd-detail-toggle bd-versions__toggle"
+                        aria-expanded={open}
+                        onClick={() => setOpen(!open)}
+                    >
+                        {open ? strings.game.showFewer : strings.game.showMoreChoices(hidden)}
+                    </Button>
+                )}
             </div>
         </fieldset>
     );

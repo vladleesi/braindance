@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
+import "../ui/shimmer.css";
 import "./detail.css";
 import type { ImageSources } from "braindance";
 import { type ReactNode, useId } from "react";

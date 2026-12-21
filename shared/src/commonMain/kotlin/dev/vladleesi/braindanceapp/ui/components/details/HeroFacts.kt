@@ -32,8 +32,6 @@ import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.Placeholder
 import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.buildAnnotatedString
@@ -70,11 +68,12 @@ private const val SHOWN_PLATFORMS = 3
 private val DeveloperMaxWidth = 280.dp
 private const val DEVELOPER_LINES_COMPACT = 2
 private const val PILL_ID = "platforms-toggle"
-private const val PILL_GAP = " "
+
+/** Half an em of the 16 sp line, 8 dp, between the last name and the pill, as on the web. */
+private const val PILL_GAP = "\u2002"
 private const val PLATFORM_LINE_HEIGHT = 1.6f
-private val PillSidePadding = 9.dp
+private val PillSidePadding = Dimens.space2
 private val PillHeight = 24.dp
-private val PillHeightCompact = 28.dp
 private val PillMinWidth = 32.dp
 private val FactGapDesktop = Dimens.space10
 
@@ -112,7 +111,7 @@ internal fun HeroFacts(
         }
     val platformFact: (@Composable () -> Unit)? =
         platforms.takeIf { it.isNotEmpty() }?.let { names ->
-            { Fact(Res.string.hero_fact_platforms) { PlatformValue(names, compact) } }
+            { PlatformFact(names) }
         }
     val shape = Modifier.placeholder(visible = placeholder, shape = CornerShapes.small).smoothResize()
     if (compact) {
@@ -181,68 +180,88 @@ internal fun FactValue(
     )
 }
 
+/**
+ * The platforms fact. With more than [SHOWN_PLATFORMS], the whole fact is the button that shows the rest and hides them
+ * again, so a finger has its label and its line to press, and the "+N" pill only says so. The pill stays as small as it
+ * reads, as on a computer.
+ */
 @Composable
-private fun PlatformValue(
+internal fun PlatformFact(
     names: List<String>,
-    compact: Boolean,
+    modifier: Modifier = Modifier,
 ) {
     var expanded by rememberSaveable(names) { mutableStateOf(false) }
     val extra = names.size - SHOWN_PLATFORMS
-    val shown = if (expanded || extra <= 0) names else names.take(SHOWN_PLATFORMS)
-    val joined = shown.joinToString(", ")
-    val style = productType.label.copy(lineHeight = designLineHeight(PLATFORM_LINE_HEIGHT))
     if (extra <= 0) {
-        Text(text = joined, style = style, color = heroText)
+        Fact(Res.string.hero_fact_platforms, modifier = modifier) { PlatformValue(names, expanded = true, pill = null) }
         return
     }
-    val label =
+    val pill =
         if (expanded) {
             stringResource(Res.string.hero_platforms_less)
         } else {
             stringResource(Res.string.hero_platforms_more, extra)
         }
-    val description = if (expanded) label else stringResource(Res.string.hero_platforms_more_description, extra)
+    val action = if (expanded) pill else stringResource(Res.string.hero_platforms_more_description, extra)
+    Fact(
+        Res.string.hero_fact_platforms,
+        modifier =
+            modifier
+                .clip(CornerShapes.small)
+                .clickable(role = Role.Button, onClickLabel = action) { expanded = !expanded }
+                .pointerHoverIcon(PointerIcon.Hand),
+    ) {
+        PlatformValue(names, expanded = expanded, pill = pill)
+    }
+}
+
+/** The platforms as one line of text, cut to the first [SHOWN_PLATFORMS] unless [expanded], with [pill] after them. */
+@Composable
+private fun PlatformValue(
+    names: List<String>,
+    expanded: Boolean,
+    pill: String?,
+) {
+    val shown = if (expanded) names else names.take(SHOWN_PLATFORMS)
+    val joined = shown.joinToString(", ")
+    val style = productType.label.copy(lineHeight = designLineHeight(PLATFORM_LINE_HEIGHT))
+    if (pill == null) {
+        Text(text = joined, style = style, color = heroText)
+        return
+    }
     val labelStyle = productType.caption.copy(fontWeight = FontWeight.SemiBold, color = heroText)
     // The pill is part of the text, so it follows the last name on the same line and wraps with it, as inline content.
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
-    val pillHeight = if (compact) PillHeightCompact else PillHeight
     val pillWidth =
         with(density) {
             measurer
-                .measure(label, labelStyle)
+                .measure(pill, labelStyle)
                 .size.width
                 .toDp() + PillSidePadding * 2 + Dimens.one * 2
-        }.coerceAtLeast(if (compact) Dimens.touchMin else PillMinWidth)
+        }.coerceAtLeast(PillMinWidth)
     val text =
         buildAnnotatedString {
             append(joined)
             append(PILL_GAP)
             appendInlineContent(PILL_ID)
         }
-    val pill =
+    val inline =
         InlineTextContent(
             Placeholder(
                 width = with(density) { pillWidth.toSp() },
-                height = with(density) { pillHeight.toSp() },
+                height = with(density) { PillHeight.toSp() },
                 placeholderVerticalAlign = PlaceholderVerticalAlign.TextCenter,
             ),
         ) {
             Box(
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .clip(CornerShapes.pill)
-                        .clickable(role = Role.Button) { expanded = !expanded }
-                        .pointerHoverIcon(PointerIcon.Hand)
-                        .semantics { contentDescription = description }
-                        .border(Dimens.one, heroLine, CornerShapes.pill),
+                modifier = Modifier.fillMaxSize().border(Dimens.one, heroLine, CornerShapes.pill),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(text = label, style = labelStyle, textAlign = TextAlign.Center)
+                Text(text = pill, style = labelStyle, textAlign = TextAlign.Center)
             }
         }
-    Text(text = text, style = style, color = heroText, inlineContent = mapOf(PILL_ID to pill))
+    Text(text = text, style = style, color = heroText, inlineContent = mapOf(PILL_ID to inline))
 }
 
 @Preview

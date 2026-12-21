@@ -460,14 +460,34 @@ describe("The picker", () => {
             expect(after.style.left).toBe("558px");
         });
 
-        it("stays a popover under the row in a window too short for it, and the page scrolls to the rest", async () => {
-            mockGamePage(500);
+        it("in a laptop's window too short for it, scrolls whole under the row in the room there, never the page", async () => {
+            mockGamePage(860);
+            // The open popover is 654px tall, as the game page's is with two lists.
+            vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockImplementation(function (this: HTMLElement) {
+                return this.classList.contains("bd-picker--popover") ? 654 : 0;
+            });
             await open();
             const popover = screen.getByRole("dialog", { name: words.title("Hades", false) });
             expect(popover.classList).toContain("bd-picker--popover");
             expect(popover.style.top).toBe("451px");
-            expect(popover.style.maxHeight).toBe("");
+            expect(popover.style.left).toBe("558px");
+            expect(popover.style.maxHeight).toBe(`${860 - 8 - 451}px`);
+            expect(popover.dataset.scroll).toBe("panel");
+            expect(popover.dataset.density).toBe("compact");
             expect(document.querySelector(".bd-picker--dialog")).toBeNull();
+        });
+
+        it("shows all of itself under the row in a window tall enough for it", async () => {
+            mockGamePage(1200);
+            vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockImplementation(function (this: HTMLElement) {
+                return this.classList.contains("bd-picker--popover") ? 654 : 0;
+            });
+            await open();
+            const popover = screen.getByRole("dialog", { name: words.title("Hades", false) });
+            expect(popover.style.top).toBe("451px");
+            expect(popover.style.maxHeight).toBe("");
+            expect(popover.dataset.scroll).toBe("lists");
+            expect(popover.dataset.density).toBe("regular");
         });
     });
 

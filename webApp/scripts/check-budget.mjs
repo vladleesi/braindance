@@ -14,8 +14,9 @@ const KB = 1024;
 const LIMITS = {
     // P1: everything Home needs before its first content. Raised from 500 KB to 530 KB for the 0.40.0 library, with
     // the owner's approval: after trimming, the initial load measured 521.8 KB (484.5 KB without the library), so the
-    // excess of 21.8 KB was rounded up to 30 KB.
-    initial: 530 * KB,
+    // excess of 21.8 KB was rounded up to 30 KB. Raised to 531 KB on 2026-12-20, with the owner's approval: the shared
+    // editions rule in Kotlin and the header's alpha label took it from 529.9 KB to 530.2 KB.
+    initial: 531 * KB,
     initialTarget: 400 * KB,
     // P2: the Kotlin part of the bundle. Raised from 350 KB to 390 KB for the 0.40.0 library, with the owner's
     // approval: after trimming, the chunk measured 384.0 KB (347.7 KB without the library), so the excess of 34.0 KB was

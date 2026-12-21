@@ -126,6 +126,23 @@ describe("Focus", () => {
     });
 });
 
+describe("Alpha label", () => {
+    /** Owner batch 2026-12-20, item 6: both headers say the app is in alpha, beside the logo and outside its link. */
+    it.each([
+        ["a computer", true],
+        ["a phone", false],
+    ])("sits beside the logo on %s, read after the link and not inside it", async (_, desktop) => {
+        media.desktop = desktop;
+        await renderApp("/");
+        const banner = screen.getByRole("banner");
+        const label = within(banner).getByText(strings.alpha);
+        const home = within(banner).getByRole("link", { name: strings.homeLink });
+        expect(home.contains(label)).toBe(false);
+        expect(home.nextElementSibling).toBe(label);
+        expect(label.classList.contains("bd-tag")).toBe(true);
+    });
+});
+
 describe("Semantics", () => {
     it("has the landmarks and one h1", async () => {
         await renderApp("/");

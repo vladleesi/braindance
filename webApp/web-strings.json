@@ -98,6 +98,9 @@
         "game_details_screen_where_to_buy": {},
         "game_details_show_all": {},
         "game_details_show_fewer": {},
+        "game_details_show_more_choices": {
+            "note": "The button after a folded row of editions and updates. How many more there are."
+        },
         "game_details_version_base": {},
         "game_details_versions": {},
         "game_details_wishlist": {

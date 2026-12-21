@@ -333,32 +333,68 @@ export function placePopover(input: PlacementInput): Placement {
 export const ROW_GAP = 12;
 
 export interface UnderRowInput {
-    /** The row's left edge and bottom in the window. */
+    /** The row's left edge, top, and bottom in the window. */
     rowLeft: number;
+    rowTop: number;
     rowBottom: number;
     windowWidth: number;
     windowHeight: number;
     popoverWidth: number;
-    /** The popover's heights, with nothing capped. */
-    measured: Measured;
+    /** Reads the popover's heights at [density], with nothing capped. It is called only for a density it needs. */
+    measure(density: Density): Measured;
+}
+
+export interface UnderRow {
+    top: number;
+    left: number;
+    /** Set when the popover hangs above the row, from its top edge, because the window has no room under it. */
+    above: boolean;
+    maxHeight: number | undefined;
+    density: Density;
+    scroll: Scroll;
 }
 
 /**
  * A popover that hangs under a row of buttons, as the game page's picker does: [ROW_GAP] under the row, from its left
- * edge, kept inside the window's sides. Where it stands depends on neither the buttons' labels nor its own height, so
- * nothing moves it while it is open. Only its height is capped, so the lists scroll inside, when the window has room
- * below for the pinned part and a little of the lists. With less room it is not capped and the page scrolls to it.
+ * edge, kept inside the window's sides. It never stands beside the buttons and never sends the page scrolling: it takes
+ * the room the window has under the row. In order, the first that fits wins: all of it, then the pinned part and a
+ * little of the lists with the lists scrolling, at the regular density and then the compact one, and last the whole
+ * popover scrolling in compact rows. Only when the room under the row cannot show [LAST_RESORT_MIN_HEIGHT] and the room
+ * above it is larger does it hang above the row instead. Where it stands depends on neither the buttons' labels nor its
+ * own height, so nothing moves it sideways while it is open.
  */
-export function placeUnderRow(input: UnderRowInput): { top: number; left: number; maxHeight: number | undefined } {
-    const top = input.rowBottom + ROW_GAP;
+export function placeUnderRow(input: UnderRowInput): UnderRow {
     const left = Math.max(
         SIDE_EDGE_CLEARANCE,
         Math.min(input.rowLeft, input.windowWidth - input.popoverWidth - SIDE_EDGE_CLEARANCE),
     );
-    const room = input.windowHeight - EDGE_CLEARANCE - top;
-    const { natural, pinned } = input.measured;
-    const fits = pinned + Math.min(natural - pinned, LISTS_VIEWPORT_MIN) <= room;
-    return { top, left, maxHeight: fits && natural > room ? room : undefined };
+    const windowRoom = input.windowHeight - ABOVE_CLEARANCE - EDGE_CLEARANCE;
+    const below = Math.min(input.windowHeight - EDGE_CLEARANCE - (input.rowBottom + ROW_GAP), windowRoom);
+    const above = Math.min(input.rowTop - ROW_GAP - ABOVE_CLEARANCE, windowRoom);
+    const flipped = below < LAST_RESORT_MIN_HEIGHT && above > below;
+    const room = flipped ? above : below;
+    const top = flipped ? input.rowTop - ROW_GAP : input.rowBottom + ROW_GAP;
+    const regular = input.measure("regular");
+    if (regular.natural <= room) {
+        return { top, left, above: flipped, maxHeight: undefined, density: "regular", scroll: "lists" };
+    }
+    for (const density of ["regular", "compact"] as const) {
+        const { natural, pinned } = density === "regular" ? regular : input.measure(density);
+        if (pinned + Math.min(natural - pinned, LISTS_VIEWPORT_MIN) <= room) {
+            const capped = natural > room;
+            return { top, left, above: flipped, maxHeight: capped ? room : undefined, density, scroll: "lists" };
+        }
+    }
+    const compact = input.measure("compact");
+    const cap = Math.max(room, LAST_RESORT_MIN_HEIGHT);
+    return {
+        top,
+        left,
+        above: flipped,
+        maxHeight: compact.natural > cap ? cap : undefined,
+        density: "compact",
+        scroll: "panel",
+    };
 }
 
 /** The gap between a row's menu and the button that opened it, as the design draws both menus. */

@@ -38,6 +38,9 @@ The Braindance API is versioned and released separately.
 - Event logos show whole, at their own shape, on event cards and on the event's page.
 - The picker opens ready to use: its statuses work at once while it checks which of your lists the game is on. Each
   status has its icon in a round mark, and inside a list the picker starts with removing the game from that list.
+- Sort opens a "Sort by" sheet, with the current sort checked, instead of a small menu.
+- The Grid and List switch next to the sort looks as designed, in the light theme too.
+- On a game's page, press anywhere on the platforms to see them all. The "+N" pill is smaller, as on the web.
 
 ### Android
 
@@ -80,6 +83,13 @@ The Braindance API is versioned and released separately.
   starts reading when you point at its button. Each status has its icon in a round mark, and inside a list the picker
   starts with removing the game from that list.
 - Sort opens its own list under the button, or a "Sort by" sheet on a phone.
+- On a game's page, the picker opens under its button without sending the page scrolling: on a smaller screen it fits
+  the room below, with its lists or the whole picker scrolling inside.
+- A game with many editions and updates shows six, or on a phone the one you're viewing, and "Show N more" for the
+  rest, as in the apps.
+- On phones the platforms' "+N" pill is as small as on a computer, and still easy to tap.
+- The header says Braindance is in alpha.
+- While a new sort or search loads, a light sweeps over your games in their places until the new order arrives.
 - While your library loads, the game count, the statuses, your lists, and the covers keep their places, so nothing
   jumps when they arrive. Sorting no longer pushes the games down while it loads, and loading more holds the next
   games' places.

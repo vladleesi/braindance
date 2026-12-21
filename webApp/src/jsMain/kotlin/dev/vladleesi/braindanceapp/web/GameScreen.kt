@@ -36,7 +36,10 @@ import dev.vladleesi.braindanceapp.ui.viewmodels.RelatedGame
 import dev.vladleesi.braindanceapp.ui.viewmodels.RelatedGroup
 import dev.vladleesi.braindanceapp.ui.viewmodels.ScoreLabel
 import dev.vladleesi.braindanceapp.ui.viewmodels.VersionSelector
+import dev.vladleesi.braindanceapp.utils.COMPACT_SHOWN_CHOICES
 import dev.vladleesi.braindanceapp.utils.CoverSize
+import dev.vladleesi.braindanceapp.utils.WIDE_SHOWN_CHOICES
+import dev.vladleesi.braindanceapp.utils.foldedChoices
 import dev.vladleesi.braindanceapp.utils.toSafeExternalUrl
 import dev.vladleesi.braindanceapp.utils.withThousandsSeparators
 import kotlinx.coroutines.flow.SharingStarted
@@ -357,6 +360,18 @@ class GamePage internal constructor(
         details.selectedVariant?.let { SelectedVariantView(it.id, it.name, it.kind.toKey()) }
     val origin: OriginLink? = details.relations.origin?.toLink()
     val versions: Array<VersionChip> = details.relations.versions?.toChips() ?: emptyArray()
+
+    /**
+     * The [versions] a folded row shows, as the apps fold it: on a [phone] the chosen one, wider six with the chosen
+     * one among them, and all of them when at most one would be hidden.
+     */
+    fun foldedVersions(phone: Boolean): Array<VersionChip> =
+        foldedChoices(
+            versions.asList(),
+            if (phone) COMPACT_SHOWN_CHOICES else WIDE_SHOWN_CHOICES,
+            versions.indexOfFirst { it.selected },
+        ).toTypedArray()
+
     val related: Array<RelatedGroupView> =
         details.relations.related
             .map { it.toView() }

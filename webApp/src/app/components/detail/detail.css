@@ -550,16 +550,6 @@
     --bd-shimmer: rgb(255 255 255 / 0.1);
 }
 
-@keyframes bd-shimmer {
-    from {
-        background-position: 100% 0;
-    }
-
-    to {
-        background-position: 0 0;
-    }
-}
-
 .bd-detail-main {
     flex: 999 1 600px;
     min-width: 0;
@@ -676,6 +666,11 @@
     display: flex;
     flex-wrap: wrap;
     gap: 12px;
+}
+
+/* "Show N more" after a folded row of editions, centred on the chips' line as the apps draw it. */
+.bd-versions__toggle {
+    align-self: center;
 }
 
 /* Media */
@@ -1392,11 +1387,19 @@
         -webkit-box-orient: vertical;
     }
 
+    /*
+     * The same 24px pill as on a computer, a space and 4px after the names, so "+4" is no wider than it reads. The
+     * finger's 44px target is an invisible frame around it, which may reach over the names beside it.
+     */
     .bd-more-toggle {
-        min-width: 44px;
-        min-height: 28px;
-        margin-block: -6px;
-        padding: 0 10px;
+        position: relative;
+        padding: 0 8px;
+    }
+
+    .bd-more-toggle::after {
+        content: "";
+        position: absolute;
+        inset: -10px -8px;
     }
 
     .bd-genre {

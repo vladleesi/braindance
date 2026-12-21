@@ -73,6 +73,7 @@ import {
     gameDetailsScreenWhereToBuy,
     gameDetailsShowAll,
     gameDetailsShowFewer,
+    gameDetailsShowMoreChoices,
     gameDetailsVersionBase,
     gameDetailsVersions,
     gameDetailsWishlist,
@@ -283,6 +284,8 @@ export const strings = {
 
     skipToContent: "Skip to content",
     homeLink: "Braindance, home",
+    /** The badge beside the logo while the app is in alpha. */
+    alpha: "Alpha",
     mainNavigation: "Main",
     navigation: {
         home: navigationHome,
@@ -634,6 +637,7 @@ export const strings = {
         relatedGroup: "Related content",
         showAll: gameDetailsShowAll,
         showFewer: gameDetailsShowFewer,
+        showMoreChoices: gameDetailsShowMoreChoices,
         similar: gameDetailsScreenSimilarGames,
         whereToBuy: gameDetailsScreenWhereToBuy,
         timeToBeat: aboutDuration,

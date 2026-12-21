@@ -5,7 +5,6 @@ package dev.vladleesi.braindanceapp.ui.components.library
 import Check
 import Heart
 import Plus
-import androidx.compose.animation.core.snap
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -29,17 +28,10 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.foundation.text.selection.LocalTextSelectionColors
 import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.MotionScheme
-import androidx.compose.material3.SheetValue
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -58,7 +50,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -108,9 +99,9 @@ import dev.vladleesi.braindanceapp.resources.library_picker_title
 import dev.vladleesi.braindanceapp.resources.library_picker_title_unavailable
 import dev.vladleesi.braindanceapp.resources.library_picker_wishlist_note
 import dev.vladleesi.braindanceapp.resources.library_try_again
-import dev.vladleesi.braindanceapp.system.prefersReducedMotion
-import dev.vladleesi.braindanceapp.ui.components.ModalCoverEffect
+import dev.vladleesi.braindanceapp.ui.components.AppBottomSheet
 import dev.vladleesi.braindanceapp.ui.components.TonalButton
+import dev.vladleesi.braindanceapp.ui.components.rememberAppSheetState
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.CornerShapes
 import dev.vladleesi.braindanceapp.ui.style.Dimens
@@ -135,7 +126,6 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
-import androidx.compose.material3.MaterialTheme as Material3Theme
 
 private val PickerStatuses =
     listOf(
@@ -252,7 +242,7 @@ private fun PickerState.gameIdOrNull(): Long? =
     }
 
 /** The sheet around [CollectionPickerContent]: its look, its motion, its name for screen readers, and its cover. */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun CollectionPickerSheet(
     target: PickerTarget,
@@ -260,76 +250,39 @@ internal fun CollectionPickerSheet(
     failure: LibraryNotice?,
     actions: PickerActions,
 ) {
-    ModalCoverEffect()
-    val indication = LocalIndication.current
-    val selection = LocalTextSelectionColors.current
     val scope = rememberCoroutineScope()
-    val sheetState =
-        rememberBottomSheetState(
-            initialValue = SheetValue.Hidden,
-            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-        )
+    val sheetState = rememberAppSheetState()
     val title =
         target.title?.let { stringResource(Res.string.library_picker_title, it) }
             ?: stringResource(Res.string.library_picker_title_unavailable)
-    val sheet: @Composable () -> Unit = {
-        ModalBottomSheet(
-            onDismissRequest = actions.onClose,
-            sheetState = sheetState,
-            // M3 names the sheet "Bottom Sheet" on its own surface, so the pane title goes on the same node.
-            modifier = Modifier.semantics { paneTitle = title },
-            shape = CornerShapes.sheetTop,
-            containerColor = surface,
-            contentColor = foreground,
-            dragHandle = { DragHandle() },
-        ) {
-            // M3's theme replaces the app's indication and selection colours, so they come back inside.
-            CompositionLocalProvider(LocalIndication provides indication, LocalTextSelectionColors provides selection) {
-                CollectionPickerContent(
-                    target = target,
-                    state = state,
-                    failure = failure,
-                    actions =
-                        PickerActions(
-                            onPickStatus = actions.onPickStatus,
-                            onToggleList = actions.onToggleList,
-                            onCreateList = actions.onCreateList,
-                            onRemoveFromCollection = actions.onRemoveFromCollection,
-                            onRemoveFromWishlist = actions.onRemoveFromWishlist,
-                            // It saves at once, and the sheet closes as Done closes it, while the toast offers Undo.
-                            onRemoveFromList = { listId ->
-                                actions.onRemoveFromList(listId)
-                                scope.launch { sheetState.hide() }.invokeOnCompletion { actions.onDone() }
-                            },
-                            onRetry = actions.onRetry,
-                            onDone = { scope.launch { sheetState.hide() }.invokeOnCompletion { actions.onDone() } },
-                            onClose = actions.onClose,
-                        ),
-                )
-            }
-        }
+    AppBottomSheet(
+        title = title,
+        onDismissRequest = actions.onClose,
+        sheetState = sheetState,
+        dragHandle = { DragHandle() },
+    ) {
+        CollectionPickerContent(
+            target = target,
+            state = state,
+            failure = failure,
+            actions =
+                PickerActions(
+                    onPickStatus = actions.onPickStatus,
+                    onToggleList = actions.onToggleList,
+                    onCreateList = actions.onCreateList,
+                    onRemoveFromCollection = actions.onRemoveFromCollection,
+                    onRemoveFromWishlist = actions.onRemoveFromWishlist,
+                    // It saves at once, and the sheet closes as Done closes it, while the toast offers Undo.
+                    onRemoveFromList = { listId ->
+                        actions.onRemoveFromList(listId)
+                        scope.launch { sheetState.hide() }.invokeOnCompletion { actions.onDone() }
+                    },
+                    onRetry = actions.onRetry,
+                    onDone = { scope.launch { sheetState.hide() }.invokeOnCompletion { actions.onDone() } },
+                    onClose = actions.onClose,
+                ),
+        )
     }
-    if (prefersReducedMotion()) {
-        Material3Theme(motionScheme = SnapMotionScheme, content = sheet)
-    } else {
-        sheet()
-    }
-}
-
-/** A motion scheme whose every spec jumps to the end, so the sheet does not slide for a person who asked for less. */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-private object SnapMotionScheme : MotionScheme {
-    override fun <T> defaultSpatialSpec() = snap<T>()
-
-    override fun <T> fastSpatialSpec() = snap<T>()
-
-    override fun <T> slowSpatialSpec() = snap<T>()
-
-    override fun <T> defaultEffectsSpec() = snap<T>()
-
-    override fun <T> fastEffectsSpec() = snap<T>()
-
-    override fun <T> slowEffectsSpec() = snap<T>()
 }
 
 /** The grabber, decoration only: the sheet's heading is the first thing a screen reader reaches. */

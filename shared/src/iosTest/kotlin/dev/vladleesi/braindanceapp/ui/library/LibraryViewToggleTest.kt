@@ -3,6 +3,8 @@
 package dev.vladleesi.braindanceapp.ui.library
 
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
@@ -12,6 +14,7 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
@@ -30,7 +33,9 @@ import dev.vladleesi.braindanceapp.data.repository.LibraryRead
 import dev.vladleesi.braindanceapp.navigation.routes.LibraryListRoute
 import dev.vladleesi.braindanceapp.system.LibraryViewMode
 import dev.vladleesi.braindanceapp.system.platformTouchTarget
+import dev.vladleesi.braindanceapp.ui.components.library.LibraryViewToggle
 import dev.vladleesi.braindanceapp.ui.screens.LibraryListScreen
+import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -165,6 +170,52 @@ class LibraryViewToggleTest {
                 assertEquals(platformTouchTarget.value, heightDp, 0.5f, "$name is $widthDp by $heightDp dp")
             }
         }
+
+    /**
+     * Owner request 2026-12-20: the selector as the board draws it in the light theme. An 80 by 42 pill in the control
+     * colour holds two 36 dp circles 2 apart and 3 in from its ends, the chosen one in the inverse colour.
+     */
+    @Test
+    fun theLightThemeDrawsTheBoardsPillAndCircles() =
+        runComposeUiTest {
+            setContent {
+                BraindanceTheme(darkTheme = false) { LibraryViewToggle(LibraryViewMode.Grid, onChoose = {}) }
+            }
+            waitForIdle()
+            val image = onNodeWithContentDescription("View").captureToImage().toPixelMap()
+            val scale = density.density
+            val middleX = image.width / 2f
+            val middleY = image.height / 2f
+
+            fun at(
+                xDp: Float,
+                yDp: Float = 0f,
+            ): Color = image[(middleX + xDp * scale).toInt(), (middleY + yDp * scale).toInt()]
+            val track = Color(0xFFE8EBF1)
+            val ink = Color(0xFF0A0D14)
+            // From the pill's centre: the gap at 0, the circles' centres at 19, their inner edges at 1, the pill's
+            // padding between 37 and 40.
+            assertColor(track, at(0f), "the 2 dp gap shows the pill")
+            // 13 dp under a circle's centre is past its 16 dp icon and inside its 18 dp radius.
+            assertColor(ink, at(-19f, 13f), "the chosen Grid circle is filled")
+            assertColor(track, at(19f, 13f), "the List circle is not")
+            assertColor(track, at(-38.5f), "3 dp of pill outside the Grid circle")
+            assertColor(track, at(38.5f), "3 dp of pill outside the List circle")
+            assertTrue(at(41f).alpha < 0.1f, "nothing is drawn past the pill's 80 dp: ${at(41f)}")
+        }
+
+    private fun assertColor(
+        expected: Color,
+        actual: Color,
+        what: String,
+    ) {
+        val close =
+            abs(expected.red - actual.red) < 0.03f &&
+                abs(expected.green - actual.green) < 0.03f &&
+                abs(expected.blue - actual.blue) < 0.03f &&
+                abs(expected.alpha - actual.alpha) < 0.03f
+        assertTrue(close, "$what: expected $expected, was $actual")
+    }
 
     @Test
     fun theTwoChoicesAreOneGroupNamedView() =

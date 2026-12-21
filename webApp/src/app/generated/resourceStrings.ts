@@ -157,6 +157,10 @@ export function gameDetailsShowAll(arg1: number): string {
 
 export const gameDetailsShowFewer = "Show fewer";
 
+export function gameDetailsShowMoreChoices(arg1: number): string {
+    return `Show ${String(arg1)} more`;
+}
+
 export const gameDetailsVersionBase = "Base game";
 
 export const gameDetailsVersions = "Editions and updates";

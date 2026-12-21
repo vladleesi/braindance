@@ -9,6 +9,7 @@ import {
     EventDateKind,
     EventPhase,
     EventStatusKey,
+    GameKindKey,
     GiveawayEndingKind,
     LoadStatus,
 } from "braindance";
@@ -205,6 +206,62 @@ describe("Game page", () => {
         expect(window.history.length).toBe(length);
         expect(router.getLocation().cause).toBe("address");
         expect(fake.app.openGame).toHaveBeenCalledTimes(1);
+    });
+
+    describe("folds a long row of editions as the apps do", () => {
+        /** Eight versions, the base game chosen, folded as Kotlin's foldedChoices folds them for each layout. */
+        function eightVersions() {
+            const chips = [42, 43, 44, 45, 46, 47, 48, 49].map((id) => ({
+                id,
+                label: id === 42 ? null : `Edition ${id}`,
+                kind: id === 42 ? GameKindKey.GAME : GameKindKey.EDITION,
+                selected: id === 42,
+                path: `/games/${id}`,
+            }));
+            return { versions: chips, foldedVersions: (phone: boolean) => chips.slice(0, phone ? 1 : 6) };
+        }
+
+        async function openGame() {
+            const fake = fakeApp();
+            startWith(fake, "openGame", gameView(DetailPhase.Ready, gamePage("Phantom Blade Zero", eightVersions())));
+            await renderApp("/games/42", fake);
+            return screen.getByRole("group", { name: strings.game.versions });
+        }
+
+        it("shows a phone the chosen one and Show 7 more, which opens the rest in place and folds them again", async () => {
+            media.desktop = false;
+            const group = await openGame();
+            expect(within(group).getAllByRole("radio")).toHaveLength(1);
+            expect(within(group).getByRole("radio", { name: strings.game.baseGame })).toHaveProperty("checked", true);
+            const more = within(group).getByRole("button", { name: strings.game.showMoreChoices(7) });
+            expect(more.getAttribute("aria-expanded")).toBe("false");
+            await userEvent.click(more);
+            expect(within(group).getAllByRole("radio")).toHaveLength(8);
+            const fewer = within(group).getByRole("button", { name: strings.game.showFewer });
+            expect(fewer.getAttribute("aria-expanded")).toBe("true");
+            expect(document.activeElement).toBe(fewer);
+            await userEvent.click(fewer);
+            expect(within(group).getAllByRole("radio")).toHaveLength(1);
+        });
+
+        it("shows a computer six, the chosen one among them, and Show 2 more", async () => {
+            const group = await openGame();
+            expect(within(group).getAllByRole("radio")).toHaveLength(6);
+            expect(within(group).getByRole("button", { name: strings.game.showMoreChoices(2) })).toBeTruthy();
+        });
+
+        it("has no button when nothing is folded", async () => {
+            const fake = fakeApp();
+            startWith(
+                fake,
+                "openGame",
+                gameView(DetailPhase.Ready, gamePage("Phantom Blade Zero", { versions: versionChips() })),
+            );
+            await renderApp("/games/42", fake);
+            const group = screen.getByRole("group", { name: strings.game.versions });
+            expect(within(group).getAllByRole("radio")).toHaveLength(2);
+            expect(within(group).queryByRole("button")).toBeNull();
+        });
     });
 
     it("marks the page busy once a version takes a moment to load in place", async () => {

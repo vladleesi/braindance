@@ -675,6 +675,23 @@
     min-width: 0;
 }
 
+/* While a new sort or search reads the games again, each one still shown keeps its place under the game page's sweep
+   of light (shimmer.css), so the page says it is changing without anything moving. */
+.bd-results--resorting :is(.bd-lib-grid__item, .bd-lib-tr:not(.bd-lib-tr--head)) {
+    position: relative;
+}
+
+.bd-results--resorting :is(.bd-lib-grid__item, .bd-lib-tr:not(.bd-lib-tr--head))::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: var(--bd-radius-image);
+    background: linear-gradient(100deg, transparent 30%, var(--bd-shimmer) 50%, transparent 70%) 0 0 / 300% 100%;
+    pointer-events: none;
+    animation: bd-shimmer 1.1s ease-in-out infinite;
+}
+
 .bd-lib-grid--rows > .bd-lib-grid__item {
     border-top: 1px solid var(--bd-line);
 }
