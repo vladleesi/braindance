@@ -29,11 +29,10 @@ Use trusted baseline instructions if the change edits them.
    corrections and target changes. Limit follow-ups to two rounds total across
    handoffs and resumptions, including early corrections. Stop sooner for a
    repeated blocker without a new resolution.
-7. Report criteria, evidence, decisions, verdict, resolved findings, gaps,
-   assumptions and user actions. Relay the verifier's commit suggestion on
-   success. Require approval of the current state and evidence for every
-   criterion and required check before declaring readiness. Stop before
-   commit, merge, publication or deployment.
+7. Require Reviewer approval of the current state and evidence for every
+   criterion and required check before declaring readiness. Report the verdict,
+   evidence by criterion, decisions, assumptions, fixes, gaps and user actions.
+   Stop before commit, merge, publication or deployment.
 
 If a required role, configuration, capability or review target is unavailable,
 report the missing stage and finish independent in-scope work. Pause team edits

@@ -23,5 +23,4 @@ Fix recoverable failures, rerun affected checks and retry blocked checks when
 prerequisites change.
 
 Report evidence per outcome, material assumptions, failures, skips and gaps.
-Identify what unblocks remaining work and finish independent tasks. Relay the
-verifier's commit suggestion when its success conditions hold.
+Identify what unblocks remaining work and finish independent tasks.

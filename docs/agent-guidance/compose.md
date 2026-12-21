@@ -1,37 +1,33 @@
 # Compose UI
 
-- Render state and emit events; hoist state to the lowest owner needing control.
-  Pass values/callbacks to reusable components rather than ViewModels or screen
-  dependencies.
-- Keep external side effects out of composable bodies. Key effects by restart
-  inputs; dispose listeners/resources and use updated callbacks without restarting.
-- Match state lifetime: `remember` for composition, saveable state for suitable
-  recreation needs, scoped holders for screen/business work. Collect with lifecycle
-  awareness where supported. Preserve back navigation, restoration, and deep links.
-- Lay out by available constraints; account for text scaling, localization, input
-  methods, and window insets rather than device labels/assumed sizes.
-- Verify affected semantics, actions, focus, and interaction targets. Exercise
-  relevant input methods and assistive technology when semantics or announcements change.
-- Use lazy layouts where collections need virtualization. Use stable unique keys
-  for moving items and content types for heterogeneous structures. Scope opt-ins narrowly.
-- Move costly repeated work out of composition or cache it with correct inputs.
-  Check compiler settings before adding memoization. Honor stability contracts.
-- Defer scroll, animation, and pointer reads to layout or draw lambdas when
-  composition does not need them. Use derived state when composition decisions
-  change less often than their inputs.
-- When simplifying layouts, keep containers that provide semantics, clipping,
-  insets, or touch targets. Size image requests for the display and preserve the
-  loader's variant, freshness, and cache key contracts.
-- Prefer existing modifiers; implement custom behavior with `Modifier.Node` over
-  `Modifier.composed`. Avoid unnecessary offscreen rendering in scrolling content.
-- During Android rendering investigations, use matched runs and traces to attribute
-  slow frames. Use overdraw as a diagnostic. Remove redundant fills only when visual
-  coverage remains correct through startup, transitions, and insets.
-- When a changed application journey affects the existing Baseline Profile
-  workflow, update its coverage and regenerate the profile or report the gap.
-- Where screenshot tests exist, cover the supported themes, font scales, and
-  window size classes for changed shared components or screens. Update baselines
-  only for intended changes after reviewing the image diffs.
+- Render state and emit events. Hoist to the lowest owner needing control.
+  Pass reusable components values and callbacks instead of screen dependencies.
+- Keep side effects outside composable bodies. Key effects by restart inputs,
+  dispose resources and listeners, and refresh callbacks without restarting.
+- Use `remember` within composition, saveable state for suitable recreation
+  needs and scoped holders for screen or business work. Collect with lifecycle
+  awareness where supported. Preserve back navigation, restoration and deep links.
+- Design for available space, text scaling, localization, input methods and insets.
+  Verify semantics, actions, focus and targets. Exercise relevant inputs and
+  assistive technology when semantics or announcements change.
+- Virtualize with lazy layouts when needed. Give moving items stable unique keys
+  and heterogeneous items content types. Scope opt-ins narrowly.
+- Keep containers needed for semantics, clipping, insets or touch targets.
+  Size image requests for display. Preserve variant, freshness and cache keys.
+- Prefer existing modifiers. For custom behavior prefer `Modifier.Node` over
+  `Modifier.composed`. Avoid unnecessary offscreen rendering while scrolling.
+- For expensive recomposition, move work out or cache by input. Check compiler
+  settings before memoizing. Verify declared stability. Defer scroll, animation
+  and pointer reads to layout or draw where possible. Use derived state for
+  decisions changing less often than inputs.
+- Attribute slow frames with matched Android runs and traces. Use overdraw
+  diagnostically. Remove fills only with correct visual coverage through
+  startup, transitions and insets.
+- When journeys affect existing Baseline Profiles, update coverage and regenerate
+  or report the gap.
+- With screenshot tests, cover supported themes, font scales and window classes
+  for changed shared components and screens. Review image diffs before accepting
+  intentional changes only.
 
 ## Braindance
 

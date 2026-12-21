@@ -1,20 +1,15 @@
 # Security and dependencies
 
-- Match browser defenses to threats. Use safe DOM sinks, a restricted content
-  policy, secure cookie attributes, CSRF protection, and deliberate caching of
-  authenticated responses as appropriate. Never rely on browser storage to
+- Use safe DOM sinks, a restrictive content security policy, secure cookie
+  attributes and CSRF defenses where appropriate. Decide whether and where
+  authenticated responses may be cached. Never rely on browser storage to
   protect secrets.
-- Record provenance, licenses, and required notices for copied code, fonts, icons,
-  assets, and data using existing project mechanisms. Verify permission for
-  intended use and redistribution. Never assume the project license covers
-  third-party work.
-- Prioritize exploitable vulnerabilities and affected deployment paths. Scope,
-  justify, and revisit exceptions.
-- Accept a scanner finding only with user approval. Limit the entry to that
-  finding, record the reason, and set an expiry the scanner enforces. State the
-  last day the exception covers.
-- Reuse existing checks. Propose scanners only for concrete risks or coverage
-  gaps, without overlapping checks or unnecessary configuration.
+- Verify rights to use and redistribute copied code, assets and data separately
+  from the project license. Record provenance, licenses and required notices
+  through project mechanisms.
+- Prioritize exploitable vulnerabilities and affected deployments. Reuse
+  existing checks. Propose a new scanner only for a specific risk or coverage
+  gap. Avoid duplicate checks and unnecessary configuration.
 
 ## Braindance licensing and future development
 - First-party code uses MPL-2.0. Add appropriate SPDX notices to new eligible source files; use the README's

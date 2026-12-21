@@ -1,38 +1,32 @@
 # Web frontend
 
-- Prefer semantic HTML and native controls. Verify accessible names, focus,
-  keyboard use, and relevant loading, empty, invalid, and failure states.
-  Exercise assistive technology when semantics or announcements change. Run the
-  project's accessibility checks when configured.
-- Lay out by available space and content; check text zoom, contrast, reduced motion,
-  themes, and input methods. Preserve essential content/links without JavaScript
-  where progressive enhancement is supported. Reuse existing design tokens and
-  components.
-- Where visual regression tests exist, cover the supported themes, viewport
-  widths, and zoom levels for changed shared components or pages. Update
-  baselines only for intended changes after reviewing the image diffs.
-- Clean up listeners, observers, timers, and obsolete requests; prevent duplicate
-  subscriptions and stale responses overwriting new state. Isolate storage/network
-  failures from unrelated interactions. Register scroll, touch, and wheel listeners
-  as passive unless they call `preventDefault()`.
-- Derive values from component inputs and shared state during rendering.
-  Do not copy them into local state. Run work triggered by a user action in
-  its event handler. Reserve effects and watchers for external systems.
-- Define components at module scope.
-- Preserve history, reloadable deep links, and URL/base-path contracts. Persist
-  the navigation information needed after reload.
-- At startup, read one-shot URL values once before routing or history
-  synchronization rewrites the address. Then remove those values from the URL.
-  Test by loading the URL directly.
-- Measure production output before optimizing. Reserve media dimensions, size/
-  compress assets, and defer noncritical work; avoid speculative preloading/caching.
-  Use immutable caching only for URLs whose contents never change. Set HTML
-  freshness and asset retention so supported clients can load the URLs they receive.
-- Verify how the deployed host applies generated rules, including headers,
-  redirects, and routes. Never rely on the host merging duplicate rules for
-  one path pattern.
-- For public indexable pages, keep titles, descriptions, canonicals, structured
-  data, feeds, and sitemaps accurate and consistent with visible content.
+- Prefer semantic HTML and native controls. Check accessible names, focus,
+  keyboard use and applicable loading, empty, invalid and error states. Test
+  changed semantics or announcements with assistive technology. Run configured
+  accessibility checks.
+- Size layouts to space and content. Reuse design tokens and components.
+  Check text zoom, contrast, reduced motion, themes and input methods. Preserve
+  essential content and links without JavaScript under progressive enhancement.
+- With visual tests, cover supported themes, widths and zoom for changed shared
+  components or pages. Review diffs before updating baselines for intended changes.
+- Clean up listeners, observers, timers and obsolete requests. Prevent duplicate
+  subscriptions and stale overwrites. Isolate storage and network failures.
+  Use passive scroll, touch and wheel listeners unless calling `preventDefault()`.
+- In render-driven frameworks, derive values from inputs and shared state
+  without copying into local state. Handle actions in event handlers. Reserve
+  effects for external systems. Define components at module scope where
+  definitions determine identity.
+- Preserve history, deep links, base paths and navigation state across reloads.
+  Read one-shot URL values once before startup routing rewrites the address,
+  then remove them. Test direct entry.
+- Measure production output before optimizing. Reserve media space, size and
+  compress assets, defer noncritical work and avoid speculative preloads or
+  caching. Cache immutably only at unchanging URLs. Align HTML freshness and
+  asset retention so supported clients can load referenced assets.
+- Verify deployed headers, redirects and routes. Never assume hosts merge
+  duplicate patterns.
+- Match public page titles, descriptions, canonicals, structured data, feeds
+  and sitemaps to visible content.
 
 ## Braindance
 

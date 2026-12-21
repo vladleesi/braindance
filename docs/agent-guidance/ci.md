@@ -1,14 +1,12 @@
 # CI workflows
 
-- Distinguish introduced, pre-existing, and infrastructure failures before
-  retrying or modifying a check.
-- Run local linters and analyzers on the same files as CI. Exclude ignored
-  local folders.
+- Distinguish introduced, pre-existing and infrastructure failures before
+  retrying or modifying checks.
+- Match CI's file scope for local linters and analyzers. Exclude ignored folders.
 - Pin supported toolchains and restore dependencies reproducibly. Key caches by
-  relevant inputs; support misses. Set timeouts; cancel obsolete checks without
-  interrupting releases requiring serialization.
-- Before pushing a fix, read every failed job's log and locally run the checks
-  from jobs cancelled or skipped because of the failure.
-- Before pushing, use CI's tool versions to run any applicable CI checks the
-  local build skips. Include workflow linters, advisory lookups, and image scans
-  when applicable. Rerun advisory and image scans even if their inputs are unchanged.
+  inputs and handle misses. Set timeouts. Cancel obsolete checks without
+  interrupting serialized releases.
+- Before pushing, use CI's tool versions to run applicable checks omitted
+  locally, including workflow linters. Always rerun applicable advisory and
+  image scans. For CI fixes, inspect every failed job log and run skipped
+  or cancelled checks locally.

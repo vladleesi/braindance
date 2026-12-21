@@ -1,75 +1,27 @@
 ---
 name: ship-release
-description: Prepare a release or its pull request, assess a candidate for shipment, ship an authorized release, or resume and verify an interrupted publication.
+description: Write a changelog, prepare a release or its pull request, assess readiness, ship an authorized release, or resume and verify publication.
 ---
 
 # Ship a release
 
-Establish the requested outcome first. Keep readiness reviews read-only.
-Preparation may include authorized updates to release files and the release request.
-An explicit request to ship covers the ordinary steps and known side effects of the
-established path, subject to project policy, required sign-offs and runtime permissions.
-Clarify only a material ambiguity in the target, authority or consequences.
+Identify the requested stage, target and channel. Follow trusted project
+instructions. Compare the exact candidate with the last published or deployed
+revision for each affected channel. Account for hotfixes and backports.
+Check for implicit commits, pushes, deployments and notifications before
+running release tools.
 
-## Identify what would ship
+Read the matching guidance **before** each stage.
 
-Read the trusted project instructions, release guide, scripts and workflow triggers
-on the production revision. Inspect changes to them on the candidate. Discover the
-version and build scheme, integration target, permitted merge or promotion method,
-environments, approvals and downstream jobs. Check whether preparation commands
-commit, push, deploy or send notifications. Compare documented gates with live
-protections and actual workflow checks, including which protections apply at
-deployment time. Report material discrepancies and hold the affected action
-until its safety or authority is clear.
+- For changelogs or release notes, read [changelog](references/changelog.md).
+  For notes alone, update the requested draft and stop there.
+- For release preparation, a release PR or a readiness assessment, read
+  [preparation](references/preparation.md). Keep assessments read-only.
+- Before any promotion or publication, follow preparation. For shipment,
+  recovery or verification, read [publication](references/publication.md).
+  Resume at the first unfinished step.
 
-Find the last published or deployed revision for each affected channel, the current
-target tip and the exact candidate. Compare their contents and history. Account for
-production hotfixes, backports and unreleased work on the target. Check existing
-branches, release requests, tags, artifacts and runs before creating anything. Resume
-matching work at the first unfinished step. Investigate conflicting identities.
-
-## Prepare the notes and review
-
-Check version and build metadata, public examples, links and upgrade or migration
-instructions. Update only what the release makes inaccurate or incomplete. Follow
-the project's source of truth for notes, including fragments or generated notes.
-Group related changes by user outcome. Combine duplicates and omit already shipped
-fixes and commit trivia. Keep breaking changes, actions users must take, material
-security or compatibility details and known limitations. Split by platform only
-where behavior differs.
-
-Where the process uses a release PR, apply its template to the existing request
-or open one if needed and authorized. Preserve human notes and the scope of each
-sign-off. Explain what is shipping, why it matters, the risks or rollout steps
-that need attention, and the validation results.
-Keep the public notes concise and put engineering evidence in the review.
-
-## Decide whether to proceed
-
-Use applicable project gates and `verify-change` when available. Tie
-each gate and sign-off to its revision or artifact and environment. Inspect the
-source and result of checks on the head, test merge or queued revision. Account
-for required staging, device, manual and upgrade checks. Explain material skips
-and distinguish missing, pending, failed and inapplicable gates.
-
-Immediately before shipping, refresh the candidate, target, approvals and gates.
-If either revision moved, compare the delta, retire resolved findings and renew
-affected checks or sign-offs, including any the host invalidates. Reuse evidence
-that still applies. For an authorized shipment with satisfied gates, perform the
-merge or promotion using the required method and an expected revision guard where
-supported. For preparation or review, stop at the requested boundary and state
-what remains.
-
-## Verify what actually shipped
-
-When publication verification is in scope, follow the resulting revision through
-the existing pipeline. Check each intended destination against its tag, digest,
-deployed version or delivery receipt. Report completed, failed, pending, skipped
-and manual outcomes separately, with links or identifiers. Never infer delivery
-from a successful merge alone.
-
-After an interruption, reconcile destination state before retrying, including
-the status of timed-out uploads and announcements. Use the project's recovery
-procedure only for the unfinished operation on the intended revision and artifact.
-Revalidate expired artifacts as required. Stop on an identity mismatch, an
-unresolved gate, or a recovery action needing separate authority.
+An explicit request to ship covers ordinary steps and known side effects of
+the established path, subject to project policy, sign-offs and runtime
+permissions. Clarify material uncertainty about the target, authority or
+consequences. Stop at the requested boundary and report what remains.

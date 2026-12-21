@@ -1,23 +1,21 @@
 # Git operations
 
-- Use a concise, descriptive subject in the repository's adopted style. Consult
-  local instructions, tooling, or relevant history when the style is unclear.
-- If a change is large and the project reviews commits or pull requests
-  individually, propose splitting it along dependency boundaries. Every commit
-  must build and pass the checks the project runs per commit. Do not split one
-  logical change only to meet a size target; report when a split is impractical.
-- Commit regenerated artifacts separately and name the generator unless the
-  hand-written commit needs those artifacts to build or pass checks. Keep a
-  lockfile with the manifest change that requires it.
-- When commits are rebuilt from saved states or partial staging, first replay
-  them in a disposable clone and compare its final tree with the intended tree,
-  including deletions, modes, and symbolic links.
-- Under Conventional Commits, classify the whole diff. Split independent types
-  where practical and mark and describe incompatible changes.
-- Make commit and pull request text stand on its own for its readers. State
-  limitations in the text, link only to material they can open, never to
-  ignored, local, or private notes, and list only risks and rollout steps under
-  a risks heading.
+- Write concise, descriptive subjects in project style. Check instructions,
+  tooling or history if unclear.
+- For large changes reviewed per commit or PR, propose splits by dependency,
+  never by size alone. Explain impractical splits. Each commit must build and
+  pass its required checks.
+- Commit regenerated artifacts separately and name the generator unless needed
+  for the hand-written commit to build or pass checks. Keep lockfiles with
+  corresponding manifest changes.
+- Before rebuilding commits from snapshots or partial staging, replay them in
+  a disposable clone. Compare the final tree with the intended tree, including
+  deletions, modes and symlinks.
+- Under Conventional Commits, classify the whole diff, split independent types
+  where practical and mark and describe breaking changes.
+- Make commits and PRs self-contained. State limitations directly. Link only
+  accessible material, never ignored, local or private notes. Reserve risks
+  headings for risks and rollout steps.
 
 ## Braindance
 

@@ -22,13 +22,13 @@ when practical.
   missing baselines and the limits of partial measurements.
 - For packaging, exercise the installed artifact. For UI changes with a design
   reference, compare the rendered journey at affected sizes and states and
-  exercise interactions and accessibility. Use applicable project or host
-  runtime tools within scope.
+  exercise interactions and accessibility.
 
 Run applicable required checks. Map risks to observed results on the final
 candidate. Distinguish regressions, baseline failures and unavailable checks.
 State which decision the evidence supports and what could close material gaps.
 
-When all required checks pass and no material issue remains, suggest one commit
-subject in project style. If the user authorizes a commit, compare staged inputs
-with the verified state, rerun affected checks and let required hooks run.
+Suggest a commit subject in project style only when the request or workflow
+calls for one, all required checks pass and no material issue remains.
+Before an authorized commit, compare staged inputs with the verified state,
+rerun affected checks and let required hooks run.

@@ -1,31 +1,25 @@
 # General engineering
 
-- When the user makes or rejects a project-level decision and the project keeps a
-  decision record, add it there with the reason. Create no record unasked.
-- When approaches differ, choose the one with fewer security and performance
-  risks. State the trade-off.
-- Before adding a dependency, service, or abstraction, identify the concrete
-  constraint the existing implementation cannot meet.
-- Preserve distinctions callers rely on between absent, empty, invalid, and
-  failed results. Give shared resources a cleanup owner and define what happens
-  when operations overlap or are cancelled.
-- Measure optimizations on the affected workload. Define cache lifetime, keys
-  and invalidation. Get approval for material architecture, dependency, or
-  operational risk.
-- When reverting a change, remove code used only by that change and validate
-  the restored behavior.
-- Name parameters, properties, locals, and test helpers for their values.
-  Name collections for their elements. Distinguish values of the same kind
-  in one scope by role. Never reuse a domain term for a different kind of
-  value. Review every new or changed name before handoff.
-- Name source files for the declared type or the shared purpose of their
-  functions. Put helpers that no feature depends on in a generically named
-  file at the lowest level that uses them. Never put them in a feature's file.
-- In code comments and API docs, explain why the code exists or departs from
-  the obvious. Describe how it works only when the code cannot show it.
-- Match project prose to its audience and established voice. Keep prerequisites
-  near the steps that need them and use examples you have run. Update generated
-  specifications at their source and check affected links, anchors, and examples.
+- Record user decisions and rejected directions with reasons in the project's
+  existing decision record. Create none unasked.
+- Minimize security and performance risks. Resolve conflicts against project
+  requirements and explain the trade-off.
+- Justify new dependencies, services and abstractions with unmet constraints.
+- Keep absent, empty, invalid and failed results distinct where callers rely
+  on them. Define cleanup ownership, overlap and cancellation behavior.
+- Measure optimizations on the affected workload. Specify cache keys, lifetime
+  and invalidation.
+- On revert, remove code used only by that change and verify restored behavior.
+- Name parameters, properties, locals and test helpers by value, collections by
+  element and similar values by role. Keep domain terms distinct. Review new
+  and changed names before handoff.
+- Name files for their type or shared purpose. Keep feature-independent helpers
+  in generically named files at the lowest level using them, outside feature files.
+- Explain intent and surprises in comments and API docs. Describe mechanics
+  only where the code cannot show them.
+- Match project prose to audience and voice. Place prerequisites near use.
+  Run examples, edit generated specs at their source and check affected links
+  and anchors.
 
 ## Braindance
 
