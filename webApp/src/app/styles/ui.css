@@ -606,12 +606,13 @@
     border-radius: var(--bd-radius-image);
 }
 
-/* The media takes the image's ratio once it loads, and the image fits whole: before then, and inside a square frame. */
-.bd-card--image-ratio .bd-card__media {
-    aspect-ratio: var(--bd-image-ratio, 16 / 9);
+/* GamerPower serves every giveaway image at 460 x 215, so its frame has that ratio and crops nothing. */
+.bd-card--giveaway .bd-card__media {
+    aspect-ratio: 460 / 215;
 }
 
-.bd-card--image-ratio .bd-card__image {
+/* An event's frame is 16:9, as nearly every IGDB event logo is. A logo of another shape shows whole on the plate. */
+.bd-card--event .bd-card__image {
     object-fit: contain;
 }
 
@@ -744,6 +745,12 @@
 .bd-skeleton--art {
     height: auto;
     aspect-ratio: 16 / 9;
+    border-radius: var(--bd-radius-image);
+}
+
+.bd-skeleton--giveaway {
+    height: auto;
+    aspect-ratio: 460 / 215;
     border-radius: var(--bd-radius-image);
 }
 
@@ -941,5 +948,38 @@
 
     .bd-edge-scroll::-webkit-scrollbar {
         display: none;
+    }
+}
+
+/* The design's slanted tag: a parallelogram leaning 12.5 degrees, its words set upright again in italic capitals.
+   Outlined in the current colour for the alpha tag, filled in yellow for a rank or the In development note. */
+.bd-slant {
+    flex: none;
+    display: inline-block;
+    height: 20px;
+    padding: 0 8px;
+    transform: skewX(-12.5deg);
+}
+
+.bd-slant__text {
+    display: block;
+    transform: skewX(12.5deg);
+    font-size: 0.625rem;
+    font-style: italic;
+    font-weight: 700;
+    line-height: 20px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.bd-slant--outline {
+    box-shadow: inset 0 0 0 1.5px currentColor;
+}
+
+@media (forced-colors: active) {
+    .bd-slant--outline {
+        outline: 1.5px solid currentColor;
+        outline-offset: -1.5px;
     }
 }

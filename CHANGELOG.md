@@ -35,7 +35,8 @@ The Braindance API is versioned and released separately.
 - An opened list has Share beside Edit, as on the web, and says it is Private above its description. Its link opens
   the list only for you.
 - A cover that can't load now shows plain artwork with the game's name, the same for each game everywhere.
-- Event logos show whole, at their own shape, on event cards and on the event's page.
+- Event logos load at full quality and sit whole in the same 16:9 frame on every event card and event page, so the
+  Gaming events row lines up.
 - The picker opens ready to use: its statuses work at once while it checks which of your lists the game is on. Each
   status has its icon in a round mark, and inside a list the picker starts with removing the game from that list.
 - Sort opens a "Sort by" sheet, with the current sort checked, instead of a small menu.
@@ -83,12 +84,10 @@ The Braindance API is versioned and released separately.
   starts reading when you point at its button. Each status has its icon in a round mark, and inside a list the picker
   starts with removing the game from that list.
 - Sort opens its own list under the button, or a "Sort by" sheet on a phone.
-- On a game's page, the picker opens under its button without sending the page scrolling: on a smaller screen it fits
-  the room below, with its lists or the whole picker scrolling inside.
 - A game with many editions and updates shows six, or on a phone the one you're viewing, and "Show N more" for the
   rest, as in the apps.
 - On phones the platforms' "+N" pill is as small as on a computer, and still easy to tap.
-- The header says Braindance is in alpha.
+- On a computer, an Alpha tag by the logo says Braindance is still in development and opens the roadmap.
 - While a new sort or search loads, a light sweeps over your games in their places until the new order arrives.
 - While your library loads, the game count, the statuses, your lists, and the covers keep their places, so nothing
   jumps when they arrive. Sorting no longer pushes the games down while it loads, and loading more holds the next
@@ -99,7 +98,12 @@ The Braindance API is versioned and released separately.
   and the description under its bar.
 - A cover that can't load now shows plain artwork with the game's name, the same for each game everywhere. Screenshots,
   videos, related games, giveaways and event logos that can't load show plain artwork too.
-- Event logos show whole, at their own shape, on event cards and on the event's page.
+- Event logos load at full quality and sit whole in the same 16:9 frame on every event card and event page, so the
+  Gaming events row lines up.
+- Giveaway images keep their own shape on cards and giveaway pages, so nothing is cropped.
+- Home's banner is redesigned: what Braindance is for, Explore games, See giveaways and What is Braindance?, how many
+  games come out this week, free giveaways and live events, and three covers from Popular right now and Most
+  anticipated. It follows the theme, white in the light theme.
 
 ### Website and documentation
 

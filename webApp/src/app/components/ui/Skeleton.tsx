@@ -11,7 +11,7 @@ export function Skeleton({
     width,
     className,
 }: {
-    shape?: "line" | "cover" | "art";
+    shape?: "line" | "cover" | "art" | "giveaway";
     width?: string;
     className?: string;
 }) {

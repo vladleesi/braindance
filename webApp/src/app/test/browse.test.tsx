@@ -647,7 +647,7 @@ describe("Cover pictures", () => {
             .getByRole("link", { name: new RegExp(`Game ${id}`) })
             .querySelector("img");
 
-    it("holds back Home's hero collage until both game rows have loaded, and then keeps it still", async () => {
+    it("holds Home's hero as one placeholder until its sections answer, then keeps it through a refresh", async () => {
         const fake = fakeApp();
         await renderApp("/", fake);
         const covers = () => document.querySelectorAll(".bd-hero__cover").length;
@@ -661,15 +661,15 @@ describe("Cover pictures", () => {
             }) as Record<string, unknown>;
         act(() => only(fake.homes).state.set(home(LoadStatus.Ready, LoadStatus.Loading) as never));
         expect(covers()).toBe(0);
-        act(() => only(fake.homes).state.set(home(LoadStatus.Loading, LoadStatus.Ready) as never));
-        expect(covers()).toBe(0);
+        expect(document.querySelector(".bd-hero-placeholder")).not.toBeNull();
         act(() => only(fake.homes).state.set(home(LoadStatus.Ready, LoadStatus.Ready) as never));
         expect(covers()).toBe(3);
-        const first = [...document.querySelectorAll(".bd-hero__cover")].map((image) => image.getAttribute("src"));
+        expect(document.querySelector(".bd-hero-placeholder")).toBeNull();
+        const first = [...document.querySelectorAll(".bd-hero__image")].map((image) => image.getAttribute("src"));
         act(() =>
-            only(fake.homes).state.set({ ...home(LoadStatus.Ready, LoadStatus.Ready), refreshing: true } as never),
+            only(fake.homes).state.set({ ...home(LoadStatus.Loading, LoadStatus.Loading), refreshing: true } as never),
         );
-        expect([...document.querySelectorAll(".bd-hero__cover")].map((image) => image.getAttribute("src"))).toEqual(
+        expect([...document.querySelectorAll(".bd-hero__image")].map((image) => image.getAttribute("src"))).toEqual(
             first,
         );
     });
@@ -691,15 +691,15 @@ describe("Cover pictures", () => {
         expectCompactPicture(coverOf(section(strings.popularRightNow), 1), cover(1), cardSizes.shelfCover);
         expectCompactPicture(coverOf(section(strings.releasingThisWeek), 2), cover(2), cardSizes.shelfCover);
         expectCompactPicture(coverOf(section(strings.mostAnticipated), 3), cover(3), cardSizes.shelfCoverSmall);
-        const collage = [...document.querySelectorAll(".bd-hero__cover")];
+        const collage = [...document.querySelectorAll(".bd-hero__image")];
         expect(collage).toHaveLength(3);
         for (const image of collage) {
             expect(image.tagName).toBe("IMG");
             expect(image.getAttribute("alt")).toBe("");
         }
-        // TypeScript picks and orders the three covers by the page's seed, so each one is looked up by what it shows.
+        // The seed orders each row's covers, so each one is looked up by what it shows.
         const shown = (id: number) => collage.find((image) => image.getAttribute("src") === cover(id).src) ?? null;
-        for (const id of [1, 2, 3]) expectCompactPicture(shown(id), cover(id), "(width < 48em) 94px, 168px");
+        for (const id of [1, 2, 3]) expectCompactPicture(shown(id), cover(id), "(width < 48em) 33vw, 176px");
         // A shelf card keeps what its image had without a picture.
         const image = coverOf(section(strings.releasingThisWeek), 2);
         expect(image?.getAttribute("class")).toBe("bd-card__image");

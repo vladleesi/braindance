@@ -103,10 +103,11 @@ describe("Focus", () => {
         await waitFor(() => expect(document.activeElement).toBe(heading));
     });
 
-    it("follows reading order: skip link, logo, tabs, search, notifications, account", async () => {
+    // The alpha tag sits right after the logo, as the WebHeader board has it (owner 2026-12-21).
+    it("follows reading order: skip link, logo, alpha tag, tabs, search, notifications, account", async () => {
         await renderApp("/");
         const order: string[] = [];
-        for (let step = 0; step < 10; step++) {
+        for (let step = 0; step < 11; step++) {
             await userEvent.tab();
             const element = document.activeElement as HTMLElement;
             order.push(element.getAttribute("aria-label") ?? element.textContent ?? "");
@@ -114,6 +115,7 @@ describe("Focus", () => {
         expect(order).toEqual([
             strings.skipToContent,
             strings.homeLink,
+            `${strings.alpha}${strings.alphaLabel} (${strings.opensInNewTab})`,
             strings.navigation.home,
             strings.navigation.discover,
             strings.navigation.releases,
@@ -126,20 +128,28 @@ describe("Focus", () => {
     });
 });
 
-describe("Alpha label", () => {
-    /** Owner batch 2026-12-20, item 6: both headers say the app is in alpha, beside the logo and outside its link. */
-    it.each([
-        ["a computer", true],
-        ["a phone", false],
-    ])("sits beside the logo on %s, read after the link and not inside it", async (_, desktop) => {
-        media.desktop = desktop;
+describe("Alpha tag", () => {
+    /**
+     * Owner 2026-12-21 ("DO ALL ONLY BY DESIGN"): the WebHeader and WebDevStatus boards put one outlined tag by the
+     * desktop logo that opens the roadmap. The phone header has no room for it.
+     */
+    it("sits right after the desktop logo and opens the roadmap in a new tab", async () => {
+        media.desktop = true;
         await renderApp("/");
         const banner = screen.getByRole("banner");
-        const label = within(banner).getByText(strings.alpha);
         const home = within(banner).getByRole("link", { name: strings.homeLink });
-        expect(home.contains(label)).toBe(false);
-        expect(home.nextElementSibling).toBe(label);
-        expect(label.classList.contains("bd-tag")).toBe(true);
+        const tag = within(banner).getByRole("link", { name: new RegExp(`^${strings.alphaLabel}`) });
+        expect(home.nextElementSibling).toBe(tag);
+        expect(tag.getAttribute("href")).toBe("https://roadmap.example");
+        expect(tag.getAttribute("target")).toBe("_blank");
+        expect(tag.getAttribute("title")).toBe(strings.alphaTitle);
+        expect(tag.querySelector(".bd-slant--outline")?.textContent).toBe(strings.alpha);
+    });
+
+    it("is not in the phone header", async () => {
+        media.desktop = false;
+        await renderApp("/");
+        expect(within(screen.getByRole("banner")).queryByText(strings.alpha)).toBeNull();
     });
 });
 

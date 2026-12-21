@@ -268,6 +268,8 @@ export function homeView(status: LoadStatus = LoadStatus.Loading): HomeView {
         events: shelf(status),
         refreshing: false,
         coverSeed: 1,
+        outThisWeek: null,
+        freeGiveaways: null,
     } as unknown as HomeView;
 }
 
@@ -961,6 +963,8 @@ export function fakeApp(): FakeApp {
             repository: "https://github.com/example/braindance",
             releaseNotes: "https://github.com/example/braindance/releases",
             discord: "https://discord.example",
+            roadmap: "https://roadmap.example",
+            about: "https://about.example",
             reddit: "https://reddit.example",
             x: "https://x.example",
             bluesky: "https://bsky.example",

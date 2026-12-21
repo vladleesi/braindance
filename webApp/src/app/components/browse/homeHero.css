@@ -1,0 +1,384 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+
+/* Home's welcome banner. It loads with Home's chunk, which the banner waits for anyway. */
+
+/*
+ * The welcome banner, as the WebHome board draws it: 468px tall, the text on the left and three covers stepping down
+ * on the right. It follows the theme: the canvas with a surface edge in the dark theme, a white surface in the light.
+ */
+.bd-hero {
+    --bd-hero-cover-edge: var(--bd-plate-mark);
+    /* The board's 468px. A narrower window, which no board draws, lets it grow rather than clip the counts. */
+    min-height: 468px;
+    box-sizing: border-box;
+    border: 1px solid var(--bd-surface);
+    border-radius: var(--bd-radius-card);
+    background: var(--bd-bg);
+    color: var(--bd-text);
+    overflow: hidden;
+    display: flex;
+    align-items: stretch;
+}
+
+:root[data-theme="light"] .bd-hero {
+    --bd-hero-cover-edge: transparent;
+    background: var(--bd-surface);
+}
+
+.bd-hero__text {
+    flex: 1;
+    min-width: 0;
+    padding: 40px 24px 36px 56px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 28px;
+}
+
+.bd-hero__eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: var(--bd-muted);
+}
+
+.bd-hero__rule {
+    flex: 1;
+    height: 2px;
+    background: var(--bd-line);
+}
+
+.bd-hero__lead-block {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.bd-hero__title {
+    font-size: 3.25rem;
+    line-height: 1.05;
+    font-weight: 700;
+    letter-spacing: -0.035em;
+}
+
+.bd-hero__lead {
+    max-width: 460px;
+    font-size: 1rem;
+    line-height: 1.6;
+    color: var(--bd-muted);
+}
+
+.bd-hero__actions {
+    margin-top: 8px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.bd-hero__actions .bd-button {
+    min-height: 48px;
+    padding: 0 24px;
+    font-size: 0.9375rem;
+}
+
+.bd-hero__about {
+    min-height: 48px;
+    padding: 0 8px;
+    display: inline-flex;
+    align-items: center;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--bd-muted);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+
+.bd-hero__about:hover {
+    color: var(--bd-text);
+}
+
+.bd-hero__today {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.bd-hero__today-title {
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--bd-muted);
+}
+
+.bd-hero__counts {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+}
+
+.bd-hero__counts > li {
+    flex: 1;
+    min-width: 0;
+}
+
+.bd-hero__counts > li + li {
+    border-left: 1px solid var(--bd-line);
+}
+
+/* A computer writes each count's label on one line. */
+.bd-hero__count-break {
+    display: none;
+}
+
+.bd-hero__count {
+    padding: 4px 0;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: inherit;
+    transition: background-color var(--bd-motion) ease;
+}
+
+/* The board's row hover: the control's hover fill on the dark banner, the control fill on the white one. */
+.bd-hero__count:hover {
+    background: var(--bd-control-hover);
+}
+
+.bd-hero__counts > li + li .bd-hero__count {
+    padding-left: 16px;
+}
+
+:root[data-theme="light"] .bd-hero__count:hover {
+    background: var(--bd-control);
+}
+
+.bd-hero__number {
+    font-size: 2rem;
+    font-weight: 700;
+    font-style: italic;
+    letter-spacing: -0.02em;
+    line-height: 1;
+}
+
+.bd-hero__count-label {
+    font-size: 0.8125rem;
+    line-height: 1.3;
+    color: var(--bd-muted);
+}
+
+.bd-hero__covers {
+    flex: 0 1 620px;
+    min-width: 0;
+    margin: 0;
+    padding: 52px 40px 0 0;
+    list-style: none;
+    display: flex;
+    justify-content: flex-end;
+    align-items: flex-start;
+    gap: 20px;
+}
+
+.bd-hero__cover-item {
+    flex: 0 1 176px;
+    min-width: 0;
+}
+
+.bd-hero__cover-item:nth-child(2) {
+    margin-top: 36px;
+}
+
+.bd-hero__cover-item:nth-child(3) {
+    margin-top: 72px;
+}
+
+.bd-hero__cover {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+    color: inherit;
+}
+
+.bd-hero__art {
+    position: relative;
+    display: block;
+    aspect-ratio: 3 / 4;
+    border-radius: var(--bd-radius-image);
+    background: var(--bd-control);
+    outline: 1px solid var(--bd-hero-cover-edge);
+}
+
+.bd-hero__image {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: var(--bd-radius-image);
+}
+
+/* The place in the stack, on the design's yellow slanted tag, hanging over the cover's left edge. */
+.bd-hero__place {
+    position: absolute;
+    left: -8px;
+    top: 12px;
+    height: 26px;
+    padding: 0 10px;
+    background: var(--bd-yellow);
+    color: var(--bd-ink);
+}
+
+.bd-hero__place .bd-slant__text {
+    font-size: 0.8125rem;
+    line-height: 26px;
+}
+
+.bd-hero__cover-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.bd-hero__cover-title {
+    font-size: 0.875rem;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.bd-hero__cover-shelf {
+    font-size: 0.75rem;
+    color: var(--bd-muted);
+}
+
+.bd-hero__cover:hover .bd-hero__cover-title {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+/* While Home's sections load, the hero is one placeholder in its own size, as the loading board has it. */
+.bd-hero-placeholder {
+    display: block;
+    height: 468px;
+    border-radius: var(--bd-radius-card);
+}
+
+/* Narrower desktops: the covers narrow and the title steps down. */
+@media (width < 64em) {
+    .bd-hero__text {
+        padding: 36px 20px 32px 40px;
+    }
+
+    .bd-hero__title {
+        font-size: 2.5rem;
+    }
+
+    .bd-hero__covers {
+        flex-basis: 380px;
+        padding-right: 28px;
+        gap: 12px;
+    }
+}
+
+/* Phones */
+@media (width < 48em) {
+    /* The WebMHome board: the covers on top, then the text, two equal buttons, the link, and the counts. */
+    .bd-hero {
+        min-height: 0;
+        flex-direction: column;
+    }
+
+    .bd-hero__covers {
+        order: -1;
+        flex: none;
+        height: 190px;
+        padding: 20px 20px 0;
+        justify-content: flex-end;
+        gap: 12px;
+    }
+
+    .bd-hero__cover-item {
+        flex: 1 1 0;
+    }
+
+    .bd-hero__cover-item:nth-child(2) {
+        margin-top: 12px;
+    }
+
+    .bd-hero__cover-item:nth-child(3) {
+        margin-top: 24px;
+    }
+
+    .bd-hero__place {
+        left: -5px;
+        top: 8px;
+        height: 20px;
+        padding: 0 7px;
+    }
+
+    .bd-hero__place .bd-slant__text {
+        font-size: 0.625rem;
+        line-height: 20px;
+    }
+
+    .bd-hero__text {
+        padding: 20px;
+        justify-content: flex-start;
+        gap: 24px;
+    }
+
+    .bd-hero__lead-block {
+        gap: 12px;
+    }
+
+    .bd-hero__title {
+        font-size: 2rem;
+    }
+
+    .bd-hero__lead {
+        font-size: 0.9375rem;
+    }
+
+    .bd-hero__actions {
+        padding-right: 6px;
+    }
+
+    .bd-hero__actions .bd-button {
+        flex: 1;
+        padding: 0 14px;
+    }
+
+    /* Phones break each label after its first word: "out / this week". */
+    .bd-hero__count-break {
+        display: inline;
+    }
+
+    .bd-hero__count {
+        gap: 6px;
+    }
+
+    .bd-hero__counts > li + li .bd-hero__count {
+        padding-left: 10px;
+    }
+
+    .bd-hero__number {
+        font-size: 1.375rem;
+    }
+
+    .bd-hero__count-label {
+        font-size: 0.6875rem;
+    }
+
+    .bd-hero-placeholder {
+        height: 640px;
+    }
+}

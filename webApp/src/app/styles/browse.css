@@ -164,10 +164,6 @@
     min-height: 0;
 }
 
-.bd-card--giveaway .bd-card__image {
-    object-position: 50% 30%;
-}
-
 .bd-card--event .bd-card__media {
     background: var(--bd-ink-surface);
     color: var(--bd-ink-text);
@@ -406,91 +402,6 @@
 }
 
 /* Home */
-
-.bd-hero {
-    min-height: 372px;
-    padding: 56px 72px 56px 56px;
-    border: 1px solid var(--bd-hero-line);
-    border-radius: var(--bd-radius-card);
-    background: var(--bd-ink);
-    color: var(--bd-ink-text);
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 40px 56px;
-}
-
-.bd-hero__text {
-    flex: 1 1 420px;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-}
-
-.bd-hero__eyebrow {
-    font-size: 0.8125rem;
-    font-weight: 500;
-    color: var(--bd-ink-muted);
-}
-
-.bd-hero__title {
-    max-width: 560px;
-    font-size: 3rem;
-    line-height: 1.08;
-    font-weight: 700;
-    letter-spacing: -0.03em;
-}
-
-.bd-hero__lead {
-    max-width: 460px;
-    font-size: 1rem;
-    line-height: 1.6;
-    color: var(--bd-ink-muted);
-}
-
-.bd-hero__actions {
-    margin-top: 12px;
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--bd-button-gap);
-}
-
-/* The primary button on the hero keeps its light fill in both themes. */
-.bd-hero .bd-button--primary {
-    background: var(--bd-ink-text);
-    color: var(--bd-ink);
-}
-
-.bd-hero__covers {
-    position: relative;
-    flex: 0 0 344px;
-    height: 260px;
-}
-
-.bd-hero__cover {
-    position: absolute;
-    width: 168px;
-    height: 224px;
-    object-fit: cover;
-    border-radius: var(--bd-radius-image);
-    box-shadow: 0 0 0 4px var(--bd-ink);
-}
-
-.bd-hero__cover--1 {
-    left: 0;
-    top: 0;
-}
-
-.bd-hero__cover--2 {
-    left: 88px;
-    top: 18px;
-}
-
-.bd-hero__cover--3 {
-    left: 176px;
-    top: 36px;
-}
 
 .bd-on-the-way {
     display: flex;
@@ -1336,17 +1247,6 @@
     color: var(--bd-muted);
 }
 
-/* Narrower desktops: the header tightens, and the hero lets its covers go. */
-@media (width < 64em) {
-    .bd-hero {
-        padding: 48px;
-    }
-
-    .bd-hero__covers {
-        display: none;
-    }
-}
-
 /* Phones */
 @media (width < 48em) {
     .bd-shelf {
@@ -1441,56 +1341,6 @@
 
     .bd-more__button {
         min-height: 48px;
-    }
-
-    .bd-hero {
-        min-height: 0;
-        padding: 24px 20px;
-        flex-direction: column;
-        align-items: stretch;
-        gap: 12px;
-    }
-
-    .bd-hero__text {
-        flex: none;
-        gap: 12px;
-    }
-
-    .bd-hero__covers {
-        order: -1;
-        display: block;
-        flex: none;
-        height: 150px;
-        margin-bottom: 8px;
-    }
-
-    .bd-hero__cover {
-        width: 94px;
-        height: 126px;
-        box-shadow: 0 0 0 3px var(--bd-ink);
-    }
-
-    .bd-hero__cover--2 {
-        left: 48px;
-        top: 12px;
-    }
-
-    .bd-hero__cover--3 {
-        left: 96px;
-        top: 24px;
-    }
-
-    .bd-hero__title {
-        font-size: 1.875rem;
-        line-height: 1.12;
-    }
-
-    .bd-hero__lead {
-        font-size: 0.9375rem;
-    }
-
-    .bd-hero__actions {
-        margin: 8px 6px 0 0;
     }
 
     .bd-discover {

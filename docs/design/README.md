@@ -73,7 +73,8 @@ Neutrals do the work. Cyan alone is reserved for the keyboard focus ring (`focus
 **The hero is always Ink.** `hero` `#0A0D14`, `heroText` `#F4F6FA`, `heroTextMuted` `#A9B1C2`, `heroLine`
 `#39414F`, and `heroControl` `#1B202B` are the same in both themes. Cover art stays in full color under an Ink
 scrim: left to right on wide layouts, top to bottom on phones. For hairlines inside the hero, `heroDivider` uses the
-dark theme's `line`. In the light theme, the page below the hero uses the light palette.
+dark theme's `line`. In the light theme, the page below the hero uses the light palette. The web's Home banner is the
+one exception: it follows the theme, as the Home banner pattern below describes.
 
 **Status colors.** Error and success use only digital red `#FF3046` and digital green `#009F6B`, never a tint, shade,
 or other red or green, in both themes. On Ink and `surface` they pass 4.5:1 as text (red 5.3, green 5.7). On the light
@@ -123,7 +124,8 @@ Headings use −2% to −3% letter spacing. Sentence case everywhere. Styles liv
   search field, and the account menu, and a footer below every page holds what Braindance is, the theme picker, every
   page, the community and legal links, and the version. Narrower windows get a compact header and the bottom bar.
   Sign-in and focused steps, such as deleting the account, keep a minimal header and no footer. While the app is in
-  alpha, both headers show an "Alpha" badge beside the logo and outside its link (`AlphaLabel.tsx`).
+  alpha, the desktop header has a tag by the logo (WebHeader, WebDevStatus): one outlined, slanted word in `muted`,
+  the text colour on hover, that opens the roadmap (`AlphaLabel.tsx`). The phone header has no room for it.
 - **Web breadcrumb.** A desktop page below the top level shows its trail in the same spot on every page: the first row
   of the page, 20 px under the header (`--bd-crumb-top`), at the page's left edge, 44 px tall. Render it only through
   `CrumbRow` in `Breadcrumb.tsx`, with any action for the row, such as Share, at its end. `CrumbRow` takes the
@@ -156,6 +158,20 @@ details sit at the bottom and can take more room when their content needs it.
 width, otherwise across the width above it), the status tag, the title, the facts (Date and Time), and Watch with its
 trail. The time reads "your time" only beside the logo. Phones set the facts in a row between hairlines and Watch
 spans the width. Featured games follow on the page ground, with their count beside the heading.
+
+**Home banner (web).** The WebHome and WebMHome boards. It follows the theme: the page ground with a `surface` edge in
+the dark theme, a white `surface` in the light. On a computer it is 468 px tall: on the left an eyebrow with a rule, the
+title, the lead, Explore games (primary), See giveaways, and the "What is Braindance?" link, then "On Braindance today"
+with three counts (two digits, italic) that open Releases, Giveaways, and Events. On the right, three upright 3:4 covers
+step down 36 px each, numbered 01 to 03 on the yellow slanted tag, with the title and its row under each. Two come from
+Popular right now and one from Most anticipated, picked by a seed that holds for the page's life. Phones put the covers
+on top without titles, the two buttons side by side, and the link under them. Until its sections answer, the banner is
+one placeholder of its size. A count whose section failed is left out. The Android and iOS Home keeps its Ink hero
+(MobileHome).
+
+**Card art frames.** Each kind of card art has one fixed frame, so a row lines up: covers 3:4, event logos 16:9 drawn
+whole (an off-shape logo sits inside the frame on its plate), and giveaway images 460:215, GamerPower's own shape, so
+nothing is cropped. Event logos load at IGDB's original size.
 
 **Long and missing content.** Titles wrap and are never cut. The developer is one line with an ellipsis at 280 dp on
 desktop and up to two lines on phones. Platforms show three, then a 24 dp "+N" pill that expands the list in place. On a
@@ -281,9 +297,7 @@ a cover's "…", a row's status pill and "…", and the phone's sheet. It opens 
 so its statuses work at once, and only the list boxes wait while the game's lists are read, keeping their rows. It is a
 bottom sheet with a grabber on phones (`CollectionPickerSheet`), a popover under the button on computers that flips
 above and scrolls only its lists (a list row's scrolls whole, under its footer), or a centred dialog when no side has
-room (`PickerParts.tsx`). On the game page it hangs 12 px under the row of buttons and never sends the page scrolling:
-whole in a tall window, else capped to the room below with the lists scrolling, then in compact rows, then scrolling
-whole above its footer, and above the row only when less than 160 px is left below. Choices save as they
+room (`PickerParts.tsx`). Choices save as they
 are made. Statuses are 48 px rows with a 28 px round mark holding the status's icon: a line around a muted icon, or
 filled with the inverse colour on a tinted row with a 600 label when chosen. Lists are 18 px boxes centred in the same
 28 px column, and New list and a removal line up with the marks. A popover is 340 px wide.
@@ -358,7 +372,7 @@ Sentence case. Buttons start with a verb ("Add to collection", "Sign in"). Dates
 | Collection picker (sheet, popover, and dialog) | [`CollectionPickerSheet.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/library/CollectionPickerSheet.kt), [`PickerParts.tsx`](../../webApp/src/app/components/library/PickerParts.tsx) |
 | Sort (list and sheet) | [`SortControl.tsx`](../../webApp/src/app/components/library/SortControl.tsx), [`LibraryToolbar.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/library/LibraryToolbar.kt) |
 | Bottom sheet frame | [`AppBottomSheet.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/AppBottomSheet.kt) |
-| Alpha badge (web header) | [`AlphaLabel.tsx`](../../webApp/src/app/components/ui/AlphaLabel.tsx) |
+| Alpha tag (desktop web header) | [`AlphaLabel.tsx`](../../webApp/src/app/components/ui/AlphaLabel.tsx) |
 | Toast with an action | [`LibraryNoticeHost.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/library/LibraryNoticeHost.kt), [`Toast.tsx`](../../webApp/src/app/components/shell/Toast.tsx) |
 | Dialog | [`AppDialog.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/AppDialog.kt), used by [`SignOutDialogs.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/screens/SignOutDialogs.kt) and [`ListDialogs.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/library/ListDialogs.kt) |
 | Danger button | [`Buttons.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/Buttons.kt) (`DangerButton`) |
@@ -378,6 +392,7 @@ add or update its story in the same change. A component the app does not use yet
 | Chip, radio chip, and tab chip | [`Chip.tsx`](../../webApp/src/app/components/ui/Chip.tsx) |
 | Tag (static, outlined) | [`Tag.tsx`](../../webApp/src/app/components/ui/Tag.tsx) |
 | Cover card and its badges | [`CoverCard.tsx`](../../webApp/src/app/components/ui/CoverCard.tsx) |
+| Home banner | [`HomeHero.tsx`](../../webApp/src/app/components/browse/HomeHero.tsx), [`heroModel.ts`](../../webApp/src/app/components/browse/heroModel.ts) |
 | Text links and external links | [`TextLink.tsx`](../../webApp/src/app/components/ui/TextLink.tsx) |
 | Breadcrumb (`CrumbRow`) and section header | [`Breadcrumb.tsx`](../../webApp/src/app/components/ui/Breadcrumb.tsx), [`SectionHeader.tsx`](../../webApp/src/app/components/ui/SectionHeader.tsx) |
 | Empty and failed notices | [`SectionNotice.tsx`](../../webApp/src/app/components/ui/SectionNotice.tsx) |
@@ -392,7 +407,7 @@ add or update its story in the same change. A component the app does not use yet
 | --- | --- |
 | One trail-marked primary action per screen | A trail on headings, cards, or secondary buttons |
 | Outline static tags and mark current selections with a checkmark | A selection chip with a trail |
-| An Ink hero in both themes, art in color | Desaturate or wash out the art |
+| Ink game and event heroes in both themes, art in color | Desaturate or wash out the art |
 | Keep shelves on one line | Let cover rows wrap into a grid |
 | A coming-soon note under an enabled control | A disabled grey button |
 | Hide missing facts | "Unknown", "—", "N/A" |

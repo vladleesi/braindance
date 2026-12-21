@@ -1,33 +1,26 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import preview from "#storybook/preview";
-import { HeaderLogo, Mark } from "../shell/Logo";
+import { HeaderLogo } from "../shell/Logo";
 import { AlphaLabel } from "./AlphaLabel";
 
 const meta = preview.meta({
     title: "Brand/Alpha label",
     component: AlphaLabel,
+    args: { href: "https://braindancegg.com/#roadmap" },
 });
 
-/** The badge alone: outlined in the line colour, no fill, as the design draws badges. */
+/** The tag alone: outlined and slanted in the secondary colour. It steps up to the text colour on hover. */
 export const Label = meta.story({});
 
-/** Beside the wordmark, as the computer's header shows it. */
-export const BesideWordmark = meta.story({
-    render: () => (
-        <span className="bd-header__brand">
-            <HeaderLogo />
-            <AlphaLabel />
-        </span>
-    ),
-});
-
-/** Beside the mark, as the phone's header shows it. */
-export const BesideMark = meta.story({
-    render: () => (
-        <span className="bd-mobile-header__brand">
-            <Mark />
-            <AlphaLabel />
-        </span>
+/** By the wordmark, as the desktop header shows it. Phones leave it out. */
+export const ByTheWordmark = meta.story({
+    render: (args) => (
+        <div className="bd-header__inner" style={{ height: 72 }}>
+            <span className="bd-header__logo">
+                <HeaderLogo />
+            </span>
+            <AlphaLabel {...args} />
+        </div>
     ),
 });

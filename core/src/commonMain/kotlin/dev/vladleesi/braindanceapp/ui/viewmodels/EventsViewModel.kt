@@ -219,7 +219,8 @@ private fun GamingEvent.toCard(
             logo
                 ?.url
                 ?.takeIf(String::isNotBlank)
-                ?.toCoverUrl(CoverSize.LOGO_MED)
+                // The largest IGDB serves, so a logo is sharp on any card or hero, whatever the screen's density.
+                ?.toCoverUrl(CoverSize.ORIGINAL)
                 .orEmpty(),
         status = status,
         cardDate = cardDate,

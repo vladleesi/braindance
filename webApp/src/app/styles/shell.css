@@ -59,20 +59,29 @@
     gap: 8px;
 }
 
-/* The logo and the alpha label beside it, kept together and 20px before the tabs. */
-.bd-header__brand {
-    flex: none;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-right: 20px;
-}
-
 .bd-header__logo {
     flex: none;
     display: flex;
     align-items: center;
     height: 44px;
+    margin-right: 8px;
+}
+
+/* The alpha tag by the logo (WebHeader, WebDevStatus): the secondary colour at rest, the text colour on hover. */
+.bd-header__alpha {
+    flex: none;
+    display: flex;
+    align-items: center;
+    height: 44px;
+    margin-right: 12px;
+    padding: 0 4px;
+    border-radius: 6px;
+    color: var(--bd-muted);
+    transition: color var(--bd-motion) ease;
+}
+
+.bd-header__alpha:hover {
+    color: var(--bd-text);
 }
 
 /* The brand kit's wordmark keeps clear space around its letters, which with their trail fill 2116 x 344 of the
@@ -237,10 +246,6 @@
         --bd-gutter: 24px;
     }
 
-    .bd-header__brand {
-        margin-right: 8px;
-    }
-
     .bd-header__logo .bd-wordmark {
         width: 36px;
         aspect-ratio: 1;
@@ -312,16 +317,13 @@
     background: transparent;
     color: var(--bd-text);
     font-size: 0.875rem;
-    text-overflow: ellipsis;
     outline: none;
     appearance: none;
 }
 
-/* A phone's field, beside the mark and the alpha label, can be narrower than its words: they end in an ellipsis. */
 .bd-search__input::placeholder {
     color: var(--bd-muted);
     opacity: 1;
-    text-overflow: ellipsis;
 }
 
 .bd-search__input::-webkit-search-cancel-button {
@@ -797,13 +799,6 @@
 .bd-mobile-header {
     min-height: 64px;
     padding: 0 16px;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-
-.bd-mobile-header__brand {
-    flex: none;
     display: flex;
     align-items: center;
     gap: 8px;

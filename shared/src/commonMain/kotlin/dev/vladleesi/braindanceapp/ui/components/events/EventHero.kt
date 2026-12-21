@@ -19,13 +19,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -71,9 +68,6 @@ import org.jetbrains.compose.resources.stringResource
 private val BesideLogoMinWidth = 720.dp
 private val LogoWidthExpanded = 450.dp
 private const val LOGO_ASPECT_RATIO = 16f / 9f
-
-// The narrowest frame a logo takes from its image: a taller logo shows whole inside a square.
-private const val NARROWEST_LOGO_RATIO = 1f
 private val FactGapExpanded = Dimens.space10
 
 private val SkeletonTagWidth = 72.dp
@@ -113,28 +107,19 @@ internal fun EventHeroSkeleton(modifier: Modifier = Modifier) {
 }
 
 /**
- * The event's logo in a frame in the hero's own neutral, so it looks the same in both themes. The frame is 16:9 before
- * the image loads and if there is none, and then takes the logo's own ratio, never narrower than a square, as the
- * event cards do, so a logo of another shape shows whole.
+ * The event's logo in a 16:9 frame in the hero's own neutral, so it looks the same in both themes, as the event cards
+ * have it. A logo of another shape shows whole inside it.
  */
 @Composable
 internal fun EventHeroLogo(
     url: String,
     modifier: Modifier,
 ) {
-    var logoRatio by remember(url) { mutableFloatStateOf(LOGO_ASPECT_RATIO) }
     AsyncImage(
         model = rememberCachedImageRequest(data = url, memoryCacheKey = "event-hero-$url"),
         contentDescription = null,
         contentScale = ContentScale.Fit,
-        onSuccess = { loaded ->
-            val size = loaded.painter.intrinsicSize
-            val hasSize = size.isSpecified && size.width > 0f && size.height > 0f
-            if (hasSize) {
-                logoRatio = (size.width / size.height).coerceAtLeast(NARROWEST_LOGO_RATIO)
-            }
-        },
-        modifier = modifier.aspectRatio(logoRatio).clip(CornerShapes.small).background(heroControl),
+        modifier = modifier.aspectRatio(LOGO_ASPECT_RATIO).clip(CornerShapes.small).background(heroControl),
     )
 }
 

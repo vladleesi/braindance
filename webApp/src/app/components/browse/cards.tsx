@@ -140,7 +140,6 @@ export function EventArt({ event, lazy = true }: { event: EventCard; lazy?: bool
             aspect="art"
             sizes={cardSizes.art}
             lazy={lazy}
-            imageRatio
             className="bd-card--event"
             badges={
                 <CardBadge>

@@ -284,8 +284,10 @@ export const strings = {
 
     skipToContent: "Skip to content",
     homeLink: "Braindance, home",
-    /** The badge beside the logo while the app is in alpha. */
+    /** The tag by the desktop header's logo while the app is in alpha, its tooltip, and its name for screen readers. */
     alpha: "Alpha",
+    alphaTitle: "Braindance is in alpha and still in development. See the roadmap.",
+    alphaLabel: "Alpha. Braindance is still in development. See the roadmap",
     mainNavigation: "Main",
     navigation: {
         home: navigationHome,
@@ -401,6 +403,11 @@ export const strings = {
         lead: desktopHeroDescription,
         exploreGames: desktopHeroAction,
         seeGiveaways: "See giveaways",
+        whatIsBraindance: "What is Braindance?",
+        today: "On Braindance today",
+        outThisWeek: "out this week",
+        freeGiveaways: (count: number) => (count === 1 ? "free giveaway" : "free giveaways"),
+        liveEvents: (count: number) => (count === 1 ? "event live now" : "events live now"),
         latestGiveaways: homeScreenPopularLatestGiveaways,
         onTheWay: "On the way",
         loading: "Loading Home",

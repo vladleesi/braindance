@@ -771,21 +771,20 @@ describe("Event page", () => {
         expect(within(trail).getByRole("link", { name: strings.gamingEvents }).getAttribute("href")).toBe("/events");
     });
 
-    it("gives its logo the logo's own ratio once it loads, so a square logo shows whole", async () => {
+    // Owner 2026-12-21: event art keeps the board's fixed 16:9 frame, and a square logo shows whole inside it.
+    it("keeps its 16:9 art when a square logo loads, the logo whole inside it", async () => {
         const fake = fakeApp();
-        const logo = "https://images.igdb.com/igdb/image/upload/t_logo_med/el1.webp";
+        const logo = "https://images.igdb.com/igdb/image/upload/t_original/el1.webp";
         startWith(fake, "openEvent", eventView(EventPhase.Ready, { ...ended, logo: image(logo) } as EventCard));
         await renderApp("/events/1", fake);
         const art = document.querySelector(".bd-detail-art") as HTMLElement;
         const img = art.querySelector("img") as HTMLImageElement;
-
-        expect(art.classList.contains("bd-detail-art--image-ratio")).toBe(true);
-        expect(art.style.getPropertyValue("--bd-image-ratio")).toBe("");
-        Object.defineProperty(img, "naturalWidth", { value: 160, configurable: true });
-        Object.defineProperty(img, "naturalHeight", { value: 160, configurable: true });
+        Object.defineProperty(img, "naturalWidth", { value: 554, configurable: true });
+        Object.defineProperty(img, "naturalHeight", { value: 554, configurable: true });
         fireEvent.load(img);
 
-        expect(art.style.getPropertyValue("--bd-image-ratio")).toBe("1");
+        expect(art.classList.contains("bd-detail-art--logo")).toBe(true);
+        expect(art.getAttribute("style")).toBeNull();
     });
 
     it("keeps its games' covers at full size on phones, since two fill the screen", async () => {

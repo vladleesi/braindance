@@ -32,7 +32,7 @@ function NotificationsButton() {
 }
 
 /**
- * The desktop header: the wordmark and the alpha label, the five tabs with the current one marked by the trail stripes, search,
+ * The desktop header: the wordmark and the alpha tag, the five tabs with the current one marked by the trail stripes, search,
  * notifications, and the account menu. The minimal form, for sign-in, has only the wordmark and a way out: back to the
  * page before, or the end of a page's focused step when [onClose] is given.
  */
@@ -42,12 +42,10 @@ export function DesktopHeader({ frame, onClose }: { frame: PageFrame; onClose?: 
     return (
         <header className="bd-header">
             <div className="bd-header__inner">
-                <div className="bd-header__brand">
-                    <Link to={app.routes.home()} className="bd-header__logo" aria-label={strings.homeLink}>
-                        <HeaderLogo />
-                    </Link>
-                    <AlphaLabel />
-                </div>
+                <Link to={app.routes.home()} className="bd-header__logo" aria-label={strings.homeLink}>
+                    <HeaderLogo />
+                </Link>
+                <AlphaLabel href={app.links.roadmap} />
                 {frame.chrome === "minimal" ? (
                     <>
                         <span className="bd-header__spacer" />
@@ -94,17 +92,14 @@ export function DesktopHeader({ frame, onClose }: { frame: PageFrame; onClose?: 
     );
 }
 
-/** The phone header: the mark and the alpha label, search, notifications, and Profile. */
+/** The phone header: the mark, search, notifications, and Profile. */
 export function MobileHeader({ frame }: { frame: PageFrame }) {
     const app = useApp();
     return (
         <header className="bd-mobile-header">
-            <div className="bd-mobile-header__brand">
-                <Link to={app.routes.home()} className="bd-mobile-header__logo" aria-label={strings.homeLink}>
-                    <Mark />
-                </Link>
-                <AlphaLabel />
-            </div>
+            <Link to={app.routes.home()} className="bd-mobile-header__logo" aria-label={strings.homeLink}>
+                <Mark />
+            </Link>
             <SearchField variant="mobile" />
             <NotificationsButton />
             <Link

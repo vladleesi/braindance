@@ -2,6 +2,7 @@
 
 package dev.vladleesi.braindanceapp.ui.viewmodels
 
+import dev.vladleesi.braindanceapp.data.models.games.Cover
 import dev.vladleesi.braindanceapp.data.models.games.GamingEvent
 import dev.vladleesi.braindanceapp.utils.formatEventDay
 import kotlinx.coroutines.flow.first
@@ -58,5 +59,15 @@ class EventCardDatesTest {
             assertNull(card.endDay)
             assertNull(card.endTime)
             assertEquals(false, card.startTime.isEmpty())
+        }
+
+    // Owner 2026-12-21: event images always load at the largest size IGDB serves.
+    @Test
+    fun aCardLoadsTheLogoAtItsOriginalSize() =
+        runTest {
+            val logo = Cover(id = 1, url = "//images.igdb.com/igdb/image/upload/t_thumb/el17u.jpg")
+            val feed = flowOf(SectionState.Success(listOf(GamingEvent(1, "Show", start, null, logo = logo))))
+            val card = (eventCards(feed, clock).first() as SectionState.Success).items.single()
+            assertEquals("https://images.igdb.com/igdb/image/upload/t_original/el17u.webp", card.logoUrl)
         }
 }

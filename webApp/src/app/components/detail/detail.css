@@ -197,14 +197,14 @@
     object-fit: cover;
 }
 
-/* Art that takes its logo's ratio once it loads, and the logo fits whole: before then, and inside a square frame. */
-.bd-detail-art--image-ratio {
-    aspect-ratio: var(--bd-image-ratio, 16 / 9);
+/* An event logo of another shape than 16:9 shows whole on the art's plate. */
+.bd-detail-art--logo img {
+    object-fit: contain;
 }
 
-.bd-detail-art--image-ratio img,
-.bd-detail-art--image-ratio .bd-plate {
-    object-fit: contain;
+/* GamerPower serves every giveaway image at 460 x 215: the art has that ratio and crops nothing. */
+.bd-detail-art--giveaway {
+    aspect-ratio: 460 / 215;
 }
 
 .bd-detail-art--ended {

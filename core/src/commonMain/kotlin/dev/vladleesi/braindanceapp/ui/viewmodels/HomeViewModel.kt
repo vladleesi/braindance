@@ -40,8 +40,8 @@ import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 
 /**
- * Home's sections, each loading and failing on its own. [clock] and [zone] decide which release days are this week:
- * the device's date, read again at every midnight.
+ * Home's sections, each loading and failing on its own, and the counts the web's hero shows. [clock] and [zone]
+ * decide which release days are this week: the device's date, read again at every midnight.
  */
 class HomeViewModel(
     private val homeRepo: HomeRepo,
@@ -72,6 +72,20 @@ class HomeViewModel(
     val releasingThisWeek =
         releaseCards(weekFeed, clock, zone)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), SectionState.Loading)
+
+    private val _giveawayTotal = MutableStateFlow<Int?>(null)
+
+    /** How many giveaways the last successful load listed, beyond the first page the shelf shows. Null before one. */
+    val giveawayTotal: StateFlow<Int?> = _giveawayTotal.asStateFlow()
+
+    /**
+     * How many games come out from today through the next six days, every one of them and not only the ones the shelf
+     * shows. Null while the week loads or after it failed.
+     */
+    val releaseTotal: StateFlow<Int?> =
+        combine(weekFeed, localDates(clock, zone)) { state, today ->
+            (state as? SectionState.Success)?.items?.let { releasesInWeek(it, today).size }
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(), null)
 
     private val _isRefreshing = MutableStateFlow(false)
 
@@ -175,7 +189,10 @@ class HomeViewModel(
     fun loadGiveaways(pageSize: Int = PAGE_SIZE) {
         giveawaysJob =
             loadSection(HomeSection.Giveaways, giveawaysJob, _giveaways) {
-                gamerPowerRepo.giveaways(pageSize = pageSize).map { it.mapperGiveawayModel() }
+                // The whole list is one response, so its size is the total and the shelf takes its first page.
+                val outcome = gamerPowerRepo.allGiveaways()
+                if (outcome is Outcome.Success) _giveawayTotal.value = outcome.value.size
+                outcome.map { it.take(pageSize).mapperGiveawayModel() }
             }
     }
 
@@ -250,13 +267,26 @@ internal fun releaseCards(
 
 /**
  * The first [WEEK_CARD_COUNT] of [games], in the order the API ranks them, whose first release is [today] or one of
- * the six days after it, then sorted by day. A release day is the UTC date of the game's timestamp, because the API
- * stores a day as midnight UTC. [today] is the device's date, so a game is never shown a day early or late for it.
+ * the six days after it, then sorted by day.
  */
 internal fun releasesThisWeek(
     games: List<GameItem>,
     today: LocalDate,
-): List<GameCardModel> {
+): List<GameCardModel> =
+    releasesInWeek(games, today)
+        .take(WEEK_CARD_COUNT)
+        .sortedBy { (releaseDay, _) -> releaseDay }
+        .map { (_, card) -> card }
+
+/**
+ * Every game of [games] whose first release is [today] or one of the six days after it, once each, with its release
+ * day, in the order the API ranks them. A release day is the UTC date of the game's timestamp, because the API stores
+ * a day as midnight UTC. [today] is the device's date, so a game is never counted a day early or late for it.
+ */
+internal fun releasesInWeek(
+    games: List<GameItem>,
+    today: LocalDate,
+): List<Pair<LocalDate, GameCardModel>> {
     val lastDay = today.plus(WEEK_LAST_DAY_OFFSET, DateTimeUnit.DAY)
     return games
         .mapNotNull { game ->
@@ -270,9 +300,6 @@ internal fun releasesThisWeek(
                 }
             game.toGameCardModel(label)?.let { card -> releaseDay to card }
         }.distinctBy { (_, card) -> card.id }
-        .take(WEEK_CARD_COUNT)
-        .sortedBy { (releaseDay, _) -> releaseDay }
-        .map { (_, card) -> card }
 }
 
 /** Maps a game to its card with an optional [label], or null without an ID, since such a card cannot be opened. */

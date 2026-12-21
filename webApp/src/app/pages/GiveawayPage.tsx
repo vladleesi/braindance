@@ -114,14 +114,16 @@ function GiveawayContent({ giveaway }: { giveaway: GiveawayDetails }) {
                     share={share}
                 />
                 <div className="bd-detail-lead bd-detail-lead--art">
-                    <div className={classes("bd-detail-art", ended && "bd-detail-art--ended")}>
+                    <div
+                        className={classes("bd-detail-art", "bd-detail-art--giveaway", ended && "bd-detail-art--ended")}
+                    >
                         {giveaway.image && (
                             <FallbackImage
                                 src={imageSrc(giveaway.image)}
                                 fallback={<FallbackPlate shape="wide" seed={giveaway.title} label={giveaway.title} />}
                                 alt={giveaway.title}
-                                width={448}
-                                height={252}
+                                width={460}
+                                height={215}
                                 crossOrigin="anonymous"
                                 decoding="async"
                                 fetchPriority="high"

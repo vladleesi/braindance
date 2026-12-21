@@ -23,11 +23,12 @@ import org.jetbrains.skia.Bitmap
 import kotlin.math.abs
 import kotlin.test.AfterTest
 import kotlin.test.Test
-import kotlin.test.assertTrue
+import kotlin.test.assertFalse
 
 /**
- * An event's logo takes its image's own ratio once the image loads, never narrower than a square, so a logo of another
- * shape shows whole. The image comes from memory, at the size each test names.
+ * An event card's logo keeps the board's 16:9 frame whatever the image's shape (owner 2026-12-21), and a logo of
+ * another shape shows whole inside it. The image comes from memory, at the size each test names. Each test watches the
+ * frame for longer than an image from memory takes, so a frame that followed the image would be seen changing.
  */
 @OptIn(ExperimentalTestApi::class, DelicateCoilApi::class)
 class EventLogoTest {
@@ -35,37 +36,36 @@ class EventLogoTest {
     fun forgetTheLoader() = SingletonImageLoader.reset()
 
     @Test
-    fun aSquareLogoGetsASquareFrame() = assertFrameRatio(width = 160, height = 160, expected = 1f)
+    fun aSquareLogoKeepsTheFrame() = assertFrameStays(width = 554, height = 554)
 
     @Test
-    fun aWideLogoGetsItsOwnRatio() = assertFrameRatio(width = 300, height = 100, expected = 3f)
+    fun aWideLogoKeepsTheFrame() = assertFrameStays(width = 300, height = 100)
 
     @Test
-    fun aTallerLogoFitsInsideASquare() = assertFrameRatio(width = 80, height = 160, expected = 1f)
+    fun aTallerLogoKeepsTheFrame() = assertFrameStays(width = 80, height = 160)
 
     @Test
-    fun aSixteenByNineLogoKeepsTheFrame() = assertFrameRatio(width = 284, height = 160, expected = 284f / 160f)
+    fun aSixteenByNineLogoFillsTheFrame() = assertFrameStays(width = 1920, height = 1080)
 
-    private fun assertFrameRatio(
+    private fun assertFrameStays(
         width: Int,
         height: Int,
-        expected: Float,
     ) {
         SingletonImageLoader.setUnsafe(loaderOf(width, height))
         runComposeUiTest {
             setContent {
                 BraindanceTheme { EventLogo(LOGO_URL, Modifier.width(FRAME_WIDTH).testTag(LOGO)) }
             }
-            var seen = 0f
-            val settled =
+            var seen = FRAME_RATIO
+            val changed =
                 runCatching {
-                    waitUntil(timeoutMillis = LOAD_TIMEOUT_MILLIS) {
+                    waitUntil(timeoutMillis = WATCH_MILLIS) {
                         val size = onNodeWithTag(LOGO).fetchSemanticsNode().size
                         seen = size.width.toFloat() / size.height
-                        abs(seen - expected) <= TOLERANCE
+                        abs(seen - FRAME_RATIO) > TOLERANCE
                     }
                 }.isSuccess
-            assertTrue(settled, "a $width x $height logo's frame is $seen wide per unit of height, not $expected")
+            assertFalse(changed, "a $width x $height logo made the frame $seen wide per unit of height, not 16:9")
         }
     }
 
@@ -89,11 +89,12 @@ class EventLogoTest {
 
     private companion object {
         const val LOGO = "logo"
-        const val LOGO_URL = "https://images.igdb.com/igdb/image/upload/t_logo_med/el1.webp"
+        const val LOGO_URL = "https://images.igdb.com/igdb/image/upload/t_original/el1.webp"
         val FRAME_WIDTH = 200.dp
-        const val LOAD_TIMEOUT_MILLIS = 5_000L
+        const val WATCH_MILLIS = 2_000L
+        const val FRAME_RATIO = 16f / 9f
 
-        // The frame is whole pixels high, so its ratio is near the image's, not equal to it.
+        // The frame is whole pixels high, so its ratio is near 16:9, not equal to it.
         const val TOLERANCE = 0.03f
     }
 }

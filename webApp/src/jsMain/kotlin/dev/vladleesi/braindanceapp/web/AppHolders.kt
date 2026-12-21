@@ -108,6 +108,8 @@ class ProjectLinks internal constructor() {
     val repository: String = ProjectUrls.REPOSITORY
     val releaseNotes: String = ProjectUrls.RELEASES
     val discord: String = ProjectUrls.DISCORD
+    val roadmap: String = ProjectUrls.ROADMAP
+    val about: String = ProjectUrls.ABOUT
     val reddit: String = ProjectUrls.REDDIT
     val x: String = ProjectUrls.X
     val bluesky: String = ProjectUrls.BLUESKY

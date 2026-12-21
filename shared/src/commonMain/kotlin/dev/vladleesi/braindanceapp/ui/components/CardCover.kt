@@ -26,7 +26,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerIcon
@@ -65,8 +64,7 @@ private const val PLATE_TITLE_LINES = 2
 /**
  * Card artwork at a fixed [aspectRatio], decoded at its displayed size and memory-cached under [memoryCacheKey]. It
  * shows the card's [interactionSource] state: the theme ripple for press, a slight zoom on mouse hover unless
- * [withEcho] is set, and the focus ring for keyboard focus. [overlay] draws over the image. [onImageRatio] hears the
- * loaded image's width over its height, for a caller that sizes the artwork by it. The corners are [shape].
+ * [withEcho] is set, and the focus ring for keyboard focus. [overlay] draws over the image. The corners are [shape].
  *
  * Some games have no cover, and an image can fail to load. The tile then shows the [FallbackPlate], wide for art wider
  * than tall and a cover's version picked by [memoryCacheKey] otherwise, with [contentDescription] as its text, so it
@@ -86,7 +84,6 @@ fun CardCover(
     contentScale: ContentScale = ContentScale.Crop,
     withEcho: Boolean = false,
     titleOnPlate: Boolean = false,
-    onImageRatio: ((Float) -> Unit)? = null,
     overlay: @Composable BoxScope.() -> Unit = {},
 ) {
     val hovered by interactionSource.collectIsHoveredAsState()
@@ -130,14 +127,6 @@ fun CardCover(
                             scaleY = imageScale
                         },
                 onError = { retries.onError() },
-                onSuccess =
-                    onImageRatio?.let { report ->
-                        { loaded ->
-                            val size = loaded.painter.intrinsicSize
-                            val measured = size.isSpecified && size.width > 0f && size.height > 0f
-                            if (measured) report(size.width / size.height)
-                        }
-                    },
             )
         }
         overlay()

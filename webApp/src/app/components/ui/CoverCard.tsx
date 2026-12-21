@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import type { ImageSources } from "braindance";
-import { type CSSProperties, type ImgHTMLAttributes, type ReactNode, type SyntheticEvent, useState } from "react";
+import type { ImgHTMLAttributes, ReactNode, SyntheticEvent } from "react";
 import { Link } from "../../router/Link";
 import { classes } from "./classes";
 import { useImageFailures } from "./FallbackImage";
@@ -10,38 +10,6 @@ import { compactImageSrcSet, imageSrc, imageSrcSet } from "./images";
 
 /** Below this width the layout is the compact one, where the browser takes a cover from the compact list. */
 const COMPACT_LAYOUT = "(width < 48em)";
-
-/** The narrowest frame art takes from its image: a taller image shows whole inside a square. */
-const NARROWEST_ART_RATIO = 1;
-
-/** The image's ratio, for the stylesheet's `aspect-ratio` of art that takes it. */
-const IMAGE_RATIO_PROPERTY = "--bd-image-ratio";
-
-/** What gives a frame its image's ratio: the frame's style and the image's load handler. */
-export interface ImageRatio {
-    /** Sets `--bd-image-ratio` once the image loads, and nothing before, so the frame keeps its own ratio until then. */
-    style: CSSProperties | undefined;
-    onLoad: ((event: SyntheticEvent<HTMLImageElement>) => void) | undefined;
-}
-
-/**
- * Gives a frame its image's own ratio once the image loads, never narrower than a square, so art of another shape
- * shows whole instead of cropped. Off, it leaves the frame as it is. A new src starts from the frame's own ratio.
- */
-export function useImageRatio(enabled: boolean, src: string | undefined): ImageRatio {
-    const [loaded, setLoaded] = useState<{ src: string | undefined; ratio: number } | null>(null);
-    if (!enabled) return { style: undefined, onLoad: undefined };
-    const ratio = loaded?.src === src ? loaded?.ratio : undefined;
-    return {
-        style: ratio ? ({ [IMAGE_RATIO_PROPERTY]: String(ratio) } as CSSProperties) : undefined,
-        onLoad: ({ currentTarget }) => {
-            const { naturalWidth, naturalHeight } = currentTarget;
-            if (naturalWidth > 0 && naturalHeight > 0) {
-                setLoaded({ src, ratio: Math.max(naturalWidth / naturalHeight, NARROWEST_ART_RATIO) });
-            }
-        },
-    };
-}
 
 export interface CoverPictureProps
     extends Omit<ImgHTMLAttributes<HTMLImageElement>, "src" | "srcSet" | "sizes" | "children" | "alt"> {
@@ -135,11 +103,6 @@ export interface CoverCardProps {
     twoLineTitle?: boolean;
     /** Keeps phones on the cover's full list of sizes, as {@link CoverPicture} does. */
     fullSizeOnPhones?: boolean;
-    /**
-     * Gives the media its image's own ratio once the image loads, never narrower than a square, so art of another
-     * shape shows whole instead of cropped. Until then the media keeps its aspect's space.
-     */
-    imageRatio?: boolean;
     className?: string;
 }
 
@@ -161,23 +124,15 @@ export function CoverCard({
     corsImage = false,
     twoLineTitle = false,
     fullSizeOnPhones = false,
-    imageRatio = false,
     className,
 }: CoverCardProps) {
-    const ratio = useImageRatio(imageRatio, image ? imageSrc(image) : undefined);
     const plate = aspect === "art" ? "wide" : "cover";
     return (
         <Link
             to={to}
-            className={classes(
-                "bd-card",
-                `bd-card--${aspect}`,
-                twoLineTitle && "bd-card--two-lines",
-                imageRatio && "bd-card--image-ratio",
-                className,
-            )}
+            className={classes("bd-card", `bd-card--${aspect}`, twoLineTitle && "bd-card--two-lines", className)}
         >
-            <span className="bd-card__media" style={ratio.style}>
+            <span className="bd-card__media">
                 {!image && <FallbackPlate shape={plate} seed={to} label={alt} className="bd-card__image" />}
                 {image && (
                     <CoverPicture
@@ -191,7 +146,6 @@ export function CoverCard({
                         loading={lazy ? "lazy" : "eager"}
                         decoding="async"
                         crossOrigin={corsImage ? "anonymous" : undefined}
-                        onLoad={ratio.onLoad}
                     />
                 )}
                 {badges}

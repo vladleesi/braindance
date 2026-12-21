@@ -16,6 +16,10 @@ object ProjectUrls {
     const val PRIVACY_POLICY = "https://braindancegg.com/privacy/"
     const val TERMS = "https://braindancegg.com/terms/"
 
+    // What Braindance is, and its roadmap, until the app has pages of its own for them.
+    const val ABOUT = "https://braindancegg.com/"
+    const val ROADMAP = "$ABOUT#roadmap"
+
     // The README's License section explains the app's license and links the third-party notices, as the site's footer
     // does.
     const val LICENSES = "$REPOSITORY#-license"

@@ -36,8 +36,8 @@ enum class DiscoverSection {
 }
 
 /**
- * What Home shows. [coverSeed] is the seed the hero's collage picks its three covers by, from Popular and Most
- * anticipated once both have finished loading. TypeScript picks them, since only the web draws the collage.
+ * What Home shows. [coverSeed] is the seed the hero picks its three covers by, once Popular and Most anticipated have
+ * loaded. TypeScript picks them, since only the web's hero shows them.
  */
 @JsExport
 class HomeView internal constructor(
@@ -45,6 +45,11 @@ class HomeView internal constructor(
     origins: WebOrigins,
     val coverSeed: Int,
 ) {
+    /** Every game out this week, beyond the ones the shelf shows, or null while the week loads or after it failed. */
+    val outThisWeek: Int? = inputs.totals.releases
+
+    /** Every free giveaway, beyond the shelf's first page, or null unless the giveaways have loaded. */
+    val freeGiveaways: Int? = inputs.totals.giveaways.takeIf { inputs.otherSections.giveaways is SectionState.Success }
     val popular: Shelf<GameCard> = inputs.gameSections.popular.toShelf(GameCardModel::toCard)
     val anticipated: Shelf<GameCard> = inputs.gameSections.anticipated.toShelf(GameCardModel::toCard)
     val giveaways: Shelf<GiveawayCard> = inputs.otherSections.giveaways.toShelf(origins::giveawayCard)
@@ -81,7 +86,9 @@ class HomeScreen internal constructor(
             combine(
                 combine(viewModel.trendingNow, viewModel.releasingThisWeek, viewModel.mostAnticipated, ::GameSections),
                 combine(viewModel.giveaways, viewModel.events, viewModel.isRefreshing, ::OtherSections),
-            ) { gameSections, otherSections -> HomeInputs(gameSections, otherSections) },
+                combine(viewModel.releaseTotal, viewModel.giveawayTotal, ::HomeTotals),
+                ::HomeInputs,
+            ),
         )
     }
 
@@ -126,6 +133,7 @@ class HomeScreen internal constructor(
                 viewModel.mostAnticipated.value,
             ),
             OtherSections(viewModel.giveaways.value, viewModel.events.value, viewModel.isRefreshing.value),
+            HomeTotals(viewModel.releaseTotal.value, viewModel.giveawayTotal.value),
         )
 
     private fun toView(inputs: HomeInputs): HomeView = HomeView(inputs, origins, coverSeed)
@@ -147,6 +155,13 @@ internal data class OtherSections(
 internal data class HomeInputs(
     val gameSections: GameSections,
     val otherSections: OtherSections,
+    val totals: HomeTotals,
+)
+
+/** The totals behind the hero's counts, which the shelves cap. */
+internal data class HomeTotals(
+    val releases: Int?,
+    val giveaways: Int?,
 )
 
 internal val SectionState<*>.failed: Boolean get() = this is SectionState.Error
