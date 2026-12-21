@@ -4,7 +4,7 @@ package dev.vladleesi.braindanceapp.persistence.library
 
 import dev.vladleesi.braindanceapp.data.library.LibraryStatus
 import dev.vladleesi.braindanceapp.navigation.routes.LibrarySection
-import dev.vladleesi.braindanceapp.ui.viewmodels.LibraryViewModel
+import dev.vladleesi.braindanceapp.ui.library.LibraryViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher

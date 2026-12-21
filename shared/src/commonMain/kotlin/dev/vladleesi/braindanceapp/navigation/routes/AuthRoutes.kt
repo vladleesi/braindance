@@ -7,8 +7,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import dev.vladleesi.braindanceapp.navigation.LocalNavigator
-import dev.vladleesi.braindanceapp.ui.screens.AccountScreen
-import dev.vladleesi.braindanceapp.ui.screens.SignInScreen
+import dev.vladleesi.braindanceapp.ui.account.AccountScreen
+import dev.vladleesi.braindanceapp.ui.auth.SignInScreen
 import kotlinx.serialization.Serializable
 
 /** Sign-in and sign-up, opened from Profile; browsers also return here from Google and Apple. */

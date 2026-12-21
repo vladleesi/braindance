@@ -3,10 +3,10 @@
 package dev.vladleesi.braindanceapp.web
 
 import androidx.lifecycle.viewModelScope
-import dev.vladleesi.braindanceapp.data.repository.LibraryRepository
-import dev.vladleesi.braindanceapp.ui.viewmodels.CollectionPickerViewModel
-import dev.vladleesi.braindanceapp.ui.viewmodels.LibraryScreenState
-import dev.vladleesi.braindanceapp.ui.viewmodels.LibraryViewModel
+import dev.vladleesi.braindanceapp.data.library.LibraryRepository
+import dev.vladleesi.braindanceapp.ui.library.CollectionPickerViewModel
+import dev.vladleesi.braindanceapp.ui.library.LibraryScreenState
+import dev.vladleesi.braindanceapp.ui.library.LibraryViewModel
 import kotlin.js.JsExport
 
 /** One part of the library, loaded when the account is known. Its [picker] belongs to this screen. */

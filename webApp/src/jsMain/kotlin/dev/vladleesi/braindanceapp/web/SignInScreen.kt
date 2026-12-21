@@ -17,10 +17,10 @@ import dev.vladleesi.braindanceapp.navigation.toWebPath
 import dev.vladleesi.braindanceapp.ui.auth.BROWSER_SIGN_IN_RETURN
 import dev.vladleesi.braindanceapp.ui.auth.BrowserAuthReturn
 import dev.vladleesi.braindanceapp.ui.auth.PlatformCredentials
-import dev.vladleesi.braindanceapp.ui.viewmodels.SignInNotice
-import dev.vladleesi.braindanceapp.ui.viewmodels.SignInStage
-import dev.vladleesi.braindanceapp.ui.viewmodels.SignInUiState
-import dev.vladleesi.braindanceapp.ui.viewmodels.SignInViewModel
+import dev.vladleesi.braindanceapp.ui.auth.SignInNotice
+import dev.vladleesi.braindanceapp.ui.auth.SignInStage
+import dev.vladleesi.braindanceapp.ui.auth.SignInUiState
+import dev.vladleesi.braindanceapp.ui.auth.SignInViewModel
 import dev.vladleesi.braindanceapp.utils.asClock
 import kotlin.js.JsExport
 

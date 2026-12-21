@@ -3,10 +3,10 @@
 package dev.vladleesi.braindanceapp.web
 
 import androidx.lifecycle.viewModelScope
-import dev.vladleesi.braindanceapp.data.repository.LibraryRepository
-import dev.vladleesi.braindanceapp.ui.viewmodels.CollectionPickerViewModel
-import dev.vladleesi.braindanceapp.ui.viewmodels.LibraryListState
-import dev.vladleesi.braindanceapp.ui.viewmodels.LibraryListViewModel
+import dev.vladleesi.braindanceapp.data.library.LibraryRepository
+import dev.vladleesi.braindanceapp.ui.library.CollectionPickerViewModel
+import dev.vladleesi.braindanceapp.ui.library.LibraryListState
+import dev.vladleesi.braindanceapp.ui.library.LibraryListViewModel
 import kotlin.js.JsExport
 
 /** One list's page: its games, and edit and delete. Its [picker] belongs to this screen. */

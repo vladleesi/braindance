@@ -19,7 +19,7 @@ import dev.vladleesi.braindanceapp.persistence.newTestDatabaseFiles
 import dev.vladleesi.braindanceapp.persistence.open
 import dev.vladleesi.braindanceapp.persistence.removeEverything
 import dev.vladleesi.braindanceapp.testing.mockBackendClient
-import dev.vladleesi.braindanceapp.ui.viewmodels.AccountViewModel
+import dev.vladleesi.braindanceapp.ui.account.AccountViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

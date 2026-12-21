@@ -2,13 +2,13 @@
 
 package dev.vladleesi.braindanceapp.ui.library
 
-import dev.vladleesi.braindanceapp.data.repository.LibraryPage
-import dev.vladleesi.braindanceapp.data.repository.LibraryRead
-import dev.vladleesi.braindanceapp.data.repository.LibraryRepository
-import dev.vladleesi.braindanceapp.data.repository.ListGamesResult
-import dev.vladleesi.braindanceapp.data.repository.ListRequest
-import dev.vladleesi.braindanceapp.data.repository.ShelfEntry
-import dev.vladleesi.braindanceapp.data.repository.ShelfRequest
+import dev.vladleesi.braindanceapp.data.library.LibraryPage
+import dev.vladleesi.braindanceapp.data.library.LibraryRead
+import dev.vladleesi.braindanceapp.data.library.LibraryRepository
+import dev.vladleesi.braindanceapp.data.library.ListGamesResult
+import dev.vladleesi.braindanceapp.data.library.ListRequest
+import dev.vladleesi.braindanceapp.data.library.ShelfEntry
+import dev.vladleesi.braindanceapp.data.library.ShelfRequest
 import kotlinx.coroutines.CompletableDeferred
 
 /**

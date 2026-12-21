@@ -4,19 +4,19 @@
 
 package dev.vladleesi.braindanceapp.web
 
+import dev.vladleesi.braindanceapp.data.library.GameStanding
+import dev.vladleesi.braindanceapp.data.library.LibraryFailure
+import dev.vladleesi.braindanceapp.data.library.LibraryNotice
+import dev.vladleesi.braindanceapp.data.library.LibraryNoticeContent
+import dev.vladleesi.braindanceapp.data.library.LibraryReadFailure
+import dev.vladleesi.braindanceapp.data.library.LibrarySort
 import dev.vladleesi.braindanceapp.data.library.LibraryStatus
-import dev.vladleesi.braindanceapp.data.repository.GameStanding
-import dev.vladleesi.braindanceapp.data.repository.LibraryFailure
-import dev.vladleesi.braindanceapp.data.repository.LibraryNotice
-import dev.vladleesi.braindanceapp.data.repository.LibraryNoticeContent
-import dev.vladleesi.braindanceapp.data.repository.LibraryReadFailure
-import dev.vladleesi.braindanceapp.data.repository.LibrarySort
-import dev.vladleesi.braindanceapp.data.repository.ReleasePrecision
+import dev.vladleesi.braindanceapp.data.library.ReleasePrecision
 import dev.vladleesi.braindanceapp.navigation.AppPage
 import dev.vladleesi.braindanceapp.navigation.toWebPath
-import dev.vladleesi.braindanceapp.ui.viewmodels.LibraryAccount
-import dev.vladleesi.braindanceapp.ui.viewmodels.ListFormProblem
-import dev.vladleesi.braindanceapp.ui.viewmodels.NewListResult
+import dev.vladleesi.braindanceapp.ui.library.LibraryAccount
+import dev.vladleesi.braindanceapp.ui.library.ListFormProblem
+import dev.vladleesi.braindanceapp.ui.library.NewListResult
 import dev.vladleesi.braindanceapp.utils.withThousandsSeparators
 import dev.vladleesi.braindanceapp.navigation.routes.LibrarySection as CoreLibrarySection
 

@@ -5,8 +5,8 @@ package dev.vladleesi.braindanceapp.persistence.library
 import androidx.sqlite.SQLiteException
 import dev.vladleesi.braindanceapp.data.auth.AuthState
 import dev.vladleesi.braindanceapp.data.library.FlushResult
+import dev.vladleesi.braindanceapp.data.library.LibraryFailure
 import dev.vladleesi.braindanceapp.data.library.LibraryStatus
-import dev.vladleesi.braindanceapp.data.repository.LibraryFailure
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay

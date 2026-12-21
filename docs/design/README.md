@@ -360,25 +360,25 @@ Sentence case. Buttons start with a verb ("Add to collection", "Sign in"). Dates
 | Tag (static, outlined) | [`Tag.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/Tag.kt) |
 | Status badge | [`StatusBadge.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/StatusBadge.kt) |
 | Coming-soon note, card, and snackbar | [`ComingSoon.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/ComingSoon.kt) |
-| Cover card | [`GameCard.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/home/GameCard.kt), [`CardCover.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/CardCover.kt) |
+| Cover card | [`GameCard.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/GameCard.kt), [`CardCover.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/CardCover.kt) |
 | Shelf and "See all" | [`CarouselSection.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/CarouselSection.kt) |
-| Home hero | [`HomeHero.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/home/HomeHero.kt) |
-| Hero facts and scores | [`HeroFacts.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/details/HeroFacts.kt), [`GameRatings.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/details/GameRatings.kt) |
+| Home hero | [`HomeHero.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/home/HomeHero.kt) |
+| Hero facts and scores | [`HeroFacts.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/game/HeroFacts.kt), [`GameRatings.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/game/GameRatings.kt) |
 | Info card and link pill | [`InfoCard.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/InfoCard.kt) |
-| Action row | [`ActionRow.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/ActionRow.kt), [`GameRelations.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/details/GameRelations.kt) |
+| Action row | [`ActionRow.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/ActionRow.kt), [`GameRelationsSection.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/game/GameRelationsSection.kt) |
 | Disclosure button | [`DisclosureButton.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/DisclosureButton.kt) |
 | Theme picker (Appearance) | [`ThemePicker.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/ThemePicker.kt) |
 | Navigation | [`BottomBar.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/BottomBar.kt) |
-| Collection picker (sheet, popover, and dialog) | [`CollectionPickerSheet.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/library/CollectionPickerSheet.kt), [`PickerParts.tsx`](../../webApp/src/app/components/library/PickerParts.tsx) |
-| Sort (list and sheet) | [`SortControl.tsx`](../../webApp/src/app/components/library/SortControl.tsx), [`LibraryToolbar.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/library/LibraryToolbar.kt) |
+| Collection picker (sheet, popover, and dialog) | [`CollectionPickerSheet.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/library/CollectionPickerSheet.kt), [`PickerParts.tsx`](../../webApp/src/app/components/library/PickerParts.tsx) |
+| Sort (list and sheet) | [`SortControl.tsx`](../../webApp/src/app/components/library/SortControl.tsx), [`LibraryToolbar.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/library/LibraryToolbar.kt) |
 | Bottom sheet frame | [`AppBottomSheet.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/AppBottomSheet.kt) |
 | Alpha tag (desktop web header) | [`AlphaLabel.tsx`](../../webApp/src/app/components/ui/AlphaLabel.tsx) |
-| Toast with an action | [`LibraryNoticeHost.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/library/LibraryNoticeHost.kt), [`Toast.tsx`](../../webApp/src/app/components/shell/Toast.tsx) |
-| Dialog | [`AppDialog.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/AppDialog.kt), used by [`SignOutDialogs.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/screens/SignOutDialogs.kt) and [`ListDialogs.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/library/ListDialogs.kt) |
+| Toast with an action | [`LibraryNoticeHost.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/library/LibraryNoticeHost.kt), [`Toast.tsx`](../../webApp/src/app/components/shell/Toast.tsx) |
+| Dialog | [`AppDialog.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/AppDialog.kt), used by [`SignOutDialogs.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/account/SignOutDialogs.kt) and [`ListDialogs.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/library/ListDialogs.kt) |
 | Danger button | [`Buttons.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/Buttons.kt) (`DangerButton`) |
 | Sign-in and account fields, chips, links, and notices | [`AuthFields.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/auth/AuthFields.kt), [`AuthComponents.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/auth/AuthComponents.kt) |
 | Sign in with Google | [`GoogleSignInButton.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/auth/GoogleSignInButton.kt) |
-| Account sections and rows | [`AccountSections.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/screens/AccountSections.kt), [`AccountPanels.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/screens/AccountPanels.kt) |
+| Account sections and rows | [`AccountSections.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/account/AccountSections.kt), [`AccountPanels.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/account/AccountPanels.kt) |
 | The trail | [`EchoTrail.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/EchoTrail.kt) |
 
 The web app's shared components are in `webApp/src/app/components/ui`. Pages build their controls from them and never

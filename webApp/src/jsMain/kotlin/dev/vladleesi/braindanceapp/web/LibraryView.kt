@@ -2,7 +2,7 @@
 
 package dev.vladleesi.braindanceapp.web
 
-import dev.vladleesi.braindanceapp.ui.viewmodels.LibraryScreenState
+import dev.vladleesi.braindanceapp.ui.library.LibraryScreenState
 import kotlin.js.JsExport
 
 /**

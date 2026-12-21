@@ -2,6 +2,8 @@
 
 package dev.vladleesi.braindanceapp.ui.components.media
 
+import dev.vladleesi.braindanceapp.ui.game.GameMedia
+import dev.vladleesi.braindanceapp.ui.game.webEmbedUrl
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse

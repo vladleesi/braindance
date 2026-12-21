@@ -3,9 +3,9 @@
 package dev.vladleesi.braindanceapp.persistence.library
 
 import dev.vladleesi.braindanceapp.data.library.FlushResult
+import dev.vladleesi.braindanceapp.data.library.GameStanding
+import dev.vladleesi.braindanceapp.data.library.LibraryFailure
 import dev.vladleesi.braindanceapp.data.library.LibraryStatus
-import dev.vladleesi.braindanceapp.data.repository.GameStanding
-import dev.vladleesi.braindanceapp.data.repository.LibraryFailure
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlin.test.Test

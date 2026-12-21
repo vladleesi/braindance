@@ -64,8 +64,8 @@ import dev.vladleesi.braindanceapp.navigation.routes.registerNestedRoute
 import dev.vladleesi.braindanceapp.navigation.routes.registerTopLevelRoute
 import dev.vladleesi.braindanceapp.navigation.toEntries
 import dev.vladleesi.braindanceapp.system.isLargeWindow
-import dev.vladleesi.braindanceapp.ui.components.search.LocalSearchQuery
-import dev.vladleesi.braindanceapp.ui.components.search.SearchQueryState
+import dev.vladleesi.braindanceapp.ui.search.LocalSearchQuery
+import dev.vladleesi.braindanceapp.ui.search.SearchQueryState
 import dev.vladleesi.braindanceapp.ui.style.Dimens
 import dev.vladleesi.braindanceapp.ui.style.background
 import dev.vladleesi.braindanceapp.ui.style.brandTrail

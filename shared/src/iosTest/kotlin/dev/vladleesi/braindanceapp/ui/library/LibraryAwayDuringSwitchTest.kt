@@ -14,15 +14,9 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import dev.vladleesi.braindanceapp.data.auth.AuthState
-import dev.vladleesi.braindanceapp.data.repository.FakeLibraryRepository
+import dev.vladleesi.braindanceapp.data.library.FakeLibraryRepository
 import dev.vladleesi.braindanceapp.navigation.routes.LibraryListRoute
 import dev.vladleesi.braindanceapp.navigation.routes.LibrarySection
-import dev.vladleesi.braindanceapp.ui.screens.LibraryListScreen
-import dev.vladleesi.braindanceapp.ui.screens.LibraryParts
-import dev.vladleesi.braindanceapp.ui.screens.LibraryScreen
-import dev.vladleesi.braindanceapp.ui.viewmodels.CollectionPickerViewModel
-import dev.vladleesi.braindanceapp.ui.viewmodels.LibraryListViewModel
-import dev.vladleesi.braindanceapp.ui.viewmodels.LibraryViewModel
 import kotlin.test.Test
 import kotlin.test.assertTrue
 

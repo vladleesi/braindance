@@ -2,11 +2,11 @@
 
 package dev.vladleesi.braindanceapp.web
 
-import dev.vladleesi.braindanceapp.ui.viewmodels.AccountLoad
-import dev.vladleesi.braindanceapp.ui.viewmodels.AccountNotice
-import dev.vladleesi.braindanceapp.ui.viewmodels.AccountRows
-import dev.vladleesi.braindanceapp.ui.viewmodels.AccountUiState
-import dev.vladleesi.braindanceapp.ui.viewmodels.PasskeyStep
+import dev.vladleesi.braindanceapp.ui.account.AccountLoad
+import dev.vladleesi.braindanceapp.ui.account.AccountNotice
+import dev.vladleesi.braindanceapp.ui.account.AccountRows
+import dev.vladleesi.braindanceapp.ui.account.AccountUiState
+import dev.vladleesi.braindanceapp.ui.account.PasskeyStep
 import kotlin.js.JsExport
 
 /**

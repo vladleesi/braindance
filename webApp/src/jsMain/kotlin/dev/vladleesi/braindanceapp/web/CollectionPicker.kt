@@ -3,9 +3,9 @@
 package dev.vladleesi.braindanceapp.web
 
 import androidx.lifecycle.viewModelScope
+import dev.vladleesi.braindanceapp.data.library.GameStanding
 import dev.vladleesi.braindanceapp.data.library.LibraryStatus
-import dev.vladleesi.braindanceapp.data.repository.GameStanding
-import dev.vladleesi.braindanceapp.ui.viewmodels.CollectionPickerViewModel
+import dev.vladleesi.braindanceapp.ui.library.CollectionPickerViewModel
 import kotlin.js.JsExport
 
 /**

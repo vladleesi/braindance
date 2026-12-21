@@ -2,10 +2,10 @@
 
 package dev.vladleesi.braindanceapp.persistence.library
 
+import dev.vladleesi.braindanceapp.data.library.ListGameKey
 import dev.vladleesi.braindanceapp.data.library.ListItem
 import dev.vladleesi.braindanceapp.data.library.SyncChangeResult
 import dev.vladleesi.braindanceapp.data.library.SyncResponse
-import dev.vladleesi.braindanceapp.data.repository.ListGameKey
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue

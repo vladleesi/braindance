@@ -2,6 +2,7 @@
 
 package dev.vladleesi.braindanceapp.persistence.library
 
+import dev.vladleesi.braindanceapp.data.games.Cover
 import dev.vladleesi.braindanceapp.data.library.GameRelease
 import dev.vladleesi.braindanceapp.data.library.LibraryChanges
 import dev.vladleesi.braindanceapp.data.library.LibraryEntry
@@ -15,7 +16,6 @@ import dev.vladleesi.braindanceapp.data.library.StatusCounts
 import dev.vladleesi.braindanceapp.data.library.SyncChange
 import dev.vladleesi.braindanceapp.data.library.SyncChangeResult
 import dev.vladleesi.braindanceapp.data.library.SyncResponse
-import dev.vladleesi.braindanceapp.data.models.games.Cover
 import dev.vladleesi.braindanceapp.testing.respondJson
 import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.engine.mock.respond

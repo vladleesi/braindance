@@ -5,11 +5,11 @@ package dev.vladleesi.braindanceapp.persistence.library
 import androidx.lifecycle.viewModelScope
 import androidx.sqlite.SQLiteException
 import dev.vladleesi.braindanceapp.data.auth.AuthState
+import dev.vladleesi.braindanceapp.data.library.LibraryFailure
 import dev.vladleesi.braindanceapp.data.library.LibraryStatus
-import dev.vladleesi.braindanceapp.data.repository.LibraryFailure
-import dev.vladleesi.braindanceapp.ui.viewmodels.AccountPanel
-import dev.vladleesi.braindanceapp.ui.viewmodels.AccountViewModel
-import dev.vladleesi.braindanceapp.ui.viewmodels.SignOutGate
+import dev.vladleesi.braindanceapp.ui.account.AccountPanel
+import dev.vladleesi.braindanceapp.ui.account.AccountViewModel
+import dev.vladleesi.braindanceapp.ui.account.SignOutGate
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.cancel
 import kotlin.test.Test

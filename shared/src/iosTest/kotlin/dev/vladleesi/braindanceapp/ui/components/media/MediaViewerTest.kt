@@ -22,6 +22,8 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import dev.vladleesi.braindanceapp.ui.game.GameMedia
+import dev.vladleesi.braindanceapp.ui.game.MediaGallery
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals

@@ -5,10 +5,9 @@ package dev.vladleesi.braindanceapp.ui.library
 import androidx.compose.material.Text
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.v2.runComposeUiTest
+import dev.vladleesi.braindanceapp.data.library.LibraryFailure
+import dev.vladleesi.braindanceapp.data.library.LibraryNoticeContent
 import dev.vladleesi.braindanceapp.data.library.LibraryStatus
-import dev.vladleesi.braindanceapp.data.repository.LibraryFailure
-import dev.vladleesi.braindanceapp.data.repository.LibraryNoticeContent
-import dev.vladleesi.braindanceapp.ui.components.library.text
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

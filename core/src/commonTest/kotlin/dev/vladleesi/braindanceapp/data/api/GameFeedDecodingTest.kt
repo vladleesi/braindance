@@ -2,8 +2,8 @@
 
 package dev.vladleesi.braindanceapp.data.api
 
-import dev.vladleesi.braindanceapp.data.models.games.GameItem
-import dev.vladleesi.braindanceapp.data.models.games.TopGamesResponse
+import dev.vladleesi.braindanceapp.data.games.GameItem
+import dev.vladleesi.braindanceapp.data.games.TopGamesResponse
 import kotlinx.serialization.SerializationException
 import kotlin.test.Test
 import kotlin.test.assertEquals

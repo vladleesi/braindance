@@ -3,13 +3,13 @@
 package dev.vladleesi.braindanceapp.web
 
 import androidx.lifecycle.viewModelScope
-import dev.vladleesi.braindanceapp.data.repository.HomeRepo
+import dev.vladleesi.braindanceapp.data.games.HomeRepo
 import dev.vladleesi.braindanceapp.navigation.AppPage
-import dev.vladleesi.braindanceapp.ui.components.home.GameCardModel
-import dev.vladleesi.braindanceapp.ui.viewmodels.EventCardModel
-import dev.vladleesi.braindanceapp.ui.viewmodels.EventDetail
-import dev.vladleesi.braindanceapp.ui.viewmodels.EventsViewModel
-import dev.vladleesi.braindanceapp.ui.viewmodels.SectionState
+import dev.vladleesi.braindanceapp.ui.common.GameCardModel
+import dev.vladleesi.braindanceapp.ui.common.SectionState
+import dev.vladleesi.braindanceapp.ui.events.EventCardModel
+import dev.vladleesi.braindanceapp.ui.events.EventDetail
+import dev.vladleesi.braindanceapp.ui.events.EventsViewModel
 import kotlin.js.JsExport
 
 /**

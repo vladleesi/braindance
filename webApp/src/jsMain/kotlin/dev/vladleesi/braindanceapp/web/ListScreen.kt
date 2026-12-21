@@ -3,18 +3,18 @@
 package dev.vladleesi.braindanceapp.web
 
 import androidx.lifecycle.viewModelScope
-import dev.vladleesi.braindanceapp.data.repository.GamerPowerRepo
-import dev.vladleesi.braindanceapp.data.repository.HomeRepo
+import dev.vladleesi.braindanceapp.data.games.HomeRepo
+import dev.vladleesi.braindanceapp.data.giveaways.GamerPowerRepo
 import dev.vladleesi.braindanceapp.navigation.AppPage
-import dev.vladleesi.braindanceapp.ui.components.giveaways.GiveawayItemModel
-import dev.vladleesi.braindanceapp.ui.components.home.GameCardModel
-import dev.vladleesi.braindanceapp.ui.viewmodels.AllTimeGamesViewModel
-import dev.vladleesi.braindanceapp.ui.viewmodels.AnticipatedGamesViewModel
-import dev.vladleesi.braindanceapp.ui.viewmodels.GiveawaysListViewModel
-import dev.vladleesi.braindanceapp.ui.viewmodels.MoreResults
-import dev.vladleesi.braindanceapp.ui.viewmodels.PagedListState
-import dev.vladleesi.braindanceapp.ui.viewmodels.PagedListViewModel
-import dev.vladleesi.braindanceapp.ui.viewmodels.PopularGamesViewModel
+import dev.vladleesi.braindanceapp.ui.common.GameCardModel
+import dev.vladleesi.braindanceapp.ui.common.MoreResults
+import dev.vladleesi.braindanceapp.ui.common.PagedListState
+import dev.vladleesi.braindanceapp.ui.common.PagedListViewModel
+import dev.vladleesi.braindanceapp.ui.compilation.AllTimeGamesViewModel
+import dev.vladleesi.braindanceapp.ui.compilation.AnticipatedGamesViewModel
+import dev.vladleesi.braindanceapp.ui.compilation.GiveawaysListViewModel
+import dev.vladleesi.braindanceapp.ui.compilation.PopularGamesViewModel
+import dev.vladleesi.braindanceapp.ui.giveaways.GiveawayItemModel
 import dev.vladleesi.braindanceapp.utils.withThousandsSeparators
 import kotlin.js.JsExport
 

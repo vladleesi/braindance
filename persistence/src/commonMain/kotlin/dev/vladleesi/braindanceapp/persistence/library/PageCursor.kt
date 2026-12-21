@@ -2,7 +2,7 @@
 
 package dev.vladleesi.braindanceapp.persistence.library
 
-import dev.vladleesi.braindanceapp.data.repository.LibrarySort
+import dev.vladleesi.braindanceapp.data.library.LibrarySort
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
 

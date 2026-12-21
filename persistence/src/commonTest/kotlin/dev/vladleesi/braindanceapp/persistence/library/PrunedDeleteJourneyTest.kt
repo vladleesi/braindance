@@ -2,8 +2,8 @@
 
 package dev.vladleesi.braindanceapp.persistence.library
 
+import dev.vladleesi.braindanceapp.data.library.LibraryFailure
 import dev.vladleesi.braindanceapp.data.library.LibraryStatus
-import dev.vladleesi.braindanceapp.data.repository.LibraryFailure
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull

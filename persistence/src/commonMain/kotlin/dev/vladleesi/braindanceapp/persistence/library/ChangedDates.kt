@@ -2,7 +2,7 @@
 
 package dev.vladleesi.braindanceapp.persistence.library
 
-import dev.vladleesi.braindanceapp.data.repository.ListGameKey
+import dev.vladleesi.braindanceapp.data.library.ListGameKey
 
 /**
  * The date keys whose shown date a write changed: a game's shelf date, or a game's date on a list. A page that was read

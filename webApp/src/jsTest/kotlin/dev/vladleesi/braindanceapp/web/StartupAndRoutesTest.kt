@@ -3,18 +3,18 @@
 package dev.vladleesi.braindanceapp.web
 
 import dev.vladleesi.braindanceapp.data.auth.AuthProblem
-import dev.vladleesi.braindanceapp.data.models.games.GameKind
-import dev.vladleesi.braindanceapp.domain.games.OverviewHighlight
+import dev.vladleesi.braindanceapp.data.games.GameKind
 import dev.vladleesi.braindanceapp.navigation.BrowserReturnPath
 import dev.vladleesi.braindanceapp.navigation.BrowserReturnPath.Companion.RETURN_PATH_KEY
 import dev.vladleesi.braindanceapp.ui.auth.BrowserAuthReturn
-import dev.vladleesi.braindanceapp.ui.components.home.GameCardModel
-import dev.vladleesi.braindanceapp.ui.viewmodels.EventCardModel
-import dev.vladleesi.braindanceapp.ui.viewmodels.EventDateLabel
-import dev.vladleesi.braindanceapp.ui.viewmodels.EventStatus
-import dev.vladleesi.braindanceapp.ui.viewmodels.GameBadge
-import dev.vladleesi.braindanceapp.ui.viewmodels.GameWebsiteType
-import dev.vladleesi.braindanceapp.ui.viewmodels.RelatedGame
+import dev.vladleesi.braindanceapp.ui.common.GameCardModel
+import dev.vladleesi.braindanceapp.ui.events.EventCardModel
+import dev.vladleesi.braindanceapp.ui.events.EventDateLabel
+import dev.vladleesi.braindanceapp.ui.events.EventStatus
+import dev.vladleesi.braindanceapp.ui.game.GameBadge
+import dev.vladleesi.braindanceapp.ui.game.GameWebsiteType
+import dev.vladleesi.braindanceapp.ui.game.OverviewHighlight
+import dev.vladleesi.braindanceapp.ui.game.RelatedGame
 import dev.vladleesi.braindanceapp.utils.StoreType
 import kotlinx.browser.window
 import kotlinx.coroutines.Dispatchers

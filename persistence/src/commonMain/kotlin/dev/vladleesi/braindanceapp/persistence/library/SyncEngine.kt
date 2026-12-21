@@ -3,13 +3,13 @@
 package dev.vladleesi.braindanceapp.persistence.library
 
 import dev.vladleesi.braindanceapp.data.library.LibraryException
+import dev.vladleesi.braindanceapp.data.library.LibraryFailure
 import dev.vladleesi.braindanceapp.data.library.LibraryOverview
 import dev.vladleesi.braindanceapp.data.library.LibraryProblem
 import dev.vladleesi.braindanceapp.data.library.LibraryRemote
 import dev.vladleesi.braindanceapp.data.library.LibraryStatus
 import dev.vladleesi.braindanceapp.data.library.Revalidated
 import dev.vladleesi.braindanceapp.data.library.SyncChange
-import dev.vladleesi.braindanceapp.data.repository.LibraryFailure
 import dev.vladleesi.braindanceapp.logger.BLogger
 import dev.vladleesi.braindanceapp.persistence.formatTime
 import dev.vladleesi.braindanceapp.persistence.parseObject

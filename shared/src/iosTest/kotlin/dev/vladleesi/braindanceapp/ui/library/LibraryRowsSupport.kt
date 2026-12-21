@@ -23,13 +23,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import dev.vladleesi.braindanceapp.data.repository.LibraryRepository
-import dev.vladleesi.braindanceapp.ui.components.library.CARD_SKELETON_BAR_TAG
-import dev.vladleesi.braindanceapp.ui.components.library.CARD_SKELETON_TAG
-import dev.vladleesi.braindanceapp.ui.components.library.ROW_RULE_TAG
-import dev.vladleesi.braindanceapp.ui.components.library.ROW_SKELETON_TAG
-import dev.vladleesi.braindanceapp.ui.screens.LibraryParts
-import dev.vladleesi.braindanceapp.ui.screens.LibraryScreen
+import dev.vladleesi.braindanceapp.data.library.LibraryRepository
 import kotlinx.datetime.TimeZone
 
 /** A phone's width, so a row is as wide as it is on the device the design was drawn for. */

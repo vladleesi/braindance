@@ -2,8 +2,8 @@
 
 package dev.vladleesi.braindanceapp.utils
 
-import dev.vladleesi.braindanceapp.data.models.games.WebsiteType
-import dev.vladleesi.braindanceapp.data.models.games.Websites
+import dev.vladleesi.braindanceapp.data.games.WebsiteType
+import dev.vladleesi.braindanceapp.data.games.Websites
 import dev.vladleesi.braindanceapp.resources.Res
 import dev.vladleesi.braindanceapp.resources.ic_platform_logo_switch
 import kotlinx.serialization.json.Json

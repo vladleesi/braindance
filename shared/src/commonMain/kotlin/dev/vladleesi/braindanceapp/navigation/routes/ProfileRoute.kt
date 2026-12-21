@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import dev.vladleesi.braindanceapp.navigation.LocalNavigator
-import dev.vladleesi.braindanceapp.ui.screens.ProfileScreen
+import dev.vladleesi.braindanceapp.ui.profile.ProfileScreen
 import kotlinx.serialization.Serializable
 
 /** Opened from the profile button on top-level screens, on top of the current tab. */

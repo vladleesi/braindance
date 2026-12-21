@@ -2,8 +2,6 @@
 
 package dev.vladleesi.braindanceapp.data.library
 
-import dev.vladleesi.braindanceapp.data.repository.LibraryFailure
-
 /** How a [LibraryOutbox.flush] ended. */
 sealed interface FlushResult {
     /** Nothing is pending any more. */

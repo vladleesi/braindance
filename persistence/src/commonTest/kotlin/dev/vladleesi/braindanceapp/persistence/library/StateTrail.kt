@@ -2,9 +2,9 @@
 
 package dev.vladleesi.braindanceapp.persistence.library
 
-import dev.vladleesi.braindanceapp.ui.viewmodels.AccountUiState
-import dev.vladleesi.braindanceapp.ui.viewmodels.AccountViewModel
-import dev.vladleesi.braindanceapp.ui.viewmodels.SignOutGate
+import dev.vladleesi.braindanceapp.ui.account.AccountUiState
+import dev.vladleesi.braindanceapp.ui.account.AccountViewModel
+import dev.vladleesi.braindanceapp.ui.account.SignOutGate
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope

@@ -8,8 +8,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.v2.runComposeUiTest
-import dev.vladleesi.braindanceapp.ui.components.home.GameCard
-import dev.vladleesi.braindanceapp.ui.components.home.GameCardModel
+import dev.vladleesi.braindanceapp.ui.common.GameCardModel
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.Dimens
 import kotlin.test.Test

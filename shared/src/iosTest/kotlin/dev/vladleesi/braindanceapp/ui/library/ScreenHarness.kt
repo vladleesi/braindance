@@ -26,7 +26,6 @@ import dev.vladleesi.braindanceapp.system.LibraryViewMode
 import dev.vladleesi.braindanceapp.system.LocalLibraryViewChoice
 import dev.vladleesi.braindanceapp.ui.components.LocalModalCover
 import dev.vladleesi.braindanceapp.ui.components.ModalCover
-import dev.vladleesi.braindanceapp.ui.components.library.LocalLibraryToday
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import kotlinx.datetime.LocalDate
 

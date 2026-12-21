@@ -14,21 +14,11 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
+import dev.vladleesi.braindanceapp.data.library.FakeLibraryRepository
+import dev.vladleesi.braindanceapp.data.library.GameStanding
+import dev.vladleesi.braindanceapp.data.library.LibraryCaps
+import dev.vladleesi.braindanceapp.data.library.LibraryNoticeContent
 import dev.vladleesi.braindanceapp.data.library.LibraryStatus
-import dev.vladleesi.braindanceapp.data.repository.FakeLibraryRepository
-import dev.vladleesi.braindanceapp.data.repository.GameStanding
-import dev.vladleesi.braindanceapp.data.repository.LibraryCaps
-import dev.vladleesi.braindanceapp.data.repository.LibraryNoticeContent
-import dev.vladleesi.braindanceapp.ui.components.library.CollectionPickerContent
-import dev.vladleesi.braindanceapp.ui.components.library.HAIRLINE_TAG
-import dev.vladleesi.braindanceapp.ui.components.library.LibraryNoticeHost
-import dev.vladleesi.braindanceapp.ui.components.library.ListFormDialog
-import dev.vladleesi.braindanceapp.ui.components.library.ListFormMode
-import dev.vladleesi.braindanceapp.ui.components.library.NOTICE_TAG
-import dev.vladleesi.braindanceapp.ui.components.library.PickerActions
-import dev.vladleesi.braindanceapp.ui.components.library.PickerTarget
-import dev.vladleesi.braindanceapp.ui.viewmodels.PickerList
-import dev.vladleesi.braindanceapp.ui.viewmodels.PickerState
 import kotlin.test.Test
 import kotlin.test.assertNotEquals
 

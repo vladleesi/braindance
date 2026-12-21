@@ -33,7 +33,7 @@ import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.compose.LocalSavedStateRegistryOwner
 import dev.vladleesi.braindanceapp.data.auth.AuthState
-import dev.vladleesi.braindanceapp.data.repository.FakeLibraryRepository
+import dev.vladleesi.braindanceapp.data.library.FakeLibraryRepository
 import dev.vladleesi.braindanceapp.navigation.LocalNavigator
 import dev.vladleesi.braindanceapp.navigation.routes.GameDetailsRoute
 import dev.vladleesi.braindanceapp.navigation.routes.LibraryListRoute
@@ -41,12 +41,6 @@ import dev.vladleesi.braindanceapp.navigation.routes.LibrarySection
 import dev.vladleesi.braindanceapp.navigation.routes.ProfileRoute
 import dev.vladleesi.braindanceapp.navigation.routes.Route
 import dev.vladleesi.braindanceapp.navigation.toEntries
-import dev.vladleesi.braindanceapp.ui.components.library.ForgetLibraryScreensOnSignOut
-import dev.vladleesi.braindanceapp.ui.screens.LibraryParts
-import dev.vladleesi.braindanceapp.ui.screens.LibraryScreen
-import dev.vladleesi.braindanceapp.ui.viewmodels.CollectionPickerViewModel
-import dev.vladleesi.braindanceapp.ui.viewmodels.LibraryListViewModel
-import dev.vladleesi.braindanceapp.ui.viewmodels.LibraryViewModel
 import kotlin.test.Test
 import kotlin.test.assertNull
 import kotlin.test.assertTrue

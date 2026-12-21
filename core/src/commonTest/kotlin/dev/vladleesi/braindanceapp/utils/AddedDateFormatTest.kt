@@ -2,7 +2,7 @@
 
 package dev.vladleesi.braindanceapp.utils
 
-import dev.vladleesi.braindanceapp.ui.viewmodels.offset
+import dev.vladleesi.braindanceapp.ui.account.offset
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.toLocalDateTime
 import kotlin.test.Test

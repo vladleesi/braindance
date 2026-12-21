@@ -14,10 +14,6 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import dev.vladleesi.braindanceapp.ui.components.library.LibraryGrid
-import dev.vladleesi.braindanceapp.ui.components.library.LocalLibraryFreeHeight
-import dev.vladleesi.braindanceapp.ui.components.library.blockItem
-import dev.vladleesi.braindanceapp.ui.components.library.fullSpanItem
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals

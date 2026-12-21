@@ -8,9 +8,8 @@ import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.lifecycle.Lifecycle
-import dev.vladleesi.braindanceapp.data.repository.FakeLibraryRepository
+import dev.vladleesi.braindanceapp.data.library.FakeLibraryRepository
 import dev.vladleesi.braindanceapp.persistence.library.SyncStatus
-import dev.vladleesi.braindanceapp.ui.screens.LibraryScreen
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

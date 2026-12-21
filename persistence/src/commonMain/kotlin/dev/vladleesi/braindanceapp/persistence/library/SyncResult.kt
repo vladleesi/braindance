@@ -2,7 +2,7 @@
 
 package dev.vladleesi.braindanceapp.persistence.library
 
-import dev.vladleesi.braindanceapp.data.repository.LibraryFailure
+import dev.vladleesi.braindanceapp.data.library.LibraryFailure
 
 /** How a sync the player asked for ended. */
 sealed interface SyncResult {

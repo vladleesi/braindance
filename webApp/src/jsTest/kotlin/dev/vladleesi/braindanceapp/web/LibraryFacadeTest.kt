@@ -4,9 +4,9 @@ package dev.vladleesi.braindanceapp.web
 
 import androidx.lifecycle.viewModelScope
 import dev.vladleesi.braindanceapp.data.auth.SessionEndListener
-import dev.vladleesi.braindanceapp.data.repository.LibraryRepository
-import dev.vladleesi.braindanceapp.ui.viewmodels.CollectionPickerViewModel
-import dev.vladleesi.braindanceapp.ui.viewmodels.LibraryAccount
+import dev.vladleesi.braindanceapp.data.library.LibraryRepository
+import dev.vladleesi.braindanceapp.ui.library.CollectionPickerViewModel
+import dev.vladleesi.braindanceapp.ui.library.LibraryAccount
 import io.ktor.http.HttpStatusCode
 import kotlinx.browser.window
 import kotlinx.coroutines.ExperimentalCoroutinesApi

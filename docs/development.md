@@ -112,6 +112,14 @@ or distribution.
   as `jobs` for a list of `Job`s. Never give a value a domain word that names something else, such as `sections` for a
   view model, and avoid stutter such as `topOfYearYear`. Booleans read as a statement (`isLoaded`, `showRank`), and
   test helpers follow the same rules.
+- Group Kotlin code by feature, not by layer. A feature's view models, their state and rules, its screens, and the
+  components only it uses go in `ui.<feature>`, such as `ui.library` or `ui.game`, in `core` and `shared` alike. The
+  data a feature reads goes in `data.<feature>`, its models, remote source, and repository together. Code that several
+  features use goes in `ui.common` (view model bases, `SectionState`, card models) or `ui.components` (generic
+  composables), and app-wide code stays in `navigation`, `koin`, `system`, `logger`, and `utils`. Add no layer
+  packages such as `viewmodels`, `screens`, `models`, `repository`, or `domain`. A test lives in its subject's package.
+  Never move `navigation.routes`, `data.auth`, or `persistence`, whose class names devices store, or the web facade's
+  `web` package.
 - Declare one top-level class, interface, or object per file, named after it. A private type only that file uses may
   stay. Name a file for its type or for what its functions have in common, and keep helpers no feature depends on out
   of a feature's file (`persistence/JsonColumns.kt`, not `LibraryJson.kt`).
@@ -180,7 +188,7 @@ default content color.
 | `TonalLabelButton`, `TonalIconButton`, `ButtonSize` | `components/Buttons.kt` | A tonal pill with an icon and a label, and an icon-only tile, in the wishlist toggle's proportions. `ButtonSize.Regular` is 48 dp tall with 20 dp side padding and icon. `Compact` is 40 dp with 16 dp and an 18 dp icon, for dense groups of links such as a game's; keep 8 dp between compact buttons, as they are under the touch-target guideline |
 | `SurfaceCard`, `SurfaceTile` | `components/Surfaces.kt` | Containers: cards and panels, and compact tiles |
 | `LinkRow`, `LinkDivider` | `components/LinkRow.kt` | Rows of links on a card, such as Profile's links |
-| `GameLinks` | `components/details/GameLinks.kt` | A compact panel for a game's stores, websites, and social links |
+| `GameLinks` | `game/GameLinks.kt` | A compact panel for a game's stores, websites, and social links |
 | `Tag`, `ComingSoonLabel`, `ComingSoonCard` | `components/Tag.kt`, `ComingSoon.kt` | Status labels and placeholders for planned features |
 | `StatusBadge` | `components/StatusBadge.kt` | A stage or restriction, such as "In development", "Early access", or "Adult", in one magenta tint |
 | `CardCover`, `CarouselSection` | `components/` | Game covers and horizontal rows of them |
@@ -580,7 +588,7 @@ web command with the Node.js the Kotlin plugin downloads (`webApp/build.gradle.k
   opens the page in place, and modified or middle clicks stay with the browser. The router (`router/router.ts`) reads
   addresses only through Kotlin's route table, never pushes an entry while it handles Back or Forward, and moves focus
   to the page's heading. The media viewer has its own history entry, so Back closes it.
-- **Library:** `RemoteLibraryRepository` (`core/.../data/repository`) keeps the player's library in the open page's
+- **Library:** `RemoteLibraryRepository` (`core/.../data/library`) keeps the player's library in the open page's
   memory only, never in browser storage, and has no storage dependency. The one thing the web app remembers about it is
   whether pages show a grid or a list (`braindance.libraryView` in `localStorage`, one of two words, read defensively,
   in `bridge/preferences.ts`). Whatever ends a session empties the repository, through `SessionEndListener`, which the

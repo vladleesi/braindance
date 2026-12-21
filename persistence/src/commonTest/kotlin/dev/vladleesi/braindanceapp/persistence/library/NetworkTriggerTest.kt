@@ -2,7 +2,7 @@
 
 package dev.vladleesi.braindanceapp.persistence.library
 
-import dev.vladleesi.braindanceapp.data.repository.LibraryFailure
+import dev.vladleesi.braindanceapp.data.library.LibraryFailure
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.test.TestScope

@@ -3,9 +3,9 @@
 package dev.vladleesi.braindanceapp.persistence.library
 
 import dev.vladleesi.braindanceapp.data.library.LibraryRules
-import dev.vladleesi.braindanceapp.data.repository.LibrarySort
-import dev.vladleesi.braindanceapp.data.repository.ListRequest
-import dev.vladleesi.braindanceapp.data.repository.ShelfRequest
+import dev.vladleesi.braindanceapp.data.library.LibrarySort
+import dev.vladleesi.braindanceapp.data.library.ListRequest
+import dev.vladleesi.braindanceapp.data.library.ShelfRequest
 
 /** The SQL of shelf and list pages. Kept apart so that tests can ask SQLite for its plan. */
 internal object SqlBuilder {

@@ -3,13 +3,13 @@
 package dev.vladleesi.braindanceapp.persistence.library
 
 import dev.vladleesi.braindanceapp.data.library.FlushResult
+import dev.vladleesi.braindanceapp.data.library.LibrarySort
 import dev.vladleesi.braindanceapp.data.library.LibraryStatus
-import dev.vladleesi.braindanceapp.data.repository.LibrarySort
-import dev.vladleesi.braindanceapp.data.repository.ListRequest
+import dev.vladleesi.braindanceapp.data.library.ListRequest
 import dev.vladleesi.braindanceapp.navigation.routes.LibrarySection
 import dev.vladleesi.braindanceapp.persistence.overwriteWithGarbage
-import dev.vladleesi.braindanceapp.ui.viewmodels.LibraryListViewModel
-import dev.vladleesi.braindanceapp.ui.viewmodels.LibraryViewModel
+import dev.vladleesi.braindanceapp.ui.library.LibraryListViewModel
+import dev.vladleesi.braindanceapp.ui.library.LibraryViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async

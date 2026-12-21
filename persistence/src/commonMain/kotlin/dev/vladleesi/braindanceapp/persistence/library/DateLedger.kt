@@ -2,7 +2,7 @@
 
 package dev.vladleesi.braindanceapp.persistence.library
 
-import dev.vladleesi.braindanceapp.data.repository.ListGameKey
+import dev.vladleesi.braindanceapp.data.library.ListGameKey
 
 /**
  * What one write transaction did to the dates pages show. A key is touched by comparing what a page would show for it

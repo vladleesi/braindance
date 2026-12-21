@@ -2,7 +2,7 @@
 
 package dev.vladleesi.braindanceapp.data.library
 
-import dev.vladleesi.braindanceapp.data.models.games.Cover
+import dev.vladleesi.braindanceapp.data.games.Cover
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 

@@ -68,6 +68,8 @@ import dev.vladleesi.braindanceapp.resources.game_media_screenshot_of_game
 import dev.vladleesi.braindanceapp.resources.game_media_unavailable
 import dev.vladleesi.braindanceapp.resources.game_media_viewer
 import dev.vladleesi.braindanceapp.ui.components.TonalButton
+import dev.vladleesi.braindanceapp.ui.game.GameMedia
+import dev.vladleesi.braindanceapp.ui.game.MediaGallery
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.Dimens
 import dev.vladleesi.braindanceapp.ui.style.black

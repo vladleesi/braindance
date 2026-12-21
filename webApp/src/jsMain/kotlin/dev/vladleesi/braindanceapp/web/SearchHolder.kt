@@ -3,11 +3,11 @@
 package dev.vladleesi.braindanceapp.web
 
 import androidx.lifecycle.viewModelScope
-import dev.vladleesi.braindanceapp.data.repository.GameSearchRepo
-import dev.vladleesi.braindanceapp.ui.components.home.GameCardModel
-import dev.vladleesi.braindanceapp.ui.viewmodels.GameSearchViewModel
-import dev.vladleesi.braindanceapp.ui.viewmodels.MoreResults
-import dev.vladleesi.braindanceapp.ui.viewmodels.SearchState
+import dev.vladleesi.braindanceapp.data.games.GameSearchRepo
+import dev.vladleesi.braindanceapp.ui.common.GameCardModel
+import dev.vladleesi.braindanceapp.ui.common.MoreResults
+import dev.vladleesi.braindanceapp.ui.search.GameSearchViewModel
+import dev.vladleesi.braindanceapp.ui.search.SearchState
 import dev.vladleesi.braindanceapp.utils.withThousandsSeparators
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine

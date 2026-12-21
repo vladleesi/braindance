@@ -2,12 +2,12 @@
 
 package dev.vladleesi.braindanceapp.testing
 
-import dev.vladleesi.braindanceapp.data.api.remote.GamerPowerRemote
-import dev.vladleesi.braindanceapp.data.api.remote.GamesRemote
-import dev.vladleesi.braindanceapp.data.repository.GamerPowerRepo
-import dev.vladleesi.braindanceapp.data.repository.HomeRepo
-import dev.vladleesi.braindanceapp.ui.viewmodels.HomeViewModel
-import dev.vladleesi.braindanceapp.ui.viewmodels.SectionState
+import dev.vladleesi.braindanceapp.data.games.GamesRemote
+import dev.vladleesi.braindanceapp.data.games.HomeRepo
+import dev.vladleesi.braindanceapp.data.giveaways.GamerPowerRemote
+import dev.vladleesi.braindanceapp.data.giveaways.GamerPowerRepo
+import dev.vladleesi.braindanceapp.ui.common.SectionState
+import dev.vladleesi.braindanceapp.ui.home.HomeViewModel
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test

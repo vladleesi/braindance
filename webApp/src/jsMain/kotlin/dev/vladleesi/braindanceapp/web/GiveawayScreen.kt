@@ -3,12 +3,12 @@
 package dev.vladleesi.braindanceapp.web
 
 import androidx.lifecycle.viewModelScope
-import dev.vladleesi.braindanceapp.data.repository.GamerPowerRepo
+import dev.vladleesi.braindanceapp.data.giveaways.GamerPowerRepo
 import dev.vladleesi.braindanceapp.navigation.AppPage
-import dev.vladleesi.braindanceapp.ui.viewmodels.GiveawayDetails
-import dev.vladleesi.braindanceapp.ui.viewmodels.GiveawayDetailsState
-import dev.vladleesi.braindanceapp.ui.viewmodels.GiveawayDetailsViewModel
-import dev.vladleesi.braindanceapp.ui.viewmodels.GiveawayEnding
+import dev.vladleesi.braindanceapp.ui.giveaways.GiveawayDetails
+import dev.vladleesi.braindanceapp.ui.giveaways.GiveawayDetailsState
+import dev.vladleesi.braindanceapp.ui.giveaways.GiveawayDetailsViewModel
+import dev.vladleesi.braindanceapp.ui.giveaways.GiveawayEnding
 import dev.vladleesi.braindanceapp.utils.formatShortDate
 import dev.vladleesi.braindanceapp.utils.toSafeExternalUrl
 import dev.vladleesi.braindanceapp.utils.withThousandsSeparators

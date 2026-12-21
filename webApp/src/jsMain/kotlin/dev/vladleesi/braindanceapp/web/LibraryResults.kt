@@ -4,10 +4,10 @@
 
 package dev.vladleesi.braindanceapp.web
 
-import dev.vladleesi.braindanceapp.ui.viewmodels.LibraryItem
-import dev.vladleesi.braindanceapp.ui.viewmodels.PagerMore
-import dev.vladleesi.braindanceapp.ui.viewmodels.PagerPhase
-import dev.vladleesi.braindanceapp.ui.viewmodels.PagerState
+import dev.vladleesi.braindanceapp.ui.common.PagerMore
+import dev.vladleesi.braindanceapp.ui.common.PagerPhase
+import dev.vladleesi.braindanceapp.ui.common.PagerState
+import dev.vladleesi.braindanceapp.ui.library.LibraryItem
 import dev.vladleesi.braindanceapp.utils.currentLocalDate
 import dev.vladleesi.braindanceapp.utils.withThousandsSeparators
 import kotlinx.datetime.LocalDate

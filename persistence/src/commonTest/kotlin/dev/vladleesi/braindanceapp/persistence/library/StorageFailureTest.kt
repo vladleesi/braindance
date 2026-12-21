@@ -3,10 +3,10 @@
 package dev.vladleesi.braindanceapp.persistence.library
 
 import androidx.room3.useWriterConnection
+import dev.vladleesi.braindanceapp.data.library.GameStanding
+import dev.vladleesi.braindanceapp.data.library.LibraryFailure
+import dev.vladleesi.braindanceapp.data.library.LibraryNoticeContent
 import dev.vladleesi.braindanceapp.data.library.LibraryStatus
-import dev.vladleesi.braindanceapp.data.repository.GameStanding
-import dev.vladleesi.braindanceapp.data.repository.LibraryFailure
-import dev.vladleesi.braindanceapp.data.repository.LibraryNoticeContent
 import dev.vladleesi.braindanceapp.persistence.overwriteWithGarbage
 import kotlinx.coroutines.CompletableDeferred
 import kotlin.test.Test

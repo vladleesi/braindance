@@ -3,7 +3,7 @@
 package dev.vladleesi.braindanceapp.web
 
 import dev.vladleesi.braindanceapp.navigation.AppPage
-import dev.vladleesi.braindanceapp.ui.viewmodels.LibraryListState
+import dev.vladleesi.braindanceapp.ui.library.LibraryListState
 import dev.vladleesi.braindanceapp.utils.withThousandsSeparators
 import kotlin.js.JsExport
 

@@ -4,8 +4,6 @@ package dev.vladleesi.braindanceapp.koin
 
 import dev.vladleesi.braindanceapp.data.api.apiFixtureEngine
 import dev.vladleesi.braindanceapp.data.api.clients.BackendClient
-import dev.vladleesi.braindanceapp.data.api.remote.GamerPowerRemote
-import dev.vladleesi.braindanceapp.data.api.remote.GamesRemote
 import dev.vladleesi.braindanceapp.data.auth.AccountCache
 import dev.vladleesi.braindanceapp.data.auth.AuthRemote
 import dev.vladleesi.braindanceapp.data.auth.AuthRepository
@@ -15,10 +13,12 @@ import dev.vladleesi.braindanceapp.data.auth.SessionEndListener
 import dev.vladleesi.braindanceapp.data.auth.SessionManager
 import dev.vladleesi.braindanceapp.data.auth.platformAuthModule
 import dev.vladleesi.braindanceapp.data.config.AppEndpoints
-import dev.vladleesi.braindanceapp.data.repository.GameDetailsRepo
-import dev.vladleesi.braindanceapp.data.repository.GameSearchRepo
-import dev.vladleesi.braindanceapp.data.repository.GamerPowerRepo
-import dev.vladleesi.braindanceapp.data.repository.HomeRepo
+import dev.vladleesi.braindanceapp.data.games.GameDetailsRepo
+import dev.vladleesi.braindanceapp.data.games.GameSearchRepo
+import dev.vladleesi.braindanceapp.data.games.GamesRemote
+import dev.vladleesi.braindanceapp.data.games.HomeRepo
+import dev.vladleesi.braindanceapp.data.giveaways.GamerPowerRemote
+import dev.vladleesi.braindanceapp.data.giveaways.GamerPowerRepo
 import io.ktor.client.HttpClient
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.singleOf

@@ -11,6 +11,7 @@ import dev.vladleesi.braindanceapp.resources.Res
 import dev.vladleesi.braindanceapp.resources.profile_support_copy
 import dev.vladleesi.braindanceapp.resources.profile_support_share
 import dev.vladleesi.braindanceapp.resources.share_app_message
+import dev.vladleesi.braindanceapp.ui.common.ProjectUrls
 import dev.vladleesi.braindanceapp.utils.openExternalUrl
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource

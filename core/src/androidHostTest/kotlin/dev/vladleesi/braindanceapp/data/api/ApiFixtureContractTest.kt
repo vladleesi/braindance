@@ -5,8 +5,8 @@ package dev.vladleesi.braindanceapp.data.api
 import dev.vladleesi.braindanceapp.data.api.clients.BackendClient
 import dev.vladleesi.braindanceapp.data.api.fixtures.API_FIXTURES_BASE_URL
 import dev.vladleesi.braindanceapp.data.api.fixtures.createApiFixtureEngine
-import dev.vladleesi.braindanceapp.data.repository.GameSearchRepo
-import dev.vladleesi.braindanceapp.data.repository.HomeRepo
+import dev.vladleesi.braindanceapp.data.games.GameSearchRepo
+import dev.vladleesi.braindanceapp.data.games.HomeRepo
 import io.ktor.client.plugins.expectSuccess
 import io.ktor.client.request.get
 import io.ktor.client.request.parameter

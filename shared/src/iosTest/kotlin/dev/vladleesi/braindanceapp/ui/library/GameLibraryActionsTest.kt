@@ -32,11 +32,6 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.unit.dp
 import dev.vladleesi.braindanceapp.data.library.LibraryStatus
-import dev.vladleesi.braindanceapp.ui.components.details.GameLibraryActions
-import dev.vladleesi.braindanceapp.ui.components.details.GameLibraryCommands
-import dev.vladleesi.braindanceapp.ui.components.details.OnYourLists
-import dev.vladleesi.braindanceapp.ui.viewmodels.GameLibraryState
-import dev.vladleesi.braindanceapp.ui.viewmodels.GameOnList
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue

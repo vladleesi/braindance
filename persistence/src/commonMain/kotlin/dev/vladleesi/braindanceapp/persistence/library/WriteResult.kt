@@ -2,7 +2,7 @@
 
 package dev.vladleesi.braindanceapp.persistence.library
 
-import dev.vladleesi.braindanceapp.data.repository.LibraryFailure
+import dev.vladleesi.braindanceapp.data.library.LibraryFailure
 
 /** The answer to a local change: stored, or refused before anything was queued. */
 internal sealed interface WriteResult {

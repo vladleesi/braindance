@@ -2,9 +2,9 @@
 
 package dev.vladleesi.braindanceapp.persistence.library
 
-import dev.vladleesi.braindanceapp.data.repository.LibraryFailure
-import dev.vladleesi.braindanceapp.data.repository.LibraryRead
-import dev.vladleesi.braindanceapp.data.repository.LibraryReadFailure
+import dev.vladleesi.braindanceapp.data.library.LibraryFailure
+import dev.vladleesi.braindanceapp.data.library.LibraryRead
+import dev.vladleesi.braindanceapp.data.library.LibraryReadFailure
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.test.Test

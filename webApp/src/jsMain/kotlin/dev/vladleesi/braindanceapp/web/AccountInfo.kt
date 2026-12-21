@@ -3,7 +3,7 @@
 package dev.vladleesi.braindanceapp.web
 
 import dev.vladleesi.braindanceapp.data.auth.Account
-import dev.vladleesi.braindanceapp.ui.viewmodels.AccountHeading
+import dev.vladleesi.braindanceapp.ui.account.AccountHeading
 import kotlin.js.JsExport
 
 /**

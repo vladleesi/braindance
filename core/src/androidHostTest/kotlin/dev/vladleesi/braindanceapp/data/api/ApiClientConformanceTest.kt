@@ -2,8 +2,6 @@
 
 package dev.vladleesi.braindanceapp.data.api
 
-import dev.vladleesi.braindanceapp.data.api.remote.GamerPowerRemote
-import dev.vladleesi.braindanceapp.data.api.remote.GamesRemote
 import dev.vladleesi.braindanceapp.data.auth.AuthException
 import dev.vladleesi.braindanceapp.data.auth.AuthProblem
 import dev.vladleesi.braindanceapp.data.auth.AuthRemote
@@ -11,6 +9,8 @@ import dev.vladleesi.braindanceapp.data.auth.NativeProvider
 import dev.vladleesi.braindanceapp.data.auth.PasskeyAssertion
 import dev.vladleesi.braindanceapp.data.auth.RefreshOutcome
 import dev.vladleesi.braindanceapp.data.auth.SignInResponse
+import dev.vladleesi.braindanceapp.data.games.GamesRemote
+import dev.vladleesi.braindanceapp.data.giveaways.GamerPowerRemote
 import dev.vladleesi.braindanceapp.data.library.LibraryEntryChange
 import dev.vladleesi.braindanceapp.data.library.LibraryRemote
 import dev.vladleesi.braindanceapp.data.library.LibraryStatus

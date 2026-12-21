@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.vladleesi.braindanceapp.ui.game.GameMedia
 
 /**
  * YouTube's privacy-enhanced player, with YouTube's own controls, in one web view that lives as long as this stays in

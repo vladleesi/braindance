@@ -2,16 +2,16 @@
 
 package dev.vladleesi.braindanceapp.web
 
+import dev.vladleesi.braindanceapp.data.library.GameStanding
+import dev.vladleesi.braindanceapp.data.library.LibraryGameFacts
+import dev.vladleesi.braindanceapp.data.library.LibrarySort
 import dev.vladleesi.braindanceapp.data.library.LibraryStatus
-import dev.vladleesi.braindanceapp.data.repository.GameStanding
-import dev.vladleesi.braindanceapp.data.repository.LibraryGameFacts
-import dev.vladleesi.braindanceapp.data.repository.LibrarySort
-import dev.vladleesi.braindanceapp.data.repository.ReleaseDate
-import dev.vladleesi.braindanceapp.data.repository.ReleasePrecision
-import dev.vladleesi.braindanceapp.ui.viewmodels.LibraryItem
-import dev.vladleesi.braindanceapp.ui.viewmodels.PagerMore
-import dev.vladleesi.braindanceapp.ui.viewmodels.PagerPhase
-import dev.vladleesi.braindanceapp.ui.viewmodels.PagerState
+import dev.vladleesi.braindanceapp.data.library.ReleaseDate
+import dev.vladleesi.braindanceapp.data.library.ReleasePrecision
+import dev.vladleesi.braindanceapp.ui.common.PagerMore
+import dev.vladleesi.braindanceapp.ui.common.PagerPhase
+import dev.vladleesi.braindanceapp.ui.common.PagerState
+import dev.vladleesi.braindanceapp.ui.library.LibraryItem
 import dev.vladleesi.braindanceapp.utils.formatDateOmittingThisYear
 import dev.vladleesi.braindanceapp.utils.formatShortDate
 import kotlinx.datetime.LocalDate

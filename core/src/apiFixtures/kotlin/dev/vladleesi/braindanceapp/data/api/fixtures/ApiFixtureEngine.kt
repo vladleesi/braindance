@@ -3,9 +3,9 @@
 package dev.vladleesi.braindanceapp.data.api.fixtures
 
 import dev.vladleesi.braindanceapp.data.config.ApiConfig
-import dev.vladleesi.braindanceapp.data.repository.GameSearchRepo
-import dev.vladleesi.braindanceapp.data.repository.HomeRepo
-import dev.vladleesi.braindanceapp.data.repository.SearchQuery
+import dev.vladleesi.braindanceapp.data.games.GameSearchRepo
+import dev.vladleesi.braindanceapp.data.games.HomeRepo
+import dev.vladleesi.braindanceapp.data.games.SearchQuery
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockEngineConfig

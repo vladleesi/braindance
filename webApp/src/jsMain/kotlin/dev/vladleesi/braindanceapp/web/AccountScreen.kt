@@ -12,18 +12,18 @@ import dev.vladleesi.braindanceapp.data.auth.NativeProvider
 import dev.vladleesi.braindanceapp.data.auth.isProviderSignInUrl
 import dev.vladleesi.braindanceapp.navigation.AppPage
 import dev.vladleesi.braindanceapp.navigation.toWebPath
+import dev.vladleesi.braindanceapp.ui.account.AccountMethodRow
+import dev.vladleesi.braindanceapp.ui.account.AccountPanel
+import dev.vladleesi.braindanceapp.ui.account.AccountPasskeys
+import dev.vladleesi.braindanceapp.ui.account.AccountRowOptions
+import dev.vladleesi.braindanceapp.ui.account.AccountRows
+import dev.vladleesi.braindanceapp.ui.account.AccountSecurityRow
+import dev.vladleesi.braindanceapp.ui.account.AccountUiState
+import dev.vladleesi.braindanceapp.ui.account.AccountViewModel
+import dev.vladleesi.braindanceapp.ui.account.keyInGroups
+import dev.vladleesi.braindanceapp.ui.account.offersStepUpPasskey
+import dev.vladleesi.braindanceapp.ui.account.scannableQrCode
 import dev.vladleesi.braindanceapp.ui.auth.BrowserAuthReturn
-import dev.vladleesi.braindanceapp.ui.viewmodels.AccountMethodRow
-import dev.vladleesi.braindanceapp.ui.viewmodels.AccountPanel
-import dev.vladleesi.braindanceapp.ui.viewmodels.AccountPasskeys
-import dev.vladleesi.braindanceapp.ui.viewmodels.AccountRowOptions
-import dev.vladleesi.braindanceapp.ui.viewmodels.AccountRows
-import dev.vladleesi.braindanceapp.ui.viewmodels.AccountSecurityRow
-import dev.vladleesi.braindanceapp.ui.viewmodels.AccountUiState
-import dev.vladleesi.braindanceapp.ui.viewmodels.AccountViewModel
-import dev.vladleesi.braindanceapp.ui.viewmodels.keyInGroups
-import dev.vladleesi.braindanceapp.ui.viewmodels.offersStepUpPasskey
-import dev.vladleesi.braindanceapp.ui.viewmodels.scannableQrCode
 import kotlin.js.JsExport
 
 @JsExport

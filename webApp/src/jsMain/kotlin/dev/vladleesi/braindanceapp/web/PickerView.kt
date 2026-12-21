@@ -2,8 +2,8 @@
 
 package dev.vladleesi.braindanceapp.web
 
-import dev.vladleesi.braindanceapp.data.repository.GameStanding
-import dev.vladleesi.braindanceapp.ui.viewmodels.PickerState
+import dev.vladleesi.braindanceapp.data.library.GameStanding
+import dev.vladleesi.braindanceapp.ui.library.PickerState
 import dev.vladleesi.braindanceapp.utils.withThousandsSeparators
 import kotlin.js.JsExport
 

@@ -35,3 +35,5 @@
   same change. Fixtures must match the contract's endpoints, fields, and status codes; `ApiContractTest` checks the
   contract against the client.
 - Apply the file-naming rule above as in `persistence/JsonColumns.kt`, not `LibraryJson.kt`.
+- Place Kotlin code by the package rule in the code-style section of `docs/development.md`: feature packages first,
+  shared code in `ui.common`, `ui.components`, and the app-wide packages, and no layer packages.

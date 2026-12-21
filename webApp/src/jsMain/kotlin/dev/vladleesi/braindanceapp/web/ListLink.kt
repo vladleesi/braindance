@@ -4,7 +4,7 @@
 
 package dev.vladleesi.braindanceapp.web
 
-import dev.vladleesi.braindanceapp.data.repository.ListSummary
+import dev.vladleesi.braindanceapp.data.library.ListSummary
 import dev.vladleesi.braindanceapp.navigation.AppPage
 import dev.vladleesi.braindanceapp.navigation.toWebPath
 import dev.vladleesi.braindanceapp.utils.withThousandsSeparators

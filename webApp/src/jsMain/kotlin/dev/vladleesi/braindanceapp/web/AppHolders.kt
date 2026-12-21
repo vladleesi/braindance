@@ -8,9 +8,9 @@ import dev.vladleesi.braindanceapp.data.auth.AuthProblem
 import dev.vladleesi.braindanceapp.data.auth.AuthRepository
 import dev.vladleesi.braindanceapp.data.auth.AuthState
 import dev.vladleesi.braindanceapp.logger.BLogger
-import dev.vladleesi.braindanceapp.ui.components.ProjectUrls
-import dev.vladleesi.braindanceapp.ui.viewmodels.ProfileAccount
-import dev.vladleesi.braindanceapp.ui.viewmodels.ProfileAccountViewModel
+import dev.vladleesi.braindanceapp.ui.common.ProjectUrls
+import dev.vladleesi.braindanceapp.ui.profile.ProfileAccount
+import dev.vladleesi.braindanceapp.ui.profile.ProfileAccountViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first

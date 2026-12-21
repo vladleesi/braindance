@@ -2,12 +2,12 @@
 
 package dev.vladleesi.braindanceapp.web
 
-import dev.vladleesi.braindanceapp.ui.viewmodels.AccountDeviceRow
-import dev.vladleesi.braindanceapp.ui.viewmodels.AccountHeading
-import dev.vladleesi.braindanceapp.ui.viewmodels.AccountMethodRow
-import dev.vladleesi.braindanceapp.ui.viewmodels.AccountPasskeyRow
-import dev.vladleesi.braindanceapp.ui.viewmodels.AccountPasskeys
-import dev.vladleesi.braindanceapp.ui.viewmodels.AccountSecurityRow
+import dev.vladleesi.braindanceapp.ui.account.AccountDeviceRow
+import dev.vladleesi.braindanceapp.ui.account.AccountHeading
+import dev.vladleesi.braindanceapp.ui.account.AccountMethodRow
+import dev.vladleesi.braindanceapp.ui.account.AccountPasskeyRow
+import dev.vladleesi.braindanceapp.ui.account.AccountPasskeys
+import dev.vladleesi.braindanceapp.ui.account.AccountSecurityRow
 import dev.vladleesi.braindanceapp.utils.formatShortDate
 
 /*

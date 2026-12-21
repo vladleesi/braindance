@@ -29,13 +29,11 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.vladleesi.braindanceapp.system.isLargeWindow
-import dev.vladleesi.braindanceapp.ui.components.home.GameCard
-import dev.vladleesi.braindanceapp.ui.components.home.GameCardModel
-import dev.vladleesi.braindanceapp.ui.components.home.GameCardSkeleton
+import dev.vladleesi.braindanceapp.ui.common.GameCardModel
+import dev.vladleesi.braindanceapp.ui.common.MoreResults
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.Dimens
 import dev.vladleesi.braindanceapp.ui.style.background
-import dev.vladleesi.braindanceapp.ui.viewmodels.MoreResults
 import dev.vladleesi.braindanceapp.utils.keyboardPadding
 import dev.vladleesi.braindanceapp.utils.rememberLazyCacheWindow
 import kotlinx.coroutines.flow.distinctUntilChanged

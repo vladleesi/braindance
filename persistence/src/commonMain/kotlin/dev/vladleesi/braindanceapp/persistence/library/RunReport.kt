@@ -2,7 +2,7 @@
 
 package dev.vladleesi.braindanceapp.persistence.library
 
-import dev.vladleesi.braindanceapp.data.repository.LibraryFailure
+import dev.vladleesi.braindanceapp.data.library.LibraryFailure
 
 /** What a run did, for the repository to show and for the next run to be scheduled. */
 @Suppress("LongParameterList")

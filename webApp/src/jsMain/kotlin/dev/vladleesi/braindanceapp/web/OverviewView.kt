@@ -5,7 +5,7 @@
 package dev.vladleesi.braindanceapp.web
 
 import dev.vladleesi.braindanceapp.data.library.LibraryStatus
-import dev.vladleesi.braindanceapp.data.repository.LibrarySummary
+import dev.vladleesi.braindanceapp.data.library.LibrarySummary
 import dev.vladleesi.braindanceapp.utils.withThousandsSeparators
 import kotlin.js.JsExport
 

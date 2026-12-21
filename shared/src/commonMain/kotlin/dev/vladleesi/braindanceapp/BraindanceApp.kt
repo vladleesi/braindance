@@ -10,7 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import dev.vladleesi.braindanceapp.data.config.AppEndpoints
 import dev.vladleesi.braindanceapp.data.config.LocalAppEndpoints
-import dev.vladleesi.braindanceapp.data.repository.LibraryRepository
+import dev.vladleesi.braindanceapp.data.library.LibraryRepository
 import dev.vladleesi.braindanceapp.navigation.AppLinkHandler
 import dev.vladleesi.braindanceapp.navigation.AppLinkInbox
 import dev.vladleesi.braindanceapp.navigation.LocalNavigator
@@ -24,6 +24,7 @@ import dev.vladleesi.braindanceapp.system.LocalLibraryViewChoice
 import dev.vladleesi.braindanceapp.system.LocalThemeChoice
 import dev.vladleesi.braindanceapp.system.rememberLibraryViewChoice
 import dev.vladleesi.braindanceapp.system.rememberThemeChoice
+import dev.vladleesi.braindanceapp.ui.account.LostChangesHost
 import dev.vladleesi.braindanceapp.ui.components.LocalOverlayHost
 import dev.vladleesi.braindanceapp.ui.components.LocalStatusBarIcons
 import dev.vladleesi.braindanceapp.ui.components.NavigationGraph
@@ -31,11 +32,10 @@ import dev.vladleesi.braindanceapp.ui.components.NavigationScaffold
 import dev.vladleesi.braindanceapp.ui.components.OverlayHost
 import dev.vladleesi.braindanceapp.ui.components.OverlayHostLayout
 import dev.vladleesi.braindanceapp.ui.components.StatusBarIcons
-import dev.vladleesi.braindanceapp.ui.components.library.ForegroundHosts
-import dev.vladleesi.braindanceapp.ui.components.library.ForgetLibraryScreensOnSignOut
-import dev.vladleesi.braindanceapp.ui.components.library.LibraryForeground
-import dev.vladleesi.braindanceapp.ui.components.library.LibraryNoticeHost
-import dev.vladleesi.braindanceapp.ui.screens.LostChangesHost
+import dev.vladleesi.braindanceapp.ui.library.ForegroundHosts
+import dev.vladleesi.braindanceapp.ui.library.ForgetLibraryScreensOnSignOut
+import dev.vladleesi.braindanceapp.ui.library.LibraryForeground
+import dev.vladleesi.braindanceapp.ui.library.LibraryNoticeHost
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.utils.ImageLoaderInitializer
 import org.koin.compose.koinInject

@@ -35,15 +35,13 @@ import dev.vladleesi.braindanceapp.resources.home_see_all
 import dev.vladleesi.braindanceapp.resources.home_see_all_description
 import dev.vladleesi.braindanceapp.resources.home_view_all
 import dev.vladleesi.braindanceapp.resources.home_view_all_description
-import dev.vladleesi.braindanceapp.ui.components.home.GameCard
-import dev.vladleesi.braindanceapp.ui.components.home.GameCardModel
-import dev.vladleesi.braindanceapp.ui.components.home.GameCardSkeleton
+import dev.vladleesi.braindanceapp.ui.common.GameCardModel
+import dev.vladleesi.braindanceapp.ui.common.SectionState
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.Dimens
 import dev.vladleesi.braindanceapp.ui.style.background
 import dev.vladleesi.braindanceapp.ui.style.productType
 import dev.vladleesi.braindanceapp.ui.style.text
-import dev.vladleesi.braindanceapp.ui.viewmodels.SectionState
 import org.jetbrains.compose.resources.stringResource
 
 // The chevron icon points left; turned around it is the forward arrow.

@@ -16,10 +16,9 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
+import dev.vladleesi.braindanceapp.data.library.FakeLibraryRepository
 import dev.vladleesi.braindanceapp.data.library.LibraryStatus
-import dev.vladleesi.braindanceapp.data.repository.FakeLibraryRepository
 import dev.vladleesi.braindanceapp.system.LibraryViewMode
-import dev.vladleesi.braindanceapp.ui.screens.LibraryScreen
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue

@@ -2,7 +2,7 @@
 
 package dev.vladleesi.braindanceapp.utils
 
-import dev.vladleesi.braindanceapp.data.models.games.Platform
+import dev.vladleesi.braindanceapp.data.games.Platform
 
 fun List<Platform>.parentPlatformTypes(): List<ParentPlatformType> = this.map { it.parentPlatformType() }.distinct()
 

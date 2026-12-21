@@ -3,10 +3,10 @@
 package dev.vladleesi.braindanceapp.persistence.library
 
 import androidx.room3.useReaderConnection
+import dev.vladleesi.braindanceapp.data.library.LibrarySort
 import dev.vladleesi.braindanceapp.data.library.LibraryStatus
-import dev.vladleesi.braindanceapp.data.repository.LibrarySort
-import dev.vladleesi.braindanceapp.data.repository.ListRequest
-import dev.vladleesi.braindanceapp.data.repository.ShelfRequest
+import dev.vladleesi.braindanceapp.data.library.ListRequest
+import dev.vladleesi.braindanceapp.data.library.ShelfRequest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse

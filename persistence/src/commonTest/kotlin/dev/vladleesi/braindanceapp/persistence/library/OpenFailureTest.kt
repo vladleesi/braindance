@@ -4,12 +4,12 @@ package dev.vladleesi.braindanceapp.persistence.library
 
 import androidx.sqlite.SQLiteException
 import dev.vladleesi.braindanceapp.data.auth.AuthState
+import dev.vladleesi.braindanceapp.data.library.LibraryFailure
+import dev.vladleesi.braindanceapp.data.library.LibraryNoticeContent
+import dev.vladleesi.braindanceapp.data.library.LibraryRead
+import dev.vladleesi.braindanceapp.data.library.LibraryReadFailure
 import dev.vladleesi.braindanceapp.data.library.LibraryStatus
 import dev.vladleesi.braindanceapp.data.library.LostChanges
-import dev.vladleesi.braindanceapp.data.repository.LibraryFailure
-import dev.vladleesi.braindanceapp.data.repository.LibraryNoticeContent
-import dev.vladleesi.braindanceapp.data.repository.LibraryRead
-import dev.vladleesi.braindanceapp.data.repository.LibraryReadFailure
 import dev.vladleesi.braindanceapp.persistence.overwriteWithGarbage
 import kotlinx.coroutines.test.TestResult
 import kotlinx.coroutines.test.TestScope

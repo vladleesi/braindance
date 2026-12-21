@@ -101,6 +101,8 @@ import dev.vladleesi.braindanceapp.resources.game_media_youtube
 import dev.vladleesi.braindanceapp.system.isExtraLargeWindow
 import dev.vladleesi.braindanceapp.system.windowHeight
 import dev.vladleesi.braindanceapp.ui.components.TonalButton
+import dev.vladleesi.braindanceapp.ui.game.GameMedia
+import dev.vladleesi.braindanceapp.ui.game.MediaGallery
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.CornerShapes
 import dev.vladleesi.braindanceapp.ui.style.Dimens

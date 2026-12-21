@@ -4,11 +4,11 @@
 
 package dev.vladleesi.braindanceapp.web
 
-import dev.vladleesi.braindanceapp.data.repository.GameStanding
-import dev.vladleesi.braindanceapp.data.repository.label
+import dev.vladleesi.braindanceapp.data.library.GameStanding
+import dev.vladleesi.braindanceapp.data.library.label
 import dev.vladleesi.braindanceapp.navigation.AppPage
 import dev.vladleesi.braindanceapp.navigation.toWebPath
-import dev.vladleesi.braindanceapp.ui.viewmodels.LibraryItem
+import dev.vladleesi.braindanceapp.ui.library.LibraryItem
 import dev.vladleesi.braindanceapp.utils.formatDateOmittingThisYear
 import dev.vladleesi.braindanceapp.utils.formatShortDate
 import kotlinx.datetime.LocalDate

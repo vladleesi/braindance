@@ -6,11 +6,11 @@ package dev.vladleesi.braindanceapp.web
 
 import dev.vladleesi.braindanceapp.navigation.AppPage
 import dev.vladleesi.braindanceapp.navigation.toWebPath
-import dev.vladleesi.braindanceapp.ui.components.giveaways.GiveawayItemModel
-import dev.vladleesi.braindanceapp.ui.components.home.GameCardLabel
-import dev.vladleesi.braindanceapp.ui.components.home.GameCardModel
-import dev.vladleesi.braindanceapp.ui.viewmodels.EventCardModel
-import dev.vladleesi.braindanceapp.ui.viewmodels.EventDateLabel
+import dev.vladleesi.braindanceapp.ui.common.GameCardLabel
+import dev.vladleesi.braindanceapp.ui.common.GameCardModel
+import dev.vladleesi.braindanceapp.ui.events.EventCardModel
+import dev.vladleesi.braindanceapp.ui.events.EventDateLabel
+import dev.vladleesi.braindanceapp.ui.giveaways.GiveawayItemModel
 import dev.vladleesi.braindanceapp.utils.eventTimeRange
 import dev.vladleesi.braindanceapp.utils.toSafeExternalUrl
 import kotlin.js.JsExport

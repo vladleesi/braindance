@@ -3,6 +3,8 @@
 package dev.vladleesi.braindanceapp.ui.components.media
 
 import androidx.compose.runtime.saveable.SaverScope
+import dev.vladleesi.braindanceapp.ui.game.GameMedia
+import dev.vladleesi.braindanceapp.ui.game.MediaGallery
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse

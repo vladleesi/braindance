@@ -2,7 +2,7 @@
 
 package dev.vladleesi.braindanceapp.persistence.library
 
-import dev.vladleesi.braindanceapp.data.repository.LibraryGameFacts
+import dev.vladleesi.braindanceapp.data.library.LibraryGameFacts
 
 /** Tells the library about a game the player is looking at, so a game added offline shows its name and cover. */
 fun interface LibraryGameHints {

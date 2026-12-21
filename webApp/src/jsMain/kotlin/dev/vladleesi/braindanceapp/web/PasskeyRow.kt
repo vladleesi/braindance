@@ -2,7 +2,7 @@
 
 package dev.vladleesi.braindanceapp.web
 
-import dev.vladleesi.braindanceapp.ui.viewmodels.AccountPasskeyRow
+import dev.vladleesi.braindanceapp.ui.account.AccountPasskeyRow
 import dev.vladleesi.braindanceapp.utils.formatShortDate
 import kotlin.js.JsExport
 

@@ -14,8 +14,6 @@ import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import dev.vladleesi.braindanceapp.navigation.routes.LibrarySection
-import dev.vladleesi.braindanceapp.ui.components.library.LibraryChips
-import dev.vladleesi.braindanceapp.ui.components.library.sectionCounts
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals

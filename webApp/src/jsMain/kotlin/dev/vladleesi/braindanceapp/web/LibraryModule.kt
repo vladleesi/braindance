@@ -5,8 +5,8 @@ package dev.vladleesi.braindanceapp.web
 import dev.vladleesi.braindanceapp.data.auth.SessionEndListener
 import dev.vladleesi.braindanceapp.data.auth.SessionManager
 import dev.vladleesi.braindanceapp.data.library.LibraryRemote
-import dev.vladleesi.braindanceapp.data.repository.LibraryRepository
-import dev.vladleesi.braindanceapp.data.repository.RemoteLibraryRepository
+import dev.vladleesi.braindanceapp.data.library.LibraryRepository
+import dev.vladleesi.braindanceapp.data.library.RemoteLibraryRepository
 import kotlinx.coroutines.CoroutineScope
 import org.koin.dsl.binds
 import org.koin.dsl.module
