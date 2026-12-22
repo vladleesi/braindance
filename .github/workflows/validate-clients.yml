@@ -281,6 +281,10 @@ jobs:
           target: default
           arch: x86_64
           profile: Nexus 6
+          # All four of the runner's vCPUs: with the default two, a cold boot of the API 36 image could leave System UI
+          # or the launcher unresponsive, and its "isn't responding" dialog then covered the app in every UI test.
+          # Nothing else runs on the runner while the emulator boots.
+          cores: 4
           script: >-
             ./gradlew -PAPI_FIXTURES=true -PSTAGING_WEB_APP_URL=https://app.example.test :androidApp:connectedCheck :persistence:connectedAndroidDeviceTest
             --stacktrace || { adb logcat -d > device-logcat.txt; exit 1; }
