@@ -77,18 +77,31 @@ describe("Home hero", () => {
         expect(events.getAttribute("href")).toBe("/events");
     });
 
-    it("leaves out a count it does not know, and counts no live event as 00", async () => {
+    // Owner 2026-12-21 ("00 events live now - just hide this section if 0, and do the same for others").
+    it("leaves out a count it does not know and a count of zero", async () => {
         const hero = await showHero({ outThisWeek: 4, freeGiveaways: null, liveEvents: 0 });
-        expect(
-            within(hero)
-                .getAllByRole("listitem")
-                .filter((item) => item.closest(".bd-hero__counts")),
-        ).toHaveLength(2);
-        expect(within(hero).queryByRole("link", { name: new RegExp(strings.home.freeGiveaways(2)) })).toBeNull();
+        const counts = within(hero)
+            .getAllByRole("listitem")
+            .filter((item) => item.closest(".bd-hero__counts"));
+        expect(counts).toHaveLength(1);
+        expect(within(hero).getByRole("link", { name: `4 ${strings.home.outThisWeek}` })).toBeTruthy();
+        expect(within(hero).queryByText("00")).toBeNull();
+    });
+
+    it("leaves out each count of zero, whichever it is", async () => {
+        const hero = await showHero({ outThisWeek: 0, freeGiveaways: 0, liveEvents: 2 });
+        expect(within(hero).queryByRole("link", { name: new RegExp(strings.home.outThisWeek) })).toBeNull();
+        expect(within(hero).queryByRole("link", { name: new RegExp(strings.home.freeGiveaways(0)) })).toBeNull();
+        expect(within(hero).getByRole("link", { name: `2 ${strings.home.liveEvents(2)}` })).toBeTruthy();
     });
 
     it("leaves out the today row when no count is known", async () => {
         const hero = await showHero({ liveEvents: null });
+        expect(within(hero).queryByText(strings.home.today)).toBeNull();
+    });
+
+    it("leaves out the today row when every count is zero", async () => {
+        const hero = await showHero({ outThisWeek: 0, freeGiveaways: 0, liveEvents: 0 });
         expect(within(hero).queryByText(strings.home.today)).toBeNull();
     });
 

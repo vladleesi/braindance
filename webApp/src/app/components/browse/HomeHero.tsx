@@ -67,7 +67,10 @@ function HeroLead({ phone }: { phone: boolean }) {
     );
 }
 
-/** "On Braindance today": the week's releases, the free giveaways and the live events, each opening its page. */
+/**
+ * "On Braindance today": the week's releases, the free giveaways and the live events, each opening its page. A count
+ * that is unknown or zero is left out, and the row with it when none is left.
+ */
 function Today({ hero }: { hero: HomeHeroModel }) {
     const { routes } = useApp();
     const counts = [
@@ -84,7 +87,7 @@ function Today({ hero }: { hero: HomeHeroModel }) {
             label: strings.home.liveEvents(hero.liveEvents ?? 0),
             to: routes.events(),
         },
-    ].filter((item) => item.count !== null && item.count !== undefined);
+    ].filter((item) => (item.count ?? 0) > 0);
     if (counts.length === 0) return null;
     return (
         <div className="bd-hero__today">
