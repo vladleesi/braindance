@@ -274,6 +274,16 @@ jobs:
         with:
           cache-disabled: ${{ inputs.production || inputs.candidate }}
 
+      # The app and test APKs are built before the emulator starts, so Gradle's configuration and compilation never
+      # compete with the emulator's boot for the runner's CPUs. When they did, System UI on the API 36 image failed to
+      # finish starting, and its "isn't responding" dialog covered the app in every UI test. The emulator step below
+      # then only installs and runs the tests.
+      - name: Build Android Test APKs
+        run: >-
+          ./gradlew -PAPI_FIXTURES=true -PSTAGING_WEB_APP_URL=https://app.example.test
+          :androidApp:assembleDebug :androidApp:assembleDebugAndroidTest :persistence:assembleAndroidDeviceTest
+          --stacktrace
+
       - name: Run Android Instrumented Tests
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
@@ -281,9 +291,7 @@ jobs:
           target: default
           arch: x86_64
           profile: Nexus 6
-          # All four of the runner's vCPUs: with the default two, a cold boot of the API 36 image could leave System UI
-          # or the launcher unresponsive, and its "isn't responding" dialog then covered the app in every UI test.
-          # Nothing else runs on the runner while the emulator boots.
+          # All four of the runner's vCPUs, since the build above has finished and nothing else runs while it boots.
           cores: 4
           script: >-
             ./gradlew -PAPI_FIXTURES=true -PSTAGING_WEB_APP_URL=https://app.example.test :androidApp:connectedCheck :persistence:connectedAndroidDeviceTest
