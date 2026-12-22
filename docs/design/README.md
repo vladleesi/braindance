@@ -125,7 +125,14 @@ Headings use −2% to −3% letter spacing. Sentence case everywhere. Styles liv
   page, the community and legal links, and the version. Narrower windows get a compact header and the bottom bar.
   Sign-in and focused steps, such as deleting the account, keep a minimal header and no footer. While the app is in
   alpha, the desktop header has a tag by the logo (WebHeader, WebDevStatus): one outlined, slanted word in `muted`,
-  the text colour on hover, that opens the roadmap (`AlphaLabel.tsx`). The phone header has no room for it.
+  the text colour on hover, that opens the Roadmap page (`AlphaLabel.tsx`). The phone header has no room for it.
+- **Web info pages.** About, Changelog, and Roadmap follow WebAbout, WebChangelog, WebRoadmap, and their WebM phone
+  boards, styled in `components/about/about.css`. Three tabs link them, and each opens with an Ink hero that stays
+  dark in both themes, so a primary button on it keeps the dark theme's light fill. Sections open with a spaced
+  capitals strap, a rule, and the four colour squares (`Strap`). Numerals are large italic `muted` figures, and tags are
+  slanted (`SlantTag`). A release strip draws one bar per release, the shown one yellow. Phones keep the four road
+  steps in a row and name the current one under them, and pick a release from a bottom sheet. Android and iOS open
+  these pages in an in-app browser.
 - **Web breadcrumb.** A desktop page below the top level shows its trail in the same spot on every page: the first row
   of the page, 20 px under the header (`--bd-crumb-top`), at the page's left edge, 44 px tall. Render it only through
   `CrumbRow` in `Breadcrumb.tsx`, with any action for the row, such as Share, at its end. `CrumbRow` takes the

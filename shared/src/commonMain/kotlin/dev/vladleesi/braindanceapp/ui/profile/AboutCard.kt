@@ -15,10 +15,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import dev.vladleesi.braindanceapp.resources.Res
+import dev.vladleesi.braindanceapp.resources.profile_about_braindance
 import dev.vladleesi.braindanceapp.resources.profile_contact_support
 import dev.vladleesi.braindanceapp.resources.profile_licenses
 import dev.vladleesi.braindanceapp.resources.profile_privacy_policy
-import dev.vladleesi.braindanceapp.resources.profile_release_notes
+import dev.vladleesi.braindanceapp.resources.profile_roadmap
+import dev.vladleesi.braindanceapp.resources.profile_whats_new
 import dev.vladleesi.braindanceapp.resources.terms_of_use
 import dev.vladleesi.braindanceapp.ui.components.ActionRow
 import dev.vladleesi.braindanceapp.ui.components.BrandWordmark
@@ -36,14 +38,13 @@ import org.jetbrains.compose.resources.stringResource
 private val WordmarkHeight = 28.dp
 
 /**
- * The About card: the wordmark with the version and the development badge, a hairline, then plain rows for support and
- * the legal pages. The data credits follow under the card as a footnote. The rows have no icons, so the card reads as
- * information rather than as another list of destinations.
+ * The About card: the wordmark with the version and the development badge, a hairline, then plain rows for the Web
+ * app's About, changelog, and roadmap pages, support, and the legal pages. The data credits follow under the card as a
+ * footnote. The rows have no icons, so the card reads as information rather than as another list of destinations.
  */
 @Composable
 fun AboutCard(
     links: ProjectLinks,
-    onOpenReleases: () -> Unit,
     versionLabel: String,
     statusLabel: String,
     modifier: Modifier = Modifier,
@@ -77,15 +78,24 @@ fun AboutCard(
             ) {}
             Column(Modifier.padding(top = Dimens.space1)) {
                 ActionRow(
-                    title = stringResource(Res.string.profile_contact_support),
-                    supportingText = SUPPORT_EMAIL,
-                    onClick = links.emailSupport,
+                    title = stringResource(Res.string.profile_about_braindance),
+                    onClick = links.openAbout,
                     minHeight = Dimens.controlLg,
                 )
                 ActionRow(
-                    title = stringResource(Res.string.profile_release_notes),
-                    onClick = onOpenReleases,
-                    external = false,
+                    title = stringResource(Res.string.profile_whats_new),
+                    onClick = links.openChangelog,
+                    minHeight = Dimens.controlLg,
+                )
+                ActionRow(
+                    title = stringResource(Res.string.profile_roadmap),
+                    onClick = links.openRoadmap,
+                    minHeight = Dimens.controlLg,
+                )
+                ActionRow(
+                    title = stringResource(Res.string.profile_contact_support),
+                    supportingText = SUPPORT_EMAIL,
+                    onClick = links.emailSupport,
                     minHeight = Dimens.controlLg,
                 )
                 ActionRow(
@@ -115,7 +125,6 @@ internal fun AboutCardPreview() {
     BraindanceTheme {
         AboutCard(
             links = PreviewProjectLinks,
-            onOpenReleases = {},
             versionLabel = "Version 1.0.0",
             statusLabel = "In development",
             modifier = Modifier.padding(Dimens.space4),

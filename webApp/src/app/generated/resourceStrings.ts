@@ -451,6 +451,8 @@ export const overviewSplitScreen = "Split-screen";
 
 export const overviewTitle = "Overview";
 
+export const profileAboutBraindance = "About Braindance";
+
 export const profileAccountManage = "Account and security";
 
 export const profileActivity = "Activity";
@@ -493,9 +495,9 @@ export const profilePrivacyPolicy = "Privacy policy";
 
 export const profileRedditHandle = "r/BraindanceGG";
 
-export const profileReleaseNotes = "Release notes";
-
 export const profileReviews = "Reviews";
+
+export const profileRoadmap = "Roadmap";
 
 export const profileScreenTitle = "Profile";
 
@@ -520,6 +522,8 @@ export function profileVersion(arg1: string): string {
 export function profileVersionStaging(arg1: string, arg2: string): string {
     return `Staging · version ${arg1} · ${arg2}`;
 }
+
+export const profileWhatsNew = "What’s new";
 
 export const releaseDayToday = "Today";
 

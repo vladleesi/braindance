@@ -115,7 +115,7 @@ describe("Focus", () => {
         expect(order).toEqual([
             strings.skipToContent,
             strings.homeLink,
-            `${strings.alpha}${strings.alphaLabel} (${strings.opensInNewTab})`,
+            `${strings.alpha}${strings.alphaLabel}`,
             strings.navigation.home,
             strings.navigation.discover,
             strings.navigation.releases,
@@ -131,17 +131,18 @@ describe("Focus", () => {
 describe("Alpha tag", () => {
     /**
      * Owner 2026-12-21 ("DO ALL ONLY BY DESIGN"): the WebHeader and WebDevStatus boards put one outlined tag by the
-     * desktop logo that opens the roadmap. The phone header has no room for it.
+     * desktop logo that opens the roadmap. The phone header has no room for it. Since the WebRoadmap board (owner
+     * 2026-12-21), the roadmap is a page of the app, so the tag opens it in place.
      */
-    it("sits right after the desktop logo and opens the roadmap in a new tab", async () => {
+    it("sits right after the desktop logo and opens the app's roadmap page", async () => {
         media.desktop = true;
         await renderApp("/");
         const banner = screen.getByRole("banner");
         const home = within(banner).getByRole("link", { name: strings.homeLink });
         const tag = within(banner).getByRole("link", { name: new RegExp(`^${strings.alphaLabel}`) });
         expect(home.nextElementSibling).toBe(tag);
-        expect(tag.getAttribute("href")).toBe("https://roadmap.example");
-        expect(tag.getAttribute("target")).toBe("_blank");
+        expect(tag.getAttribute("href")).toBe("/roadmap");
+        expect(tag.getAttribute("target")).toBeNull();
         expect(tag.getAttribute("title")).toBe(strings.alphaTitle);
         expect(tag.querySelector(".bd-slant--outline")?.textContent).toBe(strings.alpha);
     });

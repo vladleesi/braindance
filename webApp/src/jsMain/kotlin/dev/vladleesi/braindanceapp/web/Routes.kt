@@ -57,11 +57,16 @@ enum class PageKind {
     Profile,
     SignIn,
     Account,
+    About,
+
+    /** The release notes: the latest release, or the one named by [PageRef.version]. */
+    Changelog,
+    Roadmap,
 }
 
 /**
- * A page with its [id] for the pages of one game, giveaway, or event, its [section] for a library page, and its
- * [listId] for one list. Each other value is null.
+ * A page with its [id] for the pages of one game, giveaway, or event, its [section] for a library page, its [listId]
+ * for one list, and its [version] for one release in the changelog. Each other value is null.
  */
 @JsExport
 class PageRef internal constructor(
@@ -69,6 +74,7 @@ class PageRef internal constructor(
     val id: Int?,
     val section: LibrarySection? = null,
     val listId: String? = null,
+    val version: String? = null,
 )
 
 /**
@@ -122,6 +128,16 @@ class Routes internal constructor() {
     /** The address of one part of the library. */
     fun librarySection(section: LibrarySection): String = AppPage.Library(section.toCore()).toWebPath()
 
+    fun about(): String = AppPage.About.toWebPath()
+
+    /**
+     * The notes of the release [version], such as "0.39.0", or the latest release's notes when [version] is null or
+     * not a version.
+     */
+    fun changelog(version: String?): String = (version?.toRelease() ?: AppPage.Changelog()).toWebPath()
+
+    fun roadmap(): String = AppPage.Roadmap.toWebPath()
+
     /** The address of the list [id], or the library when [id] is not a list ID. */
     fun libraryList(id: String): String =
         (id.takeIf(LibraryRules::isListId)?.let(AppPage::LibraryList) ?: AppPage.Library()).toWebPath()
@@ -151,6 +167,9 @@ internal fun AppPage.toRef(): PageRef =
         AppPage.Profile -> PageRef(PageKind.Profile, null)
         AppPage.SignIn -> PageRef(PageKind.SignIn, null)
         AppPage.Account -> PageRef(PageKind.Account, null)
+        AppPage.About -> PageRef(PageKind.About, null)
+        is AppPage.Changelog -> PageRef(PageKind.Changelog, null, version = version)
+        AppPage.Roadmap -> PageRef(PageKind.Roadmap, null)
         is AppPage.List ->
             when (compilation) {
                 Compilation.Popular -> PageRef(PageKind.Popular, null)
@@ -184,8 +203,15 @@ internal fun PageRef.toAppPage(): AppPage? {
         PageKind.Profile -> AppPage.Profile
         PageKind.SignIn -> AppPage.SignIn
         PageKind.Account -> AppPage.Account
+        PageKind.About -> AppPage.About
+        PageKind.Changelog -> version?.let { it.toRelease() ?: return null } ?: AppPage.Changelog()
+        PageKind.Roadmap -> AppPage.Roadmap
     }
 }
+
+/** The changelog page of the release [this] names, or null when it is not a version the route table reads. */
+private fun String.toRelease(): AppPage.Changelog? =
+    AppPage.Changelog(this).takeIf { page -> webPathToPage(page.toWebPath()) == page }
 
 internal fun CoreLibrarySection.toFacade(): LibrarySection = LibrarySection.valueOf(name)
 

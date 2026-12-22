@@ -51,13 +51,19 @@ function CurrentPage({ page, path }: { page: PageRef | null; path: string }) {
     return <Page page={page} path={path} />;
 }
 
-/** Puts the page at the top after a navigation, and back where it was after Back or Forward, once it has drawn. */
+/**
+ * Puts the page at the top after a navigation, at the part a #fragment named, or back where it was after Back or
+ * Forward, once it has drawn.
+ */
 function ScrollRestorer() {
     const router = useRouter();
     const key = useEntryKey();
     useLayoutEffect(() => {
         const y = router.takeScroll(key);
-        if (y !== null) window.scrollTo(0, y);
+        const anchor = router.takeAnchor(key);
+        const target = anchor === null ? null : document.getElementById(anchor);
+        if (target) target.scrollIntoView();
+        else if (y !== null) window.scrollTo(0, y);
     }, [router, key]);
     return null;
 }

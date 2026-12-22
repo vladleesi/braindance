@@ -42,6 +42,7 @@ The Braindance API is versioned and released separately.
 - Sort opens a "Sort by" sheet, with the current sort checked, instead of a small menu.
 - The Grid and List switch next to the sort looks as designed, in the light theme too.
 - On a game's page, press anywhere on the platforms to see them all. The "+N" pill is smaller, as on the web.
+- Profile's About section opens About Braindance, What's new, and the Roadmap in a browser inside the app.
 
 ### Android
 
@@ -104,6 +105,9 @@ The Braindance API is versioned and released separately.
 - Home's banner is redesigned: what Braindance is for, Explore games, See giveaways and What is Braindance?, how many
   games come out this week, free giveaways and live events, and three covers from Popular right now and Most
   anticipated. It follows the theme, white in the light theme.
+- New About, Changelog, and Roadmap pages: what Braindance is and who makes it, every release with what changed on
+  each platform, and what comes next on the way to version 1.0. Open them from the footer, What's new in the account
+  menu, or the Alpha tag by the logo.
 
 ### Website and documentation
 
@@ -113,6 +117,18 @@ The Braindance API is versioned and released separately.
 - The privacy policy says the apps keep your theme and your grid or list choice on the device.
 
 ## 0.39.0 — 2026-12-12
+
+**A faster, rebuilt web app.** The web app has a new design and downloads about a tenth of the data it did on Home.
+Links work like any other link, so you can open a game in a new tab, and Share opens your device's share sheet.
+
+### Highlights
+
+- **New shelves on Home and Discover.** Home shows the games releasing this week. Discover ranks the best rated games
+  of the year and the most scored of all time.
+- **A dropped connection no longer signs you out.** The app tries again first. If the server is down, it says so
+  within about 3 seconds.
+- **Links work like links.** Open a game in a new tab, copy its address, or select text. Pages follow your browser's
+  text size.
 
 ### Android, iOS, and Web
 
@@ -155,6 +171,9 @@ The Braindance API is versioned and released separately.
   sign it, so testers who have not updated since 0.37 get these changes now.
 
 ## 0.38.0 — 2026-12-08
+
+**Sign in to Braindance.** Create an account with your email, or continue with Google or a passkey. Add two-step
+verification and manage your signed-in devices from Profile.
 
 ### Android, iOS, and Web
 

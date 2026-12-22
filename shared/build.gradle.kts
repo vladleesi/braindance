@@ -186,6 +186,8 @@ kotlin {
             implementation(libs.ktor.client.mock)
         }
         androidMain.dependencies {
+            // Custom Tabs, which show the Web app's own pages, such as About, over the app
+            implementation(libs.androidx.browser)
             // Sign-in: Google and passkeys through Credential Manager
             implementation(libs.androidx.credentials)
             implementation(libs.androidx.credentials.play.services)

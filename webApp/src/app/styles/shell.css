@@ -791,7 +791,26 @@
     padding: 2px 10px;
     border: 1px solid var(--bd-line);
     border-radius: var(--bd-radius-pill);
+    color: inherit;
     font-weight: 500;
+    text-decoration: none;
+    transition: background-color var(--bd-motion) ease;
+}
+
+.bd-footer__status:hover {
+    background: var(--bd-control);
+}
+
+/* The legal pages, in the line's small muted type. */
+.bd-footer__legal {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 4px 20px;
+}
+
+.bd-footer__legal .bd-text-link {
+    font-size: inherit;
+    font-weight: inherit;
 }
 
 /* Phone header */

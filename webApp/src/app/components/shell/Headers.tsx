@@ -45,7 +45,7 @@ export function DesktopHeader({ frame, onClose }: { frame: PageFrame; onClose?: 
                 <Link to={app.routes.home()} className="bd-header__logo" aria-label={strings.homeLink}>
                     <HeaderLogo />
                 </Link>
-                <AlphaLabel href={app.links.roadmap} />
+                <AlphaLabel to={app.routes.roadmap()} />
                 {frame.chrome === "minimal" ? (
                     <>
                         <span className="bd-header__spacer" />

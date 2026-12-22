@@ -32,6 +32,10 @@ class AppPageTest {
             AppPage.Game(7),
             AppPage.Game(Int.MAX_VALUE),
             AppPage.Giveaway(12),
+            AppPage.About,
+            AppPage.Changelog(),
+            AppPage.Changelog("0.39.0"),
+            AppPage.Roadmap,
         ) + Compilation.entries.map(AppPage::List) + LibrarySection.entries.map { AppPage.Library(it) }
 
     @Test
@@ -50,6 +54,30 @@ class AppPageTest {
         assertEquals(origin + "/all-time", AppPage.List(Compilation.AllTime).shareUrl(origin))
         assertNull(webPathToPage("/all-time/"))
         assertNull(webPathToPage("/alltime"))
+    }
+
+    @Test
+    fun aReleaseIsReadOnlyByAVersionOfThreeNumbersWithoutLeadingZeros() {
+        assertEquals("/changelog", AppPage.Changelog().toWebPath())
+        assertEquals("/changelog/0.39.0", AppPage.Changelog("0.39.0").toWebPath())
+        assertEquals(AppPage.Changelog("10.0.12"), webPathToPage("/changelog/10.0.12"))
+        for (
+        path in
+        listOf(
+            "/changelog/",
+            "/changelog/0.39",
+            "/changelog/0.39.0.1",
+            "/changelog/v0.39.0",
+            "/changelog/0.039.0",
+            "/changelog/0.39.0/",
+            "/changelog/0.39.0-beta",
+            "/changelog/12345.0.0",
+            "/changelog/0.39.0/notes",
+        )
+        ) {
+            assertNull(webPathToPage(path), path)
+            assertNull(appLinkPage(origin + path, origin), path)
+        }
     }
 
     @Test

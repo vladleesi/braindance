@@ -59,7 +59,8 @@ export default defineConfig({
     server: {
         port: 8080,
         strictPort: true,
-        fs: { allow: [root, resolve(root, "../docs/branding/logo/svg")] },
+        // The changelog pages read the release notes from the repository's CHANGELOG.md.
+        fs: { allow: [root, resolve(root, "../docs/branding/logo/svg"), resolve(root, "../CHANGELOG.md")] },
     },
     test: {
         environment: "jsdom",

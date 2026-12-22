@@ -60,7 +60,8 @@ describe("Home hero", () => {
             "/giveaways",
         );
         const about = within(hero).getByRole("link", { name: new RegExp(`^${strings.home.whatIsBraindance}`) });
-        expect(about.getAttribute("href")).toBe("https://about.example");
+        expect(about.getAttribute("href")).toBe("/about");
+        expect(about.getAttribute("target")).toBeNull();
     });
 
     it("counts what is on Braindance today in two digits, each opening its page, and only live events", async () => {

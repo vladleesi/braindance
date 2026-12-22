@@ -80,6 +80,11 @@ const specs: Record<PageName, PageSpec> = {
         bottomNav: false,
         load: () => import("../pages/AccountPage"),
     },
+    // About, Changelog, and Roadmap are one section with three tabs. On phones each draws its bar with Back and its
+    // tab's name, as WebMAbout, WebMChangelog, and WebMRoadmap do, and keeps the bottom bar without a current tab.
+    About: { ...own, tab: null, mobileTab: null, load: () => import("../pages/AboutPage") },
+    Changelog: { ...own, tab: null, mobileTab: null, load: () => import("../pages/ChangelogPage") },
+    Roadmap: { ...own, tab: null, mobileTab: null, load: () => import("../pages/RoadmapPage") },
     // The not-found page draws the phone's brand bar with the page, as WebMNotFound does.
     NotFound: { ...own, tab: null, mobileTab: null, load: () => import("../pages/NotFoundPage") },
 };

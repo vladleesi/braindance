@@ -5,12 +5,14 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const css = readFileSync(resolve(import.meta.dirname, "../components/library/library.css"), "utf8");
+// The modal's own rules load with the modal, since pages other than Library open one.
+const modal = readFileSync(resolve(import.meta.dirname, "../components/ui/modal.css"), "utf8");
 
-/** The declarations of the first rule whose selector is [selector]. */
-function rule(selector: string): string {
-    const start = css.indexOf(`${selector} {`);
+/** The declarations of the first rule in [sheet] whose selector is [selector]. */
+function rule(selector: string, sheet = css): string {
+    const start = sheet.indexOf(`${selector} {`);
     expect(start, `a rule for ${selector}`).toBeGreaterThanOrEqual(0);
-    return css.slice(start, css.indexOf("}", start));
+    return sheet.slice(start, sheet.indexOf("}", start));
 }
 
 describe("The picker dialog's style", () => {
@@ -24,7 +26,7 @@ describe("The picker dialog's style", () => {
 
     // The dialog measures from the room the modal keeps at the window's edge, so it can only be that same room.
     it("measures its top from the same gap the modal keeps from the window's edge", () => {
-        expect(rule(".bd-modal")).toContain("padding: var(--bd-modal-gap);");
+        expect(rule(".bd-modal", modal)).toContain("padding: var(--bd-modal-gap);");
         expect(css).not.toMatch(/margin-top: calc\(var\(--bd-picker-dialog-top\) - \d/);
     });
 

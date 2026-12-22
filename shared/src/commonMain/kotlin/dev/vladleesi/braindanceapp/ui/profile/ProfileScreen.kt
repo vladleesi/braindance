@@ -193,7 +193,6 @@ internal fun ProfileContent(
                 SectionHeading(stringResource(Res.string.profile_section_about)) {
                     AboutCard(
                         links = links,
-                        onOpenReleases = community.openReleases,
                         versionLabel = versionLabel,
                         statusLabel = stringResource(Res.string.profile_development_status),
                     )
@@ -396,7 +395,6 @@ private val PreviewCommunity =
         openBluesky = {},
         openReddit = {},
         openDiscord = {},
-        openReleases = {},
     )
 
 @Preview(name = "Profile", widthDp = 390, heightDp = 1200)

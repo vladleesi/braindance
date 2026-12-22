@@ -71,6 +71,23 @@ internal class StartupAndRoutesTest : FacadeTest() {
             "4b1f3a2e-0c5d-4e6f-8a7b-9c0d1e2f3a4b",
             routes.resolve("/lists/4b1f3a2e-0c5d-4e6f-8a7b-9c0d1e2f3a4b")?.listId,
         )
+        assertEquals(PageKind.About, routes.resolve("/about")?.kind)
+        assertEquals(PageKind.Roadmap, routes.resolve("/roadmap")?.kind)
+        assertEquals(PageKind.Changelog, routes.resolve("/changelog")?.kind)
+        assertEquals(null, routes.resolve("/changelog")?.version)
+        assertEquals("0.39.0", routes.resolve("/changelog/0.39.0")?.version)
+        assertEquals("/changelog/0.39.0", routes.resolve("/changelog/0.39.0")?.let(routes::canonicalPath))
+    }
+
+    @Test
+    fun aReleaseAddressIsWrittenOnlyForAVersion() {
+        assertEquals("/changelog/0.39.0", routes.changelog("0.39.0"))
+        assertEquals("/changelog", routes.changelog(null))
+        for (notAVersion in listOf("", "0.39", "v0.39.0", "0.39.0/../..", "../account")) {
+            assertEquals("/changelog", routes.changelog(notAVersion), notAVersion)
+        }
+        assertEquals("/about", routes.about())
+        assertEquals("/roadmap", routes.roadmap())
     }
 
     @Test

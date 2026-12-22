@@ -7,6 +7,8 @@ import { describe, expect, it } from "vitest";
 const read = (path: string) => readFileSync(resolve(import.meta.dirname, path), "utf8");
 const css = read("../components/library/library.css");
 const shell = read("../styles/shell.css");
+// The modal's own rules load with the modal, since pages other than Library open one.
+const modal = read("../components/ui/modal.css");
 
 /** The declarations of every rule in [sheet] with exactly the selector [selector], joined, so a later rule counts. */
 function rule(selector: string, sheet = css): string {
@@ -152,7 +154,7 @@ describe("The library's style sheet", () => {
     });
 
     it("gives every sheet and dialog over the page a surface of its own, since the modal's panel has none", () => {
-        expect(rule(".bd-modal__panel")).not.toContain("background");
+        expect(rule(".bd-modal__panel", modal)).not.toContain("background");
         for (const panel of [".bd-picker", ".bd-modal__panel--sheet.bd-sort-sheet"]) {
             expect(rule(panel), panel).toContain("background: var(--bd-surface);");
         }

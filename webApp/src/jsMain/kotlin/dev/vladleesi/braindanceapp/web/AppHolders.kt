@@ -102,14 +102,14 @@ class SessionHolder internal constructor(
         }
 }
 
-/** The project's public addresses for the footer, Profile, and the account menu. */
+/** The project's public addresses for the footer, Profile, the account menu, and the About pages. */
 @JsExport
 class ProjectLinks internal constructor() {
     val repository: String = ProjectUrls.REPOSITORY
+    val developerGithub: String = ProjectUrls.DEVELOPER_GITHUB
     val releaseNotes: String = ProjectUrls.RELEASES
     val discord: String = ProjectUrls.DISCORD
-    val roadmap: String = ProjectUrls.ROADMAP
-    val about: String = ProjectUrls.ABOUT
+    val youtube: String = ProjectUrls.YOUTUBE
     val reddit: String = ProjectUrls.REDDIT
     val x: String = ProjectUrls.X
     val bluesky: String = ProjectUrls.BLUESKY
@@ -117,6 +117,7 @@ class ProjectLinks internal constructor() {
     val privacyPolicy: String = ProjectUrls.PRIVACY_POLICY
     val terms: String = ProjectUrls.TERMS
     val licenses: String = ProjectUrls.LICENSES
+    val thirdPartyNotices: String = ProjectUrls.THIRD_PARTY_NOTICES
     val igdb: String = ProjectUrls.IGDB
     val gamerPower: String = ProjectUrls.GAMERPOWER
     val supportEmail: String = ProjectUrls.SUPPORT_EMAIL

@@ -152,6 +152,13 @@ class AppLinkTest {
     }
 
     @Test
+    fun aLinkToAPageOnlyTheWebAppDrawsOpensNothing() {
+        for (path in listOf("/about", "/changelog", "/changelog/0.39.0", "/roadmap")) {
+            assertNull(appLinkRoute("https://app.example.com$path", ORIGIN), path)
+        }
+    }
+
+    @Test
     fun aBadListAddressOpensNothing() {
         for (path in listOf("/lists/ABC", "/lists/${listId.uppercase()}", "/lists/", "/lists", "/lists/$listId/x")) {
             assertNull(appLinkRoute("https://app.example.com$path", ORIGIN), path)

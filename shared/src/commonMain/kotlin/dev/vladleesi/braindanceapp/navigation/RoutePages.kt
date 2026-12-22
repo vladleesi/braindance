@@ -33,8 +33,12 @@ internal fun NavKey.toAppPage(): AppPage? =
         else -> null
     }
 
-/** The route that shows [this] page. */
-internal fun AppPage.toRoute(): NavKey =
+/**
+ * The route that shows [this] page, or null for a page only the Web app draws, such as About. The Android app links
+ * claim none of those addresses, so a link to one reaches the app only if another app hands it over, and then opens
+ * nothing new.
+ */
+internal fun AppPage.toRoute(): NavKey? =
     when (this) {
         AppPage.Home -> BottomBarRoute.HomeRoute
         AppPage.Discover -> BottomBarRoute.DiscoverRoute
@@ -49,6 +53,7 @@ internal fun AppPage.toRoute(): NavKey =
         is AppPage.Events -> EventsRoute(id)
         is AppPage.Game -> GameDetailsRoute(id)
         is AppPage.Giveaway -> GiveawayDetailsRoute(id)
+        AppPage.About, is AppPage.Changelog, AppPage.Roadmap -> null
     }
 
 /**

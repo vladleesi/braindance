@@ -21,6 +21,8 @@ export interface RouterHost {
     removeEventListener(type: "popstate", listener: (event: PopStateEvent) => void): void;
     scrollTo(x: number, y: number): void;
     readonly scrollY: number;
+    /** For the element a #fragment names on the page that is open. */
+    readonly document: Pick<Document, "getElementById">;
 }
 
 export type NavigationCause = "start" | "push" | "replace" | "address" | "pop" | "overlay";
@@ -92,6 +94,8 @@ export class Router {
     private popping = false;
     private focusFor: number | null = null;
     private scrollFor: { key: number; y: number } | null = null;
+    // The element a navigation's #fragment names, to show in place of the top of page [key] once it has drawn.
+    private anchorFor: { key: number; id: string } | null = null;
     private started = false;
 
     constructor(
@@ -114,6 +118,8 @@ export class Router {
         const url = page || startPath !== null ? this.href(path) + suffix : location.href;
         host.history.replaceState(this.stateFor(slot), "", url);
         this.current = { key: entry.key, path, page, overlay: null, from: null, cause: "start" };
+        const startFragment = startPath === null ? fragmentId(location.hash) : null;
+        if (page && startFragment) this.anchorFor = { key: entry.key, id: startFragment };
     }
 
     /** Starts following the browser's Back and Forward. */
@@ -157,11 +163,23 @@ export class Router {
      */
     navigate(appPath: string, options: { replace?: boolean } = {}): void {
         const replace = options.replace === true || this.popping;
-        const page = this.routes.resolve(appPath) ?? null;
-        const path = page ? this.routes.canonicalPath(page) : appPath;
+        // A #fragment names a part of the page, such as /about#faq. Only the path before it names the page.
+        const fragmentStart = appPath.indexOf("#");
+        const pagePath = fragmentStart < 0 ? appPath : appPath.slice(0, fragmentStart);
+        const fragment = fragmentStart < 0 ? null : fragmentId(appPath.slice(fragmentStart));
+        const page = this.routes.resolve(pagePath) ?? null;
+        const path = page ? this.routes.canonicalPath(page) : pagePath;
+        const suffix = page && fragment ? `#${encodeURIComponent(fragment)}` : "";
         const leaving = this.entries.get(this.current.key);
         if (leaving) leaving.scrollY = this.host.scrollY;
         if (!replace && path === this.current.path && this.current.overlay === null) {
+            const slot = this.order[this.index];
+            if (suffix && slot !== undefined && fragment) {
+                // A part of the page that is open already: show it, and give the address its fragment.
+                this.host.history.replaceState(this.stateFor(slot), "", this.href(path) + suffix);
+                this.host.document.getElementById(fragment)?.scrollIntoView();
+                return;
+            }
             // The page that is open already: start it again from the top, as a fresh visit would.
             this.scrollFor = { key: this.current.key, y: 0 };
             this.host.scrollTo(0, 0);
@@ -173,15 +191,16 @@ export class Router {
         const replaced = replace ? this.order[this.index] : undefined;
         if (replace) {
             this.order[this.index] = slot;
-            this.host.history.replaceState(this.stateFor(slot), "", this.href(path));
+            this.host.history.replaceState(this.stateFor(slot), "", this.href(path) + suffix);
         } else {
             this.truncateForward();
             this.order.push(slot);
             this.index = this.order.length - 1;
-            this.host.history.pushState(this.stateFor(slot), "", this.href(path));
+            this.host.history.pushState(this.stateFor(slot), "", this.href(path) + suffix);
         }
         this.focusFor = entry.key;
         this.scrollFor = { key: entry.key, y: 0 };
+        this.anchorFor = suffix && fragment ? { key: entry.key, id: fragment } : null;
         this.host.scrollTo(0, 0);
         this.show({ key: entry.key, path, page, overlay: null, from, cause: replace ? "replace" : "push" });
         // The replaced page leaves the history, so its holders go once the new page is current.
@@ -271,6 +290,17 @@ export class Router {
         return y;
     }
 
+    /**
+     * The id of the element that the navigation to page [key] named with a #fragment, to show once the page has drawn
+     * instead of its top, or null for none. It is taken once.
+     */
+    takeAnchor(key: number): string | null {
+        if (this.anchorFor?.key !== key) return null;
+        const id = this.anchorFor.id;
+        this.anchorFor = null;
+        return id;
+    }
+
     /** How many entries keep holders now; for tests. */
     get cachedEntries(): number {
         return this.entries.size;
@@ -332,6 +362,7 @@ export class Router {
         }
         this.focusFor = key;
         this.scrollFor = { key, y: entry.scrollY };
+        this.anchorFor = null;
         this.evict();
         this.show({ key, path, page, overlay, from: entry.from, cause: "pop" });
     }
@@ -426,5 +457,16 @@ export class Router {
         if (pathname === this.basePath.slice(0, -1)) return "/";
         if (!pathname.startsWith(this.basePath)) return null;
         return `/${pathname.slice(this.basePath.length)}`;
+    }
+}
+
+/** The element id a #fragment names, or null for an empty or malformed one. */
+function fragmentId(hash: string): string | null {
+    const raw = hash.replace(/^#/, "");
+    if (!raw) return null;
+    try {
+        return decodeURIComponent(raw);
+    } catch {
+        return null;
     }
 }

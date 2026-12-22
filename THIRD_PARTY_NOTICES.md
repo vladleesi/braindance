@@ -70,6 +70,9 @@ Check bring are distributed under the
 they are linked into the Android app only. The App Check debug provider (`firebase-appcheck-debug`) is a debug-build
 dependency and never ships.
 
+The Android app opens the Web app's About, changelog, and roadmap pages in a Custom Tab through AndroidX Browser
+(`androidx.browser:browser` 1.10.0) under [Apache-2.0](LICENSES/Apache-2.0.txt).
+
 The Android and iOS apps keep the player's library in SQLite through Room (`androidx.room3:room3-runtime` and
 `room3-common` 3.0.3, with `androidx.sqlite:sqlite`, `sqlite-async`, `sqlite-framework`, and `sqlite-bundled` 2.7.1),
 all under [Apache-2.0](LICENSES/Apache-2.0.txt). `sqlite-bundled` compiles SQLite itself into the app, which its authors

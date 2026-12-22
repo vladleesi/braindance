@@ -271,6 +271,9 @@
         "overview_solo_multiplayer": {},
         "overview_split_screen": {},
         "overview_title": {},
+        "profile_about_braindance": {
+            "note": "The footer and the Profile row that open About."
+        },
         "profile_account_manage": {},
         "profile_activity": {},
         "profile_appearance": {},
@@ -302,8 +305,10 @@
         },
         "profile_privacy_policy": {},
         "profile_reddit_handle": {},
-        "profile_release_notes": {},
         "profile_reviews": {},
+        "profile_roadmap": {
+            "note": "The About pages' tab, the footer, and the Profile row."
+        },
         "profile_screen_title": {},
         "profile_section_about": {
             "note": "The About section of the profile page and the footer."
@@ -318,6 +323,9 @@
         "profile_statistics": {},
         "profile_version": {},
         "profile_version_staging": {},
+        "profile_whats_new": {
+            "note": "The account menu and the Profile row that open the changelog."
+        },
         "release_day_today": {},
         "release_day_tomorrow": {},
         "releases_filter_coming_soon": {},

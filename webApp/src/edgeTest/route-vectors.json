@@ -20,7 +20,12 @@
     "/library/paused",
     "/library/dropped",
     "/library/wishlist",
-    "/library/lists"
+    "/library/lists",
+    "/about",
+    "/changelog",
+    "/changelog/0.39.0",
+    "/changelog/0.1.0",
+    "/roadmap"
   ],
   "ids": {
     "/games/7": "/games/7",
@@ -60,6 +65,14 @@
     "/lists/4b1f3a2e-0c5d-4e6f-8a7b-9c0d1e2f3a4b/",
     "/lists/4b1f3a2e-0c5d-4e6f-8a7b-9c0d1e2f3a4",
     "/library/other",
-    "/library/lists/4b1f3a2e-0c5d-4e6f-8a7b-9c0d1e2f3a4b"
+    "/library/lists/4b1f3a2e-0c5d-4e6f-8a7b-9c0d1e2f3a4b",
+    "/changelog/",
+    "/changelog/0.39",
+    "/changelog/v0.39.0",
+    "/changelog/0.039.0",
+    "/changelog/0.39.0/",
+    "/changelog/0.39.0-beta",
+    "/about/",
+    "/roadmap/"
   ]
 }

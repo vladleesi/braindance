@@ -90,9 +90,9 @@ import { FakeObservable } from "./observable";
 export function pageRef(
     kind: PageKind,
     id: number | null = null,
-    extra: { section?: LibrarySection; listId?: string } = {},
+    extra: { section?: LibrarySection; listId?: string; version?: string } = {},
 ): PageRef {
-    return { kind, id, section: null, listId: null, ...extra } as unknown as PageRef;
+    return { kind, id, section: null, listId: null, version: null, ...extra } as unknown as PageRef;
 }
 
 const fixed: Record<string, PageKind> = {
@@ -116,6 +116,9 @@ const fixed: Record<string, PageKind> = {
     "/profile": PageKind.Profile,
     "/sign-in": PageKind.SignIn,
     "/account": PageKind.Account,
+    "/about": PageKind.About,
+    "/changelog": PageKind.Changelog,
+    "/roadmap": PageKind.Roadmap,
 };
 const withId: Record<string, PageKind> = {
     games: PageKind.Game,
@@ -136,6 +139,8 @@ export class FakeRoutes implements RouteTable {
                 : LibrarySection.All;
             return kind === PageKind.Library ? pageRef(kind, null, { section }) : pageRef(kind);
         }
+        const version = /^\/changelog\/((?:0|[1-9][0-9]{0,3})(?:\.(?:0|[1-9][0-9]{0,3})){2})$/.exec(path)?.[1];
+        if (version) return pageRef(PageKind.Changelog, null, { version });
         const list = /^\/lists\/([0-9a-f-]{36})$/.exec(path)?.[1];
         if (list) return pageRef(PageKind.LibraryList, null, { listId: list });
         const match = /^\/([a-z-]+)\/([1-9][0-9]*)$/.exec(path);
@@ -156,6 +161,8 @@ export class FakeRoutes implements RouteTable {
                 return `/lists/${page.listId}`;
             case "Library":
                 return this.librarySection(page.section ?? LibrarySection.All);
+            case "Changelog":
+                return this.changelog(page.version);
             default:
                 return Object.entries(fixed).find(([, kind]) => kind.name === page.kind.name)?.[0] ?? "/";
         }
@@ -177,6 +184,9 @@ export class FakeRoutes implements RouteTable {
     librarySection = (section: { name: string }) =>
         section.name === "All" ? "/library" : `/library/${section.name.toLowerCase()}`;
     libraryList = (id: string) => `/lists/${id}`;
+    about = () => "/about";
+    changelog = (version: string | null | undefined) => (version ? `/changelog/${version}` : "/changelog");
+    roadmap = () => "/roadmap";
 }
 
 /** A shelf in [status] with [items], failed for [error]. */
@@ -961,10 +971,10 @@ export function fakeApp(): FakeApp {
         search: { state: searchState, maxLength: 128, ...searchCalls, loadMore: vi.fn(), retry: vi.fn() },
         links: {
             repository: "https://github.com/example/braindance",
+            developerGithub: "https://github.com/example",
             releaseNotes: "https://github.com/example/braindance/releases",
             discord: "https://discord.example",
-            roadmap: "https://roadmap.example",
-            about: "https://about.example",
+            youtube: "https://youtube.example",
             reddit: "https://reddit.example",
             x: "https://x.example",
             bluesky: "https://bsky.example",
@@ -972,6 +982,7 @@ export function fakeApp(): FakeApp {
             privacyPolicy: "https://example.com/privacy",
             terms: "https://example.com/terms",
             licenses: "https://example.com/licenses",
+            thirdPartyNotices: "https://example.com/notices",
             igdb: "https://igdb.example",
             gamerPower: "https://gamerpower.example",
             supportEmail: "support@example.com",

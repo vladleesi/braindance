@@ -9,6 +9,8 @@ const paths = {
     chevronRight: "M9 5l7 7-7 7",
     chevronLeft: "M15 5l-7 7 7 7",
     external: "M8 16L16 8M9 8h7v7",
+    // A four-pointed star with a small plus, for "What’s new".
+    sparkle: "M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9zM19 16v4M17 18h4",
     sun: "M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19",
     monitor: "M4 5h16v11H4zM9 20h6M12 16v4",
     moon: "M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z",
@@ -36,6 +38,9 @@ const paths = {
     filter: "M4 7h10M18 7h2M4 17h4M12 17h8M14 4v6M8 14v6",
     rss: "M5 19h.01M5 12a7 7 0 0 1 7 7M5 5a14 14 0 0 1 14 14",
     plus: "M12 5v14M5 12h14",
+    minus: "M5 12h14",
+    square: "M5 5h14v14H5z",
+    mail: "M4 6h16v12H4zM4 7l8 6 8-6",
     // Three dots, drawn as zero-length strokes that the round caps make into dots.
     more: "M5 12h.01M12 12h.01M19 12h.01",
     // A list of lines, for a custom list, and a grid of four squares, for the covers view.

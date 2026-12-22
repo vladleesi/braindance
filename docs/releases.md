@@ -39,6 +39,20 @@ Throughout the week add user-visible changes to that first changelog section. Gr
 unchanged platforms, and put notable site or documentation changes under `### Website and documentation`.
 Use actual changes as the source. Each candidate keeps one version and build number across Android, iOS, and Web.
 
+The web app's Changelog page reads `CHANGELOG.md` when it builds, so its format is part of the page:
+
+- `## X.Y.Z — YYYY-MM-DD` opens a release. `## Unreleased` and other undated headings never reach the page.
+- A big release starts with `**Title.** Lead`: the title becomes the release's heading, and the lead the text under it
+  and the release page's description. A line of plain text there is a lead without a title.
+- `### Highlights` holds `- **Title.** Text` items that repeat changes listed below them. The page lays them out three
+  to a row on desktop, and leaves them out of the change count.
+- Each other `###` heading names the platforms it covers, such as `### Android, iOS, and Web`, and the platform filter
+  reads those names. `### Website and documentation` belongs to no platform.
+
+The Roadmap page's milestones are in `webApp/src/app/components/about/roadmap.ts`. An item with `shippedIn: "X.Y.Z"`
+reads as done once that release is dated in `CHANGELOG.md`, so set it when the work lands on the weekly branch. Move
+`current` to the next milestone when one is finished, and keep its `teaser` to one short sentence for the Up next card.
+
 ## Weekly review
 
 1. Review changes, contributor PRs, and notes, including the intended API breaks recorded in

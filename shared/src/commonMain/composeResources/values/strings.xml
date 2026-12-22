@@ -29,7 +29,9 @@
     <string name="profile_reddit_handle">r/BraindanceGG</string>
     <string name="profile_link_discord">Discord</string>
     <string name="profile_link_discord_description">Join the Braindance community</string>
-    <string name="profile_release_notes">Release notes</string>
+    <string name="profile_about_braindance">About Braindance</string>
+    <string name="profile_whats_new">What’s new</string>
+    <string name="profile_roadmap">Roadmap</string>
     <string name="profile_contact_support">Contact support</string>
     <string name="profile_privacy_policy">Privacy policy</string>
     <string name="terms_of_use">Terms of use</string>

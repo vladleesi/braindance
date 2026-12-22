@@ -12,7 +12,7 @@ import { Router } from "../router/router";
 import { strings } from "../strings";
 import { type FakeApp, fakeApp, sessionView } from "../testing/fakes";
 import { media } from "../testing/media";
-import { renderApp } from "../testing/render";
+import { PAGE_LOAD_TIMEOUT_MS, renderApp } from "../testing/render";
 
 function accountButton(): HTMLElement {
     return screen.getByRole("button", { name: strings.account });
@@ -61,7 +61,7 @@ describe("Account menu for a guest", () => {
             strings.signIn,
             strings.profileAndSettings,
             "theme:dark",
-            strings.releaseNotes,
+            strings.whatsNew,
             strings.contactSupport,
         ]);
         expect(inMenu.queryByText(strings.accountAndSecurity)).toBeNull();
@@ -70,8 +70,9 @@ describe("Account menu for a guest", () => {
         const support = inMenu.getByRole("link", { name: new RegExp(strings.contactSupport) });
         expect(support.getAttribute("href")).toBe("mailto:support@example.com");
         expect(support.getAttribute("target")).toBeNull();
-        const notes = inMenu.getByRole("link", { name: new RegExp(strings.releaseNotes) });
-        expect(notes.getAttribute("rel")).toBe("noopener noreferrer");
+        const whatsNew = inMenu.getByRole("link", { name: strings.whatsNew });
+        expect(whatsNew.getAttribute("href")).toBe("/changelog");
+        expect(whatsNew.getAttribute("target")).toBeNull();
     });
 
     it("is a plain disclosure: closed at rest, no menu role, no popup promise", async () => {
@@ -103,7 +104,7 @@ describe("Account menu for someone signed in", () => {
             strings.profileAndSettings,
             strings.accountAndSecurity,
             "theme:dark",
-            strings.releaseNotes,
+            strings.whatsNew,
             strings.contactSupport,
             strings.signOut,
         ]);
@@ -286,7 +287,7 @@ describe("Account menu keyboard", () => {
         checked.focus();
 
         await userEvent.keyboard("{ArrowDown}");
-        expect(document.activeElement?.textContent).toContain(strings.releaseNotes);
+        expect(document.activeElement?.textContent).toContain(strings.whatsNew);
         expect(fake.choose).not.toHaveBeenCalled();
 
         await userEvent.keyboard("{ArrowUp}");
@@ -313,7 +314,7 @@ describe("Account menu keyboard", () => {
         expect((document.activeElement as HTMLInputElement).type).toBe("radio");
         expect((document.activeElement as HTMLInputElement).value).toBe("dark");
         await userEvent.tab();
-        expect(document.activeElement?.textContent).toContain(strings.releaseNotes);
+        expect(document.activeElement?.textContent).toContain(strings.whatsNew);
     });
 
     it("closes on Escape and gives focus back to the button", async () => {
@@ -344,10 +345,13 @@ describe("Account menu dismissal", () => {
         expect(isOpen()).toBe(false);
     });
 
-    it("closes when an external row is pressed", async () => {
+    it("closes when What's new opens the changelog and when an external row is pressed", async () => {
         await openMenu();
-        await userEvent.click(within(menu()).getByRole("link", { name: new RegExp(strings.releaseNotes) }));
+        await userEvent.click(within(menu()).getByRole("link", { name: strings.whatsNew }));
+        expect(window.location.pathname).toBe("/changelog");
         expect(isOpen()).toBe(false);
+        // The changelog's code loads lazily, so the menu opens again over the page once it is there.
+        await screen.findByRole("heading", { level: 1, name: strings.changelog }, { timeout: PAGE_LOAD_TIMEOUT_MS });
 
         await userEvent.click(accountButton());
         await userEvent.click(within(menu()).getByRole("link", { name: new RegExp(strings.contactSupport) }));

@@ -2,13 +2,17 @@
 
 import { ListKind } from "braindance";
 import { useApp } from "../../bridge/AppContext";
+import { Link } from "../../router/Link";
 import { strings } from "../../strings";
 import { ExternalTextLink, TextLink } from "../ui/TextLink";
 import { Wordmark } from "./Logo";
 import { navItems } from "./navigation";
 import { ThemeSwitch } from "./Theme";
 
-/** The desktop footer: what Braindance is, the theme, every page, the community, the legal pages, and the version. */
+/**
+ * The desktop footer (WebFooter): what Braindance is, the theme, every page, the community, the pages about Braindance,
+ * then the credits, the legal pages, and the version, which opens the changelog, as "In development" opens the roadmap.
+ */
 export function Footer() {
     const app = useApp();
     const { routes, links, build } = app;
@@ -53,6 +57,9 @@ export function Footer() {
                     </nav>
                     <nav className="bd-footer__column" aria-label={strings.footerCommunity}>
                         <h2 className="bd-footer__heading">{strings.footerCommunity}</h2>
+                        <ExternalTextLink href={links.youtube} className="bd-footer__link">
+                            {strings.youtube}
+                        </ExternalTextLink>
                         <ExternalTextLink href={links.discord} className="bd-footer__link">
                             {strings.discord}
                         </ExternalTextLink>
@@ -68,26 +75,26 @@ export function Footer() {
                         <ExternalTextLink href={links.threads} className="bd-footer__link">
                             {strings.threads}
                         </ExternalTextLink>
-                        <ExternalTextLink href={links.repository} className="bd-footer__link">
-                            {strings.github}
-                        </ExternalTextLink>
                     </nav>
-                    <nav className="bd-footer__column" aria-label={strings.footerAbout}>
-                        <h2 className="bd-footer__heading">{strings.footerAbout}</h2>
-                        <ExternalTextLink href={links.releaseNotes} className="bd-footer__link">
-                            {strings.releaseNotes}
-                        </ExternalTextLink>
+                    <nav className="bd-footer__column" aria-label={strings.footerBraindance}>
+                        <h2 className="bd-footer__heading">{strings.footerBraindance}</h2>
+                        <TextLink to={routes.about()} className="bd-footer__link">
+                            {strings.about}
+                        </TextLink>
+                        <TextLink to={routes.changelog(null)} className="bd-footer__link">
+                            {strings.changelog}
+                        </TextLink>
+                        <TextLink to={routes.roadmap()} className="bd-footer__link">
+                            {strings.roadmap}
+                        </TextLink>
+                        <TextLink to={`${routes.about()}#faq`} className="bd-footer__link">
+                            {strings.faq}
+                        </TextLink>
                         <ExternalTextLink href={links.supportMail} className="bd-footer__link">
                             {strings.contactSupport}
                         </ExternalTextLink>
-                        <ExternalTextLink href={links.privacyPolicy} className="bd-footer__link">
-                            {strings.privacyPolicy}
-                        </ExternalTextLink>
-                        <ExternalTextLink href={links.terms} className="bd-footer__link">
-                            {strings.termsOfUse}
-                        </ExternalTextLink>
-                        <ExternalTextLink href={links.licenses} className="bd-footer__link">
-                            {strings.licenses}
+                        <ExternalTextLink href={links.repository} className="bd-footer__link">
+                            {strings.github}
                         </ExternalTextLink>
                     </nav>
                 </div>
@@ -102,9 +109,27 @@ export function Footer() {
                             {strings.gamerPower}
                         </ExternalTextLink>
                     </span>
+                    <nav className="bd-footer__legal" aria-label={strings.footerLegal}>
+                        <ExternalTextLink href={links.privacyPolicy} arrow={false}>
+                            {strings.privacyPolicy}
+                        </ExternalTextLink>
+                        <ExternalTextLink href={links.terms} arrow={false}>
+                            {strings.termsOfUse}
+                        </ExternalTextLink>
+                        <ExternalTextLink href={links.licenses} arrow={false}>
+                            {strings.footerLicenses}
+                        </ExternalTextLink>
+                        <ExternalTextLink href={links.thirdPartyNotices} arrow={false}>
+                            {strings.thirdPartyNotices}
+                        </ExternalTextLink>
+                    </nav>
                     <span className="bd-footer__version">
-                        {version}
-                        <span className="bd-footer__status">{strings.inDevelopment}</span>
+                        <Link to={routes.changelog(null)} className="bd-credit">
+                            {version}
+                        </Link>
+                        <Link to={routes.roadmap()} className="bd-footer__status">
+                            {strings.inDevelopment}
+                        </Link>
                     </span>
                 </div>
             </div>

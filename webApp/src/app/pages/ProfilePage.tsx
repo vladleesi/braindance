@@ -13,6 +13,7 @@ import { Icon, type IconName } from "../components/ui/Icon";
 import { Skeleton } from "../components/ui/Skeleton";
 import { Tag } from "../components/ui/Tag";
 import { ExternalLink, ExternalTextLink } from "../components/ui/TextLink";
+import { Link } from "../router/Link";
 import { PageHeading } from "../router/PageHeading";
 import type { PageProps } from "../router/pages";
 import { usePageTitle } from "../router/title";
@@ -306,19 +307,23 @@ function Community() {
 }
 
 /**
- * Braindance itself: the wordmark and version, support, and the legal pages. The data credits show here only on a
- * phone, which has no footer: on a computer the footer under the page carries them.
+ * Braindance itself: the wordmark and version, its pages about Braindance, support, and the legal pages. The data
+ * credits show here only on a phone, which has no footer: on a computer the footer under the page carries them.
  */
 function About() {
-    const { links, build } = useApp();
+    const { links, routes, build } = useApp();
     const phone = usePhoneLayout();
     const version =
         build.staging && build.sourceCommit
             ? strings.stagingVersion(build.version, build.sourceCommit)
             : strings.version(build.version);
+    const pages: Array<{ to: string; label: string }> = [
+        { to: routes.about(), label: strings.aboutBraindance },
+        { to: routes.changelog(null), label: strings.whatsNew },
+        { to: routes.roadmap(), label: strings.roadmap },
+    ];
     const rows: Array<{ href: string; label: string; detail?: string }> = [
         { href: links.supportMail, label: strings.contactSupport, detail: links.supportEmail },
-        { href: links.releaseNotes, label: strings.releaseNotes },
         { href: links.privacyPolicy, label: strings.privacyPolicy },
         { href: links.terms, label: strings.termsOfUse },
         { href: links.licenses, label: strings.licenses },
@@ -337,6 +342,14 @@ function About() {
                     </span>
                 </div>
                 <ul className="bd-about__rows">
+                    {pages.map((page) => (
+                        <li key={page.label}>
+                            <Link to={page.to} className="bd-about__row">
+                                <span className="bd-about__label">{page.label}</span>
+                                <Icon className="bd-arrow" name="chevronRight" size={16} strokeWidth={2} />
+                            </Link>
+                        </li>
+                    ))}
                     {rows.map((row) => (
                         <li key={row.label}>
                             <ExternalLink href={row.href} className="bd-about__row">

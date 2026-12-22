@@ -7,7 +7,7 @@ import { AlphaLabel } from "./AlphaLabel";
 const meta = preview.meta({
     title: "Brand/Alpha label",
     component: AlphaLabel,
-    args: { href: "https://braindancegg.com/#roadmap" },
+    args: { to: "/roadmap" },
 });
 
 /** The tag alone: outlined and slanted in the secondary colour. It steps up to the text colour on hover. */

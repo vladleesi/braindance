@@ -108,10 +108,10 @@ export function AccountMenu({ current }: { current: boolean }) {
                         <Divider />
                         <ThemeRow />
                         <Divider />
-                        <ExternalLink href={app.links.releaseNotes} className="bd-row bd-row--external" onClick={close}>
-                            <Icon name="news" size={18} />
-                            <span className="bd-row__label">{strings.releaseNotes}</span>
-                        </ExternalLink>
+                        <Link to={app.routes.changelog(null)} className="bd-row">
+                            <Icon name="sparkle" size={18} />
+                            <span className="bd-row__label">{strings.whatsNew}</span>
+                        </Link>
                         <ExternalLink href={app.links.supportMail} className="bd-row" arrow={false} onClick={close}>
                             <Icon name="helpCircle" size={18} />
                             <span className="bd-row__label">{strings.contactSupport}</span>

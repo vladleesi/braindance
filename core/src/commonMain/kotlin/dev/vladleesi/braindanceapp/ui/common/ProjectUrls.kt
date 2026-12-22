@@ -4,7 +4,8 @@ package dev.vladleesi.braindanceapp.ui.common
 
 /** The project's public addresses: its repository, data providers, community, legal pages, and support. */
 object ProjectUrls {
-    const val REPOSITORY = "https://github.com/vladleesi/braindance"
+    const val DEVELOPER_GITHUB = "https://github.com/vladleesi"
+    const val REPOSITORY = "$DEVELOPER_GITHUB/braindance"
     const val IGDB = "https://www.igdb.com/"
     const val GAMERPOWER = "https://www.gamerpower.com/"
     const val RELEASES = "$REPOSITORY/releases"
@@ -16,13 +17,13 @@ object ProjectUrls {
     const val PRIVACY_POLICY = "https://braindancegg.com/privacy/"
     const val TERMS = "https://braindancegg.com/terms/"
 
-    // What Braindance is, and its roadmap, until the app has pages of its own for them.
-    const val ABOUT = "https://braindancegg.com/"
-    const val ROADMAP = "$ABOUT#roadmap"
+    // A placeholder with the handle the design names, until the owner confirms the channel's address.
+    const val YOUTUBE = "https://www.youtube.com/@braindancegg"
 
     // The README's License section explains the app's license and links the third-party notices, as the site's footer
     // does.
     const val LICENSES = "$REPOSITORY#-license"
+    const val THIRD_PARTY_NOTICES = "$REPOSITORY/blob/master/THIRD_PARTY_NOTICES.md"
 
     /** The public address for questions and problems with the apps. */
     const val SUPPORT_EMAIL = "support@braindancegg.com"

@@ -5,7 +5,7 @@ import { App } from "../App";
 import { Router } from "../router/router";
 import { type FakeApp, fakeApp } from "./fakes";
 
-const PAGE_LOAD_TIMEOUT_MS = 3000;
+export const PAGE_LOAD_TIMEOUT_MS = 3000;
 
 /** Renders the whole app at [path], with the router following this window's history. */
 export async function renderApp(path = "/", fake: FakeApp = fakeApp(), basePath = "/") {

@@ -52,6 +52,20 @@ sealed interface AppPage {
     data class Giveaway(
         val id: Int,
     ) : AppPage
+
+    /** What Braindance is, who makes it, and its questions and answers. Only the Web app draws it. */
+    data object About : AppPage
+
+    /**
+     * The release notes: the latest release, or the release with [version], such as "0.39.0". The address only checks
+     * the version's shape. Whether that release exists is for the page to say. Only the Web app draws it.
+     */
+    data class Changelog(
+        val version: String? = null,
+    ) : AppPage
+
+    /** What is done and what comes next. Only the Web app draws it. */
+    data object Roadmap : AppPage
 }
 
 private const val GAME_PREFIX = "/games/"
@@ -62,12 +76,15 @@ private const val GIVEAWAY_PREFIX = "/giveaway/"
 private const val EVENTS_PATH = "/events"
 private const val EVENTS_PREFIX = "$EVENTS_PATH/"
 private const val LIST_PREFIX = "/lists/"
+private const val CHANGELOG_PATH = "/changelog"
+private const val CHANGELOG_PREFIX = "$CHANGELOG_PATH/"
 
 // Links longer than this are not app addresses; the bound keeps parsing cheap for arbitrary input.
 private const val MAX_APP_LINK_LENGTH = 2048
 
 // Each fixed path also needs a page in webPages (webApp/build.gradle.kts), and the ID paths a route in the Web app's
-// _routes.json, _redirects and _worker.js, so Cloudflare Pages answers them with the app instead of a 404.
+// _routes.json, _redirects and _worker.js, so Cloudflare Pages answers them with the app instead of a 404. A release's
+// address is a fixed page too: webPages has one for each release in CHANGELOG.md.
 private val fixedPaths =
     mapOf<AppPage, String>(
         AppPage.Events() to EVENTS_PATH,
@@ -78,6 +95,9 @@ private val fixedPaths =
         AppPage.Profile to "/profile",
         AppPage.SignIn to "/sign-in",
         AppPage.Account to "/account",
+        AppPage.About to "/about",
+        AppPage.Changelog() to CHANGELOG_PATH,
+        AppPage.Roadmap to "/roadmap",
         AppPage.List(Compilation.Popular) to "/popular",
         AppPage.List(Compilation.Anticipated) to "/anticipated",
         AppPage.List(Compilation.Giveaways) to "/giveaways",
@@ -91,11 +111,15 @@ fun AppPage.toWebPath(): String =
         is AppPage.Game -> "$GAME_PREFIX$id"
         is AppPage.Giveaway -> "$GIVEAWAY_PREFIX$id"
         is AppPage.LibraryList -> "$LIST_PREFIX$id"
+        is AppPage.Changelog -> version?.let { "$CHANGELOG_PREFIX$it" } ?: CHANGELOG_PATH
         else -> fixedPaths[this] ?: "/"
     }
 
 // An ID in an address is written like the edge worker's routes read it: 1 to 10 ASCII digits without a leading zero.
 private val idPattern = Regex("[1-9][0-9]{0,9}")
+
+// A release's version as CHANGELOG.md names it: three numbers without leading zeros.
+private val versionPattern = Regex("(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})")
 
 /** The page at [path], or null for an address this app does not serve, such as an invalid or non-positive ID. */
 fun webPathToPage(path: String?): AppPage? {
@@ -118,6 +142,11 @@ fun webPathToPage(path: String?): AppPage? {
         ?.removePrefix(LIST_PREFIX)
         ?.takeIf(LibraryRules::isListId)
         ?.let { return AppPage.LibraryList(it) }
+    normalized
+        .takeIf { it.startsWith(CHANGELOG_PREFIX) }
+        ?.removePrefix(CHANGELOG_PREFIX)
+        ?.takeIf(versionPattern::matches)
+        ?.let { return AppPage.Changelog(it) }
     return null
 }
 

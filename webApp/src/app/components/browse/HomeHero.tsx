@@ -7,7 +7,6 @@ import { PageHeading } from "../../router/PageHeading";
 import { strings } from "../../strings";
 import { ButtonLink } from "../ui/Button";
 import { CoverPicture } from "../ui/CoverCard";
-import { ExternalLink } from "../ui/TextLink";
 import type { HeroCover, HomeHeroModel } from "./heroModel";
 import "./homeHero.css";
 
@@ -45,9 +44,9 @@ export function HomeHero({ hero, phone }: { hero: HomeHeroModel | null; phone: b
 function HeroLead({ phone }: { phone: boolean }) {
     const app = useApp();
     const about = (
-        <ExternalLink href={app.links.about} arrow={false} className="bd-hero__about">
+        <Link to={app.routes.about()} className="bd-hero__about">
             {strings.home.whatIsBraindance}
-        </ExternalLink>
+        </Link>
     );
     return (
         <div className="bd-hero__lead-block">

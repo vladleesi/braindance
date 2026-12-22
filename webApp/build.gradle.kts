@@ -6,7 +6,10 @@ import org.jetbrains.kotlin.gradle.targets.js.nodejs.NodeJsPlugin.Companion.kotl
 import java.io.StringReader
 import java.net.URI
 import java.security.MessageDigest
+import java.time.Month
+import java.time.format.TextStyle
 import java.util.Base64
+import java.util.Locale
 import java.util.Properties
 
 plugins {
@@ -120,6 +123,40 @@ val webListPageModule = "src/app/pages/ListPage.tsx"
 
 // The library and its parts, and a list by its ID, are one page module with several addresses.
 val webLibraryPageModule = "src/app/pages/LibraryPage.tsx"
+
+// The changelog and each release's page are one page module.
+val webChangelogPageModule = "src/app/pages/ChangelogPage.tsx"
+
+// The releases in CHANGELOG.md, newest first, for the changelog's page of each one: its version, its date, and the
+// title and lead a big release opens with ("**Title.** Lead"). Unreleased notes have no page.
+data class ChangelogRelease(
+    val version: String,
+    val date: String,
+    val title: String?,
+    val lead: String?,
+)
+
+// A dated heading, then a big release's bold title and the lead after it, up to the blank line.
+val changelogReleaseHeading =
+    Regex(
+        """^## (\d+\.\d+\.\d+) — (\d{4})-(\d{2})-(\d{2})\n\n(?:\*\*(.+?)\.\*\* ((?:.+\n)+))?""",
+        RegexOption.MULTILINE,
+    )
+
+val changelogReleases: List<ChangelogRelease> =
+    changelogReleaseHeading
+        .findAll(providers.fileContents(rootProject.layout.projectDirectory.file("CHANGELOG.md")).asText.get())
+        .map { match ->
+            val (version, year, month, day, title, lead) = match.destructured
+            val monthName = Month.of(month.toInt()).getDisplayName(TextStyle.SHORT, Locale.ENGLISH)
+            ChangelogRelease(
+                version = version,
+                date = "$monthName ${day.toInt()}, $year",
+                title = title.ifEmpty { null },
+                lead = lead.trim().replace('\n', ' ').ifEmpty { null },
+            )
+        }.toList()
+        .also { releases -> require(releases.isNotEmpty()) { "CHANGELOG.md names no dated release" } }
 
 // Every fixed address the app opens (see fixedPaths in AppPage.kt). Pages with real public content are indexed
 // and listed in the sitemap; placeholders for planned features and personal pages are not. Game and giveaway pages
@@ -292,7 +329,46 @@ val webPages =
             description = "Your Braindance sign-in methods, security settings, and devices.",
             indexed = false,
         ),
-    )
+        WebPage(
+            path = "/about",
+            file = "about.html",
+            pageModule = "src/app/pages/AboutPage.tsx",
+            title = "About Braindance",
+            description =
+                "What Braindance is, who makes it, where its community meets, and answers to common questions.",
+            indexed = true,
+        ),
+        WebPage(
+            path = "/roadmap",
+            file = "roadmap.html",
+            pageModule = "src/app/pages/RoadmapPage.tsx",
+            title = "Roadmap | Braindance",
+            description = "What Braindance does today, what comes next, and the road to version 1.0.",
+            indexed = true,
+        ),
+        WebPage(
+            path = "/changelog",
+            file = "changelog.html",
+            pageModule = webChangelogPageModule,
+            title = "Changelog | Braindance",
+            description = "Every release of Braindance on Android, iOS, and the web, newest first.",
+            indexed = true,
+        ),
+    ) +
+        // One page for each release. They are left out of search results, where the changelog itself stands for them.
+        changelogReleases.map { release ->
+            WebPage(
+                path = "/changelog/${release.version}",
+                file = "changelog/${release.version}.html",
+                pageModule = webChangelogPageModule,
+                title =
+                    listOfNotNull("Braindance ${release.version}", release.title).joinToString(": ") +
+                        " | Changelog | Braindance",
+                description =
+                    release.lead ?: "What changed in Braindance ${release.version}, released ${release.date}.",
+                indexed = false,
+            )
+        }
 
 fun canonicalUrl(
     page: WebPage,
@@ -767,6 +843,8 @@ val viteBuild =
             inputs.dir(layout.buildDirectory.dir("dist/js/productionLibrary"))
             inputs.dir(layout.buildDirectory.dir("web/static"))
             inputs.dir(rootProject.layout.projectDirectory.dir("docs/branding/logo/svg"))
+            // The changelog pages bundle the release notes.
+            inputs.file(rootProject.layout.projectDirectory.file("CHANGELOG.md"))
             inputs.files("index.html", "vite.config.ts", "tsconfig.json", "package-lock.json")
             outputs.dir(layout.buildDirectory.dir("web/vite"))
         }

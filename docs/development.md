@@ -398,6 +398,10 @@ to a route (`toRoute` in `RoutePages.kt`):
 | `/popular`, `/anticipated`, `/giveaways`, `/all-time`, `/events` | The full list behind a See all on Home or Discover |
 | `/profile` | Profile |
 
+About (`/about`), Changelog (`/changelog`, `/changelog/{version}`), and Roadmap (`/roadmap`) are drawn only by the Web
+app. Android and iOS open them in an in-app browser (`rememberInAppBrowser` in `shared`: Custom Tabs on Android,
+`SFSafariViewController` on iOS), so `toRoute` gives null for them and the app links claim none of them.
+
 The library's other addresses (`/library/playing` and the rest of its parts, and `/lists/{id}`) are Web only. The Web
 app opens a list's page from `/lists/{id}`. The Android manifest claims only `/library` of them, so Android sends a
 link to a list to the browser. iOS claims no addresses yet: it has no associated-domains entitlement (`applinks:`) and
@@ -453,6 +457,8 @@ each page's HTML head. Every address therefore gets its own title, description, 
 | --- | --- | --- |
 | `/`, `/popular`, `/anticipated`, `/giveaways`, `/all-time`, `/events` | Files written by the build (`popular.html` is served at `/popular`) | Yes, and listed in `sitemap.xml` |
 | `/discover`, `/releases`, `/news`, `/profile` | Files written by the build | No: placeholders or personal pages |
+| `/about`, `/changelog`, `/roadmap` | Files written by the build | Yes, and listed in `sitemap.xml` |
+| `/changelog/{version}` | Files written by the build, one for each dated release in `CHANGELOG.md` (`changelog/0.39.0.html` is served at `/changelog/0.39.0`) | No: the changelog stands for them in search results |
 | `/library`, `/library/playing`, `/library/completed`, `/library/backlog`, `/library/paused`, `/library/dropped`, `/library/wishlist`, `/library/lists` | Files written by the build, in `library/` (`library/playing.html` is served at `/library/playing`) | No: personal pages |
 | `/games/{id}`, `/game/{id}`, `/giveaway/{id}`, `/events/{id}` | `_worker.js`, a Cloudflare Pages Function, from the API | No: previews for shared links |
 | `/lists/{id}` | `_worker.js`, with a generic preview and no API request | No: a private page |
