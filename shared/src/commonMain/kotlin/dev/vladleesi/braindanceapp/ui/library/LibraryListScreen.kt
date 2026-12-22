@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -35,9 +36,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -87,6 +91,7 @@ private val EditIconSize = 20.dp
 
 // The label and the description under the bar are 10 dp apart.
 private val AboutGap = Dimens.space3 - Dimens.micro
+private const val LINE_REFERENCE = "H"
 
 @Composable
 fun LibraryListScreen(
@@ -390,19 +395,40 @@ private fun LazyGridScope.listHeader(
     }
 }
 
-/** The list's Private label, then its description when it has one. Every list is private for now. */
+/**
+ * The list's Private label, then its description. A list without one keeps an empty line in its place, so every list's
+ * toolbar starts at the same height. Every list is private for now.
+ */
 @Composable
 private fun ListAbout(description: String?) {
+    val style = productType.bodySmall
+    // An empty text measures a little shorter than a line of text, so the line's height comes from measuring one, with
+    // a reference character as Compose's own minLines does.
+    val measurer = rememberTextMeasurer(cacheSize = 1)
+    val density = LocalDensity.current
+    val oneLineHeight =
+        remember(measurer, style, density) {
+            with(density) {
+                measurer
+                    .measure(LINE_REFERENCE, style)
+                    .size.height
+                    .toDp()
+            }
+        }
     Column(verticalArrangement = Arrangement.spacedBy(AboutGap)) {
         Tag(text = stringResource(Res.string.library_list_private))
-        description?.takeIf { it.isNotBlank() }?.let {
-            Text(
-                text = it,
-                style = productType.bodySmall,
-                color = textMuted,
-                modifier = Modifier.widthIn(max = Dimens.readableTextWidth),
-            )
-        }
+        val shownDescription = description?.takeIf { it.isNotBlank() }
+        Text(
+            text = shownDescription.orEmpty(),
+            style = style,
+            color = textMuted,
+            modifier =
+                Modifier
+                    .widthIn(max = Dimens.readableTextWidth)
+                    .heightIn(min = oneLineHeight)
+                    // The empty line is only space: a screen reader skips it.
+                    .then(if (shownDescription == null) Modifier.clearAndSetSemantics {} else Modifier),
+        )
     }
 }
 

@@ -4,10 +4,12 @@ package dev.vladleesi.braindanceapp.ui.library
 
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -37,24 +39,35 @@ import kotlin.test.assertIs
 
 private const val LIST_ID = "4b1f3a2e-0c5d-4e6f-8a7b-9c0d1e2f3a4b"
 private const val PHANTOM = "00000000-0000-4000-8000-0000000000aa"
+private const val TWO_LINES = "First line\nSecond line"
+
+// A text node with nothing to read, which a screen reader would stop on.
+private val emptyText =
+    SemanticsMatcher("has an empty text") { node ->
+        node.config
+            .getOrNull(SemanticsProperties.Text)
+            .orEmpty()
+            .any { it.text.isEmpty() }
+    }
 
 /** The list page and the New list dialog (C3-10). */
 @OptIn(ExperimentalTestApi::class)
 class LibraryListScreenTest {
-    private fun summaryWithList() =
+    private fun summaryWithList(description: String? = TWO_LINES) =
         summary(
             playing = 1,
-            lists = listOf(list(LIST_ID, "Co-op nights", 1).copy(description = "First line\nSecond line")),
+            lists = listOf(list(LIST_ID, "Co-op nights", 1).copy(description = description)),
         )
 
     private fun ComposeUiTest.listPage(
-        fake: FakeLibraryRepository = fakeLibrary(summaryWithList(), listOf(game(1, "Zelda"))),
+        description: String? = TWO_LINES,
+        fake: FakeLibraryRepository = fakeLibrary(summaryWithList(description), listOf(game(1, "Zelda"))),
         harness: ScreenHarness = ScreenHarness(),
         pops: () -> Unit = {},
     ): ScreenHarness {
         harness.navigator.navigate(LibraryListRoute(LIST_ID))
         fake.listPage = { request ->
-            val header = ListHeader(LIST_ID, "Co-op nights", "First line\nSecond line", 1)
+            val header = ListHeader(LIST_ID, "Co-op nights", description, 1)
             LibraryRead.Value(
                 ListGamesResult(
                     header,
@@ -101,6 +114,24 @@ class LibraryListScreenTest {
         }
 
     @Test
+    fun aListWithoutADescriptionKeepsOneEmptyLineForIt() {
+        val toolbarTops =
+            listOf("One line", null, "   ").map { description ->
+                var toolbarTop = 0f
+                runComposeUiTest {
+                    listPage(description = description)
+                    toolbarTop = onNode(hasContentDescription("Search this page")).getBoundsInRoot().top.value
+                    if (description != "One line") {
+                        assertEquals(0, onAllNodes(emptyText, useUnmergedTree = true).fetchSemanticsNodes().size)
+                    }
+                }
+                toolbarTop
+            }
+        assertEquals(toolbarTops[0], toolbarTops[1], "no description takes the space of one line")
+        assertEquals(toolbarTops[0], toolbarTops[2], "a blank description is no description")
+    }
+
+    @Test
     fun aListThatIsNotInTheOverviewIsNotFoundWithoutEdit() =
         runComposeUiTest {
             val fake = fakeLibrary(summary(playing = 1), emptyList())
@@ -117,7 +148,7 @@ class LibraryListScreenTest {
     fun editSavesAndAListThatCannotBeSavedSaysSo() =
         runComposeUiTest {
             val fake = fakeLibrary(summaryWithList(), listOf(game(1, "Zelda")))
-            listPage(fake)
+            listPage(fake = fake)
             onNodeWithContentDescription("Edit list").performClick()
             waitForIdle()
             onNodeWithText("Edit list").assertExists()
@@ -140,7 +171,7 @@ class LibraryListScreenTest {
     fun theDeleteConfirmationHasTheTitleFirstCancelBeforeDeleteAndDeletesOnce() =
         runComposeUiTest {
             val fake = fakeLibrary(summaryWithList(), listOf(game(1, "Zelda")))
-            val harness = listPage(fake)
+            val harness = listPage(fake = fake)
             onNodeWithContentDescription("Edit list").performClick()
             waitForIdle()
             onNodeWithText("Delete list").performClick()
@@ -167,7 +198,7 @@ class LibraryListScreenTest {
     fun cancelAndBackLeaveTheListAlone() =
         runComposeUiTest {
             val fake = fakeLibrary(summaryWithList(), listOf(game(1, "Zelda")))
-            val harness = listPage(fake)
+            val harness = listPage(fake = fake)
             onNodeWithContentDescription("Edit list").performClick()
             waitForIdle()
             onNodeWithText("Delete list").performClick()
@@ -182,7 +213,7 @@ class LibraryListScreenTest {
     fun aListGoneWhileADialogIsOpenClosesItAndShowsNotFound() =
         runComposeUiTest {
             val fake = fakeLibrary(summaryWithList(), listOf(game(1, "Zelda")))
-            listPage(fake)
+            listPage(fake = fake)
             onNodeWithContentDescription("Edit list").performClick()
             waitForIdle()
             onNodeWithText("Save").assertExists()
@@ -312,7 +343,7 @@ class LibraryListScreenTest {
     fun aDeleteThatIsNotSentDoesNotLeaveThePage() =
         runComposeUiTest {
             val fake = fakeLibrary(summaryWithList(), listOf(game(1, "Zelda")))
-            val harness = listPage(fake)
+            val harness = listPage(fake = fake)
             onNodeWithContentDescription("Edit list").performClick()
             waitForIdle()
             onNodeWithText("Delete list").performClick()
