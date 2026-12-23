@@ -213,6 +213,9 @@
     border-radius: var(--bd-radius-image);
     background: var(--bd-control);
     outline: 1px solid var(--bd-hero-cover-edge);
+    transition:
+        transform var(--bd-motion) ease,
+        box-shadow var(--bd-motion) ease;
 }
 
 .bd-hero__image {
@@ -260,9 +263,23 @@
     color: var(--bd-muted);
 }
 
-.bd-hero__cover:hover .bd-hero__cover-title {
-    text-decoration: underline;
-    text-underline-offset: 3px;
+/* A cover answers a pointer as every game card does: the art lifts into the trail and the title stays plain. */
+@media (hover: hover) and (pointer: fine) {
+    .bd-hero__cover:hover .bd-hero__art {
+        transform: translate(-3px, -3px);
+        box-shadow: var(--bd-trail-md);
+    }
+
+    .bd-hero__cover:active .bd-hero__art {
+        transform: translate(-1px, -1px);
+        box-shadow: var(--bd-trail-sm);
+    }
+}
+
+/* Keyboard focus rings the art, as on a game card. */
+.bd-hero__cover:focus-visible .bd-hero__art {
+    outline: 2px solid var(--bd-focus);
+    outline-offset: 3px;
 }
 
 /* While Home's sections load, the hero is one placeholder in its own size, as the loading board has it. */
