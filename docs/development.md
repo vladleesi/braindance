@@ -161,8 +161,8 @@ default content color.
   `focusRing` does. The roles come from a static composition local, so reading them costs no tracking.
 - Fixed colors are for two cases only: brand artwork (the logo, its trail, the score rings, the avatar), and what sits
   on photos and video, which stay dark in any theme (`onMedia`, `black`, the overlay scrims).
-- Error and success use only digital red `#FF3046` and digital green `#009F6B`, the same in both themes. Read them as
-  `danger` and `success`; see the color table in `docs/design/README.md`.
+- Error uses the design's red, `#FF7A7A` on dark and `#C42B3A` on light, and success digital green `#009F6B` in both
+  themes. Read them as `danger` and `success`, and see the color table in `docs/design/README.md`.
 - Do not add color literals in components. A new color is a new role in `AppColors`, with a value in every palette.
 - Profile's Appearance controls on Android and iOS and the web app's theme picker offer Light, System, and Dark.
   System is the default and follows changes to device or browser appearance. The app stores the choice locally and

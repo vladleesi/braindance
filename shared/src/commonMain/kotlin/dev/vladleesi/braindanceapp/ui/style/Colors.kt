@@ -18,8 +18,10 @@ val trailCyan = Color(0xFF22E4FF)
 val trailMagenta = Color(0xFFFF2E88)
 val trailYellow = Color(0xFFFFEE0A)
 
-// The status colors, the same in both themes: the only red and green the app uses.
-val digitalRed = Color(0xFFFF3046)
+// The status colors: the only red and green the app uses. Red follows the design, lighter on dark and deeper on light,
+// and green is the same in both themes.
+val dangerRedDark = Color(0xFFFF7A7A)
+val dangerRedLight = Color(0xFFC42B3A)
 val digitalGreen = Color(0xFF009F6B)
 val focus = trailCyan
 val brandTrail = listOf(trailCyan, trailMagenta, trailYellow)
@@ -87,9 +89,9 @@ class AppColors(
     val disabledText: Color,
     val disabledFill: Color,
     // Errors and destructive actions, and what succeeded. They are the one place color carries meaning besides the
-    // trail, and each is one fixed color in both themes. On dark they are at least 4.5:1 as text; on light, 3:1 at
-    // most, so pair them with an icon and keep them to messages, icons, outlines, and fills. [onDanger] and
-    // [onSuccess] are the labels on a fill.
+    // trail. Red is set per theme and is at least 4.5:1 as text on both. Green is one fixed color, at least 4.5:1 on
+    // dark and 3:1 at most on light, so pair it with an icon there and keep it to messages, icons, outlines, and
+    // fills. [onDanger] and [onSuccess] are the labels on a fill.
     val danger: Color,
     val onDanger: Color,
     val success: Color,
@@ -126,7 +128,7 @@ val DarkAppColors =
         shimmer = Color(0xFF2C3342),
         disabledText = brandWhite.copy(alpha = 0.38f),
         disabledFill = brandWhite.copy(alpha = 0.12f),
-        danger = digitalRed,
+        danger = dangerRedDark,
         onDanger = brandInk,
         success = digitalGreen,
         onSuccess = brandInk,
@@ -149,8 +151,8 @@ val LightAppColors =
         shimmer = Color(0xFFE3E4E8),
         disabledText = Color(0xFF8E9093),
         disabledFill = Color(0xFFE2E2E3),
-        danger = digitalRed,
-        onDanger = brandInk,
+        danger = dangerRedLight,
+        onDanger = Color.White,
         success = digitalGreen,
         onSuccess = brandInk,
     )

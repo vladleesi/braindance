@@ -67,7 +67,7 @@ Neutrals do the work. Cyan alone is reserved for the keyboard focus ring (`focus
 | `text` | `#F4F6FA` | `#0A0D14` | Text, icons, data bars |
 | `textMuted` | `#A9B1C2` | `#586174` | Labels, meta |
 | `inverse` / `inverseText` | `#F4F6FA` / `#0A0D14` | `#0A0D14` / `#F4F6FA` | Primary button, selected chip |
-| `danger` / `onDanger` | `#FF3046` / `#0A0D14` | `#FF3046` / `#0A0D14` | Errors and destructive actions: field outline and message text, the Remove and Delete labels, the `DangerButton` fill and its label. Digital red, the same in both themes |
+| `danger` / `onDanger` | `#FF7A7A` / `#0A0D14` | `#C42B3A` / `#FFFFFF` | Errors and destructive actions: field outline and message text, the Remove and Delete labels, the `DangerButton` fill and its label. The design's red, lighter on dark and deeper on light |
 | `success` / `onSuccess` | `#009F6B` / `#0A0D14` | `#009F6B` / `#0A0D14` | What worked: a confirmation message with its check icon, a completed step, a success fill and its label. Digital green, the same in both themes |
 
 **The hero is always Ink.** `hero` `#0A0D14`, `heroText` `#F4F6FA`, `heroTextMuted` `#A9B1C2`, `heroLine`
@@ -77,11 +77,12 @@ title block on a computer, and over the picture itself on phones. For hairlines 
 dark theme's `line`. In the light theme, the page below the hero uses the light palette. The web's Home banner is the
 one exception: it follows the theme, as the Home banner pattern below describes.
 
-**Status colors.** Error and success use only digital red `#FF3046` and digital green `#009F6B`, never a tint, shade,
-or other red or green, in both themes. On Ink and `surface` they pass 4.5:1 as text (red 5.3, green 5.7). On the light
-page they reach 3.4 and 3.1, so there they need an icon beside the text and belong to messages, icons, outlines, and
-fills, not long runs of body text. Labels on a fill are Ink (5.3 on red, 5.7 on green). Never tell the states apart by
-color alone.
+**Status colors.** Error uses the design's red, `#FF7A7A` on dark and `#C42B3A` on light, and success uses digital
+green `#009F6B` in both themes. Use no other red or green. Red passes 4.5:1 as text in both themes: 7.7 on Ink and 7.2
+on `surface`, and 5.2 on the light page and 5.6 on white. Green passes on Ink and `surface` (5.7) but reaches only 3.1
+on the light page, so there it needs an icon beside the text and belongs to messages, icons, outlines, and fills, not
+long runs of body text. Labels on a fill are Ink on dark red (7.7) and white on light red (5.6), and Ink on green
+(5.7). Never tell the states apart by color alone.
 
 Trail colors: `trailCyan` `#22E4FF`, `trailMagenta` `#FF2E88`, `trailYellow` `#FFEE0A`. Never use one alone.
 Body text is at least 4.5:1 on its ground in both themes; large text, icons, outlines, and the focus ring at least 3:1.

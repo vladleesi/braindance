@@ -49,6 +49,8 @@ The Braindance API is versioned and released separately.
   name show their year.
 - A game without artwork has a plain dark top instead of its cover filling in for the picture, and long titles are cut
   at three lines instead of growing without end. On a phone a name over 40 characters steps down a size and gets five.
+- Errors and Delete buttons use a new red: lighter in the dark theme and deeper in the light theme, so error text is
+  easier to read in both.
 
 ### Android
 
@@ -122,6 +124,8 @@ The Braindance API is versioned and released separately.
   window. Similar games sit in the main column, and the media thumbnails sit beside the preview when there is room.
 - A game without artwork has a plain dark top instead of its cover filling in for the picture, and long titles are cut
   at three lines, with the whole name on hover. On a phone a name over 40 characters steps down a size and gets five.
+- Errors and Delete buttons use a new red: lighter in the dark theme and deeper in the light theme, so error text is
+  easier to read in both.
 
 ### Website and documentation
 

@@ -2,7 +2,8 @@
 
 /*
  * The design's tokens, from the web artboards' theme objects and docs/design/README.md. Read colours through these
- * names, never as values in a component. Error and success use the recorded digital red and green in both themes.
+ * names, never as values in a component. Error is the design's red, lighter on dark and deeper on light. Success is
+ * the recorded digital green in both themes.
  */
 :root {
     color-scheme: dark;
@@ -29,7 +30,7 @@
     --bd-plate-c: #161a23;
     --bd-plate-mark: #3d4558;
     --bd-scrim: rgb(4 6 10 / 72%);
-    --bd-danger: #ff3046;
+    --bd-danger: #ff7a7a;
     --bd-on-danger: #0a0d14;
     --bd-success: #009f6b;
     --bd-on-success: #0a0d14;
@@ -106,6 +107,8 @@
     --bd-plate-c: #f1f3f7;
     --bd-plate-mark: #b4bdcd;
     --bd-scrim: rgb(10 13 20 / 55%);
+    --bd-danger: #c42b3a;
+    --bd-on-danger: #fff;
 }
 
 /* Phones and narrow windows: the phone gutter. */
