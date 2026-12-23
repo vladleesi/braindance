@@ -184,6 +184,7 @@ describe(`web app in ${mode} mode`, () => {
         for (const path of vectors.fixed) assert.equal((await get(path)).status, 200, path);
         for (const path of Object.keys(vectors.ids)) assert.equal((await get(path)).status, 200, path);
         for (const path of vectors.rejected) assert.equal((await get(path)).status, 404, path);
+        await assertRedirected();
         const titles = new Set();
         for (const path of vectors.fixed) titles.add((await get(path)).text.match(/<title>([^<]*)<\/title>/)?.[1]);
         assert.equal(titles.size, vectors.fixed.length, "every fixed page file has its own title");
@@ -733,10 +734,11 @@ function clickInMenu(page, label) {
  */
 function liveJourneys() {
     it(
-        "L1. Fixed addresses answer 200 and rejected ones 404",
+        "L1. Fixed addresses answer 200, a page's trailing slash redirects, and rejected ones 404",
         redacting(async () => {
             for (const path of vectors.fixed) assert.equal((await get(path)).status, 200, path);
             for (const path of vectors.rejected) assert.equal((await get(path)).status, 404, path);
+            await assertRedirected();
         }),
     );
 
@@ -907,7 +909,17 @@ const apiHost = () => (apiOrigin ? new URL(apiOrigin).host : null);
 async function get(path) {
     if (live) return liveGet(base + path);
     const response = await fetch(base + path, { redirect: "manual" });
-    return { status: response.status, text: await response.text() };
+    return { status: response.status, location: response.headers.get("location"), text: await response.text() };
+}
+
+/** Pages answers a page's address with a trailing slash with a 308 to the address without it, on the same site. */
+async function assertRedirected() {
+    for (const [path, target] of Object.entries(vectors.redirected)) {
+        const answer = await get(path);
+        assert.equal(answer.status, 308, path);
+        const location = new URL(answer.location ?? "", base + path);
+        assert.equal(location.origin + location.pathname + location.search, new URL(target, base).href, path);
+    }
 }
 
 /**
@@ -929,7 +941,11 @@ function liveGet(url) {
                 const chunks = [];
                 response.on("data", (chunk) => chunks.push(chunk));
                 response.on("end", () =>
-                    resolve({ status: response.statusCode, text: Buffer.concat(chunks).toString("utf8") }),
+                    resolve({
+                        status: response.statusCode,
+                        location: response.headers.location ?? null,
+                        text: Buffer.concat(chunks).toString("utf8"),
+                    }),
                 );
                 response.on("error", reject);
             },

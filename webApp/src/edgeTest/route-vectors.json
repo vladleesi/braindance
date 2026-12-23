@@ -66,13 +66,17 @@
     "/lists/4b1f3a2e-0c5d-4e6f-8a7b-9c0d1e2f3a4",
     "/library/other",
     "/library/lists/4b1f3a2e-0c5d-4e6f-8a7b-9c0d1e2f3a4b",
-    "/changelog/",
     "/changelog/0.39",
     "/changelog/v0.39.0",
     "/changelog/0.039.0",
-    "/changelog/0.39.0/",
-    "/changelog/0.39.0-beta",
-    "/about/",
-    "/roadmap/"
-  ]
+    "/changelog/0.39.0-beta"
+  ],
+  "redirected": {
+    "/about/": "/about",
+    "/changelog/": "/changelog",
+    "/changelog/0.39.0/": "/changelog/0.39.0",
+    "/discover/": "/discover",
+    "/releases/": "/releases",
+    "/roadmap/": "/roadmap"
+  }
 }

@@ -34,6 +34,14 @@ class RouteSourcesTest {
         for (path in vectors.getValue("rejected").jsonArray.map { it.jsonPrimitive.content }) {
             assertNull(webPathToPage(path), path)
         }
+        // Pages redirects these before the app runs, so the app itself never routes them.
+        for ((path, target) in vectors.getValue("redirected").jsonObject) {
+            assertNull(webPathToPage(path), path)
+            assertEquals(
+                target.jsonPrimitive.content,
+                assertNotNull(webPathToPage(target.jsonPrimitive.content), path).toWebPath(),
+            )
+        }
     }
 
     @Test

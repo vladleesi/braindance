@@ -3,7 +3,8 @@
 // Serves a built web distribution on localhost the way Cloudflare Pages does, for the browser smoke test.
 // Usage: node serve.mjs <distribution directory> [port]. Prints the address it serves once it listens.
 // - Addresses that _routes.json sends to the edge worker are answered by the distribution's own _worker.js.
-// - Other addresses get their file, the page file of an extensionless address, or 404.html with status 404.
+// - Other addresses get their file, the page file of an extensionless address, or 404.html with status 404. A page's
+//   address with a trailing slash is redirected with 308 to the address without it, keeping its query.
 // - Responses carry the headers that _headers names for them. Pages' own files (_headers, _worker.js, ...) are not
 //   served.
 // The worker never reaches its API from here: this process answers every outgoing request with a network error.
@@ -91,6 +92,16 @@ function asset(path) {
     return new Response(body, { status, headers });
 }
 
+/**
+ * Pages' redirect of a page's address with a trailing slash, such as /discover/, to the address without it, or null.
+ * A folder's own index.html is served at its slash address instead, as Pages does.
+ */
+function slashRedirect(path, search) {
+    if (path === "/" || !path.endsWith("/") || pagesFiles.has(path.slice(0, -1))) return null;
+    if (file(`${path}index.html`) || !file(`${path.slice(0, -1)}.html`)) return null;
+    return new Response(null, { status: 308, headers: { location: `${path.slice(0, -1)}${search}` } });
+}
+
 const env = {
     ASSETS: {
         fetch: async (input) => asset(new URL(input instanceof Request ? input.url : input).pathname),
@@ -110,7 +121,7 @@ const server = http.createServer(async (request, response) => {
             ? asset(null)
             : routedToWorker(url.pathname)
               ? await worker.fetch(new Request(url, { method: request.method }), env, { waitUntil() {} })
-              : asset(path);
+              : (slashRedirect(path, url.search) ?? asset(path));
     response.writeHead(answer.status, Object.fromEntries(answer.headers));
     response.end(request.method === "HEAD" ? undefined : Buffer.from(await answer.arrayBuffer()));
 });
