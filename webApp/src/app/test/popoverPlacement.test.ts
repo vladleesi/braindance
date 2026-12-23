@@ -5,6 +5,7 @@ import {
     ABOVE_CLEARANCE,
     type Density,
     EDGE_CLEARANCE,
+    GAME_MENU_GAP,
     holdBeside,
     keepPlacement,
     LAST_RESORT_MIN_HEIGHT,
@@ -15,8 +16,6 @@ import {
     POPOVER_GAP,
     placeMenu,
     placePopover,
-    placeUnderRow,
-    ROW_GAP,
     roomsFor,
     SIDE_EDGE_CLEARANCE,
     TOAST_CLEARANCE,
@@ -303,48 +302,6 @@ describe("Placing a popover", () => {
     });
 });
 
-describe("A popover under a row of buttons", () => {
-    const row = { rowLeft: 558, rowBottom: 439, windowWidth: 1440, popoverWidth: 320 };
-
-    it("hangs 12px under the row from its left edge, whatever its height", () => {
-        const short = placeUnderRow({ ...row, windowHeight: 1200, measured: { natural: 400, pinned: 300 } });
-        const tall = placeUnderRow({ ...row, windowHeight: 1200, measured: { natural: 900, pinned: 530 } });
-        expect(short.top).toBe(439 + ROW_GAP);
-        expect(short.left).toBe(558);
-        expect(tall.top).toBe(short.top);
-        expect(tall.left).toBe(short.left);
-    });
-
-    it("caps its height to the room below, so the lists scroll, when the pinned part and some lists fit", () => {
-        const room = 1000 - EDGE_CLEARANCE - (439 + ROW_GAP);
-        const placed = placeUnderRow({ ...row, windowHeight: 1000, measured: { natural: 701, pinned: 400 } });
-        expect(placed.maxHeight).toBe(room);
-        expect(placeUnderRow({ ...row, windowHeight: 1200, measured: { natural: 701, pinned: 400 } }).maxHeight).toBe(
-            undefined,
-        );
-    });
-
-    it("is not capped when the room below cannot show the pinned part and some lists, and the page scrolls to it", () => {
-        const room = 900 - EDGE_CLEARANCE - (439 + ROW_GAP);
-        const pinned = room - LISTS_VIEWPORT_MIN + 1;
-        expect(placeUnderRow({ ...row, windowHeight: 900, measured: { natural: 701, pinned } }).maxHeight).toBe(
-            undefined,
-        );
-    });
-
-    it("stays inside the window's sides", () => {
-        const near = placeUnderRow({
-            ...row,
-            rowLeft: 1300,
-            windowHeight: 1200,
-            measured: { natural: 400, pinned: 300 },
-        });
-        expect(near.left).toBe(1440 - 320 - SIDE_EDGE_CLEARANCE);
-        const left = placeUnderRow({ ...row, rowLeft: 2, windowHeight: 1200, measured: { natural: 400, pinned: 300 } });
-        expect(left.left).toBe(SIDE_EDGE_CLEARANCE);
-    });
-});
-
 describe("A row's menu under its button (owner batch 2026-12-18)", () => {
     const window900 = { windowWidth: 1440, windowHeight: 900, scrollX: 0, scrollY: 0 };
     const button = (top: number, left: number) => ({ top, bottom: top + 36, left, right: left + 118 });
@@ -355,6 +312,57 @@ describe("A row's menu under its button (owner batch 2026-12-18)", () => {
         expect(start).toEqual({ left: 500, top: 442, above: false, maxHeight: null });
         const end = placeMenu({ ...window900, opener: button(400, 900), width: 296, height: 260, align: "end" });
         expect(end.left).toBe(900 + 118 - 296);
+    });
+
+    it("hangs the game page's 8px under its button when given the gap, and flips by the same 8px", () => {
+        const under = placeMenu({
+            ...window900,
+            opener: button(400, 500),
+            width: 340,
+            height: 260,
+            align: "start",
+            gap: GAME_MENU_GAP,
+        });
+        expect(GAME_MENU_GAP).toBe(8);
+        expect(under).toEqual({ left: 500, top: 444, above: false, maxHeight: null });
+        const above = placeMenu({
+            ...window900,
+            opener: button(800, 500),
+            width: 340,
+            height: 260,
+            align: "start",
+            gap: GAME_MENU_GAP,
+        });
+        expect(above.above).toBe(true);
+        expect(above.top).toBe(800 - 8 - 260);
+    });
+
+    it("hangs a game page's part under its button at full size however little room there is, never flipped or capped", () => {
+        // 800 + 36 + 8 leaves 56 px of a 900 px window, and 800 px above would hold a 260 px menu: a row's menu flips.
+        const flipped = placeMenu({ ...window900, opener: button(800, 500), width: 340, height: 260, align: "start" });
+        expect(flipped.above).toBe(true);
+        const part = placeMenu({
+            ...window900,
+            opener: button(800, 500),
+            width: 340,
+            height: 260,
+            align: "start",
+            gap: GAME_MENU_GAP,
+            below: true,
+        });
+        expect(part).toEqual({ left: 500, top: 844, above: false, maxHeight: null });
+        // Taller than any window, it is still not capped.
+        const tall = placeMenu({
+            ...window900,
+            opener: button(300, 500),
+            width: 340,
+            height: 2000,
+            align: "start",
+            gap: GAME_MENU_GAP,
+            below: true,
+        });
+        expect(tall.maxHeight).toBeNull();
+        expect(tall.top).toBe(300 + 36 + GAME_MENU_GAP);
     });
 
     it("opens upward near the bottom when the room above holds it, never over its button", () => {

@@ -1551,14 +1551,6 @@
     }
 }
 
-.bd-hero-library-wait {
-    display: block;
-    width: 12rem;
-    height: 48px;
-    border-radius: var(--bd-radius-pill);
-    background: var(--bd-ink-control);
-}
-
 /*
  * Lists overview: a card per list, as in the design. Its covers overlap in a strip, then the name and count, then an
  * arrow.
@@ -2119,6 +2111,20 @@
     bottom: -8px;
     margin: 0 -20px -8px;
     padding: 8px 20px;
+}
+
+/* The game page's lists part draws its footer in one row, as its board does: the removal at the start and Done at the
+   end. A phone's sheet stacks them. */
+.bd-picker--inline-footer .bd-picker__footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.bd-picker--inline-footer .bd-picker__footer .bd-button--block {
+    width: auto;
+    min-width: 5.5rem;
 }
 
 .bd-picker--pinned {

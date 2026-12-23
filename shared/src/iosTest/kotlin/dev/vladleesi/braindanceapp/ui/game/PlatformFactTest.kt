@@ -2,6 +2,9 @@
 
 package dev.vladleesi.braindanceapp.ui.game
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -57,5 +60,19 @@ class PlatformFactTest {
             setContent { BraindanceTheme { PlatformFact(names.take(3)) } }
             waitForIdle()
             assertEquals(0, onAllNodes(button).fetchSemanticsNodes().size)
+        }
+
+    @Test
+    fun anotherEditionShowsThePlatformsClosedAgainEvenWithTheSameNames() =
+        runComposeUiTest {
+            var edition by mutableStateOf(1)
+            setContent { BraindanceTheme { PlatformFact(names, resetKey = edition) } }
+            waitForIdle()
+            onNode(button).performClick()
+            waitForIdle()
+            assertEquals("Show less", actionLabel(onNode(button).fetchSemanticsNode()))
+            edition = 2
+            waitForIdle()
+            assertEquals("Show 4 more platforms", actionLabel(onNode(button).fetchSemanticsNode()))
         }
 }

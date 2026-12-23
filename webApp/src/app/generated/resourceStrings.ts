@@ -129,12 +129,6 @@ export const gameDetailsNotFound = "This game could not be found.";
 
 export const gameDetailsOnLists = "On your lists:";
 
-export const gameDetailsOnListsAnd = "and";
-
-export function gameDetailsOnListsMore(arg1: number): string {
-    return `${String(arg1)} more`;
-}
-
 export const gameDetailsOnWishlist = "On wishlist";
 
 export const gameDetailsRelated = "Related";
@@ -156,10 +150,6 @@ export function gameDetailsShowAll(arg1: number): string {
 }
 
 export const gameDetailsShowFewer = "Show fewer";
-
-export function gameDetailsShowMoreChoices(arg1: number): string {
-    return `Show ${String(arg1)} more`;
-}
 
 export const gameDetailsVersionBase = "Base game";
 
@@ -295,21 +285,7 @@ export const giveawayDetailsScreenInstruction = "How to claim";
 
 export const giveawayDetailsViewOnGamerpower = "View on GamerPower";
 
-export const heroFactDeveloper = "Developer";
-
 export const heroFactPlatforms = "Platforms";
-
-export const heroFactRelease = "Release";
-
-export const heroPlatformsLess = "Show less";
-
-export function heroPlatformsMore(arg1: number): string {
-    return `+${String(arg1)}`;
-}
-
-export function heroPlatformsMoreDescription(arg1: number): string {
-    return `Show ${String(arg1)} more platforms`;
-}
 
 export const homeEventsTitle = "Gaming events";
 
@@ -346,10 +322,6 @@ export function homeViewAllDescription(arg1: string): string {
 export const libraryHeroAddToWishlist = "Add to wishlist";
 
 export const libraryHeroFailed = "Your library could not be loaded. Try again";
-
-export function libraryHeroStatusChange(arg1: string): string {
-    return `${arg1}. Change status or lists`;
-}
 
 export function libraryNoticeAddedToList(arg1: string): string {
     return `Added to ${arg1}`;

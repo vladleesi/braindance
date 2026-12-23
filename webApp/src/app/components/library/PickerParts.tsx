@@ -30,7 +30,7 @@ import { statusIcons } from "./CardParts";
 import { returnFocus } from "./focusReturn";
 import "./library.css";
 import { libraryStrings } from "./libraryStrings";
-import { type MenuPlace, placeMenu } from "./popoverPlacement";
+import { GAME_MENU_GAP, type MenuPlace, placeMenu } from "./popoverPlacement";
 import { usePopoverPlacement } from "./usePopoverPlacement";
 import { type StatusCommit, useStatusCommit } from "./useStatusCommit";
 
@@ -77,13 +77,17 @@ export interface PickerTarget {
     standing?: Standing;
     /** The game's status as the screen shows it, which a game in the collection needs for the picker to open ready. */
     status?: LibraryStatusKey["name"] | null;
-    /**
-     * The row of buttons the picker hangs under on a computer, as the game page's library buttons are, so it stays put
-     * when a button's label changes. Without it the popover is placed by the button that opened it.
-     */
-    row?: HTMLElement | null;
-    /** The part of the picker to show. All of it when not set, and always all of it in a phone's sheet. */
+    /** The part of the picker to show. All of it when not set, and all of it in a phone's sheet unless [partInSheet]. */
     part?: PickerPart;
+    /**
+     * Set when the game page's buttons open it: the part shows in a phone's sheet too. The statuses alone close the
+     * sheet on a pick, and the lists alone keep the sheet's header.
+     */
+    partInSheet?: boolean;
+    /** Set when the popover stays where its button was as it opened, even if the row of buttons reflows and moves it. */
+    anchored?: boolean;
+    /** Set when the statuses alone show the note that a wishlisted game moves into the collection on a pick. */
+    wishlistNote?: boolean;
     /**
      * Set when a computer's list row opened it: the picker hangs from that button, lined up with the button's start, as
      * under the status pill, or its end, as under More. On a phone the row opens the picker's sheet all the same.
@@ -197,7 +201,10 @@ export function PickerHost({
     const [dialogFor, setDialogFor] = useState<PickerTarget | null>(null);
     if (!target) return null;
     if (target.align && !phone) return <RowPicker picker={picker} commit={commit} target={target} onClose={onClose} />;
-    if (phone) return <PickerSheet picker={picker} commit={commit} target={target} onClose={onClose} />;
+    if (phone) {
+        const sheetTarget = target.partInSheet ? target : { ...target, part: "all" as const };
+        return <PickerSheet picker={picker} commit={commit} target={sheetTarget} onClose={onClose} />;
+    }
     if (dialogFor === target) return <PickerDialog picker={picker} commit={commit} target={target} onClose={onClose} />;
     return (
         <PickerPopover
@@ -339,13 +346,7 @@ function PickerPopover({
         return () => returnFocus(button, gameId);
     }, [target.opener, target.gameId]);
     // Placed under its button, or above it, and capped to the room it has: see usePopoverPlacement.
-    const placement = usePopoverPlacement(
-        panel,
-        target.opener,
-        toast,
-        { ready, content: kind, slack, onNeedsDialog },
-        target.row ?? null,
-    );
+    const placement = usePopoverPlacement(panel, target.opener, toast, { ready, content: kind, slack, onNeedsDialog });
     // Drawn in body at page coordinates: inside the game page's hero, which clips what falls outside it, it would be
     // placed from the hero's corner and cut off.
     return createPortal(
@@ -375,15 +376,40 @@ function useRowPlacement(
     panel: RefObject<HTMLDivElement | null>,
     opener: HTMLElement,
     align: "start" | "end",
+    anchored: boolean,
 ): CSSProperties {
     const [place, setPlace] = useState<MenuPlace | null>(null);
     useLayoutEffect(() => {
         const box = panel.current;
         if (!box) return;
+        // An anchored picker stays where its button was when it opened, in page coordinates, even if the row reflows
+        // and moves the button, as removing a game from the collection widens the row. Only a new window size reads
+        // the button again.
+        let anchor: { left: number; right: number; top: number; bottom: number } | null = null;
+        const openerBox = () => {
+            const live = opener.getBoundingClientRect();
+            if (!anchored) return live;
+            anchor ??= {
+                left: live.left + window.scrollX,
+                right: live.right + window.scrollX,
+                top: live.top + window.scrollY,
+                bottom: live.bottom + window.scrollY,
+            };
+            return {
+                left: anchor.left - window.scrollX,
+                right: anchor.right - window.scrollX,
+                top: anchor.top - window.scrollY,
+                bottom: anchor.bottom - window.scrollY,
+            };
+        };
+        const resized = () => {
+            anchor = null;
+            update();
+        };
         const update = () => {
             const borders = box.offsetHeight - box.clientHeight;
             const next = placeMenu({
-                opener: opener.getBoundingClientRect(),
+                opener: openerBox(),
                 width: box.offsetWidth,
                 height: box.scrollHeight + borders,
                 windowWidth: document.documentElement.clientWidth || window.innerWidth,
@@ -391,6 +417,8 @@ function useRowPlacement(
                 scrollX: window.scrollX,
                 scrollY: window.scrollY,
                 align,
+                gap: anchored ? GAME_MENU_GAP : undefined,
+                below: anchored,
             });
             setPlace((shown) =>
                 shown &&
@@ -406,12 +434,12 @@ function useRowPlacement(
         // Every browser the app supports has it. The guard is for test runners without one.
         const sized = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(update);
         sized?.observe(box);
-        window.addEventListener("resize", update);
+        window.addEventListener("resize", resized);
         return () => {
             sized?.disconnect();
-            window.removeEventListener("resize", update);
+            window.removeEventListener("resize", resized);
         };
-    }, [panel, opener, align]);
+    }, [panel, opener, align, anchored]);
     // Placed before the first paint, so this is never seen. It is not `visibility: hidden`, which would refuse the
     // focus the picker gives in the same frame.
     if (!place) return { left: 0, top: 0, opacity: 0 };
@@ -447,7 +475,7 @@ function RowPicker({
     const kind = useObservable(picker.state).kind.name;
     const revealed = useRevealed(kind === "Loading");
     const part = target.part ?? "all";
-    const style = useRowPlacement(panel, target.opener, target.align ?? "start");
+    const style = useRowPlacement(panel, target.opener, target.align ?? "start", target.anchored === true);
     useEffect(() => {
         panel.current?.focus({ preventScroll: true });
         const button = target.opener;
@@ -480,6 +508,7 @@ function RowPicker({
             className={classes(
                 "bd-picker bd-picker--row",
                 part === "status" && "bd-picker--status",
+                target.partInSheet && "bd-picker--inline-footer",
                 !revealed && "is-settling",
             )}
             style={style}
@@ -827,7 +856,7 @@ function PickerChoices({
             {target.fromList && part !== "status" && (
                 <ListRemoval picker={picker} commit={commit} view={view} list={target.fromList} onClose={onClose} />
             )}
-            {standing === "OnWishlist" && part !== "status" && (
+            {standing === "OnWishlist" && (part !== "status" || target.wishlistNote) && (
                 <p className="bd-picker__note bd-picker__note--wishlist">
                     <Icon name="heart" size={16} strokeWidth={1.8} />
                     <span>{words.wishlistNote}</span>

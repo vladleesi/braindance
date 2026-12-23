@@ -5,7 +5,6 @@ import { join, relative, resolve } from "node:path";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { DetailPhase, MediaKind } from "braindance";
 import { describe, expect, it, vi } from "vitest";
-import { DetailHero } from "../components/detail/DetailParts";
 import { MediaStill } from "../components/media/MediaStill";
 import { FallbackImage } from "../components/ui/FallbackImage";
 import { type FakeApp, fakeApp, gamePage, gameView, igdbCover, mediaItem } from "../testing/fakes";
@@ -27,7 +26,7 @@ function sources(directory = app): string[] {
  * site's own files, which are built into it.
  */
 const ALLOWED = {
-    handled: ["ui/CoverCard.tsx", "ui/FallbackImage.tsx", "media/MediaStill.tsx", "detail/DetailParts.tsx"],
+    handled: ["ui/CoverCard.tsx", "ui/FallbackImage.tsx", "media/MediaStill.tsx", "detail/GameHero.tsx"],
     bundled: ["shell/Logo.tsx", "browse/StatusBlock.tsx"],
 };
 
@@ -121,24 +120,18 @@ describe("Pictures that cannot be shown", () => {
         expect(thumb.querySelector("svg.bd-plate")).toBeTruthy();
     });
 
-    it("in a hero: key art gives way to the cover, and the cover to the plain band", () => {
-        const art = igdbCover("art");
-        const cover = igdbCover("cover");
-        const { container } = render(
-            <DetailHero backdrop={art} coverBackdrop={cover}>
-                <p>Inside</p>
-            </DetailHero>,
-        );
-        const hero = container.firstElementChild as HTMLElement;
-        expect(hero.className).toContain("bd-detail-hero--backdrop");
-        failTwice(() => hero.querySelector(".bd-detail-hero__backdrop"));
-        expect(hero.className).toContain("bd-detail-hero--cover");
-        expect(hero.className).not.toContain("bd-detail-hero--backdrop");
-        expect(hero.querySelector(".bd-detail-hero__backdrop")?.getAttribute("src")).toBe(cover.src);
-        failTwice(() => hero.querySelector(".bd-detail-hero__backdrop"));
-        expect(hero.className).not.toContain("bd-detail-hero--cover");
-        expect(hero.querySelector("img")).toBeNull();
-        expect(screen.getByText("Inside")).toBeTruthy();
+    it("in a game's hero: key art gives way to plain Ink, and the cover stays the cover", async () => {
+        const fake = fakeApp();
+        startGame(fake, { backdrop: igdbCover("art"), cover: igdbCover("cover") });
+        await renderApp("/games/42", fake);
+        const hero = document.querySelector(".bd-game-hero") as HTMLElement;
+        expect(hero.className).toContain("bd-game-hero--picture");
+        failTwice(() => hero.querySelector(".bd-game-hero__art"));
+        expect(hero.className).not.toContain("bd-game-hero--picture");
+        // The cover does not stand in for the key art: the hero has one picture, the cover.
+        expect(hero.querySelector(".bd-game-hero__art")).toBeNull();
+        expect(hero.querySelectorAll("img")).toHaveLength(1);
+        expect(screen.getByRole("heading", { level: 1 })).toBeTruthy();
     });
 
     it("in the gallery's large frame: a still without its preview shows the wide plate, named as the still was", () => {

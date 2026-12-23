@@ -329,40 +329,11 @@ export function placePopover(input: PlacementInput): Placement {
     return { ...placeLastResort(measure("compact"), rooms), beside: null, dialog, compactPinned };
 }
 
-/** The gap between a row of buttons and the popover that hangs under it, as the game page's design draws it. */
-export const ROW_GAP = 12;
-
-export interface UnderRowInput {
-    /** The row's left edge and bottom in the window. */
-    rowLeft: number;
-    rowBottom: number;
-    windowWidth: number;
-    windowHeight: number;
-    popoverWidth: number;
-    /** The popover's heights, with nothing capped. */
-    measured: Measured;
-}
-
-/**
- * A popover that hangs under a row of buttons, as the game page's picker does: [ROW_GAP] under the row, from its left
- * edge, kept inside the window's sides. Where it stands depends on neither the buttons' labels nor its own height, so
- * nothing moves it while it is open. Only its height is capped, so the lists scroll inside, when the window has room
- * below for the pinned part and a little of the lists. With less room it is not capped and the page scrolls to it.
- */
-export function placeUnderRow(input: UnderRowInput): { top: number; left: number; maxHeight: number | undefined } {
-    const top = input.rowBottom + ROW_GAP;
-    const left = Math.max(
-        SIDE_EDGE_CLEARANCE,
-        Math.min(input.rowLeft, input.windowWidth - input.popoverWidth - SIDE_EDGE_CLEARANCE),
-    );
-    const room = input.windowHeight - EDGE_CLEARANCE - top;
-    const { natural, pinned } = input.measured;
-    const fits = pinned + Math.min(natural - pinned, LISTS_VIEWPORT_MIN) <= room;
-    return { top, left, maxHeight: fits && natural > room ? room : undefined };
-}
-
 /** The gap between a row's menu and the button that opened it, as the design draws both menus. */
 export const MENU_GAP = 6;
+
+/** The gap under a game page's button, as its design draws the parts: 8px. */
+export const GAME_MENU_GAP = 8;
 
 /** A row menu's button, its own size, and the window, all in window coordinates, and how far the page is scrolled. */
 export interface MenuInput {
@@ -375,6 +346,13 @@ export interface MenuInput {
     scrollY: number;
     /** "start" lines the menu's left edge up with the button's, as the pill's menu does. "end" lines up the right edges. */
     align: "start" | "end";
+    /** The gap under the button, [MENU_GAP] unless the design draws another, as the game page's parts do. */
+    gap?: number | undefined;
+    /**
+     * Always under the button at full size, however little room the window has under it: it never flips above and is
+     * never capped, and the page scrolls to the rest. The game page's parts take it, as LIB-065 asks.
+     */
+    below?: boolean | undefined;
 }
 
 /** Where a row menu goes, in page coordinates, and the height it is capped to when neither side has room for it. */
@@ -392,14 +370,15 @@ export interface MenuPlace {
  * from its sides.
  */
 export function placeMenu(input: MenuInput): MenuPlace {
-    const { opener, width, height, windowWidth, windowHeight, scrollX, scrollY, align } = input;
-    const below = windowHeight - EDGE_CLEARANCE - (opener.bottom + MENU_GAP);
-    const overhead = opener.top - MENU_GAP - EDGE_CLEARANCE;
+    const { opener, width, height, windowWidth, windowHeight, scrollX, scrollY, align, gap = MENU_GAP } = input;
+    const wanted = align === "start" ? opener.left : opener.right - width;
+    const left = Math.max(SIDE_EDGE_CLEARANCE, Math.min(wanted, windowWidth - SIDE_EDGE_CLEARANCE - width));
+    if (input.below) return { left: left + scrollX, top: opener.bottom + gap + scrollY, above: false, maxHeight: null };
+    const below = windowHeight - EDGE_CLEARANCE - (opener.bottom + gap);
+    const overhead = opener.top - gap - EDGE_CLEARANCE;
     const above = height > below && (height <= overhead || overhead > below);
     const room = Math.max(0, above ? overhead : below);
     const shown = Math.min(height, room);
-    const top = above ? opener.top - MENU_GAP - shown : opener.bottom + MENU_GAP;
-    const wanted = align === "start" ? opener.left : opener.right - width;
-    const left = Math.max(SIDE_EDGE_CLEARANCE, Math.min(wanted, windowWidth - SIDE_EDGE_CLEARANCE - width));
+    const top = above ? opener.top - gap - shown : opener.bottom + gap;
     return { left: left + scrollX, top: top + scrollY, above, maxHeight: height > room ? room : null };
 }

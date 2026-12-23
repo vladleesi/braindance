@@ -16,15 +16,14 @@ import dev.vladleesi.braindanceapp.ui.game.GameDetails
 import dev.vladleesi.braindanceapp.ui.style.Dimens
 
 /**
- * The hero's library buttons for [shown], wired to the library, with the lists the game is on under them. It reads the
- * library's state here, in its own scope, so a change of the library redraws the buttons and not the page around them.
+ * Your row in the hero for [shown], wired to the library, with the lists the game is on under it. It reads the
+ * library's state here, in its own scope, so a change of the library redraws the row and not the page around it.
  */
 @Composable
 internal fun GameLibraryButtons(
     controller: GameLibraryController,
     shown: GameDetails,
     switching: Boolean,
-    fillWidth: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val navigator = LocalNavigator.current
@@ -33,26 +32,27 @@ internal fun GameLibraryButtons(
     val commands =
         remember(controller, shown, libraryState, navigator) {
             GameLibraryCommands(
-                openPicker = { controller.openPicker(shown, libraryState) },
+                openStatus = { controller.openPicker(shown, libraryState, PickerPart.Status) },
+                openLists = { controller.openPicker(shown, libraryState, PickerPart.Lists) },
                 toggleWishlist = controller.libraryModel::toggleWishlist,
                 signIn = { navigator.navigate(SignInRoute) },
                 retry = controller.libraryModel::retry,
             )
         }
     val showLists = lists.isNotEmpty() && !switching && libraryState != GameLibraryState.SignedOut
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Dimens.space3)) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Dimens.space3 - Dimens.micro)) {
         GameLibraryActions(
             state = libraryState,
             switching = switching,
-            fillWidth = fillWidth,
             commands = commands,
             primaryFocus = controller.primaryFocus,
+            listsFocus = controller.listsFocus,
         )
         if (showLists) {
             OnYourLists(
                 lists = lists,
                 onOpenList = { id -> navigator.navigate(LibraryListRoute(id)) },
-                onShowAll = commands.openPicker,
+                resetKey = shown.releaseId,
             )
         }
     }

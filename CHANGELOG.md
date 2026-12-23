@@ -30,8 +30,7 @@ The Braindance API is versioned and released separately.
   without a word now says so.
 - Your library can show a list as well as covers: switch between Grid and List next to the sort order. Each row shows
   the game's status and when you added it, such as "Playing · Added Dec 14". The app remembers your choice.
-- A game's page names the lists it is on, under the library buttons. Each opens its list, and "N more" opens the
-  picker.
+- A game's page names the lists it is on, under your row. Each opens its list, and "+N more" shows the rest in place.
 - An opened list has Share beside Edit, as on the web, and says it is Private above its description. Its link opens
   the list only for you.
 - A cover that can't load now shows plain artwork with the game's name, the same for each game everywhere.
@@ -41,8 +40,15 @@ The Braindance API is versioned and released separately.
   status has its icon in a round mark, and inside a list the picker starts with removing the game from that list.
 - Sort opens a "Sort by" sheet, with the current sort checked, instead of a small menu.
 - The Grid and List switch next to the sort looks as designed, in the light theme too.
-- On a game's page, press anywhere on the platforms to see them all. The "+N" pill is smaller, as on the web.
+- On a game's page, press anywhere on the platforms to see them all. The "+N more" pill is as small as on the web.
 - Profile's About section opens About Braindance, What's new, and the Roadmap in a browser inside the app.
+- A game's page has a new look. The picture runs across the top, the cover reaches up into it, and the date and
+  developer sit under the title with the editions and updates as pills. Your row is one white button that names where
+  the game is for you, with Wishlist and Add to list beside it. The white button opens just the statuses, and Add to
+  list just your lists. Platforms, editions, and your lists share one "+N more" control, and two editions with the same
+  name show their year.
+- A game without artwork has a plain dark top instead of its cover filling in for the picture, and long titles are cut
+  at three lines instead of growing without end. On a phone a name over 40 characters steps down a size and gets five.
 
 ### Android
 
@@ -85,16 +91,13 @@ The Braindance API is versioned and released separately.
   starts reading when you point at its button. Each status has its icon in a round mark, and inside a list the picker
   starts with removing the game from that list.
 - Sort opens its own list under the button, or a "Sort by" sheet on a phone.
-- A game with many editions and updates shows six, or on a phone the one you're viewing, and "Show N more" for the
-  rest, as in the apps.
-- On phones the platforms' "+N" pill is as small as on a computer, and still easy to tap.
+- On phones the platforms' "+N more" pill is as small as on a computer, and still easy to tap.
 - On a computer, an Alpha tag by the logo says Braindance is still in development and opens the roadmap.
 - While a new sort or search loads, a light sweeps over your games in their places until the new order arrives.
 - While your library loads, the game count, the statuses, your lists, and the covers keep their places, so nothing
   jumps when they arrive. Sorting no longer pushes the games down while it loads, and loading more holds the next
   games' places.
-- A game's page names the lists it is on, under the library buttons. Each opens its list, and "N more" opens the
-  picker.
+- A game's page names the lists it is on, under your row. Each opens its list, and "+N more" shows the rest in place.
 - An opened list says it is Private. On phones it opens as its own screen, without the Library's tabs, with the label
   and the description under its bar.
 - A cover that can't load now shows plain artwork with the game's name, the same for each game everywhere. Screenshots,
@@ -108,6 +111,17 @@ The Braindance API is versioned and released separately.
 - New About, Changelog, and Roadmap pages: what Braindance is and who makes it, every release with what changed on
   each platform, and what comes next on the way to version 1.0. Open them from the footer, What's new in the account
   menu, or the Alpha tag by the logo.
+- A game's page has a new look. The picture runs across the top with the trail above the title, and the cover reaches up
+  into it. The date and developer sit under the title with the editions and updates as pills, then your row: one white
+  button that names where the game is for you, with Wishlist, Add to list, and Share beside it. The white button opens
+  just the statuses and Add to list just your lists, each under its own button, and the one you opened stays put. On a
+  phone they are sheets of their own, and a status you pick closes it.
+- Platforms, editions, and your lists share one "+N more" control that opens the rest in place. Editions show four
+  pills (two on a phone) and your lists the first two. Two editions with the same name show their year.
+- The side column of Where to buy, Time to beat, and About stays in view while you scroll the page, when it fits the
+  window. Similar games sit in the main column, and the media thumbnails sit beside the preview when there is room.
+- A game without artwork has a plain dark top instead of its cover filling in for the picture, and long titles are cut
+  at three lines, with the whole name on hover. On a phone a name over 40 characters steps down a size and gets five.
 
 ### Website and documentation
 

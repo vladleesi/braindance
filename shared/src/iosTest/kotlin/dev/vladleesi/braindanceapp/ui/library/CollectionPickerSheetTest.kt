@@ -122,6 +122,59 @@ class CollectionPickerSheetTest {
         }
 
     @Test
+    fun theStatusPartIsFiveRowsWithNoHeadingHintsListsOrFooter() =
+        runComposeUiTest {
+            content(
+                open(GameStanding.InCollection(LibraryStatus.Paused)),
+                pickerTarget = target.copy(part = PickerPart.Status),
+            )
+            for (name in listOf("Playing", "Completed", "Backlog", "Paused", "Dropped")) {
+                onNodeWithContentDescription(name).role(Role.RadioButton)
+            }
+            assertEquals(0, onAllNodes(hasText("Started, not finished")).fetchSemanticsNodes().size)
+            assertEquals(0, onAllNodes(hasText("Lists")).fetchSemanticsNodes().size)
+            assertEquals(0, onAllNodes(hasText("Done")).fetchSemanticsNodes().size)
+            assertEquals(0, onAllNodes(hasText("Pick one")).fetchSemanticsNodes().size)
+        }
+
+    @Test
+    fun aDecisionInTheStatusPartClosesItAndTheStatusAlreadyChosenChangesNothing() =
+        runComposeUiTest {
+            val log = Log()
+            content(
+                open(GameStanding.InCollection(LibraryStatus.Paused)),
+                log,
+                pickerTarget = target.copy(part = PickerPart.Status),
+            )
+            onNodeWithContentDescription("Completed").performClick()
+            onNodeWithContentDescription("Paused").performClick()
+            assertEquals(listOf("pick Completed", "done", "done"), log.events)
+        }
+
+    @Test
+    fun theStatusPartSaysAWishlistedGameMovesIntoTheCollection() =
+        runComposeUiTest {
+            content(open(GameStanding.OnWishlist), pickerTarget = target.copy(part = PickerPart.Status))
+            onNodeWithText("On your wishlist. Picking a status moves it to your collection.").assertExists()
+        }
+
+    @Test
+    fun theListsPartHasTheListsNewListAndDoneButNoStatuses() =
+        runComposeUiTest {
+            val log = Log()
+            content(open(), log, pickerTarget = target.copy(part = PickerPart.Lists))
+            assertEquals(
+                0,
+                onAllNodes(hasContentDescription("Playing, Started, not finished")).fetchSemanticsNodes().size,
+            )
+            assertEquals(0, onAllNodes(hasText("Status")).fetchSemanticsNodes().size)
+            onNodeWithContentDescription("Co-op, 3 games").role(Role.Checkbox)
+            onNodeWithText("New list").assertExists()
+            onNodeWithText("Done").performClick()
+            assertEquals(listOf("done"), log.events)
+        }
+
+    @Test
     fun anUnknownStatusSelectsNone() =
         runComposeUiTest {
             content(open(GameStanding.InCollection(null)))

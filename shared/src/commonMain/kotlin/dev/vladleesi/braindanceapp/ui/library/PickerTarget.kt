@@ -20,6 +20,8 @@ internal data class PickerTarget(
     val opener: FocusRequester?,
     /** The list the game was shown on, when the picker opened there: the picker starts with taking it off that list. */
     val fromList: PickerListRef? = null,
+    /** The part of the picker to show: all of it from a library row, the statuses or the lists from a game's row. */
+    val part: PickerPart = PickerPart.All,
 )
 
 /** A list by its ID and its name, as the screen that opened the picker showed it. */

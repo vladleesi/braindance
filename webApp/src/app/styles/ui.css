@@ -164,7 +164,7 @@
     background: var(--bd-ink-control-hover);
 }
 
-/* Danger: what cannot be undone, such as deleting a list. Digital red with Ink's label, never the trail. */
+/* Danger: what cannot be undone, such as deleting a list. The theme's red with its own label, never the trail. */
 .bd-button--danger {
     background: var(--bd-danger);
     color: var(--bd-on-danger);

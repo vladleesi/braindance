@@ -1,117 +1,148 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import type { GameBadgeView, GameListLink, GamePage, GameScreen, ImageSources } from "braindance";
-import { Fragment, type ReactNode, useRef, useState } from "react";
-import { useApp } from "../../bridge/AppContext";
-import { useObservable } from "../../bridge/useObservable";
+import "../ui/shimmer.css";
+import "./gameHero.css";
+import type { GameBadgeView, GamePage, GameScreen, VersionChip } from "braindance";
+import { type ReactNode, useState } from "react";
 import { Link } from "../../router/Link";
 import { PageHeading } from "../../router/PageHeading";
 import { strings } from "../../strings";
-import { usePhoneLayout } from "../browse/PageParts";
-import { PickerHost, type Standing, usePickerTarget } from "../library/PickerParts";
-import type { Crumb } from "../ui/Breadcrumb";
-import { Button, ButtonLink } from "../ui/Button";
+import { BackLink, usePhoneLayout } from "../browse/PageParts";
+import { libraryStrings } from "../library/libraryStrings";
+import { Breadcrumb, type Crumb } from "../ui/Breadcrumb";
 import { CoverPicture } from "../ui/CoverCard";
 import { classes } from "../ui/classes";
+import { useImageFailures } from "../ui/FallbackImage";
 import { FallbackPlate } from "../ui/FallbackPlate";
-import { Icon } from "../ui/Icon";
-import { DetailHero, type Fact, HeroFacts, HeroTag, HeroTop } from "./DetailParts";
+import { imageSrc, imageSrcSet } from "../ui/images";
+import { Skeleton } from "../ui/Skeleton";
+import { GameRow } from "./GameRow";
+import { HeroEditions } from "./HeroEditions";
+import { MoreToggle } from "./MoreToggle";
 
-/** How many platforms show before "+N" opens the rest. */
+/** How many platforms show before "+N more" opens the rest. */
 const PLATFORMS_SHOWN = 3;
 
+/** A title over this many characters steps down one size, as the design's long-title boards draw it. */
+const LONG_TITLE_LENGTH = 40;
+
 /**
- * A game's hero: its key art behind Ink (or its cover from the side when it has none), the cover, the title with the
- * game a release belongs to, the facts, genres, scores, and the library actions that are coming soon.
+ * A game's hero: the key art across the top with the cover reaching up into it, the trail, the title, the date and
+ * developer, the editions, your row, the platforms and genres, and the scores. A game without key art, or whose art
+ * cannot be shown, closes the hero up on plain Ink. The apps and a computer draw the same parts in the same order, and
+ * a phone puts Back and Share over the picture and the cover beside the title.
  */
 export function GameHero({
     game,
     crumbs,
     share,
     screen,
+    fold,
+    onSelectVersion,
 }: {
     game: GamePage;
     crumbs: Crumb[];
     share?: ReactNode;
     screen: GameScreen;
+    /** Kotlin's folded row of editions for a phone or a wider window. */
+    fold: (phone: boolean) => VersionChip[];
+    onSelectVersion: (chip: VersionChip) => void;
 }) {
     const phone = usePhoneLayout();
+    const tries = useImageFailures(game.backdrop ? imageSrc(game.backdrop) : "");
+    const picture = game.backdrop && !tries.failed ? game.backdrop : null;
+    const srcSet = picture ? imageSrcSet(picture) : undefined;
     const tags = heroTags(game.badges);
-    const facts = gameFacts(game);
-    const cover = <GameCoverImage game={game} />;
-    const heading = <PageHeading className="bd-detail-title">{game.name}</PageHeading>;
     const origin = game.origin && (
-        <span className="bd-detail-origin">
+        <span className="bd-game-origin">
             {strings.game.relation[game.origin.relation.name](strings.game.kinds[game.origin.kind.name])}
             <Link to={game.origin.path}>{game.origin.gameName}</Link>
         </span>
     );
-    const genres = game.genres.length > 0 && (
-        <div className="bd-genres">
-            {game.genres.map((genre) => (
-                <span key={genre.id} className="bd-genre">
-                    {genre.name}
-                </span>
-            ))}
+    const info = (
+        <div className="bd-game-hero__info">
+            <Strap releaseDate={game.releaseDate} developer={game.developer} />
+            {game.versions.length > 1 && (
+                <HeroEditions versions={game.versions} fold={fold} onSelect={onSelectVersion} />
+            )}
+            <GameRow screen={screen} name={game.name} image={game.cover} share={share} />
+            <Facts key={game.releaseId} platformNames={game.platformNames} genres={game.genres} />
+            {phone && <Scores badges={game.badges} />}
         </div>
     );
     return (
-        <DetailHero backdrop={game.backdrop} coverBackdrop={game.backdrop ? null : game.cover}>
-            <HeroTop crumbs={crumbs} share={share} />
-            {phone ? (
-                <>
-                    <div className="bd-detail-lead bd-detail-lead--game">
-                        {cover}
-                        <div className="bd-detail-lead__text">
-                            {tags.map((tag) => (
-                                <span key={tag} className="bd-hero-tag bd-hero-tag--phone-small">
-                                    {tag}
-                                </span>
-                            ))}
-                            {heading}
-                        </div>
-                    </div>
-                    {origin}
-                    {facts.length > 0 && <HeroFacts facts={facts} ruled />}
-                    {genres}
-                    <Scores badges={game.badges} />
-                    <LibraryActions screen={screen} name={game.name} image={game.cover} phone />
-                </>
-            ) : (
-                <div className="bd-detail-lead bd-detail-lead--game">
-                    {cover}
-                    <div className="bd-detail-lead__text">
-                        {tags.map((tag) => (
-                            <HeroTag key={tag}>{tag}</HeroTag>
-                        ))}
-                        <div className="bd-detail-heading">
-                            {heading}
-                            {origin}
-                        </div>
-                        {facts.length > 0 && <HeroFacts facts={facts} />}
-                        {genres}
-                        <div className="bd-detail-actions-row">
-                            <Scores badges={game.badges} />
-                            <div className="bd-detail-actions">
-                                <LibraryActions screen={screen} name={game.name} image={game.cover} phone={false} />
-                            </div>
-                        </div>
-                    </div>
+        <div className={classes("bd-game-hero", picture && "bd-game-hero--picture")}>
+            {picture && (
+                <div className="bd-game-hero__picture" aria-hidden="true">
+                    <img
+                        key={tries.attempt}
+                        className="bd-game-hero__art"
+                        src={imageSrc(picture)}
+                        srcSet={srcSet}
+                        sizes={srcSet ? "100vw" : undefined}
+                        alt=""
+                        // The page's largest image, so the browser fetches it first.
+                        fetchPriority="high"
+                        decoding="async"
+                        onError={tries.fail}
+                    />
                 </div>
             )}
-        </DetailHero>
+            <div className="bd-game-hero__inner">
+                {phone && (
+                    <div className="bd-game-top">
+                        <BackLink />
+                        {share}
+                    </div>
+                )}
+                <div className="bd-game-hero__lead">
+                    <div className="bd-game-hero__side">
+                        <GameCover game={game} />
+                        {!phone && <Scores badges={game.badges} />}
+                    </div>
+                    <div className="bd-game-hero__main">
+                        <div className="bd-game-hero__head">
+                            <div className="bd-game-hero__headline">
+                                {!phone && <Breadcrumb items={crumbs} onHero hideCurrent />}
+                                {tags.length > 0 && (
+                                    <div className="bd-game-tags">
+                                        {tags.map((tag) => (
+                                            <span key={tag} className="bd-game-tag bd-slant">
+                                                <span className="bd-slant__text">{tag}</span>
+                                            </span>
+                                        ))}
+                                    </div>
+                                )}
+                                <PageHeading
+                                    className={classes(
+                                        "bd-game-title",
+                                        game.name.length > LONG_TITLE_LENGTH && "bd-game-title--long",
+                                    )}
+                                    title={game.name}
+                                >
+                                    {game.name}
+                                </PageHeading>
+                                {origin}
+                            </div>
+                        </div>
+                        {!phone && info}
+                    </div>
+                </div>
+                {phone && info}
+            </div>
+        </div>
     );
 }
 
 /** The cover, or its space in Ink when the game has none, as adult games never do. */
-function GameCoverImage({ game }: { game: GamePage }) {
-    if (!game.cover) return <FallbackPlate seed={String(game.id)} className="bd-detail-cover" />;
+function GameCover({ game }: { game: GamePage }) {
+    if (!game.cover) return <FallbackPlate seed={String(game.id)} className="bd-game-cover" />;
     return (
         <CoverPicture
             image={game.cover}
             plateSeed={String(game.id)}
             sizes="(width < 48em) 112px, 204px"
-            className="bd-detail-cover"
+            className="bd-game-cover"
             alt={`${game.name} cover`}
             width={204}
             height={272}
@@ -129,256 +160,134 @@ function heroTags(badges: GameBadgeView[]): string[] {
     });
 }
 
-function gameFacts(game: GamePage): Fact[] {
-    const facts: Fact[] = [];
-    if (game.releaseDate) facts.push({ key: "release", label: strings.detail.release, value: game.releaseDate });
-    if (game.developer) {
-        facts.push({
-            key: "developer",
-            label: strings.detail.developer,
-            value: game.developer,
-            shape: "clip",
-            title: game.developer,
-        });
-    }
-    if (game.platformNames.length > 0) {
-        facts.push({
-            key: "platforms",
-            label: strings.detail.platforms,
-            value: <Platforms names={game.platformNames} />,
-            shape: "wide",
-        });
-    }
-    return facts;
-}
-
 /**
- * The first platforms by name, and "+N" for the rest, which opens them in place. The rest stay in the page while
- * closed, so opening only reveals them: the line keeps its first names and its button, and the new names fade in.
+ * The date and the developer in capitals, then a rule to the end of the line. Either alone shows alone, and a game
+ * with neither shows no line. Screen readers read a sentence instead of the capitals and the slash.
  */
-export function Platforms({ names }: { names: string[] }) {
-    const [open, setOpen] = useState(false);
-    const extra = names.length - PLATFORMS_SHOWN;
-    if (extra <= 0) return <>{names.join(", ")}</>;
+function Strap({
+    releaseDate,
+    developer,
+}: {
+    releaseDate: string | null | undefined;
+    developer: string | null | undefined;
+}) {
+    const words = libraryStrings.hero;
+    if (!releaseDate && !developer) return null;
+    const text = [releaseDate, developer].filter(Boolean).join(" / ");
+    const spoken =
+        releaseDate && developer
+            ? words.releasedDeveloped(releaseDate, developer)
+            : releaseDate
+              ? words.released(releaseDate)
+              : words.developedBy(developer ?? "");
     return (
-        <>
-            {names.slice(0, PLATFORMS_SHOWN).join(", ")}
-            <span className="bd-platforms__rest" hidden={!open}>
-                , {names.slice(PLATFORMS_SHOWN).join(", ")}
-            </span>{" "}
-            <button
-                type="button"
-                className="bd-more-toggle"
-                aria-expanded={open}
-                aria-label={open ? undefined : strings.detail.morePlatformsLabel(extra)}
-                onClick={() => setOpen(!open)}
-            >
-                {open ? strings.detail.platformsLess : strings.detail.morePlatforms(extra)}
-            </button>
-        </>
+        <p className="bd-game-strap">
+            <span className="bd-visually-hidden">{spoken}</span>
+            <span className="bd-game-strap__text" title={text} aria-hidden="true">
+                {text}
+            </span>
+            <span className="bd-game-strap__rule" aria-hidden="true" />
+        </p>
     );
 }
 
-/** The critics' and players' scores, with a rule between them when both are known. */
+/** The platforms as text, and the genres as outlined chips, in one wrapping row. Keyed by the edition, it starts closed. */
+function Facts({ platformNames, genres }: { platformNames: string[]; genres: GamePage["genres"] }) {
+    if (platformNames.length === 0 && genres.length === 0) return null;
+    return (
+        <div className="bd-game-facts">
+            {platformNames.length > 0 && <Platforms names={platformNames} />}
+            {genres.length > 0 && (
+                <div className="bd-game-genres">
+                    {genres.map((genre) => (
+                        <span key={genre.id} className="bd-game-genre">
+                            {genre.name}
+                        </span>
+                    ))}
+                </div>
+            )}
+        </div>
+    );
+}
+
+/**
+ * The first platforms by name, and "+N more" for the rest, which opens them in place as more text, with "Show less"
+ * after the last name. The focus stays on the pill.
+ */
+export function Platforms({ names }: { names: string[] }) {
+    const [open, setOpen] = useState(false);
+    const hidden = names.length - PLATFORMS_SHOWN;
+    const shown = open || hidden <= 0 ? names : names.slice(0, PLATFORMS_SHOWN);
+    return (
+        <p className="bd-game-platforms">
+            <span className="bd-visually-hidden">{strings.detail.platforms}: </span>
+            {shown.join(", ")}
+            {hidden > 0 && (
+                <MoreToggle
+                    hidden={hidden}
+                    expanded={open}
+                    label={libraryStrings.hero.morePlatforms(hidden)}
+                    onToggle={() => setOpen(!open)}
+                />
+            )}
+        </p>
+    );
+}
+
+/** The critics' and players' scores in italic numbers, with a rule between them when both are known. */
 function Scores({ badges }: { badges: GameBadgeView[] }) {
     const scores = badges.filter(
         (badge) => (badge.kind.name === "CriticScore" || badge.kind.name === "UserScore") && badge.score != null,
     );
     if (scores.length === 0) return null;
     return (
-        <div className="bd-scores">
-            {scores.map((badge, index) => (
-                <ScoreItem key={badge.kind.name} badge={badge} rule={index > 0} />
+        <div className="bd-game-scores">
+            {scores.map((badge) => (
+                <div key={badge.kind.name} className="bd-game-score">
+                    <span className="bd-game-score__value">{badge.score}</span>
+                    <span className="bd-game-score__label">
+                        {badge.kind.name === "CriticScore" ? strings.game.criticScore : strings.game.playerScore}
+                    </span>
+                </div>
             ))}
         </div>
     );
 }
 
-function ScoreItem({ badge, rule }: { badge: GameBadgeView; rule: boolean }) {
-    return (
-        <>
-            {rule && <span className="bd-scores__rule" aria-hidden="true" />}
-            <div className="bd-score">
-                <span className="bd-score__value">{badge.score}</span>
-                <span className="bd-score__label">
-                    {badge.kind.name === "CriticScore" ? strings.game.criticScore : strings.game.playerScore}
-                </span>
+/** The page while it loads: the hero's shape in placeholders, so nothing moves when the page arrives. */
+export function GameHeroSkeleton() {
+    const phone = usePhoneLayout();
+    const info = (
+        <div className="bd-game-hero__info">
+            <Skeleton className="bd-game-skeleton__strap" />
+            <div className="bd-game-row__pills">
+                <span className="bd-skeleton bd-game-wait" />
+                <span className="bd-skeleton bd-game-wait bd-game-wait--short" />
             </div>
-        </>
+        </div>
     );
-}
-
-/** How many lists "On your lists" names before it counts the rest. */
-const NAMED_LISTS = 2;
-
-/**
- * The player's lists the game is on, under the library buttons: each a link to its list, the first two by name and the
- * rest as "N more", which opens the picker, where every list the game is on is ticked.
- */
-function OnYourLists({ lists, onMore }: { lists: GameListLink[]; onMore: (opener: HTMLButtonElement) => void }) {
-    const words = strings.game;
-    const named = lists.slice(0, NAMED_LISTS);
-    const rest = lists.length - named.length;
     return (
-        <p className="bd-on-lists">
-            <Icon name="list" size={16} strokeWidth={1.8} />
-            <span>
-                {words.onLists}{" "}
-                {named.map((list, index) => (
-                    <Fragment key={list.id}>
-                        <Link to={list.path} className="bd-on-lists__link">
-                            {list.name}
-                        </Link>
-                        {index < named.length - 1 ? ", " : rest > 0 ? ` ${words.onListsAnd} ` : ""}
-                    </Fragment>
-                ))}
-                {rest > 0 && (
-                    <button
-                        type="button"
-                        className="bd-on-lists__link bd-on-lists__more"
-                        aria-haspopup="dialog"
-                        onClick={(event) => onMore(event.currentTarget)}
-                    >
-                        {words.onListsMore(rest)}
-                    </button>
-                )}
-            </span>
-        </p>
-    );
-}
-
-/**
- * The library buttons. A guest's buttons lead to sign-in. A signed-in player adds the game to the collection through
- * the picker, or toggles the wishlist. A game in the collection shows its status instead, which opens the picker again.
- */
-function LibraryActions({
-    screen,
-    name,
-    image,
-    phone,
-}: {
-    screen: GameScreen;
-    name: string;
-    image: ImageSources | null | undefined;
-    phone: boolean;
-}) {
-    const app = useApp();
-    const library = useObservable(screen.library);
-    const lists = useObservable(screen.lists);
-    const picker = usePickerTarget(screen.picker);
-    // The picker hangs under the row of buttons on a computer, as the design draws it, so it stays where it opened
-    // when the button's label changes from "Add to collection" to a status.
-    const row = useRef<HTMLDivElement>(null);
-    const standing: Standing =
-        library.kind.name === "InCollection" || library.kind.name === "OnWishlist" ? library.kind.name : "NotInLibrary";
-    const status = library.kind.name === "InCollection" ? (library.status?.name ?? null) : null;
-    const open = (opener: HTMLButtonElement) =>
-        picker.open({ gameId: screen.libraryGameId, name, opener, image, standing, status, row: row.current });
-    const intent = picker.prefetch(screen.libraryGameId);
-    const size = phone ? "lg" : "md";
-    let buttons: ReactNode;
-    switch (library.kind.name) {
-        case "Unknown":
-            buttons = <span className="bd-hero-library-wait" aria-hidden="true" />;
-            break;
-        case "SignedOut":
-            buttons = (
-                <>
-                    <ButtonLink to={app.routes.signIn()} variant="primary" size={size}>
-                        {strings.game.addToCollection}
-                    </ButtonLink>
-                    {phone ? (
-                        <Link
-                            to={app.routes.signIn()}
-                            className="bd-wish-round"
-                            aria-label={strings.game.addToWishlist}
-                        >
-                            <Icon name="heart" size={20} strokeWidth={1.8} />
-                        </Link>
-                    ) : (
-                        <ButtonLink to={app.routes.signIn()} variant="ink" icon="heart">
-                            {strings.game.wishlist}
-                        </ButtonLink>
-                    )}
-                </>
-            );
-            break;
-        case "Failed":
-            buttons = (
-                <Button variant="ink" icon="retry" onClick={() => screen.retryLibrary()}>
-                    {strings.game.libraryUnavailable}
-                </Button>
-            );
-            break;
-        case "InCollection":
-            buttons = (
-                <Button
-                    variant="inverse"
-                    size={size}
-                    icon="check"
-                    trailingIcon="chevronDown"
-                    aria-haspopup="dialog"
-                    aria-label={strings.game.changeStatus(
-                        library.status
-                            ? strings.libraryNotice.status[library.status.name]
-                            : strings.game.addToCollection,
-                    )}
-                    onClick={(event) => open(event.currentTarget)}
-                    {...intent}
-                >
-                    {library.status ? strings.libraryNotice.status[library.status.name] : strings.game.addToCollection}
-                </Button>
-            );
-            break;
-        default: {
-            const wished = library.kind.name === "OnWishlist";
-            buttons = (
-                <>
-                    <Button
-                        variant="primary"
-                        size={size}
-                        aria-haspopup="dialog"
-                        onClick={(event) => open(event.currentTarget)}
-                        {...intent}
-                    >
-                        {strings.game.addToCollection}
-                    </Button>
-                    {phone ? (
-                        <button
-                            type="button"
-                            className={classes("bd-wish-round", wished && "is-selected")}
-                            aria-label={wished ? strings.game.onWishlist : strings.game.addToWishlist}
-                            aria-pressed={wished}
-                            onClick={() => screen.toggleWishlist()}
-                        >
-                            <Icon name="heart" size={20} strokeWidth={1.8} />
-                        </button>
-                    ) : (
-                        <Button
-                            variant="ink"
-                            icon="heart"
-                            aria-pressed={wished}
-                            onClick={() => screen.toggleWishlist()}
-                        >
-                            {wished ? strings.game.onWishlist : strings.game.wishlist}
-                        </Button>
-                    )}
-                </>
-            );
-        }
-    }
-    return (
-        <>
-            <div
-                ref={row}
-                className={
-                    phone ? "bd-detail-phone-actions" : "bd-detail-actions__buttons bd-detail-actions__buttons--tight"
-                }
-            >
-                {buttons}
+        <div className="bd-game-hero bd-game-hero--skeleton">
+            <div className="bd-game-hero__inner">
+                {phone && <div className="bd-game-top" />}
+                <div className="bd-game-hero__lead">
+                    <div className="bd-game-hero__side">
+                        <Skeleton className="bd-game-skeleton__cover" />
+                    </div>
+                    <div className="bd-game-hero__main">
+                        <div className="bd-game-hero__head">
+                            <div className="bd-game-hero__headline">
+                                <Skeleton className="bd-game-skeleton__title" />
+                            </div>
+                        </div>
+                        {!phone && info}
+                    </div>
+                </div>
+                {phone && info}
             </div>
-            {lists.length > 0 && library.kind.name !== "SignedOut" && <OnYourLists lists={lists} onMore={open} />}
-            <PickerHost picker={screen.picker} commit={picker.commit} target={picker.target} onClose={picker.close} />
-        </>
+            <p className="bd-visually-hidden" role="status">
+                {strings.detail.loading}
+            </p>
+        </div>
     );
 }

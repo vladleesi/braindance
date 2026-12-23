@@ -309,6 +309,10 @@ internal fun CollectionPickerContent(
     val open = state as? PickerState.Open
     val standing = open?.standing ?: target.expected
     val enabled = open != null
+    val showStatuses = target.part != PickerPart.Lists
+    val showLists = target.part != PickerPart.Status
+    // The statuses alone are a menu: a decision, even the status already chosen, closes the sheet.
+    val statusesAlone = target.part == PickerPart.Status
     val newListFocus = remember { FocusRequester() }
     val rowFocus = remember { mutableMapOf<String, FocusRequester>() }
     var creating by remember { mutableStateOf(false) }
@@ -353,7 +357,7 @@ internal fun CollectionPickerContent(
                 }
             }
         }
-        target.fromList?.let { list ->
+        target.fromList?.takeIf { showLists }?.let { list ->
             // Ready before the lists are read, and gone once they say the game is no longer on this one.
             val off = open?.listsKnown == true && open.lists.none { it.list.id == list.id && it.ticked }
             if (!off) {
@@ -370,16 +374,28 @@ internal fun CollectionPickerContent(
         if (standing == GameStanding.OnWishlist) {
             item(key = "note") { WishlistNote() }
         }
-        item(key = "status") { SectionTitle(Res.string.library_picker_status, Res.string.library_picker_pick_one) }
-        item(key = "statuses") {
-            val selected = (standing as? GameStanding.InCollection)?.status
-            Column(modifier = Modifier.selectableGroup()) {
-                for (status in PickerStatuses) {
-                    StatusRow(status, selected == status, enabled) { actions.onPickStatus(status) }
+        if (showStatuses) {
+            if (!statusesAlone) {
+                item(key = "status") {
+                    SectionTitle(Res.string.library_picker_status, Res.string.library_picker_pick_one)
+                }
+            }
+            item(key = "statuses") {
+                val selected = (standing as? GameStanding.InCollection)?.status
+                Column(modifier = Modifier.selectableGroup()) {
+                    for (status in PickerStatuses) {
+                        val chosen = selected == status
+                        StatusRow(status = status, chosen = chosen, enabled = enabled, hints = !statusesAlone) {
+                            // The status already chosen changes nothing, and in the statuses alone it still decides.
+                            if (!chosen) actions.onPickStatus(status)
+                            if (statusesAlone) actions.onDone()
+                        }
+                    }
                 }
             }
         }
-        item(key = "divider1") { Divider() }
+        if (showStatuses && showLists) item(key = "divider1") { Divider() }
+        if (!showLists) return@LazyColumn
         item(key = "lists") { SectionTitle(Res.string.library_picker_lists, Res.string.library_picker_any_number) }
         // The list names are on hand once the overview is read, and their ticks once the game is: until then each
         // keeps its row, so nothing moves when the ticks arrive.
@@ -589,11 +605,12 @@ private fun StatusRow(
     status: LibraryStatus,
     chosen: Boolean,
     enabled: Boolean,
+    hints: Boolean,
     onPick: () -> Unit,
 ) {
     val label = status.label()
     val hint = stringResource(status.hint())
-    val named = stringResource(Res.string.library_picker_option, label, hint)
+    val named = if (hints) stringResource(Res.string.library_picker_option, label, hint) else label
     Row(
         modifier =
             Modifier
@@ -601,9 +618,15 @@ private fun StatusRow(
                 .heightIn(min = RowHeight)
                 .clip(CornerShapes.row)
                 .background(if (chosen) control else Color.Transparent)
-                .selectable(selected = chosen, enabled = enabled, role = Role.RadioButton) { if (!chosen) onPick() }
-                .clearAndSetSemantics { contentDescription = named }
-                .padding(horizontal = RowInset),
+                .selectable(
+                    selected = chosen,
+                    enabled = enabled,
+                    role = Role.RadioButton,
+                    onClick = onPick,
+                ).clearAndSetSemantics {
+                    contentDescription =
+                        named
+                }.padding(horizontal = RowInset),
         horizontalArrangement = Arrangement.spacedBy(Dimens.space3),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -613,13 +636,15 @@ private fun StatusRow(
             style = productType.label.copy(fontWeight = if (chosen) FontWeight.SemiBold else FontWeight.Medium),
             color = foreground,
         )
-        Text(
-            text = hint,
-            style = productType.caption,
-            color = textMuted,
-            textAlign = TextAlign.End,
-            modifier = Modifier.weight(1f),
-        )
+        if (hints) {
+            Text(
+                text = hint,
+                style = productType.caption,
+                color = textMuted,
+                textAlign = TextAlign.End,
+                modifier = Modifier.weight(1f),
+            )
+        }
     }
 }
 

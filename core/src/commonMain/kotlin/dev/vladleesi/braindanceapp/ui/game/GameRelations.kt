@@ -52,6 +52,8 @@ data class VersionOption(
     val id: Int,
     val label: String?,
     val kind: GameKind,
+    /** The year the version came out, when the API says. */
+    val year: Int? = null,
 )
 
 /** The game's versions, of which [selectedId] is the one the page shows. Only built for two versions or more. */
@@ -60,6 +62,12 @@ data class VersionSelector(
     val selectedId: Int,
 ) {
     val selected: VersionOption? get() = options.firstOrNull { it.id == selectedId }
+
+    /** The year to show after [option]'s name: only when another version has the same name, so the two tell apart. */
+    fun yearToTellApart(option: VersionOption): Int? {
+        val name = option.label ?: return null
+        return option.year?.takeIf { options.count { it.label == name } > 1 }
+    }
 }
 
 enum class RelatedCategory {
@@ -147,7 +155,12 @@ private fun List<FamilyGame>.versionSelector(
         mapNotNull { variant ->
             val id = variant.id?.takeIf { it != pageId } ?: return@mapNotNull null
             val name = variant.name?.takeIf(String::isNotBlank) ?: return@mapNotNull null
-            VersionOption(id = id, label = variant.label?.takeIf(String::isNotBlank) ?: name, kind = variant.kind())
+            VersionOption(
+                id = id,
+                label = variant.label?.takeIf(String::isNotBlank) ?: name,
+                kind = variant.kind(),
+                year = variant.firstReleaseDate?.utcYearOrNull(),
+            )
         }.distinctBy { it.id }
     val unlisted =
         selected

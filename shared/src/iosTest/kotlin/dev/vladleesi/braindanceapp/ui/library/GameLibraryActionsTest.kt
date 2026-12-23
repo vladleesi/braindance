@@ -12,7 +12,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -20,7 +22,6 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsOff
-import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -36,13 +37,14 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** The hero's library buttons (C3-13): each state of the library, and what each button does. */
+/** Your row in the hero: each state of the library, and what each pill does. */
 @OptIn(ExperimentalTestApi::class)
 class GameLibraryActionsTest {
     private val events = mutableListOf<String>()
     private val commands =
         GameLibraryCommands(
-            openPicker = { events += "picker" },
+            openStatus = { events += "status" },
+            openLists = { events += "lists" },
             toggleWishlist = { events += "wishlist" },
             signIn = { events += "signIn" },
             retry = { events += "retry" },
@@ -51,59 +53,60 @@ class GameLibraryActionsTest {
     private fun ComposeUiTest.actions(
         state: GameLibraryState,
         switching: Boolean = false,
-        fillWidth: Boolean = true,
         focus: FocusRequester = FocusRequester(),
+        listsFocus: FocusRequester = FocusRequester(),
     ) {
         with(ScreenHarness()) {
             show {
                 Box(
                     Modifier.size(360.dp, 200.dp),
-                ) { GameLibraryActions(state, switching, fillWidth, commands, focus) }
+                ) { GameLibraryActions(state, switching, commands, focus, listsFocus) }
             }
         }
         waitForIdle()
     }
 
     @Test
-    fun aGameNotInTheLibraryOffersTheCollectionPickerAndATogglingHeart() =
+    fun aGameNotInTheLibraryOffersTheStatusPartTheWishlistAndTheListsPart() =
         runComposeUiTest {
             actions(GameLibraryState.NotInLibrary)
-            onNodeWithText("Add to collection").performClick()
+            onNodeWithContentDescription("Add to collection: choose a status").performClick()
             val heart = onNodeWithContentDescription("Add to wishlist")
             heart.assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Checkbox))
             heart.assertIsOff().performClick()
-            assertEquals(listOf("picker", "wishlist"), events)
+            onNodeWithText("Add to list").performClick()
+            assertEquals(listOf("status", "wishlist", "lists"), events)
         }
 
     @Test
-    fun aWishlistedGameShowsThePressedHeart() =
+    fun aWishlistedGameHasOneWhiteOnWishlistPillAndNoWishlistToggle() =
         runComposeUiTest {
             actions(GameLibraryState.OnWishlist)
-            onNodeWithContentDescription("On wishlist")
-                .assertIsOn()
-                .assert(SemanticsMatcher.expectValue(SemanticsProperties.ToggleableState, ToggleableState.On))
-        }
-
-    @Test
-    fun aGameInTheCollectionShowsItsStatusInsteadOfTheHeart() =
-        runComposeUiTest {
-            actions(GameLibraryState.InCollection(LibraryStatus.Playing))
-            onNodeWithContentDescription("Playing. Change status or lists").performClick()
-            assertEquals(listOf("picker"), events)
+            onNodeWithContentDescription("On your wishlist. Change").performClick()
+            assertEquals(listOf("status"), events)
             assertEquals(0, onAllNodes(hasContentDescription("Add to wishlist")).fetchSemanticsNodes().size)
-            assertEquals(0, onAllNodes(hasContentDescription("On wishlist")).fetchSemanticsNodes().size)
+            onNodeWithText("Add to list").assertExists()
         }
 
     @Test
-    fun theStatusButtonHasOneLabelAndDoesNotReadItsTextAfterIt() =
+    fun aGameInTheCollectionNamesItsStatusOnTheWhitePillAndOffersNoWishlist() =
         runComposeUiTest {
             actions(GameLibraryState.InCollection(LibraryStatus.Playing))
-            val button = onNodeWithContentDescription("Playing. Change status or lists")
+            onNodeWithContentDescription("In your collection: Playing. Change").performClick()
+            assertEquals(listOf("status"), events)
+            assertEquals(0, onAllNodes(hasContentDescription("Add to wishlist")).fetchSemanticsNodes().size)
+            onNodeWithText("Add to list").performClick()
+            assertEquals(listOf("status", "lists"), events)
+        }
+
+    @Test
+    fun theStatusPillHasOneLabelAndDoesNotReadItsTextAfterIt() =
+        runComposeUiTest {
+            actions(GameLibraryState.InCollection(LibraryStatus.Playing))
+            val button = onNodeWithContentDescription("In your collection: Playing. Change")
             val config = button.fetchSemanticsNode().config
-            // The label stands for the visible text, so a screen reader reads it once: "Playing. Change status or
-            // lists" and not "Playing. Change status or lists, Playing".
-            assertEquals(listOf("Playing. Change status or lists"), config[SemanticsProperties.ContentDescription])
-            assertTrue(SemanticsProperties.Text !in config, "the visible text is not read after the label")
+            // The label stands for the visible text, so a screen reader reads it once.
+            assertEquals(listOf("In your collection: Playing. Change"), config[SemanticsProperties.ContentDescription])
             button.assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
         }
 
@@ -112,18 +115,20 @@ class GameLibraryActionsTest {
         runComposeUiTest {
             actions(GameLibraryState.InCollection(null))
             onNodeWithText("Add to collection").performClick()
-            assertEquals(listOf("picker"), events)
+            assertEquals(listOf("status"), events)
         }
 
     @Test
-    fun aGuestsButtonsLeadToSignInAndTheHeartIsAPlainButton() =
+    fun aGuestsPillsAllLeadToSignInWithALineSayingSo() =
         runComposeUiTest {
             actions(GameLibraryState.SignedOut)
             onNodeWithText("Add to collection").performClick()
             val heart = onNodeWithContentDescription("Add to wishlist")
             heart.assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.ToggleableState))
             heart.performClick()
-            assertEquals(listOf("signIn", "signIn"), events)
+            onNodeWithText("Add to list").performClick()
+            onNodeWithText("Signed out. Sign in to save it.").performFirstLinkClick()
+            assertEquals(listOf("signIn", "signIn", "signIn", "signIn"), events)
         }
 
     @Test
@@ -135,39 +140,40 @@ class GameLibraryActionsTest {
         }
 
     @Test
-    fun whileTheStateIsUnknownOrAVersionSwitchesThereIsOnlyAPlaceholderWithNothingToPress() =
+    fun whileTheStateIsUnknownOrAVersionSwitchesThereAreOnlyPlaceholdersWithNothingToPress() =
         runComposeUiTest {
             actions(GameLibraryState.NotInLibrary, switching = true)
             assertEquals(0, onAllNodes(hasText("Add to collection")).fetchSemanticsNodes().size)
             assertEquals(0, onAllNodes(hasContentDescription("Add to wishlist")).fetchSemanticsNodes().size)
+            assertEquals(0, onAllNodes(hasText("Add to list")).fetchSemanticsNodes().size)
         }
 
     @Test
-    fun aWideLayoutLabelsTheWishlistButtonAndKeepsItToggling() =
-        runComposeUiTest {
-            actions(GameLibraryState.OnWishlist, fillWidth = false)
-            onNodeWithText("On wishlist").assertIsOn().performClick()
-            assertEquals(listOf("wishlist"), events)
-        }
-
-    @Test
-    fun theSameFocusRequesterServesTheMainButtonWhicheverStateItIsIn() =
+    fun theWhitePillAndTheListsPillEachKeepTheirOwnFocusWhicheverStateTheRowIsIn() =
         runComposeUiTest {
             val focus = FocusRequester()
+            val listsFocus = FocusRequester()
             var state by mutableStateOf<GameLibraryState>(GameLibraryState.NotInLibrary)
             with(ScreenHarness()) {
-                show { Box(Modifier.size(360.dp, 200.dp)) { GameLibraryActions(state, false, true, commands, focus) } }
+                show {
+                    Box(Modifier.size(360.dp, 200.dp)) {
+                        GameLibraryActions(state, false, commands, focus, listsFocus)
+                    }
+                }
             }
             waitForIdle()
             state = GameLibraryState.InCollection(LibraryStatus.Playing)
             waitForIdle()
             focus.requestFocus()
             waitForIdle()
-            onNodeWithContentDescription("Playing. Change status or lists").assertIsFocused()
+            onNodeWithContentDescription("In your collection: Playing. Change").assertIsFocused()
+            listsFocus.requestFocus()
+            waitForIdle()
+            onNodeWithText("Add to list").assertIsFocused()
         }
 
     @Test
-    fun thePlaceholderKeepsTheHeightOfTheButtons() =
+    fun thePlaceholdersKeepTheHeightOfThePills() =
         runComposeUiTest {
             var state by mutableStateOf<GameLibraryState>(GameLibraryState.Unknown)
             with(ScreenHarness()) {
@@ -176,8 +182,8 @@ class GameLibraryActionsTest {
                         GameLibraryActions(
                             state,
                             false,
-                            true,
                             commands,
+                            remember { FocusRequester() },
                             remember { FocusRequester() },
                             Modifier.testTag("actions"),
                         )
@@ -187,41 +193,89 @@ class GameLibraryActionsTest {
             waitForIdle()
             assertTrue(onAllNodes(hasText("Add to collection")).fetchSemanticsNodes().isEmpty())
             val placeholder = onNodeWithTag("actions").fetchSemanticsNode().size.height
-            state = GameLibraryState.NotInLibrary
+            state = GameLibraryState.OnWishlist
             waitForIdle()
-            val buttons = onNodeWithTag("actions").fetchSemanticsNode().size.height
-            assertEquals(buttons, placeholder, "nothing moves when the buttons arrive")
+            val pills = onNodeWithTag("actions").fetchSemanticsNode().size.height
+            assertEquals(pills, placeholder, "nothing moves when the pills arrive")
         }
 
     private fun ComposeUiTest.onLists(lists: List<GameOnList>) {
         with(ScreenHarness()) {
             show {
                 Box(Modifier.size(360.dp, 200.dp)) {
-                    OnYourLists(lists, onOpenList = { events += "list $it" }, onShowAll = { events += "all" })
+                    OnYourLists(lists, onOpenList = { events += "list $it" }, resetKey = 1)
                 }
             }
         }
         waitForIdle()
     }
 
+    private val four =
+        listOf(
+            "Co-op nights",
+            "Favorites",
+            "Soulslikes",
+            "Short",
+        ).mapIndexed { index, name -> GameOnList("l$index", name) }
+
     @Test
-    fun theListsAGameIsOnAreNamedAsLinksAndTheRestPastTwoAreCounted() =
+    fun theListsAGameIsOnAreNamedAsLinksAndTheRestPastTwoAreCountedInAPill() =
         runComposeUiTest {
-            val lists =
-                listOf("Co-op nights", "Favorites", "Soulslikes", "Short").mapIndexed { index, name ->
-                    GameOnList("l$index", name)
-                }
-            onLists(lists)
-            val line = onNodeWithText("On your lists: Co-op nights, Favorites and 2 more")
+            onLists(four)
+            val line = onNodeWithText("On your lists: Co-op nights, Favorites")
             line.performFirstLinkClick { (it.item as LinkAnnotation.Clickable).tag == "l1" }
-            line.performFirstLinkClick { (it.item as LinkAnnotation.Clickable).tag == "more" }
-            assertEquals(listOf("list l1", "all"), events)
+            assertEquals(listOf("list l1"), events)
+            val more = onNodeWithText("+2 more")
+            more.assert(SemanticsMatcher.keyIsDefined(SemanticsActions.Expand))
+            assertEquals(
+                "Show 2 more lists",
+                more
+                    .fetchSemanticsNode()
+                    .config
+                    .getOrNull(SemanticsActions.OnClick)
+                    ?.label,
+            )
         }
 
     @Test
-    fun twoListsAreBothNamedWithNothingCounted() =
+    fun thePillOpensTheRestInPlaceAndShowLessClosesThemAgain() =
+        runComposeUiTest {
+            onLists(four)
+            onNodeWithText("+2 more").performClick()
+            onNodeWithText("On your lists: Co-op nights, Favorites, Soulslikes, Short").assertExists()
+            val less = onNodeWithText("Show less")
+            less.assert(SemanticsMatcher.keyIsDefined(SemanticsActions.Collapse))
+            less.performClick()
+            onNodeWithText("On your lists: Co-op nights, Favorites").assertExists()
+            assertEquals(emptyList(), events, "it opens no picker")
+        }
+
+    @Test
+    fun twoListsAreBothNamedWithNoPill() =
         runComposeUiTest {
             onLists(listOf(GameOnList("a", "Co-op nights"), GameOnList("b", "Favorites")))
             onNodeWithText("On your lists: Co-op nights, Favorites").assertExists()
+            assertEquals(0, onAllNodes(hasText("+0 more")).fetchSemanticsNodes().size)
+            assertEquals(0, onAllNodes(hasText("Show less")).fetchSemanticsNodes().size)
+        }
+
+    @Test
+    fun theListsLineStartsClosedAgainForAnotherEdition() =
+        runComposeUiTest {
+            var edition by mutableStateOf(1)
+            with(ScreenHarness()) {
+                show {
+                    Box(Modifier.size(360.dp, 200.dp)) {
+                        OnYourLists(four, onOpenList = {}, resetKey = edition)
+                    }
+                }
+            }
+            waitForIdle()
+            onNodeWithText("+2 more").performClick()
+            onNodeWithText("Show less").assertExists()
+            edition = 2
+            waitForIdle()
+            onNodeWithText("+2 more").assertExists()
+            assertEquals(0, onAllNodes(hasText("Show less")).fetchSemanticsNodes().size)
         }
 }

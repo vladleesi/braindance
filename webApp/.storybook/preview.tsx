@@ -8,7 +8,8 @@ import { definePreview } from "@storybook/react-vite";
 import type { BraindanceWeb } from "braindance";
 import { type ReactNode, useState } from "react";
 import { action } from "storybook/actions";
-import { AppProvider } from "../src/app/bridge/AppContext";
+import { AppProvider, PreferencesProvider } from "../src/app/bridge/AppContext";
+import type { Preferences } from "../src/app/bridge/preferences";
 import { ThemeProvider } from "../src/app/components/shell/Theme";
 import { RouterProvider } from "../src/app/router/RouterContext";
 import { Router } from "../src/app/router/router";
@@ -32,6 +33,24 @@ function themeOnlyApp(light: boolean): BraindanceWeb {
     const state = { get: () => view, subscribe: () => () => {} };
     // Anything else a story reads from the app fails loudly with a TypeError instead of showing made-up data.
     return { theme: { state } } as unknown as BraindanceWeb;
+}
+
+/**
+ * The theme the toolbar chose, as the page's preferences give it: the theme provider reads them, and without them it
+ * would follow this browser's own setting and ignore the toolbar. Each theme's view is one object, as above.
+ */
+const storyPreferences: Record<Theme, Preferences> = {
+    dark: themeOnlyPreferences(false),
+    light: themeOnlyPreferences(true),
+};
+
+function themeOnlyPreferences(light: boolean): Preferences {
+    const view = { mode: light ? "light" : "dark", lightOverride: light };
+    const store = <T,>(value: T) => ({ get: () => value, subscribe: () => () => {} });
+    return {
+        theme: { state: store(view), choose: () => {} },
+        libraryView: { state: store("grid"), choose: () => {} },
+    } as unknown as Preferences;
 }
 
 /** No address is an app page here, so links show their href and a click only logs where it would go. */
@@ -80,18 +99,20 @@ export default definePreview({
     decorators: [
         (Story, { globals, viewMode }) => (
             <AppProvider app={storyApps[globals.theme === "light" ? "light" : "dark"]}>
-                <ThemeProvider>
-                    <StoryRouter>
-                        {/* Docs pages stay light, so each story there sits on the theme's own page colour. */}
-                        {viewMode === "docs" ? (
-                            <div className="sb-docs-canvas">
+                <PreferencesProvider preferences={storyPreferences[globals.theme === "light" ? "light" : "dark"]}>
+                    <ThemeProvider>
+                        <StoryRouter>
+                            {/* Docs pages stay light, so each story there sits on the theme's own page colour. */}
+                            {viewMode === "docs" ? (
+                                <div className="sb-docs-canvas">
+                                    <Story />
+                                </div>
+                            ) : (
                                 <Story />
-                            </div>
-                        ) : (
-                            <Story />
-                        )}
-                    </StoryRouter>
-                </ThemeProvider>
+                            )}
+                        </StoryRouter>
+                    </ThemeProvider>
+                </PreferencesProvider>
             </AppProvider>
         ),
     ],

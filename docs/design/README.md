@@ -72,7 +72,8 @@ Neutrals do the work. Cyan alone is reserved for the keyboard focus ring (`focus
 
 **The hero is always Ink.** `hero` `#0A0D14`, `heroText` `#F4F6FA`, `heroTextMuted` `#A9B1C2`, `heroLine`
 `#39414F`, and `heroControl` `#1B202B` are the same in both themes. Cover art stays in full color under an Ink
-scrim: left to right on wide layouts, top to bottom on phones. For hairlines inside the hero, `heroDivider` uses the
+fade: a game's hero fades the picture into Ink from the top down (clear, 80% Ink 112 px down, then Ink) behind the
+title block on a computer, and over the picture itself on phones. For hairlines inside the hero, `heroDivider` uses the
 dark theme's `line`. In the light theme, the page below the hero uses the light palette. The web's Home banner is the
 one exception: it follows the theme, as the Home banner pattern below describes.
 
@@ -92,7 +93,7 @@ Headings use −2% to −3% letter spacing. Sentence case everywhere. Styles liv
 
 | Style | Desktop | Phone | Use |
 | --- | --- | --- | --- |
-| `displayLg` | 48 / 1.05 Bold | `titleMobile` 28 (`longTitleMobile` 26) | Game title |
+| `displayLg` | 48 / 1.05 Bold (`gameTitleLong` 40 over 40 characters) | `gameTitleMobile` 26 (`gameTitleMobileLong` 20 over 40) | Game title |
 | `display` | 44 / 1.1 Bold | `homeTitleMobile` 30 | Home headline |
 | `title` | 32 Bold | `pageTitleMobile` 22 | Page title without a hero |
 | `h2` | 22 / 1.3 Bold | `h2Mobile` 20 | Section heading |
@@ -138,9 +139,14 @@ Headings use −2% to −3% letter spacing. Sentence case everywhere. Styles liv
   `CrumbRow` in `Breadcrumb.tsx`, with any action for the row, such as Share, at its end. `CrumbRow` takes the
   page's top padding into account and a hero's padding is the same 20 px. Don't place a bare `Breadcrumb` or add
   spacing above the row. Phones show Back in its place.
-- **Game details.** A main column and a `detailsRailWidth` 300 dp rail: Where to buy, Time to beat, About.
+- **Game details.** A main column (Overview, Media, Storyline and Related, Similar games) and a `detailsRailWidth`
+  300 dp rail: Where to buy, Time to beat, About. On the web the rail sticks 24 px under the header while the main
+  column scrolls, when the whole rail fits the window, and scrolls with the page when it does not. Phones and the apps
+  use one column: Overview, Media, Where to buy, Time to beat, About, Storyline and Related, Similar games. The media
+  thumbnails sit beside the preview when its section is 880 px wide or more, and under it otherwise.
 - **Control heights.** `controlSm` 36, `controlLg` 48 (regular buttons), `controlXl` 52 (phone primary button),
-  `touchMin` 44 minimum for anything tappable.
+  `touchMin` 44 minimum for anything tappable. The pills of a game's hero row are 44 tall, the editions 36 (40 on
+  phones), and the "+N more" pill 24.
 
 ## Shape
 
@@ -149,17 +155,38 @@ icon tiles), `row` 12 dp (`radiusLg`, hover rows, theme previews), `large` 16 dp
 for everything pressable or labelling. Icon buttons and the avatar are circles.
 
 Cards use a `surface` fill. Tags and badges have a 1 dp `line` border and no fill. Unselected chips use a neutral fill.
-The current edition and selected Related tab use the inverse colors and a checkmark. The trail marks the primary action.
+The selected Related tab uses the inverse colors and a checkmark. The current edition is a ring and a heavier label on
+the game page's hero. The trail marks the primary action of a screen, never the game page's white button.
 
 ## Patterns
 
 **Buttons.** Buttons follow the current theme by default. Use `ButtonPalette.OnDarkBackground` for buttons over
 artwork or another surface that stays dark in both themes.
 
-**Game hero.** Order: status badge, title, "Remake of …" link, facts (Release, Developer, Platforms), genre tags,
-scores, actions, coming-soon note. The cover is 204 × 272 dp on desktop and 112 × 149 dp on phones, with no trail.
-On desktop Web, the hero reserves artwork height at a 3.5:1 ratio, up to 60% of the window height. The cover and
-details sit at the bottom and can take more room when their content needs it.
+**Game hero.** Ink in both themes. The picture (key art) starts right under the header, 300 to 440 px tall (44% of the
+window) on a computer and 240 on phones, and the 204 × 272 cover reaches 136 px up into it (112 × 149 and 80 px on
+phones). A game without key art, or whose art fails to load, closes up on plain Ink: the cover is never the picture.
+Order beside the cover: the web's trail (above the title, without the game's own name, which stays for screen readers),
+status tags, the title, "Remake of …", the strap line, the editions, your row, the lists line, the platforms with the
+genre chips. The scores sit under the cover on a computer and last on phones. Phones put Back and Share over the
+picture and the tag above the title. Tablets in Android and iOS use the computer's hero with no trail, Share in the top
+bar, and one body column.
+
+- **Strap line.** "DATE / DEVELOPER" in 12 px 600 capitals with 0.16em spacing, `heroTextMuted`, at most two lines,
+  then a 2 px `heroDivider` rule at least 24 px long. Either part alone shows alone, neither shows no line. Screen
+  readers get a sentence ("Released Oct 29, 2026, developed by S-Game.").
+- **Status tags.** Slanted outlined tags (`bd-slant`, `SlantedTag`): skewed 12.5 degrees, 22 px tall, a 1.5 px ring
+  in `heroText`, 11 px italic 700 capitals.
+- **Editions.** Pills in the hero, one radio group named "Editions and updates": 36 px tall (40 on phones), the chosen
+  one a 1.5 px `heroText` ring that cannot be pressed again, the others `heroControl`. Names cut at 240 with the whole
+  name in the tooltip. A name that is not a plain edition has its kind after it ("The Final Draft · Update"), and
+  two editions with one name each show their year ("Deluxe Edition 2023").
+- **Your row.** Pills 44 tall, 8 apart, with no trail. One white pill (`heroText` fill): "Add to collection" before a
+  choice, then the status with its icon, or "On wishlist". It opens the picker's statuses. Tonal pills (`heroControl`):
+  "Wishlist" only before a choice, "Add to list", and Share on a computer. A guest's pills lead to sign-in, with "Signed
+  out. Sign in to save it." under them. While the answer is not there, two placeholders keep the row's size.
+- **The "+N more" pill.** Platforms, editions, and the lists line share one 24 px outlined control: "+N more", then
+  "Show less", opening the rest in place with the focus kept.
 
 **Event hero.** Ink in both themes, under the top bar. Order: the logo (450 dp wide beside the text from 720 dp of page
 width, otherwise across the width above it), the status tag, the title, the facts (Date and Time), and Watch with its
@@ -180,12 +207,13 @@ one placeholder of its size. A count whose section failed is left out. The Andro
 whole (an off-shape logo sits inside the frame on its plate), and giveaway images 460:215, GamerPower's own shape, so
 nothing is cropped. Event logos load at IGDB's original size.
 
-**Long and missing content.** Titles wrap and are never cut. The developer is one line with an ellipsis at 280 dp on
-desktop and up to two lines on phones. Platforms show three, then a 24 dp "+N" pill that expands the list in place. On a
+**Long and missing content.** A game's title is cut at three lines, and on a phone at five for a name over 40
+characters, with the whole name in the tooltip and for screen readers. The developer wraps to a second line in the
+strap line and is cut after it. Platforms show three, then a 24 dp "+N more" pill that expands the list in place. On a
 phone a finger may press anywhere on the fact, or on the web a 44 px frame around the pill. Editions and updates fold
-by one rule from `core` (`ChoiceFolding.kt`): a phone shows the chosen one and "Show N more", a wider layout six with
-the chosen one among them, and nothing folds when only one would be hidden. Missing data is hidden, never "Unknown" or
-"—". With one score, show one.
+by one rule from `core` (`ChoiceFolding.kt`): a phone shows two and a wider layout four, the one in view always among
+them, then "+N more", and nothing folds when only one would be hidden. The Related tabs keep their own rule: the
+selected tab and "Show N more". Missing data is hidden, never "Unknown" or "—". With one score, show one.
 
 **Sideways scrollers.** Every sideways scroller runs edge to edge on Android, iOS, and phone web: a shelf, the
 filter and status chips, the media strip, the library's chips. The row leaves the gutter, takes it back as padding, and
@@ -299,7 +327,7 @@ attention. Nothing else in the app asks this way.
 Undo or View list, with a 44 dp target. It stays 6 seconds, or 4 without an action, and waits while a sheet or dialog
 covers the page (`LibraryNoticeHost`, `Toast`).
 
-**Collection picker.** One picker adds a game to the collection and the lists, everywhere: the game page's buttons,
+**Collection picker.** One picker adds a game to the collection and the lists, everywhere: the game page's row,
 a cover's "…", a row's status pill and "…", and the phone's sheet. It opens ready from where the screen shows the game,
 so its statuses work at once, and only the list boxes wait while the game's lists are read, keeping their rows. It is a
 bottom sheet with a grabber on phones (`CollectionPickerSheet`), a popover under the button on computers that flips
@@ -313,9 +341,18 @@ filled with the inverse colour on a tinted row with a 600 label when chosen. Lis
 `PickerParts.tsx`), never a second menu. The status pill opens the picker's statuses alone: 240 px, the five rows, no
 hints, heading or footer, and a choice closes it. "…" opens the picker without its statuses where the pill shows them,
 the whole picker with the wishlist's note on the wishlist, and the whole picker starting with "Remove from" the list on
-a list, as the phone's sheet does there. A picker hangs 6 px under its button (the pill's from its left edge, "…"'s
-from its right) and opens upward near the window's bottom. Removal confirms with the Undo toast, never a question. Do
-not add a second dialog, menu, or component for a job an existing one already does.
+a list, as the phone's sheet does there. A list row's picker hangs 6 px under its button (the pill's from its left edge,
+"…"'s from its right) and opens upward near the window's bottom.
+
+**Picker parts on the game page.** The white pill opens the statuses (240 px), and "Add to list" the lists with their
+footer (340 px, the removal and Done in one row). Each hangs 8 px under the left edge of its own button, and a press on
+the same button closes it. A part is always under its button at its full size, never flipped above it and never capped
+to the window: the page scrolls to the rest (LIB-065). It stays where it opened even when its button moves, as it does
+when removing a game from the collection changes the row. The statuses on the wishlist carry the note that a pick moves
+the game into the collection. On phones the white pill opens a sheet of the statuses alone, which closes on a pick (even
+the status already chosen, which changes nothing), and Add to list a sheet of the lists, both under the game's header.
+Android and iOS open the same parts in their sheet. Removal confirms with the Undo toast, never a question. Do not add a
+second dialog, menu, or component for a job an existing one already does.
 
 **Sort.** The sort opens its own list on a computer, 272 px under the pill and lined up on its right, with a check on
 the current sort, and a "Sort by" sheet on a phone (`SortControl.tsx`). Android and iOS always use the sheet
@@ -351,7 +388,8 @@ With reduced motion on (`prefersReducedMotion()`), keep every state and drop the
   with a 3 dp offset (`focusRing`).
 - Use real semantics: radio roles for pickers, tab roles for Related, a selected state on the current navigation
   item, and a description on every icon-only button.
-- Never use color alone for state. Edition and Related selections show a checkmark, and radios show a dot.
+- Never use color alone for state. A Related selection shows a checkmark, an edition pill shows a ring and a heavier
+  label (and says it in its radio state), and radios show a dot.
 
 ## Writing
 
@@ -365,12 +403,15 @@ Sentence case. Buttons start with a verb ("Add to collection", "Sign in"). Dates
 | Primary, secondary, text, and icon buttons | [`Buttons.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/Buttons.kt) |
 | Chip (selectable) | [`Chip.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/Chip.kt) |
 | Tag (static, outlined) | [`Tag.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/Tag.kt) |
+| Slanted tag (hero status) | [`SlantedTag.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/SlantedTag.kt), `.bd-slant` in `ui.css` |
+| "+N more" pill | [`MorePill.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/MorePill.kt), [`MoreToggle.tsx`](../../webApp/src/app/components/detail/MoreToggle.tsx) |
+| Game hero, strap line, editions, and your row | [`GameDetailsHero.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/game/GameDetailsHero.kt), [`StrapLine.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/game/StrapLine.kt), [`HeroEditions.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/game/HeroEditions.kt), [`LibraryActions.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/library/LibraryActions.kt), [`GameHero.tsx`](../../webApp/src/app/components/detail/GameHero.tsx), [`GameRow.tsx`](../../webApp/src/app/components/detail/GameRow.tsx) |
 | Status badge | [`StatusBadge.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/StatusBadge.kt) |
 | Coming-soon note, card, and snackbar | [`ComingSoon.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/ComingSoon.kt) |
 | Cover card | [`GameCard.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/GameCard.kt), [`CardCover.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/CardCover.kt) |
 | Shelf and "See all" | [`CarouselSection.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/CarouselSection.kt) |
 | Home hero | [`HomeHero.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/home/HomeHero.kt) |
-| Hero facts and scores | [`HeroFacts.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/game/HeroFacts.kt), [`GameRatings.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/game/GameRatings.kt) |
+| Hero platforms and scores | [`HeroFacts.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/game/HeroFacts.kt), [`GameRatings.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/game/GameRatings.kt) |
 | Info card and link pill | [`InfoCard.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/InfoCard.kt) |
 | Action row | [`ActionRow.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/ActionRow.kt), [`GameRelationsSection.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/game/GameRelationsSection.kt) |
 | Disclosure button | [`DisclosureButton.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/DisclosureButton.kt) |

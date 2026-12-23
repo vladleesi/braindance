@@ -128,8 +128,8 @@ fun GameDetailsScreen(
             onOpenGame = { id -> navigator.open(GameDetailsRoute(id)) },
             // Versions share one page and change its address in place without adding a Back step.
             onSelectVersion = { id -> navigator.replace(route.withVersion(id)) },
-            libraryActions = { shown, switching, fillWidth ->
-                GameLibraryButtons(library, shown, switching, fillWidth)
+            libraryActions = { shown, switching ->
+                GameLibraryButtons(library, shown, switching)
             },
         )
         GameLibraryPicker(library)
@@ -146,7 +146,7 @@ private fun GameDetailsContent(
     onRetry: () -> Unit,
     onOpenGame: (Int) -> Unit,
     onSelectVersion: (Int) -> Unit,
-    libraryActions: @Composable (details: GameDetails, switching: Boolean, fillWidth: Boolean) -> Unit,
+    libraryActions: @Composable (details: GameDetails, switching: Boolean) -> Unit,
 ) {
     when (state) {
         is GameDetailsState.Error ->
@@ -193,7 +193,7 @@ private fun GameDetailsPage(
     onBackButtonPressed: () -> Unit,
     onOpenGame: (Int) -> Unit,
     onSelectVersion: (Int) -> Unit,
-    libraryActions: @Composable (details: GameDetails, switching: Boolean, fillWidth: Boolean) -> Unit,
+    libraryActions: @Composable (details: GameDetails, switching: Boolean) -> Unit,
 ) {
     val uriHandler = LocalUriHandler.current
 
@@ -223,9 +223,17 @@ private fun GameDetailsPage(
                     expanded = isLargeWindow,
                     // The hero is the first thing in the page, so the page's scroll is how far it has moved.
                     scrolledPx = { scrollState.value },
-                    libraryActions = { fillWidth ->
-                        libraryActions(state.gameDetails, state.isSwitchingVersion, fillWidth)
-                    },
+                    libraryActions = { libraryActions(state.gameDetails, state.isSwitchingVersion) },
+                    versions =
+                        state.gameDetails.relations.versions?.let { selector ->
+                            {
+                                HeroEditions(
+                                    selector = selector,
+                                    compact = !isLargeWindow,
+                                    onSelect = onSelectVersion,
+                                )
+                            }
+                        },
                     // Genres become chips once Discover can browse by genre; until then they are plain tags.
                     onGenreClick = null,
                     relation =
@@ -244,13 +252,6 @@ private fun GameDetailsPage(
                     onWatchOnYouTube = watchOnYouTube,
                     onOpenLink = { uriHandler.openExternalUrl(it) },
                     scrollState = scrollState,
-                    versions = {
-                        VersionSelectorBlock(
-                            selector = state.gameDetails.relations.versions,
-                            compact = !isLargeWindow,
-                            onSelect = onSelectVersion,
-                        )
-                    },
                     hasRelated =
                         state.gameDetails.relations.related
                             .isNotEmpty(),
@@ -281,6 +282,7 @@ private fun GameDetailsPage(
             scrolledPx = { scrollState.value },
             subtitle = state.gameDetails.releaseDate.orEmpty(),
             titleStyle = MaterialTheme.typography.subtitle1.copy(fontWeight = FontWeight.SemiBold),
+            circleButtons = true,
         )
     }
     if (media.isViewerOpen) {
@@ -291,10 +293,10 @@ private fun GameDetailsPage(
 }
 
 /**
- * The page under the hero, in one column: editions, overview, media, the cards (where to buy, time to beat, about),
+ * The page under the hero, in one column: overview, media, the cards (where to buy, time to beat, about),
  * storyline, related releases, and similar games, 40 dp apart.
  *
- * [versions] selects the edition or update. [related] shows linked releases when [hasRelated] is true.
+ * [related] shows linked releases when [hasRelated] is true.
  * [similar] draws the recommended games shelf with the modifier supplied by the layout.
  */
 @Suppress("LongParameterList")
@@ -307,7 +309,6 @@ private fun DetailsBody(
     onWatchOnYouTube: (GameMedia.YouTubeVideo) -> Unit = {},
     onOpenLink: (String) -> Unit = {},
     scrollState: ScrollState? = null,
-    versions: @Composable () -> Unit = {},
     hasRelated: Boolean = false,
     related: @Composable () -> Unit = {},
     similar: @Composable (modifier: Modifier) -> Unit = {},
@@ -345,7 +346,6 @@ private fun DetailsBody(
         verticalArrangement = Arrangement.spacedBy(Dimens.space10),
     ) {
         val readingColumn = Modifier.pageColumn(gutter).widthIn(max = Dimens.readableTextWidth)
-        Column(readingColumn) { versions() }
         if (hasOverview) Column(readingColumn) { overview() }
         if (!media.gallery.isEmpty) {
             DetailsMedia(
@@ -406,22 +406,6 @@ private fun rememberDelayedLoading(loading: Boolean): Boolean {
         }
     }
     return loading && shown
-}
-
-/** The selector of the game's versions, when it has more than one. */
-@Composable
-private fun VersionSelectorBlock(
-    selector: VersionSelector?,
-    compact: Boolean,
-    onSelect: (Int) -> Unit,
-) {
-    selector ?: return
-    GameVersionSelector(
-        selector = selector,
-        compact = compact,
-        onSelect = onSelect,
-        modifier = Modifier.widthIn(max = Dimens.readableTextWidth),
-    )
 }
 
 /**
@@ -678,7 +662,7 @@ private fun PreviewGameDetailsContent(
             onRetry = {},
             onOpenGame = {},
             onSelectVersion = {},
-            libraryActions = { _, _, _ -> },
+            libraryActions = { _, _ -> },
         )
     }
 }

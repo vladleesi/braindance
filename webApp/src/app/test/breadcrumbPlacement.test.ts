@@ -17,12 +17,18 @@ function sources(directory = app): string[] {
 }
 
 describe("Where a breadcrumb sits", () => {
-    it("is placed only through CrumbRow, so every page puts its trail in the same spot", () => {
+    it("is placed only through CrumbRow, so every page puts its trail in the same spot, but a game's hero", () => {
         const bare = sources()
             .filter((path) => !path.endsWith(join("ui", "Breadcrumb.tsx")))
             .filter((path) => /<Breadcrumb\b/.test(readFileSync(path, "utf8")))
             .map((path) => relative(app, path));
-        expect(bare).toEqual([]);
+        // A game's hero puts its trail above the title, inside the picture's fade, and no row of its own holds it.
+        expect(bare).toEqual([join("components", "detail", "GameHero.tsx")]);
+    });
+
+    it("leaves a game's own name out of its hero's trail, which sits right above the title", () => {
+        const hero = read("components/detail/GameHero.tsx");
+        expect(hero).toMatch(/<Breadcrumb items=\{crumbs\} onHero hideCurrent \/>/);
     });
 
     it("starts the same distance under the header in a hero and at the top of a page", () => {

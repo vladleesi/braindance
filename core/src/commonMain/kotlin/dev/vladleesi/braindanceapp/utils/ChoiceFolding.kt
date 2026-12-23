@@ -6,11 +6,14 @@ package dev.vladleesi.braindanceapp.utils
 // row stays short and the choice that is made stays in sight. Top-level rather than an object, which the web's
 // Kotlin chunk would carry as a class.
 
-/** Choices a phone shows before "Show N more": the selected one, so the row stays one line. */
+/** Tabs a phone shows before "Show N more": the selected one, so the row stays one line. */
 const val COMPACT_SHOWN_CHOICES = 1
 
-/** Choices a wider layout shows before "Show N more". The selected one is always among them. */
-const val WIDE_SHOWN_CHOICES = 6
+/** Editions a phone shows before "+N more". The edition in view is always among them. */
+const val COMPACT_SHOWN_EDITIONS = 2
+
+/** Editions a wider layout shows before "+N more". The edition in view is always among them. */
+const val WIDE_SHOWN_EDITIONS = 4
 
 /**
  * The choices a folded row shows: all of them when at most one would be hidden, since "Show 1 more" takes the room the

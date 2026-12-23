@@ -62,8 +62,6 @@ import dev.vladleesi.braindanceapp.resources.game_details_related_other_versions
 import dev.vladleesi.braindanceapp.resources.game_details_related_tab
 import dev.vladleesi.braindanceapp.resources.game_details_show_fewer
 import dev.vladleesi.braindanceapp.resources.game_details_show_more_choices
-import dev.vladleesi.braindanceapp.resources.game_details_version_base
-import dev.vladleesi.braindanceapp.resources.game_details_versions
 import dev.vladleesi.braindanceapp.resources.game_relation_for
 import dev.vladleesi.braindanceapp.resources.game_relation_of
 import dev.vladleesi.braindanceapp.resources.game_relation_part_of
@@ -83,7 +81,6 @@ import dev.vladleesi.braindanceapp.ui.style.productType
 import dev.vladleesi.braindanceapp.ui.style.text
 import dev.vladleesi.braindanceapp.ui.style.textMuted
 import dev.vladleesi.braindanceapp.utils.COMPACT_SHOWN_CHOICES
-import dev.vladleesi.braindanceapp.utils.WIDE_SHOWN_CHOICES
 import dev.vladleesi.braindanceapp.utils.designLineHeight
 import dev.vladleesi.braindanceapp.utils.focusRing
 import dev.vladleesi.braindanceapp.utils.foldedChoices
@@ -160,43 +157,6 @@ fun OriginLine(
 }
 
 /**
- * The game's versions as one row of chips: the base game and its editions and updates. The selected chip is the
- * version the page shows, marked by a check, an inverse fill, and the selected state for screen readers. Every
- * other chip opens its version.
- *
- * In a [compact] layout, more than two versions collapse to the selected one and a button that shows the rest, so the
- * row stays one line on a phone; wide layouts show up to [WIDE_SHOWN_CHOICES] before collapsing.
- */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-fun GameVersionSelector(
-    selector: VersionSelector,
-    compact: Boolean,
-    onSelect: (Int) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Dimens.space3)) {
-        Text(
-            text = stringResource(Res.string.game_details_versions),
-            style = productType.meta,
-            color = textMuted,
-        )
-        CollapsibleChoices(
-            choices = selector.options,
-            isSelected = { option -> option.id == selector.selectedId },
-            maxShown = if (compact) COMPACT_SHOWN_CHOICES else WIDE_SHOWN_CHOICES,
-            key = VersionOption::id,
-        ) { option, selected ->
-            Chip(
-                text = option.text(),
-                selected = selected,
-                onClick = if (selected) null else ({ onSelect(option.id) }),
-            )
-        }
-    }
-}
-
-/**
  * [choices] as a wrapping row of chips drawn by [chip], with the selected one always shown. More than one choice
  * beyond [maxShown] collapses the rest behind "Show N more". Only visible choices are composed, and the expanded
  * state survives configuration and selection changes.
@@ -238,9 +198,6 @@ private fun <T> CollapsibleChoices(
         }
     }
 }
-
-@Composable
-private fun VersionOption.text(): String = label ?: stringResource(Res.string.game_details_version_base)
 
 /**
  * The "Related" heading and, when there are several kinds, tabs that switch between them. Each tab names its kind
@@ -381,18 +338,6 @@ private fun RowThumbnail(game: RelatedGame) {
     }
 }
 
-private val PreviewSelector =
-    VersionSelector(
-        options =
-            listOf(
-                VersionOption(id = 1, label = null, kind = GameKind.GAME),
-                VersionOption(id = 2, label = "Game of the Year Edition", kind = GameKind.EDITION),
-                VersionOption(id = 3, label = "Complete Edition", kind = GameKind.EDITION),
-                VersionOption(id = 4, label = "Free Next-Gen Update", kind = GameKind.UPDATE),
-            ),
-        selectedId = 4,
-    )
-
 private val PreviewRelated =
     listOf(
         RelatedGroup(
@@ -419,16 +364,6 @@ internal fun GameRelationsPreview() {
             OriginLine(
                 origin = GameOrigin(GameKind.EXPANSION, OriginRelation.FOR, gameId = 1, gameName = "Sample Game"),
                 onOpenGame = {},
-            )
-            GameVersionSelector(
-                selector = PreviewSelector,
-                compact = true,
-                onSelect = {},
-            )
-            GameVersionSelector(
-                selector = PreviewSelector,
-                compact = false,
-                onSelect = {},
             )
             RelatedHeader(groups = PreviewRelated, selected = RelatedCategory.EXTRAS, onSelect = {})
             PreviewRelated.first().games.forEach { game -> RelatedGameRow(game = game, onClick = {}) }

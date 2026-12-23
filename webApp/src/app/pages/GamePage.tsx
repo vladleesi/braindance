@@ -1,14 +1,13 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import { type GamePage as GameDetails, type GameScreen, type GameView, ListKind, type VersionChip } from "braindance";
-import { Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useApp } from "../bridge/AppContext";
 import { useObservable } from "../bridge/useObservable";
 import { usePhoneLayout } from "../components/browse/PageParts";
 import { ShareButton } from "../components/browse/ShareButton";
 import { FailedPage, NotFoundBlock } from "../components/browse/StatusBlock";
-import { DetailBody, HeroSkeleton } from "../components/detail/DetailParts";
-import { GameHero } from "../components/detail/GameHero";
+import { GameHero, GameHeroSkeleton } from "../components/detail/GameHero";
 import {
     GameRail,
     hasRail,
@@ -17,8 +16,8 @@ import {
     Related,
     SimilarGames,
     Storyline,
-    Versions,
 } from "../components/detail/GameSections";
+import { useStickyWhenItFits } from "../components/detail/useStickyWhenItFits";
 import { ErrorBoundary } from "../components/shell/ErrorBoundary";
 import { useToast } from "../components/shell/Toast";
 import type { Crumb } from "../components/ui/Breadcrumb";
@@ -58,8 +57,9 @@ function canCrossFade(): boolean {
 const MEDIA_OVERLAY = "media";
 
 /**
- * A game's page: the hero, then editions, overview, media, storyline, related releases, and similar games beside the
- * rail. A version switch happens in place. The media viewer opens over the page in a history entry of its own.
+ * A game's page: the hero with its editions and your row, then the main column (overview, media, storyline, related
+ * releases, and similar games) beside the rail. A version switch happens in place. The media viewer opens over the
+ * page in a history entry of its own.
  */
 export default function GamePage({ page }: PageProps) {
     const app = useApp();
@@ -148,17 +148,21 @@ function GameContent({ game, view, holder }: { game: GameDetails; view: GameView
         />
     ) : undefined;
     const rail = hasRail(game) ? <GameRail game={game} /> : null;
-    const versions = game.versions.length > 1 && (
-        <Versions versions={game.versions} fold={(phone) => game.foldedVersions(phone)} onSelect={selectVersion} />
-    );
     const overview = (game.summary || game.highlights.length > 0 || game.adult) && <Overview game={game} />;
     const media = game.media.length > 0 && (
         <MediaSection game={game} selected={index} onSelect={setSelected} onOpen={openViewer} />
     );
     return (
         <div className={classes("bd-detail-page", switching && "bd-detail-page--switching")}>
-            <GameHero game={game} crumbs={gameCrumbs(app.routes, from, game.name)} share={share} screen={holder} />
-            <DetailBody
+            <GameHero
+                game={game}
+                crumbs={gameCrumbs(app.routes, from, game.name)}
+                share={share}
+                screen={holder}
+                fold={(compact) => game.foldedVersions(compact)}
+                onSelectVersion={selectVersion}
+            />
+            <GameBody
                 busy={loadingVersion}
                 main={
                     <>
@@ -167,16 +171,15 @@ function GameContent({ game, view, holder }: { game: GameDetails; view: GameView
                                 {strings.detail.updating}
                             </p>
                         )}
-                        {versions}
                         {overview}
                         {media}
                         {phone && rail && <div className="bd-rail">{rail}</div>}
                         {game.storyline && <Storyline text={game.storyline} />}
                         {game.related.length > 0 && <Related key={game.releaseId} groups={game.related} />}
+                        <SimilarGames similar={view.similar} />
                     </>
                 }
                 aside={phone ? undefined : rail}
-                after={<SimilarGames similar={view.similar} />}
             />
             {overlay === MEDIA_OVERLAY && game.media.length > 0 && (
                 <ErrorBoundary fallback={() => null} onError={viewerFailed}>
@@ -191,6 +194,25 @@ function GameContent({ game, view, holder }: { game: GameDetails; view: GameView
                         />
                     </Suspense>
                 </ErrorBoundary>
+            )}
+        </div>
+    );
+}
+
+/**
+ * The page under the hero: the main column and, on a computer, the side rail. The rail sticks under the header while
+ * the main column scrolls, when the whole of it fits the window, and scrolls with the page when it does not.
+ */
+function GameBody({ main, aside, busy }: { main: ReactNode; aside?: ReactNode; busy: boolean }) {
+    const rail = useRef<HTMLElement>(null);
+    const sticks = useStickyWhenItFits(rail, aside != null);
+    return (
+        <div className="bd-detail-body bd-detail-body--game" aria-busy={busy || undefined}>
+            <div className="bd-detail-main">{main}</div>
+            {aside && (
+                <aside ref={rail} className="bd-detail-aside" data-sticky={sticks || undefined}>
+                    {aside}
+                </aside>
             )}
         </div>
     );
@@ -221,16 +243,18 @@ function GameSkeleton() {
     const phone = usePhoneLayout();
     return (
         <div className="bd-detail-page">
-            <HeroSkeleton art="cover" />
-            <DetailBody
-                main={
-                    <>
+            <GameHeroSkeleton />
+            <div className="bd-detail-body bd-detail-body--game">
+                <div className="bd-detail-main">
+                    <Skeleton className="bd-detail-skeleton-block" />
+                    <Skeleton shape="art" />
+                </div>
+                {!phone && (
+                    <aside className="bd-detail-aside">
                         <Skeleton className="bd-detail-skeleton-block" />
-                        <Skeleton shape="art" />
-                    </>
-                }
-                aside={phone ? undefined : <Skeleton className="bd-detail-skeleton-block" />}
-            />
+                    </aside>
+                )}
+            </div>
         </div>
     );
 }

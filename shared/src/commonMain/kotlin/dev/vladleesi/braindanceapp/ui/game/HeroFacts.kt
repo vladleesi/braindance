@@ -7,14 +7,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.material.Text
@@ -32,6 +27,8 @@ import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.Placeholder
 import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.buildAnnotatedString
@@ -39,34 +36,25 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import dev.vladleesi.braindanceapp.resources.Res
-import dev.vladleesi.braindanceapp.resources.hero_fact_developer
 import dev.vladleesi.braindanceapp.resources.hero_fact_platforms
-import dev.vladleesi.braindanceapp.resources.hero_fact_release
-import dev.vladleesi.braindanceapp.resources.hero_platforms_less
-import dev.vladleesi.braindanceapp.resources.hero_platforms_more
+import dev.vladleesi.braindanceapp.resources.hero_less
+import dev.vladleesi.braindanceapp.resources.hero_more
 import dev.vladleesi.braindanceapp.resources.hero_platforms_more_description
-import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.CornerShapes
 import dev.vladleesi.braindanceapp.ui.style.Dimens
-import dev.vladleesi.braindanceapp.ui.style.hero
 import dev.vladleesi.braindanceapp.ui.style.heroDivider
 import dev.vladleesi.braindanceapp.ui.style.heroLine
 import dev.vladleesi.braindanceapp.ui.style.heroText
 import dev.vladleesi.braindanceapp.ui.style.heroTextMuted
 import dev.vladleesi.braindanceapp.ui.style.productType
 import dev.vladleesi.braindanceapp.utils.designLineHeight
-import dev.vladleesi.braindanceapp.utils.placeholder
-import dev.vladleesi.braindanceapp.utils.smoothResize
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** Platforms listed before the "+N" pill. */
 private const val SHOWN_PLATFORMS = 3
-private val DeveloperMaxWidth = 280.dp
-private const val DEVELOPER_LINES_COMPACT = 2
 private const val PILL_ID = "platforms-toggle"
 
 /** Half an em of the 16 sp line, 8 dp, between the last name and the pill, as on the web. */
@@ -75,75 +63,6 @@ private const val PLATFORM_LINE_HEIGHT = 1.6f
 private val PillSidePadding = Dimens.space2
 private val PillHeight = 24.dp
 private val PillMinWidth = 32.dp
-private val FactGapDesktop = Dimens.space10
-
-/**
- * Release, developer and platforms in the hero, each with a small label over its value. A fact with no data is left
- * out: it is never written as "Unknown" or "—". Desktop sets them in one row. A [compact] hero sets them in a grid
- * between hairlines, with platforms across the full width.
- *
- * The developer is one line cut at 280 dp on desktop (the About card has the full name) and up to two lines on
- * phones. Platforms show their first three, then a "+N" pill that expands the list in place and becomes "Show less".
- */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-internal fun HeroFacts(
-    releaseDate: String?,
-    developer: String?,
-    platforms: List<String>,
-    compact: Boolean,
-    modifier: Modifier = Modifier,
-    placeholder: Boolean = false,
-) {
-    if (releaseDate == null && developer == null && platforms.isEmpty()) return
-    val release: (@Composable () -> Unit)? =
-        releaseDate?.let { date -> { Fact(Res.string.hero_fact_release) { FactValue(date) } } }
-    val developerFact: (@Composable () -> Unit)? =
-        developer?.let { name ->
-            {
-                Fact(
-                    Res.string.hero_fact_developer,
-                    modifier = if (compact) Modifier else Modifier.widthIn(max = DeveloperMaxWidth),
-                ) {
-                    FactValue(text = name, maxLines = if (compact) DEVELOPER_LINES_COMPACT else 1)
-                }
-            }
-        }
-    val platformFact: (@Composable () -> Unit)? =
-        platforms.takeIf { it.isNotEmpty() }?.let { names ->
-            { PlatformFact(names) }
-        }
-    val shape = Modifier.placeholder(visible = placeholder, shape = CornerShapes.small).smoothResize()
-    if (compact) {
-        Column(
-            modifier =
-                modifier
-                    .fillMaxWidth()
-                    .hairlines()
-                    .padding(vertical = Dimens.space3 + Dimens.micro)
-                    .then(shape),
-            verticalArrangement = Arrangement.spacedBy(Dimens.space3),
-        ) {
-            if (release != null || developerFact != null) {
-                Row(horizontalArrangement = Arrangement.spacedBy(Dimens.space4)) {
-                    release?.let { Box(Modifier.weight(1f)) { it() } }
-                    developerFact?.let { Box(Modifier.weight(1f)) { it() } }
-                }
-            }
-            platformFact?.invoke()
-        }
-    } else {
-        FlowRow(
-            modifier = modifier.then(shape),
-            horizontalArrangement = Arrangement.spacedBy(FactGapDesktop),
-            verticalArrangement = Arrangement.spacedBy(Dimens.space3),
-        ) {
-            release?.invoke()
-            developerFact?.invoke()
-            platformFact?.invoke()
-        }
-    }
-}
 
 /** A hairline above and below, in the hero's line color. */
 internal fun Modifier.hairlines(): Modifier =
@@ -181,35 +100,43 @@ internal fun FactValue(
 }
 
 /**
- * The platforms fact. With more than [SHOWN_PLATFORMS], the whole fact is the button that shows the rest and hides them
- * again, so a finger has its label and its line to press, and the "+N" pill only says so. The pill stays as small as it
- * reads, as on a computer.
+ * The platforms line under your row: the names as text, with "Platforms:" for screen readers only. With more than
+ * [SHOWN_PLATFORMS], the whole line is the button that shows the rest and hides them again, so a finger has its label
+ * and its line to press, and the "+N more" pill only says so. The pill stays as small as it reads, as on a computer.
+ * It starts closed again for another edition ([resetKey]).
  */
 @Composable
 internal fun PlatformFact(
     names: List<String>,
     modifier: Modifier = Modifier,
+    resetKey: Any = names,
 ) {
-    var expanded by rememberSaveable(names) { mutableStateOf(false) }
+    // Another edition shows the platforms closed again, whatever its names.
+    var expanded by rememberSaveable(resetKey, names) { mutableStateOf(false) }
     val extra = names.size - SHOWN_PLATFORMS
+    val spoken = stringResource(Res.string.hero_fact_platforms) + ": " + names.joinToString(", ")
     if (extra <= 0) {
-        Fact(Res.string.hero_fact_platforms, modifier = modifier) { PlatformValue(names, expanded = true, pill = null) }
+        Box(modifier.semantics(mergeDescendants = true) { contentDescription = spoken }) {
+            PlatformValue(names, expanded = true, pill = null)
+        }
         return
     }
     val pill =
         if (expanded) {
-            stringResource(Res.string.hero_platforms_less)
+            stringResource(Res.string.hero_less)
         } else {
-            stringResource(Res.string.hero_platforms_more, extra)
+            stringResource(Res.string.hero_more, extra)
         }
     val action = if (expanded) pill else stringResource(Res.string.hero_platforms_more_description, extra)
-    Fact(
-        Res.string.hero_fact_platforms,
+    Box(
         modifier =
             modifier
                 .clip(CornerShapes.small)
                 .clickable(role = Role.Button, onClickLabel = action) { expanded = !expanded }
-                .pointerHoverIcon(PointerIcon.Hand),
+                .semantics { contentDescription = spoken }
+                .pointerHoverIcon(PointerIcon.Hand)
+                .heightIn(min = Dimens.touchMin),
+        contentAlignment = Alignment.CenterStart,
     ) {
         PlatformValue(names, expanded = expanded, pill = pill)
     }
@@ -262,19 +189,4 @@ private fun PlatformValue(
             }
         }
     Text(text = text, style = style, color = heroText, inlineContent = mapOf(PILL_ID to inline))
-}
-
-@Preview
-@Composable
-internal fun HeroFactsPreview() {
-    BraindanceTheme {
-        Column(Modifier.drawBehind { drawRect(hero) }.padding(Dimens.space4)) {
-            HeroFacts(
-                releaseDate = "Oct 29, 2026",
-                developer = "Northwind Interactive Entertainment Studios Co., Ltd.",
-                platforms = listOf("PC", "PlayStation 5", "Xbox Series X|S", "Nintendo Switch", "macOS"),
-                compact = false,
-            )
-        }
-    }
 }

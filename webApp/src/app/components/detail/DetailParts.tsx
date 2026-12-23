@@ -2,68 +2,19 @@
 
 import "../ui/shimmer.css";
 import "./detail.css";
-import type { ImageSources } from "braindance";
 import { type ReactNode, useId } from "react";
 import { strings } from "../../strings";
 import { BackLink, usePhoneLayout } from "../browse/PageParts";
 import { type Crumb, CrumbRow } from "../ui/Breadcrumb";
 import { classes } from "../ui/classes";
-import { useImageFailures } from "../ui/FallbackImage";
 import { Icon } from "../ui/Icon";
-import { imageSrc, imageSrcSet } from "../ui/images";
 import { Skeleton } from "../ui/Skeleton";
 import { ExternalLink } from "../ui/TextLink";
 
-/**
- * The Ink band at the top of a detail page, the same in both themes. With [backdrop] the image fills it behind a scrim;
- * with [coverBackdrop] the cover fades in from the side instead, for a game without key art. Key art that cannot be
- * shown, after one more try, gives way to the cover, and a cover that cannot be shown to the plain band.
- */
-export function DetailHero({
-    backdrop,
-    coverBackdrop,
-    className,
-    children,
-}: {
-    backdrop?: ImageSources | null | undefined;
-    coverBackdrop?: ImageSources | null | undefined;
-    className?: string;
-    children: ReactNode;
-}) {
-    const backdropTries = useImageFailures(backdrop ? imageSrc(backdrop) : "");
-    const coverTries = useImageFailures(coverBackdrop ? imageSrc(coverBackdrop) : "");
-    const shownBackdrop = backdrop && !backdropTries.failed ? backdrop : null;
-    const shownCover = !shownBackdrop && coverBackdrop && !coverTries.failed ? coverBackdrop : null;
-    const image = shownBackdrop ?? shownCover;
-    const tries = shownBackdrop ? backdropTries : coverTries;
-    const srcSet = image ? imageSrcSet(image) : undefined;
+/** The Ink band at the top of a giveaway's or an event's page, the same in both themes. */
+export function DetailHero({ className, children }: { className?: string; children: ReactNode }) {
     return (
-        <div
-            className={classes(
-                "bd-detail-hero",
-                shownBackdrop && "bd-detail-hero--backdrop",
-                shownCover && "bd-detail-hero--cover",
-                className,
-            )}
-        >
-            {image && (
-                <>
-                    <img
-                        key={`${shownBackdrop ? "art" : "cover"}-${tries.attempt}`}
-                        className="bd-detail-hero__backdrop"
-                        src={imageSrc(image)}
-                        srcSet={srcSet}
-                        sizes={srcSet ? "100vw" : undefined}
-                        alt=""
-                        aria-hidden="true"
-                        // The page's largest image, so the browser fetches it first.
-                        fetchPriority={shownBackdrop ? "high" : "auto"}
-                        decoding="async"
-                        onError={tries.fail}
-                    />
-                    <span className="bd-detail-hero__scrim" aria-hidden="true" />
-                </>
-            )}
+        <div className={classes("bd-detail-hero", className)}>
             <div className="bd-detail-hero__inner">{children}</div>
         </div>
     );
@@ -95,10 +46,6 @@ export interface Fact {
     key: string;
     label: string;
     value: ReactNode;
-    /** "wide" takes the whole row on phones; "clip" keeps one line with an ellipsis on desktop. */
-    shape?: "wide" | "clip";
-    /** The whole value, for a value cut to one line. */
-    title?: string;
 }
 
 /** Small labelled facts under a hero's title, such as the release date and the platforms. */
@@ -106,12 +53,9 @@ export function HeroFacts({ facts, ruled = false }: { facts: Fact[]; ruled?: boo
     return (
         <dl className={classes("bd-detail-facts", ruled && "bd-detail-facts--ruled")}>
             {facts.map((fact) => (
-                <div
-                    key={fact.key}
-                    className={classes("bd-detail-fact", fact.shape && `bd-detail-fact--${fact.shape}`)}
-                >
+                <div key={fact.key} className="bd-detail-fact">
                     <dt>{fact.label}</dt>
-                    <dd title={fact.title}>{fact.value}</dd>
+                    <dd>{fact.value}</dd>
                 </div>
             ))}
         </dl>

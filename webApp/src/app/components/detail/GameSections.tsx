@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import type { GameCard, GamePage, Shelf as GameShelf, MediaItem, RelatedGroupView, VersionChip } from "braindance";
+import type { GameCard, GamePage, Shelf as GameShelf, MediaItem, RelatedGroupView } from "braindance";
 import { type KeyboardEvent, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "../../router/Link";
 import { strings } from "../../strings";
@@ -10,7 +10,7 @@ import { usePhoneLayout } from "../browse/PageParts";
 import { MediaStill } from "../media/MediaStill";
 import { useMediaQuery } from "../shell/useMediaQuery";
 import { Button, ExternalButtonLink } from "../ui/Button";
-import { RadioChip, TabChip } from "../ui/Chip";
+import { TabChip } from "../ui/Chip";
 import { CoverPicture } from "../ui/CoverCard";
 import { classes } from "../ui/classes";
 import { FallbackImage } from "../ui/FallbackImage";
@@ -23,10 +23,10 @@ import { DetailSection, PillLink, PlayGlyph, RailCard } from "./DetailParts";
 const RELATED_SHOWN = 4;
 
 /**
- * The preview's width: the whole column on phones, the column (at most 960 px) with the thumbnails below it, and the
- * column less the thumbnails beside it from 120em.
+ * The preview's width: the whole column on phones, the column (at most 880 px) with the thumbnails below it, and the
+ * column less the thumbnails beside it when the column is 880 px or more, from about 1366 px.
  */
-const PREVIEW_SIZES = "(width < 48em) 100vw, (width < 120em) 960px, 780px";
+const PREVIEW_SIZES = "(width < 48em) 100vw, (width < 80em) 880px, 780px";
 
 /**
  * Moves through a row of tabs with the arrow keys, Home, and End, as the role promises, and returns the index to
@@ -47,60 +47,6 @@ function rovingIndex(event: KeyboardEvent, current: number, count: number): numb
         default:
             return null;
     }
-}
-
-/**
- * Editions and updates as radios drawn as chips. Choosing one shows it in place: Kotlin loads it while the page stays,
- * and the address changes without a new history entry. The arrow keys move between the radios shown, as for any radios.
- *
- * A long row folds as the apps fold it, by Kotlin's rule: a phone shows the chosen one and "Show N more", which keeps
- * the row one line, and a wider window shows six, the chosen one always among them. "Show fewer" folds it again.
- */
-export function Versions({
-    versions,
-    fold,
-    onSelect,
-}: {
-    versions: VersionChip[];
-    /** Kotlin's folded row for a phone or a wider window. */
-    fold: (phone: boolean) => VersionChip[];
-    onSelect: (chip: VersionChip) => void;
-}) {
-    const name = useId();
-    const phone = usePhoneLayout();
-    const [open, setOpen] = useState(false);
-    const folded = fold(phone);
-    const hidden = versions.length - folded.length;
-    const shown = open || hidden === 0 ? versions : folded;
-    return (
-        <fieldset className="bd-detail-section bd-versions">
-            <legend className="bd-detail-label">{strings.game.versions}</legend>
-            <div className="bd-choices">
-                {shown.map((chip) => (
-                    <RadioChip
-                        key={chip.id}
-                        name={name}
-                        value={chip.id}
-                        checked={chip.selected}
-                        onSelect={() => onSelect(chip)}
-                    >
-                        {chip.label ?? strings.game.baseGame}
-                    </RadioChip>
-                ))}
-                {hidden > 0 && (
-                    <Button
-                        variant="text"
-                        trailingIcon="chevronDown"
-                        className="bd-detail-toggle bd-versions__toggle"
-                        aria-expanded={open}
-                        onClick={() => setOpen(!open)}
-                    >
-                        {open ? strings.game.showFewer : strings.game.showMoreChoices(hidden)}
-                    </Button>
-                )}
-            </div>
-        </fieldset>
-    );
 }
 
 /** Text cut to four lines with Read more, which opens and closes it in place. The button shows only when it is cut. */
@@ -222,6 +168,7 @@ export function MediaSection({
     return (
         <DetailSection
             title={strings.game.media}
+            className="bd-media"
             after={
                 <span className="bd-media-count">
                     {strings.game.mediaPosition(index + 1, items.length)}

@@ -181,8 +181,6 @@
     <string name="game_details_wishlist">Wishlist</string>
     <string name="game_details_on_wishlist">On wishlist</string>
     <string name="game_details_on_lists">On your lists:</string>
-    <string name="game_details_on_lists_and">and</string>
-    <string name="game_details_on_lists_more">%1$d more</string>
     <string name="game_details_versions">Editions and updates</string>
     <string name="game_details_version_base">Base game</string>
     <string name="game_details_related">Related</string>
@@ -281,12 +279,15 @@
     <string name="about_series">Series</string>
     <string name="about_modes">Modes</string>
     <string name="about_perspective">Perspective</string>
-    <string name="hero_fact_release">Release</string>
-    <string name="hero_fact_developer">Developer</string>
     <string name="hero_fact_platforms">Platforms</string>
-    <string name="hero_platforms_more">+%1$d</string>
+    <string name="hero_more">+%1$d more</string>
+    <string name="hero_less">Show less</string>
     <string name="hero_platforms_more_description">Show %1$d more platforms</string>
-    <string name="hero_platforms_less">Show less</string>
+    <string name="hero_editions_more_description">Show %1$d more editions and updates</string>
+    <string name="hero_lists_more_description">Show %1$d more lists</string>
+    <string name="hero_released">Released %1$s.</string>
+    <string name="hero_developed_by">Developed by %1$s.</string>
+    <string name="hero_released_developed">Released %1$s, developed by %2$s.</string>
     <string name="about_duration">Time to beat</string>
     <string name="about_main">Main story</string>
     <string name="about_extra">Main + extras</string>
@@ -643,7 +644,12 @@
     <string name="library_notice_undo">Undo</string>
     <string name="library_notice_view_list">View list</string>
     <string name="library_hero_add_to_wishlist">Add to wishlist</string>
-    <string name="library_hero_status_change">%1$s. Change status or lists</string>
+    <string name="library_hero_add_to_list">Add to list</string>
+    <string name="library_hero_choose_status">Add to collection: choose a status</string>
+    <string name="library_hero_in_collection">In your collection: %1$s. Change</string>
+    <string name="library_hero_on_wishlist_change">On your wishlist. Change</string>
+    <string name="library_hero_signed_out">Signed out.</string>
+    <string name="library_hero_sign_in_tail">to save it.</string>
     <string name="library_hero_failed">Your library could not be loaded. Try again</string>
     <!-- Signing out while library changes made on this device may not have reached the account -->
     <string name="sign_out_gate_saving_title">Saving your library</string>

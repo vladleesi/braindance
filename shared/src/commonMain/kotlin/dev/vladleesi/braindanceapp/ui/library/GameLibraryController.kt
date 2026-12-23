@@ -36,8 +36,11 @@ internal class GameLibraryController(
     val repository: LibraryRepository,
     private val hints: LibraryGameHints,
 ) {
-    /** The main button's focus, so the picker can give focus back to it whichever of the two buttons opened it. */
+    /** The white pill's focus, which the picker's statuses give focus back to. */
     val primaryFocus = FocusRequester()
+
+    /** The Add to list pill's focus, which the picker's lists give focus back to. */
+    val listsFocus = FocusRequester()
 
     /** What the picker is open for, or null when it is closed. */
     var target: PickerTarget? by mutableStateOf(null)
@@ -46,6 +49,7 @@ internal class GameLibraryController(
     fun openPicker(
         shown: GameDetails,
         state: GameLibraryState,
+        part: PickerPart,
     ) {
         target =
             PickerTarget(
@@ -54,12 +58,23 @@ internal class GameLibraryController(
                 coverUrl = shown.coverImageUrl.takeIf { it.isNotBlank() && !shown.isAdult },
                 adult = shown.isAdult,
                 expected = state.toStanding(),
-                opener = primaryFocus,
+                opener = if (part == PickerPart.Lists) listsFocus else primaryFocus,
+                part = part,
             )
     }
 
     fun closePicker() {
         target = null
+    }
+
+    /**
+     * Closes the picker when another version of the game shows, so it never stays open for one edition while the row
+     * shows another. Its writes go only to the edition it was opened for.
+     */
+    suspend fun closeWhenAnotherVersionShows() {
+        details.shownGameId.collect { shown ->
+            if (target?.let { it.gameId != shown } == true) closePicker()
+        }
     }
 
     /**
@@ -106,6 +121,7 @@ internal fun rememberGameLibraryController(
         }
     LaunchedEffect(controller) { controller.libraryModel.load() }
     LaunchedEffect(controller) { controller.keepHintsFresh() }
+    LaunchedEffect(controller) { controller.closeWhenAnotherVersionShows() }
     return controller
 }
 

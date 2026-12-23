@@ -2,15 +2,16 @@
 
 import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { DetailPhase, LibraryStatusKey } from "braindance";
+import { LibraryStatusKey } from "braindance";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { libraryStrings } from "../components/library/libraryStrings";
 import { STATUS_IDLE_MILLIS } from "../components/library/useStatusCommit";
 import { strings } from "../strings";
-import { type FakeApp, fakeApp, gamePage, gameView } from "../testing/fakes";
+import { renderFullPicker } from "../testing/FullPicker";
+import { type FakeApp, fakeApp } from "../testing/fakes";
+import { gameApp } from "../testing/gameApp";
 import {
     GameLibraryKind,
-    gameLibraryView,
     LIST_ID,
     LibraryAccountKind,
     libraryCard,
@@ -28,96 +29,9 @@ import { renderApp } from "../testing/render";
 
 const words = libraryStrings.picker;
 
-function gameApp(kind: GameLibraryKind, status: string | null = null): FakeApp {
-    const fake = fakeApp();
-    const open = fake.app.openGame;
-    fake.app.openGame = ((id: number) => {
-        const screen = open(id) as unknown as FakeApp["games"][number];
-        screen.state.set(gameView(DetailPhase.Ready, gamePage("Hades")));
-        screen.library.set(gameLibraryView(kind, status));
-        return screen as never;
-    }) as typeof fake.app.openGame;
-    return fake;
-}
-
-describe("A game's library buttons", () => {
-    it("lead a guest to sign-in", async () => {
-        await renderApp("/games/42", gameApp(GameLibraryKind.SignedOut));
-        expect(screen.getByRole("link", { name: strings.game.addToCollection }).getAttribute("href")).toBe("/sign-in");
-        expect(screen.getByRole("link", { name: strings.game.wishlist }).getAttribute("href")).toBe("/sign-in");
-    });
-
-    it("show placeholders while the session is unknown", async () => {
-        await renderApp("/games/42", gameApp(GameLibraryKind.Unknown));
-        expect(screen.queryByRole("button", { name: strings.game.addToCollection })).toBeNull();
-        expect(document.querySelector(".bd-hero-library-wait")).toBeTruthy();
-    });
-
-    it("open the picker for a game that is not in the library, and toggle the wishlist", async () => {
-        const fake = gameApp(GameLibraryKind.NotInLibrary);
-        await renderApp("/games/42", fake);
-        await userEvent.click(screen.getByRole("button", { name: strings.game.wishlist }));
-        expect(fake.games[0]?.toggleWishlist).toHaveBeenCalledOnce();
-        await userEvent.click(screen.getByRole("button", { name: strings.game.addToCollection }));
-        // The page says where the game stands, so the picker opens ready without waiting for its read.
-        expect(fake.games[0]?.picker.open).toHaveBeenCalledWith(42, StandingKind.NotInLibrary, undefined);
-        expect(screen.getByRole("dialog", { name: words.title("Hades", false) })).toBeTruthy();
-        expect(screen.getByRole("dialog", { name: `${words.caption} Hades` })).toBeTruthy();
-    });
-
-    it("show a wishlisted game as pressed, and a game in the collection by its status", async () => {
-        const wished = await renderApp("/games/42", gameApp(GameLibraryKind.OnWishlist));
-        expect(screen.getByRole("button", { name: strings.game.onWishlist }).getAttribute("aria-pressed")).toBe("true");
-        wished.unmount();
-        await renderApp("/games/42", gameApp(GameLibraryKind.InCollection, "Playing"));
-        const status = screen.getByRole("button", { name: /Playing/ });
-        expect(screen.queryByRole("button", { name: strings.game.wishlist })).toBeNull();
-        // A game already in the collection has the inverse button, without the primary's trail, and a chevron.
-        expect(status.className).toContain("bd-button--inverse");
-        expect(status.className).not.toContain("bd-button--primary");
-        expect(status.querySelector(".bd-button__trailing")).toBeTruthy();
-    });
-
-    it("name the lists the game is on under the buttons, each a link, and count the rest past two", async () => {
-        const link = (id: string, name: string) => ({ id, name, path: `/lists/${id}` });
-        const fake = gameApp(GameLibraryKind.InCollection, "Playing");
-        await renderApp("/games/42", fake);
-        const game = fake.games[0];
-        expect(screen.queryByText(strings.game.onLists, { exact: false }), "none for a game on no list").toBeNull();
-        act(() => game?.lists.set([link("a", "Co-op nights"), link("b", "Favorites")] as never));
-        const line = screen.getByText(strings.game.onLists, { exact: false });
-        expect(line.textContent).toBe("On your lists: Co-op nights, Favorites");
-        expect(within(line).getByRole("link", { name: "Co-op nights" }).getAttribute("href")).toBe("/lists/a");
-        act(() =>
-            game?.lists.set([
-                link("a", "Co-op nights"),
-                link("b", "Favorites"),
-                link("c", "Soulslikes"),
-                link("d", "Short"),
-            ] as never),
-        );
-        expect(line.textContent).toBe("On your lists: Co-op nights, Favorites and 2 more");
-        await userEvent.click(within(line).getByRole("button", { name: "2 more" }));
-        expect(game?.picker.open.mock.calls.at(-1)?.[0]).toBe(42);
-        expect(screen.getByRole("dialog", { name: /Hades/ })).toBeTruthy();
-    });
-
-    it("say one thing when the library could not be loaded, wherever it shows", () => {
-        expect(words.failed).toBe(libraryStrings.failed);
-        expect(strings.game.libraryUnavailable).toBe(`${libraryStrings.failed} Try again`);
-    });
-
-    it("offer to try again when the standing could not be read", async () => {
-        const fake = gameApp(GameLibraryKind.Failed);
-        await renderApp("/games/42", fake);
-        await userEvent.click(screen.getByRole("button", { name: strings.game.libraryUnavailable }));
-        expect(fake.games[0]?.retryLibrary).toHaveBeenCalledOnce();
-    });
-});
-
 describe("The picker", () => {
     async function open(fake = gameApp(GameLibraryKind.NotInLibrary)) {
-        await renderApp("/games/42", fake);
+        renderFullPicker(fake);
         await userEvent.click(screen.getByRole("button", { name: strings.game.addToCollection }));
         return fake;
     }
@@ -148,7 +62,7 @@ describe("The picker", () => {
 
     it("heads the picker with the game and where it stands, and stacks Remove above a full-width Done", async () => {
         const fake = gameApp(GameLibraryKind.InCollection);
-        await renderApp("/games/42", fake);
+        renderFullPicker(fake);
         await userEvent.click(document.querySelector('button[aria-haspopup="dialog"]') as HTMLElement);
         act(() =>
             fake.games[0]?.picker.state.set(
@@ -284,7 +198,7 @@ describe("The picker", () => {
 
     it("gives a phone sheet's focus back to the button that opened it even when the press did not focus it", async () => {
         media.desktop = false;
-        await renderApp("/games/42", gameApp(GameLibraryKind.NotInLibrary));
+        renderFullPicker(gameApp(GameLibraryKind.NotInLibrary));
         const opener = screen.getByRole("button", { name: strings.game.addToCollection });
         // Safari does not focus a button on a press: the focus is on the page when the sheet opens.
         (document.activeElement as HTMLElement | null)?.blur();
@@ -331,7 +245,7 @@ describe("The picker", () => {
 
     it("stays out of sight while it reads, so it first shows where and as it will stay", async () => {
         const fake = gameApp(GameLibraryKind.NotInLibrary);
-        await renderApp("/games/42", fake);
+        renderFullPicker(fake);
         const picker = fake.games[0]?.picker;
         picker?.open.mockImplementation(() => picker.state.set(pickerView({ kind: PickerKind.Loading })));
         vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
@@ -351,7 +265,7 @@ describe("The picker", () => {
 
     it("shows the dimmed statuses of a slow read after 400 ms", async () => {
         const fake = gameApp(GameLibraryKind.NotInLibrary);
-        await renderApp("/games/42", fake);
+        renderFullPicker(fake);
         const picker = fake.games[0]?.picker;
         picker?.open.mockImplementation(() => picker.state.set(pickerView({ kind: PickerKind.Loading })));
         vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
@@ -379,7 +293,7 @@ describe("The picker", () => {
     it("keeps a phone sheet's focus inside it from the start, through Loading to Open and Failed to Loading", async () => {
         media.desktop = false;
         const fake = gameApp(GameLibraryKind.NotInLibrary);
-        await renderApp("/games/42", fake);
+        renderFullPicker(fake);
         const picker = fake.games[0]?.picker;
         // As the real picker starts: Loading while the game and the lists are read.
         picker?.open.mockImplementation(() => picker.state.set(pickerView({ kind: PickerKind.Loading })));
@@ -420,57 +334,6 @@ describe("The picker", () => {
         await userEvent.click(screen.getByRole("button", { name: words.retry }));
         expect(fake.games[0]?.picker.retry).toHaveBeenCalledOnce();
     });
-    describe("on the game page", () => {
-        const rowBox = { left: 558, top: 391, right: 734, bottom: 439, width: 176, height: 48 };
-
-        /** A window, the game page's row of buttons where the hero has it, and a popover 320px wide. */
-        function mockGamePage(windowHeight: number) {
-            Object.defineProperty(window, "innerHeight", { value: windowHeight, configurable: true });
-            Object.defineProperty(window, "innerWidth", { value: 1440, configurable: true });
-            vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
-                const rect = this.classList.contains("bd-detail-actions__buttons")
-                    ? rowBox
-                    : this.classList.contains("bd-picker--popover")
-                      ? { left: 0, top: 0, right: 320, bottom: 600, width: 320, height: 600 }
-                      : { left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 };
-                return { ...rect, x: rect.left, y: rect.top, toJSON: () => ({}) } as DOMRect;
-            });
-        }
-
-        afterEach(() => {
-            vi.restoreAllMocks();
-            Object.defineProperty(window, "innerHeight", { value: 768, configurable: true });
-            Object.defineProperty(window, "innerWidth", { value: 1024, configurable: true });
-        });
-
-        it("hangs 12px under the row of buttons from its left edge, and stays there when the label changes", async () => {
-            mockGamePage(1100);
-            const fake = await open();
-            const popover = screen.getByRole("dialog", { name: words.title("Hades", false) });
-            expect(popover.classList).toContain("bd-picker--popover");
-            expect(popover.style.top).toBe("451px");
-            expect(popover.style.left).toBe("558px");
-            expect(popover.style.transform).toBe("");
-            // A status picked turns "Add to collection" into the status, a narrower button, and the popover stays.
-            act(() => fake.games[0]?.library.set(gameLibraryView(GameLibraryKind.InCollection, "Playing")));
-            await act(() => new Promise(requestAnimationFrame));
-            const after = screen.getByRole("dialog", { name: words.title("Hades", false) });
-            expect(after).toBe(popover);
-            expect(after.style.top).toBe("451px");
-            expect(after.style.left).toBe("558px");
-        });
-
-        it("stays a popover under the row in a window too short for it, and the page scrolls to the rest", async () => {
-            mockGamePage(500);
-            await open();
-            const popover = screen.getByRole("dialog", { name: words.title("Hades", false) });
-            expect(popover.classList).toContain("bd-picker--popover");
-            expect(popover.style.top).toBe("451px");
-            expect(popover.style.maxHeight).toBe("");
-            expect(document.querySelector(".bd-picker--dialog")).toBeNull();
-        });
-    });
-
     describe("placed in the window", () => {
         // The game page's picker hangs under its row of buttons. A popover placed by the button that opened it is
         // a library card's or a status pill's, so these open it from a card's quick button on a list page.
@@ -1176,7 +1039,7 @@ describe("A status chosen with the keyboard", () => {
 
     async function openWithTimers() {
         const fake = gameApp(GameLibraryKind.NotInLibrary);
-        const view = await renderApp("/games/42", fake);
+        const view = renderFullPicker(fake);
         await userEvent.click(screen.getByRole("button", { name: strings.game.addToCollection }));
         vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
         // Testing Library drains its async queue with a timer, and only advances a fake one when it sees `jest`.

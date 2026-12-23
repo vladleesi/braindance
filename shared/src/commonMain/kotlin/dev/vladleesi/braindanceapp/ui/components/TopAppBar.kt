@@ -4,6 +4,7 @@ package dev.vladleesi.braindanceapp.ui.components
 
 import ChevronLeft
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -64,6 +65,9 @@ private val titleEndPaddingWithoutActions = 64.dp
 internal val topBarActionInset = Dimens.space3
 private val BackIconSize = 20.dp
 
+// A 44 dp circle inside a 48 dp touch target leaves 2 dp on each side, which the bar's padding takes out of the gutter.
+private val CircleTouchInset = Dimens.micro
+
 private const val LIGHT_ICON_LUMINANCE = 0.5f
 private const val BACK_DARK_HIGHLIGHT_ALPHA = 0.18f
 private const val BACK_DARK_PRESSED_RIPPLE_ALPHA = 0.30f
@@ -99,6 +103,7 @@ fun TopAppBar(
     actions: (@Composable RowScope.() -> Unit)? = null,
     maxContentWidth: Dp = Dimens.pageMaxWidth,
     barHeight: Dp = if (showBackButton) Dimens.backTopBarHeight else Dimens.topBarHeight,
+    circleButtons: Boolean = false,
 ) {
     val gutter = pageGutter()
     // The color spans the whole width; the back button, title, and actions line up with the page column below, which
@@ -110,7 +115,15 @@ fun TopAppBar(
                 .height(barHeight)
                 .background(tabBarColor)
                 .pageWidth(gutter, maxContentWidth)
-                .padding(start = gutter, end = if (actions == null) gutter else gutter - topBarActionInset),
+                .padding(
+                    start = if (circleButtons) gutter - CircleTouchInset else gutter,
+                    end =
+                        when {
+                            circleButtons -> gutter - CircleTouchInset
+                            actions == null -> gutter
+                            else -> gutter - topBarActionInset
+                        },
+                ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (showBackButton) {
@@ -123,15 +136,31 @@ fun TopAppBar(
                 }
             CompositionLocalProvider(LocalRippleConfiguration provides ripple) {
                 IconButton(
-                    modifier = Modifier.size(Dimens.touchMin).clip(CircleShape).background(backButtonBackgroundColor),
+                    modifier =
+                        if (circleButtons) {
+                            Modifier
+                        } else {
+                            Modifier.size(Dimens.touchMin).clip(CircleShape).background(backButtonBackgroundColor)
+                        },
                     onClick = onBackButtonPressed,
                 ) {
-                    Icon(
-                        modifier = Modifier.size(BackIconSize),
-                        imageVector = backButtonIcon,
-                        tint = backButtonColor,
-                        contentDescription = stringResource(Res.string.back_button_content_description),
-                    )
+                    // Over art the circle is 44 dp inside the button's 48 dp touch target.
+                    Box(
+                        modifier =
+                            if (circleButtons) {
+                                Modifier.size(Dimens.touchMin).clip(CircleShape).background(backButtonBackgroundColor)
+                            } else {
+                                Modifier
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            modifier = Modifier.size(BackIconSize),
+                            imageVector = backButtonIcon,
+                            tint = backButtonColor,
+                            contentDescription = stringResource(Res.string.back_button_content_description),
+                        )
+                    }
                 }
             }
         }
@@ -201,7 +230,8 @@ private const val BAR_FILLED_FOR_ICONS = 0.5f
 
 /**
  * The back and share controls over Ink artwork, with a title that appears as the page scrolls under the bar. The art
- * reaches under the status bar, whose icons stay light until the bar has filled.
+ * reaches under the status bar, whose icons stay light until the bar has filled. With [circleButtons] the circles are
+ * 44 dp, inset by the page gutter, and keep a 48 dp touch target, as the game page draws them.
  */
 @Suppress("LongParameterList")
 @Composable
@@ -212,6 +242,7 @@ internal fun HeroTopAppBar(
     scrolledPx: () -> Int,
     subtitle: String = "",
     titleStyle: TextStyle = MaterialTheme.typography.body2,
+    circleButtons: Boolean = false,
 ) {
     val fadeDistance = with(LocalDensity.current) { Dimens.backTopBarHeightWithInsets.toPx() }
     val fraction by remember(scrolledPx, fadeDistance) {
@@ -234,9 +265,17 @@ internal fun HeroTopAppBar(
             backButtonBackgroundColor = buttonColor,
             backButtonColor = iconColor,
             onBackButtonPressed = onBack,
+            circleButtons = circleButtons,
             actions =
                 if (shareTarget != null) {
-                    { ShareButton(target = shareTarget, backgroundColor = buttonColor, iconColor = iconColor) }
+                    {
+                        ShareButton(
+                            target = shareTarget,
+                            backgroundColor = buttonColor,
+                            iconColor = iconColor,
+                            circle = circleButtons,
+                        )
+                    }
                 } else {
                     null
                 },

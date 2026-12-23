@@ -174,6 +174,8 @@ class GameFamilyDetailsTest : ViewModelTest() {
                 versions.options.map { it.label },
             )
             assertEquals(GameKind.GAME, versions.selected?.kind)
+            // The year each version came out, when the API says, for telling two of the same name apart.
+            assertEquals(listOf(null, 2016, null, 2022), versions.options.map { it.year })
 
             // Separate releases, in tab order; editions are versions, never related rows.
             val related = details.relations.related

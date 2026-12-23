@@ -11,6 +11,14 @@ import {
     navigationLibrary,
 } from "../../generated/resourceStrings";
 import {
+    heroDevelopedBy,
+    heroEditionsMoreDescription,
+    heroLess,
+    heroListsMoreDescription,
+    heroMore,
+    heroPlatformsMoreDescription,
+    heroReleased,
+    heroReleasedDeveloped,
     libraryAddedOn,
     libraryBackToLibrary,
     libraryBannerStale,
@@ -44,6 +52,12 @@ import {
     libraryFieldName,
     libraryGuestBody,
     libraryGuestTitle,
+    libraryHeroAddToList,
+    libraryHeroChooseStatus,
+    libraryHeroInCollection,
+    libraryHeroOnWishlistChange,
+    libraryHeroSignedOut,
+    libraryHeroSignInTail,
     libraryListEdit,
     libraryListEditShort,
     libraryListEmpty,
@@ -238,6 +252,25 @@ export const libraryStrings = {
             Paused: libraryPickerHintPaused,
             Dropped: libraryPickerHintDropped,
         } satisfies Partial<Record<LibraryStatusKey["name"], string>>,
+    },
+
+    /** The game page's row of library buttons, and the folds of its hero. */
+    hero: {
+        addToList: libraryHeroAddToList,
+        chooseStatus: libraryHeroChooseStatus,
+        inCollection: libraryHeroInCollection,
+        onWishlistChange: libraryHeroOnWishlistChange,
+        signedOut: libraryHeroSignedOut,
+        signIn: librarySignIn,
+        signInTail: libraryHeroSignInTail,
+        more: heroMore,
+        less: heroLess,
+        morePlatforms: heroPlatformsMoreDescription,
+        moreEditions: heroEditionsMoreDescription,
+        moreLists: heroListsMoreDescription,
+        released: heroReleased,
+        developedBy: heroDevelopedBy,
+        releasedDeveloped: heroReleasedDeveloped,
     },
 
     form: {

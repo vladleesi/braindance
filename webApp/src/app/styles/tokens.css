@@ -51,11 +51,11 @@
     --bd-ink-plate-b: #202a45;
     --bd-ink-plate-c: #161a23;
     --bd-ink-plate-mark: #3d4558;
-    /* Detail heroes: Ink over the backdrop, from the side on desktop and from below on phones. */
-    --bd-scrim-side: linear-gradient(90deg, #0a0d14 0%, rgb(10 13 20 / 90%) 38%, rgb(10 13 20 / 45%) 100%);
-    --bd-scrim-down: linear-gradient(180deg, rgb(10 13 20 / 30%) 0, rgb(10 13 20 / 75%) 150px, #0a0d14 270px);
-    --bd-scrim-cover-side: linear-gradient(90deg, #0a0d14 0%, #0a0d14 38%, rgb(10 13 20 / 55%) 100%);
-    --bd-scrim-cover-down: linear-gradient(180deg, rgb(10 13 20 / 40%) 0, #0a0d14 210px);
+    /* A game's hero: the fade behind the title on a computer, from clear to Ink, and the two over the picture on phones. */
+    --bd-scrim-fade: linear-gradient(180deg, rgb(10 13 20 / 0%) 0, rgb(10 13 20 / 80%) 112px, #0a0d14 100%);
+    --bd-scrim-picture:
+        linear-gradient(180deg, rgb(10 13 20 / 55%) 0, rgb(10 13 20 / 0%) 88px),
+        linear-gradient(180deg, rgb(10 13 20 / 0%) 48%, rgb(10 13 20 / 72%) 80%, #0a0d14 100%);
 
     --bd-cyan: #22e4ff;
     --bd-magenta: #ff2e88;

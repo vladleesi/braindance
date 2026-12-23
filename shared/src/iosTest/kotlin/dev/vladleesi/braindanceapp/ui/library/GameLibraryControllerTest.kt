@@ -14,9 +14,12 @@ import dev.vladleesi.braindanceapp.data.library.FakeLibraryRepository
 import dev.vladleesi.braindanceapp.persistence.library.LibraryGameHints
 import dev.vladleesi.braindanceapp.testing.mockBackendClient
 import dev.vladleesi.braindanceapp.testing.respondJson
+import dev.vladleesi.braindanceapp.ui.game.GameDetails
 import dev.vladleesi.braindanceapp.ui.game.GameDetailsViewModel
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlin.test.Test
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
@@ -58,5 +61,52 @@ class GameLibraryControllerTest {
 
             assertTrue(seen.size >= 3, "the page recomposed ${seen.size} times")
             seen.forEach { assertSame(seen.first(), it) }
+        }
+
+    @Test
+    fun thePickerClosesWhenAnotherVersionShowsAndStaysForTheSameOne() =
+        runComposeUiTest {
+            val client = mockBackendClient(StandardTestDispatcher()) { respondJson("{}") }
+            val details = GameDetailsViewModel(gameId = 7, gameDetailsRepo = GameDetailsRepo(GamesRemote(client)))
+            val repository = FakeLibraryRepository(AuthState.SignedOut)
+            val libraryModel = GameLibraryViewModel(details.shownGameId, repository)
+            val pickerModel = CollectionPickerViewModel(repository)
+            var controller: GameLibraryController? = null
+            setContent {
+                controller =
+                    rememberGameLibraryController(
+                        details,
+                        libraryModel,
+                        pickerModel,
+                        repository,
+                        LibraryGameHints {
+                            _,
+                            _,
+                            ->
+                        },
+                    )
+            }
+            waitForIdle()
+            val shown = checkNotNull(controller)
+            val game =
+                GameDetails(
+                    id = 7,
+                    name = "Hades",
+                    summary = "",
+                    storyline = "",
+                    coverImageUrl = "",
+                    backdrop = null,
+                    releaseDate = null,
+                    platforms = emptyList(),
+                    stores = emptyList(),
+                    genres = emptyList(),
+                )
+            shown.openPicker(game, GameLibraryState.NotInLibrary, PickerPart.Status)
+            details.showVersion(7)
+            waitForIdle()
+            assertNotNull(shown.target, "the version in view is the one it was opened for")
+            details.showVersion(8)
+            waitForIdle()
+            assertNull(shown.target, "another version closes it")
         }
 }

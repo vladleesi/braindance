@@ -82,10 +82,6 @@
         "game_details_on_lists": {
             "note": "Under a game page's library buttons, before the names of the lists the game is on."
         },
-        "game_details_on_lists_and": {},
-        "game_details_on_lists_more": {
-            "note": "After the first two lists' names, for the rest, which the picker shows."
-        },
         "game_details_on_wishlist": {
             "note": "The game page button for a wishlisted game."
         },
@@ -98,9 +94,6 @@
         "game_details_screen_where_to_buy": {},
         "game_details_show_all": {},
         "game_details_show_fewer": {},
-        "game_details_show_more_choices": {
-            "note": "The button after a folded row of editions and updates. How many more there are."
-        },
         "game_details_version_base": {},
         "game_details_versions": {},
         "game_details_wishlist": {
@@ -185,18 +178,9 @@
         "giveaway_details_screen_get_giveaway": {},
         "giveaway_details_screen_instruction": {},
         "giveaway_details_view_on_gamerpower": {},
-        "hero_fact_developer": {
-            "note": "The game hero facts."
-        },
         "hero_fact_platforms": {
             "note": "The facts of the game hero."
         },
-        "hero_fact_release": {},
-        "hero_platforms_less": {
-            "note": "The platform chips of the game hero."
-        },
-        "hero_platforms_more": {},
-        "hero_platforms_more_description": {},
         "home_events_title": {},
         "home_hero_eyebrow": {},
         "home_notifications_coming_soon": {},
@@ -213,7 +197,6 @@
         "home_view_all_description": {},
         "library_hero_add_to_wishlist": {},
         "library_hero_failed": {},
-        "library_hero_status_change": {},
         "library_notice_added_to_list": {
             "note": "The notice after a game is added to a list."
         },
@@ -554,6 +537,18 @@
         "auth_verify": {}
     },
     "library": {
+        "hero_developed_by": {},
+        "hero_editions_more_description": {},
+        "hero_less": {
+            "note": "The Show less pill of the game hero."
+        },
+        "hero_lists_more_description": {},
+        "hero_more": {
+            "note": "The +N more pill of the game hero: platforms, editions, and lists."
+        },
+        "hero_platforms_more_description": {},
+        "hero_released": {},
+        "hero_released_developed": {},
         "library_added_on": {
             "note": "A game's added date in Library rows. account_passkey_added has the same words, for a passkey's row."
         },
@@ -611,6 +606,12 @@
         },
         "library_guest_body": {},
         "library_guest_title": {},
+        "library_hero_add_to_list": {},
+        "library_hero_choose_status": {},
+        "library_hero_in_collection": {},
+        "library_hero_on_wishlist_change": {},
+        "library_hero_sign_in_tail": {},
+        "library_hero_signed_out": {},
         "library_list_edit": {
             "note": "The edit list button on a list page."
         },

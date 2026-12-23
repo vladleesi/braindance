@@ -190,7 +190,9 @@ default content color.
 | `LinkRow`, `LinkDivider` | `components/LinkRow.kt` | Rows of links on a card, such as Profile's links |
 | `GameLinks` | `game/GameLinks.kt` | A compact panel for a game's stores, websites, and social links |
 | `Tag`, `ComingSoonLabel`, `ComingSoonCard` | `components/Tag.kt`, `ComingSoon.kt` | Status labels and placeholders for planned features |
-| `StatusBadge` | `components/StatusBadge.kt` | A stage or restriction, such as "In development", "Early access", or "Adult", in one magenta tint |
+| `SlantedTag` | `components/SlantedTag.kt` | A game hero's status tags, such as "Early access" or "Adult": a slanted outlined parallelogram on Ink |
+| `MorePill` | `components/MorePill.kt` | The outlined "+N more" and "Show less" pill of a game hero's lists line (24 dp) and editions (40 dp on phones, 36 dp from a tablet up). Platforms draw their own inline pill in `PlatformFact` |
+| `StatusBadge` | `components/StatusBadge.kt` | A neutral outlined status: the "Coming soon" labels and Profile's version status |
 | `CardCover`, `CarouselSection` | `components/` | Game covers and horizontal rows of them |
 | `MediaGallery`, `MediaViewer`, `MediaGalleryState` | `components/media/` | A game's videos and screenshots: a preview, thumbnails, and the full-screen viewer |
 | `ShareButton` | `components/Share.kt` | Sharing a game, giveaway, event, or list; see [sharing](#sharing) |

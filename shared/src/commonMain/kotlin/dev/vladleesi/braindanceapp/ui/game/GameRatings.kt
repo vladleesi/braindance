@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -23,7 +24,7 @@ import androidx.compose.ui.unit.dp
 import dev.vladleesi.braindanceapp.resources.Res
 import dev.vladleesi.braindanceapp.resources.badge_adult
 import dev.vladleesi.braindanceapp.resources.game_score_accessibility
-import dev.vladleesi.braindanceapp.ui.components.StatusBadge
+import dev.vladleesi.braindanceapp.ui.components.SlantedTag
 import dev.vladleesi.braindanceapp.ui.components.label
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.CornerShapes
@@ -61,9 +62,8 @@ internal fun GameStatusBadges(
     if (labels.isEmpty()) return
     FlowRow(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(Dimens.space2)) {
         labels.forEach { label ->
-            StatusBadge(
+            SlantedTag(
                 text = stringResource(label),
-                onHero = true,
                 modifier = Modifier.placeholder(placeholder, CornerShapes.pill),
             )
         }
@@ -71,8 +71,8 @@ internal fun GameStatusBadges(
 }
 
 /**
- * The critics' and players' scores as plain numbers with a caption under each ("83", "Critics score"), a hairline
- * between two. A single score is shown alone. There are no rings and no color: the number is the data.
+ * The critics' and players' scores as italic numbers with a lowercase caption beside each ("83 critics score"), a
+ * hairline between two. A single score is shown alone. There are no rings and no color: the number is the data.
  */
 @Composable
 internal fun GameScores(
@@ -84,7 +84,7 @@ internal fun GameScores(
     if (scores.isEmpty()) return
     Row(
         modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(if (compact) Dimens.space5 else Dimens.space6),
+        horizontalArrangement = Arrangement.spacedBy(Dimens.space3),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         scores.forEachIndexed { index, score ->
@@ -109,13 +109,15 @@ private fun Score(
 ) {
     val label = stringResource(score.label)
     val description = stringResource(Res.string.game_score_accessibility, label, score.score)
-    Column(
+    Row(
         modifier =
             if (placeholder) {
                 Modifier.placeholderSemantics()
             } else {
                 Modifier.clearAndSetSemantics { text = AnnotatedString(description) }
             },
+        horizontalArrangement = Arrangement.spacedBy(Dimens.space2),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = score.score.toString(),
@@ -123,7 +125,13 @@ private fun Score(
             color = heroText,
             modifier = Modifier.placeholder(visible = placeholder, shape = CornerShapes.small),
         )
-        Text(text = label, style = productType.caption, color = heroTextMuted)
+        // As wide as its longest word, so "critics score" stacks on two lines and never breaks inside a word.
+        Text(
+            text = label.lowercase(),
+            style = productType.caption,
+            color = heroTextMuted,
+            modifier = Modifier.width(IntrinsicSize.Min),
+        )
     }
 }
 
