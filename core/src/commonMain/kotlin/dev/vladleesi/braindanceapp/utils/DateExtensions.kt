@@ -84,6 +84,20 @@ private val DayOfYearFormat =
         day(padding = Padding.NONE)
     }
 
+/** This date as "Dec 31", without its year. */
+fun LocalDate.formatMonthDay(): String = format(DayOfYearFormat)
+
+// A date as "December 31", with the month in full.
+private val LongMonthDayFormat =
+    LocalDate.Format {
+        monthName(MonthNames.ENGLISH_FULL)
+        char(' ')
+        day(padding = Padding.NONE)
+    }
+
+/** This date as "December 31", with the month in full and without its year. */
+fun LocalDate.formatLongMonthDay(): String = format(LongMonthDayFormat)
+
 /**
  * This date as "Dec 14" when it is in [today]'s year, and as "Dec 14, 2026" in any other. Both are days in the
  * device's zone, which the caller applies, so the year rule follows the day the player sees.

@@ -43,7 +43,7 @@ class HomeTotalsTest : HomeViewModelTestBase() {
         }
 
     @Test
-    fun theReleaseTotalCountsEveryGameThisWeekWhileTheShelfShowsTen() =
+    fun theReleaseTotalCountsEveryGameThisWeekAsTheDaysDo() =
         runTest(dispatcher) {
             // Twelve games over this week, and one the day after it ends.
             val week = (0 until 12).map { it + 1 to today.plus(it % 7, DateTimeUnit.DAY) }
@@ -57,12 +57,9 @@ class HomeTotalsTest : HomeViewModelTestBase() {
             viewModel.loadReleasingThisWeek()
 
             assertEquals(12, viewModel.releaseTotal.first { it != null })
-            assertEquals(
-                10,
-                viewModel.releasingThisWeek.value
-                    .cardTitles()
-                    .size,
-            )
+            val days = assertIs<SectionState.Success<ReleaseDay>>(viewModel.releasingThisWeek.value).items
+            assertEquals(12, days.sumOf { it.gameCount })
+            assertEquals(7, days.size)
         }
 
     @Test

@@ -714,9 +714,34 @@
     }
 }
 
+/* A title with a note after it, on one line. */
+.bd-section-header__heading {
+    min-width: 0;
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+}
+
 /* The title takes the free space, so links and controls after it stay together at the end. */
-.bd-section-header > .bd-section-header__title {
+.bd-section-header > .bd-section-header__title,
+.bd-section-header > .bd-section-header__heading {
     margin-inline-end: auto;
+}
+
+.bd-section-header__heading > .bd-section-header__title {
+    white-space: nowrap;
+}
+
+.bd-section-header__note {
+    font-size: 0.875rem;
+    color: var(--bd-muted);
+    white-space: nowrap;
+}
+
+@media (width < 48em) {
+    .bd-section-header__note {
+        display: none;
+    }
 }
 
 /* Skeleton */

@@ -49,7 +49,7 @@ class HomeViewModelTest : HomeViewModelTestBase() {
             assertEquals(emptyList(), (viewModel.releasingThisWeek.first { it is SectionState.Success }).items())
         }
 
-    private fun SectionState<GameCardModel>.items() = assertIs<SectionState.Success<GameCardModel>>(this).items
+    private fun SectionState<ReleaseDay>.items() = assertIs<SectionState.Success<ReleaseDay>>(this).items
 
     @Test
     fun failedSectionShowsErrorWithoutAffectingOthers() =

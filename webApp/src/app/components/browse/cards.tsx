@@ -12,11 +12,12 @@ import { CardBadge, CoverCard } from "../ui/CoverCard";
 export const cardSizes = {
     shelfCover: "(width < 48em) 140px, 168px",
     shelfCoverSmall: "(width < 48em) 118px, 144px",
+    weekCover: "(width < 48em) 132px, 160px",
     gridCover: "(width < 48em) 33vw, (width < 64em) 20vw, 180px",
     art: "(width < 48em) 100vw, 320px",
 } as const;
 
-/** The line under a game's title, as Kotlin labels it: why it is popular, its release year, or its release day. */
+/** The line under a game's title, as Kotlin labels it: why it is popular, or its release year. */
 export function gameLabel(game: GameCard): string | null {
     const kind = game.labelKind;
     if (!kind) return null;
@@ -25,8 +26,6 @@ export function gameLabel(game: GameCard): string | null {
             return game.labelValue ? strings.nowOnPlatform(game.labelValue) : strings.cardLabels.NewPlatform;
         case "ReleaseYear":
             return game.labelValue ?? null;
-        case "ReleasesOn":
-            return (game.labelValue && strings.weekdays[game.labelValue]) || null;
         default:
             return strings.cardLabels[kind.name];
     }

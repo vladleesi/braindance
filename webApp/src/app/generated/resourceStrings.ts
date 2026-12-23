@@ -556,17 +556,3 @@ export function trendingReasonNowOnPlatform(arg1: string): string {
 }
 
 export const trendingReasonShowcased = "Showcased";
-
-export const weekdayFriday = "Friday";
-
-export const weekdayMonday = "Monday";
-
-export const weekdaySaturday = "Saturday";
-
-export const weekdaySunday = "Sunday";
-
-export const weekdayThursday = "Thursday";
-
-export const weekdayTuesday = "Tuesday";
-
-export const weekdayWednesday = "Wednesday";

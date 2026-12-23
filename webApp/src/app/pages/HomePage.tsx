@@ -10,6 +10,7 @@ import { Shelf } from "../components/browse/collections";
 import { HomeHero } from "../components/browse/HomeHero";
 import { type HomeHeroModel, homeHeroOf } from "../components/browse/heroModel";
 import { usePhoneLayout } from "../components/browse/PageParts";
+import { ReleasingThisWeek } from "../components/browse/ReleasingThisWeek";
 import type { PageProps } from "../router/pages";
 import { usePageHolder } from "../router/RouterContext";
 import { useDocumentTitle } from "../router/title";
@@ -67,20 +68,13 @@ export default function HomePage(_: PageProps) {
                 )}
             </Shelf>
             {view.showReleasingThisWeek && (
-                <Shelf
-                    title={strings.releasingThisWeek}
-                    viewAll={routes.releases()}
+                <ReleasingThisWeek
                     status={view.releasingThisWeek.status}
                     error={view.releasingThisWeek.error}
-                    items={view.releasingThisWeek.items}
-                    itemKey={(game) => game.id}
+                    days={view.releasingThisWeek.items}
+                    total={view.outThisWeek ?? null}
                     onRetry={() => home.retry(HomeSection.ReleasingThisWeek)}
-                    size="cover"
-                    shape="cover"
-                    placeholders={7}
-                >
-                    {(game) => <GameCover game={game} sizes={cardSizes.shelfCover} />}
-                </Shelf>
+                />
             )}
             <Shelf
                 title={strings.mostAnticipated}

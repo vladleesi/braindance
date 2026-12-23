@@ -3,8 +3,6 @@
 package dev.vladleesi.braindanceapp.ui.home
 
 import dev.vladleesi.braindanceapp.data.games.GameItem
-import dev.vladleesi.braindanceapp.ui.common.GameCardLabel
-import dev.vladleesi.braindanceapp.ui.common.GameCardModel
 import dev.vladleesi.braindanceapp.ui.common.SectionState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
@@ -12,7 +10,6 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
-import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
@@ -69,29 +66,29 @@ class ReleasingThisWeekDaylightSavingTest {
                 MutableStateFlow<SectionState<GameItem>>(
                     SectionState.Success(listOf(game(1, LocalDate(2026, 3, 8)), game(2, LocalDate(2026, 3, 9)))),
                 )
-            val seen = mutableListOf<List<GameCardLabel?>>()
+            val seen = mutableListOf<List<Pair<Int, List<Int>>>>()
             backgroundScope.launch {
-                releaseCards(feed, clock) { zone }.collect { state ->
-                    seen += assertIs<SectionState.Success<GameCardModel>>(state).items.map { it.label }
+                releaseDays(feed, localDates(clock) { zone }).collect { state ->
+                    seen +=
+                        assertIs<SectionState.Success<ReleaseDay>>(state).items.map { day ->
+                            day.daysFromToday to day.games.map { it.id }
+                        }
                 }
             }
             advanceTimeBy(1.minutes)
-            assertEquals(
-                listOf(GameCardLabel.ReleasesTomorrow, GameCardLabel.ReleasesOn(DayOfWeek.MONDAY)),
-                seen.last(),
-            )
+            assertEquals(listOf(1 to listOf(1), 2 to listOf(2)), seen.last())
 
             // 00:05 on March 8.
             advanceTimeBy(35.minutes)
-            assertEquals(listOf(GameCardLabel.ReleasesToday, GameCardLabel.ReleasesTomorrow), seen.last())
+            assertEquals(listOf(0 to listOf(1), 1 to listOf(2)), seen.last())
 
             // 23:30 on March 8 is 23 hours of wall time later, and it is still that day.
             advanceTimeBy(22.hours + 25.minutes)
             assertEquals(LocalDate(2026, 3, 8), clock.now().toLocalDateTime(zone).date)
-            assertEquals(listOf(GameCardLabel.ReleasesToday, GameCardLabel.ReleasesTomorrow), seen.last())
+            assertEquals(listOf(0 to listOf(1), 1 to listOf(2)), seen.last())
 
             // 00:30 on March 9.
             advanceTimeBy(1.hours)
-            assertEquals(listOf(GameCardLabel.ReleasesToday), seen.last())
+            assertEquals(listOf(0 to listOf(2)), seen.last())
         }
 }

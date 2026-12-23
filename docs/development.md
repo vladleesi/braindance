@@ -579,9 +579,10 @@ web command with the Node.js the Kotlin plugin downloads (`webApp/build.gradle.k
   (the last only to remove it) and a test proves it never names a sign-in key.
 - **Words:** the words the web app shares with Android and iOS come from `shared/.../values/strings.xml`.
   `.github/scripts/generate-web-strings.py` writes them into `src/app/generated`, checked in, from the keys of
-  `webApp/web-strings.json`, one module for the first download and one each for the sign-in and library pages, so those
-  words load with their pages. Never edit a generated file. A web-only word stays in `strings.ts`,
-  `components/auth/authStrings.ts`, or `components/library/libraryStrings.ts`. Take a key from the surface the web
+  `webApp/web-strings.json`, one module for the first download and one each for the sign-in and library pages and Home's
+  Releasing this week, so those words load with their pages. Never edit a generated file. A web-only word stays in
+  `strings.ts`, `components/auth/authStrings.ts`, `components/library/libraryStrings.ts`, or
+  `components/browse/releasingThisWeekStrings.ts`. Take a key from the surface the web
   shows it on, not by its words: a key whose words another string also has needs a `note` in the manifest saying which
   surface it is for, and a generic word with no key of its own, such as Close or Loading, is recorded under `webOnly`
   with the reason.

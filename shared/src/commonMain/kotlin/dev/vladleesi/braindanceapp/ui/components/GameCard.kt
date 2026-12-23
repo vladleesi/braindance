@@ -22,20 +22,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import dev.vladleesi.braindanceapp.resources.Res
-import dev.vladleesi.braindanceapp.resources.release_day_today
-import dev.vladleesi.braindanceapp.resources.release_day_tomorrow
 import dev.vladleesi.braindanceapp.resources.trending_reason_full_release
 import dev.vladleesi.braindanceapp.resources.trending_reason_new_platform
 import dev.vladleesi.braindanceapp.resources.trending_reason_new_release
 import dev.vladleesi.braindanceapp.resources.trending_reason_now_on_platform
 import dev.vladleesi.braindanceapp.resources.trending_reason_showcased
-import dev.vladleesi.braindanceapp.resources.weekday_friday
-import dev.vladleesi.braindanceapp.resources.weekday_monday
-import dev.vladleesi.braindanceapp.resources.weekday_saturday
-import dev.vladleesi.braindanceapp.resources.weekday_sunday
-import dev.vladleesi.braindanceapp.resources.weekday_thursday
-import dev.vladleesi.braindanceapp.resources.weekday_tuesday
-import dev.vladleesi.braindanceapp.resources.weekday_wednesday
 import dev.vladleesi.braindanceapp.ui.common.GameCardLabel
 import dev.vladleesi.braindanceapp.ui.common.GameCardModel
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
@@ -45,7 +36,6 @@ import dev.vladleesi.braindanceapp.ui.style.background
 import dev.vladleesi.braindanceapp.ui.style.hero
 import dev.vladleesi.braindanceapp.ui.style.heroText
 import dev.vladleesi.braindanceapp.ui.style.productType
-import kotlinx.datetime.DayOfWeek
 import org.jetbrains.compose.resources.stringResource
 
 private val RankTileSize = 28.dp
@@ -173,20 +163,6 @@ internal fun GameCardLabel.text(): String =
             platform?.let { stringResource(Res.string.trending_reason_now_on_platform, it) }
                 ?: stringResource(Res.string.trending_reason_new_platform)
         is GameCardLabel.ReleaseYear -> year.toString()
-        GameCardLabel.ReleasesToday -> stringResource(Res.string.release_day_today)
-        GameCardLabel.ReleasesTomorrow -> stringResource(Res.string.release_day_tomorrow)
-        is GameCardLabel.ReleasesOn ->
-            stringResource(
-                when (weekday) {
-                    DayOfWeek.MONDAY -> Res.string.weekday_monday
-                    DayOfWeek.TUESDAY -> Res.string.weekday_tuesday
-                    DayOfWeek.WEDNESDAY -> Res.string.weekday_wednesday
-                    DayOfWeek.THURSDAY -> Res.string.weekday_thursday
-                    DayOfWeek.FRIDAY -> Res.string.weekday_friday
-                    DayOfWeek.SATURDAY -> Res.string.weekday_saturday
-                    DayOfWeek.SUNDAY -> Res.string.weekday_sunday
-                },
-            )
     }
 
 private val PreviewGame =
@@ -210,12 +186,6 @@ internal fun GameCardPreview() {
                 card = PreviewGame,
                 onClick = {},
                 showTitle = false,
-                modifier = Modifier.width(Dimens.gameCardWidth),
-            )
-            GameCard(
-                card = PreviewGame.copy(label = GameCardLabel.ReleasesOn(DayOfWeek.FRIDAY)),
-                onClick = {},
-                showTitle = true,
                 modifier = Modifier.width(Dimens.gameCardWidth),
             )
             GameCardSkeleton(showTitle = true, modifier = Modifier.width(Dimens.gameCardWidth))

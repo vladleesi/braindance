@@ -31,11 +31,12 @@ export const CrumbRows = meta.story({
     ),
 });
 
-/** A section's title, with See all when the section has a page of its own. */
+/** A section's title, with See all when the section has a page of its own and a short note beside it on wide screens. */
 export const SectionHeaders = meta.story({
     render: () => (
         <div className="sb-stack">
             <SectionHeader title="Popular right now" seeAll="/popular" />
+            <SectionHeader title="Releasing this week" note="Dec 11 – 17 · 10 games" seeAll="/releases" />
             <SectionHeader title="Storyline" />
         </div>
     ),

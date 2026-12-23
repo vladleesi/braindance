@@ -67,7 +67,6 @@ import dev.vladleesi.braindanceapp.resources.home_recommendations_title
 import dev.vladleesi.braindanceapp.resources.home_screen_popular_latest_giveaways
 import dev.vladleesi.braindanceapp.resources.home_screen_popular_most_anticipated
 import dev.vladleesi.braindanceapp.resources.home_screen_popular_right_now
-import dev.vladleesi.braindanceapp.resources.home_screen_releasing_this_week
 import dev.vladleesi.braindanceapp.system.isLargeWindow
 import dev.vladleesi.braindanceapp.ui.common.GameCardModel
 import dev.vladleesi.braindanceapp.ui.common.SectionState
@@ -77,7 +76,6 @@ import dev.vladleesi.braindanceapp.ui.components.ComingSoonCard
 import dev.vladleesi.braindanceapp.ui.components.GamesShelf
 import dev.vladleesi.braindanceapp.ui.components.LabelledCardWidth
 import dev.vladleesi.braindanceapp.ui.components.ProfileButton
-import dev.vladleesi.braindanceapp.ui.components.SectionLink
 import dev.vladleesi.braindanceapp.ui.components.SpacerStatusBarInsets
 import dev.vladleesi.braindanceapp.ui.components.StatusBarOverlay
 import dev.vladleesi.braindanceapp.ui.components.SupportingPaneWidth
@@ -138,7 +136,7 @@ fun HomeScreen(
 /** What Home shows, read from the [HomeViewModel]'s sections. */
 internal class HomeState(
     val trendingNow: SectionState<GameCardModel>,
-    val releasingThisWeek: SectionState<GameCardModel>,
+    val releasingThisWeek: SectionState<ReleaseDay>,
     val mostAnticipated: SectionState<GameCardModel>,
     val giveaways: SectionState<GiveawayItemModel>,
     val events: SectionState<EventCardModel>,
@@ -231,17 +229,11 @@ private fun LazyListScope.homeShelves(
     }
     if (state.releasingThisWeek.showReleasingThisWeek()) {
         shelfItem("week") {
-            GamesShelf(
-                title = stringResource(Res.string.home_screen_releasing_this_week),
+            ReleaseWeekSection(
                 state = state.releasingThisWeek,
-                cardWidth = LabelledCardWidth,
-                showRank = false,
-                showLabel = true,
                 onRetry = viewModel::loadReleasingThisWeek,
-                seeAllRoute = BottomBarRoute.ReleasesRoute,
-                onSeeAll = navigate,
-                sectionLink = SectionLink.ViewAll,
                 onGameClick = onGameClick,
+                onNavigate = navigate,
                 gutter = gutter,
                 modifier = shelfModifier,
             )

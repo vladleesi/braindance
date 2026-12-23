@@ -5,7 +5,6 @@ package dev.vladleesi.braindanceapp.ui.home
 import dev.vladleesi.braindanceapp.data.DataError
 import dev.vladleesi.braindanceapp.data.games.GameItem
 import dev.vladleesi.braindanceapp.testing.respondJson
-import dev.vladleesi.braindanceapp.ui.common.GameCardLabel
 import dev.vladleesi.braindanceapp.ui.common.GameCardModel
 import dev.vladleesi.braindanceapp.ui.common.SectionState
 import io.ktor.http.HttpStatusCode
@@ -14,7 +13,6 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.DateTimeUnit
-import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
@@ -35,7 +33,7 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
-/** Releasing this week: the device's date decides which games it shows. */
+/** Releasing this week: the device's date decides which days it shows, and each day which games. */
 class ReleasingThisWeekTest : HomeViewModelTestBase() {
     private val december10 = LocalDate(2026, 12, 10)
 
@@ -57,15 +55,18 @@ class ReleasingThisWeekTest : HomeViewModelTestBase() {
         videos = null,
     )
 
-    private fun cardsThisWeek(
+    private fun daysThisWeek(
         today: LocalDate,
         vararg games: GameItem,
-    ) = releasesThisWeek(games.toList(), today)
+    ) = releaseDaysOf(games.toList(), today)
+
+    /** Each day as how far it is from today and the IDs of the games it shows. */
+    private fun List<ReleaseDay>.shape() = map { day -> day.daysFromToday to day.games.map { it.id } }
 
     @Test
     fun theWeekIsTodayAndTheSixDaysAfterItAndNoOtherDay() {
-        val cards =
-            cardsThisWeek(
+        val days =
+            daysThisWeek(
                 december10,
                 game(1, december10.minus(1, DateTimeUnit.DAY)),
                 game(2, december10),
@@ -75,84 +76,74 @@ class ReleasingThisWeekTest : HomeViewModelTestBase() {
                 game(6, december10.plus(30, DateTimeUnit.DAY)),
             )
 
-        assertEquals(listOf(2, 3), cards.map { it.id })
+        assertEquals(listOf(0 to listOf(2), 6 to listOf(3)), days.shape())
     }
 
     @Test
-    fun eachGameSaysTodayTomorrowOrItsWeekday() {
-        val cards =
-            cardsThisWeek(
-                december10,
-                *(0..6).map { game(it + 1, december10.plus(it, DateTimeUnit.DAY)) }.toTypedArray(),
-            )
+    fun eachDayKnowsItsDateHowFarItIsAndItsWeekAndCardsCarryNoLabel() {
+        val days = daysThisWeek(december10, game(1, december10), game(2, december10.plus(3, DateTimeUnit.DAY)))
 
-        assertEquals(
-            listOf(
-                GameCardLabel.ReleasesToday,
-                GameCardLabel.ReleasesTomorrow,
-                GameCardLabel.ReleasesOn(DayOfWeek.SATURDAY),
-                GameCardLabel.ReleasesOn(DayOfWeek.SUNDAY),
-                GameCardLabel.ReleasesOn(DayOfWeek.MONDAY),
-                GameCardLabel.ReleasesOn(DayOfWeek.TUESDAY),
-                GameCardLabel.ReleasesOn(DayOfWeek.WEDNESDAY),
-            ),
-            cards.map { it.label },
-        )
+        assertEquals(listOf(december10, LocalDate(2026, 12, 13)), days.map { it.date })
+        assertEquals(listOf(0, 3), days.map { it.daysFromToday })
+        assertTrue(days.all { it.weekStart == december10 && it.weekEnd == LocalDate(2026, 12, 16) })
+        assertTrue(days.flatMap { it.games }.all { it.label == null }, "the day says when a game comes out")
     }
 
     @Test
-    fun theFirstTenInTheApisOrderAreKeptThenSortedByDayWithTiesInThatOrder() {
+    fun daysRunFromTodayAndDaysWithoutGamesAreLeftOut() {
         val later = december10.plus(5, DateTimeUnit.DAY)
-        // Ten games a later day lead the API's order, so the two for today, ranked after them, are cut.
-        val cards =
-            cardsThisWeek(
-                december10,
-                *(1..10).map { game(it, later) }.toTypedArray(),
-                game(11, december10),
-                game(12, december10),
-            )
-
-        assertEquals((1..10).toList(), cards.map { it.id })
-
-        val mixed =
-            cardsThisWeek(
+        // The API ranks a later day's game first. The days still run in date order, and each keeps the API's order.
+        val days =
+            daysThisWeek(
                 december10,
                 game(1, later),
                 game(2, december10),
                 game(3, later),
                 game(4, december10),
             )
-        assertEquals(listOf(2, 4, 1, 3), mixed.map { it.id })
+
+        assertEquals(listOf(0 to listOf(2, 4), 5 to listOf(1, 3)), days.shape())
     }
 
     @Test
-    fun moreThanTenOnOneDayShowTheTenTheApiRanksFirst() {
-        val cards = cardsThisWeek(december10, *(1..14).map { game(it, december10) }.toTypedArray())
+    fun aDayShowsItsFirstFourAndCountsTheRest() {
+        val days =
+            daysThisWeek(
+                december10,
+                *(1..10).map { game(it, december10) }.toTypedArray(),
+                game(11, december10.plus(1, DateTimeUnit.DAY)),
+            )
 
-        assertEquals((1..10).toList(), cards.map { it.id })
+        assertEquals(listOf(0 to listOf(1, 2, 3, 4), 1 to listOf(11)), days.shape())
+        assertEquals(listOf(6, 0), days.map { it.more })
+        assertEquals(listOf(10, 1), days.map { it.gameCount })
     }
 
     @Test
     fun aGameWithoutAnIdOrRepeatedIsLeftOutAndAWeekWithoutGamesIsEmpty() {
         val noId = game(1, december10).copy(id = null)
-        assertEquals(listOf(2), cardsThisWeek(december10, noId, game(2, december10), game(2, december10)).map { it.id })
-        assertEquals(emptyList(), cardsThisWeek(december10))
-        assertEquals(emptyList(), cardsThisWeek(december10, game(1, december10.minus(1, DateTimeUnit.DAY))))
+        assertEquals(
+            listOf(0 to listOf(2)),
+            daysThisWeek(december10, noId, game(2, december10), game(2, december10)).shape(),
+        )
+        assertEquals(emptyList(), daysThisWeek(december10))
+        assertEquals(emptyList(), daysThisWeek(december10, game(1, december10.minus(1, DateTimeUnit.DAY))))
     }
 
     @Test
     fun theShelfIsHiddenOnlyWhenAWeekWithNoGamesHasLoaded() {
+        val day = ReleaseDay(december10, 0, listOf(GameCardModel(1, "A", "")), more = 0)
         assertTrue(SectionState.Loading.showReleasingThisWeek())
         assertTrue(SectionState.Error(DataError.Network).showReleasingThisWeek(), "a failure stays for Try again")
-        assertTrue(SectionState.Success(listOf(GameCardModel(1, "A", ""))).showReleasingThisWeek())
-        assertFalse(SectionState.Success(emptyList<GameCardModel>()).showReleasingThisWeek())
+        assertTrue(SectionState.Success(listOf(day)).showReleasingThisWeek())
+        assertFalse(SectionState.Success(emptyList<ReleaseDay>()).showReleasingThisWeek())
     }
 
     /** The week Home shows at [now] in a zone [hours] from UTC, for a feed of release days around December 11. */
     private suspend fun TestScope.weekAt(
         now: Instant,
         hours: Int,
-    ): List<Pair<Int, GameCardLabel?>> {
+    ): List<Pair<Int, List<Int>>> {
         val feed =
             weekFeedJson(
                 1 to LocalDate(2026, 12, 10),
@@ -169,7 +160,7 @@ class ReleasingThisWeekTest : HomeViewModelTestBase() {
         val seen = collectWeek(viewModel)
         viewModel.loadReleasingThisWeek()
         advanceTimeBy(1.seconds)
-        return assertIs<SectionState.Success<GameCardModel>>(seen.last()).items.map { it.id to it.label }
+        return seen.last().days()
     }
 
     @Test
@@ -179,27 +170,19 @@ class ReleasingThisWeekTest : HomeViewModelTestBase() {
             val now = LocalDateTime(2026, 12, 11, 9, 30).toInstant(TimeZone.UTC)
 
             assertEquals(
-                listOf(
-                    1 to GameCardLabel.ReleasesToday,
-                    2 to GameCardLabel.ReleasesTomorrow,
-                    3 to GameCardLabel.ReleasesOn(DayOfWeek.WEDNESDAY),
-                ),
+                listOf(0 to listOf(1), 1 to listOf(2), 6 to listOf(3)),
                 weekAt(now, hours = -10),
                 "UTC-10: the 10th through the 16th",
             )
             assertEquals(
-                listOf(
-                    2 to GameCardLabel.ReleasesToday,
-                    3 to GameCardLabel.ReleasesOn(DayOfWeek.WEDNESDAY),
-                    4 to GameCardLabel.ReleasesOn(DayOfWeek.THURSDAY),
-                ),
+                listOf(0 to listOf(2), 5 to listOf(3), 6 to listOf(4)),
                 weekAt(now, hours = 14),
                 "UTC+14: the 11th through the 17th, and the 18th is a day too far",
             )
         }
 
     @Test
-    fun theCardsFollowTheDeviceDateAcrossMidnightWithoutAnotherRequest() =
+    fun theDaysFollowTheDeviceDateAcrossMidnightWithoutAnotherRequest() =
         runTest(dispatcher) {
             val zone = UtcOffset(hours = 2).asTimeZone()
             // 23:58 on December 10 in the device's zone.
@@ -218,14 +201,13 @@ class ReleasingThisWeekTest : HomeViewModelTestBase() {
 
             viewModel.loadReleasingThisWeek()
             advanceTimeBy(1.seconds)
-            assertEquals(listOf(GameCardLabel.ReleasesToday, GameCardLabel.ReleasesTomorrow), seen.last().labels())
+            assertEquals(listOf(0 to listOf(1), 1 to listOf(2)), seen.last().days())
 
             advanceTimeBy(3.minutes)
 
             assertEquals(1, requests, "midnight asks for nothing")
             // December 10 is over: the game of that day leaves, and the next day's is today's.
-            assertEquals(listOf(GameCardLabel.ReleasesToday), seen.last().labels())
-            assertEquals(listOf(2), assertIs<SectionState.Success<GameCardModel>>(seen.last()).items.map { it.id })
+            assertEquals(listOf(0 to listOf(2)), seen.last().days())
         }
 
     @Test
@@ -270,13 +252,13 @@ class ReleasingThisWeekTest : HomeViewModelTestBase() {
             assertEquals(2, requests, "one load, not one per return")
             assertTrue(seen.drop(shown).none { it == SectionState.Loading }, "the cards stay: ${seen.drop(shown)}")
             advanceTimeBy(2.seconds)
-            assertIs<SectionState.Success<GameCardModel>>(seen.last(), "a failed reload keeps the cards")
+            assertIs<SectionState.Success<ReleaseDay>>(seen.last(), "a failed reload keeps the cards")
 
             // The failure is not remembered as a success: the next return asks again, and its answer replaces them.
             failNext = false
             viewModel.appResumed()
             advanceTimeBy(2.seconds)
             assertEquals(3, requests)
-            assertEquals(listOf(3), assertIs<SectionState.Success<GameCardModel>>(seen.last()).items.map { it.id })
+            assertEquals(listOf(3), seen.last().days().flatMap { (_, ids) -> ids })
         }
 }

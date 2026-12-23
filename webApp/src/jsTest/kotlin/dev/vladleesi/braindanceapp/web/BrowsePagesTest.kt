@@ -2,14 +2,14 @@
 
 package dev.vladleesi.braindanceapp.web
 
-import dev.vladleesi.braindanceapp.ui.common.GameCardLabel
 import dev.vladleesi.braindanceapp.ui.common.GameCardModel
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runCurrent
-import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -110,13 +110,18 @@ internal class BrowsePagesTest : FacadeTest() {
         }
 
     @Test
-    fun homeLabelsTheWeeksGamesFromKotlin() =
+    fun homeGroupsTheWeeksGamesByDayInKotlin() =
         runFacadeTest {
             val releaseSeconds = today.atStartOfDayIn(TimeZone.UTC).epochSeconds
+            val laterSeconds = today.plus(3, DateTimeUnit.DAY).atStartOfDayIn(TimeZone.UTC).epochSeconds
+            val todays =
+                (1..6).joinToString(
+                    ",",
+                ) { """{"id":$it,"name":"Today $it","first_release_date":$releaseSeconds}""" }
             val screen =
                 app { request ->
                     if (request.url.encodedPath == "/v1/games/this-week") {
-                        json("""[{"id":7,"name":"Today game","first_release_date":$releaseSeconds}]""")
+                        json("""[$todays,{"id":7,"name":"Later","first_release_date":$laterSeconds}]""")
                     } else {
                         json("[]")
                     }
@@ -126,9 +131,15 @@ internal class BrowsePagesTest : FacadeTest() {
 
             val view = screen.state.get()
             assertTrue(view.showReleasingThisWeek)
-            val card = view.releasingThisWeek.items.single()
-            assertEquals(CardLabelKind.ReleasesToday, card.labelKind)
-            assertNull(card.labelValue)
+            val days = view.releasingThisWeek.items
+            assertEquals(listOf(today.toString(), today.plus(3, DateTimeUnit.DAY).toString()), days.map { it.date })
+            assertEquals(listOf(0, 3), days.map { it.daysFromToday })
+            assertEquals(listOf(listOf(1, 2, 3, 4), listOf(7)), days.map { day -> day.games.map { it.id } })
+            assertEquals(listOf(2, 0), days.map { it.more })
+            assertEquals(listOf(6, 1), days.map { it.gameCount })
+            assertTrue(days.flatMap { it.games.toList() }.all { it.labelKind == null }, "the day says when")
+            assertEquals(today.dayOfWeek.name, days.first().weekday)
+            assertEquals(7, view.outThisWeek)
         }
 
     @Test
@@ -153,16 +164,6 @@ internal class BrowsePagesTest : FacadeTest() {
             assertTrue(view.showReleasingThisWeek)
             assertEquals(LoadStatus.Failed, view.releasingThisWeek.status)
         }
-
-    @Test
-    fun aWeekdayLabelCarriesItsDayAsAnUpperCaseName() {
-        val card = GameCard(GameCardModel(1, "G", "", GameCardLabel.ReleasesOn(DayOfWeek.FRIDAY)))
-
-        assertEquals(CardLabelKind.ReleasesOn, card.labelKind)
-        assertEquals("FRIDAY", card.labelValue)
-        val tomorrow = GameCard(GameCardModel(2, "G", "", GameCardLabel.ReleasesTomorrow))
-        assertEquals(CardLabelKind.ReleasesTomorrow, tomorrow.labelKind)
-    }
 
     @Test
     fun popularOfAllTimeOpensAsAListThatPages() =

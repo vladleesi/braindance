@@ -59,12 +59,15 @@ abstract class HomeViewModelTestBase : ViewModelTest() {
             override fun now(): Instant = start + testScheduler.currentTime.milliseconds
         }
 
-    protected fun TestScope.collectWeek(viewModel: HomeViewModel): List<SectionState<GameCardModel>> {
-        val seen = mutableListOf<SectionState<GameCardModel>>()
+    protected fun TestScope.collectWeek(viewModel: HomeViewModel): List<SectionState<ReleaseDay>> {
+        val seen = mutableListOf<SectionState<ReleaseDay>>()
         backgroundScope.launch { viewModel.releasingThisWeek.collect { seen += it } }
         return seen
     }
 
-    protected fun SectionState<GameCardModel>.labels() =
-        assertIs<SectionState.Success<GameCardModel>>(this).items.map { it.label }
+    /** Each day as how far it is from today and the IDs of the games it shows. */
+    protected fun SectionState<ReleaseDay>.days() =
+        assertIs<SectionState.Success<ReleaseDay>>(this).items.map { day ->
+            day.daysFromToday to day.games.map { it.id }
+        }
 }

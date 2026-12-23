@@ -13,6 +13,7 @@ import dev.vladleesi.braindanceapp.ui.discover.year
 import dev.vladleesi.braindanceapp.ui.events.EventCardModel
 import dev.vladleesi.braindanceapp.ui.giveaways.GiveawayItemModel
 import dev.vladleesi.braindanceapp.ui.home.HomeViewModel
+import dev.vladleesi.braindanceapp.ui.home.ReleaseDay
 import dev.vladleesi.braindanceapp.ui.home.showReleasingThisWeek
 import kotlinx.coroutines.flow.combine
 import kotlin.js.JsExport
@@ -48,13 +49,15 @@ class HomeView internal constructor(
     /** Every game out this week, beyond the ones the shelf shows, or null while the week loads or after it failed. */
     val outThisWeek: Int? = inputs.totals.releases
 
+    /** The days from today through the next six that have games, today first. */
+    val releasingThisWeek: Shelf<ReleaseDayView> = inputs.gameSections.releasingThisWeek.toShelf(::ReleaseDayView)
+
     /** Every free giveaway, beyond the shelf's first page, or null unless the giveaways have loaded. */
     val freeGiveaways: Int? = inputs.totals.giveaways.takeIf { inputs.otherSections.giveaways is SectionState.Success }
     val popular: Shelf<GameCard> = inputs.gameSections.popular.toShelf(GameCardModel::toCard)
     val anticipated: Shelf<GameCard> = inputs.gameSections.anticipated.toShelf(GameCardModel::toCard)
     val giveaways: Shelf<GiveawayCard> = inputs.otherSections.giveaways.toShelf(origins::giveawayCard)
     val events: Shelf<EventCard> = inputs.otherSections.events.toShelf(EventCardModel::toCard)
-    val releasingThisWeek: Shelf<GameCard> = inputs.gameSections.releasingThisWeek.toShelf(GameCardModel::toCard)
 
     /** False when no game releases this week, so the page leaves the section out: Kotlin decides, never the page. */
     val showReleasingThisWeek: Boolean = inputs.gameSections.releasingThisWeek.showReleasingThisWeek()
@@ -142,9 +145,28 @@ class HomeScreen internal constructor(
 /** The sections of games, which `combine` takes a few at a time. */
 internal data class GameSections(
     val popular: SectionState<GameCardModel>,
-    val releasingThisWeek: SectionState<GameCardModel>,
+    val releasingThisWeek: SectionState<ReleaseDay>,
     val anticipated: SectionState<GameCardModel>,
 )
+
+/**
+ * A day of Releasing this week. [date] is an ISO date, such as 2026-12-11, and [weekday] the day's upper-case English
+ * name, such as FRIDAY, for TypeScript to write. [games] are the day's first games, most followed first, and [more]
+ * counts the rest.
+ */
+@JsExport
+class ReleaseDayView internal constructor(
+    day: ReleaseDay,
+) {
+    val date: String = day.date.toString()
+    val weekday: String = day.date.dayOfWeek.name
+
+    /** 0 for today, 1 for tomorrow, and up to 6. */
+    val daysFromToday: Int = day.daysFromToday
+    val games: Array<GameCard> = day.games.map(GameCardModel::toCard).toTypedArray()
+    val more: Int = day.more
+    val gameCount: Int = day.gameCount
+}
 
 internal data class OtherSections(
     val giveaways: SectionState<GiveawayItemModel>,

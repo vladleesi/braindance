@@ -51,6 +51,9 @@ The Braindance API is versioned and released separately.
   at three lines instead of growing without end. On a phone a name over 40 characters steps down a size and gets five.
 - Errors and Delete buttons use a new red: lighter in the dark theme and deeper in the light theme, so error text is
   easier to read in both.
+- Releasing this week on Home is a timeline of days. Each day has its date and weekday, with Out today on today, and
+  shows up to four games. A tile counts the rest and opens Releases. The date stays in view while you scroll the day's
+  games, and the row ends with how many games come out this week and a link to the most anticipated.
 
 ### Android
 
@@ -126,6 +129,10 @@ The Braindance API is versioned and released separately.
   at three lines, with the whole name on hover. On a phone a name over 40 characters steps down a size and gets five.
 - Errors and Delete buttons use a new red: lighter in the dark theme and deeper in the light theme, so error text is
   easier to read in both.
+- Releasing this week on Home is a timeline of days. Each day has its date and weekday, with Out today on today, and
+  shows up to four games. A tile counts the rest and opens Releases. The heading shows the week's dates and how many
+  games come out, the date stays in view while you scroll the day's games, and the row ends with a link to the most
+  anticipated.
 
 ### Website and documentation
 

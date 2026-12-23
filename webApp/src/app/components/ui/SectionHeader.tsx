@@ -14,9 +14,12 @@ export function SectionHeader({
     seeAll,
     viewAll,
     id,
+    note,
     controls,
 }: {
     title: string;
+    /** A short line after the title, such as the dates a section covers. Wide screens only. */
+    note?: string | null;
     seeAll?: string;
     viewAll?: string;
     id?: string;
@@ -25,9 +28,18 @@ export function SectionHeader({
 }) {
     return (
         <div className="bd-section-header">
-            <h2 id={id} className="bd-section-header__title">
-                {title}
-            </h2>
+            {note ? (
+                <div className="bd-section-header__heading">
+                    <h2 id={id} className="bd-section-header__title">
+                        {title}
+                    </h2>
+                    <span className="bd-section-header__note">{note}</span>
+                </div>
+            ) : (
+                <h2 id={id} className="bd-section-header__title">
+                    {title}
+                </h2>
+            )}
             {seeAll && (
                 <Link to={seeAll} className="bd-text-link bd-text-link--right" aria-label={strings.seeAllOf(title)}>
                     {strings.seeAll}

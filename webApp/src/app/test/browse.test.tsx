@@ -3,7 +3,6 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
-    CardLabelKind,
     DiscoverSection,
     ErrorKind,
     EventStatusKey,
@@ -12,10 +11,13 @@ import {
     ListKind,
     LoadStatus,
     MoreKind,
+    type ReleaseDayView,
     SearchPhase,
 } from "braindance";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cardSizes } from "../components/browse/cards";
+import { weekOf } from "../components/browse/ReleasingThisWeek";
+import { weekStrings } from "../components/browse/releasingThisWeekStrings";
 import { libraryStrings } from "../components/library/libraryStrings";
 import { strings } from "../strings";
 import {
@@ -30,6 +32,7 @@ import {
     igdbCover,
     image,
     listView,
+    releaseDay,
     searchView,
     sessionView,
     shelf,
@@ -166,15 +169,14 @@ describe("Home", () => {
         });
     });
 
-    it("links See all to each full list, and View all of the week to Releases", async () => {
+    it("links See all to each full list, and the week's See all to Releases", async () => {
         await renderApp("/");
         const seeAll = screen.getAllByRole("link", { name: /^See all/ }).map((link) => link.getAttribute("href"));
-        expect(seeAll).toEqual(["/popular", "/anticipated", "/giveaways", "/events"]);
-        const viewAll = within(section(strings.releasingThisWeek)).getByRole("link", {
-            name: strings.viewAllOf(strings.releasingThisWeek),
+        expect(seeAll).toEqual(["/popular", "/releases", "/anticipated", "/giveaways", "/events"]);
+        const week = within(section(strings.releasingThisWeek)).getByRole("link", {
+            name: strings.seeAllOf(strings.releasingThisWeek),
         });
-        expect(viewAll.getAttribute("href")).toBe("/releases");
-        expect(viewAll.textContent).toContain(strings.viewAll);
+        expect(week.textContent).toContain(strings.seeAll);
     });
 
     it("lays the shelves out in order, and leaves Discover's evergreen shelves to Discover", async () => {
@@ -223,28 +225,96 @@ describe("Home", () => {
         expect(home.retry).toHaveBeenCalledWith(HomeSection.ReleasingThisWeek);
     });
 
-    it("shows the day each game releases, without places", async () => {
-        const fake = fakeApp();
-        await renderApp("/", fake);
-        act(() =>
-            only(fake.homes).state.set({
-                ...homeView(LoadStatus.Ready),
-                releasingThisWeek: shelf(LoadStatus.Ready, [
-                    game(1, "Today game", CardLabelKind.ReleasesToday),
-                    game(2, "Next game", CardLabelKind.ReleasesTomorrow),
-                    game(3, "Later game", CardLabelKind.ReleasesOn, "FRIDAY"),
-                ]),
-            } as never),
-        );
-        const week = section(strings.releasingThisWeek);
-        expect(within(week).getByRole("link", { name: /Today game/ }).textContent).toContain(
-            strings.cardLabels.ReleasesToday,
-        );
-        expect(within(week).getByRole("link", { name: /Next game/ }).textContent).toContain(
-            strings.cardLabels.ReleasesTomorrow,
-        );
-        expect(within(week).getByRole("link", { name: /Later game/ }).textContent).toContain("Friday");
-        expect(week.querySelector(".bd-card__badge--rank")).toBeNull();
+    describe("the week", () => {
+        async function showWeek(days: ReleaseDayView[], total: number) {
+            const fake = fakeApp();
+            await renderApp("/", fake);
+            act(() =>
+                only(fake.homes).state.set({
+                    ...homeView(LoadStatus.Ready),
+                    releasingThisWeek: shelf(LoadStatus.Ready, days),
+                    outThisWeek: total,
+                } as never),
+            );
+            return section(strings.releasingThisWeek);
+        }
+
+        it("groups the games under their days, today first with Out today, and no label on a card", async () => {
+            const week = await showWeek(
+                [
+                    releaseDay(0, [game(1, "Today game", null), game(2, "Second", null)]),
+                    releaseDay(1, [game(3, "Next game", null)]),
+                    releaseDay(3, [game(4, "Later game", null)]),
+                ],
+                4,
+            );
+            const headings = within(week).getAllByRole("heading", { level: 3 });
+            expect(headings.map((heading) => heading.textContent)).toEqual([
+                "Today, Friday December 11, 2 games",
+                "Saturday December 12, 1 game",
+                "Monday December 14, 1 game",
+            ]);
+            const [today, tomorrow, later] = headings.map((heading) => heading.closest("li") as HTMLElement) as [
+                HTMLElement,
+                HTMLElement,
+                HTMLElement,
+            ];
+            expect(today.textContent).toContain(weekStrings.outToday);
+            expect(
+                within(today)
+                    .getAllByRole("link")
+                    .map((link) => link.getAttribute("href")),
+            ).toEqual(["/games/1", "/games/2"]);
+            expect(tomorrow.textContent).toContain("Saturday");
+            expect(tomorrow.textContent).toContain(weekStrings.tomorrow);
+            expect(later.textContent).toContain("Monday");
+            expect(later.textContent).toContain("In 3 days");
+            expect(week.querySelector(".bd-card__meta")).toBeNull();
+            expect(week.querySelector(".bd-card__badge--rank")).toBeNull();
+            expect(within(week).getByText("Dec 11 – 17 · 4 games")).toBeTruthy();
+        });
+
+        it("counts a day's games past its first four in a tile that opens Releases", async () => {
+            const four = [1, 2, 3, 4].map((id) => game(id, `Game ${id}`, null));
+            const week = await showWeek([releaseDay(0, four, 6), releaseDay(2, [game(5, "Sunday game", null)], 1)], 12);
+
+            const today = within(week).getByRole("link", { name: "6 more games today" });
+            expect(today.getAttribute("href")).toBe("/releases");
+            expect(today.textContent).toBe("+6more today");
+            const sunday = within(week).getByRole("link", { name: "1 more game on Sunday" });
+            expect(sunday.textContent).toBe("+1more on Sunday");
+        });
+
+        it("ends with the week's total and a link to the most anticipated", async () => {
+            const week = await showWeek(
+                [releaseDay(0, [game(1, "Only", null)]), releaseDay(5, [game(2, "Late", null)])],
+                2,
+            );
+
+            expect(within(week).getByText(weekStrings.endTitle)).toBeTruthy();
+            expect(within(week).getByText("2 releases through Dec 17.")).toBeTruthy();
+            const anticipated = within(week).getByRole("link", { name: /See most anticipated/ });
+            expect(anticipated.getAttribute("href")).toBe("/anticipated");
+        });
+
+        it("names the week across a month and a year", () => {
+            const day = { date: "2026-12-30", daysFromToday: 1 } as ReleaseDayView;
+            expect(weekOf(day)).toEqual({ range: "Dec 29 – Jan 4", lastDay: "Jan 4" });
+            expect(weekOf({ date: "2026-12-11", daysFromToday: 0 } as ReleaseDayView)).toEqual({
+                range: "Dec 11 – 17",
+                lastDay: "Dec 17",
+            });
+        });
+
+        it("draws days and covers while it loads, busy and hidden from screen readers, as Home says it loads", async () => {
+            await renderApp("/");
+            const week = section(strings.releasingThisWeek);
+            expect(week.getAttribute("aria-busy")).toBe("true");
+            expect(week.querySelectorAll(".bd-this-week__day")).toHaveLength(4);
+            expect(week.querySelector('.bd-this-week__row[aria-hidden="true"]')).not.toBeNull();
+            expect(within(week).queryByText("Dec 11 – 17 · 4 games")).toBeNull();
+            expect(screen.getByText(strings.home.loading)).toBeTruthy();
+        });
     });
 
     it("says it is loading until every one of the five shelves has left its first load", async () => {
@@ -682,14 +752,14 @@ describe("Cover pictures", () => {
             only(fake.homes).state.set({
                 ...homeView(LoadStatus.Ready),
                 popular: shelf(LoadStatus.Ready, [first, second]),
-                releasingThisWeek: shelf(LoadStatus.Ready, [second]),
+                releasingThisWeek: shelf(LoadStatus.Ready, [releaseDay(0, [second])]),
                 anticipated: shelf(LoadStatus.Ready, [third]),
                 coverSeed: 5,
             } as never),
         );
 
         expectCompactPicture(coverOf(section(strings.popularRightNow), 1), cover(1), cardSizes.shelfCover);
-        expectCompactPicture(coverOf(section(strings.releasingThisWeek), 2), cover(2), cardSizes.shelfCover);
+        expectCompactPicture(coverOf(section(strings.releasingThisWeek), 2), cover(2), cardSizes.weekCover);
         expectCompactPicture(coverOf(section(strings.mostAnticipated), 3), cover(3), cardSizes.shelfCoverSmall);
         const collage = [...document.querySelectorAll(".bd-hero__image")];
         expect(collage).toHaveLength(3);

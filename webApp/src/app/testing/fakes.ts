@@ -66,6 +66,7 @@ import {
     PasskeyStepKind,
     PlatformKey,
     ProviderKind,
+    type ReleaseDayView,
     SearchPhase,
     type SearchView,
     SecurityActionKind,
@@ -281,6 +282,23 @@ export function homeView(status: LoadStatus = LoadStatus.Loading): HomeView {
         outThisWeek: null,
         freeGiveaways: null,
     } as unknown as HomeView;
+}
+
+const WEEKDAYS = ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"];
+
+/**
+ * A day of Releasing this week in December 2026, [daysFromToday] after Friday the 11th, with [games] and [more] games
+ * it does not show.
+ */
+export function releaseDay(daysFromToday: number, games: GameCard[], more = 0): ReleaseDayView {
+    return {
+        date: `2026-12-${11 + daysFromToday}`,
+        weekday: WEEKDAYS[(4 + daysFromToday) % 7],
+        daysFromToday,
+        games,
+        more,
+        gameCount: games.length + more,
+    } as unknown as ReleaseDayView;
 }
 
 export interface FakeHome {

@@ -253,13 +253,6 @@ import {
     trendingReasonNewRelease,
     trendingReasonNowOnPlatform,
     trendingReasonShowcased,
-    weekdayFriday,
-    weekdayMonday,
-    weekdaySaturday,
-    weekdaySunday,
-    weekdayThursday,
-    weekdayTuesday,
-    weekdayWednesday,
 } from "./generated/resourceStrings";
 
 // Every word the web app shows. Where the app already says something, the wording is the one in
@@ -431,21 +424,7 @@ export const strings = {
         Showcased: trendingReasonShowcased,
         NewPlatform: trendingReasonNewPlatform,
         ReleaseYear: "",
-        ReleasesToday: releaseDayToday,
-        ReleasesTomorrow: releaseDayTomorrow,
-        // The weekday names below stand in for it.
-        ReleasesOn: "",
     },
-    // The weekday of a release later this week, as Kotlin names it.
-    weekdays: {
-        MONDAY: weekdayMonday,
-        TUESDAY: weekdayTuesday,
-        WEDNESDAY: weekdayWednesday,
-        THURSDAY: weekdayThursday,
-        FRIDAY: weekdayFriday,
-        SATURDAY: weekdaySaturday,
-        SUNDAY: weekdaySunday,
-    } as Record<string, string>,
     nowOnPlatform: trendingReasonNowOnPlatform,
     rank: (rank: number) => `Number ${rank}`,
     free: giveawayDetailsFree,

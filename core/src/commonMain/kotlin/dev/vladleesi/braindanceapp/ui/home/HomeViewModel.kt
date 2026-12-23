@@ -10,7 +10,6 @@ import dev.vladleesi.braindanceapp.data.games.HomeRepo
 import dev.vladleesi.braindanceapp.data.giveaways.GamerPowerRepo
 import dev.vladleesi.braindanceapp.data.giveaways.GiveawayResponse
 import dev.vladleesi.braindanceapp.data.map
-import dev.vladleesi.braindanceapp.ui.common.GameCardLabel
 import dev.vladleesi.braindanceapp.ui.common.GameCardModel
 import dev.vladleesi.braindanceapp.ui.common.SectionState
 import dev.vladleesi.braindanceapp.ui.common.SectionsViewModel
@@ -20,7 +19,6 @@ import dev.vladleesi.braindanceapp.ui.events.eventCards
 import dev.vladleesi.braindanceapp.ui.events.eventTicks
 import dev.vladleesi.braindanceapp.ui.giveaways.GiveawayItemModel
 import dev.vladleesi.braindanceapp.ui.giveaways.toGiveawayItemModel
-import dev.vladleesi.braindanceapp.utils.utcDateOrNull
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -33,11 +31,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
-import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.daysUntil
-import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 
@@ -68,11 +63,11 @@ class HomeViewModel(
     private val weekFeed = MutableStateFlow<SectionState<GameItem>>(SectionState.Loading)
 
     /**
-     * Releasing this week: at most [WEEK_CARD_COUNT] games whose first release is on today's date or the six days
-     * after it, earliest day first. Empty means there is nothing to show, see [showReleasingThisWeek].
+     * Releasing this week: the days from today through the next six that have games, today first, each with its first
+     * games and a count of the rest. Empty means there is nothing to show, see [showReleasingThisWeek].
      */
-    val releasingThisWeek =
-        releaseCards(weekFeed, clock, zone)
+    val releasingThisWeek: StateFlow<SectionState<ReleaseDay>> =
+        releaseDays(weekFeed, localDates(clock, zone))
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), SectionState.Loading)
 
     private val _giveawayTotal = MutableStateFlow<Int?>(null)
@@ -237,66 +232,10 @@ enum class HomeSection { Trending, Anticipated, Giveaways, Events, ReleasingThis
  * Whether Home shows Releasing this week: while it loads, when it failed so it can be retried, and when games release
  * this week. A week without games hides it.
  */
-fun SectionState<GameCardModel>.showReleasingThisWeek(): Boolean = this !is SectionState.Success || items.isNotEmpty()
-
-/** How many games Releasing this week shows. */
-internal const val WEEK_CARD_COUNT = 10
-
-/** The days from today the week covers, besides today. */
-private const val WEEK_LAST_DAY_OFFSET = 6
+fun SectionState<ReleaseDay>.showReleasingThisWeek(): Boolean = this !is SectionState.Success || items.isNotEmpty()
 
 /** The device's date, again whenever it changes. */
-private fun localDates(
+internal fun localDates(
     clock: Clock,
     zone: () -> TimeZone,
 ): Flow<LocalDate> = eventTicks(clock).map { it.toLocalDateTime(zone()).date }.distinctUntilChanged()
-
-internal fun releaseCards(
-    feed: Flow<SectionState<GameItem>>,
-    clock: Clock,
-    zone: () -> TimeZone,
-): Flow<SectionState<GameCardModel>> =
-    combine(feed, localDates(clock, zone)) { state, today ->
-        when (state) {
-            is SectionState.Success -> SectionState.Success(releasesThisWeek(state.items, today))
-            is SectionState.Error -> state
-            SectionState.Loading -> SectionState.Loading
-        }
-    }
-
-/**
- * The first [WEEK_CARD_COUNT] of [games], in the order the API ranks them, whose first release is [today] or one of
- * the six days after it, then sorted by day.
- */
-internal fun releasesThisWeek(
-    games: List<GameItem>,
-    today: LocalDate,
-): List<GameCardModel> =
-    releasesInWeek(games, today)
-        .take(WEEK_CARD_COUNT)
-        .sortedBy { (releaseDay, _) -> releaseDay }
-        .map { (_, card) -> card }
-
-/**
- * Every game of [games] whose first release is [today] or one of the six days after it, once each, with its release
- * day, in the order the API ranks them. A release day is the UTC date of the game's timestamp, because the API stores
- * a day as midnight UTC. [today] is the device's date, so a game is never counted a day early or late for it.
- */
-internal fun releasesInWeek(
-    games: List<GameItem>,
-    today: LocalDate,
-): List<Pair<LocalDate, GameCardModel>> {
-    val lastDay = today.plus(WEEK_LAST_DAY_OFFSET, DateTimeUnit.DAY)
-    return games
-        .mapNotNull { game ->
-            val releaseDay =
-                game.firstReleaseDate?.utcDateOrNull()?.takeIf { it in today..lastDay } ?: return@mapNotNull null
-            val label =
-                when (today.daysUntil(releaseDay)) {
-                    0 -> GameCardLabel.ReleasesToday
-                    1 -> GameCardLabel.ReleasesTomorrow
-                    else -> GameCardLabel.ReleasesOn(releaseDay.dayOfWeek)
-                }
-            game.toGameCardModel(label)?.let { card -> releaseDay to card }
-        }.distinctBy { (_, card) -> card.id }
-}

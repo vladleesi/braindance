@@ -117,7 +117,7 @@ describe("Source scans", () => {
         expect(exported("fixtures/fixtureImages.ts")).toContain("sampleImageOrNull");
     });
 
-    it("keeps the sign-in and library words out of the first download: each generated module has one owner", () => {
+    it("keeps the sign-in, library, and Home week words out of the first download: each generated module has one owner", () => {
         const importers = (module: string) =>
             sources()
                 .filter((file) => /\.tsx?$/.test(file) && !file.includes("/generated/") && !file.includes("/test/"))
@@ -127,11 +127,13 @@ describe("Source scans", () => {
                 .map((file) => relative(root, file));
         expect(importers("resourceStrings.auth")).toEqual(["components/auth/authStrings.ts"]);
         expect(importers("resourceStrings.library")).toEqual(["components/library/libraryStrings.ts"]);
+        expect(importers("resourceStrings.home")).toEqual(["components/browse/releasingThisWeekStrings.ts"]);
         // The initial module is for the words every page may use, so nothing in it came from the lazy ones.
         const initial = readFileSync(join(root, "generated/resourceStrings.ts"), "utf8");
         const lazy = [
             ...readFileSync(join(root, "generated/resourceStrings.auth.ts"), "utf8").matchAll(/export \w+ (\w+)/g),
             ...readFileSync(join(root, "generated/resourceStrings.library.ts"), "utf8").matchAll(/export \w+ (\w+)/g),
+            ...readFileSync(join(root, "generated/resourceStrings.home.ts"), "utf8").matchAll(/export \w+ (\w+)/g),
         ].map((match) => match[1] ?? "");
         for (const name of lazy)
             expect(initial, `${name} is in the initial module`).not.toMatch(new RegExp(`export \\w+ ${name}\\b`));

@@ -140,6 +140,34 @@
     <string name="trending_reason_now_on_platform">Now on %1$s</string>
 
     <!-- Release days shown under the games releasing this week -->
+    <string name="release_week_out_today">Out today</string>
+    <string name="release_week_more_count">+%1$d</string>
+    <string name="release_week_more_today">more today</string>
+    <string name="release_week_more_on">more on %1$s</string>
+    <plurals name="release_week_more_today_description">
+        <item quantity="one">%1$d more game today</item>
+        <item quantity="other">%1$d more games today</item>
+    </plurals>
+    <plurals name="release_week_more_on_description">
+        <item quantity="one">%1$d more game on %2$s</item>
+        <item quantity="other">%1$d more games on %2$s</item>
+    </plurals>
+    <plurals name="release_week_games">
+        <item quantity="one">%1$d game</item>
+        <item quantity="other">%1$d games</item>
+    </plurals>
+    <string name="release_week_range_and_count">%1$s · %2$s</string>
+    <plurals name="release_week_day_description">
+        <item quantity="one">%1$s %2$s, %3$d game</item>
+        <item quantity="other">%1$s %2$s, %3$d games</item>
+    </plurals>
+    <string name="release_week_today_description">Today, %1$s</string>
+    <string name="release_week_end_title">That is all for this week</string>
+    <plurals name="release_week_end_body">
+        <item quantity="one">%1$d release through %2$s.</item>
+        <item quantity="other">%1$d releases through %2$s.</item>
+    </plurals>
+    <string name="release_week_see_anticipated">See most anticipated</string>
     <string name="release_day_today">Today</string>
     <string name="release_day_tomorrow">Tomorrow</string>
     <string name="weekday_monday">Monday</string>

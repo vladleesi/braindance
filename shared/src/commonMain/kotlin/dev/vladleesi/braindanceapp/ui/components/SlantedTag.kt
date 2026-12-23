@@ -39,7 +39,7 @@ private val TagHeight = 22.dp
 private val TagRing = 1.5.dp
 
 /** A parallelogram that leans right, as the design's slanted tag: the top edge shifts by the lean over the height. */
-private object ParallelogramShape : Shape {
+internal object ParallelogramShape : Shape {
     override fun createOutline(
         size: Size,
         layoutDirection: LayoutDirection,

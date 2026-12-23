@@ -338,14 +338,7 @@
         "trending_reason_new_platform": {},
         "trending_reason_new_release": {},
         "trending_reason_now_on_platform": {},
-        "trending_reason_showcased": {},
-        "weekday_friday": {},
-        "weekday_monday": {},
-        "weekday_saturday": {},
-        "weekday_sunday": {},
-        "weekday_thursday": {},
-        "weekday_tuesday": {},
-        "weekday_wednesday": {}
+        "trending_reason_showcased": {}
     },
     "auth": {
         "account_active_now": {},
@@ -702,6 +695,29 @@
         "library_view_grid": {},
         "library_view_label": {},
         "library_view_list": {}
+    },
+    "home": {
+        "event_in_days": {},
+        "release_week_day_description": {},
+        "release_week_end_body": {},
+        "release_week_end_title": {},
+        "release_week_games": {},
+        "release_week_more_count": {},
+        "release_week_more_on": {},
+        "release_week_more_on_description": {},
+        "release_week_more_today": {},
+        "release_week_more_today_description": {},
+        "release_week_out_today": {},
+        "release_week_range_and_count": {},
+        "release_week_see_anticipated": {},
+        "release_week_today_description": {},
+        "weekday_friday": {},
+        "weekday_monday": {},
+        "weekday_saturday": {},
+        "weekday_sunday": {},
+        "weekday_thursday": {},
+        "weekday_tuesday": {},
+        "weekday_wednesday": {}
     },
     "webOnly": {
         "strings.close": "The account menu close button. Every Close in strings.xml names its own dialog.",

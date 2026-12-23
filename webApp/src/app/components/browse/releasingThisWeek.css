@@ -1,0 +1,253 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+
+/* Releasing this week on Home: a row of days, each under its date, with its covers and a tile that counts the rest.
+   It loads with Home's chunk, as the section does. */
+
+.bd-this-week {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.bd-this-week__row {
+    /* Holds what is positioned inside the days, so nothing escapes the row's scrolling. */
+    position: relative;
+    margin-block: 0;
+    padding-block: 0;
+    list-style: none;
+    display: flex;
+    gap: 32px;
+    scrollbar-width: none;
+}
+
+/* Room for the focus ring and the hover trail, as the other shelves keep. */
+@media (width >= 48em) {
+    .bd-this-week__row {
+        margin: -4px 0 -12px -4px;
+        padding: 4px 12px 12px 4px;
+    }
+}
+
+.bd-this-week__row::-webkit-scrollbar {
+    display: none;
+}
+
+.bd-this-week__day {
+    flex: none;
+    min-width: 160px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.bd-this-week__head {
+    height: 44px;
+    display: flex;
+    align-items: center;
+}
+
+/* The date stays at the row's start while the day's games scroll under it, until the day itself leaves. */
+.bd-this-week__date {
+    position: sticky;
+    left: 4px;
+    /* Above the rule, which it covers as it slides over it, and its own space before the rule. */
+    z-index: 1;
+    padding-right: 12px;
+    background: var(--bd-bg);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    white-space: nowrap;
+}
+
+.bd-this-week__number {
+    font-size: 2rem;
+    font-weight: 700;
+    font-style: italic;
+    letter-spacing: -0.02em;
+    line-height: 1;
+}
+
+.bd-this-week__when {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+}
+
+.bd-this-week__today {
+    height: 18px;
+    padding: 0 7px;
+    margin-left: 2px;
+    background: var(--bd-yellow);
+    color: var(--bd-ink);
+}
+
+.bd-this-week__today > .bd-slant__text {
+    font-size: 0.6875rem;
+    line-height: 18px;
+}
+
+.bd-this-week__weekday {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    line-height: 1.35;
+}
+
+.bd-this-week__distance {
+    font-size: 0.75rem;
+    line-height: 1.35;
+    color: var(--bd-muted);
+}
+
+.bd-this-week__rule {
+    flex: 1 0 16px;
+    height: 2px;
+    background: var(--bd-line);
+}
+
+.bd-this-week__games {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    gap: 16px;
+}
+
+.bd-this-week__game {
+    flex: 0 0 160px;
+    min-width: 0;
+}
+
+.bd-this-week__more {
+    aspect-ratio: 3 / 4;
+    padding: 0 12px;
+    border: 1px solid var(--bd-line);
+    border-radius: var(--bd-radius-image);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    text-align: center;
+    transition:
+        border-color var(--bd-motion) ease,
+        background-color var(--bd-motion) ease;
+}
+
+@media (hover: hover) {
+    .bd-this-week__more:hover {
+        border-color: var(--bd-muted);
+        background: var(--bd-control);
+    }
+}
+
+.bd-this-week__more-count {
+    font-size: 1.625rem;
+    font-weight: 700;
+    font-style: italic;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+}
+
+.bd-this-week__more-label {
+    font-size: 0.75rem;
+    line-height: 1.4;
+    color: var(--bd-muted);
+}
+
+/* The end of the week, level with the covers: what the row held, and where more games wait. */
+.bd-this-week__end {
+    flex: 0 0 300px;
+    align-self: flex-start;
+    /* A day's header and the gap under it, so the note's top lines up with the covers. */
+    margin-top: 56px;
+    height: 213px;
+    padding: 0 20px;
+    border: 1px solid var(--bd-line);
+    border-radius: var(--bd-radius-image);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 4px;
+}
+
+.bd-this-week__end-title {
+    font-size: 0.9375rem;
+    font-weight: 600;
+}
+
+.bd-this-week__end-body {
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    color: var(--bd-muted);
+}
+
+.bd-this-week__end-link {
+    min-height: 44px;
+    margin-bottom: -10px;
+    font-weight: 600;
+    color: var(--bd-text);
+}
+
+/* As tall as a loaded day's header, so nothing moves when the week arrives. */
+.bd-this-week__head--placeholder {
+    box-sizing: border-box;
+    height: 44px;
+    padding-bottom: 6px;
+    border-bottom: 2px solid var(--bd-line);
+    gap: 10px;
+}
+
+.bd-this-week__number-placeholder {
+    width: 34px;
+    height: 28px;
+    border-radius: 6px;
+}
+
+.bd-this-week__name-placeholder {
+    width: 76px;
+}
+
+.bd-this-week__row[aria-hidden="true"] {
+    overflow: hidden;
+}
+
+@media (width < 48em) {
+    .bd-this-week {
+        gap: 12px;
+    }
+
+    .bd-this-week__row {
+        gap: 24px;
+    }
+
+    .bd-this-week__day {
+        min-width: 132px;
+    }
+
+    .bd-this-week__date {
+        left: 0;
+        padding-right: 10px;
+        gap: 8px;
+    }
+
+    .bd-this-week__number {
+        font-size: 1.75rem;
+    }
+
+    .bd-this-week__games {
+        gap: 12px;
+    }
+
+    .bd-this-week__game {
+        flex-basis: 132px;
+    }
+
+    .bd-this-week__end {
+        flex-basis: 232px;
+        height: 176px;
+    }
+}

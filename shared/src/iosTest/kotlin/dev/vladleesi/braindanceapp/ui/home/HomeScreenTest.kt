@@ -8,13 +8,21 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
@@ -29,6 +37,8 @@ import dev.vladleesi.braindanceapp.navigation.LocalNavigator
 import dev.vladleesi.braindanceapp.navigation.NavigationState
 import dev.vladleesi.braindanceapp.navigation.Navigator
 import dev.vladleesi.braindanceapp.navigation.routes.BottomBarRoute
+import dev.vladleesi.braindanceapp.navigation.routes.Compilation
+import dev.vladleesi.braindanceapp.navigation.routes.CompilationRoute
 import dev.vladleesi.braindanceapp.testing.mockBackendClient
 import dev.vladleesi.braindanceapp.testing.respondJson
 import dev.vladleesi.braindanceapp.ui.common.SectionState
@@ -93,6 +103,12 @@ class HomeScreenTest {
             """{"id":10,"name":"Saturday Game","first_release_date":${releaseSeconds(12)}},""" +
             """{"id":11,"name":"Next Week Game","first_release_date":${releaseSeconds(17)}}]"""
 
+    // Six games out today: four covers and a tile for the other two.
+    private fun busyTodayJson() =
+        (1..6).joinToString(",", "[", "]") { id ->
+            """{"id":${100 + id},"name":"Busy $id","first_release_date":${releaseSeconds(10)}}"""
+        }
+
     /** Shows Home in a window tall enough to hold every shelf, [fontScale] times the usual text size. */
     private fun ComposeUiTest.showHome(
         viewModel: HomeViewModel,
@@ -138,9 +154,67 @@ class HomeScreenTest {
             onNodeWithText("Today Game").assertExists()
             onNodeWithText("Saturday Game").assertExists()
             assertTrue(onAllNodesWithText("Next Week Game").fetchSemanticsNodes().isEmpty())
-            onNodeWithText("Today").assertExists()
-            onNodeWithText("Tomorrow").assertExists()
-            onNodeWithText("Saturday").assertExists()
+            // Each day speaks as one sentence, today first.
+            val days =
+                listOf(
+                    "Today, Thursday December 10, 1 game",
+                    "Friday December 11, 1 game",
+                    "Saturday December 12, 1 game",
+                )
+            val lefts = days.map { onNodeWithContentDescription(it).getUnclippedBoundsInRoot().left }
+            assertEquals(lefts.sorted(), lefts, "days in date order: $days at $lefts")
+        }
+
+    @Test
+    fun aBusyDayShowsFourCoversAndATileForTheRestThatOpensReleases() =
+        runComposeUiTest {
+            showHome(viewModel(busyTodayJson()))
+
+            onNodeWithText("Busy 4").assertExists()
+            assertTrue(onAllNodesWithText("Busy 5").fetchSemanticsNodes().isEmpty())
+            onNodeWithContentDescription("2 more games today").performScrollTo().performClick()
+
+            assertEquals(BottomBarRoute.ReleasesRoute, navigator.state.topLevelRoute)
+        }
+
+    @Test
+    fun aDaysDateStaysAtTheRowStartWhileItsGamesScrollPast() =
+        runComposeUiTest {
+            showHome(viewModel(busyTodayJson()))
+            val today = onNodeWithContentDescription("Today, Thursday December 10, 6 games")
+            val start = today.getUnclippedBoundsInRoot().left
+
+            // A slow drag, so the row stops where the finger does and the day stays partly on screen.
+            onNodeWithText("Busy 1").performTouchInput {
+                swipeLeft(startX = centerX, endX = centerX - 300f, durationMillis = SLOW_DRAG_MILLIS)
+            }
+            waitForIdle()
+
+            assertEquals(start, today.getUnclippedBoundsInRoot().left, "the date keeps its place")
+            assertTrue(onNodeWithText("Busy 1").getUnclippedBoundsInRoot().left < start, "the covers moved")
+        }
+
+    @Test
+    fun theWeekEndsWithItsTotalAndOpensTheMostAnticipated() =
+        runComposeUiTest {
+            showHome(viewModel(fullWeekJson()))
+
+            // The note is the row's last item, past the edge of a phone.
+            onNode(
+                SemanticsMatcher.keyIsDefined(SemanticsProperties.HorizontalScrollAxisRange) and
+                    hasAnyDescendant(hasText("Today Game")),
+            ).performScrollToIndex(WEEK_END_NOTE_INDEX)
+            waitForIdle()
+            onNodeWithText("That is all for this week").assertExists()
+            onNodeWithText("3 releases through Dec 16.").assertExists()
+            onNodeWithText("See most anticipated").performClick()
+
+            assertEquals(
+                CompilationRoute(Compilation.Anticipated),
+                navigator.state.backStacks
+                    .getValue(BottomBarRoute.HomeRoute)
+                    .last(),
+            )
         }
 
     @Test
@@ -184,11 +258,11 @@ class HomeScreenTest {
         }
 
     @Test
-    fun viewAllOpensReleases() =
+    fun seeAllOfTheWeekOpensReleases() =
         runComposeUiTest {
             showHome(viewModel(fullWeekJson()))
 
-            onNodeWithContentDescription("View all Releasing this week").performClick()
+            onNodeWithContentDescription("See all Releasing this week").performClick()
 
             assertEquals(BottomBarRoute.ReleasesRoute, navigator.state.topLevelRoute)
         }
@@ -211,5 +285,9 @@ class HomeScreenTest {
         const val PHONE_WIDTH = 360
         const val TALL_WINDOW = 6_000
         const val TIMEOUT_MILLIS = 10_000L
+        const val SLOW_DRAG_MILLIS = 1_500L
+
+        // Three days, then the note.
+        const val WEEK_END_NOTE_INDEX = 3
     }
 }
