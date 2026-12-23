@@ -72,8 +72,9 @@ Neutrals do the work. Cyan alone is reserved for the keyboard focus ring (`focus
 
 **The hero is always Ink.** `hero` `#0A0D14`, `heroText` `#F4F6FA`, `heroTextMuted` `#A9B1C2`, `heroLine`
 `#39414F`, and `heroControl` `#1B202B` are the same in both themes. Cover art stays in full color under an Ink
-fade: a game's hero fades the picture into Ink from the top down (clear, 80% Ink 112 px down, then Ink) behind the
-title block on a computer, and over the picture itself on phones. For hairlines inside the hero, `heroDivider` uses the
+fade: on a computer a game's hero shades the picture itself, clear down to 112 px above where the cover starts, 72% Ink
+there, 84% Ink 160 px before the picture's end, then Ink. On phones the picture fades into Ink from the top down behind
+the title block (clear, 80% Ink 112 px down, then Ink), over the picture's own scrims. For hairlines inside the hero, `heroDivider` uses the
 dark theme's `line`. In the light theme, the page below the hero uses the light palette. The web's Home banner is the
 one exception: it follows the theme, as the Home banner pattern below describes.
 
@@ -164,9 +165,11 @@ the game page's hero. The trail marks the primary action of a screen, never the 
 **Buttons.** Buttons follow the current theme by default. Use `ButtonPalette.OnDarkBackground` for buttons over
 artwork or another surface that stays dark in both themes.
 
-**Game hero.** Ink in both themes. The picture (key art) starts right under the header, 300 to 440 px tall (44% of the
-window) on a computer and 240 on phones, and the 204 × 272 cover reaches 136 px up into it (112 × 149 and 80 px on
-phones). A game without key art, or whose art fails to load, closes up on plain Ink: the cover is never the picture.
+**Game hero.** Ink in both themes. The picture (key art) starts right under the header. Its band, which places the
+cover and the title, is 300 to 440 px tall (44% of the window) on a computer and 240 on phones, and the 204 × 272 cover
+reaches 136 px up into it (112 × 149 and 80 px on phones). On a computer the picture itself keeps a screenshot's 16:9 of
+the hero's width, never shorter than the band, so a wide window shows as much of it as a phone. The hero clips it at its
+end, and the parallax still moves it by 45% of the band. A game without key art, or whose art fails to load, closes up on plain Ink: the cover is never the picture.
 Order beside the cover: the web's trail (above the title, without the game's own name, which stays for screen readers),
 status tags, the title, "Remake of …", the strap line, the editions, your row, the lists line, the platforms with the
 genre chips. The scores sit under the cover on a computer and last on phones. Phones put Back and Share over the

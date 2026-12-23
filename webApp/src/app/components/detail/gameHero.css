@@ -14,14 +14,19 @@
     --bd-plate-c: var(--bd-ink-plate-c);
     --bd-plate-mark: var(--bd-ink-plate-mark);
 
-    /* The picture's height, and how far the cover reaches up into it. */
+    /* The picture's band, which places the cover and title, and how far the cover reaches up into it. */
     --bd-game-picture: clamp(300px, 44vh, 440px);
+    /* The picture itself: a screenshot's 16:9 of the hero's width, and never shorter than the band. */
+    --bd-game-art: max(var(--bd-game-picture), 56.25cqw);
+    /* How far the parallax moves the picture: 45% of the band, as before the picture outgrew it. */
+    --bd-game-drift: calc(var(--bd-game-picture) * 0.45);
     --bd-game-overlap: 136px;
     --bd-game-lift: 32px;
 
     position: relative;
     isolation: isolate;
     overflow-x: clip;
+    container-type: inline-size;
     background: var(--bd-ink);
     color: var(--bd-ink-text);
 }
@@ -30,21 +35,39 @@
     --bd-game-lift: calc(var(--bd-game-picture) - var(--bd-game-overlap));
 }
 
+/* The picture keeps a screenshot's 16:9 at every width, as on a phone, so a wide window shows as much of it as a narrow
+   one. Below the band it sits under the shade behind the title and the facts. Its box ends where the picture or the
+   hero ends, whichever comes first, so the shade always reaches Ink at the picture's last row. */
 .bd-game-hero__picture {
     position: absolute;
     z-index: -2;
     inset: 0 0 auto;
-    height: var(--bd-game-picture);
+    height: min(var(--bd-game-art), 100%);
     overflow: hidden;
 }
 
 .bd-game-hero__art {
     position: absolute;
-    inset: 0;
+    inset: 0 0 auto;
     width: 100%;
-    height: 100%;
+    height: var(--bd-game-art);
     object-fit: cover;
     object-position: 50% 25%;
+}
+
+/* On a computer one shade covers the picture: clear down to 112px above where the cover starts, Ink at 72% there, then
+   deeper behind the facts and buttons, and Ink at the box's end, so the picture never ends in a seam. */
+.bd-game-hero__picture::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+        180deg,
+        rgb(10 13 20 / 0%) calc(var(--bd-game-lift) - 112px),
+        rgb(10 13 20 / 72%) var(--bd-game-lift),
+        rgb(10 13 20 / 84%) calc(100% - 160px),
+        var(--bd-ink) 100%
+    );
 }
 
 /* Parallax: while the hero scrolls away, the picture moves at a little over half the page's speed. The browser runs it
@@ -66,7 +89,7 @@
 
 @keyframes bd-game-parallax {
     to {
-        transform: translateY(45%);
+        transform: translateY(var(--bd-game-drift));
     }
 }
 
@@ -124,20 +147,6 @@
     display: flex;
     flex-direction: column;
     gap: 10px;
-}
-
-/* From the picture's top to Ink behind the title block: clear, 80% 112px down, then Ink. It reaches past the column on
-   both sides, and the hero clips it at the window's edges. */
-.bd-game-hero--picture .bd-game-hero__headline::before {
-    content: "";
-    position: absolute;
-    z-index: -1;
-    left: -2000px;
-    right: -2000px;
-    top: -112px;
-    bottom: -16px;
-    pointer-events: none;
-    background: var(--bd-scrim-fade);
 }
 
 .bd-game-hero .bd-breadcrumb {
@@ -577,6 +586,7 @@
 @media (width < 48em) {
     .bd-game-hero {
         --bd-game-lift: 12px;
+        --bd-game-drift: 108px;
     }
 
     .bd-game-hero--picture {
@@ -585,6 +595,11 @@
 
     .bd-game-hero__picture {
         height: 240px;
+    }
+
+    /* A phone's picture already shows a screenshot's whole height, with its own scrim. */
+    .bd-game-hero__art {
+        height: 100%;
     }
 
     .bd-game-hero__picture::after {
@@ -620,6 +635,20 @@
 
     .bd-game-hero--picture .bd-game-hero__head {
         padding-top: 88px;
+    }
+
+    /* On a phone, from the picture's top to Ink behind the title block: clear, 80% 112px down, then Ink. It reaches past
+       the column on both sides, and the hero clips it at the window's edges. */
+    .bd-game-hero--picture .bd-game-hero__headline::before {
+        content: "";
+        position: absolute;
+        z-index: -1;
+        left: -2000px;
+        right: -2000px;
+        top: -112px;
+        bottom: -16px;
+        pointer-events: none;
+        background: var(--bd-scrim-fade);
     }
 
     .bd-game-hero__headline {

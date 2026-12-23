@@ -52,7 +52,7 @@
     --bd-ink-plate-b: #202a45;
     --bd-ink-plate-c: #161a23;
     --bd-ink-plate-mark: #3d4558;
-    /* A game's hero: the fade behind the title on a computer, from clear to Ink, and the two over the picture on phones. */
+    /* A game's hero on a phone: the fade behind the title, from clear to Ink, and the two over the picture. */
     --bd-scrim-fade: linear-gradient(180deg, rgb(10 13 20 / 0%) 0, rgb(10 13 20 / 80%) 112px, #0a0d14 100%);
     --bd-scrim-picture:
         linear-gradient(180deg, rgb(10 13 20 / 55%) 0, rgb(10 13 20 / 0%) 88px),

@@ -20,19 +20,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -70,12 +61,14 @@ private val GapExpanded = Dimens.space10
 private val GapCompact = Dimens.space4
 private val HeroInfoMaxWidth = Dimens.readableTextWidth
 
-// The picture and the cover, as the design's hero boards draw them: the cover reaches 136 dp up into the picture on a
-// tablet and 80 dp on a phone, and the title block holds 120 dp (149 dp on a phone) so a short title keeps its place.
+// The picture's band and the cover, as the design's hero boards draw them: the cover reaches 136 dp up into the band
+// on a tablet and 80 dp on a phone, and the title block holds 120 dp (149 dp on a phone) so a short title keeps its
+// place.
 private val PictureHeightCompact = 240.dp
 private val PictureHeightMin = 300.dp
 private val PictureHeightMax = 440.dp
 private const val PICTURE_SHARE_OF_WINDOW = 0.44f
+private const val PICTURE_ASPECT = 9f / 16f
 private val CoverOverlapExpanded = 136.dp
 private val CoverOverlapCompact = 80.dp
 private val HeadMinHeightExpanded = 120.dp
@@ -83,8 +76,6 @@ private val HeadMinHeightCompact = 149.dp
 private val TitleTopCompactOverPicture = 88.dp
 private val LiftWithoutPictureExpanded = Dimens.space8
 private val LiftWithoutPictureCompact = Dimens.space3
-private val FadeLead = 112.dp
-private val FadeTail = Dimens.space4
 private val HeadGapExpanded = 10.dp
 
 // A title steps down one size past this many characters.
@@ -99,8 +90,8 @@ private const val TITLE_LINES_LONG_COMPACT = 5
  * tags, and the scores. A game without key art, or whose art cannot be loaded, closes up on plain Ink: the cover does
  * not stand in as the picture. The art reaches the top edge under the status bar and the top bar.
  *
- * [expanded] is for tablets and wide windows: a poster-sized cover with the scores under it, a title block that holds
- * the picture's fade behind it, and everything else in a column beside the cover. On phones the cover is small, the
+ * [expanded] is for tablets and wide windows: a poster-sized cover with the scores under it, the title block, and
+ * everything else in a column beside the cover, with the picture shaded behind them. On phones the cover is small, the
  * title beside it, and the rest runs the page's width. The hero has no state of its own; the callbacks and slots come
  * from the screen. [scrolledPx] moves the picture with a parallax as the page scrolls (see [GameHeroPicture]).
  * While [loadingRelease], another version's cover, title, and strap line are loading: the current ones keep their
@@ -137,14 +128,29 @@ internal fun GameDetailsHero(
                 PictureHeightCompact
             }
         if (pictureUrl != null && hasPicture) {
-            GameHeroPicture(
-                imageUrl = pictureUrl,
-                attempt = retries.attempt,
-                onError = retries::onError,
-                height = pictureHeight + Dimens.statusBarInsets,
-                fade = !expanded,
-                scrolledPx = scrolledPx,
-            )
+            if (expanded) {
+                // A screenshot's 16:9 of the hero's width, never shorter than the band, so a wide window shows as much
+                // of the picture as a phone. The hero clips it at its end, and its shade starts where the cover does.
+                GameHeroPicture(
+                    imageUrl = pictureUrl,
+                    attempt = retries.attempt,
+                    onError = retries::onError,
+                    height = maxOf(pictureHeight + Dimens.statusBarInsets, maxWidth * PICTURE_ASPECT),
+                    fade = false,
+                    shadeTop = pictureHeight + Dimens.statusBarInsets - CoverOverlapExpanded,
+                    modifier = Modifier.matchParentSize(),
+                    scrolledPx = scrolledPx,
+                )
+            } else {
+                GameHeroPicture(
+                    imageUrl = pictureUrl,
+                    attempt = retries.attempt,
+                    onError = retries::onError,
+                    height = pictureHeight + Dimens.statusBarInsets,
+                    fade = true,
+                    scrolledPx = scrolledPx,
+                )
+            }
         }
         // The art spans the whole width; the cover and text line up with the page column below.
         Column(modifier = Modifier.pageColumn(pageGutter()).fillMaxWidth()) {
@@ -202,10 +208,7 @@ private fun windowWidthPx(): Int {
     return with(LocalDensity.current) { window.width.roundToPx() }
 }
 
-/**
- * The tablet hero's lead: the cover with the scores under it, and the title block over the rest. The picture's fade
- * sits behind the whole lead, so it never darkens the cover: it starts 112 dp above the title block and ends in Ink.
- */
+/** The tablet hero's lead: the cover with the scores under it, and the title block over the rest. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ExpandedLead(
@@ -217,33 +220,7 @@ private fun ExpandedLead(
 ) {
     val statusBadges = details.badges.filter { it !is GameBadge.Score }
     val scores = details.badges.filterIsInstance<GameBadge.Score>()
-    var headHeightPx by remember { mutableIntStateOf(0) }
-    val minHeadPx = with(LocalDensity.current) { HeadMinHeightExpanded.roundToPx() }
     Row(
-        modifier =
-            Modifier.drawBehind {
-                if (!hasPicture) return@drawBehind
-                val lead = FadeLead.toPx()
-                val tail = FadeTail.toPx()
-                val bottom = maxOf(headHeightPx, minHeadPx) + tail
-                val reach = size.width * 2
-                // Clear at its top, 80% Ink 112 dp down, then Ink, as the web draws it.
-                drawRect(
-                    brush =
-                        Brush.verticalGradient(
-                            colorStops =
-                                arrayOf(
-                                    0f to hero.copy(alpha = 0f),
-                                    lead / (lead + bottom) to hero.copy(alpha = FADE_ALPHA),
-                                    1f to hero,
-                                ),
-                            startY = -lead,
-                            endY = bottom,
-                        ),
-                    topLeft = Offset(-reach, -lead),
-                    size = Size(size.width + 2 * reach, lead + bottom),
-                )
-            },
         horizontalArrangement = Arrangement.spacedBy(GapExpanded),
         verticalAlignment = Alignment.Top,
     ) {
@@ -258,8 +235,7 @@ private fun ExpandedLead(
             Column(
                 modifier =
                     Modifier
-                        .heightIn(min = if (hasPicture) HeadMinHeightExpanded else 0.dp)
-                        .onSizeChanged { headHeightPx = it.height },
+                        .heightIn(min = if (hasPicture) HeadMinHeightExpanded else 0.dp),
                 verticalArrangement = Arrangement.spacedBy(HeadGapExpanded, Alignment.Bottom),
             ) {
                 GameStatusBadges(statusBadges, placeholder = loadingRelease)
@@ -381,7 +357,6 @@ private fun HeroTitle(
     )
 }
 
-private const val FADE_ALPHA = 0.8f
 private const val COVER_RING_ALPHA = 0.14f
 
 private val PreviewDetails =
