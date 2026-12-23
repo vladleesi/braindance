@@ -5,7 +5,7 @@ package dev.vladleesi.braindanceapp.ui.game
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -68,7 +68,6 @@ private val PictureHeightCompact = 240.dp
 private val PictureHeightMin = 300.dp
 private val PictureHeightMax = 440.dp
 private const val PICTURE_SHARE_OF_WINDOW = 0.44f
-private const val PICTURE_ASPECT = 9f / 16f
 private val CoverOverlapExpanded = 136.dp
 private val CoverOverlapCompact = 80.dp
 private val HeadMinHeightExpanded = 120.dp
@@ -120,7 +119,7 @@ internal fun GameDetailsHero(
     val retries = rememberCoverRetries(pictureUrl)
     val hasPicture = pictureUrl != null && !retries.failed
     // Ink in both themes: the picture draws over it, and a game without art shows it plain.
-    BoxWithConstraints(modifier = modifier.fillMaxWidth().background(hero)) {
+    Box(modifier = modifier.fillMaxWidth().background(hero)) {
         val pictureHeight =
             if (expanded) {
                 (windowSize().height * PICTURE_SHARE_OF_WINDOW).coerceIn(PictureHeightMin, PictureHeightMax)
@@ -129,15 +128,14 @@ internal fun GameDetailsHero(
             }
         if (pictureUrl != null && hasPicture) {
             if (expanded) {
-                // A screenshot's 16:9 of the hero's width, never shorter than the band, so a wide window shows as much
-                // of the picture as a phone. The hero clips it at its end, and its shade starts where the cover does.
+                // The whole picture at the hero's height against its right edge, as a phone shows it whole across
+                // its width.
                 GameHeroPicture(
                     imageUrl = pictureUrl,
                     attempt = retries.attempt,
                     onError = retries::onError,
-                    height = maxOf(pictureHeight + Dimens.statusBarInsets, maxWidth * PICTURE_ASPECT),
-                    fade = false,
-                    shadeTop = pictureHeight + Dimens.statusBarInsets - CoverOverlapExpanded,
+                    height = pictureHeight + Dimens.statusBarInsets,
+                    wide = true,
                     modifier = Modifier.matchParentSize(),
                     scrolledPx = scrolledPx,
                 )
@@ -147,7 +145,6 @@ internal fun GameDetailsHero(
                     attempt = retries.attempt,
                     onError = retries::onError,
                     height = pictureHeight + Dimens.statusBarInsets,
-                    fade = true,
                     scrolledPx = scrolledPx,
                 )
             }

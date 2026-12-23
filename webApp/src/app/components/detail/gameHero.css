@@ -16,9 +16,7 @@
 
     /* The picture's band, which places the cover and title, and how far the cover reaches up into it. */
     --bd-game-picture: clamp(300px, 44vh, 440px);
-    /* The picture itself: a screenshot's 16:9 of the hero's width, and never shorter than the band. */
-    --bd-game-art: max(var(--bd-game-picture), 56.25cqw);
-    /* How far the parallax moves the picture: 45% of the band, as before the picture outgrew it. */
+    /* How far the parallax moves the picture: 45% of the band. */
     --bd-game-drift: calc(var(--bd-game-picture) * 0.45);
     --bd-game-overlap: 136px;
     --bd-game-lift: 32px;
@@ -26,7 +24,6 @@
     position: relative;
     isolation: isolate;
     overflow-x: clip;
-    container-type: inline-size;
     background: var(--bd-ink);
     color: var(--bd-ink-text);
 }
@@ -35,39 +32,64 @@
     --bd-game-lift: calc(var(--bd-game-picture) - var(--bd-game-overlap));
 }
 
-/* The picture keeps a screenshot's 16:9 at every width, as on a phone, so a wide window shows as much of it as a narrow
-   one. Below the band it sits under the shade behind the title and the facts. Its box ends where the picture or the
-   hero ends, whichever comes first, so the shade always reaches Ink at the picture's last row. */
+/* On a computer the whole picture shows at the hero's height, in a screenshot's 16:9, against the hero's right edge, as
+   a phone shows the whole picture across its width. A window too narrow for that gives the picture its full width,
+   and the picture's sides are cut instead. */
 .bd-game-hero__picture {
     position: absolute;
     z-index: -2;
-    inset: 0 0 auto;
-    height: min(var(--bd-game-art), 100%);
+    inset: 0 0 0 auto;
+    aspect-ratio: 16 / 9;
+    max-width: 100%;
     overflow: hidden;
 }
 
 .bd-game-hero__art {
     position: absolute;
-    inset: 0 0 auto;
+    inset: 0;
     width: 100%;
-    height: var(--bd-game-art);
+    height: 100%;
     object-fit: cover;
     object-position: 50% 25%;
 }
 
-/* On a computer one shade covers the picture: clear down to 112px above where the cover starts, Ink at 72% there, then
-   deeper behind the facts and buttons, and Ink at the box's end, so the picture never ends in a seam. */
+/* The picture fades into Ink on its left, where the cover and the title sit, and at its foot, so it never ends in a
+   seam and the text never sits on the picture's brightest part. Both fades follow a smoothstep curve, sampled every
+   tenth of the way, so neither starts or ends in a visible line: from Ink at the left edge to clear at 70% of the
+   width, and from clear at half the height to Ink at the foot. */
 .bd-game-hero__picture::after {
     content: "";
     position: absolute;
     inset: 0;
-    background: linear-gradient(
-        180deg,
-        rgb(10 13 20 / 0%) calc(var(--bd-game-lift) - 112px),
-        rgb(10 13 20 / 72%) var(--bd-game-lift),
-        rgb(10 13 20 / 84%) calc(100% - 160px),
-        var(--bd-ink) 100%
-    );
+    background:
+        linear-gradient(
+            90deg,
+            rgb(10 13 20 / 100%) 0%,
+            rgb(10 13 20 / 97.2%) 7%,
+            rgb(10 13 20 / 89.6%) 14%,
+            rgb(10 13 20 / 78.4%) 21%,
+            rgb(10 13 20 / 64.8%) 28%,
+            rgb(10 13 20 / 50%) 35%,
+            rgb(10 13 20 / 35.2%) 42%,
+            rgb(10 13 20 / 21.6%) 49%,
+            rgb(10 13 20 / 10.4%) 56%,
+            rgb(10 13 20 / 2.8%) 63%,
+            rgb(10 13 20 / 0%) 70%
+        ),
+        linear-gradient(
+            180deg,
+            rgb(10 13 20 / 0%) 50%,
+            rgb(10 13 20 / 2.8%) 55%,
+            rgb(10 13 20 / 10.4%) 60%,
+            rgb(10 13 20 / 21.6%) 65%,
+            rgb(10 13 20 / 35.2%) 70%,
+            rgb(10 13 20 / 50%) 75%,
+            rgb(10 13 20 / 64.8%) 80%,
+            rgb(10 13 20 / 78.4%) 85%,
+            rgb(10 13 20 / 89.6%) 90%,
+            rgb(10 13 20 / 97.2%) 95%,
+            rgb(10 13 20 / 100%) 100%
+        );
 }
 
 /* Parallax: while the hero scrolls away, the picture moves at a little over half the page's speed. The browser runs it
@@ -593,13 +615,11 @@
         --bd-game-lift: 104px;
     }
 
+    /* A phone's picture spans the window's width at 240px, with its own scrim. */
     .bd-game-hero__picture {
+        inset: 0 0 auto;
         height: 240px;
-    }
-
-    /* A phone's picture already shows a screenshot's whole height, with its own scrim. */
-    .bd-game-hero__art {
-        height: 100%;
+        aspect-ratio: auto;
     }
 
     .bd-game-hero__picture::after {

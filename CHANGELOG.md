@@ -42,8 +42,9 @@ The Braindance API is versioned and released separately.
 - The Grid and List switch next to the sort looks as designed, in the light theme too.
 - On a game's page, press anywhere on the platforms to see them all. The "+N more" pill is as small as on the web.
 - Profile's About section opens About Braindance, What's new, and the Roadmap in a browser inside the app.
-- A game's page has a new look. The picture runs across the top, as much of it on a tablet as on a phone, the cover
-  reaches up into it, and the date and developer sit under the title with the editions and updates as pills. Your row is one white button that names where
+- A game's page has a new look. A tablet shows the whole picture at the top's right, fading into the background
+  behind the title, as a phone shows it whole across the top. The cover reaches up into it, and the date and developer
+  sit under the title with the editions and updates as pills. Your row is one white button that names where
   the game is for you, with Wishlist and Add to list beside it. The white button opens just the statuses, and Add to
   list just your lists. Platforms, editions, and your lists share one "+N more" control, and two editions with the same
   name show their year.
@@ -116,8 +117,10 @@ The Braindance API is versioned and released separately.
 - New About, Changelog, and Roadmap pages: what Braindance is and who makes it, every release with what changed on
   each platform, and what comes next on the way to version 1.0. Open them from the footer, What's new in the account
   menu, or the Alpha tag by the logo.
-- A game's page has a new look. The picture runs across the top with the trail above the title, and a wide window shows
-  as much of it as a phone, fading behind the title and your row. The cover reaches up into it. The date and developer sit under the title with the editions and updates as pills, then your row: one white
+- A game's page has a new look. A computer shows the whole picture at the top's right, fading into the background
+  behind the title and your row, as a phone shows it whole across the top. The trail sits above the title, and the
+  cover reaches up into it. The date and developer sit under the title with the editions and updates as pills, then
+  your row: one white
   button that names where the game is for you, with Wishlist, Add to list, and Share beside it. The white button opens
   just the statuses and Add to list just your lists, each under its own button, and the one you opened stays put. On a
   phone they are sheets of their own, and a status you pick closes it.
