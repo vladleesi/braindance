@@ -1378,18 +1378,18 @@
     font-size: 0.875em;
 }
 
-.bd-highlight {
+.bd-release-highlight {
     padding: 20px;
     gap: 12px;
 }
 
-.bd-highlight__text {
+.bd-release-highlight__text {
     display: flex;
     flex-direction: column;
     gap: 6px;
 }
 
-.bd-highlight__title {
+.bd-release-highlight__title {
     margin: 0;
     font-size: 1.0625rem;
     line-height: 1.3;

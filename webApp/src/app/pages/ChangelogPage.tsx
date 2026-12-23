@@ -315,12 +315,12 @@ function ReleaseNotes({
                     </h2>
                     <ol className="bd-info-grid bd-info-grid--three">
                         {release.highlights.map((highlight, index) => (
-                            <li key={highlight.title} className="bd-info-card bd-highlight">
+                            <li key={highlight.title} className="bd-info-card bd-release-highlight">
                                 <span className="bd-numeral bd-numeral--small" aria-hidden="true">
                                     {String(index + 1).padStart(2, "0")}
                                 </span>
-                                <span className="bd-highlight__text">
-                                    <h3 className="bd-highlight__title">{highlight.title}</h3>
+                                <span className="bd-release-highlight__text">
+                                    <h3 className="bd-release-highlight__title">{highlight.title}</h3>
                                     <p className="bd-info-card__body">{highlight.body}</p>
                                 </span>
                             </li>
