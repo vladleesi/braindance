@@ -386,7 +386,7 @@ function fixtureJourneys() {
 
     journey("6c. Releasing this week opens the Releases page from Home", async (page) => {
         await page.open("/", `${SHELVES_WITH_CARDS} === 5`);
-        await page.evaluate(`document.querySelector('a[aria-label="View all Releasing this week"]').click()`);
+        await page.evaluate(`document.querySelector('a[aria-label="See all Releasing this week"]').click()`);
         await page.settle(`location.pathname === "/releases"`);
     });
 
