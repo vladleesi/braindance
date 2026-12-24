@@ -1,0 +1,7 @@
+# Lints the Python scripts in .github/scripts. `docs/development.md` has the command.
+# Agents' Git worktrees hold other checkouts of this repository.
+extend-exclude = [".claude/worktrees"]
+
+[lint]
+# Blind exception handlers and a re-raise that drops the cause. Both are in no default set.
+select = ["BLE001", "B904"]

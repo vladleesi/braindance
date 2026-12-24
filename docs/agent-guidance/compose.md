@@ -38,8 +38,8 @@
   with their screens.
 - Use `Dimens.space*` for general Compose padding and spacing. Keep named dimensions for component sizes and other
   specific roles. Add a shared dimension only when it represents a reusable design-system value.
-- Name `Modifier` parameters `modifier`. Put an optional `modifier` after required parameters and before other
-  optional parameters. A trailing lambda can come last. Use layout slots or data parameters for child elements.
+- Use layout slots or data parameters for child elements. Detekt's `ModifierNaming` and `ComposableParamOrder` check
+  the `modifier` parameter's name and place.
 - Keep `BraindanceTheme` focused on applying the theme. Put typography and color definitions in their style files and
   reusable calculations such as line-height conversion in `utils`.
 - Lay out screen content in the page column (`ui/components/PageColumn.kt`) with `pageGutter()` instead of fixed side

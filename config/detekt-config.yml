@@ -3,6 +3,10 @@ Compose:
   active: true
   ComposableParamOrder:
     active: true
+  ModifierComposed:
+    active: true
+  ModifierNaming:
+    active: true
 
 style:
   active: true
@@ -10,6 +14,17 @@ style:
     active: true
     maxLineLength: 120
   UnusedPrivateMember:
+    active: true
+  # Web source sets call JavaScript through js("..."), which reads its parameters inside the string where detekt cannot
+  # see them. Every other rule still runs there.
+  UnusedParameter:
+    active: true
+    excludes:
+      - '**/src/jsMain/**'
+      - '**/src/jsTest/**'
+      - '**/src/webMain/**'
+      - '**/src/webTest/**'
+  UnusedPrivateProperty:
     active: true
   MagicNumber:
     active: true

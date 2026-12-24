@@ -10,3 +10,10 @@ potential-bugs:
     active: true
     excludes:
       - '**/ui/style/icons/**'
+# `InjectDispatcher` needs type resolution to tell a dispatcher from another property, so it runs only in the Android
+# tasks, which check the common and Android sources of core, persistence and shared. It is inert in the syntax pass.
+# It flags a dispatcher used directly in a body, and passes one that is a parameter's default.
+coroutines:
+  active: true
+  InjectDispatcher:
+    active: true

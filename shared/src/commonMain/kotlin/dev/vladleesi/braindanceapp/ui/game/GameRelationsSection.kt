@@ -94,7 +94,6 @@ import dev.vladleesi.braindanceapp.ui.style.divider as dividerColor
 private const val ORIGIN_LINE_HEIGHT = 1.5f
 private const val ROW_TITLE_LINE_HEIGHT = 1.35f
 
-private const val COVER_ASPECT_RATIO = 3f / 4f
 private val ChevronSize = 18.dp
 private val RowCoverWidth = 48.dp
 private val RowCoverHeight = 64.dp

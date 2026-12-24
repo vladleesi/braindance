@@ -300,6 +300,7 @@ Only a narrow set of prose and landing changes can skip client builds. Hotfix an
 | Refused-text tables | `python3 -I .github/scripts/generate-refused-text.py --check` and `python3 -B -m unittest discover -s .github/scripts -p 'test_generate_refused_text.py'` (offline: the Unicode ranges in `core/unicode/refused-text-ranges.txt` against the tables in `RefusedText.kt`. Moving to a new Unicode version is in the script's own text) |
 | Library recordings | `python3 .github/scripts/sync-library-recordings.py --check` and `python3 -B -m unittest discover -s .github/scripts -p 'test_sync_library_recordings.py'` (offline: the recorded answers of the library API that the persistence tests replay, against their lock and the contract) |
 | Deployment scripts | `python3 -B -m unittest discover -s .github/scripts -p 'test_deploy_*.py'` (local fakes of the site, the API, Cloudflare and Discord) |
+| Python scripts lint | `python3 -m venv build/ruff && build/ruff/bin/python -m pip install --no-deps --only-binary=:all: --require-hashes -r .github/ruff-requirements.txt && build/ruff/bin/ruff check --no-cache` (Ruff's blind-exception and exception-chaining rules over `.github/scripts`, set in `ruff.toml`. Reinstall only after the pinned version changes. CI installs the same hashed wheels) |
 | Live journey self-test | `WEB_E2E_DIST=webApp/build/dist/web node --test webApp/src/e2eTest/live.selftest.mjs` (a production-form distribution, local servers only) |
 | Landing site | `python3 .github/scripts/check-landing.py` (pages, tags, links, structured data, sitemap) |
 
@@ -346,8 +347,9 @@ that differ from earlier captures, with diff images. Captures compare only with 
 approved set in the ignored `.local-docs/visual/web/approved/` and update it only after reviewing the change. It is an
 aid for review, not a check.
 
-Detekt runs syntax rules from `config/detekt-config.yml`. The core and shared `detektAndroidMain` tasks add deprecation
-and nullable-call checks for common and Android sources using `config/detekt-type-resolution.yml` and the Android
+Detekt runs syntax rules from `config/detekt-config.yml`. The core, persistence and shared `detektAndroidMain` tasks add
+deprecation, nullable-call and dispatcher checks (`InjectDispatcher` flags `Dispatchers.IO` used in a body, and passes it
+as a parameter's default) for common and Android sources using `config/detekt-type-resolution.yml` and the Android
 classpath. Keep this pass focused while Detekt uses an older Kotlin compiler than the app. The Kotlin compiler
 rejects unsafe nullable calls and treats deprecation warnings as errors in app code on Android, iOS, and Web.
 Each Detekt task writes its HTML report under its project's `build/reports/detekt/` directory.

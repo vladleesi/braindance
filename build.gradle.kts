@@ -133,6 +133,8 @@ fun configureDetektTasks(tasks: NamedDomainObjectContainer<Task>) {
         exclude("**/build/**")
         // Private, ignored notes and experiments. CI never has them.
         exclude("**/.local-docs/**")
+        // Agents' Git worktrees: other checkouts of this repository, which CI never has.
+        exclude("**/.claude/worktrees/**")
         val buildDir =
             project.layout.buildDirectory.asFile
                 .get()

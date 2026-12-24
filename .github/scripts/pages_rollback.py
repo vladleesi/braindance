@@ -232,7 +232,7 @@ def run_record(args, env):
     except web.UsageError as error:
         print(f"::warning::{error}")
         record = {"state": "record-failed", "baseline_failed": []}
-    except Exception:
+    except Exception:  # noqa: BLE001 - must never stop the production deploy, and logging could print an identifier
         # Last resort: this step must never stop the deployment. A later rollback declines with record-failed.
         record = {"state": "record-failed", "baseline_failed": []}
     try:

@@ -119,7 +119,6 @@ private val DayNumberStyle
         productType.scoreMobile.copy(fontSize = 28.sp, lineHeight = 1.em)
 private const val COVER_ASPECT_RATIO = 3f / 4f
 private const val SEE_MORE_CHEVRON_ROTATION = 180f
-private const val PLACEHOLDER_DAY_COUNT = 4
 private const val PLACEHOLDER_COVERS_PER_DAY = 2
 private const val DAY_CONTENT_TYPE = "release_day"
 private const val END_NOTE_KEY = "end"

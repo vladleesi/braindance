@@ -98,6 +98,13 @@ jobs:
       - name: Exercise the refused-text generator
         run: python3 -B -m unittest discover -s .github/scripts -p 'test_generate_refused_text.py'
 
+      - name: Lint the Python scripts
+        # Ruff installs from hashed wheels into a throwaway environment, with no dependencies of its own.
+        run: |
+          python3 -m venv "$RUNNER_TEMP/ruff"
+          "$RUNNER_TEMP/ruff/bin/python" -m pip install --no-deps --only-binary=:all: --require-hashes -r .github/ruff-requirements.txt
+          "$RUNNER_TEMP/ruff/bin/ruff" check --no-cache --output-format=github
+
       - name: Check Repository License Notices
         run: python3 .github/scripts/check-licenses.py
 

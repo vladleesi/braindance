@@ -35,8 +35,6 @@
   `advanceTimeBy(1.seconds)`, not the `Long` millisecond ones. Convert to a number only for an API that takes one, such
   as Compose's `tween(durationMillis)`, and name that constant with its unit (`FADE_MILLIS`). Fix deprecation warnings
   in test code as in app code.
-- In suspending code, catch `CancellationException` in its own clause before any broad `catch` and rethrow it. Detekt's
-  `SuspendFunSwallowedCancellation` stays off because it cannot work here: detekt 1.23.8 analyzes with Kotlin 2.0, which
-  cannot read the standard library of the app's Kotlin 2.4, so `runCatching` never resolves and the rule never reports
-  (checked with a probe: calls to the project's own functions resolve, calls to the standard library do not). Review
-  `runCatching` in suspend code by hand until detekt's Kotlin catches up, and test cancellation instead.
+- In suspending code, catch `CancellationException` in its own clause before any broad `catch` and rethrow it. Review
+  `runCatching` in suspend code by hand and test cancellation: detekt's `SuspendFunSwallowedCancellation` stays off
+  until detekt's Kotlin can read the app's standard library (1.23.8 cannot, so the rule never reports).

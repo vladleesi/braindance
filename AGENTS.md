@@ -229,7 +229,8 @@ Retain the [MIT notice](LICENSES/Agent-guidelines-MIT.txt) and [attribution](THI
 - Keep contributor and support information, compatibility and security limitations. Preserve agent instructions
   during routine documentation cleanup.
 - Before proposing a commit, run `./gradlew ktlintFormat detekt` and `python3 .github/scripts/check-licenses.py`, and
-  for web app changes also `./gradlew :webApp:webCheck`. Inspect formatter changes. Follow ignored
+  for web app changes also `./gradlew :webApp:webCheck` and for Python script changes also `ruff check` (see
+  `docs/development.md`). Inspect formatter changes. Follow ignored
   `.local-docs/reviews/README.md` when present. Pass its review gate before every code commit and remove fixed findings
   and completed steps from the register.
 - For changed files, suggest a concise commit message and state any required user action.

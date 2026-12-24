@@ -37,8 +37,12 @@ copyright, license, and NOTICE material for the exact components shipped, includ
 native libraries, and container base software. The files above do not constitute a complete binary-release notice
 bundle. Generated license comments alone may omit required full license texts.
 
-[Compose Rules for Detekt](https://github.com/mrmans0n/compose-rules/tree/v0.4.23) is a build tool under
+[Compose Rules for Detekt](https://github.com/mrmans0n/compose-rules/tree/v0.4.28) is a build tool under
 [Apache-2.0](LICENSES/Apache-2.0.txt).
+
+[Ruff](https://github.com/astral-sh/ruff/tree/0.17.8) lints the Python scripts in `.github/scripts`. It is a build
+tool under the [MIT license](https://github.com/astral-sh/ruff/blob/0.17.8/LICENSE), installed from
+`.github/ruff-requirements.txt` for checks and not shipped.
 
 The web app's JavaScript bundle includes React and React DOM 19.3.1 and Scheduler 0.28.0 (`react`, `react-dom`,
 `scheduler`) under the [MIT license](LICENSES/React-MIT.txt), and `@js-joda/core` 3.2.0, which kotlinx-datetime uses,
