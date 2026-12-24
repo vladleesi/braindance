@@ -9,9 +9,8 @@
   essential content and links without JavaScript under progressive enhancement.
 - With visual tests, cover supported themes, widths and zoom for changed shared
   components or pages. Review diffs before updating baselines for intended changes.
-- Clean up listeners, observers, timers and obsolete requests. Prevent duplicate
-  subscriptions and stale overwrites. Isolate storage and network failures.
-  Use passive scroll, touch and wheel listeners unless calling `preventDefault()`.
+- Prevent duplicate subscriptions and stale overwrites. Isolate storage and
+  network failures.
 - In render-driven frameworks, derive values from inputs and shared state
   without copying into local state. Handle actions in event handlers. Reserve
   effects for external systems. Define components at module scope where

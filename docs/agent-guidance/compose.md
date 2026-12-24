@@ -6,13 +6,13 @@
   dispose resources and listeners, and refresh callbacks without restarting.
 - Use `remember` within composition, saveable state for suitable recreation
   needs and scoped holders for screen or business work. Keep state that must
-  outlive a background action in the holder. Collect with lifecycle
-  awareness where supported. Preserve back navigation, restoration and deep links.
+  outlive a background action in the holder. Preserve back navigation,
+  restoration and deep links.
 - Design for available space, text scaling, localization, input methods and insets.
   Verify semantics, actions, focus and targets. Exercise relevant inputs and
   assistive technology when semantics or announcements change.
-- Virtualize with lazy layouts when needed. Give moving items stable unique keys
-  and heterogeneous items content types. Scope opt-ins narrowly.
+- Virtualize with lazy layouts when needed. Give heterogeneous items content
+  types. Scope opt-ins narrowly.
 - Keep containers needed for semantics, clipping, insets or touch targets.
   Size image requests for display. Preserve variant, freshness and cache keys.
 - Prefer existing modifiers. For custom behavior prefer `Modifier.Node` over

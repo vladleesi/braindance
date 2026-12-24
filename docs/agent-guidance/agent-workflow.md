@@ -10,11 +10,13 @@
   rotation until their work is committed.
 - Review introduced issues against the diff and affected callers, including
   indirect breakage. Give each finding a location, trigger and impact.
-- Without a checker, use local Git `agentGuidelines` settings. Skip if `updates=off`.
-  Save today's UTC date (`YYYY-MM-DD`) as `lastCheck` before querying GitHub's
-  latest stable `vladleesi/agent-guidelines` release without credentials or project
-  data. Skip failures quietly. Save `lastOffered` only for a tag numerically newer
-  than both the pin and any prior offer (`vMAJOR.MINOR.PATCH`).
+- For a due update check, use a configured trusted checker. Otherwise skip if
+  local Git `agentGuidelines.updates` is `off`, and save today's UTC date
+  (`YYYY-MM-DD`) as `lastCheck` before querying GitHub's latest stable
+  `vladleesi/agent-guidelines` release without credentials or project data. Skip
+  quietly on failure, or if access needs a prompt or state is unclear or
+  unwritable. Save `lastOffered` only for a tag numerically newer than both the
+  pin and any prior offer (`vMAJOR.MINOR.PATCH`).
 - For a new offer, ask once with both versions and a release link. On decline,
   set `agentGuidelines.updates=off` locally and report save failures. On approval,
   verify tag and checkout against a trusted full commit SHA before running

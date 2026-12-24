@@ -6,8 +6,8 @@ converting, bundling, or distributing them. Include the full applicable license 
 ## Agent guidelines
 
 The imported rules in `AGENTS.md` and `docs/agent-guidance/*.md` come from
-[vladleesi/agent-guidelines v4.7.0](https://github.com/vladleesi/agent-guidelines/tree/v4.7.0),
-commit `92a969a692ce515666d933e0b7a1d31b10e12d9f`.
+[vladleesi/agent-guidelines v4.8.0](https://github.com/vladleesi/agent-guidelines/tree/v4.8.0),
+commit `a9c4e47f8b01f602612824e2bb48010d7d01839b`.
 Selected modules in order: agent-workflow, general, product, testing, security, git, ci, release, deployment,
 kotlin, compose, python and frontend. The imported rules are reproduced verbatim.
 The copyright and permission notice is retained in the
@@ -17,9 +17,9 @@ agent-workflow rules, and updating requires explicit user approval.
 
 The repository skills in [.agents/skills](.agents/skills) (`deliver-change`, `verify-change`, `ship-release`) and
 the team delivery profiles in [.claude/agents](.claude/agents) and [.codex/agents](.codex/agents) come from the same
-release and commit, installed with its `scripts/install-team.py`, and use the same
-[MIT license](LICENSES/Agent-guidelines-MIT.txt). Codex and Claude Code share one skills folder: `.claude/skills` links
-to `.agents/skills`. Local change: both Architect profiles run at xhigh effort instead of the release's high.
+release and commit and use the same [MIT license](LICENSES/Agent-guidelines-MIT.txt). Codex and Claude Code share one
+skills folder: `.claude/skills` links to `.agents/skills`. Local changes: both Architect profiles run at xhigh effort
+instead of the release's high, and the Claude Code profiles name their models by alias instead of full ID.
 
 ## Bundled code and fonts
 

@@ -1,6 +1,6 @@
 ---
 name: deliver-change
-description: Deliver a repository change against agreed acceptance criteria when the user wants material choices settled together or the project requires team delivery.
+description: Deliver a repository change against agreed acceptance criteria. Use when the user wants material choices settled together or the project requires team delivery. Skip for routine edits, questions and reviews.
 ---
 
 # Deliver a change

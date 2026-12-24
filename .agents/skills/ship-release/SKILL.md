@@ -1,6 +1,6 @@
 ---
 name: ship-release
-description: Write a changelog, prepare a release or its pull request, assess readiness, ship an authorized release, or resume and verify publication.
+description: Write a changelog, prepare a release or its pull request, assess readiness, ship an authorized release, or resume and verify publication. Use for any one of these. Skip for ordinary commits and feature pull requests.
 ---
 
 # Ship a release

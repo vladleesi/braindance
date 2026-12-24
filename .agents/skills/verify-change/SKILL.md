@@ -1,6 +1,6 @@
 ---
 name: verify-change
-description: Select evidence for a change, assess regression risks, and report which acceptance criteria the tested candidate satisfies.
+description: Select evidence for a change, assess regression risks, and report which acceptance criteria the tested candidate satisfies. Use to decide whether a change is ready. Skip for style review or only launching the app.
 ---
 
 # Verify a change

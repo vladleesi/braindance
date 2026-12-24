@@ -21,5 +21,8 @@ the whole candidate.
 
 Return reviewed state, criterion coverage, checks, gaps and one verdict
 (approved, blocked or review unavailable). Give each blocker a location,
-trigger, effect and evidence. Separate optional suggestions. Approve only with
+trigger, effect and evidence. Separate optional suggestions. Also separately from
+blockers, report behavior changes, renames, moves, deletions and hardening that
+the request, criteria and project rules (such as a required edge-case review) do
+not call for. Mark every finding as introduced or pre-existing. Approve only with
 evidence for every material criterion and required check.
