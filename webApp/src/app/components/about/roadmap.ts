@@ -56,7 +56,7 @@ export const milestones: readonly Milestone[] = [
         current: true,
         items: [
             { text: "Sign-in", shippedIn: "0.38.0" },
-            { text: "Personal profiles" },
+            { text: "Personal profiles", shippedIn: "0.40.0" },
             { text: "Sync your game libraries from stores" },
             { text: "Wishlist", shippedIn: "0.40.0" },
             { text: "Personal library to track games you’re playing or have finished", shippedIn: "0.40.0" },

@@ -5,195 +5,99 @@ what changed.
 History begins with the introduction of shared version tracking in `version.xcconfig`.
 The Braindance API is versioned and released separately.
 
-## Unreleased
+## 0.40.0 — 2026-12-24
+
+**Your library, your lists, your profile.** Keep track of what you play, want to play, and have finished, and make your
+own lists. Share a public profile if you want one. On Android and iOS your library works offline.
+
+### Highlights
+
+- **Your library.** Add games to your collection or your wishlist, and make your own lists. On Android and iOS changes
+  you make offline sync when you are back online.
+- **Public profiles.** Choose a username and decide what others can see. Everything is off until you turn it on.
+- **A new game page.** The picture spans the top, and one button shows where the game is in your library.
+
+### Android, iOS, and Web
+
+- Your library is here. Add a game to your collection as Playing, Completed, Backlog, Paused, or Dropped, or save it to
+  your wishlist. A game is in one or the other, never both. A game you move out of the part you're viewing leaves it at
+  once, and Undo brings it back.
+- Make your own lists, such as Co-op nights. A list is private until you make it public, and deleting one can't be
+  undone. A game's page names the lists it is on.
+- Search and sort your library, and view it as covers or as a list. Each row of the list shows the game's status and
+  when you added it, such as "Playing · Added Dec 14". Your choice is remembered.
+- Public profiles. Choose a username, a name, and a bio, then turn on what others can see: your profile, your games,
+  your wishlist, and each list on its own. All of it is off until you do. Anyone with the link can open a public
+  profile without an account. Ratings, hours, dates, and notes are never shown, and adult games are left out. Share
+  sends your link, and More on someone else's profile has Report.
+- Settings replaces Profile and Account. It holds your public profile, Sign-in and security, and the theme. What's new
+  has a New tag there until you open it after an update.
+- Signing out takes effect at once, even when Braindance can't be reached. The app tells Braindance in the background
+  and tries again if it has to. Sign out on all devices still waits for an answer.
+- A game's page has a new look. The picture spans the top, and one white button names where the game is for you, with
+  Wishlist and Add to list beside it. "+N more" shows the rest of its platforms, editions, and lists. Very long titles
+  are cut short.
+- Releasing this week on Home is a timeline of days, with up to four games a day. A tile counts the rest and opens
+  Releases.
+- A cover that can't load shows plain artwork with the game's name. Event logos are sharper and no longer cropped.
+- Error text and Delete buttons use a red that is easier to read in both themes.
 
 ### Android and iOS
 
-- Signing out takes effect at once. You are signed out on this device without waiting for Braindance, which is told in
-  the background and tried again if it cannot be reached. Sign out on all devices still waits for it and shows progress.
-- Your library is here, and it works offline. Add a game to your collection as Playing, Completed, Backlog, Paused, or
-  Dropped, or save it to your wishlist, and make your own lists. Changes stay on your device and sync as soon as it is
-  back online.
-- A game you move out of the part of your library you're viewing leaves it at once, and Undo brings it back.
-- Press and hold a cover to change its status or lists, or use the actions menu of your screen reader. Search with the
-  field on the page. The filter chips run edge to edge, and at larger text sizes the covers get wider, so titles keep
-  their words whole.
-- Signing out saves your changes first. If they can't be saved you're asked what to do, and if changes on this device
-  can't be checked when your session ends, you're told.
-- A game or list you deleted stays deleted when another device syncs an older offline change later.
+- Your library works offline. Changes stay on your device and sync as soon as it is back online. A game or list you
+  deleted stays deleted when another device syncs an older change later.
+- Signing out saves your library changes first. If they can't be saved, you're asked what to do. If your session ends
+  and changes on this device can't be checked, you're told.
+- Press and hold a cover to change its status or lists, or use your screen reader's actions menu. At larger text sizes
+  the library's covers get wider.
+- When Google sign-in, connecting Google, or saving a passkey fails, the app says what went wrong, with a short error
+  code to quote to support.
+- If your session ends while your account settings are open, they close as soon as the app learns of it. The app learns
+  of it the next time it syncs or contacts your account.
 - The app no longer closes when it can't read your sign-in on this device.
-- Home's Latest giveaways, News's For you, and Account's Add passkey are worded as on the web.
-- Screen readers now say which passkey or device a Remove or Sign out button is for.
-- If your session ends while Account is open, such as after you sign this device out from another one, Account now
-  closes as soon as the app learns of it and no longer shows your details, instead of keeping them until your next
-  tap. The app learns of it the next time it syncs or contacts your account.
-- When Google sign-in, connecting Google, or saving a passkey fails on the device, the app now says what went wrong,
-  such as a missing screen lock, with a short error code to quote to support. On Android, a Google sign-in that stopped
-  without a word now says so.
-- Your library can show a list as well as covers: switch between Grid and List next to the sort order. Each row shows
-  the game's status and when you added it, such as "Playing · Added Dec 14". The app remembers your choice.
-- A game's page names the lists it is on, under your row. Each opens its list, and "+N more" shows the rest in place.
-- An opened list has Share beside Edit, as on the web, and says it is Private above its description. Its link opens
-  the list only for you.
-- A cover that can't load now shows plain artwork with the game's name, the same for each game everywhere.
-- Event logos load at full quality and sit whole in the same 16:9 frame on every event card and event page, so the
-  Gaming events row lines up.
-- The picker opens ready to use: its statuses work at once while it checks which of your lists the game is on. Each
-  status has its icon in a round mark, and inside a list the picker starts with removing the game from that list.
-- Sort opens a "Sort by" sheet, with the current sort checked, instead of a small menu.
-- The Grid and List switch next to the sort looks as designed, in the light theme too.
-- On a game's page, press anywhere on the platforms to see them all. The "+N more" pill is as small as on the web.
-- A game's page has a new look. The picture spans the top, the cover reaches up into it, and the date and developer
-  sit under the title with the editions and updates as pills. Your row is one white button that names where
-  the game is for you, with Wishlist and Add to list beside it. The white button opens just the statuses, and Add to
-  list just your lists. Platforms, editions, and your lists share one "+N more" control, whose opened editions fade in,
-  and two editions with the same name show their year.
-- The top of a game's page scales with your screen: the picture spans it when it is sharp enough, or shows at the right
-  when it is not, and the title always sits on a dark shade, never on the bare picture. The cover, title, and spacing
-  step through four sizes from phones to wide tablets, and the picture no longer grows when "+N more" opens a row.
-- A game without artwork has a plain dark top instead of its cover filling in for the picture, and long titles are cut
-  at three lines instead of growing without end. On a phone a name over 40 characters steps down a size and gets five.
-- Errors and Delete buttons use a new red: lighter in the dark theme and deeper in the light theme, so error text is
-  easier to read in both.
-- Releasing this week on Home is a timeline of days. Each day has its date and weekday, with Out today on today, and
-  shows up to four games. A tile counts the rest and opens Releases. The date stays in view while you scroll the day's
-  games, and the row ends with how many games come out this week and a link to the most anticipated.
-- Settings replaces Profile and Account. It lists Public profile and Sign-in and security, the theme, About (About
-  Braindance, What's new, and the Roadmap open in a browser inside the app), the community, and Sign out. Sign-in and
-  security keeps everything Account had, with passkeys beside the authenticator app. "Sign in again", when a step asks
-  for it, now opens sign-in once you are signed out.
-- Public profiles. Choose a username, a name, and a bio, and decide what others can see: your profile, your games,
-  your wishlist, and each of your lists on its own. All of it is off until you turn it on. Anyone can open a public
-  profile without an account, with your games and wishlist by status, and your public lists. Ratings, hours, dates, and
-  notes are never shown, and adult games are left out. Your profile opens from Settings and your account card, and Share
-  sends its link. On someone else's profile, More has Report.
-- On your own profile, Edit profile is a round pencil beside Share at the top, and no longer a button under your bio.
-- What's new in Settings has a New tag until you open it for the version you have. An update brings it back.
-- A list can be public or private. The New list and Edit list dialogs have a switch for it, and a list shows which it
-  is. It works offline and syncs with the list.
+- Screen readers say which passkey or device a Remove or Sign out button is for.
 
 ### Android
 
-- Links to Settings, such as `/settings` and `/profile`, and to public profiles, which are `/u/` and a username, open
-  the app.
-- The art of game, giveaway, and event pages now reaches the top of the screen, under the status bar, as on iOS, and
-  the status bar shows each screen's own colors.
+- Links to Settings and to public profiles open the app.
+- The art of game, giveaway, and event pages reaches the top of the screen, under the status bar.
 - The app no longer installs on a 32-bit x86 emulator or device. Use an x86_64 or arm64 one.
 
 ### iOS
 
-- On game, giveaway, and event pages, the status bar's icons turn light over the art, so they stay readable in the
-  light theme too.
+- On game, giveaway, and event pages, the status bar's icons turn light over the art, so they stay readable.
 - Known limitation: after iOS closes the app in the background, it opens at the start again, not on the screen you were
   on. Your library and the changes waiting to sync are kept.
 
 ### Web
 
-- Signing out takes effect at once, in every tab. The browser is signed out without waiting for Braindance, which is
-  told in the background and tried again if it cannot be reached, and the page stays signed out when you reload. The
-  browser keeps a note of the time until Braindance confirms. Sign out on all devices still waits and shows progress.
-- Your library is here. Add a game to your collection as Playing, Completed, Backlog, Paused, or Dropped, or save it to
-  your wishlist. A game is in one or the other, never both.
-- Make your own lists, such as Co-op nights, with any game, in your library or not. Lists are private, and deleting one
-  can't be undone.
-- Changes save as you make them, and Undo takes back the last one. A game you move out of the part of your library
-  you're viewing leaves it at once. Search and sort each part of your library, and view it as a grid or a list.
-- The web app keeps your library only while the page is open, not in your browser's storage. It remembers only whether
-  you view it as a grid or a list.
-- On phones the Library shows three covers across, and two wider ones at larger text sizes, and its filter chips run
-  edge to edge, as in the apps.
-- Short messages, such as Link copied, are now rounded pills, as in the apps.
-- Settings replaces the Profile and Account pages, with Public profile, Sign-in and security, and Appearance. The old
-  addresses and your bookmarks still open it. Sign out is in the account menu, which also has Your profile and Settings,
-  and the footer no longer has a theme switch: the menu and Appearance do. On a phone Settings is a list, with About,
-  the community, and Sign out at the bottom.
-- Public profiles at `/u/` and your username. Public profile in Settings saves your name, username, and bio, and
-  switches for your profile, games, wishlist, and each list, which are all off until you turn them on. A profile has
-  Overview, Games, Wishlist, and Lists, and someone else's list is a page of its own, with the owner's name linking back
-  to their profile. Your account menu's Your profile opens yours. Link previews of a profile show nothing about it, and
-  search engines are asked to skip it.
-- On a phone, Edit profile on your own profile is a round pencil beside Share at the top, and no longer a button under
-  your bio.
-- What's new has a New tag in Settings and in the account menu until you open it for the version you have. An update
-  brings it back. The browser remembers the version, and the privacy policy says so.
-- Lists can be public or private from the Library: the list dialog has a switch, and lists show a Public or Private tag.
-- The authenticator QR code is larger and easier to scan.
+- The web app keeps your library only while the page is open, not in your browser's storage. The browser remembers how
+  you view it, and which version's What's new you have opened.
+- The browser holds one account at a time. Signing in or out on one tab loads your other tabs again, so they never show
+  the previous account. Anything you were typing on them is not kept. Tabs you use as a guest stay as they are when
+  you sign out. To use a second account, sign out first.
 - Pressing Back after you sign out, or after another account signs in, no longer shows the previous account's pages.
-  The page loads again instead, and a browser that brings the old page back first keeps it blank until it has. Pressing
-  Back while you are still signed in, or as a guest, still brings the page back at once.
-- If you sign out in another tab or window, or sign in there with another account, the pages you still have open while
-  signed in load again at once instead of showing the previous account. Anything you were typing on them is not kept.
-  Pages you have open as a guest stay as they are.
-- The list view shows when you added each game. On a computer the list is a table with the date in its own column. A
-  game's status opens the picker's statuses, and its "…" opens the picker with your lists. On a phone each row reads
-  like "Playing · Added Dec 14", and its "…" opens the picker.
-- The picker opens ready to use, at once: its statuses work while it checks which of your lists the game is on, and it
-  starts reading when you point at its button. Each status has its icon in a round mark, and inside a list the picker
-  starts with removing the game from that list.
-- Sort opens its own list under the button, or a "Sort by" sheet on a phone.
-- On phones the platforms' "+N more" pill is as small as on a computer, and still easy to tap.
-- On a computer, an Alpha tag by the logo says Braindance is still in development and opens the roadmap.
-- While a new sort or search loads, a light sweeps over your games in their places until the new order arrives.
-- While your library loads, the game count, the statuses, your lists, and the covers keep their places, so nothing
-  jumps when they arrive. Sorting no longer pushes the games down while it loads, and loading more holds the next
-  games' places.
-- A game's page names the lists it is on, under your row. Each opens its list, and "+N more" shows the rest in place.
-- An opened list says it is Private. On phones it opens as its own screen, without the Library's tabs, with the label
-  and the description under its bar.
-- A cover that can't load now shows plain artwork with the game's name, the same for each game everywhere. Screenshots,
-  videos, related games, giveaways and event logos that can't load show plain artwork too.
-- Event logos load at full quality and sit whole in the same 16:9 frame on every event card and event page, so the
-  Gaming events row lines up.
-- Giveaway images keep their own shape on cards and giveaway pages, so nothing is cropped.
-- Home's banner is redesigned: what Braindance is for, Explore games, See giveaways and What is Braindance?, how many
-  games come out this week, free giveaways and live events, and three covers from Popular right now and Most
-  anticipated. It follows the theme, white in the light theme.
-- New About, Changelog, and Roadmap pages: what Braindance is and who makes it, every release with what changed on
-  each platform, and what comes next on the way to version 1.0. Open them from the footer, What's new in the account
-  menu, or the Alpha tag by the logo.
-- A game's page has a new look. The picture spans the top, the trail sits above the title, and the cover reaches up
-  into it. The date and developer sit under the title with the editions and updates as pills, then
-  your row: one white
-  button that names where the game is for you, with Wishlist, Add to list, and Share beside it. The white button opens
-  just the statuses and Add to list just your lists, each under its own button, and the one you opened stays put. On a
-  phone they are sheets of their own, and a status you pick closes it.
-- Platforms, editions, and your lists share one "+N more" control that opens the rest in place. Editions show four
-  pills (two on a phone) and your lists the first two, and the pills it opens fade in. Two editions with the same name
-  show their year.
-- The top of a game's page scales with your window: the picture spans it when it is sharp enough, or shows at the
-  right when it is not, and the title always sits on a dark shade, never on the bare picture. The cover, title, and
-  spacing step through four sizes from phones to large monitors, the picture stops growing past 1920 px, and it no
-  longer grows when "+N more" opens a row. The scores sit under the cover from 1280 px wide and after the genres below.
-- The side column of Where to buy, Time to beat, and About stays in view while you scroll the page. A column taller
-  than the window scrolls until its end is in view and then stays. Similar games sit in the main column, and the media
-  thumbnails sit beside the preview when there is room.
-- A game without artwork has a plain dark top instead of its cover filling in for the picture, and long titles are cut
-  at three lines, with the whole name on hover. On a phone a name over 40 characters steps down a size and gets five.
-- Errors and Delete buttons use a new red: lighter in the dark theme and deeper in the light theme, so error text is
-  easier to read in both.
-- Releasing this week on Home is a timeline of days. Each day has its date and weekday, with Out today on today, and
-  shows up to four games. A tile counts the rest and opens Releases. The heading shows the week's dates and how many
-  games come out, the date stays in view while you scroll the day's games, and the row ends with a link to the most
-  anticipated.
-- Braindance now holds one account per browser. While you are signed in, the sign-in page takes you back to where you
-  came from. If you sign in on one tab, your other tabs, even ones where you were not signed in, load again and show
-  that account. A second account cannot be signed in on another tab until you sign out. A tab can no longer mix up
-  accounts: a request that began for one account never goes out with another account's sign-in. One case is not
-  closed. If you start Sign in with Google in one tab and sign in as someone else in another, Google can still finish
-  the first sign-in afterwards, and the newer sign-in wins: the other tab follows it the next time it talks to your
-  account.
-- Starting Sign in with Google now also ends any session this browser still holds with Braindance, such as one from a
-  sign-out that has not reached it yet.
+- Starting Sign in with Google ends any session this browser still holds. One case is not closed: if you start it in
+  one tab and sign in as someone else in another, Google can still finish afterwards, and the newer sign-in wins.
+- If Braindance can't be reached when you sign out, the browser keeps a note of the time until it confirms.
+- Your old Profile and Account links and bookmarks open Settings. Sign out and the theme are in the account menu, and
+  the footer no longer has a theme switch.
+- Link previews of a public profile show nothing about it, and search engines are asked to skip it.
+- New About, Changelog, and Roadmap pages say what Braindance is, what changed in every release, and what comes next.
+  Open them from the footer.
+- Home's banner now says what Braindance is for, with this week's releases, free giveaways, and live events.
+- On a computer the library's list view is a table, and a game page's side column stays in view while you scroll.
+- Giveaway images are no longer cropped, and the authenticator QR code is larger and easier to scan.
+- The page no longer jumps while your library loads or sorts, and the header no longer moves sideways for a moment when
+  you reload a short page.
 
 ### Website and documentation
 
-- The privacy policy now describes public profiles: they are off until you turn them on, what each switch shows and
-  never shows, that profiles are not indexed by search engines, and that a username you free stays reserved for you for
-  30 days.
-- The web app is no longer called experimental: it is a full platform alongside Android and iOS.
+- The privacy policy describes public profiles: what each switch shows and never shows, and that a username you give up
+  stays reserved for you for 30 days.
 - The privacy policy says the Android and iOS apps keep a copy of your library on the device, delete it when you sign
-  out or your session ends, and leave it out of device backups.
-- The privacy policy says the apps keep your theme and your grid or list choice on the device.
+  out or your session ends, and leave it out of device backups. It also covers the settings the apps keep.
+- The web app is no longer called experimental. It is a full platform alongside Android and iOS.
 
 ## 0.39.0 — 2026-12-12
 
