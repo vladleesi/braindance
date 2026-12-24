@@ -25,7 +25,7 @@ function detailWords(chip: VersionChip): string | null {
  *
  * A long row folds as the apps fold it, by Kotlin's rule: two pills on a phone and four on a wider window, the chosen
  * one always among them, and "+N more" for the rest, which opens them in place. Open, the row wraps and "Show less" is
- * last. A row that would hide only one pill folds nothing.
+ * last, and the pills it opened fade in. A row that would hide only one pill folds nothing.
  */
 export function HeroEditions({
     versions,
@@ -43,6 +43,7 @@ export function HeroEditions({
     const folded = fold(phone);
     const hidden = versions.length - folded.length;
     const shown = open || hidden === 0 ? versions : folded;
+    const foldedIds = new Set(folded.map((chip) => chip.id));
     return (
         <div role="radiogroup" aria-label={strings.game.versions} className="bd-game-editions">
             {shown.map((chip) => {
@@ -51,7 +52,11 @@ export function HeroEditions({
                 return (
                     <label
                         key={chip.id}
-                        className={classes("bd-game-edition", chip.selected && "is-selected")}
+                        className={classes(
+                            "bd-game-edition",
+                            chip.selected && "is-selected",
+                            hidden > 0 && !foldedIds.has(chip.id) && "bd-game-edition--revealed",
+                        )}
                         title={detail ? `${label}, ${detail}` : label}
                     >
                         <input

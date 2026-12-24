@@ -1301,11 +1301,11 @@
     fill: currentColor;
 }
 
-/* The game page's body: the rail stays under the header while the main column scrolls, when the whole rail fits the
-   window. Taller than the window, it scrolls with the page, since its end would never come into reach. */
+/* The game page's body: the rail stays in view while the main column scrolls. useStickyRail sets its offset: under the
+   header when the rail fits the window, else with its end 24px above the window's bottom edge. */
 @media (width >= 48em) {
-    .bd-detail-body--game .bd-detail-aside[data-sticky] {
+    .bd-detail-body--game .bd-detail-aside {
         position: sticky;
-        top: calc(var(--bd-sticky-top) + 24px);
+        top: var(--bd-rail-top, calc(var(--bd-sticky-top) + 24px));
     }
 }

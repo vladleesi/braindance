@@ -20,10 +20,20 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -38,7 +48,6 @@ import dev.vladleesi.braindanceapp.ui.components.FallbackPlate
 import dev.vladleesi.braindanceapp.ui.components.SpacerTopBarWithStatusBarInsets
 import dev.vladleesi.braindanceapp.ui.components.forAttempt
 import dev.vladleesi.braindanceapp.ui.components.pageColumn
-import dev.vladleesi.braindanceapp.ui.components.pageGutter
 import dev.vladleesi.braindanceapp.ui.components.rememberCoverRetries
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.CornerShapes
@@ -55,23 +64,18 @@ import dev.vladleesi.braindanceapp.utils.trimHeading
 // What Compose adds below a game title, measured against the design.
 private val TitleTrimDesktop = 8.dp
 private val TitleTrimCompact = 5.dp
-private val CoverWidthExpanded = 204.dp
-private val CoverWidthCompact = 112.dp
-private val GapExpanded = Dimens.space10
-private val GapCompact = Dimens.space4
 private val HeroInfoMaxWidth = Dimens.readableTextWidth
 
-// The picture's band and the cover, as the design's hero boards draw them: the cover reaches 136 dp up into the band
-// on a tablet and 80 dp on a phone, and the title block holds 120 dp (149 dp on a phone) so a short title keeps its
-// place.
-private val PictureHeightCompact = 240.dp
-private val PictureHeightMin = 300.dp
-private val PictureHeightMax = 440.dp
-private const val PICTURE_SHARE_OF_WINDOW = 0.44f
-private val CoverOverlapExpanded = 136.dp
+// The hero's measures come from the hero scaling guide (see [heroScale]). A phone's cover reaches 80 dp up into the
+// band, and a wide layout's title block is 16 dp shorter than the cover's reach so a short title keeps its place and
+// the shade under it turns to Ink at the band's end.
 private val CoverOverlapCompact = 80.dp
-private val HeadMinHeightExpanded = 120.dp
-private val HeadMinHeightCompact = 149.dp
+private val HeadShorterThanReach = 16.dp
+
+// The shade behind a wide title: 80% Ink at its first line, and Ink 16 dp past its last.
+private const val SHADE_AT_FIRST_LINE = 0.8f
+private val ShadeBelowTitle = 16.dp
+private const val SHADE_REACH = 10_000f
 private val TitleTopCompactOverPicture = 88.dp
 private val LiftWithoutPictureExpanded = Dimens.space8
 private val LiftWithoutPictureCompact = Dimens.space3
@@ -115,47 +119,33 @@ internal fun GameDetailsHero(
     val info: @Composable () -> Unit = {
         HeroInfo(details, versions, libraryActions, onGenreClick, loadingRelease)
     }
+    val scale = heroScale(windowSize(), compact = !expanded)
     val pictureUrl = details.backdrop?.let { if (expanded) it.wideUrlFor(windowWidthPx()) else it.compactUrl }
     val retries = rememberCoverRetries(pictureUrl)
-    val hasPicture = pictureUrl != null && !retries.failed
+    // Whether the loaded picture fits the band by the guide's rule. Until it has loaded, the hero keeps its place.
+    var pictureFits by remember(pictureUrl) { mutableStateOf(true) }
+    val hasPicture = pictureUrl != null && !retries.failed && pictureFits
+    val pictureHeight = scale.band
     // Ink in both themes: the picture draws over it, and a game without art shows it plain.
     Box(modifier = modifier.fillMaxWidth().background(hero)) {
-        val pictureHeight =
-            if (expanded) {
-                (windowSize().height * PICTURE_SHARE_OF_WINDOW).coerceIn(PictureHeightMin, PictureHeightMax)
-            } else {
-                PictureHeightCompact
-            }
-        if (pictureUrl != null && hasPicture) {
-            if (expanded) {
-                // The whole picture at the hero's height against its right edge, as a phone shows it whole across
-                // its width.
-                GameHeroPicture(
-                    imageUrl = pictureUrl,
-                    attempt = retries.attempt,
-                    onError = retries::onError,
-                    height = pictureHeight + Dimens.statusBarInsets,
-                    wide = true,
-                    modifier = Modifier.matchParentSize(),
-                    scrolledPx = scrolledPx,
-                )
-            } else {
-                GameHeroPicture(
-                    imageUrl = pictureUrl,
-                    attempt = retries.attempt,
-                    onError = retries::onError,
-                    height = pictureHeight + Dimens.statusBarInsets,
-                    scrolledPx = scrolledPx,
-                )
-            }
+        if (pictureUrl != null && !retries.failed) {
+            GameHeroPicture(
+                imageUrl = pictureUrl,
+                attempt = retries.attempt,
+                onError = retries::onError,
+                height = pictureHeight + Dimens.statusBarInsets,
+                phone = !expanded,
+                onFits = { pictureFits = it },
+                scrolledPx = scrolledPx,
+            )
         }
         // The art spans the whole width; the cover and text line up with the page column below.
-        Column(modifier = Modifier.pageColumn(pageGutter()).fillMaxWidth()) {
+        Column(modifier = Modifier.pageColumn(scale.pad).fillMaxWidth()) {
             SpacerTopBarWithStatusBarInsets()
             if (expanded) {
                 val lift =
                     if (hasPicture) {
-                        pictureHeight - CoverOverlapExpanded - Dimens.backTopBarHeight
+                        pictureHeight - scale.over - Dimens.backTopBarHeight
                     } else {
                         LiftWithoutPictureExpanded
                     }
@@ -170,18 +160,18 @@ internal fun GameDetailsHero(
                         LiftWithoutPictureCompact
                     }
                 Spacer(Modifier.height(lift.coerceAtLeast(Dimens.space3)))
-                Row(horizontalArrangement = Arrangement.spacedBy(GapCompact), verticalAlignment = Alignment.Top) {
-                    HeroCover(details, CoverWidthCompact, loadingRelease)
+                Row(horizontalArrangement = Arrangement.spacedBy(scale.gap), verticalAlignment = Alignment.Top) {
+                    HeroCover(details, scale.coverWidth, loadingRelease)
                     Column(
                         modifier =
                             Modifier
                                 .weight(1f)
-                                .heightIn(min = HeadMinHeightCompact)
+                                .heightIn(min = scale.coverWidth / COVER_ASPECT_RATIO)
                                 .padding(top = if (hasPicture) TitleTopCompactOverPicture else 0.dp),
                         verticalArrangement = Arrangement.spacedBy(Dimens.space2),
                     ) {
                         GameStatusBadges(statusBadges, placeholder = loadingRelease)
-                        HeroTitle(name = details.name, compact = true, placeholder = loadingRelease)
+                        HeroTitle(name = details.name, scale = scale, placeholder = loadingRelease)
                         relation?.invoke()
                     }
                 }
@@ -205,7 +195,12 @@ private fun windowWidthPx(): Int {
     return with(LocalDensity.current) { window.width.roundToPx() }
 }
 
-/** The tablet hero's lead: the cover with the scores under it, and the title block over the rest. */
+/**
+ * The wide hero's lead: the cover, with the scores under it from 1280 dp, and the title block over the rest. With a
+ * picture, the title block sits on a shade tied to its text: clear the window's [HeroScale.fade] above its first
+ * line, 80% Ink at it, and Ink past its last. It is drawn behind the whole row, so the cover stays over it, and spans
+ * the window, which clips it.
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ExpandedLead(
@@ -215,35 +210,64 @@ private fun ExpandedLead(
     info: @Composable () -> Unit,
     loadingRelease: Boolean,
 ) {
+    val scale = heroScale(windowSize(), compact = false)
     val statusBadges = details.badges.filter { it !is GameBadge.Score }
     val scores = details.badges.filterIsInstance<GameBadge.Score>()
+    // The title block's box and its text, measured, so the shade starts above the first line.
+    var headHeight by remember { mutableIntStateOf(0) }
+    var textHeight by remember { mutableIntStateOf(0) }
     Row(
-        horizontalArrangement = Arrangement.spacedBy(GapExpanded),
+        horizontalArrangement = Arrangement.spacedBy(scale.gap),
         verticalAlignment = Alignment.Top,
+        modifier =
+            Modifier.drawBehind {
+                if (!hasPicture || headHeight == 0) return@drawBehind
+                val top = headHeight - textHeight - scale.fade.toPx()
+                val bottom = headHeight + ShadeBelowTitle.toPx()
+                val firstLine = scale.fade.toPx() / (bottom - top)
+                drawRect(
+                    Brush.verticalGradient(
+                        0f to hero.copy(alpha = 0f),
+                        firstLine to hero.copy(alpha = SHADE_AT_FIRST_LINE),
+                        1f to hero,
+                        startY = top,
+                        endY = bottom,
+                    ),
+                    topLeft = Offset(-SHADE_REACH, top),
+                    size = Size(size.width + 2 * SHADE_REACH, bottom - top),
+                )
+            },
     ) {
         Column(
-            modifier = Modifier.width(CoverWidthExpanded),
+            modifier = Modifier.width(scale.coverWidth),
             verticalArrangement = Arrangement.spacedBy(Dimens.space5),
         ) {
-            HeroCover(details, CoverWidthExpanded, loadingRelease)
-            GameScores(scores, compact = false, placeholder = loadingRelease)
+            HeroCover(details, scale.coverWidth, loadingRelease)
+            if (scale.scoresUnderCover) GameScores(scores, compact = false, placeholder = loadingRelease)
         }
         Column(modifier = Modifier.weight(1f)) {
-            Column(
+            Box(
                 modifier =
                     Modifier
-                        .heightIn(min = if (hasPicture) HeadMinHeightExpanded else 0.dp),
-                verticalArrangement = Arrangement.spacedBy(HeadGapExpanded, Alignment.Bottom),
+                        .heightIn(min = if (hasPicture) scale.over - HeadShorterThanReach else 0.dp)
+                        .onSizeChanged { headHeight = it.height },
+                contentAlignment = Alignment.BottomStart,
             ) {
-                GameStatusBadges(statusBadges, placeholder = loadingRelease)
-                HeroTitle(name = details.name, compact = false, placeholder = loadingRelease)
-                relation?.invoke()
+                Column(
+                    modifier = Modifier.onSizeChanged { textHeight = it.height },
+                    verticalArrangement = Arrangement.spacedBy(HeadGapExpanded),
+                ) {
+                    GameStatusBadges(statusBadges, placeholder = loadingRelease)
+                    HeroTitle(name = details.name, scale = scale, placeholder = loadingRelease)
+                    relation?.invoke()
+                }
             }
             Column(
                 modifier = Modifier.padding(top = Dimens.space5).widthIn(max = HeroInfoMaxWidth),
                 verticalArrangement = Arrangement.spacedBy(Dimens.space4),
             ) {
                 info()
+                if (!scale.scoresUnderCover) GameScores(scores, compact = false, placeholder = loadingRelease)
             }
         }
     }
@@ -330,16 +354,14 @@ private fun HeroCover(
 @Composable
 private fun HeroTitle(
     name: String,
-    compact: Boolean,
+    scale: HeroScale,
     placeholder: Boolean,
 ) {
     val long = name.length > LONG_TITLE_LENGTH
-    val style =
-        when {
-            !compact -> if (long) productType.gameTitleLong else productType.displayLg
-            long -> productType.gameTitleMobileLong
-            else -> productType.gameTitleMobile
-        }
+    val compact = scale.compact
+    // The guide's sizes for the window's class, on the design's line heights for a phone or a wide layout.
+    val base = if (compact) productType.gameTitleMobile else productType.displayLg
+    val style = base.copy(fontSize = if (long) scale.longTitleSize else scale.titleSize)
     Text(
         text = name,
         style = style,

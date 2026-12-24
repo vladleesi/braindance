@@ -14,11 +14,20 @@
     --bd-plate-c: var(--bd-ink-plate-c);
     --bd-plate-mark: var(--bd-ink-plate-mark);
 
-    /* The picture's band, which places the cover and title, and how far the cover reaches up into it. */
-    --bd-game-picture: clamp(300px, 44vh, 440px);
+    /* The hero scaling guide, from 1280 px. The picture's band is a share of the window's width within the class's
+       limits and never more than 58% of its height. The cover starts --bd-game-over above the band's end, and the shade
+       behind the title rises --bd-game-fade above its first line. Narrower classes follow below. */
+    --bd-game-band: min(clamp(400px, 30.56vw, 520px), 58vh);
+    --bd-game-over: 136px;
+    --bd-game-fade: 112px;
+    --bd-game-pad: 40px;
+    --bd-game-gap: 40px;
+    --bd-game-cover-width: 204px;
+    --bd-game-cover-height: 272px;
+    --bd-game-title: 3rem;
+    --bd-game-title-long: 2.5rem;
     /* How far the parallax moves the picture: 45% of the band. */
-    --bd-game-drift: calc(var(--bd-game-picture) * 0.45);
-    --bd-game-overlap: 136px;
+    --bd-game-drift: calc(var(--bd-game-band) * 0.45);
     --bd-game-lift: 32px;
 
     position: relative;
@@ -28,19 +37,75 @@
     color: var(--bd-ink-text);
 }
 
-.bd-game-hero--picture {
-    --bd-game-lift: calc(var(--bd-game-picture) - var(--bd-game-overlap));
+/* 900 to 1279 px: tablets on their side and small windows. */
+@media (width < 80em) {
+    .bd-game-hero {
+        --bd-game-band: min(clamp(340px, 34vw, 420px), 58vh);
+        --bd-game-over: 120px;
+        --bd-game-fade: 96px;
+        --bd-game-pad: 32px;
+        --bd-game-gap: 32px;
+        --bd-game-cover-width: 180px;
+        --bd-game-cover-height: 240px;
+        --bd-game-title: 2.5rem;
+        --bd-game-title-long: 2rem;
+    }
 }
 
-/* On a computer the whole picture shows at the hero's height, in a screenshot's 16:9, against the hero's right edge, as
-   a phone shows the whole picture across its width. A window too narrow for that gives the picture its full width,
-   and the picture's sides are cut instead. */
-.bd-game-hero__picture {
+/* 768 to 899 px: tablets upright. */
+@media (width < 56.25em) {
+    .bd-game-hero {
+        --bd-game-band: min(clamp(300px, 42vw, 380px), 58vh);
+        --bd-game-over: 100px;
+        --bd-game-fade: 80px;
+        --bd-game-pad: 24px;
+        --bd-game-gap: 24px;
+        --bd-game-cover-width: 150px;
+        --bd-game-cover-height: 200px;
+        --bd-game-title: 2rem;
+        --bd-game-title-long: 1.625rem;
+    }
+}
+
+.bd-game-hero--picture {
+    --bd-game-lift: calc(var(--bd-game-band) - var(--bd-game-over));
+}
+
+/* The picture's band. Its height comes from the window and never from the hero's content, so the picture holds still
+   while "+N more" opens a row, and what runs past the band sits on Ink. */
+.bd-game-hero__band {
     position: absolute;
     z-index: -2;
-    inset: 0 0 0 auto;
-    aspect-ratio: 16 / 9;
-    max-width: 100%;
+    inset: 0 0 auto;
+    height: var(--bd-game-band);
+    overflow: hidden;
+}
+
+/* The band's last 32 px fade to Ink. The shade behind the title is at least 80% Ink there, so this only keeps a title
+   taller than the cover's reach from ending the picture in a faint line. */
+@media (width >= 48em) {
+    .bd-game-hero__band::after {
+        content: "";
+        position: absolute;
+        inset: auto 0 0;
+        height: 32px;
+        background: linear-gradient(180deg, rgb(10 13 20 / 0%), rgb(10 13 20 / 100%));
+    }
+}
+
+/* A picture that does not fit the band shows nowhere, though its band is still measured. */
+.bd-game-hero__band--off {
+    visibility: hidden;
+}
+
+/* The picture's box, which GameHero places once the file has loaded: across the band up to 1920 px, or as a 16:9
+   picture against the right edge. The image stays hidden until it is placed. */
+.bd-game-hero__picture {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 100%;
     overflow: hidden;
 }
 
@@ -50,46 +115,55 @@
     width: 100%;
     height: 100%;
     object-fit: cover;
-    object-position: 50% 25%;
+    visibility: hidden;
 }
 
-/* The picture fades into Ink on its left, where the cover and the title sit, and at its foot, so it never ends in a
-   seam and the text never sits on the picture's brightest part. Both fades follow a smoothstep curve, sampled every
-   tenth of the way, so neither starts or ends in a visible line: from Ink at the left edge to clear at 70% of the
-   width, and from clear at half the height to Ink at the foot. */
-.bd-game-hero__picture::after {
+/* A side picture fades in over 200 px from its left edge. A full picture on a window wider than 1920 px fades out
+   over 120 px at both ends. */
+.bd-game-hero__picture--fade-left::before,
+.bd-game-hero__picture--fade-right::after {
     content: "";
     position: absolute;
-    inset: 0;
-    background:
-        linear-gradient(
-            90deg,
-            rgb(10 13 20 / 100%) 0%,
-            rgb(10 13 20 / 97.2%) 7%,
-            rgb(10 13 20 / 89.6%) 14%,
-            rgb(10 13 20 / 78.4%) 21%,
-            rgb(10 13 20 / 64.8%) 28%,
-            rgb(10 13 20 / 50%) 35%,
-            rgb(10 13 20 / 35.2%) 42%,
-            rgb(10 13 20 / 21.6%) 49%,
-            rgb(10 13 20 / 10.4%) 56%,
-            rgb(10 13 20 / 2.8%) 63%,
-            rgb(10 13 20 / 0%) 70%
-        ),
-        linear-gradient(
+    z-index: 1;
+    top: 0;
+    bottom: 0;
+    width: 120px;
+}
+
+.bd-game-hero__picture--fade-left::before {
+    left: 0;
+    background: linear-gradient(90deg, rgb(10 13 20 / 100%), rgb(10 13 20 / 0%));
+}
+
+.bd-game-hero__picture--side::before {
+    width: 200px;
+}
+
+.bd-game-hero__picture--fade-right::after {
+    right: 0;
+    background: linear-gradient(270deg, rgb(10 13 20 / 100%), rgb(10 13 20 / 0%));
+}
+
+/* No word sits on the bare picture. On a wide layout the shade is tied to the text: clear --bd-game-fade above the
+   first line, 80% Ink at it, and Ink 16 px past the last. It reaches past the column on both sides, and the hero clips
+   it at the window's edges. A longer title pulls it up with it. */
+@media (width >= 48em) {
+    .bd-game-hero--picture .bd-game-hero__headline::before {
+        content: "";
+        position: absolute;
+        z-index: -1;
+        left: -2000px;
+        right: -2000px;
+        top: calc(-1 * var(--bd-game-fade));
+        bottom: -16px;
+        pointer-events: none;
+        background: linear-gradient(
             180deg,
-            rgb(10 13 20 / 0%) 50%,
-            rgb(10 13 20 / 2.8%) 55%,
-            rgb(10 13 20 / 10.4%) 60%,
-            rgb(10 13 20 / 21.6%) 65%,
-            rgb(10 13 20 / 35.2%) 70%,
-            rgb(10 13 20 / 50%) 75%,
-            rgb(10 13 20 / 64.8%) 80%,
-            rgb(10 13 20 / 78.4%) 85%,
-            rgb(10 13 20 / 89.6%) 90%,
-            rgb(10 13 20 / 97.2%) 95%,
+            rgb(10 13 20 / 0%) 0,
+            rgb(10 13 20 / 80%) var(--bd-game-fade),
             rgb(10 13 20 / 100%) 100%
         );
+    }
 }
 
 /* Parallax: while the hero scrolls away, the picture moves at a little over half the page's speed. The browser runs it
@@ -118,18 +192,18 @@
 .bd-game-hero__inner {
     max-width: var(--bd-page-width);
     margin: 0 auto;
-    padding: var(--bd-game-lift) var(--bd-gutter) 40px;
+    padding: var(--bd-game-lift) var(--bd-game-pad) 40px;
 }
 
 .bd-game-hero__lead {
     display: flex;
     align-items: flex-start;
-    gap: 40px;
+    gap: var(--bd-game-gap);
 }
 
 .bd-game-hero__side {
     flex: none;
-    width: 204px;
+    width: var(--bd-game-cover-width);
     display: flex;
     flex-direction: column;
     gap: 20px;
@@ -145,15 +219,16 @@
 .bd-game-cover {
     flex: none;
     display: block;
-    width: 204px;
-    height: 272px;
+    width: var(--bd-game-cover-width);
+    height: var(--bd-game-cover-height);
     border-radius: var(--bd-radius-image);
     background: var(--bd-ink-control);
     object-fit: cover;
     box-shadow: 0 0 0 1px rgb(244 246 250 / 14%);
 }
 
-/* The title block sits at the bottom of a box that holds the picture's fade, so a short title keeps its place. */
+/* The title block sits at the bottom of a box 16 px shorter than the cover's reach into the band, so a short title
+   keeps its place and the shade under it turns to Ink at the band's end. */
 .bd-game-hero__head {
     display: flex;
     flex-direction: column;
@@ -161,7 +236,7 @@
 }
 
 .bd-game-hero--picture .bd-game-hero__head {
-    min-height: 120px;
+    min-height: calc(var(--bd-game-over) - 16px);
 }
 
 .bd-game-hero__headline {
@@ -193,7 +268,7 @@
 
 .bd-game-title {
     max-width: 880px;
-    font-size: 3rem;
+    font-size: var(--bd-game-title);
     line-height: 1.05;
     font-weight: 700;
     letter-spacing: -0.03em;
@@ -210,7 +285,7 @@
 }
 
 .bd-game-title--long {
-    font-size: 2.5rem;
+    font-size: var(--bd-game-title-long);
 }
 
 .bd-game-origin {
@@ -590,6 +665,28 @@
     vertical-align: 1px;
 }
 
+/* Under 360 px, as on small phones or at a large zoom: the smaller cover and title. */
+@media (width < 22.5em) {
+    .bd-game-hero {
+        --bd-game-cover-width: 96px;
+        --bd-game-cover-height: 128px;
+        --bd-game-title: 1.375rem;
+    }
+}
+
+/* Pills that "+N more" opens fade in, so the row grows without a jump. */
+@media (prefers-reduced-motion: no-preference) {
+    .bd-game-edition--revealed {
+        animation: bd-game-reveal calc(2 * var(--bd-motion)) ease-out both;
+    }
+}
+
+@keyframes bd-game-reveal {
+    from {
+        opacity: 0;
+    }
+}
+
 /* Phones: Back and Share over the picture, the cover and the title side by side. */
 .bd-game-top {
     display: flex;
@@ -606,23 +703,25 @@
 }
 
 @media (width < 48em) {
+    /* Phones: the band is 61.5% of the width, 200 to 300 px, and the cover starts 80 px above its end, under Back and
+       Share. A window under 360 px gets the smaller cover. */
     .bd-game-hero {
+        --bd-game-band: min(clamp(200px, 61.5vw, 300px), 58vh);
+        --bd-game-pad: 16px;
+        --bd-game-gap: 16px;
+        --bd-game-cover-width: 112px;
+        --bd-game-cover-height: 149px;
+        --bd-game-title: 1.625rem;
+        --bd-game-title-long: 1.25rem;
         --bd-game-lift: 12px;
-        --bd-game-drift: 108px;
     }
 
     .bd-game-hero--picture {
-        --bd-game-lift: 104px;
+        --bd-game-lift: calc(var(--bd-game-band) - 136px);
     }
 
-    /* A phone's picture spans the window's width at 240px, with its own scrim. */
-    .bd-game-hero__picture {
-        inset: 0 0 auto;
-        height: 240px;
-        aspect-ratio: auto;
-    }
-
-    .bd-game-hero__picture::after {
+    /* A phone's picture spans the window's width, with its own scrim. */
+    .bd-game-hero__band::after {
         content: "";
         position: absolute;
         inset: 0;
@@ -630,26 +729,16 @@
     }
 
     .bd-game-hero__inner {
-        padding: 12px var(--bd-gutter) 28px;
+        padding: 12px var(--bd-game-pad) 28px;
     }
 
     .bd-game-hero__lead {
         margin-top: var(--bd-game-lift);
-        gap: 16px;
-    }
-
-    .bd-game-hero__side {
-        width: 112px;
-    }
-
-    .bd-game-cover {
-        width: 112px;
-        height: 149px;
     }
 
     .bd-game-hero__head,
     .bd-game-hero--picture .bd-game-hero__head {
-        min-height: 149px;
+        min-height: var(--bd-game-cover-height);
         justify-content: flex-start;
     }
 
@@ -676,13 +765,11 @@
     }
 
     .bd-game-title {
-        font-size: 1.625rem;
         line-height: 1.12;
     }
 
     /* Three lines, and five only for a title over 40 characters, which steps down to 20 px. */
     .bd-game-title--long {
-        font-size: 1.25rem;
         -webkit-line-clamp: 5;
         line-clamp: 5;
     }
@@ -726,8 +813,8 @@
 }
 
 .bd-game-skeleton__cover {
-    width: 204px;
-    height: 272px;
+    width: var(--bd-game-cover-width);
+    height: var(--bd-game-cover-height);
     border-radius: var(--bd-radius-image);
 }
 
@@ -744,11 +831,6 @@
 }
 
 @media (width < 48em) {
-    .bd-game-skeleton__cover {
-        width: 112px;
-        height: 149px;
-    }
-
     .bd-game-skeleton__title {
         height: 30px;
     }

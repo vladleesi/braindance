@@ -204,23 +204,28 @@ describe("The rail", () => {
         document.documentElement.style.setProperty("--bd-sticky-top", "73px");
     }
 
-    it("sticks under the header only when the whole of it fits the window", async () => {
+    const railTop = () =>
+        (document.querySelector(".bd-detail-aside") as HTMLElement).style.getPropertyValue("--bd-rail-top");
+
+    it("sticks under the header when the whole of it fits the window", async () => {
         layout(500, 768);
         await openGame();
-        expect(document.querySelector(".bd-detail-aside")?.getAttribute("data-sticky")).toBe("true");
-        act(() => {
-            Object.defineProperty(window, "innerHeight", { value: 400, configurable: true });
-            window.dispatchEvent(new Event("resize"));
-        });
-        expect(document.querySelector(".bd-detail-aside")?.hasAttribute("data-sticky")).toBe(false);
+        // 73px of header and the 24px gap.
+        expect(railTop()).toBe("97px");
         vi.restoreAllMocks();
         Object.defineProperty(window, "innerHeight", { value: 768, configurable: true });
     });
 
-    it("scrolls with the page when it is taller than the window", async () => {
+    it("stays with its end in view when it is taller than the window, and follows the window's size", async () => {
         layout(900, 768);
         await openGame();
-        expect(document.querySelector(".bd-detail-aside")?.hasAttribute("data-sticky")).toBe(false);
+        // 768 - 900 - 24: the rail scrolls until its end is 24px above the window's bottom edge, then stays.
+        expect(railTop()).toBe("-156px");
+        act(() => {
+            Object.defineProperty(window, "innerHeight", { value: 1200, configurable: true });
+            window.dispatchEvent(new Event("resize"));
+        });
+        expect(railTop()).toBe("97px");
         vi.restoreAllMocks();
         Object.defineProperty(window, "innerHeight", { value: 768, configurable: true });
     });

@@ -253,6 +253,10 @@ describe("Game page", () => {
             expect(more.getAttribute("aria-expanded")).toBe("false");
             await userEvent.click(more);
             expect(within(group).getAllByRole("radio")).toHaveLength(8);
+            const revealed = [...group.querySelectorAll(".bd-game-edition")].map((pill) =>
+                pill.classList.contains("bd-game-edition--revealed"),
+            );
+            expect(revealed, "only the pills +6 more opened fade in").toEqual([false, false, ...Array(6).fill(true)]);
             const less = within(group).getByRole("button", { name: libraryStrings.hero.less });
             expect(less.getAttribute("aria-expanded")).toBe("true");
             expect(document.activeElement).toBe(less);
@@ -621,7 +625,7 @@ describe("Game page", () => {
         expectCompactPicture(
             screen.getByRole("img", { name: "Phantom Blade Zero cover" }),
             cover,
-            "(width < 48em) 112px, 204px",
+            "(width < 22.5em) 96px, (width < 48em) 112px, (width < 56.25em) 150px, (width < 80em) 180px, 204px",
         );
         expect(screen.getByRole("img", { name: "Phantom Blade Zero cover" }).getAttribute("class")).toBe(
             "bd-game-cover",

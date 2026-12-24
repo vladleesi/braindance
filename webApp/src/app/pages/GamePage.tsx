@@ -17,7 +17,7 @@ import {
     SimilarGames,
     Storyline,
 } from "../components/detail/GameSections";
-import { useStickyWhenItFits } from "../components/detail/useStickyWhenItFits";
+import { useStickyRail } from "../components/detail/useStickyRail";
 import { ErrorBoundary } from "../components/shell/ErrorBoundary";
 import { useToast } from "../components/shell/Toast";
 import type { Crumb } from "../components/ui/Breadcrumb";
@@ -200,17 +200,17 @@ function GameContent({ game, view, holder }: { game: GameDetails; view: GameView
 }
 
 /**
- * The page under the hero: the main column and, on a computer, the side rail. The rail sticks under the header while
- * the main column scrolls, when the whole of it fits the window, and scrolls with the page when it does not.
+ * The page under the hero: the main column and, on a computer, the side rail. The rail stays in view while the main
+ * column scrolls: under the header when it fits the window, else with its end above the window's bottom edge.
  */
 function GameBody({ main, aside, busy }: { main: ReactNode; aside?: ReactNode; busy: boolean }) {
     const rail = useRef<HTMLElement>(null);
-    const sticks = useStickyWhenItFits(rail, aside != null);
+    useStickyRail(rail, aside != null);
     return (
         <div className="bd-detail-body bd-detail-body--game" aria-busy={busy || undefined}>
             <div className="bd-detail-main">{main}</div>
             {aside && (
-                <aside ref={rail} className="bd-detail-aside" data-sticky={sticks || undefined}>
+                <aside ref={rail} className="bd-detail-aside">
                     {aside}
                 </aside>
             )}

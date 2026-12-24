@@ -1,0 +1,37 @@
+// SPDX-License-Identifier: MPL-2.0
+
+import { type RefObject, useLayoutEffect } from "react";
+
+/** The gap between the header and a sticky rail, and between the rail's end and the window's bottom edge. */
+const RAIL_GAP_PX = 24;
+
+/**
+ * Keeps the rail under [ref] in view while the page scrolls past it, whatever its height. A rail that fits the window
+ * sticks under the header. A taller one scrolls with the page until its end is in view, and then stays with its end
+ * above the window's bottom edge, so all of it can be read. The offset is written to `--bd-rail-top` on the element,
+ * and measured again when the element or the window changes size.
+ */
+export function useStickyRail(ref: RefObject<HTMLElement | null>, enabled: boolean) {
+    useLayoutEffect(() => {
+        const element = ref.current;
+        if (!element || !enabled) return;
+        const measure = () => {
+            const header = Number.parseFloat(
+                getComputedStyle(document.documentElement).getPropertyValue("--bd-sticky-top"),
+            );
+            const underHeader = (Number.isFinite(header) ? header : 0) + RAIL_GAP_PX;
+            const endInView = window.innerHeight - element.offsetHeight - RAIL_GAP_PX;
+            element.style.setProperty("--bd-rail-top", `${Math.min(underHeader, endInView)}px`);
+        };
+        measure();
+        // Every browser the app supports has it. The guard is for test runners without one.
+        const observer = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(measure);
+        observer?.observe(element);
+        window.addEventListener("resize", measure);
+        return () => {
+            observer?.disconnect();
+            window.removeEventListener("resize", measure);
+            element.style.removeProperty("--bd-rail-top");
+        };
+    }, [ref, enabled]);
+}

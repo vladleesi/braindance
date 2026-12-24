@@ -2,6 +2,8 @@
 
 package dev.vladleesi.braindanceapp.ui.game
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -16,6 +18,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -25,6 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.semantics.Role
@@ -41,6 +45,7 @@ import dev.vladleesi.braindanceapp.resources.game_details_versions
 import dev.vladleesi.braindanceapp.resources.hero_editions_more_description
 import dev.vladleesi.braindanceapp.resources.hero_less
 import dev.vladleesi.braindanceapp.resources.hero_more
+import dev.vladleesi.braindanceapp.system.prefersReducedMotion
 import dev.vladleesi.braindanceapp.ui.components.EditionSize
 import dev.vladleesi.braindanceapp.ui.components.EditionSizeCompact
 import dev.vladleesi.braindanceapp.ui.components.EditionSizeWide
@@ -65,11 +70,15 @@ import org.jetbrains.compose.resources.stringResource
 private val EditionNameMaxWidth = 240.dp
 private val EditionRing = 1.5.dp
 
+// How long a pill that "+N more" opened takes to fade in: twice the web's 120 ms motion step, as there.
+private const val REVEAL_MILLIS = 240
+
 /**
  * A game's editions and updates as pills in the hero, one radio group named "Editions and updates". The chosen one is a
  * ring and cannot be pressed again. The others are filled and open their version. Two show on a phone and four in a
- * wide window, the version in view among them, and "+N more" opens the rest in place, with "Show less" last. A row
- * that would hide only one pill folds nothing. It stays open through rotation, as the other expanding controls do.
+ * wide window, the version in view among them, and "+N more" opens the rest in place, with "Show less" last, and the
+ * pills it opens fade in. A row that would hide only one pill folds nothing. It stays open through rotation, as the
+ * other expanding controls do.
  * It is for the Ink hero, so it uses its colors in both themes.
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -107,6 +116,7 @@ internal fun HeroEditions(
                     selected = option.id == selector.selectedId,
                     size = size,
                     onSelect = { onSelect(option.id) },
+                    modifier = if (hidden > 0 && option !in folded) Modifier.revealed() else Modifier,
                 )
             }
         }
@@ -134,6 +144,15 @@ internal fun HeroEditions(
     }
 }
 
+/** Fades a pill that "+N more" opened in, so the row grows without a jump. With reduced motion it shows at once. */
+@Composable
+private fun Modifier.revealed(): Modifier {
+    if (prefersReducedMotion()) return this
+    val alpha = remember { Animatable(0f) }
+    LaunchedEffect(alpha) { alpha.animateTo(1f, tween(REVEAL_MILLIS)) }
+    return graphicsLayer { this.alpha = alpha.value }
+}
+
 /** The word after an edition's name when it is not a plain edition, such as "Update". */
 @Composable
 private fun VersionOption.kindWord(): String? = kind.takeIf { it != GameKind.GAME && it != GameKind.EDITION }?.text()
@@ -145,6 +164,7 @@ private fun EditionPill(
     selected: Boolean,
     size: EditionSize,
     onSelect: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val name = option.label ?: stringResource(Res.string.game_details_version_base)
     // What follows the name: the kind of an update or add-on, and the year when another version has the same name.
@@ -153,7 +173,7 @@ private fun EditionPill(
     val interactionSource = remember { MutableInteractionSource() }
     Row(
         modifier =
-            Modifier
+            modifier
                 .heightIn(min = size.height)
                 .focusRing(interactionSource.isFocusVisible(), CornerShapes.pill)
                 .clip(CornerShapes.pill)
