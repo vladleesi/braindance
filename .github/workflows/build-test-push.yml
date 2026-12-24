@@ -91,6 +91,13 @@ jobs:
       - name: Exercise the web strings generator
         run: python3 -B -m unittest discover -s .github/scripts -p 'test_generate_web_strings.py'
 
+      - name: Check the generated refused-text tables
+        # The Unicode ranges the client refuses come from the pinned Unicode data: generated, checked in, never edited.
+        run: python3 -I .github/scripts/generate-refused-text.py --check
+
+      - name: Exercise the refused-text generator
+        run: python3 -B -m unittest discover -s .github/scripts -p 'test_generate_refused_text.py'
+
       - name: Check Repository License Notices
         run: python3 .github/scripts/check-licenses.py
 
