@@ -7,6 +7,9 @@
 - Verify rights to use and redistribute copied code, assets and data separately
   from the project license. Record provenance, licenses and required notices
   through project mechanisms.
+- Generate data derived from external standards with a checked-in script from
+  a pinned, hash-verified source, and check it for drift in the project's
+  automated checks where it has them.
 - Prioritize exploitable vulnerabilities and affected deployments. Reuse
   existing checks. Propose a new scanner only for a specific risk or coverage
   gap. Avoid duplicate checks and unnecessary configuration.

@@ -1,10 +1,10 @@
 # Working on Braindance
 
-These rules apply to this repository and its descendants. For shared engineering guidance, v4.5.0 supersedes earlier
+These rules apply to this repository and its descendants. For shared engineering guidance, v4.7.0 supersedes earlier
 imports and conflicting local defaults. Braindance-specific requirements supplement it.
 
-One-time import from [agent-guidelines v4.5.0](https://github.com/vladleesi/agent-guidelines/tree/v4.5.0),
-commit `ff17a9961a74a98246da39872f43543686649a05`. Selected modules in order: agent-workflow, general, product,
+One-time import from [agent-guidelines v4.7.0](https://github.com/vladleesi/agent-guidelines/tree/v4.7.0),
+commit `92a969a692ce515666d933e0b7a1d31b10e12d9f`. Selected modules in order: agent-workflow, general, product,
 testing, security, git, ci, release, deployment, kotlin, compose, python, frontend. The former readable-Action-tag exception is retired.
 Update checks follow Agent workflow below. Updating requires explicit approval.
 Retain the [MIT notice](LICENSES/Agent-guidelines-MIT.txt) and [attribution](THIRD_PARTY_NOTICES.md#agent-guidelines).
@@ -256,7 +256,7 @@ If required guidance is unavailable, stop the affected action and report the gap
 | --- | --- |
 | Decisions, engineering design, naming code or files, dependencies, abstractions, state, optimization, reverts, comments, behavior, contracts (including client API and fixtures), or documentation and project prose | general.md |
 | Investigations, version-sensitive claims, checkpoints, change reviews, interruptible work, or due agent-guidelines update checks | agent-workflow.md |
-| Feature, redesign, creative options, milestone or product decisions | product.md and roadmap in `landing/index.html` |
+| Feature, redesign, creative options, milestone or product decisions | product.md and roadmap in `webApp/src/app/components/about/roadmap.ts` |
 | Code changes, builds, changed behavior, interactive workflow, broad UI redesign, tests, service fakes, migration, packaging, integration risks, or delivery and deployment verification | testing.md |
 | Kotlin, Gradle, Android, or Multiplatform | kotlin.md |
 | Compose UI, rendering, Baseline Profiles, or host integration | compose.md; for UI read `docs/design/README.md`, for brand work also `docs/branding/README.md` |

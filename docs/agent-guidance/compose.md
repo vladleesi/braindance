@@ -5,7 +5,8 @@
 - Keep side effects outside composable bodies. Key effects by restart inputs,
   dispose resources and listeners, and refresh callbacks without restarting.
 - Use `remember` within composition, saveable state for suitable recreation
-  needs and scoped holders for screen or business work. Collect with lifecycle
+  needs and scoped holders for screen or business work. Keep state that must
+  outlive a background action in the holder. Collect with lifecycle
   awareness where supported. Preserve back navigation, restoration and deep links.
 - Design for available space, text scaling, localization, input methods and insets.
   Verify semantics, actions, focus and targets. Exercise relevant inputs and

@@ -5,6 +5,14 @@
 - Minimize security and performance risks. Resolve conflicts against project
   requirements and explain the trade-off.
 - Justify new dependencies, services and abstractions with unmet constraints.
+  Reuse an existing abstraction before adding one, and extract the third copy
+  of the same code.
+- Leave no new compiler, linter or IDE warnings in changed code, such as unused
+  parameters or conditions that are always true. Prefer enabling a matching rule
+  in a tool the project already runs.
+- Mark compatibility code, such as old addresses, kept names or legacy formats,
+  deprecated with the version and a removal condition. Record its removal in
+  the project's plans where it keeps them.
 - Keep absent, empty, invalid and failed results distinct where callers rely
   on them. Define cleanup ownership, overlap and cancellation behavior.
 - Measure optimizations on the affected workload. Specify cache keys, lifetime
@@ -15,8 +23,11 @@
   and changed names before handoff.
 - Name files for their type or shared purpose. Keep feature-independent helpers
   in generically named files at the lowest level using them, outside feature files.
-- Explain intent and surprises in comments and API docs. Describe mechanics
-  only where the code cannot show them.
+- Explain intent and surprises in comments and API docs. Document public
+  functions' results, failures and what null means. Comment non-obvious wiring
+  where it happens. Describe mechanics only where the code cannot show them.
+- Keep overview docs, such as security docs, to guarantees and limits. Leave
+  mechanics to code docs.
 - Match project prose to audience and voice. Place prerequisites near use.
   Run examples, edit generated specs at their source and check affected links
   and anchors.
