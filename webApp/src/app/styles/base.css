@@ -6,9 +6,12 @@
     box-sizing: border-box;
 }
 
-/* On desktop the header stays at the top of the window, so anchors and keyboard focus scroll clear of it. */
+/* On desktop the header stays at the top of the window, so anchors and keyboard focus scroll clear of it. A page that
+   is loading is taller than the window (`.bd-page-loading`) and a short page is not, so the scrollbar always keeps its
+   room. Without that the centred header would move sideways when the scrollbar goes. */
 html {
     --bd-sticky-top: 0px;
+    scrollbar-gutter: stable;
     scroll-padding-top: var(--bd-sticky-top);
     background: var(--bd-bg);
     -webkit-text-size-adjust: 100%;
