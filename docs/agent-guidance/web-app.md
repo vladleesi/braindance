@@ -7,6 +7,12 @@
   never makes API requests, reads or writes sign-in or session storage, or builds an API address. Its one storage module
   (`bridge/preferences.ts`) saves only the theme, the library view, and the sidebar's collapsed flag, and a test proves
   it never names a session key. See `docs/development.md#web-app-runtime`.
+- Keep a component, hook, or helper in the app file that uses it until a second one needs it. Only a page's section, or
+  logic that has its own test, may get a file sooner, in its feature's folder, `components/<area>/`.
+- Then move it to the closest folder both files share: the owning feature's for a feature's part, and `components/ui/`
+  only for a part no feature owns. Give a hook that moves its own `useName.ts`, as in `components/ui/useDismiss.ts` and
+  not as `usePhoneLayout` in `components/browse/PageParts.tsx`, unless it serves the context or component beside it.
+- Create nothing for a caller that does not exist yet. Split an older file only when a change next rewrites it.
 - Treat the generated typings (`braindance.d.mts`) as the facade's API and read them rather than guessing. Export only
   strings, numbers, booleans, arrays, nullable forms, listener functions, and the facade's own classes and enums. No
   `Long`, Kotlin collections, flows, jobs, or Ktor and kotlinx types, and no token, password, code, or nonce in any

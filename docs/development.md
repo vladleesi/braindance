@@ -123,6 +123,7 @@ or distribution.
 - Declare one top-level class, interface, or object per file, named after it. A private type only that file uses may
   stay. Name a file for its type or for what its functions have in common, and keep helpers no feature depends on out
   of a feature's file (`persistence/JsonColumns.kt`, not `LibraryJson.kt`).
+- Place the web app's components, hooks, and helpers by the rule in [web-app.md](agent-guidance/web-app.md).
 - Use `kotlin.time.Duration` and its overloads (`delay(350.milliseconds)`), not `Long` milliseconds. Convert only for an
   API that takes a number, such as `tween(durationMillis)`, and put the unit in that constant's name.
 - Declare dependency and plugin versions only in `gradle/libs.versions.toml` and use its aliases in build files.
