@@ -195,10 +195,31 @@ internal class LibraryStore(
             done()
         }
 
+    /** Shows the list on the player's public profile, or hides it. Only this field is queued. */
+    suspend fun setListPublic(
+        id: String,
+        isPublic: Boolean,
+    ): WriteResult =
+        dateTransaction {
+            val row =
+                lists.get(id)?.takeIf { it.present }
+                    ?: return@dateTransaction WriteResult.Refused(LibraryFailure.ListGone)
+            lists.upsert(row.copy(isPublic = isPublic))
+            merge(
+                PendingTarget.list(id),
+                JsonObject(mapOf(PUBLIC_FIELD to JsonPrimitive(isPublic))),
+                removed = false,
+                now(),
+            )
+            dropListIfNoop(id)
+            done()
+        }
+
     /**
      * Hides the list, drops the changes waiting for its games, and queues its delete. Returns the list's name and every
      * game it showed, or null when there is no such list.
      */
+
     suspend fun deleteList(id: String): DeletedList? =
         dateTransaction {
             val row = lists.get(id)?.takeIf { it.present } ?: return@dateTransaction null
@@ -361,7 +382,11 @@ internal class LibraryStore(
     }
 
     private fun ListRow.matchesServer(): Boolean =
-        present && serverName != null && name == serverName && description == serverDescription
+        present &&
+            serverName != null &&
+            name == serverName &&
+            description == serverDescription &&
+            isPublic == serverIsPublic
 
     private suspend fun DateLedger.dropItemIfNoop(
         listId: String,
@@ -615,14 +640,13 @@ internal class LibraryStore(
     ): Boolean {
         val unchanged = current.sentRevision == current.revision
         return when (current.kind) {
-            KIND_ENTRY -> acceptedEntry(sent, current, result, unchanged)
+            KIND_ENTRY -> acceptedEntry(current, result, unchanged)
             KIND_LIST -> acceptedList(sent, current, result, unchanged)
             else -> acceptedItem(sent, current, result, unchanged)
         }
     }
 
     private suspend fun DateLedger.acceptedEntry(
-        sent: PendingRow,
         current: PendingRow,
         result: SyncChangeResult,
         unchanged: Boolean,
@@ -720,11 +744,12 @@ internal class LibraryStore(
             row.copy(
                 serverName = list.name,
                 serverDescription = list.description,
+                serverIsPublic = list.isPublic,
                 serverVersion = list.version,
                 seenGeneration = generation,
             )
         if (unchanged) {
-            lists.upsert(shadowed.copy(name = list.name, description = list.description))
+            lists.upsert(shadowed.copy(name = list.name, description = list.description, isPublic = list.isPublic))
             pending.delete(KIND_LIST, current.entityKey)
         } else {
             // A change merged after this one was sent stays. A delete merged meanwhile keeps the row hidden, and goes
@@ -886,7 +911,14 @@ internal class LibraryStore(
                 if (row.serverName == null) {
                     purgeList(id)
                 } else {
-                    lists.upsert(row.copy(present = true, name = row.serverName, description = row.serverDescription))
+                    lists.upsert(
+                        row.copy(
+                            present = true,
+                            name = row.serverName,
+                            description = row.serverDescription,
+                            isPublic = row.serverIsPublic,
+                        ),
+                    )
                     restoreItemsOf(id)
                 }
             }
@@ -1021,6 +1053,16 @@ internal class LibraryStore(
                 serverDescription = list.description,
                 serverVersion = list.version,
                 seenGeneration = generation,
+                // A visibility waiting to be sent stays what the player chose. Otherwise the server's value shows.
+                isPublic =
+                    if (change != null &&
+                        PUBLIC_FIELD in parseObject(change.fields)
+                    ) {
+                        row?.isPublic ?: list.isPublic
+                    } else {
+                        list.isPublic
+                    },
+                serverIsPublic = list.isPublic,
             )
         lists.upsert(
             if (change ==
@@ -1204,6 +1246,8 @@ internal class LibraryStore(
     }
 
     companion object {
+        /** The list change field that sets a list's visibility, as the sync contract names it. */
+        const val PUBLIC_FIELD = "public"
         const val WISHLIST = "wishlist"
         const val OUTCOME_APPLIED = "applied"
         const val OUTCOME_IGNORED = "ignored"

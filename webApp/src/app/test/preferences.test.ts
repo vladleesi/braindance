@@ -98,12 +98,32 @@ describe("The preferences", () => {
         ).toBe("ann");
     });
 
+    it("remember the version whose What's new was opened, tell a listener once, and read nothing odd as unopened", () => {
+        const preferences = createPreferences();
+        expect(preferences.changelogSeen.state.get()).toBeNull();
+        const told = vi.fn();
+        preferences.changelogSeen.state.subscribe(told);
+        preferences.changelogSeen.markSeen("0.40.0");
+        preferences.changelogSeen.markSeen("0.40.0");
+        expect(told).toHaveBeenCalledTimes(1);
+        expect(window.localStorage.getItem("braindance.changelogSeen")).toBe("0.40.0");
+        expect(createPreferences().changelogSeen.state.get()).toBe("0.40.0");
+        for (const odd of ["", "<script>", "0.40.0 ", "x".repeat(33)]) {
+            preferences.changelogSeen.markSeen(odd);
+            expect(window.localStorage.getItem("braindance.changelogSeen"), odd).toBe("0.40.0");
+            window.localStorage.setItem("braindance.changelogSeen", odd);
+            expect(createPreferences().changelogSeen.state.get(), odd).toBeNull();
+            window.localStorage.setItem("braindance.changelogSeen", "0.40.0");
+        }
+    });
+
     it("never write a key other than their own, whatever is chosen", () => {
         const preferences = createPreferences();
         preferences.theme.choose(ThemeKind.Dark);
         preferences.theme.choose(ThemeKind.System);
         preferences.libraryView.choose(LibraryViewKind.List);
-        expect(keys()).toEqual(["braindance.libraryView", "braindance.theme"]);
+        preferences.changelogSeen.markSeen("0.40.0");
+        expect(keys()).toEqual(["braindance.changelogSeen", "braindance.libraryView", "braindance.theme"]);
     });
 
     it("read blocked storage as the defaults and drop writes, so the choice lasts for the page", () => {
@@ -122,6 +142,8 @@ describe("The preferences", () => {
         expect(preferences.theme.state.get().mode, "the page still changes").toBe("dark");
         expect(() => preferences.libraryView.choose(LibraryViewKind.List)).not.toThrow();
         expect(preferences.libraryView.state.get()).toBe(LibraryViewKind.List);
+        expect(() => preferences.changelogSeen.markSeen("0.40.0")).not.toThrow();
+        expect(preferences.changelogSeen.state.get()).toBe("0.40.0");
     });
 });
 

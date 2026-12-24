@@ -65,4 +65,24 @@ class AccountActionsTest {
         assertEquals(emptySet(), options.linkableProviders)
         assertFalse(options.passkeysSupported)
     }
+
+    @Test
+    fun signInAgainIsRememberedForThePageThatSeesTheSessionEnd() {
+        val actions = actions(null)
+        assertFalse(actions.signingInAgain, "a page starts as an ordinary sign-out would leave it")
+
+        actions.signInAgain()
+
+        assertTrue(actions.signingInAgain)
+    }
+
+    @Test
+    fun aSignOutThatIsCancelledForgetsTheWishToSignInAgain() {
+        val actions = actions(null)
+        actions.signInAgain()
+
+        actions.cancelSignOut()
+
+        assertFalse(actions.signingInAgain, "a later sign-out must not be taken for \"Sign in again\"")
+    }
 }

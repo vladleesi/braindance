@@ -4,8 +4,10 @@ package dev.vladleesi.braindanceapp.data.library
 
 import dev.vladleesi.braindanceapp.data.auth.AuthState
 import io.ktor.http.HttpStatusCode
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -131,6 +133,79 @@ internal class RemoteLibraryRepositoryFailureTest : RepositoryFixture() {
             repository.editList(listId, "Renamed", null)
             advanceUntilIdle()
             assertEquals(3, sessionEndedCalls, "a list write")
+        }
+
+    /** T7: a late 401 of work that began for another account ends nobody's session. */
+    @Test
+    fun aLateRefusalOfAnEarlierAccountsWriteEndsNoSession() =
+        test {
+            // A session that does not announce its change, so the work of ann is still on its way when bob shows.
+            val silent = UnnotifiedSession(AuthState.SignedIn("ann"))
+            val ended = mutableListOf<String>()
+            val own =
+                RemoteLibraryRepository(
+                    backend.remote,
+                    silent,
+                    endSession = { ended += it },
+                    scope = scope,
+                    timeSource = time,
+                )
+            own.readGame(GAME)
+            advanceUntilIdle()
+            val answer = CompletableDeferred<Unit>()
+            backend.answerGates[""] = answer
+            backend.intercept = { call ->
+                FakeLibraryBackend.error(HttpStatusCode.Unauthorized, "unauthorized").takeIf { call.method != "GET" }
+            }
+
+            own.setStatus(GAME, LibraryStatus.Playing)
+            runCurrent()
+            silent.current = AuthState.SignedIn("bob")
+            answer.complete(Unit)
+            advanceUntilIdle()
+
+            assertEquals(emptyList(), ended, "bob's session is not ended by ann's late 401")
+            own.close()
+        }
+
+    /** T7: a late 401 of work begun before the memory was emptied ends nothing, whoever is signed in after. */
+    @Test
+    fun aLateRefusalOfWorkBegunBeforeTheMemoryWasEmptiedEndsNoSession() =
+        test {
+            repository.refreshSummary()
+            known()
+            val answer = CompletableDeferred<Unit>()
+            backend.answerGates[""] = answer
+            backend.intercept = { call ->
+                FakeLibraryBackend.error(HttpStatusCode.Unauthorized, "unauthorized").takeIf { call.method != "GET" }
+            }
+
+            repository.setStatus(GAME, LibraryStatus.Playing)
+            runCurrent()
+            repository.sessionEnded()
+            answer.complete(Unit)
+            advanceUntilIdle()
+
+            assertEquals(0, sessionEndedCalls, "the epoch of the work is over: $sessionEndedFor")
+        }
+
+    @Test
+    fun aRefusalOfTheCurrentAccountsWriteEndsThatAccountsSession() =
+        test {
+            repository.refreshSummary()
+            known()
+            backend.intercept = { call ->
+                FakeLibraryBackend.error(HttpStatusCode.Unauthorized, "unauthorized").takeIf { call.method != "GET" }
+            }
+
+            repository.setStatus(GAME, LibraryStatus.Playing)
+            advanceUntilIdle()
+
+            assertEquals(
+                listOf("ann"),
+                sessionEndedFor,
+                "the session that ended is named, so the ending can be bound to it",
+            )
         }
 
     @Test

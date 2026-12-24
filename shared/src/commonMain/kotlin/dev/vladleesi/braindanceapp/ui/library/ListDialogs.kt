@@ -39,8 +39,10 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.tooling.preview.Preview
@@ -60,6 +62,8 @@ import dev.vladleesi.braindanceapp.resources.library_field_counter
 import dev.vladleesi.braindanceapp.resources.library_field_description
 import dev.vladleesi.braindanceapp.resources.library_field_description_placeholder
 import dev.vladleesi.braindanceapp.resources.library_field_name
+import dev.vladleesi.braindanceapp.resources.library_list_public
+import dev.vladleesi.braindanceapp.resources.library_list_public_detail
 import dev.vladleesi.braindanceapp.resources.library_problem_at_limit
 import dev.vladleesi.braindanceapp.resources.library_problem_description
 import dev.vladleesi.braindanceapp.resources.library_problem_name
@@ -67,6 +71,7 @@ import dev.vladleesi.braindanceapp.resources.library_problem_not_available
 import dev.vladleesi.braindanceapp.ui.components.AppDialog
 import dev.vladleesi.braindanceapp.ui.components.DangerButton
 import dev.vladleesi.braindanceapp.ui.components.PrimaryButton
+import dev.vladleesi.braindanceapp.ui.components.Switch
 import dev.vladleesi.braindanceapp.ui.components.TonalButton
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.CornerShapes
@@ -219,12 +224,14 @@ internal fun ListFormDialog(
     mode: ListFormMode,
     initialName: String,
     initialDescription: String,
-    onSubmit: (name: String, description: String) -> ListFormProblem?,
+    onSubmit: (name: String, description: String, isPublic: Boolean) -> ListFormProblem?,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    initialPublic: Boolean = false,
     onDelete: (() -> Unit)? = null,
 ) {
     val name = rememberTextFieldState(initialName)
+    var isPublic by remember { mutableStateOf(initialPublic) }
     val description = rememberTextFieldState(initialDescription)
     var problem by remember { mutableStateOf<ListFormProblem?>(null) }
     var handled by remember { mutableStateOf(false) }
@@ -233,7 +240,7 @@ internal fun ListFormDialog(
     if (mode == ListFormMode.New) LaunchedEffect(Unit) { nameFocus.requestFocus() }
     val submit = {
         if (!handled) {
-            val found = onSubmit(name.text.toString(), description.text.toString())
+            val found = onSubmit(name.text.toString(), description.text.toString(), isPublic)
             problem = found
             handled = found == null
         }
@@ -301,6 +308,39 @@ internal fun ListFormDialog(
             placeholder = stringResource(Res.string.library_field_description_placeholder),
         )
         if (problem == ListFormProblem.Description) LibraryProblemText(ListFormProblem.Description.text())
+        VisibilityRow(isPublic = isPublic, onChange = { isPublic = it })
+    }
+}
+
+/** The switch that shows the list on the player's public profile. It is saved with the rest of the form. */
+@Composable
+private fun VisibilityRow(
+    isPublic: Boolean,
+    onChange: (Boolean) -> Unit,
+) {
+    val title = stringResource(Res.string.library_list_public)
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Dimens.space4),
+    ) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Dimens.micro)) {
+            Text(text = title, style = productType.label.copy(fontWeight = FontWeight.SemiBold), color = foreground)
+            Text(
+                text = stringResource(Res.string.library_list_public_detail),
+                style = productType.caption,
+                color = textMuted,
+            )
+        }
+        Switch(
+            checked = isPublic,
+            onCheckedChange = onChange,
+            modifier =
+                Modifier.semantics {
+                    contentDescription =
+                        title
+                },
+        )
     }
 }
 
@@ -365,7 +405,7 @@ internal fun ListFormDialogDarkPreview() {
             mode = ListFormMode.Edit,
             initialName = "Co-op nights",
             initialDescription = "Games for four.",
-            onSubmit = { _, _ -> null },
+            onSubmit = { _, _, _ -> null },
             onDismiss = {},
             onDelete = {},
         )

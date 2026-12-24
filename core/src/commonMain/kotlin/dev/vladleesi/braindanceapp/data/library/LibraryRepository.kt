@@ -69,6 +69,12 @@ interface LibraryRepository {
         description: String?,
     )
 
+    /** Shows the list on the player's public profile, or hides it. Last intent wins, and it saves in the background. */
+    fun setListPublic(
+        listId: String,
+        isPublic: Boolean,
+    )
+
     /** Deletes the list for good, so ask first. */
     fun deleteList(listId: String)
 

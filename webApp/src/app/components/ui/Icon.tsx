@@ -61,6 +61,7 @@ const paths = {
     dropped: "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M5.6 5.6l12.8 12.8",
     eyeOff: "M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6M4 4l16 16",
     trash: "M4 7h16M10 11v6M14 11v6M6 7l1 12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-12M9 7V4h6v3",
+    lock: "M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4",
     minusCircle: "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M8 12h8",
 } as const;
 

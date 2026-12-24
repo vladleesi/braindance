@@ -57,7 +57,7 @@
   bar over the hero on screen, filling as the page scrolls.
 - Keep decorative motion, such as parallax and layout transitions, still when `prefersReducedMotion()` is true, and
   shift scroll-driven effects while drawing or placing, never through recomposition.
-- Keep legal links, support, and the data credits in Profile's About. Do not add a footer bar to the Compose app. A
+- Keep legal links, support, and the data credits in Settings' About. Do not add a footer bar to the Compose app. A
   bar that stays on screen needs live state worth watching. See `docs/development.md#top-bars`.
 - Follow the product design rules in `docs/design/README.md`. In the app, use `CornerShapes`
   (`ui/style/CornerShapes.kt`): `small` for imagery, tiles, and rows, `large` for cards and panels, `pill` for

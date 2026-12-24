@@ -156,7 +156,8 @@ class LibraryViewModel(
     fun createList(
         name: String,
         description: String,
-    ): NewListResult = makeList(repository, name, description)
+        isPublic: Boolean = false,
+    ): NewListResult = makeList(repository, name, description, isPublic)
 
     fun setSort(sort: LibrarySort) {
         pager?.setSort(sort)

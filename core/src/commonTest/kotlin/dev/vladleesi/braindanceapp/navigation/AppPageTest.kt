@@ -4,6 +4,8 @@ package dev.vladleesi.braindanceapp.navigation
 
 import dev.vladleesi.braindanceapp.navigation.routes.Compilation
 import dev.vladleesi.braindanceapp.navigation.routes.LibrarySection
+import dev.vladleesi.braindanceapp.navigation.routes.SettingsSection
+import dev.vladleesi.braindanceapp.navigation.routes.UserSection
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -24,9 +26,16 @@ class AppPageTest {
             AppPage.Releases,
             AppPage.News,
             AppPage.LibraryList(LIST_ID),
-            AppPage.Profile,
+            AppPage.Settings(),
+            AppPage.Settings(SettingsSection.Profile),
+            AppPage.Settings(SettingsSection.Security),
+            AppPage.Settings(SettingsSection.Appearance),
+            AppPage.User("ann_plays"),
+            AppPage.User("Ann_Plays", UserSection.Games),
+            AppPage.User("ann_plays", UserSection.Wishlist),
+            AppPage.User("ann_plays", UserSection.Lists),
+            AppPage.User("ann_plays", UserSection.Lists, LIST_ID),
             AppPage.SignIn,
-            AppPage.Account,
             AppPage.Events(),
             AppPage.Events(1),
             AppPage.Game(7),
@@ -108,6 +117,36 @@ class AppPageTest {
     }
 
     @Test
+    fun settingsAndItsPartsHaveTheirOwnAddressesAndTheEarlierPagesOpenThem() {
+        assertEquals("/settings", AppPage.Settings().toWebPath())
+        assertEquals("/settings/profile", AppPage.Settings(SettingsSection.Profile).toWebPath())
+        assertEquals("/settings/security", AppPage.Settings(SettingsSection.Security).toWebPath())
+        assertEquals("/settings/appearance", AppPage.Settings(SettingsSection.Appearance).toWebPath())
+        // The pages Settings replaced still open it, and a page is only ever written with its current address.
+        assertEquals(AppPage.Settings(), webPathToPage("/profile"))
+        assertEquals(AppPage.Settings(SettingsSection.Security), webPathToPage("/account"))
+        assertEquals(AppPage.Settings(), appLinkPage(origin + "/profile", origin))
+        assertEquals(AppPage.Settings(SettingsSection.Security), appLinkPage(origin + "/account?linked=google", origin))
+        assertEquals("$origin/settings", AppPage.Settings().shareUrl(origin))
+        for (
+        path in
+        listOf(
+            "/settings/",
+            "/settings/profile/",
+            "/settings/Profile",
+            "/settings/other",
+            "/settings/security/x",
+            "/settingsx",
+            "/profile/",
+            "/account/x",
+        )
+        ) {
+            assertNull(webPathToPage(path), path)
+            assertNull(appLinkPage(origin + path, origin), path)
+        }
+    }
+
+    @Test
     fun anIdOtherAppsWouldNotOpenOpensNothing() {
         // The web app answers each of these with its 404, so an app link must not open a page for them either.
         for (path in listOf("/games/007", "/games/٣", "/games/١٢", "/events/１", "/giveaway/0012", "/game/07")) {
@@ -138,6 +177,56 @@ class AppPageTest {
         }
     }
 
+    @Test
+    fun aProfileIsReadFromItsHandleAndItsPartsAndNothingElse() {
+        assertEquals(AppPage.User("ann_plays"), webPathToPage("/u/ann_plays"))
+        // The letter case stays as the link wrote it. The profile is the same in any case.
+        assertEquals(AppPage.User("Ann_Plays"), webPathToPage("/u/Ann_Plays"))
+        assertEquals("/u/Ann_Plays", AppPage.User("Ann_Plays").toWebPath())
+        assertEquals(AppPage.User("ann_plays", UserSection.Games), webPathToPage("/u/ann_plays/games"))
+        assertEquals(
+            AppPage.User("ann_plays", UserSection.Lists, LIST_ID),
+            webPathToPage("/u/ann_plays/lists/$LIST_ID"),
+        )
+        for (
+        path in
+        listOf(
+            "/u",
+            "/u/",
+            "/u/ab",
+            "/u/${"a".repeat(31)}",
+            "/u/ann-plays",
+            "/u/ann.plays",
+            "/u/ann%2Fx",
+            "/u/ann_plays/",
+            "/u/ann_plays/other",
+            "/u/ann_plays/Games",
+            "/u/ann_plays/games/$LIST_ID",
+            "/u/ann_plays/lists/",
+            "/u/ann_plays/lists/${LIST_ID.uppercase()}",
+            "/u/ann_plays/lists/00000000-0000-0000-0000-000000000000",
+            "/u/ann_plays/lists/$LIST_ID/",
+            "/u/ann_plays/lists/$LIST_ID/games",
+            "/u/\u0430nn_plays",
+            "/U/ann_plays",
+        )
+        ) {
+            assertNull(webPathToPage(path), path)
+        }
+    }
+
+    @Test
+    fun aListLinkNeedsItsListsPartAndAValidId() {
+        // A page the table could not read back has no link: a broken link is never shared.
+        assertNull(AppPage.User("ann_plays", UserSection.Games, LIST_ID).shareUrl(origin))
+        assertNull(AppPage.User("ann_plays", UserSection.Lists, "not-an-id").shareUrl(origin))
+        assertNull(AppPage.User("an", UserSection.Overview).shareUrl(origin))
+        assertEquals(
+            "$origin/u/ann_plays/lists/$LIST_ID",
+            AppPage.User("ann_plays", UserSection.Lists, LIST_ID).shareUrl(origin),
+        )
+    }
+
     /** An address built from route prefixes and pieces of IDs, valid or not, so a good share of them open a page. */
     private fun randomPath(random: Random): String =
         buildString {
@@ -151,7 +240,18 @@ class AppPageTest {
         const val SEED = 20261208
         const val ATTEMPTS = 3000
         val prefixes =
-            listOf("/games/", "/game/", "/events/", "/giveaway/", "/events", "/", "/popular", "/Games/", "//games/")
+            listOf(
+                "/games/",
+                "/game/",
+                "/events/",
+                "/giveaway/",
+                "/events",
+                "/",
+                "/popular",
+                "/Games/",
+                "//games/",
+                "/u/",
+            )
         val idParts =
             listOf(
                 "0",

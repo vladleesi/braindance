@@ -19,9 +19,16 @@ import kotlinx.serialization.json.Json
  * and they allow nothing: the backend's exclude list stays the enforcement. Whatever is stored is checked on every
  * read, and a value that is malformed, too large, or another user's is ignored and removed. Every path that ends the
  * session ([clear]), and any sign-in that replaces it, removes both keys. If storage is blocked, nothing is remembered.
+ *
+ * The flag is shared by every tab, so it is also what one account per browser rests on: [sharedAccount] reads it fresh
+ * (never from this page's memory), [update] never changes which account it names, and [clearIfAccount] removes it only
+ * while it names that account. No other key is added.
  */
 class BrowserTokenStore : TokenStore {
     private var memory: StoredSession? = null
+
+    /** The passkey IDs this page last saw, which its changes are measured from when they are merged into storage. */
+    private var known: List<String> = emptyList()
 
     override suspend fun read(): StoredSession? {
         memory?.let { return it }
@@ -29,7 +36,8 @@ class BrowserTokenStore : TokenStore {
         if (userId == null) {
             // Signed out in another tab: what this browser remembered about the passkeys goes with it.
             storage { it.removeItem(PASSKEYS_KEY) }
-            return null
+            // A sign-out whose revoke is not confirmed is a record, never a session: the cookie is not read as one.
+            return pendingSince()?.let { unconfirmedRevoke(null, it) }
         }
         // No access token yet: the first use refreshes through the cookie.
         return StoredSession(
@@ -37,14 +45,25 @@ class BrowserTokenStore : TokenStore {
             refreshToken = null,
             accessToken = null,
             accessExpiresAtEpochSeconds = 0,
-            passkeyIds = readPasskeyIds(userId),
+            passkeyIds = readPasskeyIds(userId).also { known = it },
         )
     }
 
     override suspend fun write(session: StoredSession) {
+        if (session.revokeSince != null) {
+            // The record of a sign-out whose revoke is not confirmed, for a reload and other tabs: no session, no flag.
+            memory = null
+            storage { it.setItem(PENDING_KEY, session.revokeSince.toString()) }
+            return
+        }
         memory = session.copy(refreshToken = null)
-        storage { it.setItem(SIGNED_IN_KEY, session.userId) }
-        writePasskeyIds(session.userId, session.passkeyIds)
+        storage {
+            it.removeItem(PENDING_KEY)
+            it.setItem(SIGNED_IN_KEY, session.userId)
+        }
+        // A sign-in keeps the IDs this browser remembered for the same account, and drops another's.
+        known = emptyList()
+        mergePasskeys(session)
     }
 
     override suspend fun clear() {
@@ -53,6 +72,61 @@ class BrowserTokenStore : TokenStore {
             it.removeItem(SIGNED_IN_KEY)
             it.removeItem(PASSKEYS_KEY)
         }
+    }
+
+    /** Removes the marker of an unconfirmed sign-out, which [clear] leaves so that a reload stays signed out. */
+    override suspend fun clearPendingRevoke() {
+        memory = null
+        storage { it.removeItem(PENDING_KEY) }
+    }
+
+    /** When the unconfirmed sign-out happened, read fresh. A value that is not a plain positive number is removed. */
+    private fun pendingSince(): Long? {
+        val raw = storage { it.getItem(PENDING_KEY) } ?: return null
+        val since = raw.toLongOrNull()?.takeIf { it > 0 && it.toString() == raw }
+        if (since == null) storage { it.removeItem(PENDING_KEY) }
+        return since
+    }
+
+    /** The flag as every tab of the site sees it now, read fresh (never from this page's memory). */
+    override fun sharedAccount(): SharedAccount =
+        when (val marker = signedInMarker()) {
+            is SignedInMarker.User -> SharedAccount.Named(marker.userId)
+            SignedInMarker.Absent -> SharedAccount.None
+            SignedInMarker.Unreadable -> SharedAccount.Unreadable
+        }
+
+    /**
+     * Rewrites this page's session of the account it holds. The flag is not touched, and the passkey IDs are merged
+     * only while the flag still names this account: another tab may have signed in another since.
+     */
+    override suspend fun update(session: StoredSession) {
+        memory = session.copy(refreshToken = null)
+        val shared = sharedAccount()
+        if (shared is SharedAccount.Named && shared.userId == session.userId) mergePasskeys(session)
+    }
+
+    /** Clears the flag and the passkey IDs only while the flag names [userId], so a late ending is no one else's. */
+    override suspend fun clearIfAccount(userId: String) {
+        memory = null
+        val shared = sharedAccount()
+        if (shared is SharedAccount.Named && shared.userId == userId) {
+            storage {
+                it.removeItem(SIGNED_IN_KEY)
+                it.removeItem(PASSKEYS_KEY)
+            }
+        }
+    }
+
+    /**
+     * Applies what this page changed since it last saw the IDs to what the browser holds now, which another tab may
+     * have changed: the IDs it added are added and the ones it removed are removed, and no other is touched. So a page
+     * that never knew the IDs another stored keeps them, and removing the last one still empties them.
+     */
+    private fun mergePasskeys(session: StoredSession) {
+        val ids = session.passkeyIds
+        writePasskeyIds(session.userId, readPasskeyIds(session.userId) - (known - ids) + (ids - known))
+        known = ids
     }
 
     private fun readPasskeyIds(userId: String): List<String> {
@@ -97,7 +171,7 @@ class BrowserTokenStore : TokenStore {
             .getOrNull()
 
     @Serializable
-    private data class StoredPasskeys(
+    private class StoredPasskeys(
         @SerialName("u") val userId: String,
         val ids: List<String>,
     )
@@ -105,6 +179,7 @@ class BrowserTokenStore : TokenStore {
     companion object {
         private const val SIGNED_IN_KEY = "braindance.signedIn"
         private const val PASSKEYS_KEY = "braindance.passkeys"
+        private const val PENDING_KEY = "braindance.signOutPending"
 
         // 20 IDs of at most 64 characters, the user ID, and the JSON around them fit well within this.
         private const val MAX_STORED_LENGTH = 2048
@@ -125,13 +200,13 @@ class BrowserTokenStore : TokenStore {
 /** The signed-in flag in the browser's storage, as read once. */
 sealed interface SignedInMarker {
     /** The browser remembers [userId] as signed in. */
-    data class User(
+    class User(
         val userId: String,
     ) : SignedInMarker
 
     /** The browser remembers nobody: the session ended here or in another tab. */
-    data object Absent : SignedInMarker
+    object Absent : SignedInMarker
 
     /** Storage is blocked, so the flag can be neither read nor trusted. */
-    data object Unreadable : SignedInMarker
+    object Unreadable : SignedInMarker
 }

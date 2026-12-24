@@ -52,6 +52,7 @@
                     "game_count": 0,
                     "id": "00000000-0000-4000-8000-000000000201",
                     "name": "Shelf A",
+                    "public": false,
                     "updated_at": "<instant>",
                     "version": 1
                   },
@@ -117,6 +118,7 @@
                     "game_count": 0,
                     "id": "00000000-0000-4000-8000-000000000211",
                     "name": "Shelf A",
+                    "public": false,
                     "updated_at": "<instant>",
                     "version": 1
                   },
@@ -163,6 +165,7 @@
                     "game_count": 0,
                     "id": "00000000-0000-4000-8000-000000000211",
                     "name": "Shelf A",
+                    "public": false,
                     "updated_at": "<instant>",
                     "version": 1
                   },
@@ -228,6 +231,7 @@
                     "game_count": 0,
                     "id": "00000000-0000-4000-8000-000000000221",
                     "name": "Shelf A",
+                    "public": false,
                     "updated_at": "<instant>",
                     "version": 1
                   },
@@ -274,6 +278,7 @@
                     "game_count": 0,
                     "id": "00000000-0000-4000-8000-000000000221",
                     "name": "Shelf B",
+                    "public": false,
                     "updated_at": "<instant>",
                     "version": 2
                   },
@@ -339,6 +344,7 @@
                     "game_count": 0,
                     "id": "00000000-0000-4000-8000-000000000231",
                     "name": "Shelf A",
+                    "public": false,
                     "updated_at": "<instant>",
                     "version": 1
                   },
@@ -385,6 +391,7 @@
                     "game_count": 0,
                     "id": "00000000-0000-4000-8000-000000000231",
                     "name": "Shelf A",
+                    "public": false,
                     "updated_at": "<instant>",
                     "version": 1
                   },
@@ -450,6 +457,7 @@
                     "game_count": 0,
                     "id": "00000000-0000-4000-8000-000000000241",
                     "name": "Shelf A",
+                    "public": false,
                     "updated_at": "<instant>",
                     "version": 1
                   },
@@ -496,6 +504,7 @@
                     "game_count": 0,
                     "id": "00000000-0000-4000-8000-000000000241",
                     "name": "Shelf A",
+                    "public": false,
                     "updated_at": "<instant>",
                     "version": 1
                   },
@@ -623,6 +632,7 @@
                     "game_count": 0,
                     "id": "00000000-0000-4000-8000-000000000261",
                     "name": "Shelf A",
+                    "public": false,
                     "updated_at": "<instant>",
                     "version": 1
                   },
@@ -638,6 +648,7 @@
                     "game_count": 0,
                     "id": "00000000-0000-4000-8000-000000000261",
                     "name": null,
+                    "public": false,
                     "updated_at": "<instant>",
                     "version": 2
                   },
@@ -685,6 +696,7 @@
                     "game_count": 0,
                     "id": "00000000-0000-4000-8000-000000000261",
                     "name": null,
+                    "public": false,
                     "updated_at": "<instant>",
                     "version": 2
                   },
@@ -766,6 +778,7 @@
                     "game_count": 0,
                     "id": "00000000-0000-4000-8000-000000000271",
                     "name": "Shelf A",
+                    "public": false,
                     "updated_at": "<instant>",
                     "version": 1
                   },
@@ -781,6 +794,7 @@
                     "game_count": 0,
                     "id": "00000000-0000-4000-8000-000000000272",
                     "name": "Shelf B",
+                    "public": false,
                     "updated_at": "<instant>",
                     "version": 1
                   },
@@ -852,6 +866,7 @@
                     "game_count": 0,
                     "id": "00000000-0000-4000-8000-000000000281",
                     "name": "Shelf A",
+                    "public": false,
                     "updated_at": "<instant>",
                     "version": 1
                   },
@@ -898,6 +913,7 @@
                     "game_count": 0,
                     "id": "00000000-0000-4000-8000-000000000281",
                     "name": "Shelf A",
+                    "public": false,
                     "updated_at": "<instant>",
                     "version": 2
                   },
@@ -975,6 +991,7 @@
                     "game_count": 0,
                     "id": "00000000-0000-4000-8000-000000000291",
                     "name": "Shelf A",
+                    "public": false,
                     "updated_at": "<instant>",
                     "version": 1
                   },
@@ -1043,6 +1060,7 @@
                     "game_count": 0,
                     "id": "00000000-0000-4000-8000-000000000291",
                     "name": null,
+                    "public": false,
                     "updated_at": "<instant>",
                     "version": 2
                   },
@@ -1114,6 +1132,7 @@
                     "game_count": 0,
                     "id": "00000000-0000-4000-8000-000000000301",
                     "name": "Shelf A",
+                    "public": false,
                     "updated_at": "<instant>",
                     "version": 1
                   },
@@ -1129,6 +1148,7 @@
                     "game_count": 0,
                     "id": "00000000-0000-4000-8000-000000000301",
                     "name": null,
+                    "public": false,
                     "updated_at": "<instant>",
                     "version": 2
                   },
@@ -1173,6 +1193,7 @@
                     "game_count": 0,
                     "id": "00000000-0000-4000-8000-000000000301",
                     "name": null,
+                    "public": false,
                     "updated_at": "<instant>",
                     "version": 2
                   },
@@ -1307,6 +1328,7 @@
                     "game_count": 0,
                     "id": "00000000-0000-4000-8000-000000000801",
                     "name": "Shelf 1",
+                    "public": false,
                     "updated_at": "<instant>",
                     "version": 1
                   },
@@ -1322,6 +1344,7 @@
                     "game_count": 0,
                     "id": "00000000-0000-4000-8000-000000000802",
                     "name": "Shelf 2",
+                    "public": false,
                     "updated_at": "<instant>",
                     "version": 1
                   },
@@ -1337,6 +1360,7 @@
                     "game_count": 0,
                     "id": "00000000-0000-4000-8000-000000000803",
                     "name": "Shelf 3",
+                    "public": false,
                     "updated_at": "<instant>",
                     "version": 1
                   },
@@ -1393,6 +1417,7 @@
                     "game_count": 0,
                     "id": "00000000-0000-4000-8000-000000000801",
                     "name": null,
+                    "public": false,
                     "updated_at": "<instant>",
                     "version": 2
                   },
@@ -1408,6 +1433,7 @@
                     "game_count": 0,
                     "id": "00000000-0000-4000-8000-000000000802",
                     "name": null,
+                    "public": false,
                     "updated_at": "<instant>",
                     "version": 2
                   },
@@ -1423,6 +1449,7 @@
                     "game_count": 0,
                     "id": "00000000-0000-4000-8000-000000000803",
                     "name": null,
+                    "public": false,
                     "updated_at": "<instant>",
                     "version": 2
                   },
@@ -1542,6 +1569,7 @@
                     "game_count": 0,
                     "id": "00000000-0000-4000-8000-000000000811",
                     "name": "Shelf 1",
+                    "public": false,
                     "updated_at": "<instant>",
                     "version": 1
                   },
@@ -1557,6 +1585,7 @@
                     "game_count": 0,
                     "id": "00000000-0000-4000-8000-000000000812",
                     "name": "Shelf 2",
+                    "public": false,
                     "updated_at": "<instant>",
                     "version": 1
                   },
@@ -1572,6 +1601,7 @@
                     "game_count": 0,
                     "id": "00000000-0000-4000-8000-000000000813",
                     "name": "Shelf 3",
+                    "public": false,
                     "updated_at": "<instant>",
                     "version": 1
                   },
@@ -1628,6 +1658,7 @@
                     "game_count": 0,
                     "id": "00000000-0000-4000-8000-000000000811",
                     "name": null,
+                    "public": false,
                     "updated_at": "<instant>",
                     "version": 2
                   },
@@ -1643,6 +1674,7 @@
                     "game_count": 0,
                     "id": "00000000-0000-4000-8000-000000000812",
                     "name": null,
+                    "public": false,
                     "updated_at": "<instant>",
                     "version": 2
                   },
@@ -1658,6 +1690,7 @@
                     "game_count": 0,
                     "id": "00000000-0000-4000-8000-000000000813",
                     "name": null,
+                    "public": false,
                     "updated_at": "<instant>",
                     "version": 2
                   },
@@ -1704,6 +1737,7 @@
                     "game_count": 0,
                     "id": "00000000-0000-4000-8000-000000000819",
                     "name": "New",
+                    "public": false,
                     "updated_at": "<instant>",
                     "version": 1
                   },
@@ -1992,6 +2026,7 @@
                     "game_count": 0,
                     "id": "00000000-0000-4000-8000-000000000827",
                     "name": "Shelf X",
+                    "public": false,
                     "updated_at": "<instant>",
                     "version": 1
                   },
@@ -2073,6 +2108,7 @@
                     "game_count": 0,
                     "id": "00000000-0000-4000-8000-000000000831",
                     "name": "Shelf 1",
+                    "public": false,
                     "updated_at": "<instant>",
                     "version": 1
                   },
@@ -2088,6 +2124,7 @@
                     "game_count": 0,
                     "id": "00000000-0000-4000-8000-000000000832",
                     "name": "Shelf 2",
+                    "public": false,
                     "updated_at": "<instant>",
                     "version": 1
                   },
@@ -2103,6 +2140,7 @@
                     "game_count": 0,
                     "id": "00000000-0000-4000-8000-000000000833",
                     "name": "Shelf 3",
+                    "public": false,
                     "updated_at": "<instant>",
                     "version": 1
                   },
@@ -2159,6 +2197,7 @@
                     "game_count": 0,
                     "id": "00000000-0000-4000-8000-000000000831",
                     "name": null,
+                    "public": false,
                     "updated_at": "<instant>",
                     "version": 2
                   },
@@ -2174,6 +2213,7 @@
                     "game_count": 0,
                     "id": "00000000-0000-4000-8000-000000000832",
                     "name": null,
+                    "public": false,
                     "updated_at": "<instant>",
                     "version": 2
                   },
@@ -2189,6 +2229,7 @@
                     "game_count": 0,
                     "id": "00000000-0000-4000-8000-000000000833",
                     "name": null,
+                    "public": false,
                     "updated_at": "<instant>",
                     "version": 2
                   },
@@ -2238,6 +2279,575 @@
         }
       ],
       "title": "A known removal of a pruned list is ignored without a list"
+    },
+    {
+      "cells": ["T2 LC A+ U"],
+      "cursors": {},
+      "env": {
+        "limits": {
+          "games": 5000,
+          "games_per_list": 500,
+          "list_games_total": 5000,
+          "lists": 50,
+          "tombstones": 1000
+        },
+        "name": "default",
+        "unknown_games": []
+      },
+      "id": "LC-13",
+      "steps": [
+        {
+          "at": "PT5S",
+          "igdb": "up",
+          "request": {
+            "body": {
+              "changes": [
+                {
+                  "fields": {
+                    "name": "Shelf A",
+                    "public": true
+                  },
+                  "id": "00000000-0000-4000-8000-000000000921",
+                  "kind": "list",
+                  "modified_at": "PT1S"
+                }
+              ]
+            },
+            "content_type": "application/json",
+            "method": "POST",
+            "path": "/v1/me/library/sync",
+            "query": {}
+          },
+          "response": {
+            "body": {
+              "results": [
+                {
+                  "id": "00000000-0000-4000-8000-000000000921",
+                  "kind": "list",
+                  "list": {
+                    "created_at": "PT5S",
+                    "deleted": false,
+                    "description": null,
+                    "game_count": 0,
+                    "id": "00000000-0000-4000-8000-000000000921",
+                    "name": "Shelf A",
+                    "public": true,
+                    "updated_at": "<instant>",
+                    "version": 1
+                  },
+                  "outcome": "applied"
+                }
+              ]
+            },
+            "headers": {},
+            "status": 200
+          },
+          "scripted": false
+        }
+      ],
+      "title": "A new list can be public from the start"
+    },
+    {
+      "cells": ["T2 LC A+ U"],
+      "cursors": {},
+      "env": {
+        "limits": {
+          "games": 5000,
+          "games_per_list": 500,
+          "list_games_total": 5000,
+          "lists": 50,
+          "tombstones": 1000
+        },
+        "name": "default",
+        "unknown_games": []
+      },
+      "id": "LC-14",
+      "steps": [
+        {
+          "at": "PT5S",
+          "igdb": "up",
+          "request": {
+            "body": {
+              "changes": [
+                {
+                  "fields": {
+                    "name": "Shelf A"
+                  },
+                  "id": "00000000-0000-4000-8000-000000000931",
+                  "kind": "list",
+                  "modified_at": "PT1S"
+                }
+              ]
+            },
+            "content_type": "application/json",
+            "method": "POST",
+            "path": "/v1/me/library/sync",
+            "query": {}
+          },
+          "response": {
+            "body": {
+              "results": [
+                {
+                  "id": "00000000-0000-4000-8000-000000000931",
+                  "kind": "list",
+                  "list": {
+                    "created_at": "PT5S",
+                    "deleted": false,
+                    "description": null,
+                    "game_count": 0,
+                    "id": "00000000-0000-4000-8000-000000000931",
+                    "name": "Shelf A",
+                    "public": false,
+                    "updated_at": "<instant>",
+                    "version": 1
+                  },
+                  "outcome": "applied"
+                }
+              ]
+            },
+            "headers": {},
+            "status": 200
+          },
+          "scripted": false
+        },
+        {
+          "at": "PT9S",
+          "igdb": "up",
+          "request": {
+            "body": {
+              "changes": [
+                {
+                  "fields": {
+                    "public": true
+                  },
+                  "id": "00000000-0000-4000-8000-000000000931",
+                  "kind": "list",
+                  "modified_at": "PT3S"
+                }
+              ]
+            },
+            "content_type": "application/json",
+            "method": "POST",
+            "path": "/v1/me/library/sync",
+            "query": {}
+          },
+          "response": {
+            "body": {
+              "results": [
+                {
+                  "id": "00000000-0000-4000-8000-000000000931",
+                  "kind": "list",
+                  "list": {
+                    "created_at": "PT5S",
+                    "deleted": false,
+                    "description": null,
+                    "game_count": 0,
+                    "id": "00000000-0000-4000-8000-000000000931",
+                    "name": "Shelf A",
+                    "public": true,
+                    "updated_at": "<instant>",
+                    "version": 2
+                  },
+                  "outcome": "applied"
+                }
+              ]
+            },
+            "headers": {},
+            "status": 200
+          },
+          "scripted": false
+        }
+      ],
+      "title": "A change of visibility alone is applied at version 2"
+    },
+    {
+      "cells": ["T2 LC I+ U"],
+      "cursors": {},
+      "env": {
+        "limits": {
+          "games": 5000,
+          "games_per_list": 500,
+          "list_games_total": 5000,
+          "lists": 50,
+          "tombstones": 1000
+        },
+        "name": "default",
+        "unknown_games": []
+      },
+      "id": "LC-15",
+      "steps": [
+        {
+          "at": "PT5S",
+          "igdb": "up",
+          "request": {
+            "body": {
+              "changes": [
+                {
+                  "fields": {
+                    "name": "Shelf A",
+                    "public": true
+                  },
+                  "id": "00000000-0000-4000-8000-000000000941",
+                  "kind": "list",
+                  "modified_at": "PT5S"
+                }
+              ]
+            },
+            "content_type": "application/json",
+            "method": "POST",
+            "path": "/v1/me/library/sync",
+            "query": {}
+          },
+          "response": {
+            "body": {
+              "results": [
+                {
+                  "id": "00000000-0000-4000-8000-000000000941",
+                  "kind": "list",
+                  "list": {
+                    "created_at": "PT5S",
+                    "deleted": false,
+                    "description": null,
+                    "game_count": 0,
+                    "id": "00000000-0000-4000-8000-000000000941",
+                    "name": "Shelf A",
+                    "public": true,
+                    "updated_at": "<instant>",
+                    "version": 1
+                  },
+                  "outcome": "applied"
+                }
+              ]
+            },
+            "headers": {},
+            "status": 200
+          },
+          "scripted": false
+        },
+        {
+          "at": "PT9S",
+          "igdb": "up",
+          "request": {
+            "body": {
+              "changes": [
+                {
+                  "fields": {
+                    "public": false
+                  },
+                  "id": "00000000-0000-4000-8000-000000000941",
+                  "kind": "list",
+                  "modified_at": "PT3S"
+                }
+              ]
+            },
+            "content_type": "application/json",
+            "method": "POST",
+            "path": "/v1/me/library/sync",
+            "query": {}
+          },
+          "response": {
+            "body": {
+              "results": [
+                {
+                  "id": "00000000-0000-4000-8000-000000000941",
+                  "kind": "list",
+                  "list": {
+                    "created_at": "PT5S",
+                    "deleted": false,
+                    "description": null,
+                    "game_count": 0,
+                    "id": "00000000-0000-4000-8000-000000000941",
+                    "name": "Shelf A",
+                    "public": true,
+                    "updated_at": "<instant>",
+                    "version": 1
+                  },
+                  "outcome": "ignored"
+                }
+              ]
+            },
+            "headers": {},
+            "status": 200
+          },
+          "scripted": false
+        }
+      ],
+      "title": "A visibility older than the stored one is ignored with the list"
+    },
+    {
+      "cells": ["T2 LC A+ U"],
+      "cursors": {},
+      "env": {
+        "limits": {
+          "games": 5000,
+          "games_per_list": 500,
+          "list_games_total": 5000,
+          "lists": 50,
+          "tombstones": 1000
+        },
+        "name": "default",
+        "unknown_games": []
+      },
+      "id": "LC-16",
+      "steps": [
+        {
+          "at": "PT5S",
+          "igdb": "up",
+          "request": {
+            "body": {
+              "changes": [
+                {
+                  "fields": {
+                    "name": "Shelf A",
+                    "public": true
+                  },
+                  "id": "00000000-0000-4000-8000-000000000951",
+                  "kind": "list",
+                  "modified_at": "PT1S"
+                }
+              ]
+            },
+            "content_type": "application/json",
+            "method": "POST",
+            "path": "/v1/me/library/sync",
+            "query": {}
+          },
+          "response": {
+            "body": {
+              "results": [
+                {
+                  "id": "00000000-0000-4000-8000-000000000951",
+                  "kind": "list",
+                  "list": {
+                    "created_at": "PT5S",
+                    "deleted": false,
+                    "description": null,
+                    "game_count": 0,
+                    "id": "00000000-0000-4000-8000-000000000951",
+                    "name": "Shelf A",
+                    "public": true,
+                    "updated_at": "<instant>",
+                    "version": 1
+                  },
+                  "outcome": "applied"
+                }
+              ]
+            },
+            "headers": {},
+            "status": 200
+          },
+          "scripted": false
+        },
+        {
+          "at": "PT9S",
+          "igdb": "up",
+          "request": {
+            "body": {
+              "changes": [
+                {
+                  "fields": {
+                    "name": "Shelf B"
+                  },
+                  "id": "00000000-0000-4000-8000-000000000951",
+                  "kind": "list",
+                  "modified_at": "PT3S"
+                }
+              ]
+            },
+            "content_type": "application/json",
+            "method": "POST",
+            "path": "/v1/me/library/sync",
+            "query": {}
+          },
+          "response": {
+            "body": {
+              "results": [
+                {
+                  "id": "00000000-0000-4000-8000-000000000951",
+                  "kind": "list",
+                  "list": {
+                    "created_at": "PT5S",
+                    "deleted": false,
+                    "description": null,
+                    "game_count": 0,
+                    "id": "00000000-0000-4000-8000-000000000951",
+                    "name": "Shelf B",
+                    "public": true,
+                    "updated_at": "<instant>",
+                    "version": 2
+                  },
+                  "outcome": "applied"
+                }
+              ]
+            },
+            "headers": {},
+            "status": 200
+          },
+          "scripted": false
+        }
+      ],
+      "title": "A rename without visibility keeps the stored visibility"
+    },
+    {
+      "cells": ["T2 LC A+ U"],
+      "cursors": {},
+      "env": {
+        "limits": {
+          "games": 5000,
+          "games_per_list": 500,
+          "list_games_total": 5000,
+          "lists": 50,
+          "tombstones": 1000
+        },
+        "name": "default",
+        "unknown_games": []
+      },
+      "id": "LC-17",
+      "steps": [
+        {
+          "at": "PT5S",
+          "igdb": "up",
+          "request": {
+            "body": {
+              "changes": [
+                {
+                  "fields": {
+                    "name": "Shelf A",
+                    "public": true
+                  },
+                  "id": "00000000-0000-4000-8000-000000000961",
+                  "kind": "list",
+                  "modified_at": "PT1S"
+                }
+              ]
+            },
+            "content_type": "application/json",
+            "method": "POST",
+            "path": "/v1/me/library/sync",
+            "query": {}
+          },
+          "response": {
+            "body": {
+              "results": [
+                {
+                  "id": "00000000-0000-4000-8000-000000000961",
+                  "kind": "list",
+                  "list": {
+                    "created_at": "PT5S",
+                    "deleted": false,
+                    "description": null,
+                    "game_count": 0,
+                    "id": "00000000-0000-4000-8000-000000000961",
+                    "name": "Shelf A",
+                    "public": true,
+                    "updated_at": "<instant>",
+                    "version": 1
+                  },
+                  "outcome": "applied"
+                }
+              ]
+            },
+            "headers": {},
+            "status": 200
+          },
+          "scripted": false
+        },
+        {
+          "at": "PT9S",
+          "igdb": "up",
+          "request": {
+            "body": {
+              "changes": [
+                {
+                  "fields": {
+                    "public": false
+                  },
+                  "id": "00000000-0000-4000-8000-000000000961",
+                  "kind": "list",
+                  "modified_at": "PT3S"
+                }
+              ]
+            },
+            "content_type": "application/json",
+            "method": "POST",
+            "path": "/v1/me/library/sync",
+            "query": {}
+          },
+          "response": {
+            "body": {
+              "results": [
+                {
+                  "id": "00000000-0000-4000-8000-000000000961",
+                  "kind": "list",
+                  "list": {
+                    "created_at": "PT5S",
+                    "deleted": false,
+                    "description": null,
+                    "game_count": 0,
+                    "id": "00000000-0000-4000-8000-000000000961",
+                    "name": "Shelf A",
+                    "public": false,
+                    "updated_at": "<instant>",
+                    "version": 2
+                  },
+                  "outcome": "applied"
+                }
+              ]
+            },
+            "headers": {},
+            "status": 200
+          },
+          "scripted": false
+        },
+        {
+          "at": "PT12S",
+          "igdb": "up",
+          "request": {
+            "body": {
+              "changes": [
+                {
+                  "fields": {
+                    "public": true
+                  },
+                  "id": "00000000-0000-4000-8000-000000000961",
+                  "kind": "list",
+                  "modified_at": "PT6S"
+                }
+              ]
+            },
+            "content_type": "application/json",
+            "method": "POST",
+            "path": "/v1/me/library/sync",
+            "query": {}
+          },
+          "response": {
+            "body": {
+              "results": [
+                {
+                  "id": "00000000-0000-4000-8000-000000000961",
+                  "kind": "list",
+                  "list": {
+                    "created_at": "PT5S",
+                    "deleted": false,
+                    "description": null,
+                    "game_count": 0,
+                    "id": "00000000-0000-4000-8000-000000000961",
+                    "name": "Shelf A",
+                    "public": true,
+                    "updated_at": "<instant>",
+                    "version": 3
+                  },
+                  "outcome": "applied"
+                }
+              ]
+            },
+            "headers": {},
+            "status": 200
+          },
+          "scripted": false
+        }
+      ],
+      "title": "A newer visibility wins over an older one, either way"
     }
   ]
 }

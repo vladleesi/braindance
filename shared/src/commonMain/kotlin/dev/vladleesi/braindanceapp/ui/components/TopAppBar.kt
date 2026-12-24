@@ -47,7 +47,7 @@ import androidx.compose.ui.unit.dp
 import dev.vladleesi.braindanceapp.navigation.ShareTarget
 import dev.vladleesi.braindanceapp.resources.Res
 import dev.vladleesi.braindanceapp.resources.back_button_content_description
-import dev.vladleesi.braindanceapp.resources.profile_screen_title
+import dev.vladleesi.braindanceapp.resources.profile_settings
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.Dimens
 import dev.vladleesi.braindanceapp.ui.style.background
@@ -294,7 +294,7 @@ fun ProfileButton(
         modifier =
             modifier.pointerHoverIcon(PointerIcon.Hand),
     ) {
-        UserAvatar(contentDescription = stringResource(Res.string.profile_screen_title))
+        UserAvatar(contentDescription = stringResource(Res.string.profile_settings))
     }
 }
 

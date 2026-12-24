@@ -43,9 +43,9 @@ step. No blur, glow, gradient, or gap. Draw it with `Modifier.echoTrail(step, ra
   the text colour, then three 5 px blocks, with no gaps. The Android and iOS bottom bar keeps its three stripes.
 - The logo.
 
-The web header's avatar does not use the brand colours. While the account menu is open, and on Profile and
-Account, it wears a plain 2 px ring in the text colour with a 2 px gap, as the header design draws it. The keyboard
-focus ring then moves out to 6 px so the two stay apart. The state is also in `aria-expanded` and `aria-current`.
+The web header's avatar does not use the brand colours. While the account menu is open, and on Settings, it wears a
+plain 2 px ring in the text colour with a 2 px gap, as the header design draws it. The keyboard focus ring then moves
+out to 6 px so the two stay apart. The state is also in `aria-expanded` and `aria-current`.
 
 **Where it never goes:** headings and text, secondary buttons, cards, tags, badges, data (bars, scores), icons, a
 carousel's current item (use a 2 dp outline in the text color).
@@ -112,7 +112,7 @@ Headings use −2% to −3% letter spacing. Sentence case everywhere. Styles liv
 - **Grid.** `Dimens.pageMaxWidth` is 1920 dp, so content keeps scaling with the window up to that width. Side margin
   is 32 dp on desktop and 16 dp on phones. The Android and iOS app keeps 16 dp at every size (`pageGutter()`).
 - **Two page widths.** Browse pages (Home, Discover, Game details) use the full page width. Reading and settings pages
-  (Profile, legal) use one `Dimens.readableTextWidth` (720 dp) column, left-aligned to the same grid, so the title and
+  (Settings, legal) use one `Dimens.readableTextWidth` (720 dp) column, left-aligned to the same grid, so the title and
   back button never jump between pages. Use `Modifier.pageColumn(gutter)`.
 - **Spacing steps.** `space1` 4, `space2` 8, `space3` 12, `space4` 16, `space5` 20, `space6` 24, `space8` 32,
   `space10` 40, `space12` 48, `space16` 64, `space18` 72 dp.
@@ -124,7 +124,7 @@ Headings use −2% to −3% letter spacing. Sentence case everywhere. Styles liv
 - **Chrome.** Phone bar `mobileAppBarHeight` 64 dp and a 5-item bottom bar. Tablets get the navigation rail in its
   place.
 - **Web chrome.** From 768 px (48em at the default text size), a 72 px header holds the logo, the navigation, the
-  search field, and the account menu, and a footer below every page holds what Braindance is, the theme picker, every
+  search field, and the account menu, and a footer below every page holds what Braindance is, every
   page, the community and legal links, and the version. Narrower windows get a compact header and the bottom bar.
   Sign-in and focused steps, such as deleting the account, keep a minimal header and no footer. While the app is in
   alpha, the desktop header has a tag by the logo (WebHeader, WebDevStatus): one outlined, slanted word in `muted`,
@@ -142,8 +142,9 @@ Headings use −2% to −3% letter spacing. Sentence case everywhere. Styles liv
   page's top padding into account and a hero's padding is the same 20 px. Don't place a bare `Breadcrumb` or add
   spacing above the row. Phones show Back in its place.
 - **Game details.** A main column (Overview, Media, Storyline and Related, Similar games) and a `detailsRailWidth`
-  300 dp rail: Where to buy, Time to beat, About. On the web the rail sticks 24 px under the header while the main
-  column scrolls, when the whole rail fits the window, and scrolls with the page when it does not. Phones and the apps
+  300 dp rail: Where to buy, Time to beat, About. On the web the rail stays in view while the main column scrolls: 24
+  px under the header when it fits the window, and otherwise with its end 24 px above the window's bottom edge, once
+  the page has scrolled it into view. Phones and the apps
   use one column: Overview, Media, Where to buy, Time to beat, About, Storyline and Related, Similar games. The media
   thumbnails sit beside the preview when its section is 880 px wide or more, and under it otherwise.
 - **Control heights.** `controlSm` 36, `controlLg` 48 (regular buttons), `controlXl` 52 (phone primary button),
@@ -165,15 +166,31 @@ the game page's hero. The trail marks the primary action of a screen, never the 
 **Buttons.** Buttons follow the current theme by default. Use `ButtonPalette.OnDarkBackground` for buttons over
 artwork or another surface that stays dark in both themes.
 
-**Game hero.** Ink in both themes. The picture (key art) starts right under the header. Its band, which places the
-cover and the title, is 300 to 440 px tall (44% of the window) on a computer and 240 on phones, and the 204 × 272 cover
-reaches 136 px up into it (112 × 149 and 80 px on phones). On a computer the whole picture shows in a screenshot's 16:9
-at the hero's height against its right edge, as a phone shows it whole across its width, and the cover and the title sit
-on its faded side. A window too narrow for that gives it the full width and cuts its sides. The parallax moves it by 45%
-of the band. A game without key art, or whose art fails to load, closes up on plain Ink: the cover is never the picture.
+**Game hero.** Ink in both themes. The picture (key art) starts right under the header, and its band places the cover
+and the title. Its measures follow the hero scaling guide (`RefineHeroSpec`), by window width:
+
+| Width | Band (and never over 58% of the window's height) | Cover | Reach into the band | Title (over 40 characters) | Side padding |
+| --- | --- | --- | --- | --- | --- |
+| Under 360 | 61.5% of the width, at least 200 | 96 × 128 | 80 | 22 (20) | 16 |
+| 360 to the wide layout | 61.5% of the width, up to 300 | 112 × 149 | 80 | 26 (20) | 16 |
+| Wide to 899 | 42%, 300 to 380 | 150 × 200 | 100 | 32 (26) | 24 |
+| 900 to 1279 | 34%, 340 to 420 | 180 × 240 | 120 | 40 (32) | 32 |
+| 1280 and up | 30.56%, 400 to 520 | 204 × 272 | 136 | 48 (40) | 40 |
+
+The wide layout starts at 768 px on the web, where the whole web page leaves its phone layout, and at 600 dp in the
+apps. The picture spans the band's width, up to 1920 px, when at least a third of it stays in view and it is enlarged
+no more than 1.5 times, judged from the loaded file. Otherwise a wide layout shows it as a 16:9 picture against the
+right edge, fading in over 200 px, and otherwise the hero closes up on plain Ink, as it does for a game without key art
+or whose art fails to load: the cover is never the picture. Past 1920 px the picture is centred and fades out over
+120 px at both ends. Cropped, its subject is taken to sit a third of the way down and centred, and goes 30% down the
+band (35% on phones) and 60% across a full picture. The band's height comes from the window, never the content, so the
+picture holds still while "+N more" opens a row, and the pills it opens fade in. No word sits on the bare picture. On a
+wide layout the title block sits on a shade tied to its text: clear 80, 96 or 112 px above its first line (by the
+classes above), 80% Ink at it, and Ink 16 px past its last, and the band's last 32 px fade to Ink under it. Phones keep
+the picture's own scrim, and their title starts 8 px below the band. The parallax moves the picture by 45% of the band.
 Order beside the cover: the web's trail (above the title, without the game's own name, which stays for screen readers),
 status tags, the title, "Remake of …", the strap line, the editions, your row, the lists line, the platforms with the
-genre chips. The scores sit under the cover on a computer and last on phones. Phones put Back and Share over the
+genre chips. The scores sit under the cover from 1280 px and after the genres below it. Phones put Back and Share over the
 picture and the tag above the title. Tablets in Android and iOS use the computer's hero with no trail, Share in the top
 bar, and one body column.
 
@@ -228,18 +245,18 @@ On the web add `bd-edge-scroll`, which does it below 48em. From 48em the row sta
 media strip scroll there, filters and chips wrap. Exceptions: the library's segmented tab track, a control that scrolls
 inside its own pill, and the full screen media viewers.
 
-**Shelves.** A shelf is one line of cover cards. On Home's desktop layout the row fits as many cards as the page
-column holds and never scrolls. On phones, and for Similar games on Game details, a shelf scrolls sideways, edge to
-edge through the gutter. A shelf never wraps into a grid. On the web, Similar games is the same shelf as Home's Most
-anticipated and runs across the page below the main column and the side rail, never inside the main column. Any
-shelf on the web that is wider than its space gets Previous and Next at the end of its header when a mouse or trackpad
-is the pointer (`useSideScroll`). Touch screens swipe instead, and a row that fits shows no buttons. The media strip on
-Game details is not a shelf: across under the preview, or down beside it on the widest screens, it shows a thin
-scrollbar instead of buttons.
+**Shelves.** A shelf is one line of cover cards. On Home's desktop layout the row fits as many cards as the page column
+holds and never scrolls. On phones, and for Similar games on Game details, a shelf scrolls sideways, edge to edge
+through the gutter. A shelf never wraps into a grid. On the web, Similar games is the same shelf as Home's Most
+anticipated and runs across the page below the main column and the side rail, never inside the main column. Any shelf on
+the web that is wider than its space gets Previous and Next at the end of its header when a mouse or trackpad is the
+pointer (`useSideScroll`). They are 44 px round buttons with an 18 px chevron, fainter at the row's end. Touch screens
+swipe instead, and a row that fits shows no buttons. The media strip on Game details is not a shelf: across under the
+preview, or down beside it on the widest screens, it shows a thin scrollbar instead of buttons.
 
 **Coming soon is about features, not games.** Keep the control enabled, put a `ComingSoonNote` under it, and show a
 short snackbar when it is pressed. Never grey it out and never write "Coming soon" in a game's own facts. List unbuilt
-features once, as a note plus tags (Profile).
+features once, as a note plus tags, or for a whole page as one note at its top (Public profile).
 
 **Expanding content.** Opening a list or text eases its height (`Modifier.smoothResize()`), so what is below glides
 instead of jumping. `DisclosureButton` shows a label and chevron. It shares `InlineAction` with See all and the data
@@ -247,48 +264,105 @@ credits. These actions have no ripple: the label is underlined while the pointer
 disclosure's chevron moves down 2 dp, or up 2 dp when it is open, to point the way it opens. The action keeps a 44 dp
 minimum touch target and a keyboard focus ring.
 
-**Forms and settings (sign-in, Account).** One narrow column (`Dimens.authFormWidth`, 440 dp) for sign-in and its steps, and
-the reading column for Account. Each step names itself in the top bar, so the page does not repeat it in a heading.
-A field (`AuthTextField`) is a 52 dp `control` fill in the `row` shape with its label above in muted `label` type, an
-"(optional)" after the label when it is, and an optional quiet hint under it. Focus draws a 2 dp outline in `text`,
-an invalid field a 2 dp outline in `danger`, and the problem sits under the field with an alert icon, in `danger`,
-announced politely. Passwords have an eye button (44 dp, with a "Show password" or "Hide password" description). Codes
-are set large and spaced. A requirement shows a check once it holds, with a description for screen readers. Later steps
-start focused in their field; the first step does not, so a phone's keyboard stays down. The chosen address is an
-`EmailChip` with Change. Providers sit under an `or` hairline as tonal buttons, except Google's
-(`GoogleSignInButton`), which follows Google's branding guidelines: the standard "G" in its own colors, Google's
-light button in the light theme and its dark button in the dark theme, the same pill and height as the others, and
-the app's font. Legal links are underlined inline text.
-The links that end a step ("Send a new code", "Use a different email", "Use a recovery code", "Sign in again", Cancel)
-form one `AuthLinkGroup`: a wrapping row of `AuthLink`s that sit side by side when they fit and wrap at narrow widths
-or large text, each keeping its 44 dp target, focus ring, and underline on hover. The group is shifted left by the
-links' padding so the first label lines up with the body text. Forgot password stays on its field's label and Delete
-account in its own row. A step that can leave someone with no way through ends with a `SupportNote`: "Lost access to
-all of these? Email" with the support address as an underlined `InlineAction`, not a link inside the text, which showed
-no keyboard focus on the web. It states no recovery policy.
-Account is a titled card of rows (`SettingsSection`): a name, its state under it, and a tonal pill (`RowAction`) at the
-end, with a `divider` hairline between rows. Pills that remove something use `danger` for their label. Sign out and
-Sign out on all devices are tonal pills below the cards. Delete account is its own quiet row behind a hairline and opens
-its own page: what happens, a checkbox to tick, and a `DangerButton` that stays off until it is ticked, beside a tonal
-Keep my account. Use `DangerButton` once per view, only for what cannot be undone, and never with a trail.
-Passkeys are their own card (`PasskeysSection`), not rows among the security settings: one row per passkey, newest
-first, named for the device that made it ("Chrome on macOS", "Pixel") unless its owner renamed it. Under the name sit
-its kind (synced passkey, this device only, security key) with the day it was added, then when it was last used or
-"Not used yet". Remove is the pill at the end. The last row adds one, with a hint while there are none, and says so
-plainly on a device that cannot. While one is being added the row says what it waits for in words, never a spinner:
-"Opening…" until the device's sheet returns, then "Saving…" until the API has verified it, announced politely, with
-every button off. The new passkey joins the list at once, newest first. A device that is known to hold one of the
-account's passkeys does not offer the row at all, and with exactly one known its row starts with "This device".
-Web shows Connect on the Google row, since the browser has no native sheet: it sends the page to Google and back to
-Account, which then says Connected or why not.
-Passkeys and devices are lists of like things, so their rows are `compact` (12 dp above and below, the same text); a
-row that stands alone, such as the authenticator app, keeps the roomier padding.
-**Opening without waiting.** A screen that shows an account opens with what it showed last time and reads again behind
-it (stale while revalidate): no placeholder, no spinner, and the page is replaced only when the new data arrives.
-Placeholders (`shimmerEffect`) are for a first look with nothing to show, and keep the size of what replaces them so
-nothing jumps. A failed read behind a page that is showing keeps the page and says so; only a failed first read
-replaces it with an error and Try again. The name on Profile never shows a generic word that later turns into a name:
-it shows the remembered name, or a bar while it is being read, and "Signed in" only when it cannot be read.
+**Forms and settings (sign-in, Settings).** One narrow column (`Dimens.authFormWidth`, 440 dp) for sign-in and its
+steps, and the reading column for Settings. Each step names itself in the top bar, so the page does not repeat it in a
+heading. A field (`AuthTextField`) is a 52 dp `control` fill in the `row` shape with its label above in muted `label`
+type, an "(optional)" after the label when it is, and an optional quiet hint under it. Focus draws a 2 dp outline in
+`text`, an invalid field a 2 dp outline in `danger`, and the problem sits under the field with an alert icon, in
+`danger`, announced politely. Passwords have an eye button (44 dp, with a "Show password" or "Hide password"
+description). Codes are set large and spaced. A requirement shows a check once it holds, with a description for screen
+readers. Later steps start focused in their field; the first step does not, so a phone's keyboard stays down. The chosen
+address is an `EmailChip` with Change. Providers sit under an `or` hairline as tonal buttons, except Google's
+(`GoogleSignInButton`), which follows Google's branding guidelines: the standard "G" in its own colors, Google's light
+button in the light theme and its dark button in the dark theme, the same pill and height as the others, and the app's
+font. Legal links are underlined inline text. The links that end a step ("Send a new code", "Use a different email",
+"Use a recovery code", "Sign in again", Cancel) form one `AuthLinkGroup`: a wrapping row of `AuthLink`s that sit side by
+side when they fit and wrap at narrow widths or large text, each keeping its 44 dp target, focus ring, and underline on
+hover. The group is shifted left by the links' padding so the first label lines up with the body text. Forgot password
+stays on its field's label and Delete account in its own row. A step that can leave someone with no way through ends
+with a `SupportNote`: "Lost access to all of these? Email" with the support address as an underlined `InlineAction`, not
+a link inside the text, which showed no keyboard focus on the web. It states no recovery policy. Sign-in and security is
+a page of titled cards of rows (`SettingsSection`: Sign-in methods, Two-step verification, which also holds the
+passkeys, and Devices), each row 76 high: a name, its state under it, and a tonal pill (`RowAction`) at the end, with a
+`divider` hairline between rows. Pills that remove something use `danger` for their label. Sign out of this device lives
+on the Settings list, not here, and Sign out on all devices is one quiet tonal pill under the Devices card. Delete
+account is its own quiet row behind a hairline and opens its own page: what happens, a checkbox to tick, and a
+`DangerButton` that stays off until it is ticked, beside a tonal Keep my account. Use `DangerButton` once per view, only
+for what cannot be undone, and never with a trail. Passkeys are their own card (`PasskeysSection`), not rows among the
+security settings: one row per passkey, newest first, named for the device that made it ("Chrome on macOS", "Pixel")
+unless its owner renamed it. Under the name sit its kind (synced passkey, this device only, security key) with the day
+it was added, then when it was last used or "Not used yet". Remove is the pill at the end. The last row adds one, with a
+hint while there are none, and says so plainly on a device that cannot. While one is being added the row says what it
+waits for in words, never a spinner: "Opening…" until the device's sheet returns, then "Saving…" until the API has
+verified it, announced politely, with every button off. The new passkey joins the list at once, newest first. A device
+that is known to hold one of the account's passkeys does not offer the row at all, and with exactly one known its row
+starts with "This device". Web shows Connect on the Google row, since the browser has no native sheet: it sends the page
+to Google and back to Sign-in and security, which then says Connected or why not. Every row of the page is 76 high,
+passkeys and devices included, so the cards line up. **Opening without waiting.** A screen that shows an account opens
+with what it showed last time and reads again behind it (stale while revalidate): no placeholder, no spinner, and the
+page is replaced only when the new data arrives. Placeholders (`shimmerEffect`) are for a first look with nothing to
+show, and keep the size of what replaces them so nothing jumps. A failed read behind a page that is showing keeps the
+page and says so; only a failed first read replaces it with an error and Try again. The name in Settings never shows a
+generic word that later turns into a name: it shows the remembered name, or a bar while it is being read, and "Signed
+in" only when it cannot be read.
+
+**Settings.** One page for what a person configures, replacing the Profile and Account pages (WebSettings,
+WebMSettings). Three parts: Public profile, Sign-in and security, Appearance. A guest has only Appearance, under an
+invitation to sign in. On a computer it is the page's `h1` and the parts as a side column (224 px, the current one on
+`control`), and the part at the right in the 720 px reading column: an `h2` with a line under it, then groups whose
+titles are 17 px `SemiBold` above a `surface` card of 76 px rows. On a phone it is a list: the account card that opens
+the profile, the parts, the theme as a three-segment control (Light, System, Dark), About (the Web app's pages and the
+legal pages), Community (YouTube as a wide row, the others as outlined pills), Sign out, and the version, with the
+bottom bar. A part is a screen of its own with Back and no bottom bar, and the web phone shows Appearance in the list.
+Sign out is in the account menu on a computer and at the foot of the list on a phone, and the footer holds the community
+and About links on a computer. Public profile follows the one field pattern (the label above in muted type, a counter at
+the end of its row), a primary Save changes with the trail and Discard, and below them Who can see it: a card of
+switches that save right away. Save sends only what changed, is read-only while it saves ("Saving…"), says "Saved" to a
+screen reader once, and shows a refusal as the field's own error line with focus moved to that field and the typed text
+kept. A switch shows the new state at once, and a refused one goes back with its message under it (a missing username
+also moves focus to Username). The photo row keeps its buttons off and says upload is coming soon, and nothing is ever
+filled in from a sign-in provider: the display name starts empty.
+
+**Profile (public).** Someone's profile (WebUser, WebMUser and the boards beside them) is one page for everyone, at
+`/u/{handle}`. The picture is the initial of the name on `control` (96 dp, 72 on phones, no photo upload yet). The name
+is the page's `h1` in 32 px `Bold` (24 on phones), with `@username · Joined March 2026` under it in muted type and the
+bio under that, which is plain text and keeps its line breaks. Share and More (a circle with three dots, only on other
+people's profiles) sit at the end on a computer and in a bar with Back on a phone. Your own profile has Edit profile,
+which opens Settings: a button before Share on a computer, and on a phone a round pencil of 44 dp in the bar, before
+Share and 8 dp from it (WebMUser draws the owner's bar as Back, then the pencil and Share). It also has a Public tag in
+muted type with an eye, or a Private tag with a lock, and on a phone the word alone. The tabs are pills on `control`,
+the current one filled inverse with a check, each with its count, and they scroll sideways where they do not fit.
+Overview shows Playing now, Recently completed, Lists, and Wishlist, each leaving the page when its part is off or
+empty. Games is a grid of seven covers with status chips as a radio group, Sort, "Showing N of M" and Load more, and the
+Wishlist is the same grid without chips. Someone else's list is a page of its own (WebListUser, WebMListUser), with no
+profile header, tabs, back link or Sort: on a computer a trail "Owner / List", the title with its game count and Share
+at the right, the note, an owner row (initial, "List by Owner" linking to the profile, "· Updated Dec 12, 2026"), the
+games, Load more and the read-only note. On a phone (web, Android, iOS) a bar with Back, the title and a round Share,
+then the note, the owner row "List by Owner · N games · Updated Dec 12, 2026", a grid of three and the note. Nothing
+private is ever drawn: a profile that is private, unknown, or hidden answers with the same page that is not available,
+which names nothing, and only the owner's own private profile shows their header with a notice and the way to Settings.
+First loads hold placeholders the size of the covers, a failed first read says why with Try again, and a failed read
+behind a page that is showing keeps the page. A list card on a profile is its own: a card in a grid of 300 px columns
+(one column on phones) with the covers stacked on top, 84 x 112 px offset 56 (60 x 80 offset 44 on phones), then the
+name and the count. The Sort control is the Library's. On a phone Share is always in the toolbar (owner decision D22a),
+and the Lists section of the overview has no See all there, as WebMUser draws it. On Android and iOS the screens follow
+the phone boards on every width, in the page column. The profile's pills are 40 px tall with the current one at weight
+600 and the others 500, its covers' names take one line (13 px on a phone, 14 px on a computer) 10 px under the cover,
+and the page's blocks sit 40 px apart on a computer and 28 px on a phone. On Android Playing now has covers of 140 by
+187 dp, Recently completed and the Wishlist covers of 116 by 155 dp, each rail with the next one peeking, the toolbar's
+round buttons are 44 dp inside 48 dp targets in a 64 dp bar with the picture 8 dp under it, the blocks are 28 dp apart,
+the tabs are 40 dp, and See all is muted. The Lists heading ends 19 dp above its first card, as a shelf's does above its
+covers. Settings and Public profile use the same 64 dp bar and start 8 dp under it, and the guest and account cards have
+a 52 dp picture. A list's covers are the library's stack on every platform, at the profile's size.
+
+**List visibility.** A list is private until its owner says otherwise. The New list and Edit list dialogs end with a
+switch, "Show on my public profile", and a list shows a Public or Private tag. The choice is saved with the list and
+works offline like its name.
+
+**Switch.** A 52 by 32 switch (`Switch.kt`, `Switch.tsx`) with a 26 px thumb in a 3 px frame, for a setting that applies
+at once. On is the inverse fill with the thumb at the end, off is the `control` fill with the thumb at the start, so
+the position says the state as well as the colour. The caller owns the state, so a switch whose save fails goes back. It
+is a switch to a screen reader, named by what it turns on, with a press area at least 44 px high and the focus ring.
 
 **QR codes (authenticator setup).** On Android and iOS, brand ink modules on brand white, in a `large` card, in both
 themes, since scanners expect dark on light. Data modules round only the outer corners where they stand alone, and the
@@ -421,6 +495,8 @@ Sentence case. Buttons start with a verb ("Add to collection", "Sign in"). Dates
 | Info card and link pill | [`InfoCard.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/InfoCard.kt) |
 | Action row | [`ActionRow.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/ActionRow.kt), [`GameRelationsSection.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/game/GameRelationsSection.kt) |
 | Disclosure button | [`DisclosureButton.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/DisclosureButton.kt) |
+| Switch | [`Switch.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/Switch.kt) |
+| Theme segments (Settings on phones) | [`ThemeSegments.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/ThemeSegments.kt) |
 | Theme picker (Appearance) | [`ThemePicker.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/ThemePicker.kt) |
 | Navigation | [`BottomBar.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/BottomBar.kt) |
 | Collection picker (sheet, popover, and dialog) | [`CollectionPickerSheet.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/library/CollectionPickerSheet.kt), [`PickerParts.tsx`](../../webApp/src/app/components/library/PickerParts.tsx) |
@@ -432,6 +508,7 @@ Sentence case. Buttons start with a verb ("Add to collection", "Sign in"). Dates
 | Danger button | [`Buttons.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/Buttons.kt) (`DangerButton`) |
 | Sign-in and account fields, chips, links, and notices | [`AuthFields.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/auth/AuthFields.kt), [`AuthComponents.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/auth/AuthComponents.kt) |
 | Sign in with Google | [`GoogleSignInButton.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/auth/GoogleSignInButton.kt) |
+| Settings (list, Public profile) | [`SettingsScreen.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/profile/SettingsScreen.kt), [`ProfileSettingsScreen.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/profile/ProfileSettingsScreen.kt), [`UserScreen.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/user/UserScreen.kt), [`SettingsPage.tsx`](../../webApp/src/app/pages/SettingsPage.tsx) |
 | Account sections and rows | [`AccountSections.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/account/AccountSections.kt), [`AccountPanels.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/account/AccountPanels.kt) |
 | The trail | [`EchoTrail.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/EchoTrail.kt) |
 
@@ -452,8 +529,12 @@ add or update its story in the same change. A component the app does not use yet
 | Empty and failed notices | [`SectionNotice.tsx`](../../webApp/src/app/components/ui/SectionNotice.tsx) |
 | Loader, page progress, and placeholders | [`Loader.tsx`](../../webApp/src/app/components/ui/Loader.tsx), [`Skeleton.tsx`](../../webApp/src/app/components/ui/Skeleton.tsx), [`CardSkeleton.tsx`](../../webApp/src/app/components/ui/CardSkeleton.tsx) |
 | Text field | [`Field.tsx`](../../webApp/src/app/components/ui/Field.tsx) |
+| Switch | [`Switch.tsx`](../../webApp/src/app/components/ui/Switch.tsx) |
 | Tooltip | [`Tooltip.tsx`](../../webApp/src/app/components/ui/Tooltip.tsx) |
 | Icons | [`Icon.tsx`](../../webApp/src/app/components/ui/Icon.tsx) |
+| Initial avatar (an account's picture) | [`InitialAvatar.tsx`](../../webApp/src/app/components/ui/InitialAvatar.tsx) |
+| Public profile (header, tabs, shelves, list card, list page) | [`UserHeader.tsx`](../../webApp/src/app/components/profile/UserHeader.tsx), [`UserBody.tsx`](../../webApp/src/app/components/profile/UserBody.tsx), [`UserListPage.tsx`](../../webApp/src/app/components/profile/UserListPage.tsx), stories in [`Profile.stories.tsx`](../../webApp/src/app/components/profile/Profile.stories.tsx) |
+| Settings, Public profile, and the account menu | [`ProfileSection.tsx`](../../webApp/src/app/components/settings/ProfileSection.tsx), [`AccountMenu.tsx`](../../webApp/src/app/components/shell/AccountMenu.tsx), stories in [`Settings.stories.tsx`](../../webApp/src/app/components/settings/Settings.stories.tsx) |
 
 ## Do and don't
 
@@ -466,3 +547,10 @@ add or update its story in the same change. A component the app does not use yet
 | A coming-soon note under an enabled control | A disabled grey button |
 | Hide missing facts | "Unknown", "—", "N/A" |
 | Neutral bars and plain score numbers | Colored data or gradient rings |
+
+**What's new tag.** What's new in Settings (WebMSettings) and in the web's account menu (WebAccountMenu) wears the
+yellow slanted New tag, 20 dp tall with Ink words in italic capitals, after the version and 4 dp before the chevron, and
+a screen reader adds ", new release". The boards draw both states and give no rule for when each shows, so it shows
+until What's new has been opened for the version you have, kept on the device (`braindance.changelogSeen`, the version),
+and an update brings it back. The web marks it when the Changelog page opens at any address. The apps mark it when the
+row is tapped, since the page opens in the in-app browser.

@@ -3,8 +3,10 @@
 // Serves a built web distribution on localhost the way Cloudflare Pages does, for the browser smoke test.
 // Usage: node serve.mjs <distribution directory> [port]. Prints the address it serves once it listens.
 // - Addresses that _routes.json sends to the edge worker are answered by the distribution's own _worker.js.
-// - Other addresses get their file, the page file of an extensionless address, or 404.html with status 404. A page's
-//   address with a trailing slash is redirected with 308 to the address without it, keeping its query.
+// - Other addresses get their file, the page file of an extensionless address, a folder's index.html at the folder's
+//   address with a trailing slash, or 404.html with status 404. A page's address with a trailing slash is redirected
+//   with 308 to the address without it, and a folder's address without one, or its index.html, to the address with
+//   the slash, keeping the query.
 // - Responses carry the headers that _headers names for them. Pages' own files (_headers, _worker.js, ...) are not
 //   served.
 // The worker never reaches its API from here: this process answers every outgoing request with a network error.
@@ -82,7 +84,9 @@ function asset(path) {
             ? null
             : path === "/"
               ? file("/index.html")
-              : (file(path) ?? file(`${path}.html`));
+              : path.endsWith("/")
+                ? file(`${path}index.html`)
+                : (file(path) ?? file(`${path}.html`));
     const status = found ? 200 : 404;
     const body = readFileSync(found ?? join(dist, "404.html"));
     const headers = new Headers({ "content-type": types[extname(found ?? "404.html")] ?? "application/octet-stream" });
@@ -93,11 +97,22 @@ function asset(path) {
 }
 
 /**
- * Pages' redirect of a page's address with a trailing slash, such as /discover/, to the address without it, or null.
- * A folder's own index.html is served at its slash address instead, as Pages does.
+ * Pages' redirect of a page's address with a trailing slash, such as /discover/, to the address without it, and of a
+ * folder's address without one, such as /privacy, to the address with it, or null. A folder's own index.html is served
+ * at its slash address and its own address is sent there, as Pages does.
  */
 function slashRedirect(path, search) {
-    if (path === "/" || !path.endsWith("/") || pagesFiles.has(path.slice(0, -1))) return null;
+    if (path === "/") return null;
+    // Pages also sends a folder's index.html, such as /privacy/index.html, to the folder's address.
+    if (path !== "/index.html" && path.endsWith("/index.html") && file(path)) {
+        const folder = path.slice(0, -"index.html".length);
+        return new Response(null, { status: 308, headers: { location: `${folder}${search}` } });
+    }
+    if (!path.endsWith("/")) {
+        if (pagesFiles.has(path) || file(path) || file(`${path}.html`) || !file(`${path}/index.html`)) return null;
+        return new Response(null, { status: 308, headers: { location: `${path}/${search}` } });
+    }
+    if (pagesFiles.has(path.slice(0, -1))) return null;
     if (file(`${path}index.html`) || !file(`${path.slice(0, -1)}.html`)) return null;
     return new Response(null, { status: 308, headers: { location: `${path.slice(0, -1)}${search}` } });
 }

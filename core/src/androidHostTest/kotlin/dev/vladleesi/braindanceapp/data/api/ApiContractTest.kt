@@ -82,6 +82,15 @@ import dev.vladleesi.braindanceapp.data.library.SyncChange
 import dev.vladleesi.braindanceapp.data.library.SyncChangeResult
 import dev.vladleesi.braindanceapp.data.library.SyncRequest
 import dev.vladleesi.braindanceapp.data.library.SyncResponse
+import dev.vladleesi.braindanceapp.data.profile.MyProfile
+import dev.vladleesi.braindanceapp.data.profile.ProfileChange
+import dev.vladleesi.braindanceapp.data.profile.PublicGame
+import dev.vladleesi.braindanceapp.data.profile.PublicGamesPage
+import dev.vladleesi.braindanceapp.data.profile.PublicList
+import dev.vladleesi.braindanceapp.data.profile.PublicListCard
+import dev.vladleesi.braindanceapp.data.profile.PublicListPage
+import dev.vladleesi.braindanceapp.data.profile.PublicListsPage
+import dev.vladleesi.braindanceapp.data.profile.PublicProfile
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -110,6 +119,10 @@ class ApiContractTest {
             ApiConfig.LibraryEndpoints::class.java.declaredFields
                 .filter { field -> Modifier.isStatic(field.modifiers) && field.type == String::class.java }
                 .map { field -> "/${field.get(null)}" }
+        val profile =
+            ApiConfig.ProfileEndpoints::class.java.declaredFields
+                .filter { field -> Modifier.isStatic(field.modifiers) && field.type == String::class.java }
+                .map { field -> "/${field.get(null)}" }
         // Paths the client builds from a provider or an ID.
         val templated =
             listOf(
@@ -126,9 +139,15 @@ class ApiContractTest {
                 "v1/me/lists/{listId}",
                 "v1/me/lists/{listId}/games",
                 "v1/me/lists/{listId}/games/{gameId}",
+                // ProfileEndpoints builds these from a handle and a list ID, which it validates.
+                "v1/profiles/{handle}",
+                "v1/profiles/{handle}/games",
+                "v1/profiles/{handle}/wishlist",
+                "v1/profiles/{handle}/lists",
+                "v1/profiles/{handle}/lists/{listId}",
             ).map { "/$it" }
         // GamerPowerRemote.giveaway appends the ID to the list path.
-        val expected = endpoints + auth + library + templated + "/${ApiConfig.Endpoints.GIVEAWAYS}/{id}"
+        val expected = endpoints + auth + library + profile + templated + "/${ApiConfig.Endpoints.GIVEAWAYS}/{id}"
         assertEquals(expected.toSortedSet(), contract.paths.toSortedSet())
     }
 
@@ -215,13 +234,27 @@ class ApiContractTest {
                 "SyncRequest" to SyncRequest.serializer().descriptor,
                 "SyncChangeResult" to SyncChangeResult.serializer().descriptor,
                 "SyncResponse" to SyncResponse.serializer().descriptor,
-            )
+            ) + profileModels()
         assertEquals(models.keys.toSortedSet(), contract.schemas.keys.toSortedSet())
         models.forEach { (name, descriptor) ->
             val fields = (0 until descriptor.elementsCount).map(descriptor::getElementName)
             assertEquals(fields.toSortedSet(), contract.propertyNames(name).toSortedSet(), name)
         }
     }
+
+    // The player's own settings and anyone's public profile.
+    private fun profileModels(): Map<String, SerialDescriptor> =
+        mapOf(
+            "MyProfile" to MyProfile.serializer().descriptor,
+            "ProfileChange" to ProfileChange.serializer().descriptor,
+            "PublicProfile" to PublicProfile.serializer().descriptor,
+            "PublicGame" to PublicGame.serializer().descriptor,
+            "PublicGamesPage" to PublicGamesPage.serializer().descriptor,
+            "PublicList" to PublicList.serializer().descriptor,
+            "PublicListCard" to PublicListCard.serializer().descriptor,
+            "PublicListsPage" to PublicListsPage.serializer().descriptor,
+            "PublicListPage" to PublicListPage.serializer().descriptor,
+        )
 
     @Test
     fun gameKindsMatchTheContract() {

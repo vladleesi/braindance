@@ -9,4 +9,6 @@ data class ListSummary(
     val description: String?,
     val gameCount: Int,
     val coverUrls: List<String>,
+    /** Whether the list shows on the owner's public profile. */
+    val isPublic: Boolean = false,
 )

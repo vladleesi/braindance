@@ -50,6 +50,7 @@ function themeOnlyPreferences(light: boolean): Preferences {
     return {
         theme: { state: store(view), choose: () => {} },
         libraryView: { state: store("grid"), choose: () => {} },
+        changelogSeen: { state: store(null), markSeen: () => {} },
     } as unknown as Preferences;
 }
 

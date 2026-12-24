@@ -17,6 +17,8 @@ import dev.vladleesi.braindanceapp.testing.mockBackendClient
 import dev.vladleesi.braindanceapp.testing.respondJson
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -57,9 +59,24 @@ class AccountViewModelTest : ViewModelTest() {
                 }
             val remote = AuthRemote(client)
             session =
-                SessionManager(remote, MemoryTokenStore(), clock = FixedClock(Instant.fromEpochSeconds(1_800_000_000)))
+                SessionManager(
+                    remote,
+                    MemoryTokenStore(),
+                    clock = FixedClock(Instant.fromEpochSeconds(1_800_000_000)),
+                    revokeScope =
+                        CoroutineScope(
+                            SupervisorJob() + dispatcher,
+                        ),
+                )
             session.signedIn(TokenResponse("a", 900, "r", "s", "u"))
-            val viewModel = AccountViewModel(AuthRepository(remote, session, DeviceName { null }))
+            val viewModel =
+                AccountViewModel(
+                    AuthRepository(
+                        remote,
+                        session,
+                        DeviceName { null },
+                    ),
+                )
 
             viewModel.newRecoveryCodes()
             advanceUntilIdle()
@@ -449,9 +466,24 @@ class AccountViewModelTest : ViewModelTest() {
                 }
             }
         val remote = AuthRemote(client)
-        session = SessionManager(remote, MemoryTokenStore(), clock = FixedClock(Instant.fromEpochSeconds(NOW)))
+        session =
+            SessionManager(
+                remote,
+                MemoryTokenStore(),
+                clock = FixedClock(Instant.fromEpochSeconds(NOW)),
+                revokeScope =
+                    CoroutineScope(
+                        SupervisorJob() + dispatcher,
+                    ),
+            )
         session.signedIn(TokenResponse("a", 900, "r", "s", "u"))
-        return AccountViewModel(AuthRepository(remote, session, DeviceName { null }))
+        return AccountViewModel(
+            AuthRepository(
+                remote,
+                session,
+                DeviceName { null },
+            ),
+        )
     }
 
     private suspend fun TestScope.repository(
@@ -486,9 +518,15 @@ class AccountViewModelTest : ViewModelTest() {
                 MemoryTokenStore(),
                 clock = FixedClock(Instant.fromEpochSeconds(NOW)),
                 onEnded = cache::clear,
+                revokeScope = CoroutineScope(SupervisorJob() + dispatcher),
             )
         session.signedIn(TokenResponse("a", 900, "r", "s", "u"))
-        return AuthRepository(remote, session, DeviceName { null }, cache)
+        return AuthRepository(
+            remote,
+            session,
+            DeviceName { null },
+            cache,
+        )
     }
 
     private suspend fun TestScope.viewModel(
@@ -538,9 +576,24 @@ class AccountViewModelTest : ViewModelTest() {
                 }
             }
         val remote = AuthRemote(client)
-        session = SessionManager(remote, MemoryTokenStore(), clock = FixedClock(Instant.fromEpochSeconds(NOW)))
+        session =
+            SessionManager(
+                remote,
+                MemoryTokenStore(),
+                clock = FixedClock(Instant.fromEpochSeconds(NOW)),
+                revokeScope =
+                    CoroutineScope(
+                        SupervisorJob() + dispatcher,
+                    ),
+            )
         session.signedIn(TokenResponse("a", accessExpiresIn, "r", "s", "u"))
-        return AccountViewModel(AuthRepository(remote, session, DeviceName { null }))
+        return AccountViewModel(
+            AuthRepository(
+                remote,
+                session,
+                DeviceName { null },
+            ),
+        )
     }
 
     private companion object {

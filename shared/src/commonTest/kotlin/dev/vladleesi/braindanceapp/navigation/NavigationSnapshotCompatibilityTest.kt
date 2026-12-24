@@ -3,10 +3,15 @@
 package dev.vladleesi.braindanceapp.navigation
 
 import androidx.navigation3.runtime.NavKey
+import dev.vladleesi.braindanceapp.navigation.routes.AccountRoute
 import dev.vladleesi.braindanceapp.navigation.routes.BottomBarRoute
 import dev.vladleesi.braindanceapp.navigation.routes.GameDetailsRoute
 import dev.vladleesi.braindanceapp.navigation.routes.LibraryListRoute
 import dev.vladleesi.braindanceapp.navigation.routes.ProfileRoute
+import dev.vladleesi.braindanceapp.navigation.routes.SettingsProfileRoute
+import dev.vladleesi.braindanceapp.navigation.routes.SettingsSection
+import dev.vladleesi.braindanceapp.navigation.routes.UserRoute
+import dev.vladleesi.braindanceapp.navigation.routes.UserSection
 import kotlinx.serialization.PolymorphicSerializer
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
@@ -36,12 +41,59 @@ class NavigationSnapshotCompatibilityTest {
     }
 
     @Test
+    fun aStackWithTheEarlierProfileAndAccountPagesRestoresThemAsSettingsAndSecurity() {
+        // Written by 0.39 and by 0.40 builds before Settings: the class names are the pages', and they still decode.
+        val saved =
+            """[{"type":"dev.vladleesi.braindanceapp.navigation.routes.ProfileRoute"},""" +
+                """{"type":"dev.vladleesi.braindanceapp.navigation.routes.AccountRoute"}]"""
+
+        val restored = json.decodeFromString(stack, saved)
+
+        assertEquals(listOf<NavKey>(ProfileRoute, AccountRoute), restored)
+        assertEquals(
+            listOf(AppPage.Settings(), AppPage.Settings(SettingsSection.Security)),
+            restored.map { it.toAppPage() },
+        )
+    }
+
+    @Test
+    fun theNewSettingsScreenIsSavedUnderItsOwnNameAndRestored() {
+        val routes = listOf<NavKey>(ProfileRoute, SettingsProfileRoute, AccountRoute)
+
+        val saved = json.encodeToString(stack, routes)
+
+        assertEquals(
+            """[{"type":"dev.vladleesi.braindanceapp.navigation.routes.ProfileRoute"},""" +
+                """{"type":"dev.vladleesi.braindanceapp.navigation.routes.SettingsProfileRoute"},""" +
+                """{"type":"dev.vladleesi.braindanceapp.navigation.routes.AccountRoute"}]""",
+            saved,
+        )
+        assertEquals(routes, json.decodeFromString(stack, saved))
+    }
+
+    @Test
     fun aStackWithAListPageRoundTrips() {
         val routes = listOf<NavKey>(BottomBarRoute.LibraryRoute, LibraryListRoute(listId), GameDetailsRoute(7))
 
         val restored = json.decodeFromString(stack, json.encodeToString(stack, routes))
 
         assertEquals(routes, restored)
+    }
+
+    @Test
+    fun aStackWithAProfileRoundTripsAndSavesOnlyItsAddress() {
+        val routes = listOf<NavKey>(BottomBarRoute.LibraryRoute, UserRoute("ann_plays", UserSection.Lists, listId))
+
+        val saved = json.encodeToString(stack, routes)
+
+        assertEquals(routes, json.decodeFromString(stack, saved))
+        // Nothing of the profile itself is in what the device keeps: not a name, a bio, or a game.
+        assertEquals(
+            """[{"type":"dev.vladleesi.braindanceapp.navigation.routes.BottomBarRoute.LibraryRoute"},""" +
+                """{"type":"dev.vladleesi.braindanceapp.navigation.routes.UserRoute","handle":"ann_plays",""" +
+                """"section":"Lists","listId":"$listId"}]""",
+            saved,
+        )
     }
 
     @Test

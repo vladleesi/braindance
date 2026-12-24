@@ -59,7 +59,9 @@ import dev.vladleesi.braindanceapp.navigation.routes.GiveawayDetailsRoute
 import dev.vladleesi.braindanceapp.navigation.routes.LibraryListRoute
 import dev.vladleesi.braindanceapp.navigation.routes.ProfileRoute
 import dev.vladleesi.braindanceapp.navigation.routes.Route
+import dev.vladleesi.braindanceapp.navigation.routes.SettingsProfileRoute
 import dev.vladleesi.braindanceapp.navigation.routes.SignInRoute
+import dev.vladleesi.braindanceapp.navigation.routes.UserRoute
 import dev.vladleesi.braindanceapp.navigation.routes.registerNestedRoute
 import dev.vladleesi.braindanceapp.navigation.routes.registerTopLevelRoute
 import dev.vladleesi.braindanceapp.navigation.toEntries
@@ -280,11 +282,13 @@ internal fun EntryProviderScope<in Route>.registerRoutes() {
     registerNestedRoute<ProfileRoute>()
     registerNestedRoute<SignInRoute>()
     registerNestedRoute<AccountRoute>()
+    registerNestedRoute<SettingsProfileRoute>()
     registerNestedRoute<GameDetailsRoute>()
     registerNestedRoute<GiveawayDetailsRoute>()
     registerNestedRoute<EventsRoute>()
     registerNestedRoute<CompilationRoute>()
     registerNestedRoute<LibraryListRoute>()
+    registerNestedRoute<UserRoute>()
 }
 
 @Composable

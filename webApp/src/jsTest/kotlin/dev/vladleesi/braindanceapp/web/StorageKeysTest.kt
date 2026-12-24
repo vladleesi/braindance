@@ -24,7 +24,7 @@ internal class StorageKeysTest : FacadeTest() {
             val credentials = FakeCredentials()
             val app = app(credentials = credentials, handler = { request -> backend(request.url.encodedPath) })
 
-            val signIn = app.openSignIn("/profile").alsoDisposeLater { dispose() }
+            val signIn = app.openSignIn("/settings").alsoDisposeLater { dispose() }
             signIn.signInWithGoogle()
             advanceUntilIdle()
             signIn.dispose()

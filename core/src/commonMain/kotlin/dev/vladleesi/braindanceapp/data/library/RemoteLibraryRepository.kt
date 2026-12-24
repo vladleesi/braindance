@@ -43,8 +43,12 @@ import kotlin.uuid.Uuid
 class RemoteLibraryRepository(
     private val remote: LibraryRemote,
     private val sessions: StateFlow<AuthState>,
-    /** Ends the session on this device when the backend refuses it after a refresh. */
-    private val endSession: suspend () -> Unit,
+    /**
+     * Ends the session of the account [endSession] is given on this device when the backend refuses it after a refresh.
+     * It is called only while the work that learned of it is still for that account and this memory's epoch, so a late
+     * answer of an old account never ends the session of a new one (D23). The session manager checks the account again.
+     */
+    private val endSession: suspend (userId: String) -> Unit,
     private val scope: CoroutineScope,
     private val timeSource: TimeSource = TimeSource.Monotonic,
 ) : LibraryRepository,
@@ -255,7 +259,7 @@ class RemoteLibraryRepository(
                 throw error
             } catch (error: LibraryException) {
                 if (epoch != started || signedInUser() != user) return LibraryRead.Dropped
-                return LibraryRead.Failed(readFailure(error.problem))
+                return LibraryRead.Failed(readFailure(error.problem, user))
             } catch (error: ListGoneException) {
                 if (epoch != started || signedInUser() != user) return LibraryRead.Dropped
                 return LibraryRead.Failed(LibraryReadFailure.NotFound)
@@ -268,11 +272,15 @@ class RemoteLibraryRepository(
         return LibraryRead.Value(accept(value, startedAt))
     }
 
-    private suspend fun readFailure(problem: LibraryProblem): LibraryReadFailure =
+    private suspend fun readFailure(
+        problem: LibraryProblem,
+        user: String,
+    ): LibraryReadFailure =
         when (problem) {
             LibraryProblem.SessionEnded -> {
-                // The refresh already ran and the token is still refused: the session is over.
-                endSession()
+                // The refresh already ran and the token is still refused: the session is over. The caller checked that
+                // the read is still for [user] and this epoch.
+                endSession(user)
                 LibraryReadFailure.SignedOut
             }
             LibraryProblem.Network -> LibraryReadFailure.Network
@@ -625,7 +633,8 @@ class RemoteLibraryRepository(
         started: Int,
     ): Settlement {
         if (problem == LibraryProblem.SessionEnded) {
-            endSession()
+            // Only while the work is still for this account and this memory: a late 401 ends nothing else.
+            if (epoch == started && signedInUser() == user) endSession(user)
             return Settlement.Reverted(failure = null)
         }
         if (problem.isLostAnswer()) {
@@ -763,7 +772,8 @@ class RemoteLibraryRepository(
         started: Int,
     ): Settlement {
         if (problem == LibraryProblem.SessionEnded) {
-            endSession()
+            // Only while the work is still for this account and this memory: a late 401 ends nothing else.
+            if (epoch == started && signedInUser() == user) endSession(user)
             return Settlement.Reverted(failure = null)
         }
         if (problem.isLostAnswer()) {
@@ -809,7 +819,18 @@ class RemoteLibraryRepository(
     ) {
         val user = adoptUser() ?: return
         val work = workForList(listId) ?: return
-        work.edit = ListEdit(name, description)
+        work.edit = (work.edit ?: ListEdit()).copy(rename = ListRename(name, description))
+        publish()
+        if (work.job == null) work.job = scope.launch { runListWork(listId, user, work) }
+    }
+
+    override fun setListPublic(
+        listId: String,
+        isPublic: Boolean,
+    ) {
+        val user = adoptUser() ?: return
+        val work = workForList(listId) ?: return
+        work.edit = (work.edit ?: ListEdit()).copy(isPublic = isPublic)
         publish()
         if (work.job == null) work.job = scope.launch { runListWork(listId, user, work) }
     }
@@ -857,16 +878,17 @@ class RemoteLibraryRepository(
                 publish()
                 return
             }
+            val sentEdit = work.edit
             val outcome = sendListStep(step, listId, work)
             if (epoch != started) return
             when (outcome) {
                 is Sent.Done -> {
-                    applyListStep(step, listId, work, outcome.value)
+                    applyListStep(step, listId, work, outcome.value, sentEdit)
                     confirmWrite()
                     if (step == ListStep.Delete) return
                 }
                 is Sent.Failed -> {
-                    settleList(step, listId, work, outcome.problem)
+                    settleList(step, listId, work, outcome.problem, user)
                     if (epoch != started) return
                     if (step == ListStep.Create) return
                     break
@@ -897,7 +919,11 @@ class RemoteLibraryRepository(
                 ListStep.Edit -> {
                     val edit = checkNotNull(work.edit)
                     val change =
-                        ListChange(name = field(edit.name), description = edit.description?.let(::field) ?: clearField)
+                        ListChange(
+                            name = edit.rename?.let { field(it.name) },
+                            description = edit.rename?.let { it.description?.let(::field) ?: clearField },
+                            isPublic = edit.isPublic,
+                        )
                     Sent.Done(remote.updateList(listId, change).toHeader())
                 }
                 ListStep.Delete -> {
@@ -921,6 +947,7 @@ class RemoteLibraryRepository(
         listId: String,
         work: ListWork,
         header: ListHeader?,
+        sentEdit: ListEdit?,
     ) {
         when (step) {
             ListStep.Create -> {
@@ -933,9 +960,9 @@ class RemoteLibraryRepository(
                 }
             }
             ListStep.Edit -> {
-                val edit = work.edit
+                // An edit made while this one was on its way stays, and is sent next.
+                if (work.edit == sentEdit) work.edit = null
                 if (header != null) mutateSummary { it.withList(header) }
-                if (work.edit == edit) work.edit = null
             }
             ListStep.Delete -> {
                 listWork.remove(listId)
@@ -956,6 +983,7 @@ class RemoteLibraryRepository(
         listId: String,
         work: ListWork,
         problem: LibraryProblem,
+        user: String,
     ) {
         val name = visibleList(listId)?.name
         when (step) {
@@ -972,7 +1000,7 @@ class RemoteLibraryRepository(
         }
         if (problem.isListGone() && step != ListStep.Create) dropList(listId)
         if (problem == LibraryProblem.SessionEnded) {
-            scope.launch { endSession() }
+            if (signedInUser() == user) scope.launch { endSession(user) }
         } else {
             post(LibraryNoticeContent.Failed(problem.toFailure(listName = name)), undo = null)
         }
@@ -1163,7 +1191,13 @@ class RemoteLibraryRepository(
             val edit = work.edit
             if (edit != null) {
                 lists =
-                    lists.map { if (it.id == listId) it.copy(name = edit.name, description = edit.description) else it }
+                    lists.map {
+                        if (it.id != listId) return@map it
+                        val renamed =
+                            edit.rename?.let { rename -> it.copy(name = rename.name, description = rename.description) }
+                                ?: it
+                        renamed.copy(isPublic = edit.isPublic ?: renamed.isPublic)
+                    }
             }
             if (work.delete) lists = lists.filterNot { it.id == listId }
         }
@@ -1276,7 +1310,13 @@ private class NewListData(
     val description: String?,
 )
 
-private class ListEdit(
+/** What a list is waiting to change: its name and description, its visibility, or both. */
+private data class ListEdit(
+    val rename: ListRename? = null,
+    val isPublic: Boolean? = null,
+)
+
+private data class ListRename(
     val name: String,
     val description: String?,
 )
@@ -1355,6 +1395,7 @@ private fun LibrarySummary.withList(header: ListHeader): LibrarySummary {
             description = header.description,
             gameCount = header.gameCount,
             coverUrls = existing?.coverUrls.orEmpty(),
+            isPublic = header.isPublic,
         )
     return copy(lists = if (existing == null) lists + shown else lists.map { if (it.id == header.id) shown else it })
 }

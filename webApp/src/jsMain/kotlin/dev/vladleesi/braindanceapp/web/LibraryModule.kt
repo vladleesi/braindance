@@ -23,7 +23,7 @@ internal fun libraryModule(scope: CoroutineScope) =
             RemoteLibraryRepository(
                 remote = LibraryRemote(get()),
                 sessions = sessions.state,
-                endSession = sessions::signedOut,
+                endSession = sessions::endSessionOf,
                 scope = scope,
             )
         } binds arrayOf(LibraryRepository::class, SessionEndListener::class)

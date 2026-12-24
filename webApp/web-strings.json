@@ -292,7 +292,6 @@
         "profile_roadmap": {
             "note": "The About pages' tab, the footer, and the Profile row."
         },
-        "profile_screen_title": {},
         "profile_section_about": {
             "note": "The About section of the profile page and the footer."
         },
@@ -321,6 +320,7 @@
         "releases_this_month": {},
         "releases_upcoming_description": {},
         "releases_upcoming_title": {},
+        "settings_your_profile": {},
         "share_content_description": {},
         "share_link_copied": {},
         "status_alpha": {},
@@ -422,7 +422,9 @@
         "account_recovery_new": {},
         "account_recovery_new_intro": {},
         "account_recovery_new_title": {},
-        "account_remove": {},
+        "account_remove": {
+            "note": "The Remove pill of a sign-in method or a passkey. settings_photo_remove is the photo's."
+        },
         "account_remove_named": {
             "note": "The accessible name of a passkey's Remove pill."
         },
@@ -512,7 +514,9 @@
         "auth_second_factor_app": {},
         "auth_second_factor_passkey": {},
         "auth_second_factor_recovery": {},
-        "auth_second_factor_title": {},
+        "auth_second_factor_title": {
+            "note": "The title of the sign-in step that asks for the second factor."
+        },
         "auth_send_code": {},
         "auth_set_new_password": {},
         "auth_show_password": {},
@@ -617,6 +621,9 @@
         "library_list_private": {
             "note": "The label beside or under an opened list's name. Every list is private for now."
         },
+        "library_list_public": {},
+        "library_list_public_detail": {},
+        "library_list_public_tag": {},
         "library_lists_cap": {
             "note": "The Lists tab and the picker when the account has all the lists it can have."
         },
@@ -693,7 +700,9 @@
             "note": "The Library pages."
         },
         "library_view_grid": {},
-        "library_view_label": {},
+        "library_view_label": {
+            "note": "The name of the Library's Grid and List toggle."
+        },
         "library_view_list": {}
     },
     "home": {
@@ -718,6 +727,63 @@
         "weekday_thursday": {},
         "weekday_tuesday": {},
         "weekday_wednesday": {}
+    },
+    "settings": {
+        "account_two_step": {
+            "note": "The heading of the two-step card in Sign-in and security."
+        },
+        "settings_bio": {},
+        "settings_bio_invalid": {},
+        "settings_discard": {},
+        "settings_display_name": {},
+        "settings_display_name_invalid": {},
+        "settings_guest_description": {},
+        "settings_lists": {
+            "note": "The Lists row of Public profile. library_tab_lists names the Library's tab."
+        },
+        "settings_lists_detail": {},
+        "settings_manage_in_library": {},
+        "settings_photo_change": {},
+        "settings_photo_remove": {
+            "note": "The Remove photo button of Public profile."
+        },
+        "settings_photo_soon": {},
+        "settings_profile_hidden": {},
+        "settings_profile_intro": {},
+        "settings_public_profile": {},
+        "settings_public_profile_detail": {},
+        "settings_save": {},
+        "settings_save_failed": {},
+        "settings_save_failed_network": {},
+        "settings_saved": {},
+        "settings_saving": {
+            "note": "The Save changes button of Public profile while it saves. account_passkey_saving is a passkey's rename."
+        },
+        "settings_security": {},
+        "settings_security_detail": {},
+        "settings_security_intro": {},
+        "settings_show_games": {},
+        "settings_show_games_detail": {},
+        "settings_show_wishlist": {},
+        "settings_show_wishlist_detail": {},
+        "settings_switch_failed": {},
+        "settings_switch_profile_detail": {},
+        "settings_switches_note": {},
+        "settings_too_many_requests": {
+            "note": "Under a Public profile switch or the form when too many changes were sent. library_notice_failed_too_many is the Library's toast."
+        },
+        "settings_username": {},
+        "settings_username_invalid": {},
+        "settings_username_required": {},
+        "settings_username_taken": {},
+        "settings_view": {
+            "note": "The phone's link to your profile, in the bar of Public profile. library_view_label names the Library's Grid and List toggle."
+        },
+        "settings_view_profile": {},
+        "settings_view_your_profile": {},
+        "settings_who_can_see": {},
+        "settings_your_link": {},
+        "settings_youtube_detail": {}
     },
     "webOnly": {
         "strings.close": "The account menu close button. Every Close in strings.xml names its own dialog.",

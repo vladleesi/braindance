@@ -10,6 +10,7 @@ import { changeCount, parseChangelog, platformsOfRelease } from "../components/a
 import { latestRelease, releases } from "../components/about/releases";
 import { isDone } from "../components/about/roadmap";
 import { strings } from "../strings";
+import { fakeApp } from "../testing/fakes";
 import { renderApp } from "../testing/render";
 
 const CHANGELOG = `# Changelog
@@ -119,6 +120,13 @@ describe("The About, Changelog, and Roadmap pages", () => {
     it("show the latest release on Changelog", async () => {
         await renderApp("/changelog");
         expect(screen.getByText(latestRelease.version, { selector: ".bd-release-hero__version" })).toBeTruthy();
+    });
+
+    it("marks this build's release as seen when it opens, for any release, so the New tag goes", async () => {
+        const fake = fakeApp();
+        expect(fake.changelogSeen.get()).toBeNull();
+        await renderApp(`/changelog/${releases[1]?.version}`, fake);
+        expect(fake.changelogSeen.get()).toBe(fake.app.build.version);
     });
 
     it("show an older release at its own address, with a way to the newer one", async () => {

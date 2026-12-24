@@ -28,7 +28,7 @@ class ListFormDialogTest {
                         mode = ListFormMode.New,
                         initialName = "",
                         initialDescription = "",
-                        onSubmit = { _, _ ->
+                        onSubmit = { _, _, _ ->
                             submitted += 1
                             null
                         },
@@ -49,7 +49,13 @@ class ListFormDialogTest {
         runComposeUiTest {
             with(ScreenHarness()) {
                 show {
-                    ListFormDialog(ListFormMode.Edit, "Co-op nights", "", onSubmit = { _, _ -> null }, onDismiss = {})
+                    ListFormDialog(ListFormMode.Edit, "Co-op nights", "", onSubmit = {
+                        _,
+                        _,
+                        _,
+                        ->
+                        null
+                    }, onDismiss = {})
                 }
             }
             waitForIdle()
@@ -62,7 +68,7 @@ class ListFormDialogTest {
         runComposeUiTest {
             with(ScreenHarness()) {
                 show {
-                    ListFormDialog(ListFormMode.New, "", "", onSubmit = { _, _ -> null }, onDismiss = {})
+                    ListFormDialog(ListFormMode.New, "", "", onSubmit = { _, _, _ -> null }, onDismiss = {})
                 }
             }
             waitForIdle()

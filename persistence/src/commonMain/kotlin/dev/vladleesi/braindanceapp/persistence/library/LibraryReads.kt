@@ -43,7 +43,7 @@ internal class LibraryReads(
     suspend fun listHeader(listId: String): ListHeader? {
         val row = lists.get(listId)?.takeIf { it.present } ?: return null
         val name = row.name ?: return null
-        return ListHeader(listId, name, row.description, itemCounts.countInList(listId))
+        return ListHeader(listId, name, row.description, itemCounts.countInList(listId), row.isPublic)
     }
 
     /** One page of a shelf, its rows stamped with [readSequence], the repository's count of changes at the read. */
@@ -210,6 +210,7 @@ internal class LibraryReads(
                                 description = if (statement.isNull(2)) null else statement.getText(2),
                                 gameCount = statement.getLong(LIST_GAME_COUNT).toInt(),
                                 coverUrls = covers[id].orEmpty(),
+                                isPublic = statement.getLong(LIST_IS_PUBLIC) != 0L,
                             ),
                         )
                     }
@@ -257,6 +258,7 @@ internal class LibraryReads(
         private const val SORT_TEXT = 11
         private const val PLAN_DETAIL = 3
         private const val LIST_GAME_COUNT = 3
+        private const val LIST_IS_PUBLIC = 4
 
         fun standingOf(
             shelf: Int?,
@@ -270,7 +272,7 @@ internal class LibraryReads(
 
         private const val LISTS_SQL =
             "SELECT l.id, l.name, l.description, " +
-                "(SELECT COUNT(*) FROM list_items li WHERE li.list_id = l.id AND li.present = 1) " +
+                "(SELECT COUNT(*) FROM list_items li WHERE li.list_id = l.id AND li.present = 1), l.is_public " +
                 "FROM lists l WHERE l.present = 1 AND l.name IS NOT NULL ORDER BY l.created_at ASC, l.id ASC"
 
         // Up to four covers per list, in the order games were added, among games that have a cover (the server's rule).

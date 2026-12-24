@@ -33,6 +33,7 @@ class LibraryLooksTest {
                     ListFormDialog(ListFormMode.Edit, "Co-op nights", "", onSubmit = {
                         _,
                         _,
+                        _,
                         ->
                         null
                     }, onDismiss = {}, onDelete = {})

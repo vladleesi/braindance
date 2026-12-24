@@ -4,9 +4,11 @@ package dev.vladleesi.braindanceapp.ui.auth
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dev.vladleesi.braindanceapp.data.auth.AuthException
 import dev.vladleesi.braindanceapp.data.auth.AuthProblem
 import dev.vladleesi.braindanceapp.data.auth.AuthRepository
 import dev.vladleesi.braindanceapp.data.auth.AuthResult
+import dev.vladleesi.braindanceapp.data.auth.AuthState
 import dev.vladleesi.braindanceapp.data.auth.MAX_EMAIL_LENGTH
 import dev.vladleesi.braindanceapp.data.auth.NativeProvider
 import dev.vladleesi.braindanceapp.data.auth.ProviderCredential
@@ -14,6 +16,7 @@ import dev.vladleesi.braindanceapp.data.auth.SecondFactorMethod
 import dev.vladleesi.braindanceapp.data.auth.SignInStep
 import dev.vladleesi.braindanceapp.data.auth.firstToOffer
 import dev.vladleesi.braindanceapp.data.auth.isPlausibleEmail
+import dev.vladleesi.braindanceapp.logger.BLogger
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -79,6 +82,11 @@ data class SignInUiState(
  * The sign-in flow. One action runs at a time: a second tap while one is busy is ignored, so a code or nonce is never
  * spent twice. Platform pieces (Credential Manager, Sign in with Apple, passkeys) come in as lambdas from the screen,
  * since they need the current activity or window.
+ *
+ * It offers nothing while a session exists: the browser holds one account, and the apps one per install (D24). While
+ * the session is not known yet it is busy and takes no command, and it asks the store itself, treating a store it
+ * cannot read as signed out. Once the session is signed in, and no action of its own is running, it moves to
+ * [SignInStage.Done] and the screen leaves for the next page. An action of its own keeps its result.
  */
 @Suppress("TooManyFunctions")
 class SignInViewModel(
@@ -109,8 +117,64 @@ class SignInViewModel(
     private var job: Job? = null
     private var cooldown: Job? = null
 
+    /** Whether an action of this screen's own is running: its result, not the session's state, ends the step. */
+    private var ownAction = false
+
+    /** Whether the session is not known yet, so the screen is busy and takes no command. */
+    private var waiting = false
+
     init {
         if (browserReturn == BrowserAuthReturn.Completed) completeBrowserSignIn()
+        if (repository.state.value == AuthState.Unknown) {
+            waiting = true
+            mutableState.update { it.copy(busy = true) }
+        }
+        viewModelScope.launch {
+            repository.state.collect { follow(it) }
+        }
+        if (waiting) {
+            viewModelScope.launch {
+                // A store that cannot be read (a locked Keychain) leaves the state unknown: sign-in is offered
+                // as before.
+                try {
+                    repository.restore()
+                } catch (
+                    @Suppress("SwallowedException") error: AuthException,
+                ) {
+                    BLogger.warning(message = "The stored session could not be read: ${error.problem}")
+                }
+                stopWaiting()
+            }
+        }
+    }
+
+    private fun follow(account: AuthState) {
+        when (account) {
+            AuthState.Unknown -> Unit
+            AuthState.SignedOut -> stopWaiting()
+            is AuthState.SignedIn -> {
+                waiting = false
+                if (ownAction) return
+                mutableState.update {
+                    if (it.stage is SignInStage.Done) {
+                        it
+                    } else {
+                        it.copy(
+                            stage = SignInStage.Done(false),
+                            busy = false,
+                            problem = null,
+                            notice = null,
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    private fun stopWaiting() {
+        if (!waiting) return
+        waiting = false
+        if (!ownAction) mutableState.update { it.copy(busy = false) }
     }
 
     fun show(stage: SignInStage) {
@@ -290,10 +354,16 @@ class SignInViewModel(
 
     private fun run(action: suspend () -> Outcome) {
         if (state.value.busy) return
+        ownAction = true
         mutableState.update { it.copy(busy = true, problem = null, notice = null) }
         job =
             viewModelScope.launch {
-                val outcome = action()
+                val outcome =
+                    try {
+                        action()
+                    } finally {
+                        ownAction = false
+                    }
                 mutableState.update { current ->
                     when (outcome) {
                         is Outcome.Next -> current.copy(stage = outcome.stage, busy = false, notice = outcome.notice)
@@ -348,7 +418,9 @@ class SignInViewModel(
     /** A 401 on the second step means the 5-minute pending sign-in ran out, not that a session ended. */
     private fun AuthProblem.inContext(stage: SignInStage): AuthProblem? =
         when {
-            this == AuthProblem.Cancelled -> null
+            // Turning the provider down, or finding that another tab of this browser signed in (the page follows it),
+            // is not a problem to report.
+            this == AuthProblem.Cancelled || this == AuthProblem.AccountChanged -> null
             this == AuthProblem.SessionEnded && stage is SignInStage.SecondFactor -> AuthProblem.Expired
             else -> this
         }

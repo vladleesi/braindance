@@ -2,6 +2,8 @@
 
 package dev.vladleesi.braindanceapp.data.library
 
+import dev.vladleesi.braindanceapp.data.text.RefusedText
+
 /**
  * What the library accepts for text, so screens refuse a bad value before the backend does. The backend checks the same
  * rules (its own `cleanListName`, `cleanListDescription`, and search checks), and a value these functions accept always
@@ -15,14 +17,14 @@ object LibraryRules {
 
     /** A list name as it will be stored: trimmed, 1 to 60 characters, without control characters or line breaks. */
     fun cleanName(text: String): String? =
-        text.trim().takeIf { it.length in 1..MAX_NAME_LENGTH && it.none(Char::isISOControl) }
+        text.trim().takeIf { it.length in 1..MAX_NAME_LENGTH && !RefusedText.isRefused(it) }
 
     /**
      * A list description as it will be stored: trimmed, up to 300 characters, line breaks and tabs allowed. An empty
      * result means "no description": send null instead.
      */
     fun cleanDescription(text: String): String? =
-        text.trim().takeIf { it.length <= MAX_DESCRIPTION_LENGTH && it.none(::isForbiddenInDescription) }
+        text.trim().takeIf { it.length <= MAX_DESCRIPTION_LENGTH && !RefusedText.isRefused(it, DESCRIPTION_CONTROLS) }
 
     /** A search as the backend takes it: trimmed, 1 to 100 characters, without control characters. */
     fun cleanSearch(text: String): String? =
@@ -31,8 +33,7 @@ object LibraryRules {
     /** Whether [text] is a list ID the backend accepts: a lowercase UUID in its canonical form, not the nil UUID. */
     fun isListId(text: String): Boolean = text.length == UUID_LENGTH && UUID.matches(text) && text != NIL_UUID
 
-    private fun isForbiddenInDescription(char: Char) =
-        char.isISOControl() && char != '\n' && char != '\t' && char != '\r'
+    private val DESCRIPTION_CONTROLS = setOf('\n', '\t', '\r')
 
     private const val UUID_LENGTH = 36
     private const val NIL_UUID = "00000000-0000-0000-0000-000000000000"

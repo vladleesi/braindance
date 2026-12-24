@@ -151,7 +151,7 @@ internal class SyncEngine(
             if (!context.moreWork) refreshLimits(kind, context)
             return refused ?: RunOutcome.Finished
         } catch (error: LibraryException) {
-            return failed(error.problem)
+            return failed(error.problem, context)
         } catch (error: FeedContractException) {
             BLogger.warning(message = "The library feed broke its contract")
             return RunOutcome.Failed(LibraryFailure.Other, retryAfter = null, unreadable = true)
@@ -167,11 +167,16 @@ internal class SyncEngine(
         }
     }
 
-    private suspend fun failed(problem: LibraryProblem): RunOutcome =
+    private suspend fun failed(
+        problem: LibraryProblem,
+        context: RunContext,
+    ): RunOutcome =
         when (problem) {
             LibraryProblem.SessionEnded -> {
-                // The manager's own sign-out must finish even though it cancels this run.
-                withContext(NonCancellable) { endSession() }
+                // Only a run of the account that is still the current one ends its session: a late answer of an
+                // older account must not sign out the one that came after. The manager's own sign-out must finish
+                // even though it cancels this run.
+                if (epoch() == context.epoch) withContext(NonCancellable) { endSession() }
                 RunOutcome.SessionEnded
             }
             LibraryProblem.Network -> RunOutcome.Failed(LibraryFailure.Network, null)

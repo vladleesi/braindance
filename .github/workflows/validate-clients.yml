@@ -155,6 +155,32 @@ jobs:
               | grep -q 'rel="modulepreload" crossorigin href="[^"]*assets/[^"]*\.js"' || fail "$page names no code."
           done
           grep -q '<meta name="robots" content="noindex">' 404.html || fail "404.html must not be indexed."
+          # The legal pages are folders, which the loops above do not see. They load nothing from the app: a policy
+          # that allows no script, one stylesheet, no inline style, and no script. The logo is the one every account
+          # email loads, so its bytes stay as they were.
+          for file in privacy/index.html privacy/services/index.html terms/index.html legal.css \
+            email/braindance-wordmark.png; do
+            [ -f "$file" ] || fail "$file is missing."
+          done
+          legal_policy="default-src 'none'; img-src 'self'; style-src 'self'; base-uri 'self'; form-action 'none'"
+          for page in privacy/index.html privacy/services/index.html terms/index.html; do
+            [ "$(grep -c '<title>' "$page")" -eq 1 ] || fail "$page must have exactly one title."
+            grep -qF "content=\"$legal_policy\"" "$page" ||
+              fail "$page must carry the legal pages' content security policy."
+            grep -qF '<link rel="stylesheet" href="/legal.css">' "$page" || fail "$page must load legal.css."
+            if grep -Eq '<script|<style| style=' "$page"; then fail "$page must have no script or inline style."; fi
+          done
+          [ "$(sha256sum email/braindance-wordmark.png | cut -d ' ' -f 1)" \
+            = b0184bc43bc7977abb864d12b26fd8216087ba91f1d52464cdde07e3fe77e0cf ] \
+            || fail "The email logo must stay byte for byte what past emails loaded."
+          if grep -q 'privacy/services' sitemap.xml robots.txt; then fail "The services list must stay out of both."; fi
+          # One file for Android on this host: opening links, and sign-in with the credentials the app shares.
+          jq -e 'length == 1 and .[0].target.namespace == "android_app"
+            and .[0].target.package_name == "dev.vladleesi.braindanceapp"
+            and (.[0].target.sha256_cert_fingerprints | length) >= 1
+            and (.[0].relation | sort) == ["delegate_permission/common.get_login_creds",
+              "delegate_permission/common.handle_all_urls"]' .well-known/assetlinks.json > /dev/null \
+            || fail "assetlinks.json must grant link opening and sign-in to the release app, and nothing else."
 
       # The page's content security policy and the Cloudflare Pages headers are the browser's main defenses. Fail when
       # a change weakens them; a deliberate change updates this check together with the policy.
@@ -210,13 +236,15 @@ jobs:
           retention-days: 1
 
       # The main journeys on the app's sample data. The fixtures build replaces the production one in the build
-      # directory, so it runs after the production build was stored.
+      # directory, so it runs after the production build was stored. Its staging web origin is a placeholder: a list
+      # page offers Share only on a build that knows where the web app is served, as the Android job's builds do.
       - name: Test Web Journeys
         env:
           ORG_GRADLE_PROJECT_API_FIXTURES: 'true'
           ORG_GRADLE_PROJECT_WEB_ENVIRONMENT: staging
           ORG_GRADLE_PROJECT_BACKEND_BASE_URL: ''
           ORG_GRADLE_PROJECT_WEB_APP_URL: ''
+          ORG_GRADLE_PROJECT_STAGING_WEB_APP_URL: https://app.example.test
         run: ./gradlew :webApp:webE2e --stacktrace
 
       - name: Store Web Journey Failures

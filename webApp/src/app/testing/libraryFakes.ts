@@ -125,7 +125,14 @@ export function libraryView(
 export function libraryListView(overrides: Partial<Record<keyof LibraryListView, unknown>> = {}): LibraryListView {
     return {
         account: LibraryAccountKind.SignedIn,
-        header: { id: LIST_ID, name: "Co-op nights", description: "Games for Friday", count: 2, countText: "2" },
+        header: {
+            id: LIST_ID,
+            name: "Co-op nights",
+            description: "Games for Friday",
+            count: 2,
+            countText: "2",
+            isPublic: false,
+        },
         overview: overviewView(),
         notFound: false,
         shareUrl: `https://braindancegg.com/lists/${LIST_ID}`,
@@ -223,6 +230,7 @@ export interface FakeLibraryList {
     retry: ReturnType<typeof vi.fn>;
     createList: ReturnType<typeof vi.fn>;
     edit: ReturnType<typeof vi.fn>;
+    setPublic: ReturnType<typeof vi.fn>;
     delete: ReturnType<typeof vi.fn>;
 }
 
@@ -239,6 +247,7 @@ export function fakeLibraryList(listId: string): FakeLibraryList {
         retry: vi.fn(),
         createList: vi.fn(() => ({ id: LIST_ID, problem: null, path: `/lists/${LIST_ID}` })),
         edit: vi.fn(() => null),
+        setPublic: vi.fn(),
         delete: vi.fn(),
     };
 }

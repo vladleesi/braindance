@@ -88,7 +88,8 @@ private fun AuthProblem.code(): AuthProblemCode =
         is AuthProblem.StepUpRequired -> AuthProblemCode.StepUpRequired
         is AuthProblem.TooManyAttempts -> AuthProblemCode.TooManyAttempts
         AuthProblem.ClientCheckFailed -> AuthProblemCode.ClientCheckFailed
-        AuthProblem.Cancelled -> AuthProblemCode.Cancelled
+        // Another tab holds an account: the page follows it, so this screen shows nothing, as when a person cancels.
+        AuthProblem.Cancelled, AuthProblem.AccountChanged -> AuthProblemCode.Cancelled
         AuthProblem.Unsupported -> AuthProblemCode.Unsupported
         AuthProblem.Network -> AuthProblemCode.Network
         AuthProblem.Unavailable -> AuthProblemCode.Unavailable

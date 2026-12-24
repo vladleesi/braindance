@@ -11,6 +11,7 @@ import dev.vladleesi.braindanceapp.data.auth.MAX_SECRET_LENGTH
 import dev.vladleesi.braindanceapp.data.auth.NativeProvider
 import dev.vladleesi.braindanceapp.data.auth.isProviderSignInUrl
 import dev.vladleesi.braindanceapp.navigation.AppPage
+import dev.vladleesi.braindanceapp.navigation.routes.SettingsSection
 import dev.vladleesi.braindanceapp.navigation.toWebPath
 import dev.vladleesi.braindanceapp.ui.account.AccountMethodRow
 import dev.vladleesi.braindanceapp.ui.account.AccountPanel
@@ -376,6 +377,6 @@ class AccountScreen internal constructor(
         )
 
     private companion object {
-        val ACCOUNT_RETURN = AppPage.Account.toWebPath()
+        val ACCOUNT_RETURN = AppPage.Settings(SettingsSection.Security).toWebPath()
     }
 }

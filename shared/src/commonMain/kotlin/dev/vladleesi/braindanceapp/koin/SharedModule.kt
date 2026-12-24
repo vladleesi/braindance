@@ -6,6 +6,7 @@ import dev.vladleesi.braindanceapp.data.config.AppEndpoints
 import dev.vladleesi.braindanceapp.logger.BLogger
 import dev.vladleesi.braindanceapp.navigation.routes.EventsRoute
 import dev.vladleesi.braindanceapp.navigation.routes.LibrarySection
+import dev.vladleesi.braindanceapp.navigation.routes.UserSection
 import dev.vladleesi.braindanceapp.persistence.persistenceModule
 import dev.vladleesi.braindanceapp.ui.account.AccountViewModel
 import dev.vladleesi.braindanceapp.ui.auth.SignInViewModel
@@ -24,7 +25,10 @@ import dev.vladleesi.braindanceapp.ui.library.ForegroundHosts
 import dev.vladleesi.braindanceapp.ui.library.GameLibraryViewModel
 import dev.vladleesi.braindanceapp.ui.library.LibraryListViewModel
 import dev.vladleesi.braindanceapp.ui.library.LibraryViewModel
+import dev.vladleesi.braindanceapp.ui.profile.OwnProfileViewModel
 import dev.vladleesi.braindanceapp.ui.profile.ProfileAccountViewModel
+import dev.vladleesi.braindanceapp.ui.profile.ProfileSettingsViewModel
+import dev.vladleesi.braindanceapp.ui.profile.PublicProfileViewModel
 import dev.vladleesi.braindanceapp.ui.search.GameSearchViewModel
 import kotlinx.coroutines.flow.StateFlow
 import org.koin.core.KoinApplication
@@ -85,7 +89,14 @@ private val viewModelModule =
         viewModel { SignInViewModel(repository = get()) }
         viewModel { AccountViewModel(repository = get(), outbox = get()) }
         viewModel { (section: LibrarySection) -> LibraryViewModel(section = section, repository = get()) }
-        viewModel { (listId: String) -> LibraryListViewModel(listId = listId, repository = get()) }
+        viewModel { (listId: String) ->
+            LibraryListViewModel(listId = listId, repository = get(), profiles = get())
+        }
+        viewModel { (handle: String, section: UserSection, listId: String?) ->
+            PublicProfileViewModel(handle, section, listId, profiles = get(), auth = get())
+        }
+        viewModel { ProfileSettingsViewModel(profiles = get(), auth = get()) }
+        viewModel { OwnProfileViewModel(profiles = get(), auth = get()) }
         viewModel { CollectionPickerViewModel(repository = get()) }
         viewModel { (gameIds: StateFlow<Long>) -> GameLibraryViewModel(gameIds = gameIds, repository = get()) }
         viewModel { ProfileAccountViewModel(repository = get()) }

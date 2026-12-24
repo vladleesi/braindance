@@ -24,7 +24,6 @@ import {
     discoverView,
     eventCard,
     eventsView,
-    type FakeApp,
     fakeApp,
     game,
     giveaway,
@@ -34,7 +33,6 @@ import {
     listView,
     releaseDay,
     searchView,
-    sessionView,
     shelf,
 } from "../testing/fakes";
 import { media } from "../testing/media";
@@ -129,6 +127,9 @@ describe("Home", () => {
             const previous = within(popular).getByRole("button", { name: strings.scrollRow.previous });
             const next = within(popular).getByRole("button", { name: strings.scrollRow.next });
             expect(previous.closest(".bd-section-header")).toBeTruthy();
+            // The full 44px round button, not the small variant a dialog's Close uses.
+            expect(previous.className).not.toContain("bd-icon-button--sm");
+            expect(next.className).not.toContain("bd-icon-button--sm");
             expect(previous.getAttribute("aria-disabled")).toBe("true");
             expect(next.getAttribute("aria-disabled")).toBeNull();
 
@@ -880,48 +881,13 @@ describe("Planned tabs", () => {
         expect(document.querySelector(".bd-toast")?.textContent).toContain(strings.news.sourcesComingSoon);
     });
 
-    it("gives the phone's tab bar the large title, Profile, and New list", async () => {
+    it("gives the phone's tab bar the large title, Settings, and New list", async () => {
         media.desktop = false;
         const fake = fakeApp();
         await renderApp("/library", fake);
         expect(screen.getByRole("heading", { level: 1, name: strings.pages.Library })).toBeTruthy();
-        expect(screen.getByRole("link", { name: strings.profile }).getAttribute("href")).toBe("/profile");
+        expect(screen.getByRole("link", { name: strings.settings }).getAttribute("href")).toBe("/settings");
         expect(screen.getByRole("button", { name: libraryStrings.newList })).toBeTruthy();
-    });
-});
-
-describe("Profile", () => {
-    it("invites a guest to sign in", async () => {
-        await renderApp("/profile");
-        expect(screen.getByRole("heading", { level: 2, name: strings.guest })).toBeTruthy();
-        expect(screen.getByRole("link", { name: strings.signIn }).getAttribute("href")).toBe("/sign-in");
-    });
-
-    it("names the signed-in person and links to Account", async () => {
-        const fake = fakeApp();
-        await renderApp("/profile", fake);
-        act(() => fake.session.set(sessionView({ signedIn: true, label: "Ada" })));
-        expect(screen.getByRole("heading", { level: 2, name: "Ada" })).toBeTruthy();
-        expect(screen.getByRole("link", { name: strings.accountAndSecurity }).getAttribute("href")).toBe("/account");
-    });
-
-    it("chooses the theme through Kotlin", async () => {
-        const fake = fakeApp();
-        await renderApp("/profile", fake);
-        const group = screen.getByRole("radiogroup", { name: strings.profilePage.appearance });
-        await userEvent.click(within(group).getByRole("radio", { name: strings.themeLight }));
-        expect(fake.choose).toHaveBeenCalledTimes(1);
-    });
-
-    it("links the community and legal pages from Kotlin, opening in a new tab", async () => {
-        const fake: FakeApp = fakeApp();
-        await renderApp("/profile", fake);
-        const main = within(screen.getByRole("main"));
-        const discord = main.getByRole("link", { name: new RegExp(strings.discord) });
-        expect(discord.getAttribute("href")).toBe(fake.app.links.discord);
-        expect(discord.getAttribute("rel")).toBe("noopener noreferrer");
-        const support = main.getByRole("link", { name: new RegExp(strings.contactSupport) });
-        expect(support.getAttribute("href")).toBe(fake.app.links.supportMail);
     });
 });
 

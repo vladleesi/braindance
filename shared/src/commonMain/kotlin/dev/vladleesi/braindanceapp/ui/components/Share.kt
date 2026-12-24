@@ -43,6 +43,7 @@ import dev.vladleesi.braindanceapp.resources.share_event_message
 import dev.vladleesi.braindanceapp.resources.share_game_message
 import dev.vladleesi.braindanceapp.resources.share_giveaway_message
 import dev.vladleesi.braindanceapp.resources.share_link_copied
+import dev.vladleesi.braindanceapp.resources.share_profile_message
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.Dimens
 import dev.vladleesi.braindanceapp.ui.style.background
@@ -213,6 +214,7 @@ private val ShareTarget.shareMessageResource: StringResource
             is ShareTarget.CompilationList -> Res.string.share_compilation_message
             // A list's name, then its link, as for Home's lists.
             is ShareTarget.LibraryList -> Res.string.share_compilation_message
+            is ShareTarget.UserProfile -> Res.string.share_profile_message
         }
 
 @Preview

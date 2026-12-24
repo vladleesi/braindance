@@ -17,13 +17,22 @@ const LIMITS = {
     // excess of 21.8 KB was rounded up to 30 KB. Raised to 531 KB on 2026-12-20, with the owner's approval: the shared
     // editions rule in Kotlin and the header's alpha label took it from 529.9 KB to 530.2 KB. Raised to 532 KB on
     // 2026-12-21, with the owner's approval: the About, Changelog, and Roadmap routes, their links in the footer and
-    // account menu, and their strings took it from 530.6 KB to 531.8 KB.
-    initial: 532 * KB,
+    // account menu, and their strings took it from 530.6 KB to 531.8 KB. Raised to 556 KB on 2026-12-22, with the
+    // owner's approval: public profiles in 0.40.0 (their Kotlin models, repository, and view models) took it from
+    // 531.0 KB to 551.5 KB, and the game details change needs room beside them. Raised to 557 KB on 2026-12-23, with
+    // the owner's approval: signing out at once, with the pending-revoke marker that keeps a browser signed out after a
+    // failed revoke and the retries that send it again, took it to 556.5 KB (569,843 bytes against the 569,344 of 556
+    // KB), after about 650 bytes of savings that change no behaviour.
+    initial: 557 * KB,
     initialTarget: 400 * KB,
     // P2: the Kotlin part of the bundle. Raised from 350 KB to 390 KB for the 0.40.0 library, with the owner's
     // approval: after trimming, the chunk measured 384.0 KB (347.7 KB without the library), so the excess of 34.0 KB was
-    // rounded up to 40 KB.
-    kotlin: 390 * KB,
+    // rounded up to 40 KB. Raised to 414 KB on 2026-12-22, with the owner's approval: public profiles in 0.40.0 took
+    // the chunk from 389.7 KB to 410.1 KB, and the game details change needs room beside them. Raised to 416 KB on
+    // 2026-12-23, with the owner's approval: signing out at once, with the pending-revoke marker and its retries, took
+    // it to 414.8 KB (424,715 bytes against the 423,936 of 414 KB), after about 650 bytes of savings that change no
+    // behaviour.
+    kotlin: 416 * KB,
     // P3: each page chunk loaded later, and all CSS.
     lazyChunk: 50 * KB,
     css: 40 * KB,
@@ -142,15 +151,20 @@ for (const file of walk(dist)) {
 // page also carries, between page-code markers right before the end of its head, a modulepreload link for its own lazy
 // page chunk and then for every file that chunk imports statically beyond the entry's. Nothing else is hinted: no
 // other kind of link, no CSS, no dynamic import, and no other page's code: the first link must be the chunk of the page
-// module the page file opens, and sign-in and account code appears only in the two pages that open it.
+// module the page file opens, and sign-in and account code appears only in the sign-in page, which names it.
+// A page file that is not an app page, the standalone 404 page and the legal pages, loads no app code and has no page
+// code block. It is held to a stricter rule instead: no script of any kind, and no preload, modulepreload, prefetch,
+// preconnect, dns-prefetch or prerender link. A page that should carry app code fails that rule by its script, so the
+// exemption cannot hide a missing block.
 const MARKER_START = "<!-- page-code:start -->";
 const MARKER_END = "<!-- page-code:end -->";
 const pageCodeLink = /^<link rel="modulepreload" crossorigin href="([^"]+)">$/;
-// The pages whose own code, by chunk name, may include each sign-in chunk.
+// The pages whose own code, by chunk name, may include each sign-in chunk. Sign-in and security is a part of Settings
+// that loads its own chunk when it opens, so no page names it, and Settings never names the sign-in chunks.
 const AUTH_CHUNK_PAGES = {
     SignInPage: ["SignInPage"],
-    AccountPage: ["AccountPage"],
-    AuthParts: ["SignInPage", "AccountPage"],
+    SecurityPage: [],
+    AuthParts: ["SignInPage"],
 };
 const pageCode = [];
 
@@ -206,7 +220,7 @@ function checkHints(name) {
     const expectedChunk = pageChunkNames.get(name);
     if (expectedChunk === undefined) failures.push(`P5: no page module is known for ${name}`);
     for (const file of files) {
-        const authChunk = file.match(/^assets\/(SignInPage|AccountPage|AuthParts)-/)?.[1];
+        const authChunk = file.match(/^assets\/(SignInPage|SecurityPage|AuthParts)-/)?.[1];
         if (authChunk !== undefined && !AUTH_CHUNK_PAGES[authChunk]?.includes(expectedChunk ?? "")) {
             failures.push(
                 `P5: the page-code block of ${name} names ${file}, which only the sign-in and account pages may name`,
@@ -237,12 +251,27 @@ function checkHints(name) {
     pageCode.push({ name, files, size: files.reduce((sum, file) => sum + gzip(file), 0) });
 }
 
-// Every page file, in folders too: the library's pages are library/<x>.html.
+const HINT_RELS = /^(?:preload|modulepreload|prefetch|preconnect|dns-prefetch|prerender)$/i;
+
+/** A page file that loads no app code: no script at all, and no link that asks the browser to fetch ahead. */
+function checkNoAppCode(name) {
+    const page = readFileSync(join(dist, name), "utf8");
+    if (/<script\b/i.test(page)) failures.push(`P5: ${name} loads no app code, so it must contain no script`);
+    for (const [tag] of page.matchAll(/<link\b[^>]*>/gi)) {
+        const rel = tag.match(/\brel\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
+        const kinds = (rel?.[1] ?? rel?.[2] ?? rel?.[3] ?? "").split(/\s+/);
+        if (kinds.some((kind) => HINT_RELS.test(kind))) failures.push(`P5: ${name} has a hint link: ${tag}`);
+    }
+}
+
+// Every page file, in folders too: the library's pages are library/<x>.html. An app page is one that the build names a
+// page module for.
 for (const name of [...walk(dist)]
     .map((file) => file.split(sep).join("/"))
-    .filter((file) => file.endsWith(".html") && file !== "404.html")
+    .filter((file) => file.endsWith(".html"))
     .sort()) {
-    checkHints(name);
+    if (pageChunkNames.has(name)) checkHints(name);
+    else checkNoAppCode(name);
 }
 
 function* walk(folder) {

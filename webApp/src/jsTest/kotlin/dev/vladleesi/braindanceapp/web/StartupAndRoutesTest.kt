@@ -3,6 +3,7 @@
 package dev.vladleesi.braindanceapp.web
 
 import dev.vladleesi.braindanceapp.data.auth.AuthProblem
+import dev.vladleesi.braindanceapp.data.auth.RefreshLock
 import dev.vladleesi.braindanceapp.data.games.GameKind
 import dev.vladleesi.braindanceapp.navigation.BrowserReturnPath
 import dev.vladleesi.braindanceapp.navigation.BrowserReturnPath.Companion.RETURN_PATH_KEY
@@ -23,6 +24,7 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.yield
+import org.koin.dsl.module
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -51,9 +53,14 @@ internal class StartupAndRoutesTest : FacadeTest() {
             "/library/playing" to "/library/playing",
             "/library/lists" to "/library/lists",
             "/lists/4b1f3a2e-0c5d-4e6f-8a7b-9c0d1e2f3a4b" to "/lists/4b1f3a2e-0c5d-4e6f-8a7b-9c0d1e2f3a4b",
-            "/profile" to "/profile",
+            "/settings" to "/settings",
+            "/settings/profile" to "/settings/profile",
+            "/settings/security" to "/settings/security",
+            "/settings/appearance" to "/settings/appearance",
+            // The pages Settings replaced open it, and their address is rewritten to the new one.
+            "/profile" to "/settings",
+            "/account" to "/settings/security",
             "/sign-in" to "/sign-in",
-            "/account" to "/account",
             "/all-time" to "/all-time",
             "/popular/" to "/popular",
             "/games/1942/" to "/games/1942",
@@ -71,6 +78,12 @@ internal class StartupAndRoutesTest : FacadeTest() {
             "4b1f3a2e-0c5d-4e6f-8a7b-9c0d1e2f3a4b",
             routes.resolve("/lists/4b1f3a2e-0c5d-4e6f-8a7b-9c0d1e2f3a4b")?.listId,
         )
+        assertEquals(PageKind.Settings, routes.resolve("/settings")?.kind)
+        assertEquals(null, routes.resolve("/settings")?.settings)
+        assertEquals(null, routes.resolve("/profile")?.settings)
+        assertEquals("Security", routes.resolve("/settings/security")?.settings)
+        assertEquals("Security", routes.resolve("/account")?.settings)
+        assertEquals("Appearance", routes.resolve("/settings/appearance")?.settings)
         assertEquals(PageKind.About, routes.resolve("/about")?.kind)
         assertEquals(PageKind.Roadmap, routes.resolve("/roadmap")?.kind)
         assertEquals(PageKind.Changelog, routes.resolve("/changelog")?.kind)
@@ -106,6 +119,11 @@ internal class StartupAndRoutesTest : FacadeTest() {
             "/lists/4B1F3A2E-0C5D-4E6F-8A7B-9C0D1E2F3A4B",
             "/lists/00000000-0000-0000-0000-000000000000",
             "/library/other",
+            "/settings/other",
+            "/settings/Profile",
+            "/settings/profile/x",
+            "/settingsx",
+            "/account/x",
             "https://evil.example/",
             "/" + "a".repeat(5_000),
         ).forEach { path -> assertNull(routes.resolve(path), path.take(40)) }
@@ -131,15 +149,19 @@ internal class StartupAndRoutesTest : FacadeTest() {
         )
         assertEquals("/library", routes.libraryList("not-a-list"), "a value that is not a list ID is not an address")
         assertEquals(
-            listOf("/profile", "/sign-in", "/account", "/releases", "/news", "/library"),
+            listOf("/settings", "/settings/profile", "/settings/security", "/settings/appearance", "/sign-in"),
             listOf(
-                routes.profile(),
+                routes.settings(),
+                routes.settingsPart("Profile"),
+                routes.settingsPart("Security"),
+                routes.settingsPart("Appearance"),
                 routes.signIn(),
-                routes.account(),
-                routes.releases(),
-                routes.news(),
-                routes.library(),
             ),
+        )
+        assertEquals("/settings", routes.settingsPart("Other"), "a name that is no part is Settings itself")
+        assertEquals(
+            listOf("/releases", "/news", "/library"),
+            listOf(routes.releases(), routes.news(), routes.library()),
         )
     }
 
@@ -187,8 +209,13 @@ internal class StartupAndRoutesTest : FacadeTest() {
             val fetches = countFetches()
             try {
                 val app =
-                    createBraindance(testConfig(apiBaseUrl = ""), WebServices(credentials = FakeCredentials()), null)
-                        .alsoDisposeLater { close() }
+                    createBraindance(
+                        testConfig(apiBaseUrl = ""),
+                        WebServices(credentials = FakeCredentials()),
+                        null,
+                        // The browser's Web Locks settle in real time, which the test scheduler never reaches.
+                        overrides = listOf(module { single<RefreshLock> { RefreshLock.None } }),
+                    ).alsoDisposeLater { close() }
                 val home = app.openHome().alsoDisposeLater { dispose() }
                 val signIn = app.openSignIn(null).alsoDisposeLater { dispose() }
                 runCurrent()
@@ -282,7 +309,7 @@ internal class StartupAndRoutesTest : FacadeTest() {
         }
 
     @Test
-    fun aConnectReturnGoesToTheAccountPageOnceWithoutOpeningSignIn() =
+    fun aConnectReturnGoesToSecurityOnceWithoutOpeningSignIn() =
         runFacadeTest {
             val app = app(browserReturn = BrowserAuthReturn.AccountReturn.Linked("google")) { json("{}") }
 

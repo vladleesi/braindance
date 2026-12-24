@@ -479,7 +479,7 @@ private fun StepUpPanel(
             AuthLink(stringResource(Res.string.auth_use_passkey), actions::stepUpWithPasskey, enabled = !state.busy)
         }
         if (!panel.withAuthenticator) {
-            AuthLink(stringResource(Res.string.account_sign_in_again), { viewModel?.signOut() }, enabled = !state.busy)
+            AuthLink(stringResource(Res.string.account_sign_in_again), actions::signInAgain, enabled = !state.busy)
         }
         CancelLink(state, actions)
     }

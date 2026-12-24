@@ -6,6 +6,7 @@ import dev.vladleesi.braindanceapp.data.auth.AuthException
 import dev.vladleesi.braindanceapp.data.auth.AuthProblem
 import dev.vladleesi.braindanceapp.data.auth.AuthRemote
 import dev.vladleesi.braindanceapp.data.auth.AuthRepository
+import dev.vladleesi.braindanceapp.data.auth.Browser
 import dev.vladleesi.braindanceapp.data.auth.DeviceName
 import dev.vladleesi.braindanceapp.data.auth.FixedClock
 import dev.vladleesi.braindanceapp.data.auth.MAX_EMAIL_LENGTH
@@ -13,11 +14,15 @@ import dev.vladleesi.braindanceapp.data.auth.MemoryTokenStore
 import dev.vladleesi.braindanceapp.data.auth.NativeProvider
 import dev.vladleesi.braindanceapp.data.auth.SecondFactorMethod
 import dev.vladleesi.braindanceapp.data.auth.SessionManager
+import dev.vladleesi.braindanceapp.data.auth.StoredSession
+import dev.vladleesi.braindanceapp.data.auth.TokenResponse
 import dev.vladleesi.braindanceapp.testing.ViewModelTest
 import dev.vladleesi.braindanceapp.testing.mockBackendClient
 import dev.vladleesi.braindanceapp.testing.respondJson
 import io.ktor.http.HttpStatusCode
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
@@ -26,6 +31,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Instant
 import dev.vladleesi.braindanceapp.data.auth.SecondFactorMethod.RecoveryCode as Recovery
 
@@ -369,11 +375,169 @@ class SignInViewModelTest : ViewModelTest() {
         assertEquals(AuthProblem.Expired, AuthProblem.fromWebSignInError(null))
     }
 
-    private fun TestScope.viewModel(
+    // One account per browser (D24, A1, A2, A5)
+
+    private val ann = StoredSession("ann", null, null, 0)
+    private lateinit var lastSession: SessionManager
+
+    @Test
+    fun theScreenWaitsUntilTheSessionIsKnown() =
+        runTest(dispatcher) {
+            val calls = mutableListOf<String>()
+            val viewModel = viewModel(calls = calls, restored = false)
+
+            assertTrue(viewModel.state.value.busy, "no command runs while the session is not known")
+            viewModel.onEmailChanged("ann@example.test")
+            viewModel.continueWithEmail()
+            assertEquals(SignInStage.Options, viewModel.state.value.stage)
+
+            advanceUntilIdle()
+
+            assertFalse(viewModel.state.value.busy, "a guest is offered sign-in once the session is known")
+            assertEquals(SignInStage.Options, viewModel.state.value.stage)
+            assertEquals(emptyList(), calls)
+        }
+
+    @Test
+    fun aScreenOpenedWhileSignedInLeavesInsteadOfOfferingAnything() =
+        runTest(dispatcher) {
+            val store = MemoryTokenStore().apply { session = ann }
+            val calls = mutableListOf<String>()
+            val viewModel = viewModel(calls = calls, store = store, restored = false)
+
+            advanceUntilIdle()
+
+            assertEquals(SignInStage.Done(newUser = false), viewModel.state.value.stage)
+            assertFalse(viewModel.state.value.busy)
+            assertEquals(emptyList(), calls, "nothing was sent")
+        }
+
+    @Test
+    fun aScreenThatIsOpenWhenAnotherTabSignsInLeaves() =
+        runTest(dispatcher) {
+            val store = MemoryTokenStore()
+            val viewModel = viewModel(store = store)
+            viewModel.onEmailChanged("ann@example.test")
+            viewModel.continueWithEmail()
+            assertEquals(SignInStage.EmailSignIn, viewModel.state.value.stage)
+
+            lastSession.signedIn(TokenResponse("a", 900, null, "s", "ann"))
+            advanceUntilIdle()
+
+            assertEquals(SignInStage.Done(newUser = false), viewModel.state.value.stage)
+        }
+
+    @Test
+    fun aStoreThatCannotBeReadStillOffersSignIn() =
+        runTest(dispatcher) {
+            val unreadable =
+                object : MemoryTokenStore() {
+                    override suspend fun read(): StoredSession? = throw IllegalStateException("locked")
+                }
+            val viewModel = viewModel(store = unreadable, restored = false)
+
+            advanceUntilIdle()
+
+            assertFalse(viewModel.state.value.busy)
+            assertEquals(SignInStage.Options, viewModel.state.value.stage)
+        }
+
+    @Test
+    fun theMarkersOfAReturnNeverShowAStepWhileAnAccountIsSignedIn() =
+        runTest(dispatcher) {
+            val second =
+                viewModel(
+                    BrowserAuthReturn.SecondFactor(setOf(SecondFactorMethod.AuthenticatorApp)),
+                    store = MemoryTokenStore().apply { session = ann },
+                    restored = false,
+                )
+            val failed =
+                viewModel(
+                    BrowserAuthReturn.Failed(AuthProblem.Unavailable),
+                    store = MemoryTokenStore().apply { session = ann },
+                    restored = false,
+                )
+
+            advanceUntilIdle()
+
+            assertEquals(SignInStage.Done(newUser = false), second.state.value.stage)
+            assertEquals(SignInStage.Done(newUser = false), failed.state.value.stage)
+            assertNull(failed.state.value.problem, "the error of the return is not shown to the signed-in account")
+        }
+
+    @Test
+    fun theScreenNeverShowsDoneForANewAccountBeforeTheServersAnswerIsIn() =
+        runTest(dispatcher) {
+            val browser = Browser(dispatcher).apply { newUser = true }
+            browser.lock.releaseTakesATurn = true
+            val tab = browser.tab("one")
+            tab.manager.restore()
+            val viewModel = SignInViewModel(tab.repository)
+            val seen = mutableListOf<SignInStage>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                viewModel.state.collect { seen += it.stage }
+            }
+            viewModel.onEmailChanged("ann@example.test")
+            viewModel.continueWithEmail()
+
+            viewModel.signInWithPassword("a long password")
+            advanceUntilIdle()
+
+            assertEquals(
+                listOf(SignInStage.Done(newUser = true)),
+                seen.filterIsInstance<SignInStage.Done>().distinct(),
+                "the first Done is the screen's own, with new_user: $seen",
+            )
+        }
+
+    @Test
+    fun aSignInOfItsOwnKeepsWhatTheServerSaid() =
+        runTest(dispatcher) {
+            val viewModel =
+                viewModel(
+                    routes = mapOf("/v1/auth/password" to (TOKENS_NEW_USER to HttpStatusCode.OK)),
+                )
+            viewModel.onEmailChanged("ann@example.test")
+            viewModel.continueWithEmail()
+
+            viewModel.signInWithPassword("a long password")
+            advanceUntilIdle()
+
+            assertEquals(SignInStage.Done(newUser = true), viewModel.state.value.stage, "the screen's own result wins")
+        }
+
+    @Test
+    fun aCompletionRefusedBecauseAnotherTabIsSignedInIsQuietAndTheStepStays() =
+        runTest(dispatcher) {
+            val browser = Browser(dispatcher)
+            val tab = browser.tab("one")
+            tab.manager.restore()
+            // Another tab signs in after this page loaded as a guest.
+            browser.flag = "bob"
+            val viewModel = SignInViewModel(tab.repository)
+            viewModel.onEmailChanged("ann@example.test")
+            viewModel.continueWithEmail()
+
+            viewModel.signInWithPassword("a long password")
+            advanceUntilIdle()
+
+            assertEquals(SignInStage.EmailSignIn, viewModel.state.value.stage)
+            assertNull(viewModel.state.value.problem, "nothing is shown: the page follows the other account")
+            assertFalse(viewModel.state.value.busy)
+            assertTrue(browser.requests("v1/auth/password").isEmpty())
+        }
+
+    /**
+     * A screen for a guest whose stored session has been read, as every screen is by the time a person can use it. A
+     * screen that opens before the session is known waits (see [theScreenWaitsUntilTheSessionIsKnown]).
+     */
+    private suspend fun TestScope.viewModel(
         browserReturn: BrowserAuthReturn? = null,
         refresh: Pair<String, HttpStatusCode> = ERROR to HttpStatusCode.Unauthorized,
         calls: MutableList<String> = mutableListOf(),
         routes: Map<String, Pair<String, HttpStatusCode>> = emptyMap(),
+        store: MemoryTokenStore = MemoryTokenStore(),
+        restored: Boolean = true,
     ): SignInViewModel {
         val client =
             mockBackendClient(dispatcher) { request ->
@@ -387,7 +551,9 @@ class SignInViewModelTest : ViewModelTest() {
                 }
             }
         val remote = AuthRemote(client)
-        val session = SessionManager(remote, MemoryTokenStore(), clock = FixedClock(Instant.fromEpochSeconds(NOW)))
+        val session = SessionManager(remote, store, clock = FixedClock(Instant.fromEpochSeconds(NOW)))
+        lastSession = session
+        if (restored) session.restore()
         return SignInViewModel(AuthRepository(remote, session, DeviceName { null }), browserReturn)
     }
 
@@ -407,5 +573,7 @@ class SignInViewModelTest : ViewModelTest() {
         const val SENT = """{"status":"sent","expires_in":600}"""
         const val ERROR = """{"error":{"code":"unauthorized","message":"m","request_id":"x"}}"""
         const val TOKENS = """{"access_token":"a","expires_in":900,"session_id":"s","user_id":"u"}"""
+        const val TOKENS_NEW_USER =
+            """{"access_token":"a","expires_in":900,"session_id":"s","user_id":"u","new_user":true}"""
     }
 }

@@ -57,6 +57,20 @@ class EncryptedTokenStoreTest {
         }
 
     @Test
+    fun aSignOutRecordKeepsTheTokenToRevokeSealedAcrossARestartAndGoesWhenItIsCleared() =
+        runTest {
+            val record = unconfirmedRevoke("refresh-secret", 1_800_000_000)
+            open().write(record)
+
+            assertFalse("refresh-secret" in file.readBytes().decodeToString(), "not in the clear")
+            val reopened = open()
+            assertEquals(record, reopened.read(), "the record survives a restart")
+
+            reopened.clearPendingRevoke()
+            assertNull(open().read())
+        }
+
+    @Test
     fun theDevicePasskeyIdsLiveInsideTheEncryptedSessionAndGoWithIt() =
         runTest {
             val withIds = session.copy(passkeyIds = listOf("p1", "p2"))

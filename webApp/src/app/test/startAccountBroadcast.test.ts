@@ -25,9 +25,16 @@ class FakeApp {
     /** What the browser's signed-in flag holds, as Kotlin answers it. */
     stored: { kind: StoredAccountKind; userId: string | null } = { kind: StoredAccountKind.None, userId: null };
     drops = 0;
+    readonly replacedListeners = new Set<() => void>();
     readonly session = { state: new FakeObservable({ resolving: true }) };
     readonly pageCache = {
         signedInUserId: () => this.account,
+        // A session is unknown while the app has not read it, which these tests set as an account of undefined.
+        sessionKnown: () => this.account !== undefined,
+        onAccountReplaced: (listener: () => void) => {
+            this.replacedListeners.add(listener);
+            return () => this.replacedListeners.delete(listener);
+        },
         // The guard that startOnce also starts reads these.
         storedAccount: () => this.stored,
         // Dropping the session leaves the page with no account, as the real one does.
@@ -238,8 +245,13 @@ describe("An open page that hears the account change", () => {
     });
 
     afterEach(() => {
-        // Every page started here stays listening on the window. A guest ignores every signal.
-        for (const app of apps) app.account = null;
+        // Every page started here stays listening on the window. A guest follows a flag that names an account, and
+        // ignores every signal while the flag is gone, so the pages left over are made guests of a browser with no
+        // flag.
+        for (const app of apps) {
+            app.account = null;
+            app.stored = { kind: StoredAccountKind.None, userId: null };
+        }
         apps.length = 0;
         other.close();
         delete page[started];

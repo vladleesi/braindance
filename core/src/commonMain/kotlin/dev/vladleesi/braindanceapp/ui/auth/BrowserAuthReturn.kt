@@ -24,7 +24,10 @@ sealed interface BrowserAuthReturn {
         val problem: AuthProblem,
     ) : BrowserAuthReturn
 
-    /** Back at `/account?linked=…` or `/account?link_error=…`: the Account page shows how connecting ended. */
+    /**
+     * Back at `/settings/security?linked=…` or `?link_error=…`, or at the earlier `/account` address: Security
+     * shows how connecting ended.
+     */
     sealed interface AccountReturn : BrowserAuthReturn {
         data class Linked(
             val provider: String,

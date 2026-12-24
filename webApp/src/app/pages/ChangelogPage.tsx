@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { useId, useRef, useState } from "react";
-import { useApp } from "../bridge/AppContext";
+import { useEffect, useId, useRef, useState } from "react";
+import { useApp, usePreferences } from "../bridge/AppContext";
 import { InfoPage, ReleaseStrip, SlantTag, Strap } from "../components/about/AboutParts";
 import { aboutStrings as text } from "../components/about/aboutStrings";
 import {
@@ -43,9 +43,12 @@ const CHANGES_SHOWN = 6;
  * version this build does not know says so and leads to the latest. Phones pick a release in a sheet.
  */
 export default function ChangelogPage({ page }: PageProps) {
-    const { links } = useApp();
+    const { links, build } = useApp();
+    const preferences = usePreferences();
     const phone = usePhoneLayout();
     const [platform, setPlatform] = useState<PlatformFilter>("All");
+    // Opening the page, for any release, is what takes the New tag off What's new until the next version.
+    useEffect(() => preferences.changelogSeen.markSeen(build.version), [preferences, build.version]);
     const version = page?.version ?? null;
     const release = version === null ? latestRelease : releases.find((known) => known.version === version);
     const title = release && version !== null ? `Braindance ${release.version}` : text.changelogTitle;

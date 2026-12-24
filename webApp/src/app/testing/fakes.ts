@@ -4,9 +4,6 @@
 // the app gets in a browser; holders and views are plain objects with the same shape.
 
 import {
-    type AccountInfo,
-    type AccountPanelKind,
-    type AccountPanelView,
     AccountPhase,
     type AccountScreen,
     type AccountView,
@@ -17,7 +14,6 @@ import {
     type BraindanceWeb,
     CardLabelKind,
     DetailPhase,
-    type DeviceRow,
     type DiscoverScreen,
     type DiscoverView,
     type ErrorKind,
@@ -51,38 +47,41 @@ import {
     LoadStatus,
     type MediaItem,
     MediaKind,
-    MethodActionKind,
-    MethodDetailKind,
-    MethodKind,
-    type MethodRow,
-    MethodTitleKind,
     MoreKind,
     PageKind,
     type PageRef,
-    PasskeyAddKind,
-    PasskeyKindKey,
-    PasskeyNoteKind,
-    type PasskeyRow,
-    PasskeyStepKind,
     PlatformKey,
+    type ProfileSettingsView,
     ProviderKind,
     type ReleaseDayView,
     SearchPhase,
     type SearchView,
-    SecurityActionKind,
-    type SecurityRow,
-    SecurityRowKind,
     type SessionView,
     type Shelf,
-    SignInMethodKind,
     type SignInScreen,
     SignInStageKind,
     type SignInView,
+    UserPart,
+    type UserView,
 } from "braindance";
 import { vi } from "vitest";
+import {
+    accountInfo,
+    accountView,
+    deviceRow,
+    methodRow,
+    methodRows,
+    panelView,
+    passkeyRow,
+    securityRows,
+} from "./accountViews";
+
+export { accountInfo, accountView, deviceRow, methodRow, methodRows, panelView, passkeyRow, securityRows };
+
 import { type Preferences, ThemeKind, type ThemeView } from "../bridge/preferences";
 import type { RouteTable } from "../router/router";
 import { type FakeLibrary, type FakeLibraryList, fakeGameLibrary, fakeLibraryParts } from "./libraryFakes";
+import { type FakeProfileSettings, type FakeUser, fakeProfileParts } from "./profileFakes";
 
 export { FakeObservable } from "./observable";
 
@@ -91,9 +90,26 @@ import { FakeObservable } from "./observable";
 export function pageRef(
     kind: PageKind,
     id: number | null = null,
-    extra: { section?: LibrarySection; listId?: string; version?: string } = {},
+    extra: {
+        section?: LibrarySection;
+        listId?: string;
+        version?: string;
+        settings?: string;
+        handle?: string;
+        userPart?: UserPart;
+    } = {},
 ): PageRef {
-    return { kind, id, section: null, listId: null, version: null, ...extra } as unknown as PageRef;
+    return {
+        kind,
+        id,
+        section: null,
+        listId: null,
+        version: null,
+        settings: null,
+        handle: null,
+        userPart: null,
+        ...extra,
+    } as unknown as PageRef;
 }
 
 const fixed: Record<string, PageKind> = {
@@ -114,12 +130,19 @@ const fixed: Record<string, PageKind> = {
     "/library/dropped": PageKind.Library,
     "/library/wishlist": PageKind.Library,
     "/library/lists": PageKind.Library,
-    "/profile": PageKind.Profile,
+    "/settings": PageKind.Settings,
+    "/settings/profile": PageKind.Settings,
+    "/settings/security": PageKind.Settings,
+    "/settings/appearance": PageKind.Settings,
     "/sign-in": PageKind.SignIn,
-    "/account": PageKind.Account,
     "/about": PageKind.About,
     "/changelog": PageKind.Changelog,
     "/roadmap": PageKind.Roadmap,
+};
+// The earlier addresses of Profile and Account, which the table reads as the pages that replaced them.
+const legacy: Record<string, { path: string; settings: string | null }> = {
+    "/profile": { path: "/settings", settings: null },
+    "/account": { path: "/settings/security", settings: "Security" },
 };
 const withId: Record<string, PageKind> = {
     games: PageKind.Game,
@@ -132,8 +155,14 @@ const withId: Record<string, PageKind> = {
 export class FakeRoutes implements RouteTable {
     resolve(appPath: string): PageRef | null {
         const path = appPath.length > 1 ? appPath.replace(/\/$/, "") : appPath;
+        const earlier = legacy[path];
+        if (earlier) return pageRef(PageKind.Settings, null, earlier.settings ? { settings: earlier.settings } : {});
         const kind = fixed[path];
         if (kind) {
+            if (kind === PageKind.Settings) {
+                const part = /^\/settings\/([a-z]+)$/.exec(path)?.[1];
+                return pageRef(kind, null, part ? { settings: part.charAt(0).toUpperCase() + part.slice(1) } : {});
+            }
             const part = /^\/library\/([a-z]+)$/.exec(path)?.[1];
             const section = part
                 ? LibrarySection.valueOf(part.charAt(0).toUpperCase() + part.slice(1))
@@ -142,6 +171,18 @@ export class FakeRoutes implements RouteTable {
         }
         const version = /^\/changelog\/((?:0|[1-9][0-9]{0,3})(?:\.(?:0|[1-9][0-9]{0,3})){2})$/.exec(path)?.[1];
         if (version) return pageRef(PageKind.Changelog, null, { version });
+        const user = /^\/u\/([A-Za-z0-9_]{3,30})(?:\/(games|wishlist|lists)(?:\/([0-9a-f-]{36}))?)?$/.exec(path);
+        if (user?.[1]) {
+            const part = user[2]
+                ? UserPart.valueOf(user[2].charAt(0).toUpperCase() + user[2].slice(1))
+                : UserPart.Overview;
+            if (user[3] && part !== UserPart.Lists) return null;
+            return pageRef(PageKind.User, null, {
+                handle: user[1],
+                userPart: part,
+                ...(user[3] ? { listId: user[3] } : {}),
+            });
+        }
         const list = /^\/lists\/([0-9a-f-]{36})$/.exec(path)?.[1];
         if (list) return pageRef(PageKind.LibraryList, null, { listId: list });
         const match = /^\/([a-z-]+)\/([1-9][0-9]*)$/.exec(path);
@@ -164,6 +205,13 @@ export class FakeRoutes implements RouteTable {
                 return this.librarySection(page.section ?? LibrarySection.All);
             case "Changelog":
                 return this.changelog(page.version);
+            case "Settings":
+                return page.settings ? this.settingsPart(page.settings) : this.settings();
+            case "User": {
+                const part = page.userPart ?? UserPart.Overview;
+                if (page.listId) return this.userList(page.handle ?? "", page.listId);
+                return this.userPart(page.handle ?? "", part);
+            }
             default:
                 return Object.entries(fixed).find(([, kind]) => kind.name === page.kind.name)?.[0] ?? "/";
         }
@@ -176,15 +224,19 @@ export class FakeRoutes implements RouteTable {
     giveaway = (id: number) => `/giveaway/${id}`;
     events = () => "/events";
     event = (id: number) => `/events/${id}`;
-    profile = () => "/profile";
+    settings = () => "/settings";
+    settingsPart = (part: string) => `/settings/${part.toLowerCase()}`;
     signIn = () => "/sign-in";
-    account = () => "/account";
     releases = () => "/releases";
     news = () => "/news";
     library = () => "/library";
     librarySection = (section: { name: string }) =>
         section.name === "All" ? "/library" : `/library/${section.name.toLowerCase()}`;
     libraryList = (id: string) => `/lists/${id}`;
+    user = (handle: string) => `/u/${handle}`;
+    userPart = (handle: string, part: UserPart) =>
+        part === UserPart.Overview ? `/u/${handle}` : `/u/${handle}/${part.name.toLowerCase()}`;
+    userList = (handle: string, listId: string) => `/u/${handle}/lists/${listId}`;
     about = () => "/about";
     changelog = (version: string | null | undefined) => (version ? `/changelog/${version}` : "/changelog");
     roadmap = () => "/roadmap";
@@ -691,148 +743,6 @@ function fakeSignIn(returnTo: string | null): FakeSignIn {
     };
 }
 
-/**
- * A plain object with exactly the readable members of [T], standing in for a Kotlin view. The library's classes cannot
- * be built here, so the shape is the check: a member that is renamed, retyped, removed or added fails the type check.
- */
-type Shape<T> = { -readonly [K in keyof T]: T[K] };
-
-function shaped<T>(shape: Shape<T>): T {
-    return shape as unknown as T;
-}
-
-export function accountInfo(overrides: Partial<Record<keyof AccountInfo, unknown>> = {}): AccountInfo {
-    return {
-        ...shaped<AccountInfo>({
-            label: "player@example.com",
-            signedInWith: SignInMethodKind.Password,
-            authenticatorOn: false,
-            recoveryCodesLeft: 0,
-            hasPassword: true,
-            passkeyCount: 0,
-        }),
-        ...overrides,
-    } as unknown as AccountInfo;
-}
-
-export function methodRows(): MethodRow[] {
-    return [
-        shaped<MethodRow>({
-            kind: MethodKind.Email,
-            title: MethodTitleKind.EmailAndPassword,
-            detail: MethodDetailKind.Address,
-            address: "player@example.com",
-            action: MethodActionKind.ChangePassword,
-        }),
-        shaped<MethodRow>({
-            kind: MethodKind.Google,
-            title: MethodTitleKind.Google,
-            detail: MethodDetailKind.NotConnected,
-            address: null,
-            action: MethodActionKind.Connect,
-        }),
-    ];
-}
-
-export function securityRows(on = false): SecurityRow[] {
-    const rows = [
-        shaped<SecurityRow>({
-            kind: SecurityRowKind.Authenticator,
-            on,
-            recoveryCodesLeft: null,
-            action: on ? SecurityActionKind.TurnOff : SecurityActionKind.SetUp,
-        }),
-    ];
-    if (on) {
-        rows.push(
-            shaped<SecurityRow>({
-                kind: SecurityRowKind.RecoveryCodes,
-                on: true,
-                recoveryCodesLeft: 8,
-                action: SecurityActionKind.NewCodes,
-            }),
-        );
-    }
-    return rows;
-}
-
-export function panelView(
-    kind: AccountPanelKind,
-    overrides: Partial<Record<keyof AccountPanelView, unknown>> = {},
-): AccountPanelView {
-    return {
-        kind,
-        changing: false,
-        codeSentTo: null,
-        withAuthenticator: false,
-        offersPasskey: false,
-        recoveryCodeCount: 0,
-        ...overrides,
-    } as unknown as AccountPanelView;
-}
-
-/** A loaded Account page for player@example.com on this one device; [overrides] change any field. */
-export function accountView(
-    phase: AccountPhase = AccountPhase.Ready,
-    overrides: Partial<Record<keyof AccountView, unknown>> = {},
-): AccountView {
-    const ready = phase === AccountPhase.Ready;
-    return {
-        ...shaped<AccountView>({
-            phase,
-            loadProblem: null,
-            account: ready ? accountInfo() : null,
-            methods: ready ? methodRows() : [],
-            security: ready ? securityRows() : [],
-            passkeys: [],
-            passkeyAdd: ready ? PasskeyAddKind.Offered : PasskeyAddKind.Hidden,
-            passkeyNote: ready ? PasskeyNoteKind.NoneYet : null,
-            passkeyStep: PasskeyStepKind.Idle,
-            sessions: ready ? [deviceRow({ id: "s1", name: "Chrome on macOS", current: true, activeNow: true })] : [],
-            panel: null,
-            busy: false,
-            problem: null,
-            notice: null,
-            signedOut: false,
-        }),
-        ...overrides,
-    } as unknown as AccountView;
-}
-
-/** A method row of the Account page. */
-export function methodRow(fields: Partial<Shape<MethodRow>> = {}): MethodRow {
-    return shaped<MethodRow>({
-        kind: MethodKind.Email,
-        title: MethodTitleKind.EmailAndPassword,
-        detail: MethodDetailKind.Address,
-        address: "player@example.com",
-        action: MethodActionKind.ChangePassword,
-        ...fields,
-    });
-}
-
-/** A passkey row of the Account page. */
-export function passkeyRow(fields: Partial<Shape<PasskeyRow>> & Pick<PasskeyRow, "id" | "name">): PasskeyRow {
-    return shaped<PasskeyRow>({
-        kind: PasskeyKindKey.Synced,
-        marksThisDevice: false,
-        addedOn: "Dec 1, 2026",
-        lastUsedOn: null,
-        ...fields,
-    });
-}
-
-/** A device row of the Account page. */
-export function deviceRow(fields: Partial<Shape<DeviceRow>> & Pick<DeviceRow, "id">): DeviceRow {
-    return shaped<DeviceRow>({
-        name: null,
-        current: false,
-        activeNow: false,
-        lastActiveOn: null,
-        ...fields,
-    });
-}
-
 export type FakeAccount = Record<
     | "reload"
     | "dismissPanel"
@@ -936,6 +846,8 @@ export interface FakeApp {
     };
     theme: FakeObservable<ThemeView>;
     choose: ReturnType<typeof vi.fn>;
+    /** The version whose What's new page was opened last. Null shows the New tag, as on a first visit. */
+    changelogSeen: FakeObservable<string | null>;
     /** The look preferences, which the page keeps in the browser: here a dark theme the test can drive. */
     preferences: Preferences;
     homes: FakeHome[];
@@ -949,6 +861,13 @@ export interface FakeApp {
     accounts: FakeAccount[];
     libraries: FakeLibrary[];
     libraryLists: FakeLibraryList[];
+    users: FakeUser[];
+    profileSettings: FakeProfileSettings[];
+    /** What the next Public profile screen starts with. */
+    profileSeed: { view: ProfileSettingsView; user: UserView | null };
+    /** Where Your profile goes. */
+    ownProfile: FakeObservable<string | null>;
+    ownProfileRefresh: ReturnType<typeof vi.fn>;
     notices: ReturnType<typeof fakeLibraryParts>["notices"];
     libraryChoice: ReturnType<typeof fakeLibraryParts>["view"];
 }
@@ -967,6 +886,7 @@ export function fakeApp(): FakeApp {
     const searchState = new FakeObservable(searchView("")) as FakeObservable<SearchView> & { text: string };
     const theme = new FakeObservable(themeView(ThemeKind.Dark));
     const choose = vi.fn((kind: ThemeKind) => theme.set(themeView(kind)));
+    const changelogSeen = new FakeObservable<string | null>(null);
     const homes: FakeHome[] = [];
     const discovers: FakeDiscover[] = [];
     const lists: FakeList[] = [];
@@ -977,6 +897,10 @@ export function fakeApp(): FakeApp {
     const signIns: FakeSignIn[] = [];
     const accounts: FakeAccount[] = [];
     const library = fakeLibraryParts();
+    const profile = fakeProfileParts();
+    // Where Your profile goes: null until Kotlin knows the username.
+    const ownProfile = new FakeObservable<string | null>(null);
+    const ownProfileRefresh = vi.fn();
     const searchCalls = {
         setText: vi.fn((text: string) => searchState.set(searchView(text))),
         submit: vi.fn(),
@@ -1008,6 +932,21 @@ export function fakeApp(): FakeApp {
         },
         build: { version: "0.39.0", staging: false, sourceCommit: null },
         authRules: fakeAuthRules(),
+        profileRules: {
+            maxDisplayName: 40,
+            maxBio: 160,
+            maxHandle: 30,
+            // As Kotlin counts: after trim and NFC, and a bio after folding its blank lines.
+            displayNameLength: (text: string) => text.trim().normalize("NFC").trim().length,
+            bioLength: (text: string) =>
+                text
+                    .trim()
+                    .replace(/\r\n/g, "\n")
+                    .replace(/\n{3,}/g, "\n\n")
+                    .normalize("NFC")
+                    .trim().length,
+        },
+        ownProfile: { state: ownProfile, refresh: ownProfileRefresh },
         openSignIn: vi.fn((returnTo: string | null): SignInScreen => {
             const screen = fakeSignIn(returnTo);
             signIns.push(screen);
@@ -1079,6 +1018,7 @@ export function fakeApp(): FakeApp {
             return screen as unknown as EventScreen;
         }),
         ...library.parts,
+        ...profile.parts,
     } as unknown as BraindanceWeb;
     return {
         app,
@@ -1088,9 +1028,11 @@ export function fakeApp(): FakeApp {
         searchCalls,
         theme,
         choose,
+        changelogSeen,
         preferences: {
             theme: { state: theme, choose },
             libraryView: library.view,
+            changelogSeen: { state: changelogSeen, markSeen: (version) => changelogSeen.set(version) },
         },
         homes,
         discovers,
@@ -1103,6 +1045,11 @@ export function fakeApp(): FakeApp {
         accounts,
         libraries: library.libraries,
         libraryLists: library.libraryLists,
+        users: profile.users,
+        profileSettings: profile.profileSettings,
+        profileSeed: profile.seed,
+        ownProfile,
+        ownProfileRefresh,
         notices: library.notices,
         libraryChoice: library.view,
     };

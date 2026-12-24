@@ -92,7 +92,7 @@ export function DesktopHeader({ frame, onClose }: { frame: PageFrame; onClose?: 
     );
 }
 
-/** The phone header: the mark, search, notifications, and Profile. */
+/** The phone header: the mark, search, notifications, and Settings. */
 export function MobileHeader({ frame }: { frame: PageFrame }) {
     const app = useApp();
     return (
@@ -103,9 +103,9 @@ export function MobileHeader({ frame }: { frame: PageFrame }) {
             <SearchField variant="mobile" />
             <NotificationsButton />
             <Link
-                to={app.routes.profile()}
+                to={app.routes.settings()}
                 className={classes("bd-avatar", frame.account && "is-current")}
-                aria-label={strings.profile}
+                aria-label={strings.settings}
                 aria-current={frame.account ? "page" : undefined}
             >
                 <AvatarFace />

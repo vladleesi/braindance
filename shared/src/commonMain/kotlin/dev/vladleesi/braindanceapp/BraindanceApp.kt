@@ -20,8 +20,10 @@ import dev.vladleesi.braindanceapp.navigation.rememberNavigationState
 import dev.vladleesi.braindanceapp.navigation.routes.BottomBarRoute
 import dev.vladleesi.braindanceapp.navigation.routes.LibraryListRoute
 import dev.vladleesi.braindanceapp.persistence.library.LibrarySync
+import dev.vladleesi.braindanceapp.system.LocalChangelogSeen
 import dev.vladleesi.braindanceapp.system.LocalLibraryViewChoice
 import dev.vladleesi.braindanceapp.system.LocalThemeChoice
+import dev.vladleesi.braindanceapp.system.rememberChangelogSeen
 import dev.vladleesi.braindanceapp.system.rememberLibraryViewChoice
 import dev.vladleesi.braindanceapp.system.rememberThemeChoice
 import dev.vladleesi.braindanceapp.ui.account.LostChangesHost
@@ -73,6 +75,7 @@ fun BraindanceApp(
     LibraryForeground(koinInject<LibrarySync>(), koinInject<ForegroundHosts>())
     val theme = rememberThemeChoice()
     val libraryView = rememberLibraryViewChoice()
+    val changelogSeen = rememberChangelogSeen()
     val lightOverride = theme.mode.lightOverride
     val lightTheme = lightOverride ?: !isSystemInDarkTheme()
     LaunchedEffect(lightTheme) { onLightThemeChanged(lightTheme) }
@@ -87,6 +90,7 @@ fun BraindanceApp(
         LocalOverlayHost provides overlayHost,
         LocalThemeChoice provides theme,
         LocalLibraryViewChoice provides libraryView,
+        LocalChangelogSeen provides changelogSeen,
         LocalStatusBarIcons provides statusBarIcons,
     ) {
         BraindanceTheme(darkTheme = !lightTheme) {

@@ -11,6 +11,7 @@ import dev.vladleesi.braindanceapp.data.auth.ClientAttestation
 import dev.vladleesi.braindanceapp.data.auth.CredentialPolicy
 import dev.vladleesi.braindanceapp.data.auth.SessionEndListener
 import dev.vladleesi.braindanceapp.data.auth.SessionManager
+import dev.vladleesi.braindanceapp.data.auth.SessionReplacedListener
 import dev.vladleesi.braindanceapp.data.auth.platformAuthModule
 import dev.vladleesi.braindanceapp.data.config.AppEndpoints
 import dev.vladleesi.braindanceapp.data.games.GameDetailsRepo
@@ -19,7 +20,12 @@ import dev.vladleesi.braindanceapp.data.games.GamesRemote
 import dev.vladleesi.braindanceapp.data.games.HomeRepo
 import dev.vladleesi.braindanceapp.data.giveaways.GamerPowerRemote
 import dev.vladleesi.braindanceapp.data.giveaways.GamerPowerRepo
+import dev.vladleesi.braindanceapp.data.profile.ProfileRemote
+import dev.vladleesi.braindanceapp.data.profile.ProfileRepository
 import io.ktor.client.HttpClient
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.module
@@ -79,6 +85,15 @@ private val authModule =
                     cache.clear()
                     koin.getAll<SessionEndListener>().forEach(SessionEndListener::sessionEnded)
                 },
+                // The browser's guard joins in by declaring a SessionReplacedListener: a page whose account was
+                // replaced by another tab's hides and loads again as the account the browser now holds.
+                onReplaced = {
+                    koin.getAll<SessionReplacedListener>().forEach(
+                        SessionReplacedListener::accountReplaced,
+                    )
+                },
+                // A sign-out's revoke lives as long as the app: no screen's end cancels it.
+                revokeScope = CoroutineScope(SupervisorJob() + Dispatchers.Main),
             )
         }
         single { AuthRepository(remote = get(), session = get(), deviceName = get(), cache = get()) }
@@ -88,6 +103,7 @@ private val remoteModule =
     module {
         singleOf(::GamesRemote)
         singleOf(::GamerPowerRemote)
+        singleOf(::ProfileRemote)
     }
 
 private val repositoryModule =
@@ -96,4 +112,5 @@ private val repositoryModule =
         singleOf(::GamerPowerRepo)
         singleOf(::GameDetailsRepo)
         singleOf(::GameSearchRepo)
+        singleOf(::ProfileRepository)
     }

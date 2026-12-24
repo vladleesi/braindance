@@ -144,7 +144,8 @@ internal fun serverList(
     id: String,
     name: String?,
     deleted: Boolean = false,
-): LibraryList = LibraryList(id, name, null, 0, deleted, 1, "2026-12-01T10:00:00Z", "2026-12-01T10:00:00Z")
+    isPublic: Boolean = false,
+): LibraryList = LibraryList(id, name, null, 0, deleted, 1, "2026-12-01T10:00:00Z", "2026-12-01T10:00:00Z", isPublic)
 
 internal const val LIST_A = "aaaaaaaa-0000-4000-8000-000000000001"
 internal const val LIST_B = "bbbbbbbb-0000-4000-8000-000000000002"

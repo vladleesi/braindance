@@ -561,7 +561,13 @@ private class ExampleMaker(
                     .jsonPrimitive.content
             return JsonPrimitive(if (example == ContractExample.NULLS_AND_UNKNOWN) UNKNOWN_VALUE else known)
         }
-        if ("pattern" in schema) throw UnsupportedContractFeature(pointer, "a pattern in an answer")
+        schema["pattern"]?.let { pattern ->
+            // A pattern cannot be inverted in general, so only the ones the contract's answers use are known.
+            val example =
+                PATTERN_EXAMPLES[pattern.jsonPrimitive.content]
+                    ?: throw UnsupportedContractFeature(pointer, "a pattern in an answer")
+            return JsonPrimitive(example)
+        }
         val min = schema["minLength"]?.jsonPrimitive?.content?.toInt() ?: 0
         val max = schema["maxLength"]?.jsonPrimitive?.content?.toInt() ?: Int.MAX_VALUE
         return JsonPrimitive(SAMPLE_TEXT.padEnd(min, 'x').take(max))
@@ -904,6 +910,13 @@ val SCHEMA_KEYWORDS =
 /** How often a schema may contain itself in a synthesized answer, so GameItem.canonical is exercised once. */
 private const val MAX_REF_DEPTH = 2
 private const val SAMPLE_TEXT = "text"
+
+// A value for each pattern the contract's answers carry: a month and a day, as the public profile writes them.
+private val PATTERN_EXAMPLES =
+    mapOf(
+        "^[0-9]{4}-[0-9]{2}$" to "2026-03",
+        "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" to "2026-03-12",
+    )
 
 /** An open-list value no contract lists, as a newer API could send. */
 const val UNKNOWN_VALUE = "value_from_a_newer_api"

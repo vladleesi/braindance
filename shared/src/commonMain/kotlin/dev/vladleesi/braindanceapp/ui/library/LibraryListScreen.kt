@@ -63,6 +63,7 @@ import dev.vladleesi.braindanceapp.resources.library_list_empty
 import dev.vladleesi.braindanceapp.resources.library_list_not_found
 import dev.vladleesi.braindanceapp.resources.library_list_not_found_body
 import dev.vladleesi.braindanceapp.resources.library_list_private
+import dev.vladleesi.braindanceapp.resources.library_list_public_tag
 import dev.vladleesi.braindanceapp.resources.library_list_title_fallback
 import dev.vladleesi.braindanceapp.resources.library_no_match
 import dev.vladleesi.braindanceapp.resources.library_session_unreadable
@@ -227,7 +228,12 @@ private fun LibraryListScreenBody(
                     loading = loading,
                     firstFailure = firstFailure,
                     canEdit = canEdit,
-                    shareTarget = ShareTarget.LibraryList(listId = route.listId, name = title),
+                    shareTarget =
+                        ShareTarget.LibraryList(
+                            listId = route.listId,
+                            name = title,
+                            publicHandle = state.publicHandle,
+                        ),
                     onBack = navigator::goBack,
                     onEdit = { dialog = EDIT_DIALOG },
                     onSignIn = { navigator.navigate(SignInRoute) },
@@ -286,9 +292,13 @@ private fun LibraryListScreenBody(
             mode = ListFormMode.Edit,
             initialName = header.name,
             initialDescription = header.description.orEmpty(),
-            onSubmit = { name, description ->
+            initialPublic = header.isPublic,
+            onSubmit = { name, description, isPublic ->
                 val problem = viewModel.edit(name, description)
-                if (problem == null) dialog = NO_DIALOG
+                if (problem == null) {
+                    if (isPublic != header.isPublic) viewModel.setPublic(isPublic)
+                    dialog = NO_DIALOG
+                }
                 problem
             },
             onDismiss = { dialog = NO_DIALOG },
@@ -377,7 +387,9 @@ private fun LazyGridScope.listHeader(
             // so they are drawn while the page loads, in the items they have after: nothing under them moves when the
             // games arrive.
             banner?.let { kind -> fullSpanItem("banner") { LibraryBanner(kind) } }
-            state.header?.let { header -> fullSpanItem("about") { ListAbout(description = header.description) } }
+            state.header?.let { header ->
+                fullSpanItem("about") { ListAbout(description = header.description, isPublic = header.isPublic) }
+            }
             // The toolbar stays while the page loads, with a bar for its count, so the placeholders sit where the games
             // will.
             toolbarItem(loading = loading, toolbar = toolbar)
@@ -400,7 +412,10 @@ private fun LazyGridScope.listHeader(
  * toolbar starts at the same height. Every list is private for now.
  */
 @Composable
-private fun ListAbout(description: String?) {
+private fun ListAbout(
+    description: String?,
+    isPublic: Boolean,
+) {
     val style = productType.bodySmall
     // An empty text measures a little shorter than a line of text, so the line's height comes from measuring one, with
     // a reference character as Compose's own minLines does.
@@ -416,7 +431,12 @@ private fun ListAbout(description: String?) {
             }
         }
     Column(verticalArrangement = Arrangement.spacedBy(AboutGap)) {
-        Tag(text = stringResource(Res.string.library_list_private))
+        Tag(
+            text =
+                stringResource(
+                    if (isPublic) Res.string.library_list_public_tag else Res.string.library_list_private,
+                ),
+        )
         val shownDescription = description?.takeIf { it.isNotBlank() }
         Text(
             text = shownDescription.orEmpty(),

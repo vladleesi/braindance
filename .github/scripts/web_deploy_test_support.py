@@ -199,6 +199,26 @@ NOT_FOUND = """<!DOCTYPE html>
 """
 
 
+LEGAL_TITLES = {
+    "privacy/index.html": "Privacy Policy | Braindance",
+    "privacy/services/index.html": "Services I use | Braindance",
+    "terms/index.html": "Terms of Use | Braindance",
+}
+EMAIL_LOGO_BYTES = b"\x89PNG\r\n\x1a\nthe wordmark on ink\n"
+
+
+def legal_page(page_title):
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+  <title>{page_title}</title>
+  <link rel="stylesheet" href="/legal.css">
+</head>
+<body><h1>{page_title}</h1></body>
+</html>
+"""
+
+
 def shell(entry="/assets/index-AbCdEfGh.js", style="/assets/index-StYlEaBc.css", title="Braindance",
           api=API_ORIGIN_NAME):
     return f"""<!DOCTYPE html>
@@ -230,6 +250,11 @@ def write_dist(root, staging=False, entry_body=b"export const app = 1;\n", entry
                                                      encoding="utf-8")
     (root / "robots.txt").write_text("User-agent: *\nDisallow: /\n" if staging else "User-agent: *\nAllow: /\n",
                                      encoding="utf-8")
+    for file, page_title in LEGAL_TITLES.items():
+        (root / file).parent.mkdir(parents=True, exist_ok=True)
+        (root / file).write_text(legal_page(page_title), encoding="utf-8")
+    (root / "email").mkdir(exist_ok=True)
+    (root / "email/braindance-wordmark.png").write_bytes(EMAIL_LOGO_BYTES)
     (root / entry.lstrip("/")).write_bytes(entry_body)
     (root / "assets/kotlin-KoTlInAb.js").write_bytes(b"kotlin\n")
     (root / "assets/index-StYlEaBc.css").write_bytes(b"body{}\n")
@@ -252,7 +277,8 @@ def header_rules(text):
 
 class FakePages:
     """Serves a distribution the way Cloudflare Pages does, as far as the checks look: pages without their extension,
-    game pages through the worker, the 404 page for other addresses, Pages' own files hidden, and `_headers` rules.
+    a folder's index.html at its address with a slash (and a 308 to it from the address without one), game pages through
+    the worker, the 404 page for other addresses, Pages' own files hidden, and `_headers` rules.
 
     `build_info` is the JSON served at /build-info.json (None for none). With `access`, a request without the service
     token gets Access's redirect. `override` maps a path to an answer, to break one check at a time.
@@ -282,6 +308,8 @@ class FakePages:
             return None
         if path == "/":
             path = "/index.html"
+        elif path.endswith("/"):
+            path += "index.html"
         for candidate in (path, f"{path}.html"):
             full = (self.dist / candidate.lstrip("/")).resolve()
             if full.is_file() and self.dist.resolve() in full.parents:
@@ -305,6 +333,8 @@ class FakePages:
             body = (self.dist / "404.html").read_text(encoding="utf-8").replace("Page not found", "Game not found")
             return 404, body, {**headers, "Content-Type": "text/html"}
         found = self.file(path)
+        if found is None and not path.endswith("/") and self.file(f"{path}/") is not None:
+            return 308, "", {**headers, "Location": f"{path}/"}
         if found is None:
             return 404, (self.dist / "404.html").read_bytes(), {**headers, "Content-Type": "text/html"}
         return 200, found.read_bytes(), headers

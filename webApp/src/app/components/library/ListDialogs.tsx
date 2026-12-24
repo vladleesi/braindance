@@ -6,6 +6,7 @@ import { useApp } from "../../bridge/AppContext";
 import { Button, IconButton } from "../ui/Button";
 import { Field } from "../ui/Field";
 import { Modal } from "../ui/Modal";
+import { Switch } from "../ui/Switch";
 import { libraryStrings } from "./libraryStrings";
 
 const words = libraryStrings.form;
@@ -34,8 +35,8 @@ export function ListFormDialog({
     onClose,
     onDelete,
 }: {
-    initial: { name: string; description: string } | null;
-    onSubmit: (name: string, description: string) => ListProblemKey | null;
+    initial: { name: string; description: string; isPublic: boolean } | null;
+    onSubmit: (name: string, description: string, isPublic: boolean) => ListProblemKey | null;
     onClose: () => void;
     onDelete?: () => void;
 }) {
@@ -44,11 +45,13 @@ export function ListFormDialog({
     const descriptionId = useId();
     const [name, setName] = useState(initial?.name ?? "");
     const [description, setDescription] = useState(initial?.description ?? "");
+    const [isPublic, setIsPublic] = useState(initial?.isPublic ?? false);
     const [problem, setProblem] = useState<ListProblemKey | null>(null);
+    const visibilityId = useId();
     const nameField = useRef<HTMLInputElement>(null);
     const rules = app.libraryRules;
     const submit = () => {
-        const result = onSubmit(name, description);
+        const result = onSubmit(name, description, isPublic);
         setProblem(result);
         if (result === null) onClose();
     };
@@ -93,6 +96,20 @@ export function ListFormDialog({
                         rows={3}
                         placeholder={words.descriptionPlaceholder}
                         onChange={(event) => setDescription(event.target.value)}
+                    />
+                </div>
+                <div className="bd-list-form__visibility">
+                    <div className="bd-list-form__visibility-text">
+                        <span className="bd-list-form__visibility-title">{words.visibility}</span>
+                        <span id={visibilityId} className="bd-list-form__visibility-detail">
+                            {words.visibilityDetail}
+                        </span>
+                    </div>
+                    <Switch
+                        checked={isPublic}
+                        onChange={setIsPublic}
+                        aria-label={words.visibility}
+                        aria-describedby={visibilityId}
                     />
                 </div>
                 {problem !== null && problem !== ListProblemKey.Name && (

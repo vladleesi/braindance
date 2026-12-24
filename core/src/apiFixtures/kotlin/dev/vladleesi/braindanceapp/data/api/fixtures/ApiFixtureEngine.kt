@@ -44,13 +44,56 @@ internal fun createApiFixtureEngine(dispatcher: CoroutineDispatcher = Dispatcher
 private val jsonHeaders = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString())
 private val pngHeaders = headersOf(HttpHeaders.ContentType, ContentType.Image.PNG.toString())
 private val giveawayPathPrefix = "${ApiConfig.Endpoints.GIVEAWAYS}/"
+private const val PROFILES_PREFIX = "v1/profiles/"
 
 private fun MockRequestHandleScope.respondFixture(request: HttpRequestData): HttpResponseData {
     if (request.url.host != API_FIXTURES_HOST) return respondError(HttpStatusCode.NotFound)
     if (request.method != HttpMethod.Get) return respondError(HttpStatusCode.MethodNotAllowed)
     val path = request.url.encodedPath.removePrefix("/")
+    if (path.startsWith(PROFILES_PREFIX)) {
+        return respondProfile(path.removePrefix(PROFILES_PREFIX), request.url.parameters)
+    }
     val image = FixtureImages.pngOrNull(path) ?: return respondApi(path, request.url.parameters)
     return respond(image, HttpStatusCode.OK, pngHeaders)
+}
+
+/** Public profiles: one generic 404 for everything that is not available, as the API answers. */
+private fun MockRequestHandleScope.respondProfile(
+    path: String,
+    parameters: Parameters,
+): HttpResponseData =
+    when (val answer = ProfileFixtureData.answer(path, parameters)) {
+        is ProfileFixtureData.Answer.Json -> respond(answer.body, HttpStatusCode.OK, jsonHeaders)
+        ProfileFixtureData.Answer.BadRequest -> respondProfileError(HttpStatusCode.BadRequest, "invalid_request")
+        ProfileFixtureData.Answer.NotFound -> respondProfileError(HttpStatusCode.NotFound, "not_found")
+        ProfileFixtureData.Answer.RateLimited ->
+            respondProfileError(HttpStatusCode.TooManyRequests, "rate_limited", ProfileFixtureData.RETRY_AFTER_SECONDS)
+        ProfileFixtureData.Answer.Busy ->
+            respondProfileError(
+                HttpStatusCode.ServiceUnavailable,
+                "library_busy",
+                ProfileFixtureData.RETRY_AFTER_SECONDS,
+            )
+    }
+
+private fun MockRequestHandleScope.respondProfileError(
+    status: HttpStatusCode,
+    code: String,
+    retryAfter: String? = null,
+): HttpResponseData {
+    val headers =
+        if (retryAfter ==
+            null
+        ) {
+            jsonHeaders
+        } else {
+            headersOf(
+                HttpHeaders.ContentType to listOf(ContentType.Application.Json.toString()),
+                HttpHeaders.RetryAfter to listOf(retryAfter),
+            )
+        }
+    val body = """{"error":{"code":"$code","message":"Not found","request_id":"fixture"}}"""
+    return respond(body, status, headers)
 }
 
 /**

@@ -14,8 +14,11 @@ export interface FieldReveal {
 
 export interface FieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "maxLength" | "id"> {
     label: string;
-    /** From Kotlin's rules for this field, which every field has. */
-    maxLength: number;
+    /**
+     * From Kotlin's rules for this field. A field whose backend counts after Unicode normalization has none: what is
+     * typed may measure up to four times what it counts as, so cutting it could cut text the backend accepts.
+     */
+    maxLength?: number | undefined;
     /** Shown after the label, inside it, when the field can stay empty. */
     optionalText?: string | undefined;
     /** At the end of the label row and outside the label, so it stays out of the input's accessible name. */

@@ -2,9 +2,9 @@
 
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { act, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { LibrarySection, LibrarySortKey, LoadStatus, MoreKind } from "braindance";
+import { LibrarySection, LibrarySortKey, ListProblemKey, LoadStatus, MoreKind } from "braindance";
 import { describe, expect, it, vi } from "vitest";
 import { LibraryViewKind } from "../bridge/preferences";
 import { libraryStrings } from "../components/library/libraryStrings";
@@ -736,5 +736,54 @@ describe("A list's page", () => {
         await userEvent.click(within(dialog).getByRole("button", { name: words.form.save }));
         expect(fake.libraryLists[0]?.edit).toHaveBeenCalledWith("Friday", "Games for Friday");
         expect(screen.queryByRole("dialog")).toBeNull();
+    });
+
+    it("shows Private or Public on the list, and says which in the edit dialog's switch", async () => {
+        await renderApp(`/lists/${LIST_ID}`, listApp(libraryListView()));
+        expect(screen.getByText(words.listPrivate)).toBeTruthy();
+        await userEvent.click(screen.getByRole("button", { name: words.editList }));
+        const visibility = within(screen.getByRole("dialog")).getByRole("switch", { name: words.form.visibility });
+        expect(visibility.getAttribute("aria-checked")).toBe("false");
+        cleanup();
+
+        const header = { ...libraryListView().header, isPublic: true };
+        await renderApp(`/lists/${LIST_ID}`, listApp(libraryListView({ header })));
+        expect(screen.getByText(words.listPublic)).toBeTruthy();
+        await userEvent.click(screen.getByRole("button", { name: words.editList }));
+        expect(
+            within(screen.getByRole("dialog"))
+                .getByRole("switch", { name: words.form.visibility })
+                .getAttribute("aria-checked"),
+        ).toBe("true");
+    });
+
+    it("saves the visibility through Kotlin only when the switch changed, and not before Save", async () => {
+        const fake = listApp(libraryListView());
+        await renderApp(`/lists/${LIST_ID}`, fake);
+        await userEvent.click(screen.getByRole("button", { name: words.editList }));
+        const dialog = screen.getByRole("dialog", { name: words.form.editTitle });
+        await userEvent.click(within(dialog).getByRole("switch", { name: words.form.visibility }));
+        expect(fake.libraryLists[0]?.setPublic).not.toHaveBeenCalled();
+        await userEvent.click(within(dialog).getByRole("button", { name: words.form.save }));
+        expect(fake.libraryLists[0]?.setPublic).toHaveBeenCalledWith(true);
+
+        cleanup();
+        const same = listApp(libraryListView());
+        await renderApp(`/lists/${LIST_ID}`, same);
+        await userEvent.click(screen.getByRole("button", { name: words.editList }));
+        await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: words.form.save }));
+        expect(same.libraryLists[0]?.setPublic).not.toHaveBeenCalled();
+    });
+
+    it("keeps a list private when the edit is refused, and sends no visibility change", async () => {
+        const fake = listApp(libraryListView());
+        await renderApp(`/lists/${LIST_ID}`, fake);
+        fake.libraryLists[0]?.edit.mockReturnValueOnce(ListProblemKey.Name);
+        await userEvent.click(screen.getByRole("button", { name: words.editList }));
+        const dialog = screen.getByRole("dialog");
+        await userEvent.click(within(dialog).getByRole("switch", { name: words.form.visibility }));
+        await userEvent.click(within(dialog).getByRole("button", { name: words.form.save }));
+        expect(fake.libraryLists[0]?.setPublic).not.toHaveBeenCalled();
+        expect(screen.getByRole("dialog")).toBeTruthy();
     });
 });

@@ -1,14 +1,16 @@
 {
-  "about": "Addresses every route source must read alike: webPathToPage in core AppPage.kt, webPages in webApp/build.gradle.kts, _routes.json, _redirects, _worker.js, and the Android app links. Read by worker.test.mjs, RouteSourcesTest in core, and the webE2e browser test.",
+  "about": "Addresses every route source must read alike. fixed are read to themselves, legacy are read to the page that replaced them: webPathToPage in core AppPage.kt, webPages in webApp/build.gradle.kts, _routes.json, _redirects, _worker.js, and the Android app links. Read by worker.test.mjs, RouteSourcesTest in core, and the webE2e browser test.",
   "fixed": [
     "/",
     "/discover",
     "/releases",
     "/news",
     "/library",
-    "/profile",
     "/sign-in",
-    "/account",
+    "/settings",
+    "/settings/profile",
+    "/settings/security",
+    "/settings/appearance",
     "/popular",
     "/anticipated",
     "/giveaways",
@@ -27,13 +29,23 @@
     "/changelog/0.1.0",
     "/roadmap"
   ],
+  "legacy": {
+    "/profile": "/settings",
+    "/account": "/settings/security"
+  },
   "ids": {
     "/games/7": "/games/7",
     "/games/2147483647": "/games/2147483647",
     "/game/1942": "/games/1942",
     "/events/3": "/events/3",
     "/giveaway/12": "/giveaway/12",
-    "/lists/4b1f3a2e-0c5d-4e6f-8a7b-9c0d1e2f3a4b": "/lists/4b1f3a2e-0c5d-4e6f-8a7b-9c0d1e2f3a4b"
+    "/lists/4b1f3a2e-0c5d-4e6f-8a7b-9c0d1e2f3a4b": "/lists/4b1f3a2e-0c5d-4e6f-8a7b-9c0d1e2f3a4b",
+    "/u/ann_plays": "/u/ann_plays",
+    "/u/Ann_Plays": "/u/Ann_Plays",
+    "/u/ann_plays/games": "/u/ann_plays/games",
+    "/u/ann_plays/wishlist": "/u/ann_plays/wishlist",
+    "/u/ann_plays/lists": "/u/ann_plays/lists",
+    "/u/ann_plays/lists/4b1f3a2e-0c5d-4e6f-8a7b-9c0d1e2f3a4b": "/u/ann_plays/lists/4b1f3a2e-0c5d-4e6f-8a7b-9c0d1e2f3a4b"
   },
   "rejected": [
     "/games/0",
@@ -65,11 +77,37 @@
     "/lists/4b1f3a2e-0c5d-4e6f-8a7b-9c0d1e2f3a4b/",
     "/lists/4b1f3a2e-0c5d-4e6f-8a7b-9c0d1e2f3a4",
     "/library/other",
+    "/settings/other",
+    "/settingsx",
     "/library/lists/4b1f3a2e-0c5d-4e6f-8a7b-9c0d1e2f3a4b",
     "/changelog/0.39",
     "/changelog/v0.39.0",
     "/changelog/0.039.0",
-    "/changelog/0.39.0-beta"
+    "/changelog/0.39.0-beta",
+    "/u",
+    "/u/",
+    "/u/a",
+    "/u/ab",
+    "/u/ann_plays/",
+    "/u/ann_plays/games/",
+    "/u/ann%2Fx",
+    "/u/ann-plays",
+    "/u/ann.plays",
+    "/u/ann plays",
+    "/u/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "/u/ann_plays/other",
+    "/u/ann_plays/GAMES",
+    "/u/ann_plays/lists/abc",
+    "/u/ann_plays/lists/",
+    "/u/ann_plays/games/4b1f3a2e-0c5d-4e6f-8a7b-9c0d1e2f3a4b",
+    "/u/ann_plays/lists/4B1F3A2E-0C5D-4E6F-8A7B-9C0D1E2F3A4B",
+    "/u/ann_plays/lists/00000000-0000-0000-0000-000000000000",
+    "/u/ann_plays/lists/4b1f3a2e-0c5d-4e6f-8a7b-9c0d1e2f3a4b/",
+    "/u/ann_plays/lists/4b1f3a2e-0c5d-4e6f-8a7b-9c0d1e2f3a4b/games",
+    "/u/ann_plays/games/lists",
+    "/u/аnn_plays",
+    "/ux/ann_plays",
+    "/U/ann_plays"
   ],
   "redirected": {
     "/about/": "/about",
@@ -77,6 +115,10 @@
     "/changelog/0.39.0/": "/changelog/0.39.0",
     "/discover/": "/discover",
     "/releases/": "/releases",
-    "/roadmap/": "/roadmap"
+    "/roadmap/": "/roadmap",
+    "/settings/": "/settings",
+    "/settings/appearance/": "/settings/appearance",
+    "/settings/profile/": "/settings/profile",
+    "/settings/security/": "/settings/security"
   }
 }

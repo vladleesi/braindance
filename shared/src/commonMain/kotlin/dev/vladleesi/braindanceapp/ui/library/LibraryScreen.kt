@@ -299,8 +299,8 @@ private fun LibraryScreenBody(
             mode = ListFormMode.New,
             initialName = "",
             initialDescription = "",
-            onSubmit = { name, description ->
-                val made = creator.createList(name, description)
+            onSubmit = { name, description, isPublic ->
+                val made = creator.createList(name, description, isPublic)
                 if (made.problem == null) {
                     dialog = NO_DIALOG
                     made.id?.let { navigator.navigate(LibraryListRoute(it)) }

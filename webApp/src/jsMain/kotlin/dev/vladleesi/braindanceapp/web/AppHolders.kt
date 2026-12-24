@@ -3,17 +3,18 @@
 package dev.vladleesi.braindanceapp.web
 
 import androidx.lifecycle.viewModelScope
-import dev.vladleesi.braindanceapp.data.auth.AuthException
-import dev.vladleesi.braindanceapp.data.auth.AuthProblem
 import dev.vladleesi.braindanceapp.data.auth.AuthRepository
 import dev.vladleesi.braindanceapp.data.auth.AuthState
-import dev.vladleesi.braindanceapp.logger.BLogger
+import dev.vladleesi.braindanceapp.navigation.AppPage
+import dev.vladleesi.braindanceapp.navigation.toWebPath
 import dev.vladleesi.braindanceapp.ui.common.ProjectUrls
+import dev.vladleesi.braindanceapp.ui.profile.OwnProfileViewModel
 import dev.vladleesi.braindanceapp.ui.profile.ProfileAccount
 import dev.vladleesi.braindanceapp.ui.profile.ProfileAccountViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlin.js.JsExport
 
@@ -57,20 +58,15 @@ class SessionHolder internal constructor(
     }
 
     /**
-     * Signs out of this browser. Whatever the backend answers, this browser ends up signed out, because a session it
-     * no longer knows or refuses is already over. It does nothing for a guest, before the session is read, once
-     * disposed, or while a sign-out runs. The page stays where it is.
+     * Signs out of this browser at once: the session ends here without waiting for the backend, which is told in the
+     * background, so the header, the menu and every other view show a guest as soon as this returns. It does nothing
+     * for a guest, before the session is read, once disposed, or while a sign-out runs. The page stays where it is.
      */
     fun signOut() {
         if (scope.disposed || !view.value.signedIn || !signingOut.compareAndSet(expect = false, update = true)) return
         viewModel.viewModelScope.launch {
             try {
                 repository.signOut()
-            } catch (error: AuthException) {
-                // A session the backend no longer knows is already over. Anything else it refused is left to expire.
-                if (error.problem != AuthProblem.SessionEnded && error.problem != AuthProblem.NotFound) {
-                    BLogger.debug(message = "Sign-out was refused: ${error.problem::class.simpleName}")
-                }
             } finally {
                 // The view says signed out before it says the sign-out is over, so nobody sees the old account again.
                 combine(viewModel.account, repository.state) { account, state ->
@@ -101,6 +97,33 @@ class SessionHolder internal constructor(
                 )
         }
 }
+
+/**
+ * Where "Your profile" goes: the player's own page once they have a username, and Settings' Public profile part
+ * until then. [refresh] reads the username, which the account menu and Settings do when they open.
+ */
+@JsExport
+class OwnProfileLink internal constructor(
+    private val scope: HolderScope,
+    private val viewModel: OwnProfileViewModel,
+) {
+    private val view = DerivedView<String?, String?>(viewModel.handle.value.toProfilePath()) { path -> path }
+
+    /** The path, or null until the username is known: use the Public profile part then. */
+    val state: Observable<String?> = view.observable
+
+    init {
+        view.follow(viewModel.viewModelScope, viewModel.handle.map { it.toProfilePath() })
+    }
+
+    fun refresh() {
+        if (!scope.disposed) viewModel.refresh()
+    }
+
+    internal fun dispose() = scope.dispose()
+}
+
+private fun String?.toProfilePath(): String? = this?.let { AppPage.User(it).toWebPath() }
 
 /** The project's public addresses for the footer, Profile, the account menu, and the About pages. */
 @JsExport

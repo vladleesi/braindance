@@ -23,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -185,6 +186,7 @@ fun SeeAllButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     sectionLink: SectionLink = SectionLink.SeeAll,
+    color: Color = text,
 ) {
     val viewAll = sectionLink == SectionLink.ViewAll
     val description =
@@ -195,13 +197,14 @@ fun SeeAllButton(
     InlineAction(
         label = AnnotatedString(stringResource(if (viewAll) Res.string.home_view_all else Res.string.home_see_all)),
         onClick = onClick,
+        color = color,
         modifier =
             modifier.semantics { contentDescription = description },
     ) {
         Icon(
             imageVector = ChevronLeft,
             contentDescription = null,
-            tint = text,
+            tint = color,
             modifier = Modifier.size(Dimens.space4).rotate(SEE_ALL_CHEVRON_ROTATION),
         )
     }

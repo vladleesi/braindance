@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.CornerShapes
@@ -60,6 +61,7 @@ fun Chip(
     accessibleText: String? = null,
     placeholder: Boolean = false,
     count: Int? = null,
+    minHeight: Dp = Dimens.touchMin,
 ) {
     val isSelected = selected == true
     if (onClick == null && !isSelected && !placeholder) {
@@ -97,7 +99,7 @@ fun Chip(
         modifier =
             modifier
                 .placeholder(visible = placeholder, shape = CornerShapes.pill)
-                .heightIn(min = Dimens.touchMin)
+                .heightIn(min = minHeight)
                 .focusRing(interactionSource.isFocusVisible(), CornerShapes.pill)
                 .clip(CornerShapes.pill)
                 .background(if (isSelected) inverse else tonal)

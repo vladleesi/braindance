@@ -93,4 +93,21 @@ class LibraryRulesTest {
             "not-a-uuid",
         ).forEach { assertFalse(LibraryRules.isListId(it), it) }
     }
+
+    @Test
+    fun aListNameAndDescriptionRefuseWhatADisplayNameRefuses() {
+        val tag = "\uDB40\uDC01"
+        for (text in listOf(
+            "blank\u2800",
+            "grapheme\u034Fjoiner",
+            "tag${tag}x",
+            "style\uFE0Fx",
+            "lone\uD800",
+        )) {
+            assertNull(LibraryRules.cleanName(text), text.map { it.code.toString(16) }.toString())
+            assertNull(LibraryRules.cleanDescription(text), text.map { it.code.toString(16) }.toString())
+        }
+        assertEquals("Co-op \u2764\uFE0F", LibraryRules.cleanName("Co-op \u2764\uFE0F"))
+        assertEquals("one\ntwo\tthree", LibraryRules.cleanDescription("one\ntwo\tthree"), "its own controls stay")
+    }
 }

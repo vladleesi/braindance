@@ -9,6 +9,8 @@ The Braindance API is versioned and released separately.
 
 ### Android and iOS
 
+- Signing out takes effect at once. You are signed out on this device without waiting for Braindance, which is told in
+  the background and tried again if it cannot be reached. Sign out on all devices still waits for it and shows progress.
 - Your library is here, and it works offline. Add a game to your collection as Playing, Completed, Backlog, Paused, or
   Dropped, or save it to your wishlist, and make your own lists. Changes stay on your device and sync as soon as it is
   back online.
@@ -41,7 +43,6 @@ The Braindance API is versioned and released separately.
 - Sort opens a "Sort by" sheet, with the current sort checked, instead of a small menu.
 - The Grid and List switch next to the sort looks as designed, in the light theme too.
 - On a game's page, press anywhere on the platforms to see them all. The "+N more" pill is as small as on the web.
-- Profile's About section opens About Braindance, What's new, and the Roadmap in a browser inside the app.
 - A game's page has a new look. The picture spans the top, the cover reaches up into it, and the date and developer
   sit under the title with the editions and updates as pills. Your row is one white button that names where
   the game is for you, with Wishlist and Add to list beside it. The white button opens just the statuses, and Add to
@@ -57,9 +58,24 @@ The Braindance API is versioned and released separately.
 - Releasing this week on Home is a timeline of days. Each day has its date and weekday, with Out today on today, and
   shows up to four games. A tile counts the rest and opens Releases. The date stays in view while you scroll the day's
   games, and the row ends with how many games come out this week and a link to the most anticipated.
+- Settings replaces Profile and Account. It lists Public profile and Sign-in and security, the theme, About (About
+  Braindance, What's new, and the Roadmap open in a browser inside the app), the community, and Sign out. Sign-in and
+  security keeps everything Account had, with passkeys beside the authenticator app. "Sign in again", when a step asks
+  for it, now opens sign-in once you are signed out.
+- Public profiles. Choose a username, a name, and a bio, and decide what others can see: your profile, your games,
+  your wishlist, and each of your lists on its own. All of it is off until you turn it on. Anyone can open a public
+  profile without an account, with your games and wishlist by status, and your public lists. Ratings, hours, dates, and
+  notes are never shown, and adult games are left out. Your profile opens from Settings and your account card, and Share
+  sends its link. On someone else's profile, More has Report.
+- On your own profile, Edit profile is a round pencil beside Share at the top, and no longer a button under your bio.
+- What's new in Settings has a New tag until you open it for the version you have. An update brings it back.
+- A list can be public or private. The New list and Edit list dialogs have a switch for it, and a list shows which it
+  is. It works offline and syncs with the list.
 
 ### Android
 
+- Links to Settings, such as `/settings` and `/profile`, and to public profiles, which are `/u/` and a username, open
+  the app.
 - The art of game, giveaway, and event pages now reaches the top of the screen, under the status bar, as on iOS, and
   the status bar shows each screen's own colors.
 - The app no longer installs on a 32-bit x86 emulator or device. Use an x86_64 or arm64 one.
@@ -73,6 +89,9 @@ The Braindance API is versioned and released separately.
 
 ### Web
 
+- Signing out takes effect at once, in every tab. The browser is signed out without waiting for Braindance, which is
+  told in the background and tried again if it cannot be reached, and the page stays signed out when you reload. The
+  browser keeps a note of the time until Braindance confirms. Sign out on all devices still waits and shows progress.
 - Your library is here. Add a game to your collection as Playing, Completed, Backlog, Paused, or Dropped, or save it to
   your wishlist. A game is in one or the other, never both.
 - Make your own lists, such as Co-op nights, with any game, in your library or not. Lists are private, and deleting one
@@ -84,7 +103,20 @@ The Braindance API is versioned and released separately.
 - On phones the Library shows three covers across, and two wider ones at larger text sizes, and its filter chips run
   edge to edge, as in the apps.
 - Short messages, such as Link copied, are now rounded pills, as in the apps.
-- On the Account page, passkeys now have their own card, as in the apps, and your devices take less room.
+- Settings replaces the Profile and Account pages, with Public profile, Sign-in and security, and Appearance. The old
+  addresses and your bookmarks still open it. Sign out is in the account menu, which also has Your profile and Settings,
+  and the footer no longer has a theme switch: the menu and Appearance do. On a phone Settings is a list, with About,
+  the community, and Sign out at the bottom.
+- Public profiles at `/u/` and your username. Public profile in Settings saves your name, username, and bio, and
+  switches for your profile, games, wishlist, and each list, which are all off until you turn them on. A profile has
+  Overview, Games, Wishlist, and Lists, and someone else's list is a page of its own, with the owner's name linking back
+  to their profile. Your account menu's Your profile opens yours. Link previews of a profile show nothing about it, and
+  search engines are asked to skip it.
+- On a phone, Edit profile on your own profile is a round pencil beside Share at the top, and no longer a button under
+  your bio.
+- What's new has a New tag in Settings and in the account menu until you open it for the version you have. An update
+  brings it back. The browser remembers the version, and the privacy policy says so.
+- Lists can be public or private from the Library: the list dialog has a switch, and lists show a Public or Private tag.
 - The authenticator QR code is larger and easier to scan.
 - Pressing Back after you sign out, or after another account signs in, no longer shows the previous account's pages.
   The page loads again instead, and a browser that brings the old page back first keeps it blank until it has. Pressing
@@ -143,9 +175,21 @@ The Braindance API is versioned and released separately.
   shows up to four games. A tile counts the rest and opens Releases. The heading shows the week's dates and how many
   games come out, the date stays in view while you scroll the day's games, and the row ends with a link to the most
   anticipated.
+- Braindance now holds one account per browser. While you are signed in, the sign-in page takes you back to where you
+  came from. If you sign in on one tab, your other tabs, even ones where you were not signed in, load again and show
+  that account. A second account cannot be signed in on another tab until you sign out. A tab can no longer mix up
+  accounts: a request that began for one account never goes out with another account's sign-in. One case is not
+  closed. If you start Sign in with Google in one tab and sign in as someone else in another, Google can still finish
+  the first sign-in afterwards, and the newer sign-in wins: the other tab follows it the next time it talks to your
+  account.
+- Starting Sign in with Google now also ends any session this browser still holds with Braindance, such as one from a
+  sign-out that has not reached it yet.
 
 ### Website and documentation
 
+- The privacy policy now describes public profiles: they are off until you turn them on, what each switch shows and
+  never shows, that profiles are not indexed by search engines, and that a username you free stays reserved for you for
+  30 days.
 - The web app is no longer called experimental: it is a full platform alongside Android and iOS.
 - The privacy policy says the Android and iOS apps keep a copy of your library on the device, delete it when you sign
   out or your session ends, and leave it out of device backups.

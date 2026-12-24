@@ -471,8 +471,6 @@ export const profileReviews = "Reviews";
 
 export const profileRoadmap = "Roadmap";
 
-export const profileScreenTitle = "Profile";
-
 export const profileSectionAbout = "About";
 
 export const profileSectionCommunity = "Community";
@@ -516,6 +514,8 @@ export const releasesThisMonth = "This month";
 export const releasesUpcomingDescription = "Upcoming games and events will appear here by date.";
 
 export const releasesUpcomingTitle = "Upcoming releases";
+
+export const settingsYourProfile = "Your profile";
 
 export function shareContentDescription(arg1: string): string {
     return `Share ${arg1}`;

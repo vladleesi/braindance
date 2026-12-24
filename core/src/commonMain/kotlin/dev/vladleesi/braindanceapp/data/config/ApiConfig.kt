@@ -2,6 +2,8 @@
 
 package dev.vladleesi.braindanceapp.data.config
 
+import dev.vladleesi.braindanceapp.data.profile.ProfileRules
+
 object ApiConfig {
     object Endpoints {
         const val GAME_DETAILS = "v1/games/details"
@@ -51,6 +53,47 @@ object ApiConfig {
             require(isNotEmpty() && all { it in 'a'..'f' || it in '0'..'9' || it == '-' }) { INVALID_ID }
             return this
         }
+    }
+
+    /**
+     * The player's own profile settings, and anyone's public profile. The own routes sit under `v1/me`, so
+     * [AuthEndpoints.needsAccessToken] gives them the token. The public routes never carry the token or credentials,
+     * which [AuthEndpoints.needsAccessToken] and [AuthEndpoints.usesAuthCookies] leave out by design: the backend reads
+     * no identity there, and a token would only make the answer depend on who asks.
+     */
+    object ProfileEndpoints {
+        const val MINE = "v1/me/profile"
+
+        fun profile(handle: String) = "v1/profiles/${handle.handle()}"
+
+        fun games(handle: String) = "${profile(handle)}/games"
+
+        fun wishlist(handle: String) = "${profile(handle)}/wishlist"
+
+        fun lists(handle: String) = "${profile(handle)}/lists"
+
+        fun list(
+            handle: String,
+            listId: String,
+        ) = "${lists(handle)}/${listId.listId()}"
+
+        // A handle is 3 to 30 of A-Z, a-z, 0-9 and _. Anything else would change the path.
+        private fun String.handle(): String {
+            require(
+                length in HANDLE_LENGTHS && all { it in 'a'..'z' || it in 'A'..'Z' || it in '0'..'9' || it == '_' },
+            ) {
+                INVALID_ID
+            }
+            return this
+        }
+
+        // A list ID is a lowercase UUID, as the player's own lists use.
+        private fun String.listId(): String {
+            require(isNotEmpty() && all { it in 'a'..'f' || it in '0'..'9' || it == '-' }) { INVALID_ID }
+            return this
+        }
+
+        private val HANDLE_LENGTHS = ProfileRules.MIN_HANDLE_LENGTH..ProfileRules.MAX_HANDLE_LENGTH
     }
 
     /** Sign-in and account routes (backend README, "Sign-in"). */

@@ -149,17 +149,24 @@ class AuthRepository(
         result {
             val nonce = remote.nonce().nonce
             val token = credential(nonce)
-            complete(remote.nativeSignIn(provider, token.idToken, nonce, token.displayName, deviceName.get()))
+            completing { remote.nativeSignIn(provider, token.idToken, nonce, token.displayName, deviceName.get()) }
         }
 
-    /** Browsers: the provider page to send this tab to; it comes back to [returnTo] signed in. */
+    /**
+     * Browsers: the provider page to send this tab to; it comes back to [returnTo] signed in. The backend ends the
+     * session of the refresh cookie a start carries, so the start is sent inside [SessionManager.beginProviderSignIn],
+     * under the cross-tab lock and only while no other page holds an account. A page that finds one follows
+     * ([AuthProblem.AccountChanged]).
+     */
     suspend fun webSignInUrl(
         provider: NativeProvider,
         returnTo: String,
     ): AuthResult<String> =
         result {
-            remote.webStart(provider, returnTo).authorizationUrl.takeIf { it.isProviderSignInUrl() }
-                ?: throw AuthException(AuthProblem.Unexpected)
+            session.beginProviderSignIn {
+                remote.webStart(provider, returnTo).authorizationUrl.takeIf { it.isProviderSignInUrl() }
+                    ?: throw AuthException(AuthProblem.Unexpected)
+            } ?: throw AuthException(AuthProblem.AccountChanged)
         }
 
     /**
@@ -179,7 +186,8 @@ class AuthRepository(
     suspend fun passwordSignIn(
         email: String,
         password: String,
-    ): AuthResult<SignInStep> = result { complete(remote.passwordSignIn(email.trim(), password, deviceName.get())) }
+    ): AuthResult<SignInStep> =
+        result { completing { remote.passwordSignIn(email.trim(), password, deviceName.get()) } }
 
     suspend fun emailSignUp(
         email: String,
@@ -190,7 +198,8 @@ class AuthRepository(
     suspend fun emailVerify(
         email: String,
         code: String,
-    ): AuthResult<SignInStep> = result { complete(remote.emailVerify(email.trim(), code.digits(), deviceName.get())) }
+    ): AuthResult<SignInStep> =
+        result { completing { remote.emailVerify(email.trim(), code.digits(), deviceName.get()) } }
 
     suspend fun passwordResetStart(email: String): AuthResult<Unit> = result { remote.passwordResetStart(email.trim()) }
 
@@ -202,9 +211,11 @@ class AuthRepository(
 
     suspend fun passkeySignIn(assert: suspend (optionsJson: String) -> String): AuthResult<SignInStep> =
         result {
+            // No ceremony starts, and no prompt opens, in a page that finds another account signed in.
+            if (!session.mayStartSignIn()) throw AuthException(AuthProblem.AccountChanged)
             val ceremony = remote.passkeySignInOptions()
             val credential = parseCredential(assert(ceremony.publicKey.toString()))
-            complete(remote.passkeySignIn(PasskeyAssertion(ceremony.requestId, credential), deviceName.get()))
+            completing { remote.passkeySignIn(PasskeyAssertion(ceremony.requestId, credential), deviceName.get()) }
         }
 
     // Second factor at sign-in
@@ -212,28 +223,33 @@ class AuthRepository(
     suspend fun verifyAuthenticatorCode(
         mfaToken: String?,
         code: String,
-    ): AuthResult<SignInStep> = result { finish(remote.mfaVerify(mfaToken, code = code.digits())) }
+    ): AuthResult<SignInStep> =
+        result { completing { SignInResponse.Tokens(remote.mfaVerify(mfaToken, code = code.digits())) } }
 
     suspend fun verifyRecoveryCode(
         mfaToken: String?,
         code: String,
-    ): AuthResult<SignInStep> = result { finish(remote.mfaVerify(mfaToken, recoveryCode = code.trim())) }
+    ): AuthResult<SignInStep> =
+        result { completing { SignInResponse.Tokens(remote.mfaVerify(mfaToken, recoveryCode = code.trim())) } }
 
     suspend fun verifyPasskey(
         mfaToken: String?,
         assert: suspend (optionsJson: String) -> String,
     ): AuthResult<SignInStep> =
         result {
+            if (!session.mayStartSignIn()) throw AuthException(AuthProblem.AccountChanged)
             val ceremony = remote.mfaPasskeyOptions(mfaToken)
             val credential = parseCredential(assert(ceremony.publicKey.toString()))
-            finish(
-                asPasskeyProblem {
-                    remote.mfaVerify(
-                        mfaToken,
-                        passkey = PasskeyAssertion(ceremony.requestId, credential),
-                    )
-                },
-            )
+            completing {
+                SignInResponse.Tokens(
+                    asPasskeyProblem {
+                        remote.mfaVerify(
+                            mfaToken,
+                            passkey = PasskeyAssertion(ceremony.requestId, credential),
+                        )
+                    },
+                )
+            }
         }
 
     /** Browsers returning from a provider: the cookie is set, and a refresh turns it into a signed-in session. */
@@ -241,23 +257,26 @@ class AuthRepository(
 
     // Sessions
 
-    /** Ends this session on the backend when it can be reached, and on this device in any case. */
-    suspend fun signOut() {
-        try {
-            remote.logout(session.currentRefreshToken())
-        } catch (error: AuthException) {
-            // Offline: the device forgets the session anyway; it expires on the backend after 30 idle days.
-            if (error.problem != AuthProblem.Network && error.problem != AuthProblem.Unavailable) throw error
-        } finally {
-            session.signedOut()
-        }
-    }
+    /**
+     * Ends this session on this device at once, and the backend is told in the background (see
+     * [SessionManager.signOut]), so no view waits for the network.
+     */
+    suspend fun signOut() = session.signOut()
 
+    /** Signs out everywhere. A page whose account is no longer the browser's sends nothing and follows. */
     suspend fun signOutEverywhere(): AuthResult<Unit> =
         result {
+            val userId = ownAccountOrFollow()
             remote.logoutEverywhere()
-            session.signedOut()
+            session.endSessionOf(userId)
         }
+
+    /** The account of this page if the shared store still names it. Otherwise the page follows and nothing is sent. */
+    private fun ownAccountOrFollow(): String {
+        val userId = session.currentUserId ?: throw AuthException(AuthProblem.SessionEnded)
+        if (!session.isSessionAccountCurrent()) throw AuthException(AuthProblem.AccountChanged)
+        return userId
+    }
 
     /**
      * Gets a usable access token before several calls start together, so one refresh serves all of them. Success(false)
@@ -435,22 +454,24 @@ class AuthRepository(
     /** Signs out everywhere and erases the account after the returned time unless its owner signs in before then. */
     suspend fun deleteAccount(): AuthResult<Instant?> =
         result {
+            val userId = ownAccountOrFollow()
             val eraseAfter = remote.deleteAccount().eraseAfter.toInstantOrNull()
-            session.signedOut()
+            session.endSessionOf(userId)
             eraseAfter
         }
 
-    private suspend fun complete(response: SignInResponse): SignInStep =
-        when (response) {
-            is SignInResponse.Tokens -> finish(response.tokens)
+    /**
+     * Sends a request that completes a sign-in, under the session's lock and only when no other page of this browser
+     * holds an account. A refusal for that reason is [AuthProblem.AccountChanged]: nothing was sent, and the page loads
+     * again as the account the browser holds.
+     */
+    private suspend fun completing(send: suspend () -> SignInResponse): SignInStep =
+        when (val response = session.completeSignIn(send)) {
+            null -> throw AuthException(AuthProblem.AccountChanged)
+            is SignInResponse.Tokens -> SignInStep.Done(newUser = response.tokens.newUser == true)
             is SignInResponse.SecondFactorNeeded ->
                 SignInStep.SecondFactor(response.mfaToken, response.methods.mapNotNull(::secondFactorMethod).toSet())
         }
-
-    private suspend fun finish(tokens: TokenResponse): SignInStep {
-        session.signedIn(tokens)
-        return SignInStep.Done(newUser = tokens.newUser == true)
-    }
 }
 
 /** Runs [block], turning every failure into [AuthResult.Failure]; cancellation passes through. */

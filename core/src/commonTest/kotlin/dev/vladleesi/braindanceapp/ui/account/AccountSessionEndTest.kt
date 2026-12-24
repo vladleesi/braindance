@@ -23,8 +23,10 @@ import dev.vladleesi.braindanceapp.testing.respondJson
 import dev.vladleesi.braindanceapp.ui.library.FakeOutbox
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -35,6 +37,7 @@ import kotlinx.coroutines.test.setMain
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
@@ -54,6 +57,9 @@ class AccountSessionEndTest : ViewModelTest() {
     ) {
         val state get() = viewModel.state.value
     }
+
+    /** The store of the page the last [page] opened, which holds the record of a sign-out until its revoke lands. */
+    private var store = MemoryTokenStore()
 
     private fun tokens(userId: String) = TokenResponse("a-$userId", 900, "r-$userId", "s-$userId", userId)
 
@@ -79,14 +85,26 @@ class AccountSessionEndTest : ViewModelTest() {
                 respondJson("", HttpStatusCode.NoContent)
             }
         val remote = AuthRemote(client)
+        store = MemoryTokenStore()
         session =
-            SessionManager(remote, MemoryTokenStore(), clock = FixedClock(Instant.fromEpochSeconds(NOW)))
+            SessionManager(
+                remote,
+                store,
+                clock = FixedClock(Instant.fromEpochSeconds(NOW)),
+                revokeScope = CoroutineScope(SupervisorJob() + dispatcher),
+            )
         if (signedInAs != null) session.signedIn(tokens(signedInAs))
         if (signedOut) session.signedOut()
         calls.clear()
         val outbox = FakeOutbox(calls).also { it.pendingCount.value = pending }
         val cache = AccountCache()
-        val repository = AuthRepository(remote, session, DeviceName { null }, cache)
+        val repository =
+            AuthRepository(
+                remote,
+                session,
+                DeviceName { null },
+                cache,
+            )
         if (showingTheAccount) {
             cache.put(
                 AccountSnapshot(
@@ -296,7 +314,7 @@ class AccountSessionEndTest : ViewModelTest() {
         }
 
     @Test
-    fun aSignOutThatForgetsStopsForgettingEvenWhenThePageIsGoneBeforeItsCallReturns() =
+    fun aSignOutThatForgetsStopsForgettingAndItsRevokeSurvivesThePageThatAskedForIt() =
         runTest(dispatcher) {
             val logoutGate = CompletableDeferred<Unit>()
             val page = page(pending = 2, logoutGate = logoutGate)
@@ -312,17 +330,23 @@ class AccountSessionEndTest : ViewModelTest() {
             page.viewModel.signOutAnyway()
             // Only the current moment: the request's own timeout would answer it if the clock were run on.
             runCurrent()
+            assertNotNull(store.session?.revokeSince, "the record of the unconfirmed sign-out is kept")
             assertEquals(
-                listOf("flush", "flush", "forget", "POST /v1/auth/logout"),
+                listOf("flush", "flush", "forget", "keep", "POST /v1/auth/logout"),
                 page.calls,
-                "the call is in flight",
+                "the sign-out is over and the outbox counts again, while the revoke is in flight",
             )
 
             // The phone's page closes with the session and takes the view model's scope with it.
             page.viewModel.viewModelScope.cancel()
+            logoutGate.complete(Unit)
             advanceUntilIdle()
 
-            assertEquals("keep", page.calls.last(), "the outbox counts changes again, so none is lost without a count")
+            assertEquals(1, page.calls.count { it == "POST /v1/auth/logout" }, "the revoke was not cancelled")
+            assertNull(
+                store.session,
+                "its answer was processed after the page's scope was gone, and the record cleared",
+            )
             assertEquals(1, page.calls.count { it == "forget" })
         }
 

@@ -557,7 +557,7 @@ internal class OfflineLibraryRepository(
                     remote.value,
                     clock,
                     { epoch.value },
-                    sessions::signedOut,
+                    { sessions.endSessionOf(user) },
                     limits,
                     onCancelled = ::afterCancelledRun,
                 )
@@ -1166,6 +1166,34 @@ internal class OfflineLibraryRepository(
             }
         }
         enqueueWrite(null) { it.editList(listId, name, description) }
+    }
+
+    override fun setListPublic(
+        listId: String,
+        isPublic: Boolean,
+    ) {
+        val user = signedInUser() ?: return
+        if (mutableMemory.value.summary
+                ?.lists
+                ?.none { it.id == listId } != false
+        ) {
+            return
+        }
+        mutableMemory.update { memory ->
+            if (memory.userId != user) {
+                memory
+            } else {
+                memory.copy(
+                    summary =
+                        memory.summary?.let { summary ->
+                            summary.copy(
+                                lists = summary.lists.map { if (it.id == listId) it.copy(isPublic = isPublic) else it },
+                            )
+                        },
+                )
+            }
+        }
+        enqueueWrite(null) { it.setListPublic(listId, isPublic) }
     }
 
     override fun deleteList(listId: String) {

@@ -2,9 +2,9 @@
     "openapi": "3.1.0",
     "info": {
         "title": "Braindance API (client contract)",
-        "version": "1.3.0",
+        "version": "1.4.1",
         "x-min-backend-version": "0.26.0",
-        "description": "JSON API that serves game data from IGDB and giveaways from GamerPower, the sign-in and account routes, and the library and lists the clients use. Sign-in requests are never retried, except a refresh, up to twice, with its retry key. Responses may contain fields not listed here, which clients ignore. Clients retry 502, 503, and 504 and treat 429 as rate limiting. A 429 or 503 may carry Retry-After in seconds, which browsers can read on the sign-in and account routes. A request body may hold at most x-max-body-bytes bytes: 16,384 (16 KiB) as the document sets it, or what its operation's requestBody sets. A longer one is refused with 413 payload_too_large, and nothing in it applies. Text lengths (minLength, maxLength) count UTF-16 code units, as Kotlin and JavaScript strings do, so a character outside the Basic Multilingual Plane, such as most emoji, counts as two.",
+        "description": "JSON API that serves game data from IGDB and giveaways from GamerPower, the sign-in and account routes, and the library and lists the clients use. Sign-in requests are never retried, except a refresh, up to twice, with its retry key. Responses may contain fields not listed here, which clients ignore. Clients retry 502, 503, and 504 and treat 429 as rate limiting. A 429 or 503 may carry Retry-After in seconds, which browsers can read on the sign-in, account, and public profile routes. A request body may hold at most x-max-body-bytes bytes: 16,384 (16 KiB) as the document sets it, or what its operation's requestBody sets. A longer one is refused with 413 payload_too_large, and nothing in it applies. Text lengths (minLength, maxLength) count UTF-16 code units, as Kotlin and JavaScript strings do, so a character outside the Basic Multilingual Plane, such as most emoji, counts as two.",
         "license": {
             "name": "MPL-2.0",
             "identifier": "MPL-2.0"
@@ -544,7 +544,7 @@
         },
         "/v1/auth/{provider}/start": {
             "post": {
-                "summary": "Browsers: where to send the page to sign in. Sets a binding cookie.",
+                "summary": "Browsers: where to send the page to sign in. Sets a binding cookie. A request with the refresh cookie, an allowed Origin, and X-Requested-With first ends the session that cookie names, as logout does, and the answer clears the cookie. Any other cookie ends nothing, and a start never fails because of it. Apps do not call this route.",
                 "operationId": "webStart",
                 "parameters": [
                     {
@@ -2489,6 +2489,506 @@
                     }
                 }
             }
+        },
+        "/v1/me/profile": {
+            "get": {
+                "summary": "The signed-in user's own profile settings.",
+                "operationId": "myProfile",
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "description": "Answers 200 with handle null and every switch off for a user who never chose a handle; it creates nothing.",
+                "responses": {
+                    "200": {
+                        "description": "Success.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MyProfile"
+                                }
+                            }
+                        }
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            },
+            "patch": {
+                "summary": "Changes the handle, display name, bio, or a visibility switch.",
+                "operationId": "updateProfile",
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "description": "Send only what changed. A user with no handle must send a valid one (handle_required). A change of handle, public_profile, show_games, or show_wishlist is recorded in the account's security events. A handle given up stays reserved for its owner for 30 days.",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ProfileChange"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Success.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MyProfile"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "handle_required, invalid_handle, invalid_display_name, invalid_bio, invalid_public_profile, invalid_show_games, invalid_show_wishlist, or unknown_field.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "profile_hidden: moderation hid the profile, so public_profile cannot be turned on.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "handle_taken: another account has the handle, or released it in the last 30 days.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/profiles/{handle}": {
+            "get": {
+                "summary": "A public profile's header and first screen.",
+                "operationId": "publicProfile",
+                "description": "Header, status counts, up to 12 playing and 12 completed games, up to 12 wishlist games, and up to 3 public lists in one answer. No credentials: the answer is the same with or without a token. A profile that is private, unknown, held, hidden, or pending deletion, a switch that is off, and a list that is private or unknown all answer the same 404 not_found. Answers are never cached by a browser or an edge (Cache-Control: private, no-store) and carry no ETag. Each address and all addresses together have a request budget: 429 rate_limited with Retry-After.",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/Handle"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Success.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PublicProfile"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "not_found: the same answer for every reason the page is not available.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "rate_limited: Retry-After is whole seconds.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/profiles/{handle}/games": {
+            "get": {
+                "summary": "One page of a public profile's games.",
+                "operationId": "publicGames",
+                "description": "The five collection statuses, never the wishlist. 404 when the profile or its games are off, whatever the query. No credentials: the answer is the same with or without a token. A profile that is private, unknown, held, hidden, or pending deletion, a switch that is off, and a list that is private or unknown all answer the same 404 not_found. Answers are never cached by a browser or an edge (Cache-Control: private, no-store) and carry no ETag. Each address and all addresses together have a request budget: 429 rate_limited with Retry-After.",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/Handle"
+                    },
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "backlog",
+                                "playing",
+                                "paused",
+                                "completed",
+                                "dropped"
+                            ]
+                        },
+                        "description": "One status; left out means all five. wishlist is not a status here (400 invalid_status)."
+                    },
+                    {
+                        "name": "sort",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "added",
+                                "name",
+                                "release"
+                            ]
+                        },
+                        "description": "added (newest first) when left out."
+                    },
+                    {
+                        "name": "cursor",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 64
+                        },
+                        "description": "From the previous page. It works only with the same handle, status, sort, and limit (400 invalid_cursor otherwise)."
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 100
+                        },
+                        "description": "Page size, 50 when left out."
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Success.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PublicGamesPage"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "invalid_status, invalid_sort, invalid_cursor, or a limit outside 1 to 100.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "not_found: the same answer for every reason the page is not available.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "rate_limited: Retry-After is whole seconds.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/profiles/{handle}/wishlist": {
+            "get": {
+                "summary": "One page of a public profile's wishlist.",
+                "operationId": "publicWishlist",
+                "description": "404 when the profile or its wishlist is off. No credentials: the answer is the same with or without a token. A profile that is private, unknown, held, hidden, or pending deletion, a switch that is off, and a list that is private or unknown all answer the same 404 not_found. Answers are never cached by a browser or an edge (Cache-Control: private, no-store) and carry no ETag. Each address and all addresses together have a request budget: 429 rate_limited with Retry-After.",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/Handle"
+                    },
+                    {
+                        "name": "sort",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "added",
+                                "name",
+                                "release"
+                            ]
+                        },
+                        "description": "release (soonest first) when left out."
+                    },
+                    {
+                        "name": "cursor",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 64
+                        },
+                        "description": "From the previous page. It works only with the same handle, status, sort, and limit (400 invalid_cursor otherwise)."
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 100
+                        },
+                        "description": "Page size, 50 when left out."
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Success.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PublicGamesPage"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "invalid_sort, invalid_cursor, or a limit outside 1 to 100.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "not_found: the same answer for every reason the page is not available.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "rate_limited: Retry-After is whole seconds.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/profiles/{handle}/lists": {
+            "get": {
+                "summary": "One page of a public profile's public lists.",
+                "operationId": "publicLists",
+                "description": "Oldest list first. Private lists appear in no count or card. No credentials: the answer is the same with or without a token. A profile that is private, unknown, held, hidden, or pending deletion, a switch that is off, and a list that is private or unknown all answer the same 404 not_found. Answers are never cached by a browser or an edge (Cache-Control: private, no-store) and carry no ETag. Each address and all addresses together have a request budget: 429 rate_limited with Retry-After.",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/Handle"
+                    },
+                    {
+                        "name": "cursor",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 64
+                        },
+                        "description": "From the previous page. It works only with the same handle, status, sort, and limit (400 invalid_cursor otherwise)."
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 100
+                        },
+                        "description": "Page size, 50 when left out."
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Success.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PublicListsPage"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "invalid_cursor or a limit outside 1 to 100.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "not_found: the same answer for every reason the page is not available.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "rate_limited: Retry-After is whole seconds.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/profiles/{handle}/lists/{listId}": {
+            "get": {
+                "summary": "One page of a public list's games, with the list on the first page.",
+                "operationId": "publicList",
+                "description": "404 for a list that is private, deleted, someone else's, or unknown: they look alike. No credentials: the answer is the same with or without a token. A profile that is private, unknown, held, hidden, or pending deletion, a switch that is off, and a list that is private or unknown all answer the same 404 not_found. Answers are never cached by a browser or an edge (Cache-Control: private, no-store) and carry no ETag. Each address and all addresses together have a request budget: 429 rate_limited with Retry-After.",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/Handle"
+                    },
+                    {
+                        "$ref": "#/components/parameters/ListId"
+                    },
+                    {
+                        "name": "sort",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "list",
+                                "name",
+                                "release"
+                            ]
+                        },
+                        "description": "list (the order games were added) when left out."
+                    },
+                    {
+                        "name": "cursor",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 64
+                        },
+                        "description": "From the previous page. It works only with the same handle, status, sort, and limit (400 invalid_cursor otherwise)."
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 100
+                        },
+                        "description": "Page size, 50 when left out."
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Success.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PublicListPage"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "invalid_sort, invalid_cursor, or a limit outside 1 to 100.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "not_found: the same answer for every reason the page is not available.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "rate_limited: Retry-After is whole seconds.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
         }
     },
     "components": {
@@ -2588,6 +3088,16 @@
                 "schema": {
                     "type": "string",
                     "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                }
+            },
+            "Handle": {
+                "name": "handle",
+                "in": "path",
+                "required": true,
+                "description": "A user's handle, matched ignoring case.",
+                "schema": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_]{3,30}$"
                 }
             }
         },
@@ -3548,17 +4058,22 @@
                                     "forbidden",
                                     "game_not_found",
                                     "games_unavailable",
+                                    "handle_required",
+                                    "handle_taken",
                                     "identity_in_use",
                                     "internal",
+                                    "invalid_bio",
                                     "invalid_change",
                                     "invalid_code",
                                     "invalid_credentials",
                                     "invalid_cursor",
                                     "invalid_dates",
                                     "invalid_description",
+                                    "invalid_display_name",
                                     "invalid_email",
                                     "invalid_email_code",
                                     "invalid_finished_on",
+                                    "invalid_handle",
                                     "invalid_hours",
                                     "invalid_igdb_game_id",
                                     "invalid_kind",
@@ -3568,11 +4083,15 @@
                                     "invalid_name",
                                     "invalid_notes",
                                     "invalid_platform_id",
+                                    "invalid_public",
+                                    "invalid_public_profile",
                                     "invalid_q",
                                     "invalid_rating",
                                     "invalid_removed",
                                     "invalid_request",
                                     "invalid_shelf",
+                                    "invalid_show_games",
+                                    "invalid_show_wishlist",
                                     "invalid_sort",
                                     "invalid_started_on",
                                     "invalid_status",
@@ -3596,6 +4115,7 @@
                                     "password_too_short",
                                     "payload_too_large",
                                     "precondition_failed",
+                                    "profile_hidden",
                                     "rate_limited",
                                     "reauthentication_required",
                                     "refresh_superseded",
@@ -4127,12 +4647,13 @@
             },
             "LibraryList": {
                 "type": "object",
-                "description": "A private list of games, or a deletion tombstone (deleted true, name and description null, game_count 0). The client chooses its id, a lowercase UUID.",
+                "description": "A list of games, private unless public is true, or a deletion tombstone (deleted true, name and description null, game_count 0, public false). The client chooses its id, a lowercase UUID.",
                 "required": [
                     "id",
                     "name",
                     "description",
                     "game_count",
+                    "public",
                     "deleted",
                     "version",
                     "created_at",
@@ -4159,6 +4680,10 @@
                         "type": "integer",
                         "description": "Live games on the list."
                     },
+                    "public": {
+                        "type": "boolean",
+                        "description": "Whether the list shows on the owner's public profile. False on a deleted list."
+                    },
                     "deleted": {
                         "type": "boolean",
                         "description": "True when the list and its games are gone for good. Drop them: no removals of its games follow."
@@ -4183,6 +4708,7 @@
                     "name",
                     "description",
                     "game_count",
+                    "public",
                     "deleted",
                     "version",
                     "created_at",
@@ -4205,6 +4731,10 @@
                     "game_count": {
                         "type": "integer",
                         "description": "Live games on the list."
+                    },
+                    "public": {
+                        "type": "boolean",
+                        "description": "Whether the list shows on the owner's public profile. False on a deleted list."
                     },
                     "deleted": {
                         "type": "boolean",
@@ -4608,6 +5138,10 @@
                     "description": {
                         "type": "string",
                         "maxLength": 300
+                    },
+                    "public": {
+                        "type": "boolean",
+                        "description": "Shows the list on the public profile. Left out means private. An id that already exists keeps its stored value."
                     }
                 }
             },
@@ -4626,6 +5160,10 @@
                             "null"
                         ],
                         "maxLength": 300
+                    },
+                    "public": {
+                        "type": "boolean",
+                        "description": "Shows or hides the list on the public profile. Last write wins, like the name. Changing it does not change the list's updated_at."
                     }
                 }
             },
@@ -4723,6 +5261,10 @@
                                     "null"
                                 ],
                                 "maxLength": 300
+                            },
+                            "public": {
+                                "type": "boolean",
+                                "description": "A list change only: shows or hides the list on the public profile. A change without it keeps the stored value."
                             }
                         }
                     },
@@ -4813,6 +5355,396 @@
                         "items": {
                             "$ref": "#/components/schemas/SyncChangeResult"
                         }
+                    }
+                }
+            },
+            "MyProfile": {
+                "type": "object",
+                "description": "The signed-in user's own profile settings. A user who never chose a handle gets handle null and every switch off; nothing is stored until the first change.",
+                "required": [
+                    "handle",
+                    "display_name",
+                    "bio",
+                    "public_profile",
+                    "show_games",
+                    "show_wishlist",
+                    "hidden"
+                ],
+                "properties": {
+                    "handle": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "As the user typed it, 3 to 30 of A-Z, a-z, 0-9 and _. Unique ignoring case. Null until chosen."
+                    },
+                    "display_name": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Its own field, never copied from a sign-in provider. Null when none is set; clients then show the handle."
+                    },
+                    "bio": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Up to 160 characters when written now; a bio saved before it was 300 still reads in full. May hold line breaks."
+                    },
+                    "public_profile": {
+                        "type": "boolean",
+                        "description": "Whether anyone may open the profile. Off by default."
+                    },
+                    "show_games": {
+                        "type": "boolean",
+                        "description": "Whether the five collection statuses and their games show. Off by default."
+                    },
+                    "show_wishlist": {
+                        "type": "boolean",
+                        "description": "Whether the wishlist shows. Off by default."
+                    },
+                    "hidden": {
+                        "type": "boolean",
+                        "description": "True when moderation hid the profile. It answers 404 to everyone and public_profile cannot be turned on (403 profile_hidden)."
+                    }
+                }
+            },
+            "ProfileChange": {
+                "type": "object",
+                "description": "Fields to change. Each applies on its own and a field left out keeps its value. The first change on a user with no handle needs a valid handle (400 handle_required). Any other field is refused with unknown_field.",
+                "properties": {
+                    "handle": {
+                        "type": "string",
+                        "minLength": 3,
+                        "maxLength": 30,
+                        "pattern": "^[A-Za-z0-9_]{3,30}$",
+                        "description": "Taken handles and handles released in the last 30 days by another user answer 409 handle_taken. Words that look like the service or a route are refused (invalid_handle)."
+                    },
+                    "display_name": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 40,
+                        "description": "NFC-normalized and trimmed. Null or blank clears it. No control, bidirectional override, or zero-width characters."
+                    },
+                    "bio": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 160,
+                        "description": "NFC-normalized and trimmed. Null or blank clears it. Line breaks are allowed (runs of three or more become two); other control, bidirectional override, and zero-width characters are refused."
+                    },
+                    "public_profile": {
+                        "type": "boolean"
+                    },
+                    "show_games": {
+                        "type": "boolean"
+                    },
+                    "show_wishlist": {
+                        "type": "boolean"
+                    }
+                }
+            },
+            "PublicGame": {
+                "type": "object",
+                "description": "A game on a public profile. Only what the profile shows: no rating, hours, platform, dates, or notes.",
+                "required": [
+                    "igdb_game_id",
+                    "name"
+                ],
+                "properties": {
+                    "igdb_game_id": {
+                        "type": "integer"
+                    },
+                    "status": {
+                        "type": "string",
+                        "x-extensible-enum": [
+                            "backlog",
+                            "playing",
+                            "paused",
+                            "completed",
+                            "dropped"
+                        ],
+                        "description": "On the Games tab only; left out in rails, on the wishlist, and on a list."
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "cover": {
+                        "$ref": "#/components/schemas/Cover",
+                        "description": "Left out when the game has none."
+                    },
+                    "release": {
+                        "$ref": "#/components/schemas/GameRelease",
+                        "description": "Left out when the release date is unknown or to be announced."
+                    }
+                }
+            },
+            "PublicList": {
+                "type": "object",
+                "description": "A public list as its page shows it.",
+                "required": [
+                    "id",
+                    "name",
+                    "description",
+                    "game_count",
+                    "updated_on"
+                ],
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "description": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "game_count": {
+                        "type": "integer",
+                        "description": "Games on the list that the profile shows. Adult games are not counted."
+                    },
+                    "updated_on": {
+                        "type": "string",
+                        "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+                        "description": "A UTC date, YYYY-MM-DD: the latest of the list's last rename or description change and the day its newest shown game was added."
+                    }
+                }
+            },
+            "PublicListCard": {
+                "type": "object",
+                "description": "A public list with up to four covers of its first games that have one.",
+                "required": [
+                    "id",
+                    "name",
+                    "description",
+                    "game_count",
+                    "updated_on",
+                    "covers"
+                ],
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "description": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "game_count": {
+                        "type": "integer",
+                        "description": "Games on the list that the profile shows. Adult games are not counted."
+                    },
+                    "updated_on": {
+                        "type": "string",
+                        "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+                        "description": "A UTC date, YYYY-MM-DD: the latest of the list's last rename or description change and the day its newest shown game was added."
+                    },
+                    "covers": {
+                        "type": "array",
+                        "maxItems": 4,
+                        "items": {
+                            "$ref": "#/components/schemas/Cover"
+                        }
+                    }
+                }
+            },
+            "PublicProfile": {
+                "type": "object",
+                "description": "A public profile's header and first screen, in one answer. games and wishlist are left out when the owner keeps them off.",
+                "required": [
+                    "handle",
+                    "display_name",
+                    "bio",
+                    "joined",
+                    "lists"
+                ],
+                "properties": {
+                    "handle": {
+                        "type": "string",
+                        "description": "As the owner typed it."
+                    },
+                    "display_name": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Null when the owner set none; show the handle."
+                    },
+                    "bio": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "joined": {
+                        "type": "string",
+                        "pattern": "^[0-9]{4}-[0-9]{2}$",
+                        "description": "The UTC month the account was made, YYYY-MM."
+                    },
+                    "games": {
+                        "type": "object",
+                        "required": [
+                            "counts",
+                            "playing",
+                            "completed"
+                        ],
+                        "properties": {
+                            "counts": {
+                                "$ref": "#/components/schemas/StatusCounts"
+                            },
+                            "playing": {
+                                "type": "array",
+                                "maxItems": 12,
+                                "items": {
+                                    "$ref": "#/components/schemas/PublicGame"
+                                }
+                            },
+                            "completed": {
+                                "type": "array",
+                                "maxItems": 12,
+                                "items": {
+                                    "$ref": "#/components/schemas/PublicGame"
+                                }
+                            }
+                        },
+                        "description": "Left out when the owner keeps the games off. Newest added first."
+                    },
+                    "wishlist": {
+                        "type": "object",
+                        "required": [
+                            "count",
+                            "items"
+                        ],
+                        "properties": {
+                            "count": {
+                                "type": "integer"
+                            },
+                            "items": {
+                                "type": "array",
+                                "maxItems": 12,
+                                "items": {
+                                    "$ref": "#/components/schemas/PublicGame"
+                                }
+                            }
+                        },
+                        "description": "Left out when the owner keeps the wishlist off. Newest added first."
+                    },
+                    "lists": {
+                        "type": "object",
+                        "required": [
+                            "count",
+                            "items"
+                        ],
+                        "properties": {
+                            "count": {
+                                "type": "integer",
+                                "description": "Public lists in all."
+                            },
+                            "items": {
+                                "type": "array",
+                                "maxItems": 3,
+                                "items": {
+                                    "$ref": "#/components/schemas/PublicListCard"
+                                }
+                            }
+                        },
+                        "description": "The first three public lists, oldest first. Empty when there are none."
+                    }
+                }
+            },
+            "PublicGamesPage": {
+                "type": "object",
+                "required": [
+                    "items",
+                    "total",
+                    "next_cursor"
+                ],
+                "properties": {
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/PublicGame"
+                        }
+                    },
+                    "total": {
+                        "type": "integer",
+                        "description": "Items that match, on every page."
+                    },
+                    "next_cursor": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Null on the last page. Opaque: it works only with the same handle, route, status, sort, and limit (400 invalid_cursor otherwise)."
+                    }
+                }
+            },
+            "PublicListsPage": {
+                "type": "object",
+                "required": [
+                    "items",
+                    "total",
+                    "next_cursor"
+                ],
+                "properties": {
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/PublicListCard"
+                        }
+                    },
+                    "total": {
+                        "type": "integer",
+                        "description": "Items that match, on every page."
+                    },
+                    "next_cursor": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Null on the last page. Opaque: it works only with the same handle, route, status, sort, and limit (400 invalid_cursor otherwise)."
+                    }
+                }
+            },
+            "PublicListPage": {
+                "type": "object",
+                "required": [
+                    "items",
+                    "total",
+                    "next_cursor"
+                ],
+                "properties": {
+                    "list": {
+                        "$ref": "#/components/schemas/PublicList",
+                        "description": "The list itself, on the first page only."
+                    },
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/PublicGame"
+                        }
+                    },
+                    "total": {
+                        "type": "integer",
+                        "description": "Items that match, on every page."
+                    },
+                    "next_cursor": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Null on the last page. Opaque: it works only with the same handle, route, status, sort, and limit (400 invalid_cursor otherwise)."
                     }
                 }
             }

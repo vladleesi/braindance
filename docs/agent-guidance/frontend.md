@@ -33,8 +33,8 @@
 - The router rewrites the address as soon as it starts, so "at startup" means inside `startBraindance`, before React
   mounts. Kotlin reads the sign-in markers (`?complete`, `?mfa_required` with its `mfa_methods`, `?auth_error`) there,
   through `consumeBrowserAuthReturn`, and hands each to the screen holder that uses it, which takes it once. The
-  connect markers (`?linked`, `?link_error`) are read only on `/account`, go to Account without opening sign-in, and
-  are taken once there.
+  connect markers (`?linked`, `?link_error`) are read only on `/settings/security` and the earlier `/account`, go to
+  Sign-in and security without opening sign-in, and are taken once there.
 - Sign-in and account calls fail as "no connection" when the browser cannot read the response, whatever the server did.
   When a call fails that way but the change happened (it shows after a reload), or a revoked session shows a
   connection error, check the response headers first (`CorsContractTest` in the private backend repository). Map the

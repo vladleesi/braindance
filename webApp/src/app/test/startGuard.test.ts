@@ -17,14 +17,21 @@ function accessWith(options: {
     stored: () => { kind: StoredAccountKind; userId: string | null | undefined };
 }) {
     const steps: string[] = [];
+    const replaced = new Set<() => void>();
     const access = {
         signedInUserId: () => options.shown,
+        // Kotlin knows the session unless the test says it does not: an account of undefined stands for that.
+        sessionKnown: () => options.shown !== undefined,
+        onAccountReplaced: (listener: () => void) => {
+            replaced.add(listener);
+            return () => replaced.delete(listener);
+        },
         storedAccount: options.stored,
         dropSession: () => {
             steps.push("drop");
         },
     } as unknown as Access;
-    return { access, steps };
+    return { access, steps, replaced };
 }
 
 describe("The wiring of the page cache guard", () => {
@@ -142,13 +149,57 @@ describe("The wiring of the page cache guard", () => {
         expect(reloads).toBe(1);
     });
 
-    it("never hides or reloads a guest", () => {
+    it("never hides or reloads a guest while no account is signed in", () => {
         const { access } = accessWith({ shown: null, stored: () => ({ kind: StoredAccountKind.None, userId: null }) });
         guardPageCache(access, browser());
 
         backToThePage();
 
         expect(cache.hidden).toBe(false);
+        expect(cache.changes).toBe(0);
+        expect(reloads).toBe(0);
+    });
+
+    it("loads a guest page again when the flag names an account, which the page then shows", () => {
+        // One account per browser (D24): a guest that comes back from the cache follows a sign-in made elsewhere.
+        const { access, steps } = accessWith({
+            shown: null,
+            stored: () => ({ kind: StoredAccountKind.User, userId: "someone" }),
+        });
+        guardPageCache(access, browser());
+
+        backToThePage();
+
+        expect(steps).toEqual(["drop"]);
+        expect(reloads).toBe(1);
+    });
+
+    it("leaves when Kotlin says the account was replaced and the flag names another, and stops listening when stopped", () => {
+        const { access, replaced } = accessWith({
+            shown: "me",
+            stored: () => ({ kind: StoredAccountKind.User, userId: "someone-else" }),
+        });
+        const started = guardPageCache(access, browser());
+        expect(replaced.size, "the guard listens to Kotlin").toBe(1);
+
+        for (const listener of replaced) listener();
+        expect(cache.hidden).toBe(true);
+        expect(reloads).toBe(1);
+
+        started.stop();
+        expect(replaced.size, "and stops when the page does").toBe(0);
+        expect(cache.listening).toBe(0);
+    });
+
+    it("stays when Kotlin says the account was replaced and the flag still names it", () => {
+        const { access, replaced } = accessWith({
+            shown: "me",
+            stored: () => ({ kind: StoredAccountKind.User, userId: "me" }),
+        });
+        guardPageCache(access, browser());
+
+        for (const listener of replaced) listener();
+
         expect(cache.changes).toBe(0);
         expect(reloads).toBe(0);
     });

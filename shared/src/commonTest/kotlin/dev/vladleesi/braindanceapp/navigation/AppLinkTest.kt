@@ -11,6 +11,8 @@ import dev.vladleesi.braindanceapp.navigation.routes.CompilationRoute
 import dev.vladleesi.braindanceapp.navigation.routes.GameDetailsRoute
 import dev.vladleesi.braindanceapp.navigation.routes.GiveawayDetailsRoute
 import dev.vladleesi.braindanceapp.navigation.routes.LibraryListRoute
+import dev.vladleesi.braindanceapp.navigation.routes.UserRoute
+import dev.vladleesi.braindanceapp.navigation.routes.UserSection
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -141,6 +143,29 @@ class AppLinkTest {
         assertEquals(AppPage.LibraryList(listId), route?.toAppPage())
         assertEquals(LibraryListRoute(listId), AppPage.LibraryList(listId).toRoute())
         assertEquals("/lists/$listId", route?.toWebPath())
+    }
+
+    @Test
+    fun aProfileAddressOpensTheProfileRouteAndAnythingThatIsNoProfileOpensNothing() {
+        val route = appLinkRoute("https://app.example.com/u/Ann_Plays/lists/$listId", ORIGIN)
+
+        assertEquals(UserRoute("Ann_Plays", UserSection.Lists, listId), route)
+        assertEquals("/u/Ann_Plays/lists/$listId", route?.toWebPath())
+        assertEquals(
+            UserRoute("ann_plays", UserSection.Wishlist),
+            appLinkRoute("https://app.example.com/u/ann_plays/wishlist", ORIGIN),
+        )
+        for (path in listOf(
+            "/u",
+            "/u/",
+            "/u/ab",
+            "/u/ann_plays/",
+            "/u/ann-plays",
+            "/u/ann_plays/other",
+            "/ux/ann_plays",
+        )) {
+            assertNull(appLinkRoute("https://app.example.com$path", ORIGIN), path)
+        }
     }
 
     @Test

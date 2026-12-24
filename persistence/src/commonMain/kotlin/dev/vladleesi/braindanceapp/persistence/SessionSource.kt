@@ -15,6 +15,9 @@ internal interface SessionSource {
     /** Reads the stored session, once. Nothing else does at start-up on mobile, so the state would stay unknown. */
     suspend fun restore()
 
-    /** Ends the session on this device, as when the server refuses it after a refresh. */
-    suspend fun signedOut()
+    /**
+     * Ends the session on this device when it is still [userId]'s, as when the server refuses it after a refresh. A
+     * session that already ended, or became another account's, is left alone.
+     */
+    suspend fun endSessionOf(userId: String)
 }

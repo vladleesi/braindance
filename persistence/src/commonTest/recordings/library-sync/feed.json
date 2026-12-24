@@ -195,6 +195,7 @@
                     "game_count": 0,
                     "id": "00000000-0000-4000-8000-000000000601",
                     "name": "Shelf A",
+                    "public": false,
                     "updated_at": "<instant>",
                     "version": 1
                   },
@@ -210,6 +211,7 @@
                     "game_count": 0,
                     "id": "00000000-0000-4000-8000-000000000602",
                     "name": "Shelf B",
+                    "public": false,
                     "updated_at": "<instant>",
                     "version": 1
                   },
@@ -225,6 +227,7 @@
                     "game_count": 0,
                     "id": "00000000-0000-4000-8000-000000000602",
                     "name": null,
+                    "public": false,
                     "updated_at": "<instant>",
                     "version": 2
                   },
@@ -291,6 +294,7 @@
                   "game_count": 0,
                   "id": "00000000-0000-4000-8000-000000000601",
                   "name": "Shelf A",
+                  "public": false,
                   "updated_at": "<instant>",
                   "version": 1
                 },
@@ -301,6 +305,7 @@
                   "game_count": 0,
                   "id": "00000000-0000-4000-8000-000000000602",
                   "name": null,
+                  "public": false,
                   "updated_at": "<instant>",
                   "version": 2
                 }
@@ -1041,6 +1046,7 @@
                     "game_count": 0,
                     "id": "00000000-0000-4000-8000-000000000631",
                     "name": "Shelf A",
+                    "public": false,
                     "updated_at": "<instant>",
                     "version": 1
                   },
@@ -1156,6 +1162,7 @@
                   "game_count": 1,
                   "id": "00000000-0000-4000-8000-000000000631",
                   "name": "Shelf A",
+                  "public": false,
                   "updated_at": "<instant>",
                   "version": 1
                 }
@@ -2221,6 +2228,7 @@
                     "game_count": 0,
                     "id": "00000000-0000-4000-8000-000000000691",
                     "name": "Shelf A",
+                    "public": false,
                     "updated_at": "<instant>",
                     "version": 1
                   },
@@ -2289,6 +2297,7 @@
                     "game_count": 0,
                     "id": "00000000-0000-4000-8000-000000000691",
                     "name": null,
+                    "public": false,
                     "updated_at": "<instant>",
                     "version": 2
                   },
@@ -2326,6 +2335,7 @@
                   "game_count": 0,
                   "id": "00000000-0000-4000-8000-000000000691",
                   "name": null,
+                  "public": false,
                   "updated_at": "<instant>",
                   "version": 2
                 }

@@ -78,4 +78,49 @@ class AccountSwitchRaceTest {
                 files.removeEverything()
             }
         }
+
+    /** T7: a run of an account that is no longer current, refused late, ends nobody's session. */
+    @Test
+    fun aRefusalThatArrivesAfterTheAccountChangedEndsNoSession() =
+        runTest {
+            val files = newTestDatabaseFiles()
+            val dispatcher = StandardTestDispatcher(testScheduler)
+            val database = files.open(dispatcher)
+            val clock = TestClock(testScheduler)
+            val backend = FakeSyncBackend { clock.now().toEpochMilliseconds() }
+            var epoch = 0
+            var ended = 0
+            backend.script = { route, _ ->
+                if (route == "GET changes") {
+                    // The page's account changed while this answer was on its way.
+                    epoch = 1
+                    Scripted.Status(401)
+                } else {
+                    null
+                }
+            }
+            val store = LibraryStore(database, clock)
+            store.initialize("user-a")
+            val engine =
+                SyncEngine(
+                    store,
+                    LibraryReads(database),
+                    LibraryRemote(mockBackendClient(dispatcher) { backend.handle(this, it) }),
+                    clock,
+                    epoch = { epoch },
+                    endSession = { ended += 1 },
+                )
+            try {
+                engine.run(RunKind.Auto, startedEpoch = 0)
+                assertEquals(0, ended, "the late 401 of the first account did not end the second's session")
+
+                epoch = 0
+                backend.script = { route, _ -> if (route == "GET changes") Scripted.Status(401) else null }
+                engine.run(RunKind.Auto, startedEpoch = 0)
+                assertEquals(1, ended, "a refusal while the account is still current ends it")
+            } finally {
+                database.close()
+                files.removeEverything()
+            }
+        }
 }

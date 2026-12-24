@@ -269,7 +269,7 @@ class SignOutJourneyTest {
             harness.pass(3.seconds)
 
             val calls = harness.log.filter { it == "forget" || it == "keep" || it == logout }
-            assertEquals(listOf("forget", logout, "keep"), calls)
+            assertEquals(listOf("forget", "keep", logout), calls, "signed out first, then the revoke")
             assertFalse(files.exists())
             assertEquals(0, harness.repository.lost.value.count, "no dialog for what the player chose to drop")
             assertTrue(viewModel.state.value.signedOut)
@@ -391,18 +391,25 @@ class SignOutJourneyTest {
 
             viewModel.signOutAnyway()
             harness.pass(1.seconds)
-            assertEquals(listOf("forget", logout), harness.log.filter { it in setOf("forget", "keep", logout) })
+            assertEquals(
+                listOf("forget", "keep", logout),
+                harness.log.filter { it in setOf("forget", "keep", logout) },
+                "signed out and counting again while the revoke is still unanswered",
+            )
             held.complete(Unit)
             harness.pass(2.seconds)
 
-            assertEquals(listOf("forget", logout, "keep"), harness.log.filter { it in setOf("forget", "keep", logout) })
+            assertEquals(
+                listOf("forget", "keep", logout),
+                harness.log.filter { it in setOf("forget", "keep", logout) },
+            )
             assertFalse(harness.files.exists())
             assertEquals(0, harness.repository.lost.value.count)
             assertTrue(viewModel.state.value.signedOut)
         }
 
     @Test
-    fun aChangeMadeDuringTheLogoutIsCountedAsLostAndShown() =
+    fun aChangeMadeWhileTheRevokeIsStillUnansweredFindsTheDeviceSignedOutAndOpensNoDialog() =
         journeyTest { harness ->
             harness.signedInWithPending(2)
             harness.goOnline()
@@ -413,17 +420,19 @@ class SignOutJourneyTest {
 
             viewModel.signOut()
             harness.pass(3.seconds)
+            // The device is signed out already, with the revoke still on its way: there is no call left to wait for.
+            assertTrue(viewModel.state.value.signedOut)
             assertEquals(0, harness.repository.pending.value)
             val gatesBefore = trail.gates
             harness.repository.readGame(9)
             harness.repository.setStatus(9, LibraryStatus.Playing)
             harness.settle()
-            assertEquals(gatesBefore, trail.gates, "a change during the call opens no dialog")
+            assertEquals(gatesBefore, trail.gates, "a change after the sign-out opens no dialog")
             assertNull(viewModel.state.value.signOutGate)
             held.complete(Unit)
             harness.pass(2.seconds)
 
-            assertEquals(1, harness.repository.lost.value.count, "a change made during the call is shown, not silent")
+            assertEquals(0, harness.repository.lost.value.count, "nothing is counted for a signed-out device")
         }
 
     @Test
@@ -479,7 +488,7 @@ class SignOutJourneyTest {
             store.clearGate = clearing
             viewModel.signOutAnyway()
             harness.pass(1.seconds)
-            assertEquals(1, harness.auth.count(logout), "the server has ended the session")
+            assertEquals(0, harness.auth.count(logout), "the server is told after the device forgot, which it has not")
 
             viewModel.viewModelScope.cancel()
             harness.pass(1.seconds)

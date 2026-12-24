@@ -28,24 +28,32 @@
  * neither, so the page looks again when it becomes visible or takes focus. A page compares the account it shows with
  * the flag and leaves only when they differ:
  *
- * - A guest page, and a page whose session is not known yet, never leave. They show no account, and the two cannot be
- *   told apart from here.
- * - A flag that is gone, or names another account, makes the page leave.
+ * - A page whose session is not known yet never leaves: it is still starting.
+ * - A guest page leaves only when the flag names an account, which it then shows (one account per browser: every tab
+ *   follows a sign-in made in another). A flag that is gone, or cannot be read, changes nothing for a guest.
+ * - A flag that is gone, or names another account, makes a signed-in page leave.
  * - A flag that cannot be read makes the page leave after a message, which says an account changed and not whether it
  *   was this page's own. The other two signals say nothing, so a page whose storage is blocked is not reloaded each
  *   time it takes focus.
  * - An error while reading either answer makes the page leave.
  * - A page that is already leaving ignores every signal, so one change is one reload.
  *
+ * A fourth signal comes from Kotlin and not from the browser: the session manager tells the page, synchronously and
+ * before it publishes anything, that its account was replaced under it. That is a refresh the cookie answered for
+ * another account, a flag that named another account when the page was about to refresh, sign in, or sign out, and a
+ * command refused for that reason. The page leaves at once unless the flag, read back, still names the account that was
+ * replaced: a page whose storage cannot be written must not be reloaded in a loop, so it stays signed out instead.
+ *
  * The page that made the change never hears its own message, and its account already matches the flag it wrote. Text
  * typed on a page that leaves is not kept: it belongs to the account that ended, and must not reach the next one.
  *
- * A reload that is pending is cancelled when the page moves through its history, which is what the Account page does
+ * A reload that is pending is cancelled when the page moves through its history, which is what the Security page does
  * when its session ends: it leaves by going back. A page that is leaving therefore loads again when it is traversed,
  * and only then.
  *
- * A guest page, a page whose session is not known yet, and a browser whose storage is blocked are never hidden or
- * reloaded on the way into the cache, so Back stays instant. A browser that sends no `pageshow` after it kept the page,
+ * A guest page, a page whose session is not known yet, and a browser whose storage is blocked are never hidden on the
+ * way into the cache, so Back stays instant. A guest page the browser restores may therefore paint for a moment before
+ * it loads again, which shows no account. A browser that sends no `pageshow` after it kept the page,
  * which WebKit may do when a tab or app is switched, would leave the page hidden. The same check therefore runs when
  * the page becomes visible or takes focus while the guard has it hidden. Nothing leaves the page hidden for good. A
  * page whose account is still signed in is shown on any show or resume. A page the guard hid fails closed: when its
@@ -84,6 +92,8 @@ export interface PageCache {
 export interface PageCacheGuardDeps {
     /** The signed-in account's ID, or null for a guest or a session that is not known yet. */
     signedInUserId: () => string | null;
+    /** Whether the session has been read, so a page with no account is a guest and not one that is still starting. */
+    sessionKnown: () => boolean;
     /** What the browser's flag says. May throw. */
     storedAccount: () => StoredAccount;
     /** Forgets the session in memory only. May throw. */
@@ -127,6 +137,20 @@ export class PageCacheGuard {
      */
     accountChanged() {
         this.leaveIf(() => this.openAccountIsGone(true));
+    }
+
+    /**
+     * Kotlin says this page's account was replaced under it, before the new state is published. The page leaves and
+     * loads again as the account the browser now holds, unless the flag still names the replaced account, which means
+     * the flag cannot be corrected and a reload would only come back here.
+     */
+    accountReplaced() {
+        this.leaveIf(() => {
+            const shown = this.deps.signedInUserId();
+            const stored = this.deps.storedAccount();
+            if (stored.kind === "user") return stored.userId !== shown;
+            return shown !== null;
+        });
     }
 
     private pageHidden(persisted: boolean) {
@@ -181,7 +205,7 @@ export class PageCacheGuard {
      */
     private openAccountIsGone(signalled: boolean): boolean {
         const shown = this.deps.signedInUserId();
-        if (shown === null) return false;
+        if (shown === null) return this.guestFollowsAccount();
         const stored = this.deps.storedAccount();
         switch (stored.kind) {
             case "unreadable":
@@ -240,7 +264,7 @@ export class PageCacheGuard {
 
     private accountIsGone(): boolean {
         const shown = this.deps.signedInUserId();
-        if (shown === null) return false;
+        if (shown === null) return this.guestFollowsAccount();
         const stored = this.deps.storedAccount();
         switch (stored.kind) {
             case "unreadable":
@@ -250,6 +274,15 @@ export class PageCacheGuard {
             default:
                 return true;
         }
+    }
+
+    /**
+     * A guest page whose session is known follows a sign-in made in another tab: the flag names an account that this
+     * page does not show. A page still starting, and a flag that is gone or cannot be read, change nothing.
+     */
+    private guestFollowsAccount(): boolean {
+        if (!this.deps.sessionKnown()) return false;
+        return this.deps.storedAccount().kind === "user";
     }
 
     private reveal() {

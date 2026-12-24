@@ -7,10 +7,9 @@ import { strings } from "../../strings";
 import { ExternalTextLink, TextLink } from "../ui/TextLink";
 import { Wordmark } from "./Logo";
 import { navItems } from "./navigation";
-import { ThemeSwitch } from "./Theme";
 
 /**
- * The desktop footer (WebFooter): what Braindance is, the theme, every page, the community, the pages about Braindance,
+ * The desktop footer (WebFooter): what Braindance is, every page, the community, the pages about Braindance,
  * then the credits, the legal pages, and the version, which opens the changelog, as "In development" opens the roadmap.
  */
 export function Footer() {
@@ -27,7 +26,6 @@ export function Footer() {
                     <div className="bd-footer__brand">
                         <Wordmark alt={strings.appName} />
                         <p className="bd-footer__tagline">{strings.footerTagline}</p>
-                        <ThemeSwitch name="theme-footer" />
                     </div>
                     <nav className="bd-footer__column" aria-label={strings.footerBrowse}>
                         <h2 className="bd-footer__heading">{strings.footerBrowse}</h2>

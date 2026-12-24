@@ -16,6 +16,8 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -27,9 +29,11 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.Dimens
+import dev.vladleesi.braindanceapp.ui.style.brandInk
 import dev.vladleesi.braindanceapp.ui.style.hero
 import dev.vladleesi.braindanceapp.ui.style.heroText
 import dev.vladleesi.braindanceapp.ui.style.productType
+import dev.vladleesi.braindanceapp.ui.style.signalYellow
 import kotlin.math.tan
 
 /** The design's tag leans 12.5 degrees. */
@@ -37,6 +41,7 @@ private const val LEAN_DEGREES = 12.5
 private const val DEGREES_TO_RADIANS = 0.017453292519943295
 private val TagHeight = 22.dp
 private val TagRing = 1.5.dp
+private val NewTagHeight = 20.dp
 
 /** A parallelogram that leans right, as the design's slanted tag: the top edge shifts by the lean over the height. */
 internal object ParallelogramShape : Shape {
@@ -89,6 +94,41 @@ internal fun SlantedTag(
             color = heroText,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+/**
+ * The yellow tag beside What's new while this version's notes are unopened (WebMSettings): 20 dp tall, Ink words in
+ * upright italic capitals on the trail's yellow in both themes. A screen reader hears [description] after the row's
+ * name.
+ */
+@Composable
+internal fun NewTag(
+    text: String,
+    description: String,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier =
+            modifier
+                .height(NewTagHeight)
+                .background(signalYellow, ParallelogramShape)
+                .padding(horizontal = Dimens.space2)
+                .semantics { contentDescription = description },
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = text.uppercase(),
+            style =
+                productType.caption.copy(
+                    fontSize = 10.sp,
+                    fontStyle = FontStyle.Italic,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.05.em,
+                ),
+            color = brandInk,
+            maxLines = 1,
         )
     }
 }

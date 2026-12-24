@@ -8,6 +8,8 @@ import dev.vladleesi.braindanceapp.navigation.routes.EventsRoute
 import dev.vladleesi.braindanceapp.navigation.routes.GameDetailsRoute
 import dev.vladleesi.braindanceapp.navigation.routes.GiveawayDetailsRoute
 import dev.vladleesi.braindanceapp.navigation.routes.LibraryListRoute
+import dev.vladleesi.braindanceapp.navigation.routes.UserRoute
+import dev.vladleesi.braindanceapp.navigation.routes.UserSection
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -30,6 +32,22 @@ class ShareTargetTest {
         assertEquals(
             "https://app.example.com/lists/$LIST_ID",
             ShareTarget.LibraryList(LIST_ID, "Co-op").shareUrl(ORIGIN),
+        )
+    }
+
+    @Test
+    fun aPublicListIsSharedByItsPublicAddressAndAPrivateOneByItsOwnersAddress() {
+        assertEquals(
+            "https://app.example.com/u/Ann_Plays/lists/$LIST_ID",
+            ShareTarget.LibraryList(LIST_ID, "Co-op", publicHandle = "Ann_Plays").shareUrl(ORIGIN),
+        )
+        assertEquals(
+            UserRoute("Ann_Plays", UserSection.Lists, LIST_ID),
+            appLinkRoute("https://app.example.com/u/Ann_Plays/lists/$LIST_ID", ORIGIN),
+        )
+        assertEquals(
+            "https://app.example.com/lists/$LIST_ID",
+            ShareTarget.LibraryList(LIST_ID, "Co-op", publicHandle = null).shareUrl(ORIGIN),
         )
     }
 

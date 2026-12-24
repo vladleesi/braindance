@@ -10,12 +10,15 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
@@ -23,6 +26,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -30,17 +34,20 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import dev.vladleesi.braindanceapp.data.library.ListSummary
 import dev.vladleesi.braindanceapp.resources.Res
 import dev.vladleesi.braindanceapp.resources.library_games_count
+import dev.vladleesi.braindanceapp.resources.library_list_public_tag
 import dev.vladleesi.braindanceapp.resources.library_lists_cap
 import dev.vladleesi.braindanceapp.resources.library_lists_caption
 import dev.vladleesi.braindanceapp.resources.library_name_with_count
 import dev.vladleesi.braindanceapp.resources.library_new_list
 import dev.vladleesi.braindanceapp.ui.components.SurfaceCard
+import dev.vladleesi.braindanceapp.ui.components.Tag
 import dev.vladleesi.braindanceapp.ui.components.TonalButton
 import dev.vladleesi.braindanceapp.ui.components.cardClickable
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
@@ -64,6 +71,7 @@ private const val MAX_COVERS = 4
 private const val PREVIEW_GAMES = 12
 private val ChevronSize = 20.dp
 private val NewListIconSize = 18.dp
+private val COVER_RADIUS = Dimens.radiusSm
 
 /**
  * A list on the Lists tab: up to four covers stacked in a fan, the name on one line, how many games it holds, and a
@@ -98,37 +106,70 @@ internal fun LibraryListCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Text(text = games, style = productType.caption, color = textMuted)
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(Dimens.space2),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(text = games, style = productType.caption, color = textMuted)
+                    if (list.isPublic) Tag(text = stringResource(Res.string.library_list_public_tag))
+                }
             }
             Icon(ChevronRight, contentDescription = null, tint = textMuted, modifier = Modifier.size(ChevronSize))
         }
     }
 }
 
+/**
+ * How a stack of covers is drawn: each cover's size, how far each next one moves right, and a ring in [ringColor]
+ * around each (none when [ring] is zero). The library's lists use [LibraryCoverStack], a profile's its own.
+ */
+internal class CoverStackSpec(
+    val width: Dp,
+    val height: Dp,
+    val step: Dp,
+    val ring: Dp = 0.dp,
+    val ringColor: Color = Color.Transparent,
+    val emptyIconSize: Dp = ChevronSize,
+)
+
+internal val LibraryCoverStack = CoverStackSpec(width = CoverWidth, height = CoverHeight, step = CoverStep)
+
+/** Up to four covers, the first on top, or a library icon in a tile when a list has none yet. */
 @Composable
-private fun CoverStack(covers: List<String>) {
+internal fun CoverStack(
+    covers: List<String>,
+    modifier: Modifier = Modifier,
+    spec: CoverStackSpec = LibraryCoverStack,
+) {
     if (covers.isEmpty()) {
         Box(
-            modifier = Modifier.size(CoverWidth, CoverHeight).clip(CornerShapes.small).background(control),
+            modifier = modifier.size(spec.width, spec.height).clip(CornerShapes.small).background(control),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(Library, contentDescription = null, tint = textMuted, modifier = Modifier.size(ChevronSize))
+            Icon(Library, contentDescription = null, tint = textMuted, modifier = Modifier.size(spec.emptyIconSize))
         }
         return
     }
-    Box(Modifier.size(width = CoverWidth + CoverStep * (covers.size - 1), height = CoverHeight)) {
-        covers.forEachIndexed { index, url ->
-            AsyncImage(
-                model = url.largeCoverUrlAtOrNull(CoverSize.COVER_SMALL_2X) ?: url,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
+    Box(modifier.size(width = spec.width + spec.step * (covers.size - 1), height = spec.height)) {
+        // The first cover is the top one, so the last is drawn first.
+        covers.indices.reversed().forEach { index ->
+            val url = covers[index]
+            Box(
                 modifier =
                     Modifier
-                        .offset(x = CoverStep * index)
-                        .size(CoverWidth, CoverHeight)
-                        .clip(CornerShapes.thumbnail)
-                        .background(control),
-            )
+                        .offset(x = spec.step * index - spec.ring, y = -spec.ring)
+                        // The ring reaches past the stack's own box, so the size is required and not clamped to it.
+                        .requiredSize(spec.width + spec.ring * 2, spec.height + spec.ring * 2)
+                        .background(spec.ringColor, RoundedCornerShape(COVER_RADIUS + spec.ring))
+                        .padding(spec.ring),
+            ) {
+                AsyncImage(
+                    model = url.largeCoverUrlAtOrNull(CoverSize.COVER_SMALL_2X) ?: url,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(COVER_RADIUS)).background(control),
+                )
+            }
         }
     }
 }

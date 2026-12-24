@@ -8,4 +8,6 @@ data class ListHeader(
     val name: String,
     val description: String?,
     val gameCount: Int,
+    /** Whether the list shows on the owner's public profile. */
+    val isPublic: Boolean = false,
 )

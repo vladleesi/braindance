@@ -2,6 +2,8 @@
 
 package dev.vladleesi.braindanceapp.ui.common
 
+import io.ktor.http.encodeURLParameter
+
 /** The project's public addresses: its repository, data providers, community, legal pages, and support. */
 object ProjectUrls {
     const val DEVELOPER_GITHUB = "https://github.com/vladleesi"
@@ -28,4 +30,10 @@ object ProjectUrls {
     /** The public address for questions and problems with the apps. */
     const val SUPPORT_EMAIL = "support@braindancegg.com"
     const val SUPPORT_MAIL = "mailto:$SUPPORT_EMAIL"
+
+    /** A `mailto:` link to support with [subject] and [body], each percent-encoded for the link. */
+    fun supportMail(
+        subject: String,
+        body: String,
+    ): String = "$SUPPORT_MAIL?subject=${subject.encodeURLParameter()}&body=${body.encodeURLParameter()}"
 }

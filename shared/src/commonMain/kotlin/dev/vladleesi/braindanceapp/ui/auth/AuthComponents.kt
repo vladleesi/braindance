@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -121,6 +122,9 @@ internal fun AuthPage(
     onBackButtonPressed: () -> Unit,
     modifier: Modifier = Modifier,
     contentWidth: Dp = Dimens.readableTextWidth,
+    spacing: Dp = Dimens.space5,
+    actions: (@Composable RowScope.() -> Unit)? = null,
+    compactTop: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Box(modifier = modifier.fillMaxSize()) {
@@ -133,14 +137,18 @@ internal fun AuthPage(
                 showBackButton = true,
                 backButtonBackgroundColor = control,
                 onBackButtonPressed = onBackButtonPressed,
+                actions = actions,
+                // The Settings boards: a 64 dp bar with round buttons of 44 dp in 48 dp targets, and 8 dp below it.
+                barHeight = if (compactTop) Dimens.mobileAppBarHeight else Dimens.backTopBarHeight,
+                circleButtons = compactTop,
             )
             Column(
                 modifier =
                     Modifier
                         .pageColumn(pageGutter())
                         .widthIn(max = contentWidth)
-                        .padding(top = Dimens.space6, bottom = Dimens.space18),
-                verticalArrangement = Arrangement.spacedBy(Dimens.space5),
+                        .padding(top = if (compactTop) Dimens.space2 else Dimens.space6, bottom = Dimens.space18),
+                verticalArrangement = Arrangement.spacedBy(spacing),
                 content = content,
             )
         }
@@ -444,7 +452,7 @@ internal fun AuthProblem.message(): StringResource =
         AuthProblem.Unavailable -> Res.string.auth_error_unavailable
         AuthProblem.NotFound -> Res.string.auth_error_not_found
         AuthProblem.SessionEnded -> Res.string.auth_error_session_ended
-        AuthProblem.Cancelled, AuthProblem.Unexpected -> Res.string.auth_error_unexpected
+        AuthProblem.Cancelled, AuthProblem.AccountChanged, AuthProblem.Unexpected -> Res.string.auth_error_unexpected
         is AuthProblem.GoogleFailed -> Res.string.auth_error_google_failed
         AuthProblem.GoogleClosed -> Res.string.auth_error_google_closed
         is AuthProblem.PasskeyNotSaved ->

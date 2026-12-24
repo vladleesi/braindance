@@ -468,18 +468,10 @@
 }
 
 .bd-menu__avatar {
-    flex: none;
     width: 40px;
     height: 40px;
-    border-radius: 50%;
-    background: var(--bd-control);
-    color: var(--bd-text);
-    display: flex;
-    align-items: center;
-    justify-content: center;
     font-size: 0.9375rem;
     font-weight: 600;
-    line-height: 1;
 }
 
 .bd-menu__avatar--guest {
@@ -492,11 +484,6 @@
     display: flex;
     flex-direction: column;
     gap: 2px;
-}
-
-.bd-menu__eyebrow {
-    font-size: 0.75rem;
-    color: var(--bd-muted);
 }
 
 .bd-menu__label {
@@ -543,11 +530,13 @@
     color: var(--bd-muted);
 }
 
+/* The name and the chosen theme share a line, as the board draws them. */
 .bd-menu__theme-text {
     flex: 1;
     min-width: 0;
     display: flex;
-    flex-direction: column;
+    align-items: baseline;
+    gap: 8px;
 }
 
 .bd-menu__theme-label {

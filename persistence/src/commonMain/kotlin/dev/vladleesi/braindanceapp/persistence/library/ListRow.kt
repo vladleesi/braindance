@@ -20,4 +20,8 @@ internal data class ListRow(
     @ColumnInfo(name = "server_description") val serverDescription: String?,
     @ColumnInfo(name = "server_version") val serverVersion: Long?,
     @ColumnInfo(name = "seen_generation") val seenGeneration: Long,
+    /** Whether the list shows on the owner's public profile, with a waiting change applied. Added in schema 2. */
+    @ColumnInfo(name = "is_public", defaultValue = "0") val isPublic: Boolean = false,
+    /** What the server last said about [isPublic]. Added in schema 2. */
+    @ColumnInfo(name = "server_is_public", defaultValue = "0") val serverIsPublic: Boolean = false,
 )

@@ -132,8 +132,10 @@ modifications, and applicable brand guidelines before redistributing them.
 - Copies of that kit in the apps: `androidApp/src/main/ic_launcher-playstore.png`, the launcher icons in
   `androidApp/src/main/res/mipmap-*/`, and `androidApp/src/main/res/values/ic_launcher_background.xml`;
   `iosApp/iosApp/Assets.xcassets/AppIcon.appiconset/*.png`; the icons and `og-image.png` in
-  `webApp/src/jsMain/resources/`, and the mark and wordmark SVGs from `docs/branding/logo/svg/` that the web app
-  bundles; `shared/src/commonMain/composeResources/drawable/wordmark_ink.png`; and the outlines of the wordmark and
+  `webApp/src/jsMain/resources/`, `webApp/src/jsMain/resources/email/braindance-wordmark.png` (the wordmark on Ink at
+  320 × 92 px, loaded by the API's emails, a byte-for-byte copy of the landing site's file below), and the mark and
+  wordmark SVGs from `docs/branding/logo/svg/` that the web app bundles;
+  `shared/src/commonMain/composeResources/drawable/wordmark_ink.png`; and the outlines of the wordmark and
   the small mark in `shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/style/icons/BraindanceWordmark.kt`
   and `BraindanceMark.kt` there.
 - Copies of the kit on the landing site: `landing/favicon*`, `landing/apple-touch-icon.png`, `landing/icon-512.png`,

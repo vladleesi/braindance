@@ -6,11 +6,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
@@ -69,28 +68,23 @@ import dev.vladleesi.braindanceapp.resources.account_recovery_left
 import dev.vladleesi.braindanceapp.resources.account_recovery_new
 import dev.vladleesi.braindanceapp.resources.account_remove
 import dev.vladleesi.braindanceapp.resources.account_remove_named
-import dev.vladleesi.braindanceapp.resources.account_security
-import dev.vladleesi.braindanceapp.resources.account_sign_out
 import dev.vladleesi.braindanceapp.resources.account_sign_out_device
 import dev.vladleesi.braindanceapp.resources.account_sign_out_device_named
 import dev.vladleesi.braindanceapp.resources.account_sign_out_everywhere
-import dev.vladleesi.braindanceapp.resources.account_signed_in_with
 import dev.vladleesi.braindanceapp.resources.account_this_device
+import dev.vladleesi.braindanceapp.resources.account_two_step
 import dev.vladleesi.braindanceapp.resources.account_unknown_device
-import dev.vladleesi.braindanceapp.resources.account_via_apple
-import dev.vladleesi.braindanceapp.resources.account_via_google
-import dev.vladleesi.braindanceapp.resources.account_via_passkey
-import dev.vladleesi.braindanceapp.resources.account_via_password
 import dev.vladleesi.braindanceapp.resources.auth_try_again
 import dev.vladleesi.braindanceapp.ui.auth.AuthLink
+import dev.vladleesi.braindanceapp.ui.components.ButtonProgress
 import dev.vladleesi.braindanceapp.ui.components.ButtonSize
 import dev.vladleesi.braindanceapp.ui.components.Tag
 import dev.vladleesi.braindanceapp.ui.components.TonalButton
-import dev.vladleesi.braindanceapp.ui.components.UserAvatar
 import dev.vladleesi.braindanceapp.ui.style.CornerShapes
 import dev.vladleesi.braindanceapp.ui.style.Dimens
 import dev.vladleesi.braindanceapp.ui.style.danger
 import dev.vladleesi.braindanceapp.ui.style.divider
+import dev.vladleesi.braindanceapp.ui.style.foreground
 import dev.vladleesi.braindanceapp.ui.style.productType
 import dev.vladleesi.braindanceapp.ui.style.surface
 import dev.vladleesi.braindanceapp.ui.style.textMuted
@@ -99,43 +93,7 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import dev.vladleesi.braindanceapp.ui.style.text as textColor
 
-private val AvatarSize = 56.dp
-
-/** The account, as the guide opens the page: avatar, who it is, and how this device signed in. */
-@Composable
-internal fun AccountHeader(accountHeading: AccountHeading) {
-    val via = accountHeading.signedInWith?.label()
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Dimens.space4),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        UserAvatar(size = AvatarSize)
-        Column(Modifier.weight(1f)) {
-            Text(
-                text = accountHeading.label,
-                style = productType.h3,
-                color = textColor,
-                modifier = Modifier.semantics { heading() },
-            )
-            if (via != null) {
-                Text(
-                    text = stringResource(Res.string.account_signed_in_with, stringResource(via)),
-                    style = productType.meta,
-                    color = textMuted,
-                )
-            }
-        }
-    }
-}
-
-private fun AccountHeading.SignInMethod.label(): StringResource =
-    when (this) {
-        AccountHeading.SignInMethod.Password -> Res.string.account_via_password
-        AccountHeading.SignInMethod.Google -> Res.string.account_via_google
-        AccountHeading.SignInMethod.Apple -> Res.string.account_via_apple
-        AccountHeading.SignInMethod.Passkey -> Res.string.account_via_passkey
-    }
+private val RowMinHeight = 76.dp
 
 /** A titled card of rows with a hairline between them. */
 @Composable
@@ -164,16 +122,12 @@ internal fun SettingsSection(
     }
 }
 
-/**
- * A setting: its name, its state under it, and an action at the end. A [compact] row is for a list of like things
- * (passkeys, devices), where many rows stack: less air above and below, the same text.
- */
+/** A setting: its name, its state under it, and an action at the end. Every row of every card is as tall. */
 @Composable
 internal fun SettingRow(
     title: String,
     detail: String?,
     modifier: Modifier = Modifier,
-    compact: Boolean = false,
     /** The row's text is announced politely when it changes, such as a waiting state that appears under the title. */
     announce: Boolean = false,
     trailing: @Composable () -> Unit = {},
@@ -181,7 +135,12 @@ internal fun SettingRow(
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Dimens.space3),
-        modifier = modifier.fillMaxWidth().padding(vertical = if (compact) Dimens.space3 else Dimens.space4),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .heightIn(
+                    min = RowMinHeight,
+                ).padding(vertical = Dimens.space3 + Dimens.micro),
     ) {
         Column(
             modifier =
@@ -298,21 +257,6 @@ private fun AccountActions.perform(row: AccountMethodRow) {
     }
 }
 
-/** The authenticator app and, while it is on, its recovery codes. */
-@Composable
-internal fun SecuritySection(
-    security: List<AccountSecurityRow>,
-    busy: Boolean,
-    actions: AccountActions,
-) {
-    val rows =
-        security.map { row ->
-            val content: @Composable () -> Unit = { SecuritySettingRow(row, busy, actions) }
-            content
-        }
-    SettingsSection(stringResource(Res.string.account_security), rows)
-}
-
 @Composable
 private fun SecuritySettingRow(
     row: AccountSecurityRow,
@@ -358,17 +302,20 @@ private fun AccountSecurityRow.Action.label(): StringResource =
     }
 
 /**
- * The passkeys on their own list, one row each: its name (the device it was made on, unless renamed), what kind it is,
- * when it was added and last used, and Remove. Adding one is the last row, with a hint when there are none yet.
+ * The two-step card: the authenticator app and, while it is on, its recovery codes, then the passkeys, one row each:
+ * its name (the device it was made on, unless renamed), what kind it is, when it was added and last used, and Remove.
+ * Adding one is the last row. With none yet it is the card's Passkeys line, with "None yet" under it.
  */
 @Composable
-internal fun PasskeysSection(
+internal fun TwoStepSection(
+    security: List<AccountSecurityRow>,
     passkeys: AccountPasskeys,
     busy: Boolean,
     actions: AccountActions,
 ) {
     val viewModel = actions.viewModel
     val rows = mutableListOf<@Composable () -> Unit>()
+    security.forEach { row -> rows += { SecuritySettingRow(row, busy, actions) } }
     if (passkeys.add == AccountPasskeys.Add.Unread) {
         rows +=
             {
@@ -380,7 +327,7 @@ internal fun PasskeysSection(
     passkeys.rows.forEach { passkey ->
         rows +=
             {
-                SettingRow(title = passkey.name, detail = passkey.description(), compact = true) {
+                SettingRow(title = passkey.name, detail = passkey.description()) {
                     RowAction(
                         stringResource(Res.string.account_remove),
                         { viewModel?.removePasskey(passkey.id) },
@@ -395,19 +342,25 @@ internal fun PasskeysSection(
         AccountPasskeys.Add.Offered ->
             rows +=
                 {
+                    val none = passkeys.rows.isEmpty()
                     SettingRow(
-                        title = stringResource(Res.string.account_add_passkey),
+                        title =
+                            stringResource(if (none) Res.string.account_passkeys else Res.string.account_add_passkey),
                         detail = passkeys.note?.let { stringResource(it.label()) },
                         announce = true,
                     ) {
-                        RowAction(stringResource(Res.string.account_add), actions::addPasskey, !busy)
+                        RowAction(
+                            stringResource(if (none) Res.string.account_add_passkey else Res.string.account_add),
+                            actions::addPasskey,
+                            !busy,
+                        )
                     }
                 }
         AccountPasskeys.Add.Unsupported ->
             rows += { SettingRow(title = stringResource(Res.string.account_passkeys_unsupported), detail = null) }
         AccountPasskeys.Add.Unread, AccountPasskeys.Add.Hidden -> Unit
     }
-    SettingsSection(stringResource(Res.string.account_passkeys), rows)
+    SettingsSection(stringResource(Res.string.account_two_step), rows)
 }
 
 private fun AccountPasskeys.Note.label(): StringResource =
@@ -449,7 +402,7 @@ internal fun DevicesSection(
             val row: @Composable () -> Unit =
                 {
                     val name = device.name ?: stringResource(Res.string.account_unknown_device)
-                    SettingRow(title = name, detail = device.activity(), compact = true) {
+                    SettingRow(title = name, detail = device.activity()) {
                         if (device.current) {
                             Tag(text = stringResource(Res.string.account_this_device))
                         } else {
@@ -474,58 +427,51 @@ private fun AccountDeviceRow.activity(): String? =
         else -> lastActiveOn?.let { stringResource(Res.string.account_last_active, it.formatShortDate()) }
     }
 
-/** Sign out here, or everywhere: two quiet pills side by side, wrapping on narrow screens. */
-@OptIn(ExperimentalLayoutApi::class)
+/** Sign out on every device: one quiet pill under the devices. This device's sign out is at the foot of Settings. */
 @Composable
-internal fun SignOutActions(
+internal fun SignOutEverywhere(
     busy: Boolean,
+    running: Boolean,
     actions: AccountActions,
 ) {
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(Dimens.space3),
-        verticalArrangement = Arrangement.spacedBy(Dimens.space3),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        TonalButton(onClick = { actions.viewModel?.signOut() }, enabled = !busy) {
-            Text(text = stringResource(Res.string.account_sign_out), style = productType.label)
-        }
-        TonalButton(onClick = { actions.viewModel?.signOutEverywhere() }, enabled = !busy) {
-            Text(text = stringResource(Res.string.account_sign_out_everywhere), style = productType.label)
-        }
+    // It waits for the backend to confirm, so the button shows progress while it does.
+    TonalButton(onClick = { actions.viewModel?.signOutEverywhere() }, enabled = !busy) {
+        Text(text = stringResource(Res.string.account_sign_out_everywhere), style = productType.label)
+        if (running) ButtonProgress(color = foreground, modifier = Modifier.padding(start = Dimens.space2))
     }
 }
 
-/** Deleting is its own quiet row at the foot of the page, behind a hairline, and opens a page that asks twice. */
+/**
+ * Deleting is its own quiet row at the foot of the page, behind a hairline: what it does, then the red link under it
+ * (WebMSettingsSecurity). It opens a page that asks twice.
+ */
 @Composable
 internal fun DeleteAccountRow(
     busy: Boolean,
     onDelete: () -> Unit,
 ) {
-    Column(modifier = Modifier.fillMaxWidth()) {
+    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Dimens.space1)) {
         Box(Modifier.fillMaxWidth().height(Dimens.one).background(divider))
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Dimens.space3),
+        Column(
             modifier = Modifier.fillMaxWidth().padding(top = Dimens.space4),
+            verticalArrangement = Arrangement.spacedBy(Dimens.micro),
         ) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Dimens.micro)) {
-                Text(
-                    text = stringResource(Res.string.account_delete),
-                    style = productType.label.copy(fontWeight = FontWeight.SemiBold),
-                    color = textColor,
-                )
-                Text(
-                    text = stringResource(Res.string.account_delete_detail),
-                    style = productType.meta,
-                    color = textMuted,
-                )
-            }
-            AuthLink(
-                text = stringResource(Res.string.account_delete_action),
-                onClick = onDelete,
-                enabled = !busy,
-                danger = true,
+            Text(
+                text = stringResource(Res.string.account_delete),
+                style = productType.label.copy(fontWeight = FontWeight.SemiBold),
+                color = textColor,
+            )
+            Text(
+                text = stringResource(Res.string.account_delete_detail),
+                style = productType.meta,
+                color = textMuted,
             )
         }
+        AuthLink(
+            text = stringResource(Res.string.account_delete_action),
+            onClick = onDelete,
+            enabled = !busy,
+            danger = true,
+        )
     }
 }

@@ -19,6 +19,8 @@ import dev.vladleesi.braindanceapp.data.library.ListOrder
 import dev.vladleesi.braindanceapp.data.library.Shelf
 import dev.vladleesi.braindanceapp.data.library.ShelfOrder
 import dev.vladleesi.braindanceapp.data.library.SyncChange
+import dev.vladleesi.braindanceapp.data.profile.ProfileChange
+import dev.vladleesi.braindanceapp.data.profile.ProfileRemote
 import dev.vladleesi.braindanceapp.testing.mockBackendClient
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.request.HttpRequestData
@@ -70,6 +72,7 @@ class ApiClientConformanceTest {
     private val giveaways = GamerPowerRemote(client)
     private val auth = AuthRemote(client)
     private val library = LibraryRemote(client)
+    private val profiles = ProfileRemote(client)
 
     /** One call of the app's remotes per contract operation, keyed by its operationId. */
     private val calls: Map<String, suspend () -> Any?> =
@@ -155,7 +158,7 @@ class ApiClientConformanceTest {
                 {
                     library.updateList(
                         LIST_ID,
-                        ListChange(name = JsonPrimitive("Couch co-op"), description = JsonNull),
+                        ListChange(name = JsonPrimitive("Couch co-op"), description = JsonNull, isPublic = true),
                         1,
                     )
                 },
@@ -172,6 +175,25 @@ class ApiClientConformanceTest {
                 },
             "addListGame" to { library.addToList(LIST_ID, GAME_ID.toLong()) },
             "removeListGame" to { library.removeFromList(LIST_ID, GAME_ID.toLong()) },
+            "myProfile" to { profiles.mine() },
+            "updateProfile" to
+                {
+                    profiles.update(
+                        ProfileChange(
+                            handle = "Sample_Player",
+                            displayName = JsonNull,
+                            bio = JsonPrimitive("Plays at night."),
+                            publicProfile = true,
+                            showGames = false,
+                            showWishlist = true,
+                        ),
+                    )
+                },
+            "publicProfile" to { profiles.profile(HANDLE) },
+            "publicGames" to { profiles.games(HANDLE, "playing", "name", "cursor-1", PAGE_SIZE) },
+            "publicWishlist" to { profiles.wishlist(HANDLE, "release", "cursor-1", PAGE_SIZE) },
+            "publicLists" to { profiles.lists(HANDLE, "cursor-1", PAGE_SIZE) },
+            "publicList" to { profiles.list(HANDLE, LIST_ID, "list", "cursor-1", PAGE_SIZE) },
         )
 
     @Test
@@ -303,6 +325,7 @@ class ApiClientConformanceTest {
         const val GAME_ID = 101
         const val LIST_ID = "0c2a1d2e-5b1e-4d6f-9a31-6a2f2f6f5c11"
         const val PAGE_SIZE = 20
+        const val HANDLE = "Sample_Player"
         const val DEVICE = "Pixel 9"
         const val EMAIL = "person@example.com"
         const val CODE = "123456"

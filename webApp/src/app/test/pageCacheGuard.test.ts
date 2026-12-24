@@ -20,10 +20,11 @@ describe("The page cache guard", () => {
     function guard(
         account: string | null,
         stored: StoredAccount | (() => StoredAccount),
-        overrides: { dropSession?: () => void; reload?: () => void } = {},
+        overrides: { dropSession?: () => void; reload?: () => void; known?: boolean } = {},
     ) {
         return new PageCacheGuard({
             signedInUserId: () => account,
+            sessionKnown: () => overrides.known ?? true,
             storedAccount: typeof stored === "function" ? stored : () => stored,
             dropSession: overrides.dropSession ?? (() => steps.push(`drop (hidden=${cache.hidden})`)),
             reload: overrides.reload ?? (() => steps.push(`reload (hidden=${cache.hidden})`)),
@@ -39,14 +40,29 @@ describe("The page cache guard", () => {
         expect(cache.hidden, "a kept page of a signed-in account is hidden as it leaves").toBe(true);
     });
 
-    it("never hides or touches a guest or an unknown page, whatever the flag says", () => {
-        // Kotlin answers null for both: nobody signed in, and a session that is not known yet.
-        guard(null, user("bob"));
+    it("never hides or touches a page whose session is not known yet, whatever the flag says", () => {
+        guard(null, user("bob"), { known: false });
         cache.leave(true);
         cache.come(true);
         cache.resume();
         expect(cache.changes, "the page is never hidden or shown by the guard").toBe(0);
         expect(steps, "nothing is dropped or reloaded").toEqual([]);
+    });
+
+    it("never hides a guest page on the way into the cache, so Back stays instant", () => {
+        guard(null, none);
+        cache.leave(true);
+        cache.come(true);
+        expect(cache.changes).toBe(0);
+        expect(steps).toEqual([]);
+    });
+
+    it("loads a restored guest page again when the flag names an account, which it then shows", () => {
+        // A guest page is not hidden on its way in, so the guard has nothing to hide, and the page loads again.
+        guard(null, user("bob"));
+        cache.leave(true);
+        cache.come(true);
+        expect(steps).toEqual(["drop (hidden=true)", "reload (hidden=true)"]);
     });
 
     it("shows the same page again when the flag still names its account", () => {
@@ -143,6 +159,7 @@ describe("The page cache guard", () => {
                 if (broken) throw new Error("the session cannot be read");
                 return "ann";
             },
+            sessionKnown: () => true,
             storedAccount: () => user("ann"),
             dropSession: () => steps.push("drop"),
             reload: () => steps.push("reload"),
@@ -170,6 +187,7 @@ describe("The page cache guard", () => {
             signedInUserId: () => {
                 throw new Error("the session cannot be read");
             },
+            sessionKnown: () => true,
             storedAccount: () => {
                 throw new Error("no flag");
             },
@@ -253,12 +271,13 @@ describe("The page cache guard for a page that stays open", () => {
     function page(
         account: string | null,
         stored: StoredAccount | (() => StoredAccount),
-        options: { dropFails?: boolean } = {},
+        options: { dropFails?: boolean; known?: boolean } = {},
     ) {
         shown = account;
         flag = stored;
         const guard = new PageCacheGuard({
             signedInUserId: () => shown,
+            sessionKnown: () => options.known ?? true,
             storedAccount: () => (typeof flag === "function" ? flag() : flag),
             dropSession: () => {
                 steps.push(`drop (hidden=${cache.hidden})`);
@@ -299,14 +318,39 @@ describe("The page cache guard for a page that stays open", () => {
         expect(steps).toEqual([]);
     });
 
-    it("never leaves a guest page, or one still starting, whatever the flag names, on any signal", () => {
-        // Kotlin answers null for both, and nothing here can tell them apart.
-        const guard = page(null, user("bob"));
+    it("never leaves a page whose session is not known yet, whatever the flag names, on any signal", () => {
+        const guard = page(null, user("bob"), { known: false });
         guard.accountChanged();
         cache.storageChanges();
         cache.resume();
         expect(cache.changes).toBe(0);
         expect(steps).toEqual([]);
+    });
+
+    it("makes a guest page follow a sign-in made in another tab, on every signal", () => {
+        // One account per browser (D24): a guest page that stays open shows the account the browser holds.
+        for (const signal of ["message", "storage", "resume"] as const) {
+            steps = [];
+            cache = new FakePageCache();
+            const guard = page(null, user("bob"));
+            if (signal === "message") guard.accountChanged();
+            else if (signal === "storage") cache.storageChanges();
+            else cache.resume();
+            expect(steps, signal).toEqual(["drop (hidden=true)", "reload (hidden=true)"]);
+        }
+    });
+
+    it("leaves a guest page alone when the flag is gone or cannot be read", () => {
+        for (const stored of [none, unreadable]) {
+            steps = [];
+            cache = new FakePageCache();
+            const guard = page(null, stored);
+            guard.accountChanged();
+            cache.storageChanges();
+            cache.resume();
+            expect(steps).toEqual([]);
+            expect(cache.changes).toBe(0);
+        }
     });
 
     it("leaves after a message when the flag cannot be read, because the message says an account changed", () => {
@@ -409,7 +453,7 @@ describe("The page cache guard for a page that stays open", () => {
         flag = none;
         guard.accountChanged();
         expect(reloads()).toBe(1);
-        // The Account page leaves by going back when its session ends, which cancels the reload under way.
+        // The Security page leaves through the history when its session ends, which cancels the reload under way.
         cache.traverse();
         expect(reloads(), "the reload is asked for again").toBe(2);
         cache.traverse();
@@ -431,6 +475,45 @@ describe("The page cache guard for a page that stays open", () => {
         guard.accountChanged();
         cache.storageChanges();
         expect(steps, "the session was dropped, so the page shows no account any more").toEqual([]);
+    });
+
+    it("leaves at once when Kotlin says the account was replaced and the flag names another account", () => {
+        const guard = page("ann", user("bob"));
+        guard.accountReplaced();
+        expect(steps).toEqual(["drop (hidden=true)", "reload (hidden=true)"]);
+    });
+
+    it("leaves when the account was replaced and the flag is gone, as a page that was signed in", () => {
+        const guard = page("ann", none);
+        guard.accountReplaced();
+        expect(reloads()).toBe(1);
+    });
+
+    it("stays when the account was replaced but the flag still names it, so a page that cannot fix the flag is not reloaded in a loop", () => {
+        const guard = page("ann", user("ann"));
+        guard.accountReplaced();
+        expect(steps).toEqual([]);
+        expect(cache.changes).toBe(0);
+    });
+
+    it("leaves a guest page when the replaced account's flag names a new one, and stays when nothing names an account", () => {
+        const follows = page(null, user("bob"));
+        follows.accountReplaced();
+        expect(reloads()).toBe(1);
+
+        steps = [];
+        cache = new FakePageCache();
+        const stays = page(null, none);
+        stays.accountReplaced();
+        expect(steps).toEqual([]);
+    });
+
+    it("fails closed when the account was replaced and the flag cannot be read", () => {
+        const guard = page("ann", () => {
+            throw new Error("storage went away");
+        });
+        guard.accountReplaced();
+        expect(reloads()).toBe(1);
     });
 
     it("stops listening for every signal when it is stopped, the storage and the traversal ones included", () => {

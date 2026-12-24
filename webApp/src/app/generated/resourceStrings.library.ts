@@ -137,6 +137,12 @@ export const libraryListNotFoundBody = "This list is unknown, was deleted, or be
 
 export const libraryListPrivate = "Private";
 
+export const libraryListPublic = "Show on my public profile";
+
+export const libraryListPublicDetail = "Anyone can see this list and its games when your public profile is on.";
+
+export const libraryListPublicTag = "Public";
+
 export function libraryListsCap(arg1: string): string {
     return `You have ${arg1} lists, the most you can have. Delete one to make another.`;
 }

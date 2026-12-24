@@ -34,6 +34,8 @@ import kotlin.test.assertEquals
 class AccountSectionsTest {
     private val actions = AccountActions(viewModel = null, credentials = null, emailSupport = {})
 
+    private val noPasskeys = AccountPasskeys(emptyList(), AccountPasskeys.Add.Hidden, null)
+
     private fun ComposeUiTest.show(content: @Composable () -> Unit) {
         setContent { BraindanceTheme { Column { content() } } }
     }
@@ -45,36 +47,6 @@ class AccountSectionsTest {
         action: AccountMethodRow.Action,
         address: String? = null,
     ) = AccountMethodRow(method, title, detail, address, action, identityId = "id")
-
-    @Test
-    fun theHeaderNamesTheAccountAndHowThisDeviceSignedIn() =
-        runComposeUiTest {
-            val words =
-                mapOf(
-                    AccountHeading.SignInMethod.Password to "Signed in with email and password",
-                    AccountHeading.SignInMethod.Google to "Signed in with Google",
-                    AccountHeading.SignInMethod.Apple to "Signed in with Apple",
-                    AccountHeading.SignInMethod.Passkey to "Signed in with a passkey",
-                )
-            var heading by mutableStateOf(AccountHeading("ann@example.test", AccountHeading.SignInMethod.Password))
-            show { AccountHeader(heading) }
-
-            onNodeWithText("ann@example.test").assertExists()
-            words.forEach { (signedInWith, expected) ->
-                heading = AccountHeading("ann@example.test", signedInWith)
-                waitForIdle()
-                onNodeWithText(expected).assertExists()
-            }
-        }
-
-    @Test
-    fun aHeaderWithoutAKnownMethodSaysNothingAboutIt() =
-        runComposeUiTest {
-            show { AccountHeader(AccountHeading("Ann", signedInWith = null)) }
-
-            onNodeWithText("Ann").assertExists()
-            assertEquals(0, onAllNodesWithText("Signed in with", substring = true).fetchSemanticsNodes().size)
-        }
 
     @Test
     fun eachMethodRowHasItsTitleDetailAndAction() =
@@ -163,7 +135,7 @@ class AccountSectionsTest {
                         AccountSecurityRow.Action.NewCodes,
                     ),
                 )
-            show { SecuritySection(rows, busy = false, actions = actions) }
+            show { TwoStepSection(rows, noPasskeys, busy = false, actions = actions) }
 
             listOf(
                 "Authenticator app",
@@ -187,7 +159,7 @@ class AccountSectionsTest {
                         AccountSecurityRow.Action.SetUp,
                     ),
                 )
-            show { SecuritySection(rows, busy = false, actions = actions) }
+            show { TwoStepSection(rows, noPasskeys, busy = false, actions = actions) }
 
             onNodeWithText("Off. Adds a code from your phone when you sign in.").assertExists()
             onNodeWithText("Set up").assertExists()
@@ -216,7 +188,7 @@ class AccountSectionsTest {
                     add = AccountPasskeys.Add.Hidden,
                     note = null,
                 )
-            show { PasskeysSection(passkeys, busy = false, actions = actions) }
+            show { TwoStepSection(emptyList(), passkeys, busy = false, actions = actions) }
 
             onNodeWithText("This device · Synced passkey · Added Dec 1, 2026\nNot used yet").assertExists()
             onNodeWithText("Security key · Added Dec 1, 2026\nLast used Dec 8, 2026").assertExists()
@@ -231,23 +203,23 @@ class AccountSectionsTest {
         runComposeUiTest {
             val notes =
                 mapOf(
-                    AccountPasskeys.Note.NoneYet to
-                        "Sign in with your fingerprint, face, or screen lock. No password needed.",
+                    AccountPasskeys.Note.NoneYet to "None yet",
                     AccountPasskeys.Note.Opening to "Opening…",
                     AccountPasskeys.Note.Saving to "Saving…",
                 )
             var passkeys by mutableStateOf(
                 AccountPasskeys(emptyList(), AccountPasskeys.Add.Offered, notes.keys.first()),
             )
-            show { PasskeysSection(passkeys, busy = false, actions = actions) }
+            show { TwoStepSection(emptyList(), passkeys, busy = false, actions = actions) }
 
             notes.forEach { (note, words) ->
                 passkeys = AccountPasskeys(emptyList(), AccountPasskeys.Add.Offered, note)
                 waitForIdle()
 
-                onNodeWithText("Add passkey").assertExists()
+                // With none yet the row is the card's Passkeys line, and its pill says Add passkey.
+                onNodeWithText("Passkeys").assertExists()
                 onNodeWithText(words).assertExists()
-                onNodeWithText("Add").assertIsEnabled()
+                onNodeWithText("Add passkey").assertIsEnabled()
             }
         }
 
@@ -255,7 +227,12 @@ class AccountSectionsTest {
     fun anUnsupportedBrowserSaysSoWithoutAddOrRemove() =
         runComposeUiTest {
             show {
-                PasskeysSection(AccountPasskeys(emptyList(), AccountPasskeys.Add.Unsupported, null), false, actions)
+                TwoStepSection(
+                    emptyList(),
+                    AccountPasskeys(emptyList(), AccountPasskeys.Add.Unsupported, null),
+                    false,
+                    actions,
+                )
             }
 
             onNodeWithText("This device cannot add passkeys. Add one from your phone or computer.").assertExists()
@@ -265,7 +242,14 @@ class AccountSectionsTest {
     @Test
     fun anUnreadListOffersTryAgainInsteadOfAdd() =
         runComposeUiTest {
-            show { PasskeysSection(AccountPasskeys(emptyList(), AccountPasskeys.Add.Unread, null), false, actions) }
+            show {
+                TwoStepSection(
+                    emptyList(),
+                    AccountPasskeys(emptyList(), AccountPasskeys.Add.Unread, null),
+                    false,
+                    actions,
+                )
+            }
 
             onNodeWithText("We couldn't load your passkeys.").assertExists()
             onNodeWithText("Try again").assertIsEnabled()
@@ -332,8 +316,7 @@ class AccountSectionsTest {
             val devices = listOf(AccountDeviceRow("b", "iPad", current = false, activeNow = true, lastActiveOn = null))
             show {
                 MethodsSection(rows, busy = true, actions = actions)
-                SecuritySection(security, busy = true, actions = actions)
-                PasskeysSection(passkeys, busy = true, actions = actions)
+                TwoStepSection(security, passkeys, busy = true, actions = actions)
                 DevicesSection(devices, busy = true, actions = actions)
             }
 
@@ -349,7 +332,7 @@ class AccountSectionsTest {
             val passkeys = AccountPasskeys(listOf(passkey("a")), AccountPasskeys.Add.Hidden, null)
             val devices = listOf(AccountDeviceRow("b", "iPad", current = false, activeNow = true, lastActiveOn = null))
             show {
-                PasskeysSection(passkeys, busy = false, actions = actions)
+                TwoStepSection(emptyList(), passkeys, busy = false, actions = actions)
                 DevicesSection(devices, busy = false, actions = actions)
             }
 
@@ -367,12 +350,17 @@ class AccountSectionsTest {
     @Test
     fun theOtherPillsAndTheCurrentDeviceTagKeepTheirOwnWordsAndAreNotRenamed() =
         runComposeUiTest {
-            val passkeys = AccountPasskeys(emptyList(), AccountPasskeys.Add.Offered, null)
+            val passkeys = AccountPasskeys(listOf(passkey("a")), AccountPasskeys.Add.Offered, null)
             val devices =
                 listOf(AccountDeviceRow("a", "Pixel 9", current = true, activeNow = true, lastActiveOn = null))
             show {
-                PasskeysSection(passkeys, busy = false, actions = actions)
-                PasskeysSection(AccountPasskeys(emptyList(), AccountPasskeys.Add.Unread, null), false, actions)
+                TwoStepSection(emptyList(), passkeys, busy = false, actions = actions)
+                TwoStepSection(
+                    emptyList(),
+                    AccountPasskeys(emptyList(), AccountPasskeys.Add.Unread, null),
+                    false,
+                    actions,
+                )
                 DevicesSection(devices, busy = false, actions = actions)
             }
 

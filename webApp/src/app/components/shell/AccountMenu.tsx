@@ -10,29 +10,38 @@ import { strings } from "../../strings";
 import { ButtonLink } from "../ui/Button";
 import { classes } from "../ui/classes";
 import { Icon } from "../ui/Icon";
+import { InitialAvatar } from "../ui/InitialAvatar";
+import { NewTag, useNewRelease } from "../ui/NewTag";
 import { Skeleton } from "../ui/Skeleton";
 import { ExternalLink } from "../ui/TextLink";
 import { useDismiss } from "../ui/useDismiss";
 import { AvatarFace } from "./AvatarFace";
-import { initialOf } from "./initialOf";
 import { ThemeSwitch, themeChoice } from "./Theme";
 
 /**
- * The account button and its menu: who is signed in, Profile and settings, Account and security, the theme, release
- * notes, support, and Sign out, or for a guest what signing in is for and Sign in. It is a disclosure, not a modal:
- * Tab moves through it and out of it, which closes it, as do Escape, a press outside, and opening a page. The arrow
- * keys move between its rows, and the theme's three choices are one stop. Escape returns focus to the button.
+ * The account button and its menu (WebAccountMenu): who is signed in, Your profile and Settings, the theme, release
+ * notes, support, and Sign out, or for a guest what signing in is for, Sign in, and the rows that need no account. It
+ * is a disclosure, not a modal: Tab moves through it and out of it, which closes it, as do Escape, a press outside,
+ * and opening a page. The arrow keys move between its rows, and the theme's three choices are one stop. Escape
+ * returns focus to the button.
  */
 export function AccountMenu({ current }: { current: boolean }) {
     const app = useApp();
     const router = useRouter();
     const session = useObservable(app.session.state);
+    const ownProfile = useObservable(app.ownProfile.state);
+    const isNew = useNewRelease();
     const [open, setOpen] = useState(false);
     const button = useRef<HTMLButtonElement>(null);
     const panel = useRef<HTMLDivElement>(null);
     const panelId = useId();
     const close = useCallback(() => setOpen(false), []);
     useDismiss(open, close, button, panel);
+
+    // Your profile goes to the player's own page once Kotlin knows their username, so it reads it as the menu opens.
+    useEffect(() => {
+        if (open && session.signedIn) app.ownProfile.refresh();
+    }, [open, session.signedIn, app]);
 
     // Opening a page, Back, and Forward close the menu.
     useEffect(() => router.subscribe(close), [router, close]);
@@ -95,24 +104,25 @@ export function AccountMenu({ current }: { current: boolean }) {
                             </div>
                         )}
                         <Divider />
-                        <Link to={app.routes.profile()} className="bd-row">
-                            <Icon name="user" size={18} />
-                            <span className="bd-row__label">{strings.profileAndSettings}</span>
-                        </Link>
                         {session.signedIn && (
-                            <Link to={app.routes.account()} className="bd-row">
-                                <Icon name="shield" size={18} />
-                                <span className="bd-row__label">{strings.accountAndSecurity}</span>
+                            <Link to={ownProfile ?? app.routes.settingsPart("Profile")} className="bd-row">
+                                <Icon name="user" size={18} />
+                                <span className="bd-row__label">{strings.yourProfile}</span>
                             </Link>
                         )}
+                        <Link to={app.routes.settings()} className="bd-row">
+                            <Icon name="filter" size={18} />
+                            <span className="bd-row__label">{strings.settings}</span>
+                        </Link>
                         <Divider />
                         <ThemeRow />
                         <Divider />
                         <Link to={app.routes.changelog(null)} className="bd-row">
                             <Icon name="sparkle" size={18} />
                             <span className="bd-row__label">{strings.whatsNew}</span>
+                            {isNew && <NewTag />}
                         </Link>
-                        <ExternalLink href={app.links.supportMail} className="bd-row" arrow={false} onClick={close}>
+                        <ExternalLink href={app.links.supportMail} className="bd-row bd-row--external" onClick={close}>
                             <Icon name="helpCircle" size={18} />
                             <span className="bd-row__label">{strings.contactSupport}</span>
                         </ExternalLink>
@@ -161,26 +171,21 @@ function Identity({ session }: { session: SessionView }) {
         );
     }
     const { label, resolving } = session;
-    const initial = initialOf(label);
     return (
         <div className="bd-menu__identity">
-            <span className="bd-menu__avatar" aria-hidden="true">
-                {initial ?? <Icon name="user" size={20} />}
-            </span>
+            <InitialAvatar name={label} className="bd-menu__avatar" iconSize={20} />
             <div className="bd-menu__who">
-                {label === null && !resolving ? (
-                    <span className="bd-menu__label">{strings.signedIn}</span>
+                {label === null ? (
+                    resolving ? (
+                        <Skeleton width="60%" />
+                    ) : (
+                        <span className="bd-menu__label">{strings.signedIn}</span>
+                    )
                 ) : (
-                    <>
-                        <span className="bd-menu__eyebrow">{strings.signedInAs}</span>
-                        {label === null ? (
-                            <Skeleton width="60%" />
-                        ) : (
-                            <span className="bd-menu__label" title={label}>
-                                {label}
-                            </span>
-                        )}
-                    </>
+                    // The name, or the address while there is no name. The board adds the address under a name.
+                    <span className="bd-menu__label" title={label}>
+                        {label}
+                    </span>
                 )}
             </div>
         </div>

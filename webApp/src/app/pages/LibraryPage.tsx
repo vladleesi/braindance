@@ -12,14 +12,12 @@ import { ContentTitle, CountSkeleton, LibrarySide, LibraryTabs, SideTitle } from
 import { ResultsBody, ResultsToolbar } from "../components/library/LibraryResults";
 import type { OpenRowPicker, RowButton } from "../components/library/LibraryTable";
 import { DeleteListDialog, ListFormDialog } from "../components/library/ListDialogs";
+import { ListStack } from "../components/library/ListStack";
 import { libraryStrings } from "../components/library/libraryStrings";
 import { PickerHost, type PickerTarget, usePickerTarget } from "../components/library/PickerParts";
 import { CrumbRow } from "../components/ui/Breadcrumb";
 import { Button, ButtonLink, IconButton } from "../components/ui/Button";
-import { FallbackImage } from "../components/ui/FallbackImage";
-import { FallbackPlate } from "../components/ui/FallbackPlate";
 import { Icon } from "../components/ui/Icon";
-import { imageSrc } from "../components/ui/images";
 import { SectionNotice } from "../components/ui/SectionNotice";
 import { Skeleton } from "../components/ui/Skeleton";
 import { Tag } from "../components/ui/Tag";
@@ -211,7 +209,7 @@ function SectionRoute({ section }: { section: LibrarySection }) {
             )}
             <PickerHost picker={holder.picker} commit={picker.commit} target={picker.target} onClose={picker.close} />
             {creating && (
-                <NewListDialog onClose={() => setCreating(false)} create={(n, d) => holder.createList(n, d)} />
+                <NewListDialog onClose={() => setCreating(false)} create={(n, d, p) => holder.createList(n, d, p)} />
             )}
         </div>
     );
@@ -228,15 +226,15 @@ function NewListDialog({
     create,
 }: {
     onClose: () => void;
-    create: (name: string, description: string) => NewListView;
+    create: (name: string, description: string, isPublic: boolean) => NewListView;
 }) {
     const router = useRouter();
     return (
         <ListFormDialog
             initial={null}
             onClose={onClose}
-            onSubmit={(name, description) => {
-                const created = create(name, description);
+            onSubmit={(name, description, isPublic) => {
+                const created = create(name, description, isPublic);
                 if (created.path) router.navigate(created.path);
                 return created.problem ?? null;
             }}
@@ -390,33 +388,16 @@ function ListsOverview({
                 {overview.lists.map((list) => (
                     <li key={list.id}>
                         <Link to={list.path} className="bd-lib-list-card">
-                            <span className={`bd-lib-stack bd-lib-stack--${list.covers.length}`} aria-hidden="true">
-                                {list.covers.length === 0 && (
-                                    <span className="bd-lib-stack__empty">
-                                        <Icon name="library" size={20} strokeWidth={1.7} />
-                                    </span>
-                                )}
-                                {list.covers.map((cover, index) => (
-                                    <FallbackImage
-                                        key={cover.src}
-                                        className={`bd-lib-stack__cover bd-lib-stack__cover--${index + 1}`}
-                                        src={imageSrc(cover)}
-                                        fallback={
-                                            <FallbackPlate
-                                                seed={cover.src}
-                                                className={`bd-lib-stack__cover bd-lib-stack__cover--${index + 1}`}
-                                            />
-                                        }
-                                        alt=""
-                                        loading="lazy"
-                                        decoding="async"
-                                    />
-                                ))}
-                            </span>
+                            <ListStack covers={list.covers} />
                             <span className="bd-lib-list-card__text">
                                 <span className="bd-lib-list-card__name">{list.name}</span>
                                 <span className="bd-lib-list-card__count">
                                     {words.gamesOnList(list.count, list.countText)}
+                                    {list.isPublic && (
+                                        <Tag size="xs" className="bd-lib-list-card__tag">
+                                            {words.listPublic}
+                                        </Tag>
+                                    )}
                                 </span>
                             </span>
                             <span className="bd-lib-list-card__arrow" aria-hidden="true">
@@ -466,10 +447,9 @@ function ListRoute({ listId }: { listId: string }) {
             {words.editListShort}
         </Button>
     );
-    // Every list is private for now: only its owner can open it.
     const privacy = header && (
         <Tag size="sm" className="bd-lib-privacy">
-            {words.listPrivate}
+            {header.isPublic ? words.listPublic : words.listPrivate}
         </Tag>
     );
     if (view.results.phase.name === "Failed" && !view.notFound && view.account.name === "SignedIn") {
@@ -595,13 +575,17 @@ function ListRoute({ listId }: { listId: string }) {
             )}
             <PickerHost picker={holder.picker} commit={picker.commit} target={picker.target} onClose={picker.close} />
             {dialog === "new" && (
-                <NewListDialog onClose={() => setDialog(null)} create={(n, d) => holder.createList(n, d)} />
+                <NewListDialog onClose={() => setDialog(null)} create={(n, d, p) => holder.createList(n, d, p)} />
             )}
             {dialog === "edit" && header && (
                 <ListFormDialog
-                    initial={{ name: header.name, description: header.description ?? "" }}
+                    initial={{ name: header.name, description: header.description ?? "", isPublic: header.isPublic }}
                     onClose={() => setDialog(null)}
-                    onSubmit={(name, description) => holder.edit(name, description) ?? null}
+                    onSubmit={(name, description, isPublic) => {
+                        const problem = holder.edit(name, description);
+                        if (problem == null && isPublic !== header.isPublic) holder.setPublic(isPublic);
+                        return problem ?? null;
+                    }}
                     onDelete={() => setDialog("delete")}
                 />
             )}

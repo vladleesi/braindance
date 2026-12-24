@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: MPL-2.0
 
 /**
- * What the web app remembers in the browser about how it looks and is arranged: the theme, grid or list, and nothing
- * else. This is the only module of the web app that touches browser storage, and it knows four keys.
+ * What the web app remembers in the browser about how it looks and is arranged: the theme, grid or list, and the
+ * release whose notes were opened last, and nothing else. This is the only module of the web app that touches browser
+ * storage, and it knows five keys.
  *
  * Whatever has to do with who is signed in stays in Kotlin: the signed-in flag, the passkey IDs, and the page to
  * return to after a provider. A test proves this file never names them, so a sign-in value can never be written here.
@@ -23,6 +24,8 @@ const THEME_KEY = "braindance.theme";
 // Written by versions before the three-way choice: whether the light theme was on.
 const LEGACY_LIGHT_THEME_KEY = "braindance.lightTheme";
 const LIBRARY_VIEW_KEY = "braindance.libraryView";
+// The version whose What's new page was opened last, so the New tag beside What's new goes away until the next one.
+const CHANGELOG_SEEN_KEY = "braindance.changelogSeen";
 // The Compose web app's collapsed sidebar. Nothing reads it any more.
 const LEGACY_SIDEBAR_KEY = "braindance.sidebarCollapsed";
 
@@ -44,6 +47,8 @@ export interface Store<T> {
 export interface Preferences {
     readonly theme: { readonly state: Store<ThemeView>; choose(kind: ThemeKind): void };
     readonly libraryView: { readonly state: Store<LibraryViewKind>; choose(kind: LibraryViewKind): void };
+    /** The version whose What's new page was opened last on this device, or null before any was. */
+    readonly changelogSeen: { readonly state: Store<string | null>; markSeen(version: string): void };
 }
 
 function read(key: string): string | null {
@@ -105,6 +110,9 @@ export function restoreTheme(stored: string | null, legacyLight: string | null):
     return ThemeKind.System;
 }
 
+/** A version as the changelog seen key keeps it: a short run of letters, digits, dots, plus signs and hyphens. */
+const VERSION_WORD = /^[0-9A-Za-z.+-]{1,32}$/;
+
 /** Reads the preferences from the browser and removes the sidebar's flag, which nothing reads any more. */
 export function createPreferences(): Preferences {
     remove(LEGACY_SIDEBAR_KEY);
@@ -112,6 +120,8 @@ export function createPreferences(): Preferences {
     const libraryView = new Cell<LibraryViewKind>(
         read(LIBRARY_VIEW_KEY) === LibraryViewKind.List ? LibraryViewKind.List : LibraryViewKind.Grid,
     );
+    const stored = read(CHANGELOG_SEEN_KEY);
+    const changelogSeen = new Cell<string | null>(stored !== null && VERSION_WORD.test(stored) ? stored : null);
     return {
         theme: {
             state: theme,
@@ -126,6 +136,14 @@ export function createPreferences(): Preferences {
                 const word = kind === LibraryViewKind.List ? LibraryViewKind.List : LibraryViewKind.Grid;
                 write(LIBRARY_VIEW_KEY, word);
                 libraryView.set(word);
+            },
+        },
+        changelogSeen: {
+            state: changelogSeen,
+            markSeen(version) {
+                if (!VERSION_WORD.test(version) || changelogSeen.get() === version) return;
+                write(CHANGELOG_SEEN_KEY, version);
+                changelogSeen.set(version);
             },
         },
     };

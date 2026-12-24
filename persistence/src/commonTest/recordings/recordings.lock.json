@@ -1,13 +1,13 @@
 {
   "format": 1,
   "backend_version": "0.26.0",
-  "contract_version": "1.3.0",
+  "contract_version": "1.4.1",
   "files": {
     "sync-entry.json": "fbdb7a425fc10ad819c27e52da91a3c689b3ea80afbcf0f95287560f607df253",
-    "sync-list.json": "57712ba438032aae42b9abf0048aac42662a71ae594b9ea6ff2211c3ccc37110",
-    "sync-item.json": "066ed91977afeb0df74cbcf31cff5434245fcfe9b7b92f5e0e050598c64e376e",
-    "sync-batch.json": "2e285e31b062df9c600733aa15f9a5d32e8aaf247106a8d7fbeb9572ff69ed33",
-    "feed.json": "0aaaef84dbf03b2bceb42d54b4db010ad6bced083954032a30b8a815e22f56c2",
-    "overview.json": "bd316c4d39c9472db78eab5551f28a44aa3f3558f203ff5c410878bfea7078eb"
+    "sync-list.json": "a7343248618cb7511ec93f5857f2116cb3a381b9aacaaa8a4746e1a57ae62997",
+    "sync-item.json": "e7a553e8590b26cdcce8dcf11b82cacc1aaadda09323219e992b9131949ae470",
+    "sync-batch.json": "40ac8cff24774852d90d227207bcf328a2aa3283e79a59aa9671aec97993abff",
+    "feed.json": "f4cbeb04b675430f3e70b7106255a9a7473acb2beef0541f241de806fdcafac4",
+    "overview.json": "ebd1463de079fae85da2c35b02a932997256a028407df4ca8c539c8b2af0f294"
   }
 }

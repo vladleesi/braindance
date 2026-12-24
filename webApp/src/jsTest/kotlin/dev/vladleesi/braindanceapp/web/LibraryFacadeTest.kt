@@ -36,7 +36,6 @@ private const val ADDED_AT = "2026-12-14T23:30:00.123456Z"
 internal class LibraryFacadeTest : FacadeTest() {
     private var standing: String? = null
     private var listed = false
-    private var holdPatch = false
 
     private fun backendApp(extraModules: List<Module> = emptyList()): BraindanceWeb =
         app(extraModules = extraModules) { request ->
@@ -438,8 +437,10 @@ internal class LibraryFacadeTest : FacadeTest() {
             val notice = app.libraryNotices.state.get()
             assertTrue(notice != null && notice.canUndo)
             val gameReads = requestsTo("/v1/me/games/$GAME_ID")
-            // The session never shows signed out in between, so only the session manager's own call can empty it.
-            signIn(app)
+            // The session never shows signed out in between, so only the session manager's own call can empty it. The
+            // sign-in screen refuses a second sign-in while one account is signed in, so the manager is called itself.
+            takeOver("ann")
+            advanceUntilIdle()
             assertNull(app.libraryNotices.state.get(), "the first session's notice and Undo are gone")
             val game = app.openGame(GAME_ID).alsoDisposeLater { dispose() }
             advanceUntilIdle()

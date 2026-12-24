@@ -51,6 +51,7 @@ internal fun LibraryOverview.toSummary(): LibrarySummary =
                         description = list.description,
                         gameCount = list.gameCount,
                         coverUrls = list.covers.mapNotNull { it.url?.toCoverUrl(CoverSize.P_720) },
+                        isPublic = list.isPublic,
                     )
                 },
         caps = LibraryCaps(limits.games, limits.lists, limits.gamesPerList, limits.listGamesTotal),
@@ -60,7 +61,7 @@ internal fun LibraryOverview.toSummary(): LibrarySummary =
 internal fun LibraryList.toHeader(): ListHeader? {
     if (deleted) return null
     val liveName = name ?: throw LibraryContractException("A live list has no name")
-    return ListHeader(id, liveName, description, gameCount)
+    return ListHeader(id, liveName, description, gameCount, isPublic)
 }
 
 internal fun ShelfPage.toPage(readSequence: Long): LibraryPage<ShelfEntry> =
@@ -101,7 +102,7 @@ private fun LibraryGame.toFacts(): LibraryGameFacts =
  * The release date, or null for a precision this app does not know. A date that is not one breaks the contract:
  * guessing one would show a wrong date.
  */
-private fun GameRelease.toDate(): ReleaseDate? {
+internal fun GameRelease.toDate(): ReleaseDate? {
     val knownPrecision =
         when (precision) {
             "day" -> ReleasePrecision.Day
@@ -126,7 +127,7 @@ private fun parseAddedAt(text: String): Instant =
     }
 
 /** The date of "2026-10-29", or null for anything else. Read by hand: the format parser is large for one shape. */
-private fun parseDay(text: String): LocalDate? {
+internal fun parseDay(text: String): LocalDate? {
     val parts = text.split('-')
     if (parts.size != DATE_PARTS || parts[0].length != YEAR_DIGITS) return null
     val (year, month, day) = parts.map { it.toIntOrNull() ?: return null }

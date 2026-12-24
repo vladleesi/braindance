@@ -11,7 +11,9 @@
  * account is painted. The message carries no data, and only a page of this origin can send or hear it.
  *
  * The same message tells a page that is open. It compares the account it shows with the signed-in flag and loads again
- * if they differ (`pageCacheGuard.ts`). The message carries nothing, so hearing it reads no data from it.
+ * if they differ (`pageCacheGuard.ts`). The message carries nothing, so hearing it reads no data from it. One account
+ * per browser: a guest page, whose session is known, loads again when the flag names an account, so every tab shows
+ * the account the browser holds. The page that made the change never hears its own message.
  *
  * The guard stays for the browsers that restore the page anyway, and for a change that sent no message.
  */

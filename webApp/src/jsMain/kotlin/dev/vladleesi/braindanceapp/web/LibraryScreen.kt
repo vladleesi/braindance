@@ -40,11 +40,12 @@ class LibraryScreen internal constructor(
     fun createList(
         name: String,
         description: String,
+        isPublic: Boolean = false,
     ): NewListView =
         if (scope.disposed) {
             NewListView(null, ListProblemKey.NotAvailable, null)
         } else {
-            viewModel.createList(name, description).toView()
+            viewModel.createList(name, description, isPublic).toView()
         }
 
     fun setSort(sort: LibrarySortKey) {

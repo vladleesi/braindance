@@ -17,4 +17,9 @@ data class LibraryListState(
     /** The list is unknown, deleted, or another account's, which all look the same. */
     val notFound: Boolean,
     val pager: PagerState<LibraryItem>,
+    /**
+     * The player's username when this list is public and so is their profile: the list then has a public address, which
+     * Share gives. Null when it is private, the profile is off, or the answer is not in yet.
+     */
+    val publicHandle: String? = null,
 )

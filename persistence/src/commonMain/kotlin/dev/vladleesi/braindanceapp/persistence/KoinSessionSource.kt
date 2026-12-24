@@ -14,5 +14,5 @@ internal class KoinSessionSource(
 
     override suspend fun restore() = manager.value.restore()
 
-    override suspend fun signedOut() = manager.value.signedOut()
+    override suspend fun endSessionOf(userId: String) = manager.value.endSessionOf(userId)
 }

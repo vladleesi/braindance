@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: MPL-2.0
 
 /*
- * Link previews for game, event, and giveaway pages, and the app's page for a player's list, as a Cloudflare Pages
- * Function in advanced mode.
+ * Link previews for game, event, and giveaway pages, and the app's page for a player's list and for a public profile,
+ * as a Cloudflare Pages Function in advanced mode.
  *
- * _routes.json sends only /games/*, /game/*, /events/*, /giveaway/*, and /lists/* here. Every other address is a static
- * file and never runs this code. For those pages it serves the app's usual page with the game's or giveaway's own title,
- * description, and image in its head, so chat apps, social networks, and search engines show what a shared link is
- * about. The app itself loads from the same page as before.
+ * _routes.json sends only /games/*, /game/*, /events/*, /giveaway/*, /lists/*, and /u/* here. Every other address is a
+ * static file and never runs this code. For those pages it serves the app's usual page with the game's or giveaway's
+ * own title, description, and image in its head, so chat apps, social networks, and search engines show what a shared
+ * link is about. The app itself loads from the same page as before.
  *
  * - Data comes from the public API, through the edge cache. The extracted preview is kept per data center for a day
  *   (games) or an hour (giveaways and unknown IDs), so repeated previews rarely leave the edge.
@@ -17,7 +17,12 @@
  * - Any API failure serves the app's page with a generic preview. An address the app cannot open, or an unknown ID,
  *   gets the standalone error page with status 404.
  * - A list's page (/lists/{id}) is private, so it never asks the API anything: it is the app's page with the generic
- *   preview, no indexing, and its own address as canonical. An ID that is not a lowercase UUID, or is the nil UUID, is 404.
+ *   preview, no indexing, and its own address as canonical. An ID that is not a lowercase UUID, or is the nil UUID, is
+ *   404.
+ * - A public profile's page (/u/{handle}, with /games, /wishlist, /lists, and /lists/{id} after it) is the app's page
+ *   with the generic preview and no indexing, and no canonical address, so the handle is in no tag. It never asks the
+ *   API anything, so a handle never reaches a log or a cache key, and whether a profile exists cannot be learned from
+ *   it. A handle that is not 3 to 30 of A-Z, a-z, 0-9, and _, or a list that is not a lowercase UUID, is 404.
  * - Game and giveaway pages ask not to be indexed: they are for previews, while the fixed pages carry search traffic.
  *
  * The build replaces the two placeholders below. Without a backend URL, as in builds with sample data, every page gets
@@ -50,6 +55,13 @@ const ROUTES = [
         pattern: /^\/lists\/((?!0{8}-0{4}-0{4}-0{4}-0{12}$)[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/,
         kind: "list",
         prefix: "lists",
+    },
+    // A public profile, its parts, and one of its lists. The match is the address after /u/, in the letter case it was
+    // written, and it is never looked up.
+    {
+        pattern: /^\/u\/([A-Za-z0-9_]{3,30}(?:\/(?:games|wishlist|lists(?:\/(?!0{8}-0{4}-0{4}-0{4}-0{12}$)[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})?))?)$/,
+        kind: "user",
+        prefix: "u",
     },
 ];
 
@@ -89,7 +101,9 @@ async function previewPage(request, url, env, context) {
     const target = matchRoute(url.pathname);
     if (target === null) return missingPage(request, url, env, "Page not found");
 
-    const preview = target.kind === "list" ? { status: "unavailable" } : await loadPreview(target, url, context);
+    // A list and a profile are private until their owner says otherwise, so neither asks the API anything.
+    const isPrivate = target.kind === "list" || target.kind === "user";
+    const preview = isPrivate ? { status: "unavailable" } : await loadPreview(target, url, context);
     if (preview.status === "missing") {
         const heading = target.kind === "game" ? "Game not found" : "Giveaway not found";
         return missingPage(request, url, env, heading);
@@ -98,7 +112,8 @@ async function previewPage(request, url, env, context) {
     const meta = preview.status === "found" ? preview.meta : genericMeta();
     // An edition's or update's page shows its game, so search engines index the game's address instead.
     const canonicalId = target.kind === "game" ? (meta.canonicalId ?? target.id) : target.id;
-    meta.canonical = `${PUBLIC_ORIGIN}/${target.prefix}/${canonicalId}`;
+    // A profile's address holds its handle, which no tag names.
+    if (target.kind !== "user") meta.canonical = `${PUBLIC_ORIGIN}/${target.prefix}/${canonicalId}`;
 
     const shell = await env.ASSETS.fetch(new URL("/", url));
     if (!shell.ok) return shell;
@@ -134,7 +149,9 @@ function matchRoute(path) {
     for (const route of ROUTES) {
         const match = route.pattern.exec(path);
         if (match) {
-            if (route.kind === "list") return { kind: route.kind, prefix: route.prefix, id: match[1] };
+            if (route.kind === "list" || route.kind === "user") {
+                return { kind: route.kind, prefix: route.prefix, id: match[1] };
+            }
             const id = Number(match[1]);
             return id <= MAX_ID ? { kind: route.kind, prefix: route.prefix, id } : null;
         }

@@ -21,6 +21,7 @@ import {
 import { describe, expect, it, vi } from "vitest";
 import { App } from "../App";
 import { authStrings } from "../components/auth/authStrings";
+import { settingsStrings } from "../components/settings/settingsStrings";
 import { accountRemoveNamed, accountSignOutDeviceNamed } from "../generated/resourceStrings.auth";
 import { Router } from "../router/router";
 import { strings } from "../strings";
@@ -67,21 +68,52 @@ async function openSignIn(stage: SignInStageKind, overrides: Parameters<typeof s
     return { ...result, fake, holder };
 }
 
-/** Opens Account with [view] already loaded. */
-async function openAccount(view = accountView()) {
+/** An app whose session is a signed-in one, which Settings needs to show the account. */
+function signedInFake(): FakeApp {
     const fake = fakeApp();
+    fake.session.set(sessionView({ signedIn: true, label: "player@example.com" }));
+    return fake;
+}
+
+/** Waits for Sign-in and security, which Settings loads as its own chunk after the page. */
+async function securityShown() {
+    await screen.findByRole("heading", { level: 2, name: settingsStrings.security });
+}
+
+/** Waits until the page has opened its Account holder, whether it shows the list or a step. */
+async function holderOpened(fake: FakeApp) {
+    await waitFor(() => expect(fake.accounts.length).toBeGreaterThan(0));
+}
+
+/** Opens Sign-in and security with [view] already loaded. */
+async function openAccount(view = accountView()) {
+    const fake = signedInFake();
     const original = fake.app.openAccount;
     fake.app.openAccount = vi.fn(() => {
         const holder = original() as unknown as FakeAccount;
         holder.state.set(view);
         return holder as never;
     });
-    const result = await renderApp("/account", fake);
+    const result = await renderApp("/settings/security", fake);
+    await holderOpened(fake);
     return { ...result, fake, holder: account(fake) };
 }
 
 function main() {
     return within(screen.getByRole("main"));
+}
+
+/** Opens Settings from the account menu, then Sign-in and security from the list of parts. */
+async function openSecurityFromTheMenu() {
+    await userEvent.click(screen.getByRole("button", { name: strings.account }));
+    await userEvent.click(screen.getByRole("link", { name: strings.settings }));
+    await screen.findByRole("heading", { level: 1, name: strings.pages.Settings });
+    await userEvent.click(
+        within(screen.getByRole("navigation", { name: settingsStrings.sections })).getByRole("link", {
+            name: settingsStrings.security,
+        }),
+    );
+    await securityShown();
 }
 
 function heading() {
@@ -553,22 +585,24 @@ describe("Sign-in", () => {
     });
 });
 
-describe("Account", () => {
+describe("Sign-in and security", () => {
     it("shows placeholders with a status while it is read for the first time", async () => {
-        const fake = fakeApp();
-        window.history.replaceState(null, "", "/account");
+        const fake = signedInFake();
+        window.history.replaceState(null, "", "/settings/security");
         render(<App app={fake.app} router={new Router(fake.app.routes, window, "/", null)} />);
         const placeholder = await screen.findByRole("status", { name: authStrings.accountPage.loading });
-        expect(heading().textContent).toBe(authStrings.accountPage.title);
-        expect(placeholder.querySelectorAll(".bd-account-section")).toHaveLength(4);
+        expect(heading().textContent).toBe(strings.pages.Settings);
+        expect(screen.getByRole("heading", { level: 2, name: settingsStrings.security })).toBeTruthy();
+        expect(placeholder.querySelectorAll(".bd-account-section")).toHaveLength(3);
     });
 
-    it("shows who is signed in, the methods, security, devices, and the ways out", async () => {
+    it("shows the methods, two-step verification, devices, and the ways out, with no Sign out of its own", async () => {
         const { holder } = await openAccount();
-        expect(main().getByText("Signed in with email and password")).toBeTruthy();
-        expect(main().getByRole("heading", { level: 2, name: authStrings.accountPage.methods })).toBeTruthy();
+        expect(main().getByRole("heading", { level: 3, name: authStrings.accountPage.methods })).toBeTruthy();
+        expect(main().getByRole("heading", { level: 3, name: settingsStrings.twoStep })).toBeTruthy();
         expect(main().getByText(authStrings.accountPage.passkeyNotes.NoneYet)).toBeTruthy();
         expect(main().getByText(authStrings.accountPage.thisDevice)).toBeTruthy();
+        expect(main().queryByRole("button", { name: authStrings.accountPage.signOut })).toBeNull();
         // The account button in the header is current, and the footer is there.
         expect(screen.getByRole("button", { name: strings.account }).className).toContain("is-current");
         expect(screen.getByRole("contentinfo")).toBeTruthy();
@@ -625,21 +659,20 @@ describe("Account", () => {
     });
 
     it("leaves when the session ends, and the header shows a guest", async () => {
-        const fake = fakeApp();
-        fake.session.set(sessionView({ signedIn: true, label: "Player" }));
+        const fake = signedInFake();
         await renderApp("/", fake);
-        await userEvent.click(screen.getByRole("button", { name: strings.account }));
-        await userEvent.click(screen.getByRole("link", { name: strings.accountAndSecurity }));
-        await screen.findByRole("heading", { level: 1, name: authStrings.accountPage.title });
+        await openSecurityFromTheMenu();
         const holder = account(fake);
         act(() => holder.state.set(accountView()));
         act(() => {
             fake.session.set(sessionView());
             holder.state.set(accountView(AccountPhase.Ready, { signedOut: true }));
         });
-        await waitFor(() => expect(window.location.pathname).toBe("/"));
+        // Back to Settings, which a guest sees with only Appearance.
+        await waitFor(() => expect(window.location.pathname).toBe("/settings"));
+        await screen.findByRole("heading", { level: 2, name: settingsStrings.appearance });
         await userEvent.click(screen.getByRole("button", { name: strings.account }));
-        expect(screen.getByText(strings.guest)).toBeTruthy();
+        expect(within(document.querySelector(".bd-menu") as HTMLElement).getByText(strings.guest)).toBeTruthy();
         expect(screen.queryByText(authStrings.authErrors.Network)).toBeNull();
     });
 
@@ -654,19 +687,16 @@ describe("Account", () => {
         expect(screen.queryByRole("button", { name: authStrings.accountPage.signOut })).toBeNull();
     });
 
-    it("leaves a cached Account entry reached again after the session ended, without showing it", async () => {
-        const fake = fakeApp();
-        fake.session.set(sessionView({ signedIn: true, label: "Player" }));
+    it("leaves a cached Security entry reached again after the session ended, without showing it", async () => {
+        const fake = signedInFake();
         const { router } = await renderApp("/", fake);
-        await userEvent.click(screen.getByRole("button", { name: strings.account }));
-        await userEvent.click(screen.getByRole("link", { name: strings.accountAndSecurity }));
-        await screen.findByRole("heading", { level: 1, name: authStrings.accountPage.title });
+        await openSecurityFromTheMenu();
         const holder = account(fake);
         act(() => holder.state.set(accountView()));
         expect(main().getAllByText("player@example.com").length).toBeGreaterThan(0);
 
-        router.navigate(fake.app.routes.profile());
-        await screen.findByRole("heading", { level: 1, name: strings.pages.Profile });
+        router.navigate(fake.app.routes.settingsPart("Appearance"));
+        await screen.findByRole("heading", { level: 2, name: settingsStrings.appearance });
         act(() => {
             fake.session.set(sessionView());
             holder.state.set(accountView(AccountPhase.Ready, { signedOut: true }));
@@ -676,7 +706,8 @@ describe("Account", () => {
         watch.observe(document.body, { childList: true, subtree: true, characterData: true });
         window.history.back();
 
-        await waitFor(() => expect(window.location.pathname).toBe("/"));
+        // The entry is a guest's now, so it opens Settings in its place and shows nothing of the account.
+        await waitFor(() => expect(window.location.pathname).toBe("/settings"));
         watch.disconnect();
         expect(shown.some((text) => text.includes("player@example.com"))).toBe(false);
         expect(fake.accounts).toHaveLength(1);
@@ -705,7 +736,7 @@ describe("Account", () => {
 
     it("shows recovery codes from Kotlin only while their step is open", async () => {
         const codes = ["RCVR-0001-AAAA", "RCVR-0002-BBBB"];
-        const fake = fakeApp();
+        const fake = signedInFake();
         const original = fake.app.openAccount;
         fake.app.openAccount = vi.fn(() => {
             const holder = original() as unknown as FakeAccount;
@@ -720,7 +751,7 @@ describe("Account", () => {
             return holder as never;
         });
         await renderApp("/account", fake);
-        expect(main().getByText(codes[0] ?? "")).toBeTruthy();
+        expect(await main().findByText(codes[0] ?? "")).toBeTruthy();
         expect(attributeText()).not.toContain("RCVR");
         const holder = account(fake);
         await userEvent.click(main().getByRole("button", { name: authStrings.accountPage.done }));
@@ -742,6 +773,10 @@ describe("Account", () => {
         expect(password.value).toBe("");
         await userEvent.click(main().getByRole("button", { name: authStrings.accountPage.removePassword }));
         expect(holder.removePassword).toHaveBeenCalled();
+        // The password is in none of the places a page leaves things behind. The storage keys are StorageKeysTest's.
+        expect(attributeText()).not.toContain(SECRET);
+        expect(window.location.href).not.toContain("horse");
+        expect(JSON.stringify(window.history.state)).not.toContain("horse");
     });
 
     it("confirms it's you with a code, a recovery code, or a passkey", async () => {
@@ -769,6 +804,49 @@ describe("Account", () => {
         expect(holder.signOut).toHaveBeenCalled();
         act(() => holder.state.set(accountView(AccountPhase.Ready, { signedOut: true })));
         await waitFor(() => expect(window.location.pathname).toBe("/sign-in"));
+    });
+
+    // The session and the account's own state end the same way but not in a set order, and Settings leaves the
+    // address once the session is a guest's, so "Sign in again" has to win in each of the three orders.
+    describe("Sign in again, whichever ends first", () => {
+        async function startSignInAgain() {
+            const opened = await openAccount(
+                accountView(AccountPhase.Ready, { panel: panelView(AccountPanelKind.StepUp) }),
+            );
+            await userEvent.click(main().getByRole("button", { name: authStrings.accountPage.signInAgain }));
+            expect(opened.holder.signOut).toHaveBeenCalled();
+            return opened;
+        }
+
+        it("goes to sign-in when the account page ends first", async () => {
+            const { holder, fake } = await startSignInAgain();
+            act(() => holder.state.set(accountView(AccountPhase.Ready, { signedOut: true })));
+            act(() => fake.session.set(sessionView()));
+            await waitFor(() => expect(window.location.pathname).toBe("/sign-in"));
+        });
+
+        it("goes to sign-in when both end in the same update", async () => {
+            const { holder, fake } = await startSignInAgain();
+            act(() => {
+                fake.session.set(sessionView());
+                holder.state.set(accountView(AccountPhase.Ready, { signedOut: true }));
+            });
+            await waitFor(() => expect(window.location.pathname).toBe("/sign-in"));
+        });
+
+        it("goes to sign-in when the session ends first", async () => {
+            const { holder, fake } = await startSignInAgain();
+            act(() => fake.session.set(sessionView()));
+            act(() => holder.state.set(accountView(AccountPhase.Ready, { signedOut: true })));
+            await waitFor(() => expect(window.location.pathname).toBe("/sign-in"));
+        });
+
+        it("leaves for Settings, not sign-in, when the session ends some other way", async () => {
+            const { holder, fake } = await openAccount();
+            act(() => fake.session.set(sessionView()));
+            act(() => holder.state.set(accountView(AccountPhase.Ready, { signedOut: true })));
+            await waitFor(() => expect(window.location.pathname).toBe("/settings"));
+        });
     });
 
     it("disconnects Google with its kind", async () => {
@@ -931,28 +1009,31 @@ describe("Account", () => {
             expect(main().getByRole("button", { name: "Remove MacBook" })).toBeTruthy();
         });
 
-        it("holds the passkey rows and the add row in its own card, apart from Security", async () => {
+        it("holds the passkey rows and the add row in the two-step card, with the authenticator", async () => {
             await open({
                 passkeyAdd: PasskeyAddKind.Offered,
-                passkeyNote: PasskeyNoteKind.NoneYet,
+                passkeyNote: null,
                 passkeys: [passkeyRow({ id: "pk1", name: "MacBook" })],
             });
-            const card = within(main().getByRole("region", { name: words.passkeys }));
-            expect(card.getByRole("heading", { level: 2, name: words.passkeys })).toBeTruthy();
+            const card = within(main().getByRole("region", { name: settingsStrings.twoStep }));
+            expect(card.getByRole("heading", { level: 3, name: settingsStrings.twoStep })).toBeTruthy();
+            expect(card.getByText(words.authenticator)).toBeTruthy();
             expect(card.getByRole("button", { name: "Remove MacBook" })).toBeTruthy();
             expect(card.getByRole("button", { name: words.addPasskey })).toBeTruthy();
-            const security = within(main().getByRole("region", { name: words.security }));
-            expect(security.queryByRole("button", { name: "Remove MacBook" })).toBeNull();
-            expect(security.queryByRole("button", { name: words.addPasskey })).toBeNull();
-            expect(security.queryByText(words.passkeys)).toBeNull();
-            expect(security.queryByText(words.passkeyNotes.NoneYet)).toBeNull();
+            const methods = within(main().getByRole("region", { name: words.methods }));
+            expect(methods.queryByRole("button", { name: "Remove MacBook" })).toBeNull();
+            expect(methods.queryByRole("button", { name: words.addPasskey })).toBeNull();
         });
 
         it("lists the unread line first, then the passkeys, then Add last", async () => {
             const titles = () =>
                 [
-                    ...main().getByRole("region", { name: words.passkeys }).querySelectorAll(".bd-account-row__title"),
-                ].map((title) => title.textContent);
+                    ...main()
+                        .getByRole("region", { name: settingsStrings.twoStep })
+                        .querySelectorAll(".bd-account-row__title"),
+                ]
+                    .map((title) => title.textContent)
+                    .filter((title) => title !== words.authenticator && title !== words.recoveryCodes);
             await open({
                 passkeyAdd: PasskeyAddKind.Unread,
                 passkeyNote: null,
@@ -977,36 +1058,26 @@ describe("Account", () => {
             expect(titles()).toEqual(["MacBook", words.passkeysUnsupported]);
         });
 
-        it("has no card, and no empty one, when nothing is offered and nothing is listed", async () => {
+        it("shows no passkey row when nothing is offered and nothing is listed, and keeps the rest of the card", async () => {
             await open({ passkeyAdd: PasskeyAddKind.Hidden, passkeyNote: null, passkeys: [] });
-            expect(main().queryByRole("region", { name: words.passkeys })).toBeNull();
             expect(main().queryByText(words.passkeys)).toBeNull();
             expect(main().queryByRole("button", { name: words.addPasskey })).toBeNull();
+            expect(main().getByRole("region", { name: settingsStrings.twoStep })).toBeTruthy();
             expect(main().getByRole("region", { name: words.devices })).toBeTruthy();
         });
 
-        it("gives passkey and device rows the compact padding and no other row", async () => {
+        it("gives every row of every card the same height", async () => {
             await open({
                 passkeyAdd: PasskeyAddKind.Offered,
                 passkeyNote: PasskeyNoteKind.NoneYet,
                 passkeys: [passkeyRow({ id: "pk1", name: "MacBook" })],
-                sessions: [
-                    deviceRow({ id: "s1", name: "Chrome on macOS", current: true, activeNow: true }),
-                    deviceRow({ id: "s2", name: "Pixel 9" }),
-                ],
             });
-            const rows = (name: string) =>
-                [...main().getByRole("region", { name }).querySelectorAll(".bd-account-row")] as HTMLElement[];
-            const compact = (row: HTMLElement) => row.classList.contains("bd-account-row--compact");
-            expect(rows(words.devices).map(compact)).toEqual([true, true]);
-            const [passkey, add] = rows(words.passkeys);
-            expect(compact(passkey as HTMLElement)).toBe(true);
-            expect(compact(add as HTMLElement)).toBe(false);
-            expect(rows(words.methods).map(compact)).not.toContain(true);
-            expect(rows(words.security).map(compact)).not.toContain(true);
+            expect(
+                main().queryByRole("region", { name: words.devices })?.querySelector(".bd-account-row--compact"),
+            ).toBe(null);
         });
 
-        it("shows Add on the pill, names it Add passkey, and announces what adding is doing", async () => {
+        it("is the Passkeys line with Add passkey while there are none, and announces what adding is doing", async () => {
             const notes = [
                 { note: PasskeyNoteKind.NoneYet, text: "None yet" },
                 { note: PasskeyNoteKind.Opening, text: "Opening…" },
@@ -1015,12 +1086,23 @@ describe("Account", () => {
             for (const { note, text } of notes) {
                 await open({ passkeyAdd: PasskeyAddKind.Offered, passkeyNote: note });
                 const pill = main().getByRole("button", { name: words.addPasskey });
-                expect(pill.textContent, note.name).toBe(words.add);
-                expect(words.add).toBe("Add");
+                expect(pill.textContent, note.name).toBe(words.addPasskey);
                 expect(main().getByText(text).getAttribute("aria-live"), note.name).toBe("polite");
-                expect(main().getByText(words.addPasskey, { selector: ".bd-account-row__title" })).toBeTruthy();
+                expect(main().getByText(words.passkeys, { selector: ".bd-account-row__title" })).toBeTruthy();
                 cleanup();
             }
+        });
+
+        it("shows Add on the pill, named Add passkey, under the passkeys that are listed", async () => {
+            await open({
+                passkeyAdd: PasskeyAddKind.Offered,
+                passkeyNote: PasskeyNoteKind.Saving,
+                passkeys: [passkeyRow({ id: "pk1", name: "MacBook" })],
+            });
+            const pill = main().getByRole("button", { name: words.addPasskey });
+            expect(pill.textContent).toBe(words.add);
+            expect(words.add).toBe("Add");
+            expect(main().getByText(words.addPasskey, { selector: ".bd-account-row__title" })).toBeTruthy();
         });
 
         it("says Remove and Sign out for the item on the screen reader's name, from the generated words", () => {

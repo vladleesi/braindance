@@ -104,7 +104,7 @@ internal fun libraryParts(
 ): LibraryParts =
     LibraryParts(
         section = { section -> remember(section) { LibraryViewModel(section, repository, zone) } },
-        list = { listId -> remember(listId) { LibraryListViewModel(listId, repository, zone) } },
+        list = { listId -> remember(listId) { LibraryListViewModel(listId, repository, zone = zone) } },
         picker = { remember { CollectionPickerViewModel(repository) } },
         repository = repository,
         sync = sync,

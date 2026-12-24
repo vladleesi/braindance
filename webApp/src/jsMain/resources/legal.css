@@ -1,0 +1,189 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+
+/*
+ * The privacy policy, the services list, and the terms. They load nothing from the app, and their pages allow no
+ * inline style. They carry the landing pages' design unchanged, with system fonts and the brand palette.
+ */
+
+:root {
+    color-scheme: dark;
+
+    /* Brand palette (docs/branding/README.md) */
+    --bg: #0a0d14;
+    --line: #1b202b;
+    --ink: #f4f6fa;
+    --muted: #a9b1c2;
+    --soft: #cdd3df;
+    --cyan: #22e4ff;
+    --magenta: #ff2e88;
+    --yellow: #ffee0a;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--soft);
+    font:
+        16px/1.65 system-ui,
+        -apple-system,
+        "Segoe UI",
+        Roboto,
+        sans-serif;
+}
+
+main {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 48px 24px 72px;
+}
+
+header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 40px;
+}
+
+header a {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    color: var(--ink);
+    text-decoration: none;
+    font-weight: 600;
+}
+
+header img {
+    width: 36px;
+    height: 36px;
+}
+
+h1 {
+    color: var(--ink);
+    font-size: clamp(2rem, 5vw, 2.6rem);
+    line-height: 1.15;
+    margin: 0 0 8px;
+}
+
+h2 {
+    color: var(--ink);
+    font-size: 1.3rem;
+    margin: 40px 0 12px;
+    padding-top: 24px;
+    border-top: 1px solid var(--line);
+}
+
+p,
+li {
+    max-width: 68ch;
+}
+
+ul {
+    padding-left: 1.2em;
+}
+
+li {
+    margin: 6px 0;
+}
+
+strong {
+    color: var(--ink);
+    font-weight: 600;
+}
+
+a {
+    color: var(--cyan);
+}
+
+a:focus-visible {
+    outline: 2px solid var(--cyan);
+    outline-offset: 2px;
+}
+
+.updated {
+    color: var(--muted);
+    margin: 0 0 24px;
+}
+
+.lead {
+    font-size: 1.1rem;
+}
+
+footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px 32px;
+    margin-top: 64px;
+    padding-top: 32px;
+    border-top: 1px solid var(--line);
+}
+
+.contact {
+    margin: 0;
+    color: var(--muted);
+}
+
+.contact span {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 0.8rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.contact a {
+    color: var(--ink);
+    font-size: 1.1rem;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.contact a:hover {
+    text-decoration: underline var(--cyan);
+    text-underline-offset: 4px;
+}
+
+/* The landing page's primary button: on hover it lifts onto the brand's three colors. */
+.home {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 48px;
+    padding: 0 22px;
+    border-radius: 999px;
+    background: var(--ink);
+    color: var(--bg);
+    font-weight: 600;
+    font-size: 0.95rem;
+    text-decoration: none;
+    transition:
+        transform 0.12s ease,
+        box-shadow 0.12s ease;
+}
+
+.home svg {
+    width: 18px;
+    height: 18px;
+    flex: none;
+}
+
+.home:hover,
+.home:focus-visible {
+    transform: translate(-3px, -3px);
+    box-shadow:
+        3px 3px 0 var(--cyan),
+        6px 6px 0 var(--magenta),
+        9px 9px 0 var(--yellow);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .home {
+        transition: none;
+    }
+}

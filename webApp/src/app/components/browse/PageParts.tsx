@@ -20,11 +20,11 @@ export function usePhoneLayout(): boolean {
     return !useMediaQuery(DESKTOP_QUERY);
 }
 
-/** The phone's link to the Profile page, as the round avatar in the top bars. */
+/** The phone's link to Settings, as the round avatar in the top bars. */
 export function AvatarLink() {
     const app = useApp();
     return (
-        <Link to={app.routes.profile()} className="bd-avatar" aria-label={strings.profile}>
+        <Link to={app.routes.settings()} className="bd-avatar" aria-label={strings.settings}>
             <AvatarFace />
         </Link>
     );

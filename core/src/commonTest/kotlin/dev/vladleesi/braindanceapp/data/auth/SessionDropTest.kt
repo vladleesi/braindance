@@ -67,7 +67,12 @@ class SessionDropTest : SessionRefreshTestBase() {
 
         init {
             lateinit var made: SessionManager
-            manager = setUp(backend, onEnded = { seen += "ended while ${made.state.value}" }).first.also { made = it }
+            manager =
+                setUp(
+                    backend,
+                    onEnded = { seen += "ended while ${made.state.value}" },
+                    onReplaced = { seen += "replaced while ${made.state.value}" },
+                ).first.also { made = it }
         }
     }
 
@@ -103,8 +108,13 @@ class SessionDropTest : SessionRefreshTestBase() {
             assertEquals(1, watching.seen.size, "a new sign-in starts clean, whoever it is: ${watching.seen}")
         }
 
+    /**
+     * D23, changed on purpose: a refresh the cookie answers for another account hands its token to nobody. The page
+     * holds no session afterwards, the listeners ran once while the old account was still the published one, and the
+     * page was told its account was replaced before the new state was published.
+     */
     @Test
-    fun aRefreshThatTheCookieAnswersForAnotherAccountEndsTheLastSessionBeforeItIsPublished() =
+    fun aRefreshThatTheCookieAnswersForAnotherAccountHandsItsTokenToNobodyAndEndsThePagesSession() =
         runTest(dispatcher) {
             val backend = FakeBackend().apply { refreshAnswer = { respondJson(cookieAnswer("bob")) } }
             val watching = Watching(backend)
@@ -112,10 +122,14 @@ class SessionDropTest : SessionRefreshTestBase() {
             watching.seen.clear()
             expire()
 
-            assertEquals("cookie-token", watching.manager.accessToken())
+            assertNull(watching.manager.accessToken(), "no token of the answer reaches the caller")
 
-            assertEquals(listOf("ended while ${AuthState.SignedIn("u")}"), watching.seen)
-            assertEquals(AuthState.SignedIn("bob"), watching.manager.state.value)
+            assertEquals(
+                listOf("ended while ${AuthState.SignedIn("u")}", "replaced while ${AuthState.SignedIn("u")}"),
+                watching.seen,
+            )
+            assertEquals(AuthState.SignedOut, watching.manager.state.value)
+            assertNull(watching.manager.accessToken(), "and none afterwards either")
         }
 
     @Test

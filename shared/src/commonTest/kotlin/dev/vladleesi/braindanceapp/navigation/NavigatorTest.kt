@@ -5,9 +5,11 @@ package dev.vladleesi.braindanceapp.navigation
 import androidx.compose.runtime.mutableStateOf
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
+import dev.vladleesi.braindanceapp.navigation.routes.AccountRoute
 import dev.vladleesi.braindanceapp.navigation.routes.BottomBarRoute
 import dev.vladleesi.braindanceapp.navigation.routes.GameDetailsRoute
 import dev.vladleesi.braindanceapp.navigation.routes.ProfileRoute
+import dev.vladleesi.braindanceapp.navigation.routes.SignInRoute
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -39,6 +41,53 @@ class NavigatorTest {
 
         assertEquals(listOf(home, GameDetailsRoute(1)), navigator.stack(home))
         assertEquals(listOf(discover, ProfileRoute), navigator.stack(discover))
+    }
+
+    @Test
+    fun aGuestWhoOpenedSecurityByALinkSeesSettingsInItsPlaceNotTheScreenBelow() {
+        val navigator = navigator()
+        // The launch link: Home with Security on top.
+        navigator.openLink(AccountRoute)
+
+        navigator.fallBackTo(ProfileRoute)
+
+        assertEquals(listOf(home, ProfileRoute), navigator.stack(home))
+    }
+
+    @Test
+    fun whenSettingsIsAlreadyUnderTheScreenThatFellBackItIsShownOnceAndNothingElseGoes() {
+        val navigator = navigator()
+        navigator.navigate(GameDetailsRoute(1))
+        navigator.navigate(ProfileRoute)
+        navigator.navigate(AccountRoute)
+
+        navigator.fallBackTo(ProfileRoute)
+
+        assertEquals(listOf(home, GameDetailsRoute(1), ProfileRoute), navigator.stack(home))
+    }
+
+    @Test
+    fun signingInAgainFromSecurityLeavesSettingsUnderSignIn() {
+        val navigator = navigator()
+        navigator.navigate(ProfileRoute)
+        navigator.navigate(AccountRoute)
+
+        // What the Security route does once "Sign in again" has ended the session.
+        navigator.fallBackTo(ProfileRoute)
+        navigator.navigate(SignInRoute)
+
+        assertEquals(listOf(home, ProfileRoute, SignInRoute), navigator.stack(home))
+        navigator.goBack()
+        assertEquals(listOf(home, ProfileRoute), navigator.stack(home), "signing in returns to Settings")
+    }
+
+    @Test
+    fun fallingBackFromATabRootChangesNothingButOpensTheFallback() {
+        val navigator = navigator()
+
+        navigator.fallBackTo(ProfileRoute)
+
+        assertEquals(listOf(home, ProfileRoute), navigator.stack(home))
     }
 
     @Test

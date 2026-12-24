@@ -8,6 +8,7 @@ import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.request.HttpResponseData
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.content.TextContent
 import kotlinx.browser.window
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
@@ -321,6 +322,17 @@ internal class AccountRowsFacadeTest : FacadeTest() {
         }
 
     @Test
+    fun connectingGoogleReturnsToSecurityWhichStillReadsTheEarlierAccountAddressToo() =
+        runFacadeTest {
+            val screen = openAccount(me = meJson(identities = listOf(EMAIL)))
+            screen.connectGoogle()
+            advanceUntilIdle()
+
+            assertEquals(1, linkStartBodies.size)
+            assertTrue("\"return_to\":\"/settings/security\"" in linkStartBodies.single(), linkStartBodies.single())
+        }
+
+    @Test
     fun googleAlreadyConnectedIsNotConnectedAgain() =
         runFacadeTest {
             val screen = openAccount(me = meJson(identities = listOf(EMAIL, GOOGLE)))
@@ -440,6 +452,9 @@ internal class AccountRowsFacadeTest : FacadeTest() {
             assertEquals(listOf("DELETE /v1/me/sessions/s2"), requests.filter { it.startsWith("DELETE") })
         }
 
+    /** The bodies of the requests that start connecting a provider. */
+    private val linkStartBodies = mutableListOf<String>()
+
     /** The Account page, signed in as user "u" with [me], [sessions] and [passkeys] ([passkeys] null: it fails). */
     private fun TestScope.openAccount(
         me: String? = meJson(identities = listOf(EMAIL)),
@@ -452,8 +467,9 @@ internal class AccountRowsFacadeTest : FacadeTest() {
         // Signed in by the marker alone, nothing read yet: the first look at the page, before its account arrives.
         if (!signIn) window.localStorage.setItem("braindance.signedIn", "u")
         val app =
-            app(credentials = credentials) { request ->
+            app(credentials = credentials, restoreNow = signIn) { request ->
                 val path = request.url.encodedPath
+                if (path.endsWith("/link/start")) linkStartBodies += (request.body as? TextContent)?.text.orEmpty()
                 answer(path, request.method, me, sessions, passkeys)
             }
         if (signIn) {

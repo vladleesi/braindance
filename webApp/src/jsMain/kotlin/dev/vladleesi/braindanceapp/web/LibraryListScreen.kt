@@ -4,6 +4,7 @@ package dev.vladleesi.braindanceapp.web
 
 import androidx.lifecycle.viewModelScope
 import dev.vladleesi.braindanceapp.data.library.LibraryRepository
+import dev.vladleesi.braindanceapp.data.profile.ProfileRepository
 import dev.vladleesi.braindanceapp.ui.library.CollectionPickerViewModel
 import dev.vladleesi.braindanceapp.ui.library.LibraryListState
 import dev.vladleesi.braindanceapp.ui.library.LibraryListViewModel
@@ -14,10 +15,11 @@ import kotlin.js.JsExport
 class LibraryListScreen internal constructor(
     listId: String,
     repository: LibraryRepository,
+    profiles: ProfileRepository,
     private val origins: WebOrigins,
 ) {
     private val scope = HolderScope()
-    private val viewModel = scope.viewModel("list") { LibraryListViewModel(listId, repository) }
+    private val viewModel = scope.viewModel("list") { LibraryListViewModel(listId, repository, profiles = profiles) }
     private val view = DerivedView(viewModel.state.value, ::toView)
 
     val state: Observable<LibraryListView> = view.observable
@@ -40,11 +42,12 @@ class LibraryListScreen internal constructor(
     fun createList(
         name: String,
         description: String,
+        isPublic: Boolean = false,
     ): NewListView =
         if (scope.disposed) {
             NewListView(null, ListProblemKey.NotAvailable, null)
         } else {
-            viewModel.createList(name, description).toView()
+            viewModel.createList(name, description, isPublic).toView()
         }
 
     fun setSort(sort: LibrarySortKey) {
@@ -68,6 +71,11 @@ class LibraryListScreen internal constructor(
         name: String,
         description: String,
     ): ListProblemKey? = if (scope.disposed) ListProblemKey.NotAvailable else viewModel.edit(name, description)?.toKey()
+
+    /** Shows the list on the player's public profile, or hides it. It shows at once and saves in the background. */
+    fun setPublic(isPublic: Boolean) {
+        if (!scope.disposed) viewModel.setPublic(isPublic)
+    }
 
     /** Deletes the list for good. The page asks first, and goes elsewhere once this is called. */
     fun delete() {

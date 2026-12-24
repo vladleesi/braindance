@@ -31,6 +31,10 @@ class RouteSourcesTest {
         for ((path, canonical) in vectors.getValue("ids").jsonObject) {
             assertEquals(canonical.jsonPrimitive.content, webPathToPage(path)?.toWebPath(), path)
         }
+        // The addresses of pages that Settings replaced still open it, and are written as the new address.
+        for ((path, canonical) in vectors.getValue("legacy").jsonObject) {
+            assertEquals(canonical.jsonPrimitive.content, webPathToPage(path)?.toWebPath(), path)
+        }
         for (path in vectors.getValue("rejected").jsonArray.map { it.jsonPrimitive.content }) {
             assertNull(webPathToPage(path), path)
         }
@@ -50,7 +54,7 @@ class RouteSourcesTest {
         assertEquals(documentedLinks(), manifest)
         assertFalse("/sign-in" in manifest.paths || "/account" in manifest.paths, "sign-in returns stay in the browser")
         for (path in manifest.paths) assertNotNull(webPathToPage(path), path)
-        for (prefix in manifest.prefixes) assertNotNull(webPathToPage(prefix + "1"), prefix)
+        for (prefix in manifest.prefixes) assertNotNull(webPathToPage(prefix + sampleAfter(prefix)), prefix)
     }
 
     private data class Links(
@@ -68,7 +72,10 @@ class RouteSourcesTest {
         return Links(paths = values("path"), prefixes = values("pathPrefix"))
     }
 
-    /** The paths in the first column of the Links table, where `{id}` marks an address with an ID. */
+    /**
+     * The paths in the first column of the Links table, where `{id}` or `{part}` marks an address with something after
+     * it.
+     */
     private fun documentedLinks(): Links {
         val table =
             file("developmentDocFile")
@@ -81,13 +88,24 @@ class RouteSourcesTest {
                 .lines()
                 .map { row -> row.split('|').getOrElse(1) { "" } }
                 .flatMap { cell -> Regex("`(/[^`]*)`").findAll(cell).map { it.groupValues[1] } }
-        val (withId, fixed) = paths.partition { it.endsWith(ID_PLACEHOLDER) }
-        return Links(paths = fixed.toSet(), prefixes = withId.map { it.removeSuffix(ID_PLACEHOLDER) }.toSet())
+        val (withPlaceholder, fixed) = paths.partition { PLACEHOLDER.containsMatchIn(it) }
+        return Links(paths = fixed.toSet(), prefixes = withPlaceholder.map { it.replace(PLACEHOLDER, "") }.toSet())
     }
+
+    /** What follows a prefix in an address the app reads: an ID, or for Settings the name of one of its parts. */
+    private fun sampleAfter(prefix: String) =
+        when (prefix) {
+            SETTINGS_PREFIX -> "security"
+            USER_PREFIX -> "ann_plays"
+            else -> "1"
+        }
 
     private fun file(property: String) = File(assertNotNull(System.getProperty(property), "$property is not set"))
 
     private companion object {
-        const val ID_PLACEHOLDER = "{id}"
+        // `{id}` or `{part}` ends an address that has a prefix.
+        val PLACEHOLDER = Regex("""\{[a-z]+}$""")
+        const val SETTINGS_PREFIX = "/settings/"
+        const val USER_PREFIX = "/u/"
     }
 }

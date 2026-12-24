@@ -149,9 +149,14 @@ function notFoundPages(): Plugin {
         "/library/dropped",
         "/library/wishlist",
         "/library/lists",
+        // Deprecated since 0.40.0: /profile and /account go with legacyPaths in AppPage.kt.
         "/profile",
         "/sign-in",
         "/account",
+        "/settings",
+        "/settings/profile",
+        "/settings/security",
+        "/settings/appearance",
     ]);
     const detail = /^\/(?:games|game|events|giveaway)\/([1-9][0-9]{0,9})$/;
     const list =

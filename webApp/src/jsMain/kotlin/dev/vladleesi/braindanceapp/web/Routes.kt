@@ -5,10 +5,12 @@ package dev.vladleesi.braindanceapp.web
 import dev.vladleesi.braindanceapp.data.library.LibraryRules
 import dev.vladleesi.braindanceapp.navigation.AppPage
 import dev.vladleesi.braindanceapp.navigation.routes.Compilation
+import dev.vladleesi.braindanceapp.navigation.routes.UserSection
 import dev.vladleesi.braindanceapp.navigation.toWebPath
 import dev.vladleesi.braindanceapp.navigation.webPathToPage
 import kotlin.js.JsExport
 import dev.vladleesi.braindanceapp.navigation.routes.LibrarySection as CoreLibrarySection
+import dev.vladleesi.braindanceapp.navigation.routes.SettingsSection as CoreSettingsSection
 
 /** A full list behind a Home section. */
 @JsExport
@@ -54,9 +56,13 @@ enum class PageKind {
 
     /** One of the player's own lists, named by [PageRef.listId]. */
     LibraryList,
-    Profile,
+
+    /** Someone's public profile: [PageRef.handle], its part [PageRef.userPart], and for one list [PageRef.listId]. */
+    User,
+
+    /** Settings, or the part [PageRef.settings] names. It replaces the earlier Profile and Account pages. */
+    Settings,
     SignIn,
-    Account,
     About,
 
     /** The release notes: the latest release, or the one named by [PageRef.version]. */
@@ -66,7 +72,9 @@ enum class PageKind {
 
 /**
  * A page with its [id] for the pages of one game, giveaway, or event, its [section] for a library page, its [listId]
- * for one list, and its [version] for one release in the changelog. Each other value is null.
+ * for one list, its [version] for one release in the changelog, and its [settings] for a part of Settings (Profile,
+ * Security, or Appearance, as the names of Settings' parts), or null for Settings itself. A profile page has its
+ * [handle] and [userPart]. Each other value is null.
  */
 @JsExport
 class PageRef internal constructor(
@@ -75,6 +83,9 @@ class PageRef internal constructor(
     val section: LibrarySection? = null,
     val listId: String? = null,
     val version: String? = null,
+    val settings: String? = null,
+    val handle: String? = null,
+    val userPart: UserPart? = null,
 )
 
 /**
@@ -113,11 +124,31 @@ class Routes internal constructor() {
 
     fun event(id: Int): String = AppPage.Events(id).toWebPath()
 
-    fun profile(): String = AppPage.Profile.toWebPath()
+    /** Settings. A phone shows its list of parts, a computer its first part. */
+    fun settings(): String = AppPage.Settings().toWebPath()
+
+    /** The address of the part of Settings that [part] names, or of Settings itself when it names none. */
+    fun settingsPart(part: String): String = AppPage.Settings(part.toSettingsSection()).toWebPath()
 
     fun signIn(): String = AppPage.SignIn.toWebPath()
 
-    fun account(): String = AppPage.Account.toWebPath()
+    /** The profile of [handle], or Home when [handle] is not a username. */
+    fun user(handle: String): String = userPart(handle, UserPart.Overview)
+
+    /** One part of [handle]'s profile, or Home when [handle] is not a username. */
+    fun userPart(
+        handle: String,
+        part: UserPart,
+    ): String = userPage(AppPage.User(handle, part.toCore()))
+
+    /** The list [listId] of [handle]'s profile, or Home when either is not valid. */
+    fun userList(
+        handle: String,
+        listId: String,
+    ): String = userPage(AppPage.User(handle, UserSection.Lists, listId))
+
+    // A page the table would not read back is no address: Home stands in, as for a bad list ID.
+    private fun userPage(page: AppPage.User): String = page.toWebPath().takeIf { webPathToPage(it) == page } ?: home()
 
     fun releases(): String = AppPage.Releases.toWebPath()
 
@@ -164,9 +195,10 @@ internal fun AppPage.toRef(): PageRef =
         AppPage.News -> PageRef(PageKind.News, null)
         is AppPage.Library -> PageRef(PageKind.Library, null, section = section.toFacade())
         is AppPage.LibraryList -> PageRef(PageKind.LibraryList, null, listId = id)
-        AppPage.Profile -> PageRef(PageKind.Profile, null)
+        is AppPage.User ->
+            PageRef(PageKind.User, null, listId = listId, handle = handle, userPart = section.toFacade())
+        is AppPage.Settings -> PageRef(PageKind.Settings, null, settings = section?.name)
         AppPage.SignIn -> PageRef(PageKind.SignIn, null)
-        AppPage.Account -> PageRef(PageKind.Account, null)
         AppPage.About -> PageRef(PageKind.About, null)
         is AppPage.Changelog -> PageRef(PageKind.Changelog, null, version = version)
         AppPage.Roadmap -> PageRef(PageKind.Roadmap, null)
@@ -200,9 +232,12 @@ internal fun PageRef.toAppPage(): AppPage? {
         PageKind.News -> AppPage.News
         PageKind.Library -> AppPage.Library(section?.toCore() ?: CoreLibrarySection.All)
         PageKind.LibraryList -> listId?.takeIf(LibraryRules::isListId)?.let(AppPage::LibraryList)
-        PageKind.Profile -> AppPage.Profile
+        PageKind.User ->
+            handle?.let { AppPage.User(it, (userPart ?: UserPart.Overview).toCore(), listId) }?.takeIf { page ->
+                webPathToPage(page.toWebPath()) == page
+            }
+        PageKind.Settings -> AppPage.Settings(settings?.toSettingsSection())
         PageKind.SignIn -> AppPage.SignIn
-        PageKind.Account -> AppPage.Account
         PageKind.About -> AppPage.About
         PageKind.Changelog -> version?.let { it.toRelease() ?: return null } ?: AppPage.Changelog()
         PageKind.Roadmap -> AppPage.Roadmap
@@ -216,3 +251,6 @@ private fun String.toRelease(): AppPage.Changelog? =
 internal fun CoreLibrarySection.toFacade(): LibrarySection = LibrarySection.valueOf(name)
 
 internal fun LibrarySection.toCore(): CoreLibrarySection = CoreLibrarySection.valueOf(name)
+
+private fun String.toSettingsSection(): CoreSettingsSection? =
+    CoreSettingsSection.entries.firstOrNull { section -> section.name == this }

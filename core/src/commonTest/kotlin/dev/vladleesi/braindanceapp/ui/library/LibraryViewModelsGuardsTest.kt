@@ -95,6 +95,11 @@ class LibraryViewModelsGuardsTest : ViewModelTest() {
             real.editList(listId, name, description)
         }
 
+        override fun setListPublic(
+            listId: String,
+            isPublic: Boolean,
+        ) = real.setListPublic(listId, isPublic)
+
         override fun deleteList(listId: String) {
             deletes += listId
             real.deleteList(listId)

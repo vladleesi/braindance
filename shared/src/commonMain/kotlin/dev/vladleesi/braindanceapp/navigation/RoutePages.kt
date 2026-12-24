@@ -11,8 +11,11 @@ import dev.vladleesi.braindanceapp.navigation.routes.GameDetailsRoute
 import dev.vladleesi.braindanceapp.navigation.routes.GiveawayDetailsRoute
 import dev.vladleesi.braindanceapp.navigation.routes.LibraryListRoute
 import dev.vladleesi.braindanceapp.navigation.routes.ProfileRoute
+import dev.vladleesi.braindanceapp.navigation.routes.SettingsProfileRoute
+import dev.vladleesi.braindanceapp.navigation.routes.SettingsSection
 import dev.vladleesi.braindanceapp.navigation.routes.SignInRoute
 import dev.vladleesi.braindanceapp.navigation.routes.SingleInstanceRoute
+import dev.vladleesi.braindanceapp.navigation.routes.UserRoute
 
 /** The page this route shows, or null for a route without an address of its own. */
 internal fun NavKey.toAppPage(): AppPage? =
@@ -22,14 +25,16 @@ internal fun NavKey.toAppPage(): AppPage? =
         BottomBarRoute.ReleasesRoute -> AppPage.Releases
         BottomBarRoute.NewsRoute -> AppPage.News
         BottomBarRoute.LibraryRoute -> AppPage.Library()
-        ProfileRoute -> AppPage.Profile
+        ProfileRoute -> AppPage.Settings()
+        SettingsProfileRoute -> AppPage.Settings(SettingsSection.Profile)
         SignInRoute -> AppPage.SignIn
-        AccountRoute -> AppPage.Account
+        AccountRoute -> AppPage.Settings(SettingsSection.Security)
         is CompilationRoute -> AppPage.List(compilation)
         is EventsRoute -> AppPage.Events(id)
         is GameDetailsRoute -> AppPage.Game(id)
         is GiveawayDetailsRoute -> AppPage.Giveaway(id)
         is LibraryListRoute -> AppPage.LibraryList(listId)
+        is UserRoute -> AppPage.User(handle, section, listId)
         else -> null
     }
 
@@ -46,9 +51,15 @@ internal fun AppPage.toRoute(): NavKey? =
         AppPage.News -> BottomBarRoute.NewsRoute
         is AppPage.Library -> BottomBarRoute.LibraryRoute
         is AppPage.LibraryList -> LibraryListRoute(id)
-        AppPage.Profile -> ProfileRoute
+        is AppPage.User -> UserRoute(handle, section, listId)
+        // A phone shows Appearance in the list of Settings, as the Web app does.
+        is AppPage.Settings ->
+            when (section) {
+                null, SettingsSection.Appearance -> ProfileRoute
+                SettingsSection.Profile -> SettingsProfileRoute
+                SettingsSection.Security -> AccountRoute
+            }
         AppPage.SignIn -> SignInRoute
-        AppPage.Account -> AccountRoute
         is AppPage.List -> CompilationRoute(compilation)
         is AppPage.Events -> EventsRoute(id)
         is AppPage.Game -> GameDetailsRoute(id)

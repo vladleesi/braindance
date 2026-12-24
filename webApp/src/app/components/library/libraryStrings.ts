@@ -64,6 +64,9 @@ import {
     libraryListNotFound,
     libraryListNotFoundBody,
     libraryListPrivate,
+    libraryListPublic,
+    libraryListPublicDetail,
+    libraryListPublicTag,
     libraryListsCap,
     libraryListsCaption,
     libraryLoading,
@@ -194,6 +197,9 @@ export const libraryStrings = {
     editList: libraryListEdit,
     editListShort: libraryListEditShort,
     listPrivate: libraryListPrivate,
+    listPublic: libraryListPublicTag,
+    listVisibility: libraryListPublic,
+    listVisibilityDetail: libraryListPublicDetail,
     cover: (title: string) => `${title} cover`,
     addedOn: libraryAddedOn,
 
@@ -274,6 +280,8 @@ export const libraryStrings = {
     },
 
     form: {
+        visibility: libraryListPublic,
+        visibilityDetail: libraryListPublicDetail,
         newTitle: libraryDialogNewTitle,
         editTitle: libraryDialogEditTitle,
         name: libraryFieldName,

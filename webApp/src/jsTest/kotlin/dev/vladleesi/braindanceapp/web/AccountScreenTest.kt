@@ -331,7 +331,8 @@ internal class AccountScreenTest : FacadeTest() {
 
             // Another person takes the browser over without this page being told.
             user = "v"
-            signIn(app)
+            takeOver(user)
+            advanceUntilIdle()
 
             assertTrue(screen.state.get().signedOut)
         }

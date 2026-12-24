@@ -119,7 +119,7 @@ function ThemeOption(props: {
                 checked={props.checked}
                 onChange={props.onChoose}
             />
-            <Icon name={props.icon} size={16} strokeWidth={1.8} />
+            <Icon name={props.icon} size={props.compact ? 16 : 17} strokeWidth={1.8} />
             <span className={props.compact ? "bd-visually-hidden" : "bd-theme__label"}>{props.label}</span>
         </label>
     );

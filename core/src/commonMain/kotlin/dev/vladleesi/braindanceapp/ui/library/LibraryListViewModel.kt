@@ -13,6 +13,8 @@ import dev.vladleesi.braindanceapp.data.library.LibrarySort
 import dev.vladleesi.braindanceapp.data.library.ListEntry
 import dev.vladleesi.braindanceapp.data.library.ListHeader
 import dev.vladleesi.braindanceapp.data.library.ListRequest
+import dev.vladleesi.braindanceapp.data.profile.ProfileRepository
+import dev.vladleesi.braindanceapp.data.profile.ProfileResult
 import dev.vladleesi.braindanceapp.ui.common.PagerState
 import dev.vladleesi.braindanceapp.ui.common.ScreenViewModel
 import dev.vladleesi.braindanceapp.ui.common.mapItems
@@ -20,6 +22,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
@@ -31,8 +35,10 @@ import kotlinx.datetime.TimeZone
 class LibraryListViewModel(
     val listId: String,
     private val repository: LibraryRepository,
+    private val profiles: ProfileRepository? = null,
     private val zone: () -> TimeZone = { TimeZone.currentSystemDefault() },
 ) : ScreenViewModel() {
+    private val publicHandle = MutableStateFlow<String?>(null)
     private val firstHeader = MutableStateFlow<ListHeader?>(null)
     private val readNotFound = MutableStateFlow(false)
     private val pager =
@@ -62,22 +68,21 @@ class LibraryListViewModel(
     private var pageRevision = 0L
 
     val state: StateFlow<LibraryListState> =
-        combine(repository.libraryAccount(), repository.memory, firstHeader, readNotFound, pager.state) {
-            account,
-            memory,
-            first,
-            notFound,
-            page,
-            ->
+        combine(
+            combine(repository.libraryAccount(), repository.memory, firstHeader, readNotFound, pager.state, ::Inputs),
+            publicHandle,
+        ) { inputs, handle ->
+            val (account, memory, first, notFound, page) = inputs
             val listed = memory.summary?.lists?.firstOrNull { it.id == listId }
             LibraryListState(
                 account = account,
                 listId = listId,
-                header = listed?.let { ListHeader(it.id, it.name, it.description, it.gameCount) } ?: first,
+                header = listed?.let { ListHeader(it.id, it.name, it.description, it.gameCount, it.isPublic) } ?: first,
                 summary = memory.summary,
                 // The overview is newer than the first read: a list missing from it is gone, such as one just deleted.
                 notFound = notFound || (memory.summary != null && listed == null),
                 pager = shownPage(page, memory, zone()),
+                publicHandle = handle.takeIf { listed?.isPublic == true },
             )
         }.stateIn(viewModelScope, SharingStarted.Eagerly, initialState())
 
@@ -92,6 +97,40 @@ class LibraryListViewModel(
 
     override fun onLoad() {
         viewModelScope.launch { repository.account.collect(::follow) }
+        viewModelScope.launch {
+            repository.memory
+                .map { memory ->
+                    memory.summary
+                        ?.lists
+                        ?.firstOrNull { it.id == listId }
+                        ?.isPublic == true
+                }.distinctUntilChanged()
+                .collect(::readPublicHandle)
+        }
+        // A rename of the username makes the address that was read old.
+        profiles?.let { source ->
+            viewModelScope.launch {
+                source.writes.collect {
+                    readPublicHandle(
+                        repository.memory.value.summary
+                            ?.lists
+                            ?.firstOrNull { it.id == listId }
+                            ?.isPublic == true,
+                    )
+                }
+            }
+        }
+    }
+
+    // A public list is shared by its public address, which needs the player's username and a profile that is on.
+    private suspend fun readPublicHandle(isPublic: Boolean) {
+        publicHandle.value = null
+        val user = (repository.account.value as? AuthState.SignedIn)?.userId
+        if (!isPublic || profiles == null || user == null) return
+        val read = profiles.mine()
+        // A read that finishes after another account signed in is for nobody.
+        if ((repository.account.value as? AuthState.SignedIn)?.userId != user) return
+        publicHandle.value = (read as? ProfileResult.Done)?.value?.takeIf { it.isPublic && !it.isHidden }?.handle
     }
 
     override fun onRefresh() {
@@ -121,6 +160,7 @@ class LibraryListViewModel(
     }
 
     private fun reset(keepInputs: Boolean = false) {
+        publicHandle.value = null
         pager.reset(keepInputs)
         firstHeader.value = null
         readNotFound.value = false
@@ -153,7 +193,8 @@ class LibraryListViewModel(
     fun createList(
         name: String,
         description: String,
-    ): NewListResult = makeList(repository, name, description)
+        isPublic: Boolean = false,
+    ): NewListResult = makeList(repository, name, description, isPublic)
 
     fun setSort(sort: LibrarySort) = pager.setSort(sort)
 
@@ -183,6 +224,13 @@ class LibraryListViewModel(
         return null
     }
 
+    /** Shows the list on the player's public profile, or hides it. Returns false when the list is not there. */
+    fun setPublic(isPublic: Boolean): Boolean {
+        if (!repository.hasList(listId)) return false
+        repository.setListPublic(listId, isPublic)
+        return true
+    }
+
     /**
      * Deletes the list for good. The screen asks first. Returns whether the delete was sent: it is not when the
      * overview no longer holds the list, as it is now.
@@ -203,3 +251,11 @@ class LibraryListViewModel(
             pager = shownPage(pager.state.value, repository.memory.value, zone()),
         )
 }
+
+private data class Inputs(
+    val account: LibraryAccount,
+    val memory: LibraryMemory,
+    val first: ListHeader?,
+    val notFound: Boolean,
+    val page: PagerState<ListEntry>,
+)

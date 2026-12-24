@@ -124,6 +124,9 @@ val webListPageModule = "src/app/pages/ListPage.tsx"
 // The library and its parts, and a list by its ID, are one page module with several addresses.
 val webLibraryPageModule = "src/app/pages/LibraryPage.tsx"
 
+// Settings and each of its parts are one page module, which also opens the earlier Profile and Account addresses.
+val webSettingsPageModule = "src/app/pages/SettingsPage.tsx"
+
 // The changelog and each release's page are one page module.
 val webChangelogPageModule = "src/app/pages/ChangelogPage.tsx"
 
@@ -306,9 +309,44 @@ val webPages =
             indexed = false,
         ),
         WebPage(
+            path = "/settings",
+            file = "settings.html",
+            pageModule = webSettingsPageModule,
+            title = "Settings | Braindance",
+            description = "Your Braindance profile, sign-in and security, and appearance.",
+            indexed = false,
+        ),
+        WebPage(
+            path = "/settings/profile",
+            file = "settings/profile.html",
+            pageModule = webSettingsPageModule,
+            title = "Public profile | Settings | Braindance",
+            description = "What other people see when they open your Braindance profile.",
+            indexed = false,
+        ),
+        WebPage(
+            path = "/settings/security",
+            file = "settings/security.html",
+            pageModule = webSettingsPageModule,
+            title = "Sign-in and security | Settings | Braindance",
+            description = "Your Braindance sign-in methods, two-step verification, and devices.",
+            indexed = false,
+        ),
+        WebPage(
+            path = "/settings/appearance",
+            file = "settings/appearance.html",
+            pageModule = webSettingsPageModule,
+            title = "Appearance | Settings | Braindance",
+            description = "Choose the Braindance theme.",
+            indexed = false,
+        ),
+        // The earlier Profile and Account addresses. The app opens the page that replaced each and rewrites the
+        // address, so links, bookmarks, installed apps, and a connect started before the change keep working.
+        // Deprecated since 0.40.0, and removed with the other places the comment on legacyPaths in AppPage.kt lists.
+        WebPage(
             path = "/profile",
             file = "profile.html",
-            pageModule = "src/app/pages/ProfilePage.tsx",
+            pageModule = webSettingsPageModule,
             title = "Profile | Braindance",
             description = "Your Braindance profile, community links, and app information.",
             indexed = false,
@@ -324,7 +362,7 @@ val webPages =
         WebPage(
             path = "/account",
             file = "account.html",
-            pageModule = "src/app/pages/AccountPage.tsx",
+            pageModule = webSettingsPageModule,
             title = "Account | Braindance",
             description = "Your Braindance sign-in methods, security settings, and devices.",
             indexed = false,
@@ -415,16 +453,26 @@ fun escapeHtml(value: String): String =
 // Rendered while configuring, so the distribution task only splices strings into the page.
 val webPageMetaBlocks: Map<String, String> = webPages.associate { page -> page.file to pageMeta(page, webSiteUrl) }
 val webPageModules: Map<String, String> = webPages.associate { page -> page.file to page.pageModule }
+
+// The privacy policy and the terms are static files in src/jsMain/resources, not app pages. Their canonical links name
+// the production domain in every build, so the sitemap lists them only for a site served there. The services list is
+// never listed: it asks not to be indexed.
+val legalOrigin = "https://braindancegg.com"
+val legalSitemapAddresses: List<String> =
+    if (webPublicOrigin == legalOrigin && webBasePath == "/") {
+        listOf("$legalOrigin/privacy/", "$legalOrigin/terms/")
+    } else {
+        emptyList()
+    }
 val webSitemap: String =
-    webPages
-        .filter(WebPage::indexed)
+    (webPages.filter(WebPage::indexed).map { page -> canonicalUrl(page, webSiteUrl) } + legalSitemapAddresses)
         .joinToString(
             separator = "\n",
             prefix =
                 "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n" +
                     "<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n",
             postfix = "\n</urlset>\n",
-        ) { page -> "  <url><loc>${escapeHtml(canonicalUrl(page, webSiteUrl))}</loc></url>" }
+        ) { address -> "  <url><loc>${escapeHtml(address)}</loc></url>" }
 
 kotlin {
     // The library the TypeScript web app imports: the exported facade over the core module, with its typings.
@@ -770,7 +818,7 @@ val webStatic =
             } else {
                 releaseCertificate
                     .takeIf(String::isNotEmpty)
-                    ?.let { assetLinks("dev.vladleesi.braindanceapp", it, passkeys = false) } ?: "[]\n"
+                    ?.let { assetLinks("dev.vladleesi.braindanceapp", it, passkeys = true) } ?: "[]\n"
             }
         val appleTeamId = webProperty("APPLE_TEAM_ID").takeIf { Regex("^[A-Z0-9]{10}$").matches(it) }
         val appleAssociation =
@@ -1024,10 +1072,13 @@ tasks.register("webCheck") {
 // The browser smoke test in src/e2eTest, on the distribution this build makes: with the app's sample data when
 // API_FIXTURES=true, otherwise offline, with this build's API out of reach. It needs Chrome (CHROME_BIN or its usual
 // place) and leaves a failed journey's screenshot, DOM, and log in build/e2e.
+// Node's own test runner, which the browser tests below run under.
+val nodeTestFlag = provider { "--test" }
+
 registerNodeTask(
     "webE2e",
     "Walks the built web app's main journeys in headless Chrome.",
-    provider { "--test" },
+    nodeTestFlag,
     "src/e2eTest/smoke.test.mjs",
 ).apply {
     configure {
@@ -1044,6 +1095,26 @@ registerNodeTask(
     }
 }
 
+// Opens every story of the built Storybook in headless Chrome and fails on one that cannot render
+// (src/e2eTest/stories.test.mjs).
+registerNodeTask(
+    "webStorybookCheck",
+    "Renders every Storybook story in headless Chrome and fails on any that shows an error.",
+    nodeTestFlag,
+    "src/e2eTest/stories.test.mjs",
+).apply {
+    configure {
+        dependsOn("webStorybookBuild")
+        environment(
+            "WEB_STORYBOOK_DIR",
+            layout.buildDirectory
+                .dir("storybook")
+                .get()
+                .asFile.absolutePath,
+        )
+    }
+}
+
 // The smoke test's live mode on a deployed staging site, which CI's Live Read-only Journey runs after a staging
 // deployment. It builds nothing. WEB_E2E_BASE_URL names the site, and WEB_E2E_ACCESS_ID and WEB_E2E_ACCESS_SECRET its
 // Access service token. The task inherits them from its environment, so they never enter Gradle's caches. It reaches
@@ -1051,7 +1122,7 @@ registerNodeTask(
 registerNodeTask(
     "webE2eLive",
     "Walks a deployed staging web app's read-only journeys in headless Chrome.",
-    provider { "--test" },
+    nodeTestFlag,
     "src/e2eTest/smoke.test.mjs",
 ).apply {
     configure {

@@ -181,6 +181,27 @@ describe("the Kotlin bridge", () => {
         expect(app.routes.resolve("/library/wishlist")?.section).toBe(LibrarySection.Wishlist);
     });
 
+    it("gives Settings its addresses, and reads the earlier Profile and Account addresses as the pages that replaced them", () => {
+        expect(app.routes.settings()).toBe("/settings");
+        expect(app.routes.settingsPart("Security")).toBe("/settings/security");
+        expect(app.routes.settingsPart("Nope")).toBe("/settings");
+        for (const [path, part, canonical] of [
+            ["/settings", null, "/settings"],
+            ["/settings/profile", "Profile", "/settings/profile"],
+            ["/settings/appearance", "Appearance", "/settings/appearance"],
+            ["/profile", null, "/settings"],
+            ["/account", "Security", "/settings/security"],
+        ] as const) {
+            const page = app.routes.resolve(path);
+            expect(page?.kind, path).toBe(PageKind.Settings);
+            expect(page?.settings ?? null, path).toBe(part);
+            expect(page ? app.routes.canonicalPath(page) : null, path).toBe(canonical);
+        }
+        for (const path of ["/settings/other", "/settings/Profile", "/settingsx", "/account/x"]) {
+            expect(app.routes.resolve(path), path).toBeNull();
+        }
+    });
+
     it("shows a guest the library as signed out, with null for what is not there, and keeps the notice empty", () => {
         const screenHolder = app.openLibrary(LibrarySection.Playing);
         const view = screenHolder.state.get();

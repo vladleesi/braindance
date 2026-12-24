@@ -16,6 +16,7 @@ LUCIDE_ICONS = {
     "IconGithub.kt", "IconHouse.kt", "IconLibrary.kt", "IconNewspaper.kt", "IconPlus.kt", "IconRss.kt",
     "IconSearch.kt", "IconSlidersHorizontal.kt", "IconClose.kt", "IconHeart.kt", "IconCheck.kt",
     "IconWebsiteLinks.kt", "IconPencil.kt", "IconChevronRight.kt", "IconChevronDown.kt",
+    "IconLock.kt",
 }
 SIMPLE_ICONS = {
     "IconBlueskyLogo.kt", "IconDiscordLogo.kt", "IconRedditLogo.kt", "IconSocialLogos.kt",

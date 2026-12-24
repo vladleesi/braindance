@@ -4,26 +4,19 @@ package dev.vladleesi.braindanceapp.ui.account
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.vladleesi.braindanceapp.data.auth.Account
 import dev.vladleesi.braindanceapp.data.auth.AccountReadMaxAge
@@ -37,8 +30,9 @@ import dev.vladleesi.braindanceapp.resources.account_load_failed
 import dev.vladleesi.braindanceapp.resources.account_loading
 import dev.vladleesi.braindanceapp.resources.account_password_saved
 import dev.vladleesi.braindanceapp.resources.account_provider_connected
-import dev.vladleesi.braindanceapp.resources.account_title
 import dev.vladleesi.braindanceapp.resources.auth_try_again
+import dev.vladleesi.braindanceapp.resources.settings_security
+import dev.vladleesi.braindanceapp.resources.settings_security_intro
 import dev.vladleesi.braindanceapp.ui.auth.AuthBody
 import dev.vladleesi.braindanceapp.ui.auth.AuthPage
 import dev.vladleesi.braindanceapp.ui.auth.NoticeText
@@ -52,7 +46,6 @@ import dev.vladleesi.braindanceapp.ui.style.CornerShapes
 import dev.vladleesi.braindanceapp.ui.style.Dimens
 import dev.vladleesi.braindanceapp.ui.style.productType
 import dev.vladleesi.braindanceapp.ui.style.surface
-import dev.vladleesi.braindanceapp.utils.shimmerEffect
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -61,6 +54,8 @@ import kotlin.time.Instant
 @Composable
 fun AccountScreen(
     onBackButtonPressed: () -> Unit,
+    /** The session ended. [signInAgain] is whether "Sign in again" ended it, so sign-in is what comes next. */
+    onSignedOut: (signInAgain: Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val viewModel = koinViewModel<AccountViewModel>()
@@ -71,8 +66,8 @@ fun AccountScreen(
         // Profile has just read the account: use that read instead of asking again.
         viewModel.load(maxAge = AccountReadMaxAge)
     }
-    LaunchedEffect(state.signedOut) { if (state.signedOut) onBackButtonPressed() }
     val actions = remember(viewModel, credentials, links) { AccountActions(viewModel, credentials, links.emailSupport) }
+    LaunchedEffect(state.signedOut) { if (state.signedOut) onSignedOut(actions.signingInAgain) }
     AccountContent(
         state = state,
         rows = rememberAccountRows(state, actions.rowOptions, viewModel::rows),
@@ -85,7 +80,7 @@ fun AccountScreen(
             gate = gate,
             onTryAgain = viewModel::retrySignOutSave,
             onSignOutAnyway = viewModel::signOutAnyway,
-            onCancel = viewModel::cancelSignOut,
+            onCancel = actions::cancelSignOut,
         )
     }
 }
@@ -112,7 +107,7 @@ internal fun AccountContent(
     val viewModel = actions.viewModel
     val panel = state.panel
     val load = state.load
-    val title = stringResource(panel?.title() ?: Res.string.account_title)
+    val title = stringResource(panel?.title() ?: Res.string.settings_security)
     AuthPage(title, onBackButtonPressed, modifier) {
         when {
             panel != null -> Panel(panel, rows?.heading?.label.orEmpty(), state, actions)
@@ -130,12 +125,11 @@ internal fun AccountContent(
                     null -> Unit
                 }
                 ProblemText(state.problem)
-                AccountHeader(rows.heading)
+                AuthBody(stringResource(Res.string.settings_security_intro))
                 MethodsSection(rows.methods, state.busy, actions)
-                SecuritySection(rows.security, state.busy, actions)
-                PasskeysSection(rows.passkeys, state.busy, actions)
+                TwoStepSection(rows.security, rows.passkeys, state.busy, actions)
                 DevicesSection(rows.devices, state.busy, actions)
-                SignOutActions(state.busy, actions)
+                SignOutEverywhere(state.busy, state.signingOutEverywhere, actions)
                 DeleteAccountRow(state.busy) { viewModel?.showPanel(AccountPanel.ConfirmDelete) }
             }
         }
@@ -154,17 +148,6 @@ private fun AccountSkeleton() {
                 liveRegion = LiveRegionMode.Polite
             },
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Dimens.space4),
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Box(Modifier.size(SKELETON_AVATAR).clip(CircleShape).shimmerEffect())
-            Column(verticalArrangement = Arrangement.spacedBy(Dimens.space1), modifier = Modifier.weight(1f)) {
-                TextLineSkeleton(productType.h3, widthFraction = SKELETON_NAME_FRACTION)
-                TextLineSkeleton(productType.meta, widthFraction = SKELETON_TITLE_FRACTION)
-            }
-        }
         SKELETON_ROWS.forEach { rows ->
             Column(verticalArrangement = Arrangement.spacedBy(Dimens.space3), modifier = Modifier.fillMaxWidth()) {
                 TextLineSkeleton(productType.h3, widthFraction = SKELETON_TITLE_FRACTION)
@@ -183,13 +166,11 @@ private fun AccountSkeleton() {
     }
 }
 
-private val SKELETON_AVATAR = 56.dp
-private const val SKELETON_NAME_FRACTION = 0.5f
 private const val SKELETON_TITLE_FRACTION = 0.4f
 private const val SKELETON_ROW_FRACTION = 0.75f
 private const val SKELETON_SECURITY_ROWS = 3
 
-/** Rows in the loading placeholder's cards: sign-in methods, security, devices. */
+/** Rows in the loading placeholder's cards: sign-in methods, two-step verification, devices. */
 private val SKELETON_ROWS = listOf(2, SKELETON_SECURITY_ROWS, 2)
 
 @Preview
@@ -229,8 +210,11 @@ internal fun AccountNewRecoveryCodesPreview() {
 }
 
 @Composable
-private fun AccountPreview(state: AccountUiState) {
-    BraindanceTheme {
+internal fun AccountPreview(
+    state: AccountUiState,
+    darkTheme: Boolean = true,
+) {
+    BraindanceTheme(darkTheme = darkTheme) {
         AccountContent(
             state = state,
             rows = PreviewRows,
@@ -243,7 +227,7 @@ private fun AccountPreview(state: AccountUiState) {
 /** A fixed moment, so a preview draws the same on every day. */
 private val PreviewLastUsedAt = Instant.parse("2026-12-05T10:00:00Z")
 
-private val PreviewLoaded =
+internal val PreviewLoaded =
     AccountLoad.Loaded(
         account =
             Account(

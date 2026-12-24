@@ -5,6 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { LoadStatus } from "braindance";
 import { describe, expect, it } from "vitest";
 import { ThemeKind } from "../bridge/preferences";
+import { settingsStrings } from "../components/settings/settingsStrings";
 import { strings } from "../strings";
 import { fakeApp, homeView } from "../testing/fakes";
 import { media } from "../testing/media";
@@ -235,17 +236,17 @@ describe("Theme", () => {
         meta.name = "theme-color";
         document.head.append(meta);
         const fake = fakeApp();
-        await renderApp("/", fake);
+        await renderApp("/settings/appearance", fake);
         expect(document.documentElement.dataset.theme).toBe("dark");
         expect(meta.content).toBe("#070A10");
 
-        const footer = screen.getByRole("contentinfo");
-        await userEvent.click(within(footer).getByRole("radio", { name: strings.themeLight }));
+        const themes = screen.getByRole("radiogroup", { name: settingsStrings.appearance });
+        await userEvent.click(within(themes).getByRole("radio", { name: strings.themeLight }));
         expect(fake.choose).toHaveBeenCalledWith(ThemeKind.Light);
         await waitFor(() => expect(document.documentElement.dataset.theme).toBe("light"));
         expect(meta.content).toBe("#FFFFFF");
 
-        await userEvent.click(within(footer).getByRole("radio", { name: strings.themeSystem }));
+        await userEvent.click(within(themes).getByRole("radio", { name: strings.themeSystem }));
         expect(document.documentElement.dataset.theme).toBe("dark");
         act(() => media.set({ systemDark: false }));
         expect(document.documentElement.dataset.theme).toBe("light");
@@ -255,7 +256,8 @@ describe("Theme", () => {
     it("moves the selection with the arrow keys", async () => {
         const fake = fakeApp();
         await renderApp("/", fake);
-        const group = within(screen.getByRole("contentinfo")).getByRole("radiogroup", { name: strings.theme });
+        await userEvent.click(screen.getByRole("button", { name: strings.account }));
+        const group = within(document.querySelector(".bd-menu") as HTMLElement).getByRole("radiogroup");
         const dark = within(group).getByRole("radio", { name: strings.themeDark });
         expect((dark as HTMLInputElement).checked).toBe(true);
 

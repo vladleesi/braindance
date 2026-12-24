@@ -130,7 +130,7 @@ class LibraryScreenStatesTest {
             with(ScreenHarness()) { show { LibraryScreen(Modifier, libraryParts(fake)) } }
             waitForIdle()
             // The title bar is the one thing above the block.
-            val barBottom = onNodeWithContentDescription("Profile").fetchSemanticsNode().boundsInRoot.bottom
+            val barBottom = onNodeWithContentDescription("Settings").fetchSemanticsNode().boundsInRoot.bottom
             assertCentredUnder(barBottom, title = "Sign in to start your library", lastButton = "Discover games")
         }
 

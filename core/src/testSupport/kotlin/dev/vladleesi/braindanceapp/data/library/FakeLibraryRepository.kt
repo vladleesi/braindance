@@ -146,7 +146,7 @@ class FakeLibraryRepository(
                 ?.lists
                 ?.firstOrNull { it.id == request.listId }
                 ?: return LibraryRead.Failed(LibraryReadFailure.NotFound)
-        val header = ListHeader(list.id, list.name, list.description, list.gameCount)
+        val header = ListHeader(list.id, list.name, list.description, list.gameCount, list.isPublic)
         return LibraryRead.Value(ListGamesResult(header, LibraryPage(emptyList(), 0, null)))
     }
 
@@ -311,6 +311,19 @@ class FakeLibraryRepository(
                         it
                     }
                 }
+            memory.copy(summary = summary.copy(lists = lists))
+        }
+    }
+
+    override fun setListPublic(
+        listId: String,
+        isPublic: Boolean,
+    ) {
+        calls += "setListPublic $listId $isPublic"
+        if (!signedIn() || listNamed(listId) == null) return
+        mutableMemory.update { memory ->
+            val summary = memory.summary ?: return@update memory
+            val lists = summary.lists.map { if (it.id == listId) it.copy(isPublic = isPublic) else it }
             memory.copy(summary = summary.copy(lists = lists))
         }
     }

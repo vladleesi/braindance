@@ -62,6 +62,12 @@ sealed interface AuthProblem {
 
     data object Cancelled : AuthProblem
 
+    /**
+     * Another page of this browser holds an account, so nothing was sent and this page follows it (the session guard).
+     * It is not a failure to show: the page loads again as that account.
+     */
+    data object AccountChanged : AuthProblem
+
     /** The platform cannot do this here, such as no passkey provider or no Google account. */
     data object Unsupported : AuthProblem
 

@@ -4,6 +4,7 @@ package dev.vladleesi.braindanceapp.web
 
 import dev.vladleesi.braindanceapp.data.auth.AuthRepository
 import dev.vladleesi.braindanceapp.data.auth.SessionManager
+import dev.vladleesi.braindanceapp.data.auth.SessionReplacedListener
 import dev.vladleesi.braindanceapp.data.config.AppEndpoints
 import dev.vladleesi.braindanceapp.data.games.GameDetailsRepo
 import dev.vladleesi.braindanceapp.data.games.GameSearchRepo
@@ -12,21 +13,26 @@ import dev.vladleesi.braindanceapp.data.giveaways.GamerPowerRepo
 import dev.vladleesi.braindanceapp.data.library.LibraryRepository
 import dev.vladleesi.braindanceapp.data.library.LibraryRules
 import dev.vladleesi.braindanceapp.data.library.RemoteLibraryRepository
+import dev.vladleesi.braindanceapp.data.profile.ProfileRepository
 import dev.vladleesi.braindanceapp.koin.coreModules
 import dev.vladleesi.braindanceapp.logger.BLogger
 import dev.vladleesi.braindanceapp.navigation.AppPage
 import dev.vladleesi.braindanceapp.navigation.returnPathOrNull
 import dev.vladleesi.braindanceapp.navigation.toWebPath
+import dev.vladleesi.braindanceapp.navigation.webPathToPage
 import dev.vladleesi.braindanceapp.ui.auth.BrowserAuthReturn
 import dev.vladleesi.braindanceapp.ui.auth.consumeBrowserAuthReturn
 import dev.vladleesi.braindanceapp.ui.auth.usableWith
+import dev.vladleesi.braindanceapp.ui.profile.OwnProfileViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import org.koin.core.Koin
 import org.koin.core.module.Module
+import org.koin.dsl.bind
 import org.koin.dsl.koinApplication
+import org.koin.dsl.module
 import kotlin.js.JsExport
 
 /**
@@ -76,10 +82,14 @@ internal fun createBraindance(
     // A build without an API starts and sends nothing (see noApiModule).
     val noApi = if (config.apiBaseUrl.isEmpty()) listOf(noApiModule) else emptyList()
     val library = libraryModule(CoroutineScope(SupervisorJob() + Dispatchers.Main))
+    // The page's guard learns that its account was replaced through this (see PageCacheAccess.onAccountReplaced).
+    val relay = ReplacedRelay()
+    val replaced = module { single { relay } bind SessionReplacedListener::class }
     val modules =
         buildList {
             addAll(coreModules(endpoints, config.debug))
             add(library)
+            add(replaced)
             addAll(noApi)
             addAll(overrides)
         }
@@ -121,9 +131,27 @@ class BraindanceWeb internal constructor(
 
     val libraryRules: LibraryFormRules = LibraryFormRules()
 
+    val profileRules: ProfileFormRules = ProfileFormRules()
+
+    /** Where Your profile goes: the player's own page once they have a username, otherwise null. */
+    val ownProfile: OwnProfileLink =
+        HolderScope().let { scope ->
+            OwnProfileLink(
+                scope,
+                scope.viewModel(
+                    "own-profile",
+                ) { OwnProfileViewModel(koin.get<ProfileRepository>(), koin.get<AuthRepository>()) },
+            )
+        }
+
     /** The three answers the page's back and forward cache guard (TypeScript) asks of the session. */
     val pageCache: PageCacheAccess =
-        PageCacheAccess(koin.get<AuthRepository>(), koin.get<SessionManager>(), services.signedInMarker)
+        PageCacheAccess(
+            koin.get<AuthRepository>(),
+            koin.get<SessionManager>(),
+            services.signedInMarker,
+            koin.get<ReplacedRelay>(),
+        )
 
     fun openHome(): HomeScreen = HomeScreen(koin.get<HomeRepo>(), koin.get<GamerPowerRepo>(), origins)
 
@@ -141,8 +169,23 @@ class BraindanceWeb internal constructor(
     /** The list with [id], a canonical lowercase UUID. Any other value is a programming error. */
     fun openLibraryList(id: String): LibraryListScreen {
         require(LibraryRules.isListId(id)) { "Not a list ID" }
-        return LibraryListScreen(id, koin.get<LibraryRepository>(), origins)
+        return LibraryListScreen(id, koin.get<LibraryRepository>(), koin.get<ProfileRepository>(), origins)
     }
+
+    /** Someone's public profile or one part of it. [handle] and [listId] are checked as the route table does. */
+    fun openUser(
+        handle: String,
+        part: UserPart,
+        listId: String?,
+    ): UserScreen {
+        val page = AppPage.User(handle, part.toCore(), listId)
+        require(webPathToPage(page.toWebPath()) == page) { "Not a profile address" }
+        return UserScreen(page, koin.get<ProfileRepository>(), koin.get<AuthRepository>(), origins)
+    }
+
+    /** Settings' Public profile part. */
+    fun openProfileSettings(): ProfileSettingsScreen =
+        ProfileSettingsScreen(koin.get<ProfileRepository>(), koin.get<AuthRepository>())
 
     fun openGiveaway(id: Int): GiveawayScreen = GiveawayScreen(id.checkedId(), koin.get<GamerPowerRepo>(), origins)
 
@@ -184,6 +227,7 @@ class BraindanceWeb internal constructor(
         session.dispose()
         search.dispose()
         libraryNotices.dispose()
+        ownProfile.dispose()
         // Cancels what the library still sends: the page is gone, so nothing is left to tell.
         koin.get<RemoteLibraryRepository>().close()
         koin.get<LibraryScope>().scope.cancel()

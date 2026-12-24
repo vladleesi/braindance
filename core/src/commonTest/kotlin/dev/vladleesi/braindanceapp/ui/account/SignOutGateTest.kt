@@ -20,7 +20,9 @@ import dev.vladleesi.braindanceapp.ui.library.FakeOutbox
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -99,11 +101,21 @@ class SignOutGateTest : ViewModelTest() {
                 MemoryTokenStore(),
                 clock = FixedClock(Instant.fromEpochSeconds(NOW)),
                 onEnded = { calls += "ended" },
+                revokeScope = CoroutineScope(SupervisorJob() + dispatcher),
             )
         session.signedIn(TokenResponse("a", 900, "r", "s", "u"))
         calls.clear()
         val outbox = FakeOutbox(calls).also { it.pendingCount.value = pending }
-        val viewModel = AccountViewModel(AuthRepository(remote, session, DeviceName { null }, cache), outbox)
+        val viewModel =
+            AccountViewModel(
+                AuthRepository(
+                    remote,
+                    session,
+                    DeviceName { null },
+                    cache,
+                ),
+                outbox,
+            )
         val trail = mutableListOf<AccountUiState>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.state.collect { trail += it } }
         return Page(viewModel, outbox, session, calls, trail)
@@ -144,7 +156,7 @@ class SignOutGateTest : ViewModelTest() {
             assertEquals(1, page.requests(LOGOUT))
             assertTrue(page.state.signedOut)
             assertFalse(page.state.busy)
-            assertEquals(listOf("flush", LOGOUT, "ended"), page.calls, "no forget: nothing was dropped")
+            assertEquals(listOf("flush", "ended", LOGOUT), page.calls, "no forget: nothing was dropped")
         }
 
     @Test
@@ -180,7 +192,7 @@ class SignOutGateTest : ViewModelTest() {
             advanceUntilIdle()
 
             assertNull(page.state.signOutGate)
-            assertEquals(listOf("flush", LOGOUT, "ended"), page.calls)
+            assertEquals(listOf("flush", "ended", LOGOUT), page.calls)
             assertTrue(page.state.signedOut)
             assertFalse(page.state.busy)
         }
@@ -261,7 +273,7 @@ class SignOutGateTest : ViewModelTest() {
 
             page.viewModel.signOutAnyway()
             advanceUntilIdle()
-            assertEquals(listOf("flush", "flush", "forget", LOGOUT, "ended", "keep"), page.calls)
+            assertEquals(listOf("flush", "flush", "forget", "ended", "keep", LOGOUT), page.calls)
             assertTrue(page.state.signedOut)
         }
 
@@ -331,7 +343,7 @@ class SignOutGateTest : ViewModelTest() {
             page.viewModel.signOutAnyway()
             advanceUntilIdle()
 
-            assertEquals(listOf("flush", "forget", LOGOUT, "ended", "keep"), page.calls)
+            assertEquals(listOf("flush", "forget", "ended", "keep", LOGOUT), page.calls)
             assertNull(page.state.signOutGate)
             assertTrue(page.state.signedOut)
             assertFalse(page.state.busy)
@@ -465,20 +477,58 @@ class SignOutGateTest : ViewModelTest() {
             advanceUntilIdle()
             page.outbox.pendingCount.value = 0
             page.outbox.answer(FlushResult.Saved)
-            // The answer is delivered and the call has started, but its request is not answered yet.
+            // The answer is delivered and the sign-out is over here, while its revoke is sent and not answered yet.
             testScheduler.runCurrent()
             assertEquals(1, page.requests(LOGOUT))
 
             page.viewModel.cancelSignOut()
             testScheduler.runCurrent()
 
-            assertTrue(page.state.busy, "the page stays busy until the call ends: a cancel does not free it")
+            assertTrue(page.state.signedOut, "the page is signed out at once, without waiting for the revoke")
+            assertFalse(page.state.busy)
             assertNull(page.state.signOutGate)
             inFlight.complete(Unit)
             advanceUntilIdle()
             assertEquals(1, page.requests(LOGOUT), "the logout was not cancelled")
             assertTrue(page.state.signedOut)
             assertFalse(page.state.busy)
+        }
+
+    @Test
+    fun theDevicePageLeavesBeforeTheBackendAnswersTheRevoke() =
+        runTest(dispatcher) {
+            val inFlight = CompletableDeferred<Unit>()
+            val page = page(pending = 0, logoutGate = inFlight)
+            page.tapSignOut()
+            advanceUntilIdle()
+            page.outbox.answer(FlushResult.Saved)
+            testScheduler.runCurrent()
+
+            assertTrue(page.state.signedOut, "signed out with the revoke still unanswered")
+            assertFalse(page.state.busy)
+            assertFalse(page.state.signingOutEverywhere)
+            assertEquals(1, page.requests(LOGOUT))
+        }
+
+    @Test
+    fun signOutOnAllDevicesWaitsForTheBackendAndShowsProgressWhileItDoes() =
+        runTest(dispatcher) {
+            val inFlight = CompletableDeferred<Unit>()
+            val page = page(pending = 0, logoutGate = inFlight)
+            page.tapSignOut(everywhere = true)
+            advanceUntilIdle()
+            page.outbox.answer(FlushResult.Saved)
+            testScheduler.runCurrent()
+
+            assertTrue(page.state.busy)
+            assertTrue(page.state.signingOutEverywhere, "its button shows progress")
+            assertFalse(page.state.signedOut, "the backend must confirm before the page leaves")
+
+            inFlight.complete(Unit)
+            advanceUntilIdle()
+            assertTrue(page.state.signedOut)
+            assertFalse(page.state.busy)
+            assertFalse(page.state.signingOutEverywhere)
         }
 
     @Test

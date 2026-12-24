@@ -75,6 +75,8 @@ internal class FakeSyncBackend(
         var updatedAt: Long,
         var seq: Long,
         val times: MutableMap<String, Long> = mutableMapOf(),
+        /** Whether the list shows on the owner's public profile. A new list is private. */
+        var isPublic: Boolean = false,
     )
 
     @Suppress("LongParameterList")
@@ -265,6 +267,16 @@ internal class FakeSyncBackend(
     ) {
         editList(id, mapOf(NAME to name), now(), force = true)
     }
+
+    /** Another device shows or hides the list on the public profile. */
+    fun serverSetListPublic(
+        id: String,
+        isPublic: Boolean,
+    ) {
+        editList(id, mapOf(PUBLIC to isPublic.toString()), now(), force = true)
+    }
+
+    fun listIsPublic(id: String): Boolean? = lists[id]?.takeIf { !it.deleted }?.isPublic
 
     /** Makes a live list break the contract by having no name. */
     fun serverBreakList(id: String) {
@@ -641,6 +653,7 @@ internal class FakeSyncBackend(
             version = list.version,
             createdAt = time(list.createdAt),
             updatedAt = time(list.updatedAt),
+            isPublic = list.isPublic && !list.deleted,
         )
 
     private fun itemJson(item: Item) = ListItem(item.listId, item.gameId, time(item.addedAt), item.removed)
@@ -1020,12 +1033,18 @@ internal class FakeSyncBackend(
         description: String?,
         at: Long,
         enforceCaps: Boolean = false,
+        isPublic: String? = null,
     ): ListCreate {
         lists[id]?.let { return if (it.deleted) ListCreate.Deleted else ListCreate.Existing(it) }
         if (enforceCaps && lists.values.count { !it.deleted } >= limits.lists) return ListCreate.LimitReached
         val moment = now()
         val list = ServerList(id, name, description, false, 1, moment, moment, ++seq, mutableMapOf(NAME to at))
         if (description != null) list.times[DESCRIPTION] = at
+        // A new list is private. A visibility that came with it is a write like the name, with its own time.
+        if (isPublic != null) {
+            list.isPublic = isPublic == "true"
+            list.times[PUBLIC] = at
+        }
         lists[id] = list
         return ListCreate.Created(list)
     }
@@ -1044,8 +1063,10 @@ internal class FakeSyncBackend(
         fun timeFor(key: String) = list.times[key]?.takeIf { it > at } ?: at
         var name = checkNotNull(list.name) { "A live list has a name" }
         var description = list.description
+        var isPublic = list.isPublic
         val times = list.times.toMutableMap()
         var changed = false
+        var visibilityChanged = false
         changes[NAME]?.takeIf { newer(NAME) }?.let {
             times[NAME] = timeFor(NAME)
             if (it != name) changed = true
@@ -1056,14 +1077,22 @@ internal class FakeSyncBackend(
             if (changes[DESCRIPTION] != description) changed = true
             description = changes[DESCRIPTION]
         }
-        if (!changed) return ListEdit.Unchanged(list)
+        if (PUBLIC in changes && newer(PUBLIC)) {
+            times[PUBLIC] = timeFor(PUBLIC)
+            val wanted = changes.getValue(PUBLIC) == "true"
+            if (wanted != isPublic) visibilityChanged = true
+            isPublic = wanted
+        }
+        if (!changed && !visibilityChanged) return ListEdit.Unchanged(list)
         list.name = name
         list.description = description
+        list.isPublic = isPublic
         list.times.clear()
         list.times.putAll(times)
         list.version += 1
         list.seq = ++seq
-        list.updatedAt = now()
+        // Changing only the visibility does not change the list's own update time.
+        if (changed) list.updatedAt = now()
         return ListEdit.Saved(list)
     }
 
@@ -1115,7 +1144,10 @@ internal class FakeSyncBackend(
             ListEdit.NotFound if change.known == true && listsPruned -> result("rejected", "list_deleted", list = null)
             ListEdit.NotFound -> {
                 val name = trimmed[NAME] ?: return result("rejected", "invalid_name", list = null)
-                when (val created = createList(id, name, trimmed[DESCRIPTION], at, enforceCaps = true)) {
+                when (
+                    val created =
+                        createList(id, name, trimmed[DESCRIPTION], at, enforceCaps = true, isPublic = trimmed[PUBLIC])
+                ) {
                     is ListCreate.Created -> result("applied", list = created.list)
                     is ListCreate.Existing -> result("ignored", list = created.list)
                     ListCreate.Deleted -> result("rejected", "list_deleted", list = null)
@@ -1290,6 +1322,7 @@ internal class FakeSyncBackend(
         const val PRESENCE = "present"
         const val NAME = "name"
         const val DESCRIPTION = "description"
+        const val PUBLIC = "public"
         const val INVALID_CURSOR = "invalid_cursor"
         const val MAX_CURSOR_LENGTH = 72
         const val CURSOR_PARTS = 3
@@ -1317,6 +1350,6 @@ internal class FakeSyncBackend(
         val CANONICAL_UUID = Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
         val CHANGE_KEYS = setOf("kind", "igdb_game_id", "id", "list_id", "modified_at", "fields", "removed", "known")
         val ENTRY_FIELDS = setOf("status", "rating", "hours", "platform_id", "started_on", "finished_on", "notes")
-        val LIST_FIELDS = setOf(NAME, DESCRIPTION)
+        val LIST_FIELDS = setOf(NAME, DESCRIPTION, PUBLIC)
     }
 }

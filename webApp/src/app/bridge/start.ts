@@ -85,6 +85,7 @@ export function guardPageCache(
 ): StartedGuard {
     const guard = new PageCacheGuard({
         signedInUserId: () => access.signedInUserId() ?? null,
+        sessionKnown: () => access.sessionKnown(),
         storedAccount: () => toStoredAccount(access.storedAccount()),
         dropSession: () => access.dropSession(),
         reload: browser.reload,
@@ -94,7 +95,16 @@ export function guardPageCache(
             if (import.meta.env.DEV) console.warn(what, error instanceof Error ? error.name : "unknown");
         },
     });
-    return { stop: guard.start(), accountChanged: () => guard.accountChanged() };
+    // Kotlin tells the guard when this page's account was replaced under it, before the new state is published.
+    const stopListening = access.onAccountReplaced(() => guard.accountReplaced());
+    const stop = guard.start();
+    return {
+        stop: () => {
+            stopListening();
+            stop();
+        },
+        accountChanged: () => guard.accountChanged(),
+    };
 }
 
 /** What Kotlin says the flag holds, as the guard reads it. Anything but a user or an unreadable flag counts as gone. */

@@ -2,6 +2,7 @@
 
 package dev.vladleesi.braindanceapp.persistence
 
+import androidx.room3.AutoMigration
 import androidx.room3.ConstructedBy
 import androidx.room3.Database
 import androidx.room3.RoomDatabase
@@ -31,8 +32,11 @@ import dev.vladleesi.braindanceapp.persistence.library.SyncStateRow
  * player sees: the server's state with the local, unsent intent applied. The `server_*` columns hold the last state the
  * server told this device about, so a rejected change can be taken back.
  *
- * Version history: every future version adds a real migration from the one before, and `MigrationTest` checks it from
+ * Version history: every version adds a real migration from the one before, and `LibraryMigrationTest` checks it from
  * every earlier exported schema. The only destructive fallback is a downgrade, for testers who install an older build.
+ * Version 2 adds two columns to `lists`, `is_public` and `server_is_public` (false by default), for a list's
+ * visibility on the public profile. Tester builds already carry version 1, so it is an automatic migration, and
+ * version 1's exported schema stays as it was.
  */
 @Database(
     entities = [
@@ -43,8 +47,9 @@ import dev.vladleesi.braindanceapp.persistence.library.SyncStateRow
         PendingRow::class,
         SyncStateRow::class,
     ],
-    version = 1,
+    version = 2,
     exportSchema = true,
+    autoMigrations = [AutoMigration(from = 1, to = 2)],
 )
 @ConstructedBy(BraindanceDatabaseConstructor::class)
 internal abstract class BraindanceDatabase : RoomDatabase() {

@@ -20,7 +20,9 @@ import dev.vladleesi.braindanceapp.persistence.open
 import dev.vladleesi.braindanceapp.persistence.removeEverything
 import dev.vladleesi.braindanceapp.testing.mockBackendClient
 import dev.vladleesi.braindanceapp.ui.account.AccountViewModel
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -99,7 +101,8 @@ internal class Harness(
                 restoreFailure?.let { throw it }
             }
 
-            override suspend fun signedOut() {
+            override suspend fun endSessionOf(userId: String) {
+                if ((sessions.value as? AuthState.SignedIn)?.userId != userId) return
                 sessionsEnded += 1
                 repository.sessionEnded()
                 sessions.value = AuthState.SignedOut
@@ -124,6 +127,7 @@ internal class Harness(
                     clock = clock,
                     onEnded = { repository.sessionEnded() },
                     retryDelay = { RETRY_DELAY },
+                    revokeScope = CoroutineScope(SupervisorJob() + dispatcher),
                 )
         }
         repository =

@@ -121,4 +121,60 @@ internal class PageCacheAccessTest : FacadeTest() {
             advanceUntilIdle()
             assertTrue(authorized.isEmpty(), "no request carried the old token after the drop: $authorized")
         }
+
+    @Test
+    fun theSessionIsKnownOnceItHasBeenReadAndAGuestIsNotAnUnknownPage() =
+        runFacadeTest {
+            window.localStorage.removeItem(SIGNED_IN_KEY)
+            val app = pageApp(mutableListOf())
+            advanceUntilIdle()
+
+            assertTrue(app.pageCache.sessionKnown(), "the read is over and found nobody: a guest")
+            assertNull(app.pageCache.signedInUserId())
+        }
+
+    @Test
+    fun theAccountReplacedListenerHearsEachReplacementOnceAndNeverWhileItIsRegistered() =
+        runFacadeTest {
+            val requestsBefore = mutableListOf<String>()
+            val app = pageApp(requestsBefore)
+            signIn(app)
+            var heard = 0
+            var stateWhenHeard: String? = null
+
+            val remove = app.pageCache.onAccountReplaced { heard += 1 }
+            assertEquals(0, heard, "registering tells nobody")
+            val removeSecond = app.pageCache.onAccountReplaced { stateWhenHeard = app.pageCache.signedInUserId() }
+
+            // Another tab signed in as bob, so this page's sign-out must not end bob's session.
+            window.localStorage.setItem(SIGNED_IN_KEY, "bob")
+            app.session.signOut()
+            advanceUntilIdle()
+
+            assertEquals(1, heard, "once for the replacement")
+            assertEquals("ann", stateWhenHeard, "before the page published that it holds no account")
+            assertEquals(0, requestsTo("/v1/auth/logout"), "bob's cookie was not ended by a page showing ann")
+            assertEquals("bob", window.localStorage.getItem(SIGNED_IN_KEY))
+
+            remove()
+            remove()
+            removeSecond()
+            removeSecond()
+        }
+
+    @Test
+    fun aRemovedAccountReplacedListenerHearsNothingMore() =
+        runFacadeTest {
+            val app = pageApp(mutableListOf())
+            signIn(app)
+            var heard = 0
+            val remove = app.pageCache.onAccountReplaced { heard += 1 }
+            remove()
+
+            window.localStorage.setItem(SIGNED_IN_KEY, "bob")
+            app.session.signOut()
+            advanceUntilIdle()
+
+            assertEquals(0, heard)
+        }
 }

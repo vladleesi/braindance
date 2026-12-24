@@ -6,7 +6,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.vladleesi.braindanceapp.data.auth.Account
 import dev.vladleesi.braindanceapp.data.auth.AccountSnapshot
-import dev.vladleesi.braindanceapp.data.auth.AuthException
 import dev.vladleesi.braindanceapp.data.auth.AuthProblem
 import dev.vladleesi.braindanceapp.data.auth.AuthRepository
 import dev.vladleesi.braindanceapp.data.auth.AuthResult
@@ -19,7 +18,6 @@ import dev.vladleesi.braindanceapp.data.auth.ProviderCredential
 import dev.vladleesi.braindanceapp.data.library.FlushResult
 import dev.vladleesi.braindanceapp.data.library.LibraryFailure
 import dev.vladleesi.braindanceapp.data.library.LibraryOutbox
-import dev.vladleesi.braindanceapp.logger.BLogger
 import dev.vladleesi.braindanceapp.ui.auth.BrowserAuthReturn
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -139,6 +137,8 @@ data class AccountUiState(
     val signedOut: Boolean = false,
     /** Set while a sign-out waits for library changes to be sent. Always null on the web. */
     val signOutGate: SignOutGate? = null,
+    /** Sign out on all devices is running, which waits for the backend to confirm, so its button shows progress. */
+    val signingOutEverywhere: Boolean = false,
 )
 
 /**
@@ -483,7 +483,7 @@ class AccountViewModel(
      */
     private fun beginSignOut(everywhere: Boolean) {
         if (state.value.busy) return
-        mutableState.update { it.copy(busy = true, problem = null, notice = null) }
+        mutableState.update { it.copy(busy = true, problem = null, notice = null, signingOutEverywhere = everywhere) }
         signOutActive = true
         gateEverywhere = everywhere
         pendingWatch =
@@ -583,14 +583,14 @@ class AccountViewModel(
     fun cancelSignOut() {
         if (!signOutActive) return
         closeGate()
-        mutableState.update { it.copy(signOutGate = null, busy = false) }
+        mutableState.update { it.copy(signOutGate = null, busy = false, signingOutEverywhere = false) }
     }
 
     /** The session ended while the gate waited, so there is nothing to sign out of and nothing to ask. */
     private fun sessionGone() {
         if (!signOutActive) return
         closeGate()
-        mutableState.update { it.copy(signOutGate = null, busy = false).sessionEnded() }
+        mutableState.update { it.copy(signOutGate = null, busy = false, signingOutEverywhere = false).sessionEnded() }
     }
 
     /**
@@ -639,19 +639,13 @@ class AccountViewModel(
                     forgetting(forget) { callSignOut() }
                 }
             } finally {
-                mutableState.update { it.copy(busy = false) }
+                mutableState.update { it.copy(busy = false, signingOutEverywhere = false) }
             }
         }
     }
 
     private suspend fun callSignOut() {
-        try {
-            repository.signOut()
-        } catch (error: AuthException) {
-            // The server refused to end the session: too many requests, or a request it could not accept. The device
-            // has forgotten the session in any case, so the page leaves. Only the kind of problem is logged.
-            BLogger.warning(message = "The server refused the sign-out: ${error.problem::class.simpleName}")
-        }
+        repository.signOut()
         mutableState.update { it.sessionEnded() }
     }
 
@@ -752,7 +746,8 @@ class AccountViewModel(
                 mutableState.update { it.copy(panel = AccountPanel.StepUp(problem.withAuthenticator), problem = null) }
             }
             AuthProblem.SessionEnded -> mutableState.update { it.sessionEnded() }
-            AuthProblem.Cancelled -> Unit
+            // Cancelled by the person, or another tab holds an account and the page follows it: nothing to show.
+            AuthProblem.Cancelled, AuthProblem.AccountChanged -> Unit
             else -> mutableState.update { it.copy(problem = problem) }
         }
     }

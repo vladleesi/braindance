@@ -20,6 +20,9 @@ class ListLink internal constructor(
     val path: String = AppPage.LibraryList(list.id).toWebPath()
     val count: Int = list.gameCount
     val countText: String = list.gameCount.withThousandsSeparators()
+
+    /** Whether the list shows on the player's public profile. */
+    val isPublic: Boolean = list.isPublic
     val covers: Array<ImageSources> =
         list.coverUrls
             .mapNotNull(::coverSources)

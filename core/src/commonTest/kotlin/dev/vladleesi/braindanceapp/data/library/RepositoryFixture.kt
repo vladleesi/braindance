@@ -24,12 +24,18 @@ internal abstract class RepositoryFixture {
 
     /** How often the repository asked to end the session. */
     protected var sessionEndedCalls = 0
+
+    /** Whose session each of those asks was for. */
+    protected val sessionEndedFor = mutableListOf<String>()
     protected val scope = CoroutineScope(dispatcher + SupervisorJob())
     protected val repository =
         RemoteLibraryRepository(
             remote = backend.remote,
             sessions = session,
-            endSession = { sessionEndedCalls += 1 },
+            endSession = {
+                sessionEndedCalls += 1
+                sessionEndedFor += it
+            },
             scope = scope,
             timeSource = time,
         )

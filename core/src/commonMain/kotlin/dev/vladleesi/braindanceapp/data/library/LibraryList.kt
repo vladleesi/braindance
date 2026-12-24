@@ -2,6 +2,7 @@
 
 package dev.vladleesi.braindanceapp.data.library
 
+import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -20,4 +21,7 @@ data class LibraryList(
     val version: Long,
     @SerialName("created_at") val createdAt: String,
     @SerialName("updated_at") val updatedAt: String,
+    /** Whether the list shows on the owner's public profile. False on a tombstone. */
+    @EncodeDefault
+    @SerialName("public") val isPublic: Boolean = false,
 )

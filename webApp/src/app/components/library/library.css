@@ -1642,37 +1642,44 @@
     color: var(--bd-muted);
 }
 
-/* The strip is as wide as its covers: 48px for the first and 34px more for each next one. */
+/*
+ * The strip is as wide as its covers: one cover and one step more for each next one. A card sets its own sizes with
+ * --bd-stack-width, --bd-stack-height, --bd-stack-step and --bd-stack-ring, which are 48px, 64px, 34px and 2px here.
+ */
 .bd-lib-stack {
+    --bd-stack-width: 48px;
+    --bd-stack-height: 64px;
+    --bd-stack-step: 34px;
+    --bd-stack-ring: 2px;
     flex: none;
     position: relative;
-    height: 64px;
+    height: var(--bd-stack-height);
 }
 
 .bd-lib-stack--0,
 .bd-lib-stack--1 {
-    width: 48px;
+    width: var(--bd-stack-width);
 }
 
 .bd-lib-stack--2 {
-    width: 82px;
+    width: calc(var(--bd-stack-width) + var(--bd-stack-step));
 }
 
 .bd-lib-stack--3 {
-    width: 116px;
+    width: calc(var(--bd-stack-width) + 2 * var(--bd-stack-step));
 }
 
 .bd-lib-stack--4 {
-    width: 150px;
+    width: calc(var(--bd-stack-width) + 3 * var(--bd-stack-step));
 }
 
 .bd-lib-stack__cover {
     position: absolute;
     top: 0;
-    width: 48px;
-    height: 64px;
+    width: var(--bd-stack-width);
+    height: var(--bd-stack-height);
     border-radius: 6px;
-    box-shadow: 0 0 0 2px var(--bd-ring);
+    box-shadow: 0 0 0 var(--bd-stack-ring) var(--bd-ring);
     object-fit: cover;
     background: var(--bd-control);
 }
@@ -1683,24 +1690,24 @@
 }
 
 .bd-lib-stack__cover--2 {
-    left: 34px;
+    left: var(--bd-stack-step);
     z-index: 3;
 }
 
 .bd-lib-stack__cover--3 {
-    left: 68px;
+    left: calc(2 * var(--bd-stack-step));
     z-index: 2;
 }
 
 .bd-lib-stack__cover--4 {
-    left: 102px;
+    left: calc(3 * var(--bd-stack-step));
     z-index: 1;
 }
 
 /* A list with no games yet shows one empty tile where the covers would be. */
 .bd-lib-stack__empty {
-    width: 48px;
-    height: 64px;
+    width: var(--bd-stack-width);
+    height: var(--bd-stack-height);
     border-radius: 6px;
     background: var(--bd-control);
     color: var(--bd-muted);
@@ -2344,4 +2351,32 @@
         border-color: Highlight;
         background: Highlight;
     }
+}
+
+/* A list's visibility switch in its dialog, and the Public tag on a list's card. */
+.bd-list-form__visibility {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding-block: 12px;
+}
+
+.bd-list-form__visibility-text {
+    display: grid;
+    gap: 2px;
+    min-inline-size: 0;
+}
+
+.bd-list-form__visibility-title {
+    font-weight: 600;
+}
+
+.bd-list-form__visibility-detail {
+    color: var(--bd-muted);
+    font-size: 0.8125rem;
+}
+
+.bd-lib-list-card__tag {
+    margin-inline-start: 8px;
 }

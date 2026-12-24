@@ -18,9 +18,21 @@ class PageCacheAccess internal constructor(
     private val auth: AuthRepository,
     private val session: SessionManager,
     private val marker: () -> SignedInMarker,
+    private val relay: ReplacedRelay = ReplacedRelay(),
 ) {
     /** The signed-in account's ID, or null for a guest and for a session that is not known yet. */
     fun signedInUserId(): String? = (auth.state.value as? AuthState.SignedIn)?.userId
+
+    /** Whether the session has been read, so a page with no account is a guest and not one still starting. */
+    fun sessionKnown(): Boolean = auth.state.value != AuthState.Unknown
+
+    /**
+     * Tells the guard when this page's account was replaced by another's (a refresh the cookie answered for another
+     * account, or a command refused because another tab holds an account). [listener] is called synchronously, before
+     * the new state is published, once per replacement, and never while it is registered. The returned function
+     * removes it, and calling it twice is harmless.
+     */
+    fun onAccountReplaced(listener: () -> Unit): () -> Unit = relay.add(listener)
 
     /** What the browser's flag says about the account that is signed in. */
     fun storedAccount(): StoredAccount =

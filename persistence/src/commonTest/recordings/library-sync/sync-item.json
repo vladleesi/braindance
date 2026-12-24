@@ -58,6 +58,7 @@
                     "game_count": 0,
                     "id": "00000000-0000-4000-8000-000000000321",
                     "name": "Shelf A",
+                    "public": false,
                     "updated_at": "<instant>",
                     "version": 1
                   },
@@ -141,6 +142,7 @@
                     "game_count": 0,
                     "id": "00000000-0000-4000-8000-000000000331",
                     "name": "Shelf A",
+                    "public": false,
                     "updated_at": "<instant>",
                     "version": 1
                   },
@@ -278,6 +280,7 @@
                     "game_count": 0,
                     "id": "00000000-0000-4000-8000-000000000341",
                     "name": "Shelf A",
+                    "public": false,
                     "updated_at": "<instant>",
                     "version": 1
                   },
@@ -392,6 +395,7 @@
                     "game_count": 0,
                     "id": "00000000-0000-4000-8000-000000000351",
                     "name": "Shelf A",
+                    "public": false,
                     "updated_at": "<instant>",
                     "version": 1
                   },
@@ -548,6 +552,7 @@
                     "game_count": 0,
                     "id": "00000000-0000-4000-8000-000000000371",
                     "name": "Shelf A",
+                    "public": false,
                     "updated_at": "<instant>",
                     "version": 1
                   },
@@ -563,6 +568,7 @@
                     "game_count": 0,
                     "id": "00000000-0000-4000-8000-000000000371",
                     "name": null,
+                    "public": false,
                     "updated_at": "<instant>",
                     "version": 2
                   },
@@ -737,6 +743,7 @@
                     "game_count": 0,
                     "id": "00000000-0000-4000-8000-000000000391",
                     "name": "Shelf A",
+                    "public": false,
                     "updated_at": "<instant>",
                     "version": 1
                   },
@@ -865,6 +872,7 @@
                     "game_count": 0,
                     "id": "00000000-0000-4000-8000-000000000401",
                     "name": "Shelf A",
+                    "public": false,
                     "updated_at": "<instant>",
                     "version": 1
                   },
@@ -880,6 +888,7 @@
                     "game_count": 0,
                     "id": "00000000-0000-4000-8000-000000000402",
                     "name": "Shelf B",
+                    "public": false,
                     "updated_at": "<instant>",
                     "version": 1
                   },
@@ -988,6 +997,7 @@
                     "game_count": 0,
                     "id": "00000000-0000-4000-8000-000000000411",
                     "name": "Shelf A",
+                    "public": false,
                     "updated_at": "<instant>",
                     "version": 1
                   },
@@ -1142,6 +1152,7 @@
                     "game_count": 0,
                     "id": "00000000-0000-4000-8000-000000000421",
                     "name": "Shelf A",
+                    "public": false,
                     "updated_at": "<instant>",
                     "version": 1
                   },
@@ -1238,6 +1249,7 @@
                     "game_count": 0,
                     "id": "00000000-0000-4000-8000-000000000431",
                     "name": "Shelf A",
+                    "public": false,
                     "updated_at": "<instant>",
                     "version": 1
                   },
@@ -1322,6 +1334,7 @@
                     "game_count": 0,
                     "id": "00000000-0000-4000-8000-000000000441",
                     "name": "Shelf A",
+                    "public": false,
                     "updated_at": "<instant>",
                     "version": 1
                   },
@@ -1418,6 +1431,7 @@
                     "game_count": 0,
                     "id": "00000000-0000-4000-8000-000000000451",
                     "name": "Shelf A",
+                    "public": false,
                     "updated_at": "<instant>",
                     "version": 1
                   },
@@ -1575,6 +1589,7 @@
                     "game_count": 0,
                     "id": "00000000-0000-4000-8000-000000000841",
                     "name": "Shelf A",
+                    "public": false,
                     "updated_at": "<instant>",
                     "version": 1
                   },
@@ -1810,6 +1825,7 @@
                     "game_count": 0,
                     "id": "00000000-0000-4000-8000-000000000851",
                     "name": "Shelf A",
+                    "public": false,
                     "updated_at": "<instant>",
                     "version": 1
                   },
@@ -2051,6 +2067,7 @@
                     "game_count": 0,
                     "id": "00000000-0000-4000-8000-000000000861",
                     "name": "Shelf A",
+                    "public": false,
                     "updated_at": "<instant>",
                     "version": 1
                   },
@@ -2495,6 +2512,7 @@
                     "game_count": 0,
                     "id": "00000000-0000-4000-8000-000000000872",
                     "name": "Shelf B",
+                    "public": false,
                     "updated_at": "<instant>",
                     "version": 1
                   },
@@ -2620,6 +2638,7 @@
                     "game_count": 0,
                     "id": "00000000-0000-4000-8000-000000000881",
                     "name": "Shelf A",
+                    "public": false,
                     "updated_at": "<instant>",
                     "version": 1
                   },

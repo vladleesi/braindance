@@ -313,6 +313,55 @@ describe("list pages", () => {
     }
 });
 
+describe("profile pages", () => {
+    const LIST = "4b1f3a2e-0c5d-4e6f-8a7b-9c0d1e2f3a4b";
+
+    for (const path of [
+        "/u/ann_plays",
+        "/u/Ann_Plays",
+        "/u/ann_plays/games",
+        "/u/ann_plays/wishlist",
+        "/u/ann_plays/lists",
+        `/u/ann_plays/lists/${LIST}`,
+    ]) {
+        it(`serve the app's page for ${path} with a generic noindex preview and never ask the API`, async () => {
+            const { response, html } = await open(path);
+
+            assert.equal(response.status, 200);
+            assert.equal(meta(html, "robots"), "noindex");
+            assert.equal(canonical(html), null, "no address that names the handle");
+            assert.equal(title(html), "Braindance");
+            assert.equal(apiRequests.length, 0, "a profile is never looked up");
+            assert.doesNotMatch(html, /ann_plays/i, "no handle anywhere in the page");
+            assert.doesNotMatch(html, /HomePage-/, "none of Home's code");
+        });
+    }
+
+    for (const path of [
+        "/u",
+        "/u/",
+        "/u/ab",
+        `/u/${"a".repeat(31)}`,
+        "/u/ann-plays",
+        "/u/ann%2Fplays",
+        "/u/ann_plays/",
+        "/u/ann_plays/other",
+        "/u/ann_plays/games/extra",
+        "/u/ann_plays/lists/",
+        "/u/ann_plays/lists/abc",
+        `/u/ann_plays/lists/${LIST.toUpperCase()}`,
+        "/u/ann_plays/lists/00000000-0000-0000-0000-000000000000",
+        `/u/ann_plays/games/${LIST}`,
+    ]) {
+        it(`answer ${path} with 404 without asking the API`, async () => {
+            const { response } = await open(path);
+
+            assert.equal(response.status, 404);
+            assert.equal(apiRequests.length, 0);
+        });
+    }
+});
+
 describe("missing and invalid pages", () => {
     it("answer an unknown game with 404 and remember it", async () => {
         apiResponses.set(`${API}/v1/games/details?id=5`, json([]));
@@ -559,7 +608,8 @@ describe("route sources", () => {
         const fromRoutes = include.map((glob) => glob.replace(/\*$/, ""));
         const fromRedirects = redirects.map((line) => line.split(/\s+/)[0].replace(/\*$/, ""));
         const fromWorker = [...source.matchAll(/pattern: \/\^\\\/([a-z]+)\\\//g)].map((match) => `/${match[1]}/`);
-        const fromVectors = Object.keys(vectors.ids).map((path) => path.replace(/[^/]+$/, ""));
+        // The first segment: an ID address has one more, and a profile's up to three more.
+        const fromVectors = Object.keys(vectors.ids).map((path) => `/${path.split("/")[1]}/`);
         const sorted = (list) => [...new Set(list)].sort();
 
         assert.deepEqual(sorted(fromRedirects), sorted(fromRoutes));
@@ -584,7 +634,8 @@ describe("route sources", () => {
 
             assert.equal(response.status, 200);
             assert.deepEqual(assets, ["/"]);
-            assert.equal(canonical(html), `${PUBLIC_ORIGIN}${canonicalPath}`);
+            // A profile's address names its handle, so the page has no canonical address to carry it.
+            assert.equal(canonical(html), path.startsWith("/u/") ? null : `${PUBLIC_ORIGIN}${canonicalPath}`);
             assertShellsPolicyAndScriptWithoutHomeCode(html, response, path);
         });
     }

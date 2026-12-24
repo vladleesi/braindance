@@ -77,8 +77,7 @@ function ScrollButton({
             icon={icon}
             label={label}
             tone="filled"
-            size="sm"
-            iconSize={16}
+            iconSize={18}
             iconStrokeWidth={2}
             aria-disabled={atEdge || undefined}
             onClick={onClick}

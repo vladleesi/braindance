@@ -52,10 +52,12 @@ class ProjectLinks(
 )
 
 /**
- * Where people follow the project: its social profiles, subreddit, and Discord community. Each opens outside the app.
+ * Where people follow the project: its YouTube channel, social profiles, subreddit, and Discord community. Each opens
+ * outside the app.
  */
 @Immutable
 data class CommunityLinks(
+    val openYoutube: () -> Unit,
     val openThreads: () -> Unit,
     val openX: () -> Unit,
     val openBluesky: () -> Unit,
@@ -110,12 +112,13 @@ fun rememberProjectLinks(): ProjectLinks {
     }
 }
 
-/** The community links used by the desktop sidebar. */
+/** The community links Settings lists. */
 @Composable
 fun rememberCommunityLinks(): CommunityLinks {
     val uriHandler = LocalUriHandler.current
     return remember(uriHandler) {
         CommunityLinks(
+            openYoutube = { uriHandler.openExternalUrl(ProjectUrls.YOUTUBE) },
             openThreads = { uriHandler.openExternalUrl(ProjectUrls.THREADS) },
             openX = { uriHandler.openExternalUrl(ProjectUrls.X) },
             openBluesky = { uriHandler.openExternalUrl(ProjectUrls.BLUESKY) },
