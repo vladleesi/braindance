@@ -312,6 +312,14 @@ jobs:
           :androidApp:assembleDebug :androidApp:assembleDebugAndroidTest :persistence:assembleAndroidDeviceTest
           --stacktrace
 
+      # The build leaves a Gradle and a Kotlin daemon, each allowed 8 GB, on a runner with 16 GB that the emulator needs
+      # too. The tests below start a new Gradle daemon and compile nothing.
+      - name: Stop Build Daemons
+        run: |
+          ./gradlew --stop
+          pkill -f org.jetbrains.kotlin.daemon.KotlinCompileDaemon || true
+          free -m
+
       # adb waits forever for an emulator that has gone offline, so reading the device log has a time limit.
       - name: Run Android Instrumented Tests
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
@@ -325,6 +333,13 @@ jobs:
           script: >-
             ./gradlew -PAPI_FIXTURES=true -PSTAGING_WEB_APP_URL=https://app.example.test :androidApp:connectedCheck :persistence:connectedAndroidDeviceTest
             --stacktrace || { timeout 60 adb logcat -d > device-logcat.txt; exit 1; }
+
+      # An emulator that the kernel killed or that crashed leaves no message in its own log.
+      - name: Report the Runner's Memory
+        if: failure()
+        run: |
+          free -m
+          sudo dmesg --ctime | grep -iE 'out of memory|oom|killed process|segfault' || echo "No kernel kill or crash."
 
       - name: Upload Android Instrumented Test Results
         # Gradle names only the failed task, so the results and the device log say which test failed and why. The
