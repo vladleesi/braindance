@@ -530,14 +530,18 @@ each page's HTML head. Every address therefore gets its own title, description, 
   fetches them with the entry instead of after it starts, and Vite's loader finds them already there. No other kind of
   hint, CSS, or other page's code goes in a block, and sign-in and account code appears only on those two pages.
   `webBudget` checks that each page's block starts with its own page's chunk and holds no other page's code, and
-  `webE2e` checks the pages as served. Game, giveaway, and event pages open other code, so the worker empties the block
-  of the copy it serves, and Pages' `Link` header made from it. The degraded paths serve Home's page as it is, with
-  Home's code: the worker's own failure and `_redirects` when the Function does not run. That costs those visitors one
-  small download, and nothing breaks, so it is accepted. A visit to `/settings/security` without a session moves on to
-  Settings, which a guest sees with only Appearance. Sign-in and security is its own chunk, loaded when that part first
-  opens, so no page file names its code.
+  `webE2e` checks the pages as served. Home's page file also carries its banner (`webApp/home-frame.html`) between
+  `home-frame` markers in `#root`, so the headline shows before the code arrives. The first draw replaces it, and
+  `main.tsx` waits for Home's code before that draw. The banner's styles are in the first style sheet for the same
+  reason. Game, giveaway, and event pages open other code, so the worker empties both blocks of the copy it serves,
+  and Pages' `Link` header made from it. The degraded paths serve Home's page as it is, with Home's code and banner:
+  the worker's own failure and `_redirects` when the Function does not run. Those visitors download one small file
+  more and see Home's headline until their page draws. Nothing breaks, so it is accepted. A visit to
+  `/settings/security` without a session moves on to Settings, which a guest sees with only Appearance. Sign-in and
+  security is its own chunk, loaded when that part first opens, so no page file names its code.
 - **Theme script:** the one inline script every app page carries applies the stored theme before the first paint,
-  without a request of its own. The page's policy allows it by the hash of its text, which the build computes from
+  without a request of its own. It also marks the return of an unfinished sign-in, which comes back to Home's address,
+  so Home's banner stays hidden until Sign in draws. The page's policy allows it by the hash of its text, which the build computes from
   `index.html` (`webContentSecurityPolicy`). Edit it only in `index.html`, keep it ASCII, restart `webDev` to pick up
   the new hash, and note that `webDistribution` fails unless every page carries exactly that script.
 - **Legal pages and the email logo:** the privacy policy, the services list, and the terms are static files that load
@@ -655,13 +659,13 @@ web command with the Node.js the Kotlin plugin downloads (`webApp/build.gradle.k
   else: `sources.test.ts` compares its code with the function it must be, so any other name, value or read fails.
 - **Words:** the words the web app shares with Android and iOS come from `shared/.../values/strings.xml`.
   `.github/scripts/generate-web-strings.py` writes them into `src/app/generated`, checked in, from the keys of
-  `webApp/web-strings.json`, one module for the first download and one each for the sign-in and library pages and Home's
-  Releasing this week, so those words load with their pages. Never edit a generated file. A web-only word stays in
-  `strings.ts`, `components/auth/authStrings.ts`, `components/library/libraryStrings.ts`, or
-  `components/browse/releasingThisWeekStrings.ts`. Take a key from the surface the web
-  shows it on, not by its words: a key whose words another string also has needs a `note` in the manifest saying which
-  surface it is for, and a generic word with no key of its own, such as Close or Loading, is recorded under `webOnly`
-  with the reason.
+  `webApp/web-strings.json`, one module for the first download and one each for the detail, sign-in, library and
+  settings pages and Home's Releasing this week, so those words load with their pages. Never edit a generated file. A
+  web-only word stays in `strings.ts` or beside its pages: `components/detail/detailStrings.ts`,
+  `components/auth/authStrings.ts`, `components/library/libraryStrings.ts`, `components/settings/settingsStrings.ts`,
+  or `components/browse/releasingThisWeekStrings.ts`. Take a key from the surface the web shows it on, not by its
+  words: a key whose words another string also has needs a `note` in the manifest saying which surface it is for, and
+  a generic word with no key of its own, such as Close or Loading, is recorded under `webOnly` with the reason.
 - **Startup:** `startBraindance` runs once per page (`bridge/start.ts`). It checks the build's settings, starts the
   Kotlin graph, and takes a sign-in return marker from the address before the router reads it. A second start would
   share the first one's HTTP client, so hot reload keeps the started app on the page.
@@ -917,33 +921,21 @@ no box, no link, no script, and no host for it in the policy.
   Google's tag batches the events after the first and sends them within 5 seconds or when the page is hidden, and
   `ga-disable-<ID>` does not call them back, so what was collected in the few seconds before a withdrawal can still
   arrive (measured with its script, 2026-12-25). The privacy policy says so.
-- **What is sent.** The shared Kotlin code in `core` (`analytics/`) names the events and reports them where the outcome
-  is known, so a phone that counts later sends the same ones under the same names. Only the web counts in 0.41.
-
-  | Event | Parameter | Values | Reported by |
-  | --- | --- | --- | --- |
-  | `page_view` | page address and name | the address without a username or list ID, `AppPage.countedName` | the web page, once for each page opened |
-  | `sign_up`, `login` | `method` | `google`, `apple`, `email`, `passkey` | `AuthRepository`, once for each completed sign-in |
-  | `library_add` | `status` | `playing`, `completed`, `backlog`, `paused`, `dropped`, `wishlist` | `RemoteLibraryRepository`, when the server confirms a game entered the library because of a press |
-  | `search` | `results` | `0`, `1-9`, `10+` | `GameSearchViewModel`, when the server answered a search |
-
-  A new web account that signs up with Google counts as `login`, because the browser comes back through a refresh whose
-  answer does not say that the account is new. Compare `sign_up` by platform.
-- **Add an event** as a class in `AnalyticsEvent`, report it from the shared code that knows the outcome, and add its row
-  to `AnalyticsEventTest`. Never make a search text, a list name or ID, a username, a display name, an email address,
-  an account ID, a token, or a sign-in marker a parameter, or an address's query. The constructors take enums, so a
-  value that is not one of the listed ones does not compile.
-- **Phones.** Android and iOS send nothing in 0.41: their graph registers no `Analytics` (`InitKoinTest.thePhonesHaveNoAnalytics`)
-  and `AuthRepository` and `GameSearchViewModel` report into `Analytics.None`. To count later they need an adapter from
-  `Analytics` to their SDK behind an `AnalyticsGate`, a stored answer through `AnalyticsChoice`, their own row to change
-  it, `screen_view` with `countedName`, the library's report from the sync engine (not inside its database transaction),
-  and the store disclosures.
+- **What is sent.** [Analytics events](analytics.md) lists every event, its values, and when it is sent, and how to add
+  one. The shared Kotlin code in `core` (`analytics/`) defines them, and the web facade hands them to the page's
+  counting.
+- **Phones.** Android and iOS count nothing: their graph registers no `Analytics`
+  (`InitKoinTest.thePhonesHaveNoAnalytics`), and the shared code reports into `Analytics.None`. To count they need an
+  adapter from `Analytics` to their SDK behind an `AnalyticsGate`, a stored answer through `AnalyticsChoice`, their own
+  row to change it, `screen_view` with `countedName`, every event in that list, with the library's reports coming from
+  the sync engine and not from inside its database transaction, and the store disclosures.
 - **Errors.** `errors/errorReports.ts` listens for uncaught errors and unhandled rejections, and `report` is for the
   errors React catches. The first error loads Sentry's client (`errors/sentry.ts`, about 19 KB compressed), so a page
   without an error never downloads it. At most 5 reports leave one page load. A report is built new from an allowed
   list (the kind of error, frames in the site's own files, the release, the environment, the commit and the kind of
-  page), and an error without a frame in the site's own files is not sent. Messages are left out, except for
-  `TypeError`, `ReferenceError` and `RangeError` with every address, path and email removed, and React's error number.
+  page), and an error without a frame in the site's own files is not sent. Messages are left out. A
+  `TypeError`, `ReferenceError` or `RangeError` whose message has a known form is reported as a fixed text for that
+  form, and React's errors keep their number.
   Reports do not depend on the answer about counting and store nothing in the browser. Source maps are not uploaded: the
   public ones in `assets/` stay, and a staging error behind Cloudflare Access stays minified.
 - **Tests** run with made-up IDs and answered hosts, never with Google or Sentry: `smoke.test.mjs` answers

@@ -13,8 +13,8 @@ with that page and a sign-in word never reaches the first download.
 
 It runs on Python 3.9 or newer, the oldest one still in use here (macOS ships 3.9 as /usr/bin/python3).
 
-The manifest is {"app": {...}, "auth": {...}, "library": {...}, "home": {...}, "settings": {...}, "webOnly": {...}}.
-Each module section maps an XML key
+The manifest is {"app": {...}, "auth": {...}, "library": {...}, "home": {...}, "detail": {...}, "settings": {...},
+"webOnly": {...}}. Each module section maps an XML key
 to an object of options: {"parts": true} also emits `<name>Parts`, the words split around their placeholders for React
 nodes, and {"note": "..."} says which surface the web uses the key on. A note is required when another string in
 `strings.xml` has the same words, because the words alone do not say which one the web means, and a wrong pick would
@@ -57,6 +57,7 @@ MANIFEST = Path("webApp/web-strings.json")
 OUTPUT = Path("webApp/src/app/generated")
 MODULES = {
     "app": "resourceStrings.ts",
+    "detail": "resourceStrings.detail.ts",
     "auth": "resourceStrings.auth.ts",
     "library": "resourceStrings.library.ts",
     "home": "resourceStrings.home.ts",

@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: LicenseRef-All-Rights-Reserved */
 
-/* Home's welcome banner. It loads with Home's chunk, which the banner waits for anyway. */
+/* Home's welcome banner. Home's page file links it, since it shows the banner before the code arrives. */
 
 /*
  * The welcome banner, as the WebHome board draws it: the text on the left and three covers stepping down on the right.
@@ -107,6 +107,11 @@
     gap: 12px;
 }
 
+/* The counts' room while the sections load. */
+.bd-hero__today--loading {
+    visibility: hidden;
+}
+
 .bd-hero__today-title {
     font-size: 0.75rem;
     font-weight: 600;
@@ -122,6 +127,11 @@
     display: flex;
     flex-wrap: wrap;
     row-gap: 12px;
+}
+
+/* The system font shown until Poppins loads is wider, so unseen counts could wrap where the real ones do not. */
+.bd-hero__today--loading .bd-hero__counts {
+    flex-wrap: nowrap;
 }
 
 /* Each count takes the room its words need, so a long label does not run into the next count. Large text that no
@@ -304,17 +314,6 @@
     box-shadow: var(--bd-trail-md);
 }
 
-/*
- * While Home's sections load, the banner is one placeholder in about its own size. The text decides the real height, so
- * the two never match to the pixel: these heights were measured on the real banner with three counts, at the widths
- * 1440, 1180, 1000, 820, 700, 390 and 320.
- */
-.bd-hero-placeholder {
-    display: block;
-    height: 598px;
-    border-radius: var(--bd-radius-card);
-}
-
 /* 1100 to 1279px: the covers are 140 wide. */
 @media (width < 80em) {
     .bd-hero {
@@ -333,10 +332,6 @@
 
     .bd-hero__cover-item {
         flex-basis: 140px;
-    }
-
-    .bd-hero-placeholder {
-        height: 534px;
     }
 }
 
@@ -360,17 +355,6 @@
     .bd-hero__cover-item {
         flex-basis: 116px;
     }
-
-    .bd-hero-placeholder {
-        height: 623px;
-    }
-}
-
-/* 900 to 1099px: the banner is 609px tall at 900, 586 at 1000 and 526 from 1050 with the poster headline. */
-@media (56.25em <= width < 68.75em) {
-    .bd-hero-placeholder {
-        height: 585px;
-    }
 }
 
 /* 600 to 759px: no board draws it. The banner stacks, covers first, with the tablet's cover size. */
@@ -390,10 +374,6 @@
     .bd-hero__text {
         padding: 32px 32px 28px;
         justify-content: flex-start;
-    }
-
-    .bd-hero-placeholder {
-        height: 809px;
     }
 }
 
@@ -448,6 +428,11 @@
         padding-right: 6px;
     }
 
+    /* The link takes a line of its own under the buttons. */
+    .bd-hero__about-row {
+        flex-basis: 100%;
+    }
+
     /*
      * Two equal buttons when both fit on a line, as at 390px. On the narrowest phones each takes a line, as the 320px
      * board has them.
@@ -479,10 +464,6 @@
     .bd-hero__count-label {
         font-size: 0.6875rem;
     }
-
-    .bd-hero-placeholder {
-        height: 677px;
-    }
 }
 
 /* Under 360px the labels go under their numbers, 4px apart, and still break after their first word as on phones. */
@@ -492,8 +473,24 @@
         align-items: flex-start;
         gap: 4px;
     }
+}
 
-    .bd-hero-placeholder {
-        height: 770px;
+/* An unfinished sign-in returns to Home's address and opens Sign in, so the ready-made banner stays hidden. */
+:root[data-sign-in-return] .bd-app:has(.bd-home-frame__bar) {
+    visibility: hidden;
+}
+
+/* The empty header of the banner's first showing (webApp/home-frame.html): one bar for each layout. */
+.bd-home-frame__phone-bar.bd-mobile-header {
+    display: none;
+}
+
+@media (width < 37.5em) {
+    .bd-home-frame__bar {
+        display: none;
+    }
+
+    .bd-home-frame__phone-bar.bd-mobile-header {
+        display: flex;
     }
 }

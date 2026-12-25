@@ -5,6 +5,7 @@ import { fn } from "storybook/test";
 import preview from "#storybook/preview";
 import { StoryApp } from "../../design/storyApp";
 import { strings } from "../../strings";
+import { eventStrings, giveawayStrings } from "../detail/detailStrings";
 import { settingsApp } from "../settings/settingsStoryApp";
 import { FailedPage, GoneBlock, NotFoundBlock, PageLoadFailed } from "./StatusBlock";
 
@@ -26,10 +27,10 @@ export const NotFound = meta.story({ render: () => <NotFoundBlock /> });
 export const Gone = meta.story({
     render: () => (
         <GoneBlock
-            label={strings.giveaway.goneLabel}
-            title={strings.giveaway.goneTitle}
-            message={strings.giveaway.goneMessage}
-            primary={{ label: strings.giveaway.seeCurrent, to: "/giveaways" }}
+            label={giveawayStrings.goneLabel}
+            title={giveawayStrings.goneTitle}
+            message={giveawayStrings.goneMessage}
+            primary={{ label: giveawayStrings.seeCurrent, to: "/giveaways" }}
             secondary={{ label: strings.status.goHome, to: "/" }}
         />
     ),
@@ -39,9 +40,9 @@ export const Gone = meta.story({
 export const EventGone = meta.story({
     render: () => (
         <GoneBlock
-            label={strings.event.unavailableLabel}
-            title={strings.event.unavailable}
-            message={strings.event.unavailableMessage}
+            label={eventStrings.unavailableLabel}
+            title={eventStrings.unavailable}
+            message={eventStrings.unavailableMessage}
             primary={{ label: strings.status.goHome, to: "/" }}
             secondary={{ label: strings.status.searchGames, to: "/discover" }}
         />

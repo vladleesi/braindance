@@ -2,6 +2,7 @@
 
 import { type GiveawayPage as GiveawayDetails, ListKind } from "braindance";
 import type { ReactNode } from "react";
+import { linkKind } from "../analytics/linkOpens";
 import { useApp } from "../bridge/AppContext";
 import { useObservable } from "../bridge/useObservable";
 import { twoDigits } from "../components/browse/formatting";
@@ -17,6 +18,7 @@ import {
     HeroSkeleton,
     RailCard,
 } from "../components/detail/DetailParts";
+import { giveawayStrings } from "../components/detail/detailStrings";
 import { Button, ButtonLink, ExternalButtonLink } from "../components/ui/Button";
 import { classes } from "../components/ui/classes";
 import { FallbackImage } from "../components/ui/FallbackImage";
@@ -45,10 +47,10 @@ export default function GiveawayPage({ page }: PageProps) {
         case "NotFound":
             return (
                 <GoneBlock
-                    label={strings.giveaway.goneLabel}
-                    title={strings.giveaway.goneTitle}
-                    message={strings.giveaway.goneMessage}
-                    primary={{ label: strings.giveaway.seeCurrent, to: giveaways }}
+                    label={giveawayStrings.goneLabel}
+                    title={giveawayStrings.goneTitle}
+                    message={giveawayStrings.goneMessage}
+                    primary={{ label: giveawayStrings.seeCurrent, to: giveaways }}
                     secondary={{ label: strings.status.goHome, to: app.routes.home() }}
                 />
             );
@@ -68,23 +70,23 @@ function GiveawayContent({ giveaway }: { giveaway: GiveawayDetails }) {
         <ShareButton
             url={giveaway.shareUrl}
             title={giveaway.title}
-            label={strings.detail.shareThis(strings.giveaway.thisGiveaway)}
+            label={strings.detail.shareThis(giveawayStrings.thisGiveaway)}
         />
     ) : undefined;
     const facts: Fact[] = [];
     if (ends) facts.push({ key: "ends", label: ends.label, value: ends.value });
-    facts.push({ key: "price", label: strings.giveaway.price, value: <Price worth={giveaway.worth} /> });
+    facts.push({ key: "price", label: giveawayStrings.price, value: <Price worth={giveaway.worth} /> });
     if (!phone && giveaway.platformNames.length > 0) {
-        facts.push({ key: "platforms", label: strings.giveaway.platforms, value: giveaway.platformNames.join(", ") });
+        facts.push({ key: "platforms", label: giveawayStrings.platforms, value: giveaway.platformNames.join(", ") });
     }
     const details = <GiveawayDetailsCard giveaway={giveaway} ends={ends} />;
     const about = giveaway.description && (
-        <DetailSection title={strings.giveaway.about} className="bd-detail-section--text">
+        <DetailSection title={giveawayStrings.about} className="bd-detail-section--text">
             <p className="bd-detail-prose">{giveaway.description}</p>
         </DetailSection>
     );
     const steps = giveaway.claimSteps.length > 0 && (
-        <DetailSection title={strings.giveaway.howToClaim} className="bd-detail-section--text">
+        <DetailSection title={giveawayStrings.howToClaim} className="bd-detail-section--text">
             {giveaway.claimSteps.length === 1 ? (
                 <p className="bd-detail-prose">{giveaway.claimSteps[0]}</p>
             ) : (
@@ -107,7 +109,7 @@ function GiveawayContent({ giveaway }: { giveaway: GiveawayDetails }) {
                 variant="giveaway"
                 crumbs={[
                     { label: strings.navigation.home, to: app.routes.home() },
-                    { label: strings.giveaway.latestGiveaways, to: app.routes.list(ListKind.Giveaways) },
+                    { label: giveawayStrings.latestGiveaways, to: app.routes.list(ListKind.Giveaways) },
                     { label: giveaway.title },
                 ]}
                 share={share}
@@ -166,7 +168,7 @@ function giveawayTags(giveaway: GiveawayDetails, ended: boolean): ReactNode {
     return (
         <>
             {endsTomorrow && <Tag tone="yellow">{strings.endsTomorrow}</Tag>}
-            {ended && <Tag tone="outline">{strings.giveaway.ended}</Tag>}
+            {ended && <Tag tone="outline">{giveawayStrings.ended}</Tag>}
             {giveaway.type && <Tag tone="outline">{giveaway.type}</Tag>}
         </>
     );
@@ -176,7 +178,7 @@ function giveawayTags(giveaway: GiveawayDetails, ended: boolean): ReactNode {
 function Price({ worth }: { worth: string | null | undefined }) {
     return (
         <>
-            {strings.giveaway.free}
+            {giveawayStrings.free}
             {worth && (
                 <s>
                     <span className="bd-visually-hidden">{strings.worth} </span>
@@ -198,18 +200,18 @@ interface Ends {
 function endsFact(giveaway: GiveawayDetails): Ends | null {
     switch (giveaway.ending.name) {
         case "OpenEnded":
-            return { label: strings.giveaway.ends, value: strings.giveaway.noEndDate, date: null };
+            return { label: giveawayStrings.ends, value: giveawayStrings.noEndDate, date: null };
         case "Ended":
-            return giveaway.endDate ? { label: strings.giveaway.ended, value: giveaway.endDate, date: null } : null;
+            return giveaway.endDate ? { label: giveawayStrings.ended, value: giveaway.endDate, date: null } : null;
         default: {
             const days = giveaway.daysLeft ?? 0;
             const value =
                 days === 0
-                    ? strings.giveaway.today
+                    ? giveawayStrings.today
                     : days === 1
-                      ? strings.giveaway.tomorrow
-                      : strings.giveaway.inDays(days);
-            return { label: strings.giveaway.ends, value, date: giveaway.endDate ?? null };
+                      ? giveawayStrings.tomorrow
+                      : giveawayStrings.inDays(days);
+            return { label: giveawayStrings.ends, value, date: giveaway.endDate ?? null };
         }
     }
 }
@@ -229,7 +231,7 @@ function claimAction(giveaway: GiveawayDetails, ended: boolean, phone: boolean, 
                     disabled
                     className="bd-ended-action"
                 >
-                    {strings.giveaway.giveawayEnded}
+                    {giveawayStrings.giveawayEnded}
                 </Button>
                 <ButtonLink
                     to={giveawaysPath}
@@ -237,7 +239,7 @@ function claimAction(giveaway: GiveawayDetails, ended: boolean, phone: boolean, 
                     className="bd-text-link--right"
                     trailingIcon="chevronRight"
                 >
-                    {strings.giveaway.seeCurrent}
+                    {giveawayStrings.seeCurrent}
                 </ButtonLink>
             </>
         );
@@ -247,12 +249,13 @@ function claimAction(giveaway: GiveawayDetails, ended: boolean, phone: boolean, 
     return (
         <ExternalButtonLink
             href={giveaway.openUrl}
+            {...linkKind("giveaway")}
             variant="primary"
             size={phone ? "lg" : "md"}
             block={phone}
             trailingIcon="external"
         >
-            {strings.giveaway.getGiveaway}
+            {giveawayStrings.getGiveaway}
         </ExternalButtonLink>
     );
 }
@@ -266,7 +269,7 @@ function SourceLink({ href, block = false }: { href: string; block?: boolean }) 
             trailingIcon="external"
             {...(block ? { className: "bd-source-link" } : {})}
         >
-            {strings.giveaway.viewOnGamerPower}
+            {giveawayStrings.viewOnGamerPower}
         </ExternalButtonLink>
     );
 }
@@ -290,16 +293,16 @@ function GiveawayDetailsCard({ giveaway, ends }: { giveaway: GiveawayDetails; en
     if (giveaway.claimedCount > 0) {
         rows.push({
             key: "claimed",
-            label: strings.giveaway.claimedBy,
-            value: strings.giveaway.claimedCount(giveaway.claimedText),
+            label: giveawayStrings.claimedBy,
+            value: giveawayStrings.claimedCount(giveaway.claimedText),
         });
     }
-    if (giveaway.addedOn) rows.push({ key: "added", label: strings.giveaway.added, value: giveaway.addedOn });
+    if (giveaway.addedOn) rows.push({ key: "added", label: giveawayStrings.added, value: giveaway.addedOn });
     if (giveaway.platformNames.length > 0) {
-        rows.push({ key: "platforms", label: strings.giveaway.platforms, value: giveaway.platformNames.join(", ") });
+        rows.push({ key: "platforms", label: giveawayStrings.platforms, value: giveaway.platformNames.join(", ") });
     }
     return (
-        <RailCard title={strings.giveaway.details} className="bd-rail-card--rows">
+        <RailCard title={giveawayStrings.details} className="bd-rail-card--rows">
             <dl className="bd-detail-rows">
                 {rows.map((row) => (
                     <div key={row.key} className="bd-detail-row">

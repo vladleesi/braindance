@@ -11,3 +11,6 @@
 @import "../components/ui/count.css";
 @import "../components/browse/shareButton.css";
 @import "../components/browse/eventSection.css";
+/* Home's page file shows the banner before any code arrives (home-frame.html), so its styles come first too. */
+@import "../components/ui/posterHeading.css";
+@import "../components/browse/homeHero.css";

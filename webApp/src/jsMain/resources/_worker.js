@@ -37,6 +37,8 @@ const META_START = "<!-- page-meta:start -->";
 const META_END = "<!-- page-meta:end -->";
 const PAGE_CODE_START = "<!-- page-code:start -->";
 const PAGE_CODE_END = "<!-- page-code:end -->";
+const HOME_FRAME_START = "<!-- home-frame:start -->";
+const HOME_FRAME_END = "<!-- home-frame:end -->";
 const DEFAULT_DESCRIPTION =
     "Discover popular and upcoming games, explore similar titles, and find free game giveaways in one place.";
 const DEFAULT_IMAGE_PATH = "/og-image.png";
@@ -117,7 +119,7 @@ async function previewPage(request, url, env, context) {
 
     const shell = await env.ASSETS.fetch(new URL("/", url));
     if (!shell.ok) return shell;
-    const body = request.method === "HEAD" ? null : withoutPageCode(withMeta(await shell.text(), renderMeta(meta)));
+    const body = request.method === "HEAD" ? null : withoutHome(withMeta(await shell.text(), renderMeta(meta)));
     return htmlResponse(body, 200, shell.headers, url);
 }
 
@@ -364,12 +366,17 @@ function withMeta(page, tags) {
     return `${page.slice(0, start + META_START.length)}\n${tags}\n    ${page.slice(end)}`;
 }
 
-/** [page] with nothing between the page-code markers, or unchanged when it has no such block. */
-function withoutPageCode(page) {
-    const start = page.indexOf(PAGE_CODE_START);
-    const end = page.indexOf(PAGE_CODE_END, start);
+/** Home's page without what is only Home's: the links to its code and the banner it shows while loading. */
+function withoutHome(page) {
+    return emptied(emptied(page, PAGE_CODE_START, PAGE_CODE_END, "\n    "), HOME_FRAME_START, HOME_FRAME_END, "");
+}
+
+/** [page] with only [filler] between the markers [open] and [close], or unchanged when it has no such block. */
+function emptied(page, open, close, filler) {
+    const start = page.indexOf(open);
+    const end = page.indexOf(close, start);
     if (start === -1 || end === -1) return page;
-    return `${page.slice(0, start + PAGE_CODE_START.length)}\n    ${page.slice(end)}`;
+    return `${page.slice(0, start + open.length)}${filler}${page.slice(end)}`;
 }
 
 function escapeHtml(value) {

@@ -1190,13 +1190,12 @@
     height: 28px;
 }
 
-/* The side column of the game and the giveaway. From 1012 px it stands beside the text and stays in view while the
-   main column scrolls. useStickyRail sets its offset: under the header when the rail fits the window, else with its
-   end 24px above the window's bottom edge. The giveaway's only link is the last thing in its card, so it is in view
-   whenever it can take focus. */
+/* The giveaway's side column, one short card. From 1012 px it stands beside the text and stays in view while the main
+   column scrolls, as long as the whole of it fits the window: useStickyRail says `static` for a taller one. The game's
+   column always scrolls with the page. */
 @media (width >= 63.25em) {
-    .bd-detail-aside {
-        position: sticky;
+    .bd-detail-aside--sticky {
+        position: var(--bd-rail-position, sticky);
         top: var(--bd-rail-top, calc(var(--bd-sticky-top) + 24px));
     }
 }

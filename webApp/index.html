@@ -21,7 +21,7 @@
     <meta name="color-scheme" content="dark light">
     <meta name="theme-color" content="#070A10">
     <!-- Applies the theme the app stored (ThemeHolder in the web module's facade) before the page paints, without a
-         request of its own. The content security policy allows only this script, by the hash of its text, which the
+         request of its own, and marks an unfinished sign-in's return, which hides Home's ready-made banner. The content security policy allows only this script, by the hash of its text, which the
          build computes (webContentSecurityPolicy in build.gradle.kts). Keep it ASCII, and restart the development
          server after editing it. -->
     <script>
@@ -43,6 +43,10 @@
             if (light ?? !matchMedia("(prefers-color-scheme: dark)").matches) {
                 document.documentElement.dataset.theme = "light";
                 document.querySelector('meta[name="theme-color"]').content = "#FFFFFF";
+            }
+            // An unfinished sign-in comes back to Home's address, whose ready-made banner is not the page it opens.
+            if (/[?&](auth_error|mfa_required)=/.test(location.search)) {
+                document.documentElement.dataset.signInReturn = "";
             }
         }
     </script>

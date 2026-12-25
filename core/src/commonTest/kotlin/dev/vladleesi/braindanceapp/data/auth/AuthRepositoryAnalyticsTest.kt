@@ -6,10 +6,15 @@ import dev.vladleesi.braindanceapp.analytics.RecordingAnalytics
 import dev.vladleesi.braindanceapp.testing.ViewModelTest
 import dev.vladleesi.braindanceapp.testing.mockBackendClient
 import dev.vladleesi.braindanceapp.testing.respondJson
+import io.ktor.client.engine.mock.MockRequestHandleScope
+import io.ktor.client.request.HttpRequestData
+import io.ktor.client.request.HttpResponseData
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.content.TextContent
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
+import kotlinx.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -20,21 +25,26 @@ class AuthRepositoryAnalyticsTest : ViewModelTest() {
     private val analytics = RecordingAnalytics()
     private var store = MemoryTokenStore()
 
+    /** The paths the backend was asked for, in order. */
+    private val requested = mutableListOf<String>()
+
     private fun login(method: String) = "login" to mapOf("method" to method)
 
     private fun signUp(method: String) = "sign_up" to mapOf("method" to method)
 
-    private suspend fun TestScope.repository(routes: Map<String, Pair<String, HttpStatusCode>>): AuthRepository {
+    private suspend fun TestScope.repository(routes: Map<String, Pair<String, HttpStatusCode>>): AuthRepository =
+        repository { request ->
+            val reply = routes[request.url.encodedPath.trimStart('/')]
+            if (reply == null) respondJson(ERROR, HttpStatusCode.NotFound) else respondJson(reply.first, reply.second)
+        }
+
+    private suspend fun TestScope.repository(
+        handler: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData,
+    ): AuthRepository {
         val client =
             mockBackendClient(dispatcher) { request ->
-                val reply = routes[request.url.encodedPath.trimStart('/')]
-                if (reply ==
-                    null
-                ) {
-                    respondJson(ERROR, HttpStatusCode.NotFound)
-                } else {
-                    respondJson(reply.first, reply.second)
-                }
+                requested += request.url.encodedPath.trimStart('/')
+                handler(request)
             }
         val remote = AuthRemote(client)
         val session = SessionManager(remote, store, clock = FixedClock(Instant.fromEpochSeconds(NOW)))
@@ -221,27 +231,85 @@ class AuthRepositoryAnalyticsTest : ViewModelTest() {
         }
 
     @Test
-    fun aReturnFromGoogleIsALoginOnlyWhenTheCookieTurnsIntoASession() =
+    fun aReturnFromGoogleIsASignUpWhenTheFirstRefreshSaysTheAccountIsNew() =
         runTest(dispatcher) {
-            val signedIn = repository(mapOf("v1/auth/refresh" to (TOKENS to ok)))
-            assertEquals(AuthResult.Success(true), signedIn.completeBrowserSignIn())
-            assertEquals(listOf(login("google")), analytics.reported)
+            val auth = repository(mapOf("v1/auth/refresh" to (TOKENS_NEW_USER to ok)))
 
-            analytics.clear()
-            store = MemoryTokenStore()
-            val none = repository(mapOf("v1/auth/refresh" to (ERROR to HttpStatusCode.Unauthorized)))
-            none.completeBrowserSignIn()
+            assertEquals(AuthResult.Success(true), auth.completeBrowserSignIn())
+
+            assertEquals(listOf(signUp("google")), analytics.reported)
+        }
+
+    @Test
+    fun aReturnFromGoogleIsALoginWhenTheAnswerSaysFalseOrNothingAtAll() =
+        runTest(dispatcher) {
+            for (answer in listOf(TOKENS_OLD_USER, TOKENS)) {
+                analytics.clear()
+                store = MemoryTokenStore()
+                val auth = repository(mapOf("v1/auth/refresh" to (answer to ok)))
+
+                assertEquals(AuthResult.Success(true), auth.completeBrowserSignIn(), answer)
+
+                assertEquals(listOf(login("google")), analytics.reported, answer)
+            }
+        }
+
+    @Test
+    fun aReturnFromGoogleThatGaveNoSessionReportsNothing() =
+        runTest(dispatcher) {
+            val auth = repository(mapOf("v1/auth/refresh" to (ERROR to HttpStatusCode.Unauthorized)))
+
+            assertEquals(AuthResult.Success(false), auth.completeBrowserSignIn())
+
             assertEquals(emptyList(), analytics.reported, "no cookie session")
         }
 
     @Test
-    fun restoringASessionAndRefreshingItReportNothing() =
+    fun aReturnFromGoogleWhoseFirstAnswerWasLostIsOneSignUpFromTheRetry() =
         runTest(dispatcher) {
-            store = MemoryTokenStore().apply { session = StoredSession("ann", "refresh", "access", NOW + 900) }
+            val attempts = mutableListOf<String>()
+            val auth =
+                repository { request ->
+                    attempts += (request.body as TextContent).text
+                    if (attempts.size == 1) throw IOException("The answer was lost")
+                    respondJson(TOKENS_NEW_USER, ok)
+                }
+
+            assertEquals(AuthResult.Success(true), auth.completeBrowserSignIn())
+
+            assertEquals(2, attempts.size, "the same refresh was sent again")
+            val keys = attempts.map { Regex("\"retry_key\":\"([^\"]+)\"").find(it)?.groupValues?.get(1) }
+            assertEquals(1, keys.toSet().size, "under one key: $attempts")
+            assertEquals(listOf(true, true), attempts.map { "\"retry_attempt\"" in it }, "and numbered")
+            assertEquals(listOf(signUp("google")), analytics.reported)
+        }
+
+    @Test
+    fun aReturnFromGoogleWhoseRetryAlsoFailedReportsNothingAndTheNextTryReportsOnce() =
+        runTest(dispatcher) {
+            var sent = 0
+            val auth =
+                repository {
+                    sent += 1
+                    if (sent <= 2) throw IOException("The answer was lost") else respondJson(TOKENS_NEW_USER, ok)
+                }
+
+            assertIs<AuthResult.Failure>(auth.completeBrowserSignIn())
+            assertEquals(emptyList(), analytics.reported, "no session, no event")
+
+            assertEquals(AuthResult.Success(true), auth.completeBrowserSignIn())
+            assertEquals(listOf(signUp("google")), analytics.reported)
+        }
+
+    @Test
+    fun restoringASessionAndRefreshingItReportNothingWhateverTheAnswerSaysOfTheAccount() =
+        runTest(dispatcher) {
+            // The access token has run out, so using the session refreshes it, an ordinary refresh.
+            store = MemoryTokenStore().apply { session = StoredSession("u", "refresh", "access", NOW - 10) }
             val auth =
                 repository(
                     mapOf(
-                        "v1/auth/refresh" to (TOKENS to ok),
+                        "v1/auth/refresh" to (TOKENS_NEW_USER to ok),
                         "v1/me" to (ME to ok),
                         "v1/me/sessions" to ("[]" to ok),
                         "v1/me/passkeys" to ("[]" to ok),
@@ -250,9 +318,10 @@ class AuthRepositoryAnalyticsTest : ViewModelTest() {
             auth.restore()
             advanceUntilIdle()
 
-            auth.prepareSession()
+            assertEquals(AuthResult.Success(true), auth.prepareSession())
             auth.account()
 
+            assertEquals(1, requested.count { it == "v1/auth/refresh" }, "a refresh was sent and answered new_user")
             assertEquals(emptyList(), analytics.reported)
         }
 
@@ -263,6 +332,8 @@ class AuthRepositoryAnalyticsTest : ViewModelTest() {
         const val ERROR = """{"error":{"code":"unauthorized","message":"m","request_id":"x"}}"""
         const val ERROR_INVALID = """{"error":{"code":"invalid_code","message":"m","request_id":"x"}}"""
         const val TOKENS = """{"access_token":"a","expires_in":900,"session_id":"s","user_id":"u"}"""
+        const val TOKENS_OLD_USER =
+            """{"access_token":"a","expires_in":900,"session_id":"s","user_id":"u","new_user":false}"""
         const val TOKENS_NEW_USER =
             """{"access_token":"a","expires_in":900,"session_id":"s","user_id":"u","new_user":true}"""
         const val MFA_REQUIRED = """{"mfa_required":true,"mfa_token":"t","expires_in":300,"methods":["otp"]}"""

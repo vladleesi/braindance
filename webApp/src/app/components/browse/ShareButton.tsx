@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import { useCallback, useId, useLayoutEffect, useRef, useState } from "react";
+import { useApp } from "../../bridge/AppContext";
+import { report } from "../../errors/errorReports";
 import { strings } from "../../strings";
 import { useToast } from "../shell/Toast";
 import { Button, IconButton } from "../ui/Button";
@@ -9,7 +11,7 @@ import { Icon, type IconName } from "../ui/Icon";
 import { ExternalLink } from "../ui/TextLink";
 import { useDismiss } from "../ui/useDismiss";
 import { usePhoneLayout } from "./PageParts";
-import { openShareSheet, shareTargets } from "./share";
+import { openShareSheet, type ShareMethodWord, shareTargets } from "./share";
 
 /** The least room the open menu keeps between itself and the window's left and right edges. */
 const MENU_EDGE_PX = 8;
@@ -36,6 +38,7 @@ export function ShareButton({
     /** The smaller button of a page's title row: 40px high, as the boards draw it beside the title. */
     inTitleRow?: boolean;
 }) {
+    const app = useApp();
     const toast = useToast();
     const phone = usePhoneLayout();
     const [open, setOpen] = useState(false);
@@ -70,10 +73,20 @@ export function ShareButton({
     }, [open]);
     const message = strings.shareMessage(title);
 
+    // The shared code decides whether this is a link of ours and what it is. It is told only after the link left.
+    const shared = (method: ShareMethodWord) => {
+        try {
+            app.analytics.shared(url, method);
+        } catch (error) {
+            report(error);
+        }
+    };
+
     const copy = async () => {
         setOpen(false);
         try {
             await navigator.clipboard.writeText(url);
+            shared("copy");
             toast(strings.linkCopied, "check");
         } catch {
             toast(strings.linkNotCopied);
@@ -82,6 +95,7 @@ export function ShareButton({
     // Called straight from the click: browsers open the sheet only during the gesture that asks for it.
     const share = () => {
         openShareSheet(url, message, (result) => {
+            if (result === "shared") shared("sheet");
             if (result !== "unavailable") return;
             if (phone) void copy();
             else setOpen((shown) => !shown);
@@ -127,7 +141,13 @@ export function ShareButton({
                                 key={target.kind}
                                 href={target.url}
                                 className="bd-row bd-row--external"
-                                onClick={close}
+                                onClick={() => {
+                                    shared(target.method);
+                                    close();
+                                }}
+                                onAuxClick={(event) => {
+                                    if (event.button === 1) shared(target.method);
+                                }}
                             >
                                 <span className="bd-row__label">{strings.shareTargets[target.kind]}</span>
                             </ExternalLink>

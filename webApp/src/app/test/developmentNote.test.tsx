@@ -95,7 +95,7 @@ describe("The development note", () => {
     it("sits right after the banner and before the first shelf, never inside a section", async () => {
         await showHome();
         const element = note();
-        expect(element?.previousElementSibling?.matches(".bd-hero, .bd-hero-placeholder")).toBe(true);
+        expect(element?.previousElementSibling?.matches(".bd-hero")).toBe(true);
         expect(element?.nextElementSibling?.matches("section")).toBe(true);
         expect(element?.closest("section")).toBeNull();
     });
@@ -173,9 +173,9 @@ describe("The development note", () => {
             expect(document.activeElement).toBe(screen.getByRole("heading", { level: 1, name: strings.home.title }));
         });
 
-        it("ends on the real heading when it was closed while the banner was still a placeholder", async () => {
+        it("keeps focus on the heading when the covers arrive after it was closed", async () => {
             const { fake } = await showHome();
-            expect(screen.getByRole("heading", { level: 1 }).classList.contains("bd-poster")).toBe(false);
+            const heading = screen.getByRole("heading", { level: 1, name: strings.home.title });
             await userEvent.click(screen.getByRole("button", { name: developmentNoteStrings.hide }));
             act(() =>
                 fake.homes[fake.homes.length - 1]?.state.set({
@@ -183,8 +183,7 @@ describe("The development note", () => {
                     popular: shelf(LoadStatus.Ready, [game(1, "Alpha", null, null, igdbCover("c1"))]),
                 } as never),
             );
-            const heading = screen.getByRole("heading", { level: 1, name: strings.home.title });
-            expect(heading.classList.contains("bd-poster")).toBe(true);
+            expect(screen.getByRole("heading", { level: 1, name: strings.home.title })).toBe(heading);
             expect(document.activeElement).toBe(heading);
         });
 

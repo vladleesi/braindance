@@ -183,11 +183,7 @@ class EventCard internal constructor(
     val id: Int = model.id
     val name: String = model.name
     val path: String = AppPage.Events(model.id).toWebPath()
-    val logo: ImageSources? =
-        model.logoUrl
-            .takeIf(String::isNotEmpty)
-            ?.toSafeExternalUrl()
-            ?.let { ImageSources(it) }
+    val logo: ImageSources? = eventLogoSources(model.logoUrl)
     val status: EventStatusKey = model.status.toKey()
     val dateKind: EventDateKind =
         when (model.cardDate) {

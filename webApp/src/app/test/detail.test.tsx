@@ -11,11 +11,13 @@ import {
     EventStatusKey,
     GameKindKey,
     GiveawayEndingKind,
+    ImageSize,
     LoadStatus,
 } from "braindance";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "../App";
 import { cardSizes, eventDate } from "../components/browse/cards";
+import { eventStrings, gameStrings, giveawayStrings, mediaStrings } from "../components/detail/detailStrings";
 import { libraryStrings } from "../components/library/libraryStrings";
 import { Router } from "../router/router";
 import { strings } from "../strings";
@@ -96,7 +98,7 @@ describe("Game page", () => {
                 .getAttribute("rel"),
         ).toBe("noopener noreferrer");
         expect(screen.getByText("83")).toBeTruthy();
-        expect(screen.getByText(strings.game.criticScore)).toBeTruthy();
+        expect(screen.getByText(gameStrings.criticScore)).toBeTruthy();
         expect(screen.getByText("~18 h")).toBeTruthy();
         expect(screen.getByText("Based on 2 players")).toBeTruthy();
     });
@@ -199,8 +201,8 @@ describe("Game page", () => {
         );
         const { router } = await renderApp("/games/42", fake);
         const length = window.history.length;
-        const group = screen.getByRole("radiogroup", { name: strings.game.versions });
-        expect(within(group).getByRole("radio", { name: strings.game.baseGame })).toHaveProperty("checked", true);
+        const group = screen.getByRole("radiogroup", { name: gameStrings.versions });
+        expect(within(group).getByRole("radio", { name: gameStrings.baseGame })).toHaveProperty("checked", true);
         await userEvent.click(within(group).getByRole("radio", { name: "Deluxe Edition" }));
         expect(last(fake.games).showVersion).toHaveBeenCalledWith(43);
         expect(window.location.pathname).toBe("/games/43");
@@ -240,14 +242,14 @@ describe("Game page", () => {
                 gameView(DetailPhase.Ready, gamePage("Phantom Blade Zero", eightVersions(selected))),
             );
             await renderApp("/games/42", fake);
-            return screen.getByRole("radiogroup", { name: strings.game.versions });
+            return screen.getByRole("radiogroup", { name: gameStrings.versions });
         }
 
         it("shows a phone two and +6 more, which opens the rest in place and folds them again", async () => {
             media.desktop = false;
             const group = await openGame();
             expect(within(group).getAllByRole("radio")).toHaveLength(2);
-            expect(within(group).getByRole("radio", { name: strings.game.baseGame })).toHaveProperty("checked", true);
+            expect(within(group).getByRole("radio", { name: gameStrings.baseGame })).toHaveProperty("checked", true);
             const more = within(group).getByRole("button", { name: libraryStrings.hero.moreEditions(6) });
             expect(more.textContent).toBe(libraryStrings.hero.more(6));
             expect(more.getAttribute("aria-expanded")).toBe("false");
@@ -276,7 +278,7 @@ describe("Game page", () => {
             const names = within(group)
                 .getAllByRole("radio")
                 .map((radio) => radio.closest("label")?.textContent);
-            expect(names).toEqual([strings.game.baseGame, "Edition 43", "Edition 44", "Edition 48"]);
+            expect(names).toEqual([gameStrings.baseGame, "Edition 43", "Edition 44", "Edition 48"]);
             expect(within(group).getByRole("radio", { name: "Edition 48" })).toHaveProperty("checked", true);
         });
 
@@ -286,13 +288,13 @@ describe("Game page", () => {
             const labels = within(group)
                 .getAllByRole("radio")
                 .map((radio) => radio.closest("label")?.textContent);
-            expect(labels).toContain(`Edition 47${strings.game.kinds.UPDATE}`);
+            expect(labels).toContain(`Edition 47${gameStrings.kinds.UPDATE}`);
             expect(labels).toContain("Edition 46");
             expect(
                 within(group)
                     .getByRole("radio", { name: /Edition 47/ })
                     .closest("label")?.title,
-            ).toBe(`Edition 47, ${strings.game.kinds.UPDATE}`);
+            ).toBe(`Edition 47, ${gameStrings.kinds.UPDATE}`);
         });
 
         it("shows the year after two editions of one name, and after no other", async () => {
@@ -323,15 +325,15 @@ describe("Game page", () => {
                 gameView(DetailPhase.Ready, gamePage("Phantom Blade Zero", { versions: chips })),
             );
             await renderApp("/games/42", fake);
-            const group = screen.getByRole("radiogroup", { name: strings.game.versions });
+            const group = screen.getByRole("radiogroup", { name: gameStrings.versions });
             const labels = within(group)
                 .getAllByRole("radio")
                 .map((radio) => radio.closest("label")?.textContent);
             expect(labels).toEqual([
-                strings.game.baseGame,
+                gameStrings.baseGame,
                 "Deluxe Edition2023",
                 "Deluxe Edition2024",
-                `Final Draft${strings.game.kinds.UPDATE}`,
+                `Final Draft${gameStrings.kinds.UPDATE}`,
             ]);
         });
 
@@ -339,7 +341,7 @@ describe("Game page", () => {
             const fake = fakeApp();
             startWith(fake, "openGame", gameView(DetailPhase.Ready, gamePage("Phantom Blade Zero", eightVersions())));
             await renderApp("/games/42", fake);
-            const group = screen.getByRole("radiogroup", { name: strings.game.versions });
+            const group = screen.getByRole("radiogroup", { name: gameStrings.versions });
             await userEvent.click(within(group).getByRole("button", { name: libraryStrings.hero.moreEditions(4) }));
             await userEvent.click(within(group).getByRole("radio", { name: "Edition 44" }));
             act(() =>
@@ -348,7 +350,7 @@ describe("Game page", () => {
                 ),
             );
             expect(
-                within(screen.getByRole("radiogroup", { name: strings.game.versions })).getAllByRole("radio"),
+                within(screen.getByRole("radiogroup", { name: gameStrings.versions })).getAllByRole("radio"),
             ).toHaveLength(8);
         });
 
@@ -360,7 +362,7 @@ describe("Game page", () => {
                 gameView(DetailPhase.Ready, gamePage("Phantom Blade Zero", { versions: versionChips() })),
             );
             await renderApp("/games/42", fake);
-            const group = screen.getByRole("radiogroup", { name: strings.game.versions });
+            const group = screen.getByRole("radiogroup", { name: gameStrings.versions });
             expect(within(group).getAllByRole("radio")).toHaveLength(2);
             expect(within(group).queryByRole("button")).toBeNull();
         });
@@ -544,7 +546,7 @@ describe("Game page", () => {
         expect(within(panel).getAllByRole("link")).toHaveLength(4);
         expect(within(panel).getAllByRole("link")[0]?.getAttribute("href")).toBe("/games/100");
         expect(within(panel).getAllByText("DLC · 2015").length).toBe(4);
-        await userEvent.click(screen.getByRole("button", { name: strings.game.showAll(6) }));
+        await userEvent.click(screen.getByRole("button", { name: gameStrings.showAll(6) }));
         expect(within(screen.getByRole("tabpanel")).getAllByRole("link")).toHaveLength(6);
         const tabs = screen.getAllByRole("tab");
         tabs[0]?.focus();
@@ -562,14 +564,14 @@ describe("Game page", () => {
         );
         await renderApp("/games/42", fake);
         expect(screen.getByRole("link", { name: /Time Soul/ }).getAttribute("href")).toBe("/games/7");
-        const similar = screen.getByRole("region", { name: strings.game.similar });
+        const similar = screen.getByRole("region", { name: gameStrings.similar });
         // The shelf is in the main column, beside the rail, since Q7: no longer across the page after it.
         expect(similar.closest(".bd-detail-main")).toBeTruthy();
         expect(similar.querySelector(".bd-shelf__row--coverSmall")).toBeTruthy();
         act(() =>
             last(fake.games).state.set(gameView(DetailPhase.Ready, gamePage(), { similar: shelf(LoadStatus.Failed) })),
         );
-        expect(screen.queryByRole("heading", { name: strings.game.similar })).toBeNull();
+        expect(screen.queryByRole("heading", { name: gameStrings.similar })).toBeNull();
     });
 
     it("gives Similar games Previous and Next once it is wider than its space, and the media strip none", async () => {
@@ -596,14 +598,14 @@ describe("Game page", () => {
         const section = (title: string) =>
             screen.getByRole("heading", { name: title }).closest("section") as HTMLElement;
 
-        const similar = section(strings.game.similar);
+        const similar = section(gameStrings.similar);
         expect(within(similar).queryByRole("button", { name: strings.scrollRow.next })).toBeNull();
         const scrollBy = overflow(similar.querySelector(".bd-shelf__row") as HTMLElement);
         await userEvent.click(within(similar).getByRole("button", { name: strings.scrollRow.next }));
         expect(scrollBy).toHaveBeenCalledWith({ left: 240, behavior: "smooth" });
 
         // The media strip shows its own scrollbar instead, across or down, however far it runs.
-        const media = section(strings.game.media);
+        const media = section(gameStrings.media);
         overflow(media.querySelector(".bd-media-thumbs__list") as HTMLElement);
         expect(within(media).queryByRole("button", { name: strings.scrollRow.next })).toBeNull();
     });
@@ -677,7 +679,7 @@ describe("Game page", () => {
         expect(screen.getByRole("link", { name: strings.back })).toBeTruthy();
         expect(screen.queryByRole("navigation", { name: strings.mainNavigation })).toBeNull();
         // A guest's library buttons lead to sign-in.
-        expect(screen.getByRole("link", { name: strings.game.wishlist }).getAttribute("href")).toBe("/sign-in");
+        expect(screen.getByRole("link", { name: gameStrings.wishlist }).getAttribute("href")).toBe("/sign-in");
     });
 });
 
@@ -693,35 +695,35 @@ describe("Media viewer", () => {
     // background, size and padding were gone. Every place that carries the class must be the Ink tag.
     it("marks a video with the same Ink YouTube tag as the page, and every user of the class is that tag", async () => {
         await openGame();
-        await userEvent.click(screen.getByRole("button", { name: strings.game.openFullScreen }));
-        const dialog = await screen.findByRole("dialog", { name: strings.media.dialog("Phantom Blade Zero") });
+        await userEvent.click(screen.getByRole("button", { name: gameStrings.openFullScreen }));
+        const dialog = await screen.findByRole("dialog", { name: mediaStrings.dialog("Phantom Blade Zero") });
         const label = dialog.querySelector(".bd-media-source") as HTMLElement | null;
         expect(label?.className).toContain("bd-tag--ink");
-        expect(label?.textContent).toBe(strings.media.youTube);
+        expect(label?.textContent).toBe(mediaStrings.youTube);
         expect(label?.getAttribute("aria-hidden")).toBe("true");
         for (const user of document.querySelectorAll(".bd-media-source")) {
             expect(user.className, "a bare span would have no look").toContain("bd-tag");
         }
-        await userEvent.click(within(dialog).getByRole("button", { name: strings.media.screenshot(2, 2) }));
+        await userEvent.click(within(dialog).getByRole("button", { name: mediaStrings.screenshot(2, 2) }));
         expect(dialog.querySelector(".bd-media-source")).toBeNull();
     });
 
     it("loads nothing from YouTube until play is pressed, then the Kotlin embed address", async () => {
         await openGame();
         const length = window.history.length;
-        const opener = screen.getByRole("button", { name: strings.game.openFullScreen });
+        const opener = screen.getByRole("button", { name: gameStrings.openFullScreen });
         await userEvent.click(opener);
-        const dialog = await screen.findByRole("dialog", { name: strings.media.dialog("Phantom Blade Zero") });
+        const dialog = await screen.findByRole("dialog", { name: mediaStrings.dialog("Phantom Blade Zero") });
         expect(dialog.getAttribute("aria-modal")).toBe("true");
         expect(window.history.length).toBe(length + 1);
         expect(document.querySelector("iframe")).toBeNull();
-        expect(within(dialog).getByText(`${strings.media.video(1, 1)} · 1 / 3`)).toBeTruthy();
-        await userEvent.click(within(dialog).getByRole("button", { name: strings.media.play(1, 1) }));
+        expect(within(dialog).getByText(`${mediaStrings.video(1, 1)} · 1 / 3`)).toBeTruthy();
+        await userEvent.click(within(dialog).getByRole("button", { name: mediaStrings.play(1, 1) }));
         const frame = document.querySelector("iframe");
         expect(frame?.getAttribute("src")).toBe("https://www.youtube-nocookie.com/embed/vid1?autoplay=1");
         expect(frame?.getAttribute("sandbox")).toBe("allow-scripts allow-same-origin allow-presentation allow-popups");
         expect(frame?.getAttribute("referrerpolicy")).toBe("strict-origin-when-cross-origin");
-        expect(frame?.getAttribute("title")).toBe(strings.media.videoOf("Phantom Blade Zero", 1, 1));
+        expect(frame?.getAttribute("title")).toBe(mediaStrings.videoOf("Phantom Blade Zero", 1, 1));
         expect(
             within(dialog)
                 .getByRole("link", { name: /Watch on YouTube/ })
@@ -738,7 +740,7 @@ describe("Media viewer", () => {
 
     it("pressing play on the page opens the viewer on that video and plays it", async () => {
         await openGame();
-        await userEvent.click(screen.getByRole("button", { name: strings.media.play(1, 1) }));
+        await userEvent.click(screen.getByRole("button", { name: mediaStrings.play(1, 1) }));
         await screen.findByRole("dialog");
         expect(document.querySelector("iframe")?.getAttribute("src")).toBe(
             "https://www.youtube-nocookie.com/embed/vid1?autoplay=1",
@@ -747,22 +749,22 @@ describe("Media viewer", () => {
 
     it("opens on the clicked item, moves with the arrow keys, and closes with Escape, returning focus", async () => {
         await openGame();
-        await userEvent.click(screen.getByRole("button", { name: strings.media.screenshot(2, 2) }));
-        expect(screen.getByText(strings.game.mediaPosition(3, 3))).toBeTruthy();
+        await userEvent.click(screen.getByRole("button", { name: mediaStrings.screenshot(2, 2) }));
+        expect(screen.getByText(gameStrings.mediaPosition(3, 3))).toBeTruthy();
         const opener = screen.getByRole("button", {
-            name: `${strings.game.openFullScreen}, ${strings.media.screenshot(2, 2)}`,
+            name: `${gameStrings.openFullScreen}, ${mediaStrings.screenshot(2, 2)}`,
         });
         await userEvent.click(opener);
         const dialog = await screen.findByRole("dialog");
-        expect(within(dialog).getByText(`${strings.media.screenshot(2, 2)} · 3 / 3`)).toBeTruthy();
+        expect(within(dialog).getByText(`${mediaStrings.screenshot(2, 2)} · 3 / 3`)).toBeTruthy();
         expect(
-            within(dialog).getByRole("img", { name: strings.media.screenshotOf("Phantom Blade Zero", 2, 2) }),
+            within(dialog).getByRole("img", { name: mediaStrings.screenshotOf("Phantom Blade Zero", 2, 2) }),
         ).toBeTruthy();
-        expect(document.activeElement).toBe(within(dialog).getByRole("button", { name: strings.media.close }));
+        expect(document.activeElement).toBe(within(dialog).getByRole("button", { name: mediaStrings.close }));
         await userEvent.keyboard("{ArrowLeft}");
-        expect(within(dialog).getByText(`${strings.media.screenshot(1, 2)} · 2 / 3`)).toBeTruthy();
+        expect(within(dialog).getByText(`${mediaStrings.screenshot(1, 2)} · 2 / 3`)).toBeTruthy();
         await userEvent.keyboard("{ArrowLeft}{ArrowLeft}{ArrowLeft}");
-        expect(within(dialog).getByText(`${strings.media.video(1, 1)} · 1 / 3`)).toBeTruthy();
+        expect(within(dialog).getByText(`${mediaStrings.video(1, 1)} · 1 / 3`)).toBeTruthy();
         const popped = nextPopState();
         await userEvent.keyboard("{Escape}");
         await popped;
@@ -772,9 +774,9 @@ describe("Media viewer", () => {
 
     it("keeps Tab inside the dialog", async () => {
         await openGame();
-        await userEvent.click(screen.getByRole("button", { name: strings.game.openFullScreen }));
+        await userEvent.click(screen.getByRole("button", { name: gameStrings.openFullScreen }));
         const dialog = await screen.findByRole("dialog");
-        const close = within(dialog).getByRole("button", { name: strings.media.close });
+        const close = within(dialog).getByRole("button", { name: mediaStrings.close });
         const thumbs = within(dialog).getAllByRole("button", { name: /of/ });
         const lastThumb = thumbs[thumbs.length - 1];
         lastThumb?.focus();
@@ -788,7 +790,7 @@ describe("Media viewer", () => {
 
     it("closes with the browser's Back and opens again with Forward, without starting a video", async () => {
         const { router } = await openGame();
-        await userEvent.click(screen.getByRole("button", { name: strings.media.play(1, 1) }));
+        await userEvent.click(screen.getByRole("button", { name: mediaStrings.play(1, 1) }));
         await screen.findByRole("dialog");
         expect(router.getLocation().overlay).toBe("media");
         let popped = nextPopState();
@@ -819,14 +821,14 @@ describe("Giveaway page", () => {
         expect(screen.getByRole("link", { name: /View on GamerPower/ }).getAttribute("href")).toBe(
             "https://gamerpower.example/giveaway",
         );
-        expect(screen.getAllByText(strings.giveaway.tomorrow).length).toBeGreaterThan(0);
+        expect(screen.getAllByText(giveawayStrings.tomorrow).length).toBeGreaterThan(0);
         expect(screen.getByText("Dec 9, 2026")).toBeTruthy();
         expect(screen.getByText("12,480+ players")).toBeTruthy();
         const trail = screen.getByRole("navigation", { name: strings.breadcrumb });
-        expect(within(trail).getByRole("link", { name: strings.giveaway.latestGiveaways }).getAttribute("href")).toBe(
+        expect(within(trail).getByRole("link", { name: giveawayStrings.latestGiveaways }).getAttribute("href")).toBe(
             "/giveaways",
         );
-        const claim = screen.getByRole("heading", { level: 2, name: strings.giveaway.howToClaim }).closest("section");
+        const claim = screen.getByRole("heading", { level: 2, name: giveawayStrings.howToClaim }).closest("section");
         expect(within(claim as HTMLElement).getAllByRole("listitem")).toHaveLength(3);
     });
 
@@ -841,13 +843,13 @@ describe("Giveaway page", () => {
             ),
         );
         await renderApp("/giveaway/7", fake);
-        expect(screen.getByText(strings.giveaway.giveawayEnded)).toBeTruthy();
+        expect(screen.getByText(giveawayStrings.giveawayEnded)).toBeTruthy();
         // It is a real button that cannot be pressed, and not text that only looks like one.
         expect(
-            (screen.getByRole("button", { name: strings.giveaway.giveawayEnded }) as HTMLButtonElement).disabled,
+            (screen.getByRole("button", { name: giveawayStrings.giveawayEnded }) as HTMLButtonElement).disabled,
         ).toBe(true);
         expect(screen.queryByRole("link", { name: /Get giveaway/ })).toBeNull();
-        expect(screen.getByRole("link", { name: strings.giveaway.seeCurrent }).getAttribute("href")).toBe("/giveaways");
+        expect(screen.getByRole("link", { name: giveawayStrings.seeCurrent }).getAttribute("href")).toBe("/giveaways");
         expect(screen.getAllByText("Dec 7, 2026").length).toBeGreaterThan(0);
     });
 
@@ -855,8 +857,8 @@ describe("Giveaway page", () => {
         const fake = fakeApp();
         startWith(fake, "openGiveaway", giveawayView(DetailPhase.NotFound));
         await renderApp("/giveaway/7", fake);
-        expect(screen.getByRole("heading", { level: 1, name: strings.giveaway.goneTitle })).toBeTruthy();
-        expect(screen.getByRole("link", { name: strings.giveaway.seeCurrent }).getAttribute("href")).toBe("/giveaways");
+        expect(screen.getByRole("heading", { level: 1, name: giveawayStrings.goneTitle })).toBeTruthy();
+        expect(screen.getByRole("link", { name: giveawayStrings.seeCurrent }).getAttribute("href")).toBe("/giveaways");
     });
 
     it("retries a failed load through Kotlin", async () => {
@@ -900,7 +902,7 @@ describe("Event page", () => {
         await renderApp("/events/1", fake);
         expect(fake.app.openEvent).toHaveBeenCalledWith(1);
         expect(screen.getByRole("heading", { level: 1, name: "INDIE Live Expo" })).toBeTruthy();
-        expect(screen.getByText(strings.event.status.Ended)).toBeTruthy();
+        expect(screen.getByText(eventStrings.status.Ended)).toBeTruthy();
         expect(screen.getByText("Dec 1, 2026")).toBeTruthy();
         expect(screen.getByText("4:00 – 8:00 AM, your time")).toBeTruthy();
         expect(screen.getByRole("link", { name: /Watch/ }).getAttribute("href")).toBe("https://stream.example/watch");
@@ -915,8 +917,13 @@ describe("Event page", () => {
     // Owner 2026-12-21: event art keeps the board's fixed 16:9 frame, and a square logo shows whole inside it.
     it("keeps its 16:9 art when a square logo loads, the logo whole inside it", async () => {
         const fake = fakeApp();
-        const logo = "https://images.igdb.com/igdb/image/upload/t_original/el1.webp";
-        startWith(fake, "openEvent", eventView(EventPhase.Ready, { ...ended, logo: image(logo) } as EventCard));
+        const small = "https://images.igdb.com/igdb/image/upload/t_cover_big_2x/el1.webp";
+        const large = "https://images.igdb.com/igdb/image/upload/t_720p/el1.webp";
+        const logo = image(large, [
+            [ImageSize.EventLogoBig2x, small],
+            [ImageSize.EventLogoP720, large],
+        ]);
+        startWith(fake, "openEvent", eventView(EventPhase.Ready, { ...ended, logo } as EventCard));
         await renderApp("/events/1", fake);
         const art = document.querySelector(".bd-detail-art") as HTMLElement;
         const img = art.querySelector("img") as HTMLImageElement;
@@ -926,6 +933,8 @@ describe("Event page", () => {
 
         expect(art.classList.contains("bd-detail-art--logo")).toBe(true);
         expect(art.getAttribute("style")).toBeNull();
+        expect(img.getAttribute("srcset")).toBe(`${small} 528w, ${large} 1280w`);
+        expect(img.getAttribute("sizes")).toBe("(width < 37.5em) 100vw, 448px");
     });
 
     it("keeps its games' covers at full size on phones, since two fill the screen", async () => {
@@ -946,14 +955,14 @@ describe("Event page", () => {
         const fake = fakeApp();
         startWith(fake, "openEvent", eventView(EventPhase.Ready, eventCard(2, EventStatusKey.Upcoming, "Next show")));
         await renderApp("/events/2", fake);
-        expect(screen.getByRole("heading", { level: 3, name: strings.event.afterTheShow })).toBeTruthy();
+        expect(screen.getByRole("heading", { level: 3, name: eventStrings.afterTheShow })).toBeTruthy();
         expect(screen.getByRole("link", { name: /Open stream/ })).toBeTruthy();
         act(() =>
             last(fake.eventPages).state.set(
                 eventView(EventPhase.Ready, eventCard(2, EventStatusKey.Live, "Next show")),
             ),
         );
-        expect(screen.getByText(strings.event.status.Live)).toBeTruthy();
+        expect(screen.getByText(eventStrings.status.Live)).toBeTruthy();
     });
 
     it("keeps a known event when its games fail, with Try again", async () => {
@@ -971,7 +980,7 @@ describe("Event page", () => {
         await renderApp("/events/1", fake);
         expect(screen.getByRole("heading", { level: 1, name: strings.status.cantReachServer })).toBeTruthy();
         act(() => last(fake.eventPages).state.set(eventView(EventPhase.Unavailable)));
-        expect(screen.getByRole("heading", { level: 1, name: strings.event.unavailable })).toBeTruthy();
+        expect(screen.getByRole("heading", { level: 1, name: eventStrings.unavailable })).toBeTruthy();
     });
 
     it("keeps the bottom bar on phones, with Home current", async () => {

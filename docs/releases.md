@@ -79,8 +79,8 @@ requires the **Staging deployment** check next to **Validation** and **Productio
 
 | Environment | Web app | API | Built by |
 | --- | --- | --- | --- |
-| Production | `https://app.example.com` | `https://api.example.com` | Master merges: Android `release`, iOS Release, the production web app |
-| Staging | `https://app-stage.example.com` | `https://api-stage.example.com` | Release pushes (web), Android `debug`, `staging`, and benchmark types, iOS Debug |
+| Production | `https://example.com` | `https://api.example.com` | Master merges: Android `release`, iOS Release, the production web app |
+| Staging | `https://staging.example.com` | `https://api-stage.example.com` | Release pushes (web), Android `debug`, `staging`, and benchmark types, iOS Debug |
 
 - **Web:** [Staging Web App](../.github/workflows/deploy-web-staging.yml) builds the web app with
   `WEB_ENVIRONMENT=staging` and deploys it to the Cloudflare Pages branch alias `staging`, which the staging host points
@@ -242,7 +242,8 @@ variable is set. Set the staging ones first, try the box and the errors on stagi
 The privacy text and the box describe what the Google Analytics and Sentry projects are set to do, so those settings are
 steps of setting an ID, and checking them again is a step of any later change to a property or project. Before an ID is
 set, in the Google Analytics property: turn enhanced measurement off, turn Google signals off, set event data retention
-to 2 months, and register two event-scoped custom dimensions, `status` and `results`. In the Sentry project: turn
-storing IP addresses off, keep data scrubbing on, keep event retention at 90 days or less, and keep the project in the
-EU region. Then open the staging app, allow analytics and check the Realtime report and one Sentry test error. A
-property or project created later, or one whose settings are reset, needs the same steps before its ID is set.
+to 2 months, and register three event-scoped custom dimensions, `status`, `results`, and `destination` ([Analytics
+events](analytics.md)). In the Sentry project: turn storing IP addresses off, keep data scrubbing on, keep event
+retention at 90 days or less, and keep the project in the EU region. Then open the staging app, allow analytics and
+check the Realtime report and one Sentry test error. A property or project created later, or one whose settings are
+reset, needs the same steps before its ID is set.

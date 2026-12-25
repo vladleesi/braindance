@@ -267,12 +267,17 @@ class AuthRepository(
     /**
      * Browsers returning from a provider: the cookie is set, and a refresh turns it into a signed-in session. Reports a
      * Google sign-in when it did, since Google is the only provider a browser offers (the web facade's
-     * `ProviderKind`). A browser that offered Apple would have to learn from the return which provider it was. The page
-     * cannot tell a new account here, because the answer of a refresh has no `new_user`, so a new Google account on the
-     * web counts as a login.
+     * `ProviderKind`). A browser that offered Apple would have to learn from the return which provider it was. The
+     * first refresh after a callback that made the account answers `new_user: true`, which is a `sign_up`. Any other
+     * answer, and an older backend that never says, is a `login`. Nothing is reported when the return gave no session.
+     * The fact reaches the event and nothing else, and the result is only whether a session was adopted.
      */
     suspend fun completeBrowserSignIn(): AuthResult<Boolean> =
-        result { session.adoptCookieSession().also { adopted -> if (adopted) reportSignIn(LoginMethod.Google, false) } }
+        result {
+            val adopted = session.adoptCookieSession()
+            if (adopted != null) reportSignIn(LoginMethod.Google, adopted.isNewAccount)
+            adopted != null
+        }
 
     // Sessions
 

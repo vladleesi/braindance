@@ -12,6 +12,7 @@ import { libraryStrings } from "../library/libraryStrings";
 import { PickerHost, type PickerPart, type Standing, usePickerTarget } from "../library/PickerParts";
 import { classes } from "../ui/classes";
 import { Icon, type IconName } from "../ui/Icon";
+import { gameStrings } from "./detailStrings";
 import { MoreToggle } from "./MoreToggle";
 
 const words = libraryStrings.hero;
@@ -29,7 +30,7 @@ function OnYourLists({ lists }: { lists: GameListLink[] }) {
     const named = open || hidden <= 0 ? lists : lists.slice(0, NAMED_LISTS);
     return (
         <p className="bd-game-lists">
-            {strings.game.onLists}{" "}
+            {gameStrings.onLists}{" "}
             {named.map((list, index) => (
                 <Fragment key={list.id}>
                     <Link to={list.path}>{list.name}</Link>
@@ -157,7 +158,7 @@ export function GameRow({
                 <div className="bd-game-row__pills">
                     <button type="button" className="bd-game-pill" onClick={() => screen.retryLibrary()}>
                         <Icon name="retry" size={18} strokeWidth={1.8} />
-                        {strings.game.libraryUnavailable}
+                        {gameStrings.libraryUnavailable}
                     </button>
                 </div>
             </div>
@@ -166,10 +167,10 @@ export function GameRow({
     const signIn = app.routes.signIn();
     const signedOut = kind === "SignedOut";
     const inCollection = kind === "InCollection";
-    const statusLabel = status ? strings.libraryNotice.status[status] : strings.game.addToCollection;
+    const statusLabel = status ? strings.libraryNotice.status[status] : gameStrings.addToCollection;
     // Only a choice not yet made is sliced. A state is never, and being on the wishlist is not a choice of status.
     let whiteIcon: IconName = "plus";
-    let whiteText: string = strings.game.addToCollection;
+    let whiteText: string = gameStrings.addToCollection;
     let whiteName: string = words.chooseStatus;
     if (inCollection) {
         whiteIcon = status ? statusIcons[status] : "check";
@@ -210,7 +211,7 @@ export function GameRow({
                     (signedOut ? (
                         <Link to={signIn} className="bd-game-pill bd-game-pill--wish">
                             <Icon name="heart" size={16} strokeWidth={2} />
-                            {strings.game.wishlist}
+                            {gameStrings.wishlist}
                         </Link>
                     ) : (
                         <button
@@ -219,13 +220,13 @@ export function GameRow({
                             className="bd-game-pill bd-game-pill--wish"
                             // The visible words name it when it is on, so speech control can say them. Off, "Wishlist"
                             // is part of the longer name.
-                            aria-label={wished ? undefined : strings.game.addToWishlist}
+                            aria-label={wished ? undefined : gameStrings.addToWishlist}
                             aria-pressed={wished}
                             onClick={() => screen.toggleWishlist()}
                             {...intent}
                         >
                             <Icon name="heart" size={16} strokeWidth={2} />
-                            {wished ? strings.game.onWishlist : strings.game.wishlist}
+                            {wished ? gameStrings.onWishlist : gameStrings.wishlist}
                         </button>
                     ))}
                 {signedOut ? (

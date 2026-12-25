@@ -68,6 +68,8 @@
   startup-critical fonts or images. The one exception is what `webDistribution` generates: a `modulepreload` of a fixed
   page's own lazy chunk and its static imports, between that page's `page-code` markers. The worker removes them from
   game, giveaway, and event pages. Never name another page's code, and keep sign-in and account code to their pages.
+- Home's page file carries its banner (`webApp/home-frame.html`), so the headline shows before any code arrives. When
+  `HomeHero`'s words or markup change, change that file with it, or `homeFrame.test.tsx` fails.
 - Keep each page in its own chunk, loaded when it first opens, and keep sign-in and account code out of the initial
   load.
 - Keep verbose HTTP logging and development diagnostics out of production builds. Preserve source maps only according

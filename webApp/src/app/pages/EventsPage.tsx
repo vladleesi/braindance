@@ -4,7 +4,7 @@ import type { EventCard } from "braindance";
 import { useId } from "react";
 import { useApp } from "../bridge/AppContext";
 import { useObservable } from "../bridge/useObservable";
-import { EventArt } from "../components/browse/cards";
+import { cardSizes, EventArt } from "../components/browse/cards";
 import { CardGrid, GridSkeleton } from "../components/browse/collections";
 import { groupEvents } from "../components/browse/groupEvents";
 import { HeadingCount } from "../components/browse/HeadingCount";
@@ -76,7 +76,7 @@ function EventSection({ title, events, emptyMessage }: { title: string; events: 
             </div>
             {events.length > 0 ? (
                 <CardGrid items={events} itemKey={(event) => event.id} kind="art">
-                    {(event, index) => <EventArt event={event} lazy={index >= 8} />}
+                    {(event, index) => <EventArt event={event} sizes={cardSizes.eventGrid} lazy={index >= 8} />}
                 </CardGrid>
             ) : (
                 <EmptySection {...(emptyMessage ? { message: emptyMessage } : {})} />

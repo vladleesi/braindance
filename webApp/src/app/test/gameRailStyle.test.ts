@@ -27,10 +27,11 @@ function block(start: string): string {
  * it from 600 px, and inside the column on phones.
  */
 describe("The game page's rail", () => {
-    it("is sticky only from 1012 px, where it stands beside the text", () => {
+    // Owner 2026-12-25: the game's rail always scrolls with the page. Only the giveaway's short card stays in view.
+    it("is sticky only for the giveaway's card, and only from 1012 px, where it stands beside the text", () => {
         const wide = block("@media (width >= 63.25em)");
-        expect(wide).toMatch(/\.bd-detail-aside \{[^}]*position: sticky;/);
-        expect(detail.match(/position: sticky/g), "no other rule makes the rail sticky").toHaveLength(1);
+        expect(wide).toMatch(/\.bd-detail-aside--sticky \{[^}]*position: var\(--bd-rail-position, sticky\);/);
+        expect(detail.match(/position:[^;]*sticky/g), "no other rule makes a rail sticky").toHaveLength(1);
     });
 
     it("takes the full width under the main column from 600 to 1011 px, its cards in a wrapping row", () => {
@@ -58,6 +59,19 @@ describe("The game page's rail", () => {
             ".bd-about-facts__row",
         ]);
         expect(detail).not.toMatch(/\.bd-detail-body--(game|giveaway) \.bd-detail-aside/);
+    });
+});
+
+describe("The game hero's parallax", () => {
+    // Owner 2026-12-25: it began only once the hero no longer fitted the window, so the first scrolling moved nothing.
+    it("follows the page's scroll from its first pixel until the band is gone, and only when motion is welcome", () => {
+        const hero = readFileSync(resolve(import.meta.dirname, "../components/detail/gameHero.css"), "utf8");
+        const motion = hero.slice(hero.indexOf("@media (prefers-reduced-motion: no-preference)"));
+        expect(motion).toMatch(
+            /animation-timeline: scroll\(root block\);\s*animation-range: 0px var\(--bd-game-band\);/,
+        );
+        expect(hero.match(/animation-timeline:/g)).toHaveLength(2);
+        expect(hero).not.toContain("view-timeline");
     });
 });
 

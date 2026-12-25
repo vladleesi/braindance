@@ -15,6 +15,9 @@ const IMAGE_WIDTH: Record<ImageSize["name"], number> = {
     CoverSmall2x: 180,
     CoverBig: 264,
     CoverP720: 540,
+    // A 16:9 logo's widths. A squarer one is narrower at the same height, and shows whole in the same 16:9 box.
+    EventLogoBig2x: 528,
+    EventLogoP720: 1280,
     ScreenshotMed: 569,
     ScreenshotBig: 889,
     ScreenshotP720: 1280,

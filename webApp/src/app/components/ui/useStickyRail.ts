@@ -2,20 +2,20 @@
 
 import { type RefObject, useLayoutEffect } from "react";
 
-/** The gap between the header and a sticky rail, and between the rail's end and the window's bottom edge. */
+/** The gap between the header and a sticky rail, and the least one under it. */
 const RAIL_GAP_PX = 24;
 
 /**
- * Keeps the rail under [ref] in view while the page scrolls past it, whatever its height. A rail that fits the window
- * sticks under the header. A taller one scrolls with the page until its end is in view, and then stays with its end
- * above the window's bottom edge, so all of it can be read. The offset is written to `--bd-rail-top` on the element,
- * and measured again when the element or the window changes size.
+ * Keeps the rail under [ref] in view under the header while the page scrolls past it, as long as the whole of it fits
+ * the window. A taller one is written as `--bd-rail-position: static` and scrolls with the page, since a stuck rail that
+ * is taller than the window always has links off screen that Tab can still reach. The offset is written to
+ * `--bd-rail-top`, and both are measured again when the element or the window changes size. The sheet reads
+ * `position: var(--bd-rail-position, sticky)`.
  *
- * With [onlyWhileFits] a taller rail does not stick at all: it is written as `--bd-rail-position: static` and scrolls
- * with the page. That is for a rail whose links must all be in view when they take focus, since a stuck rail that is
- * taller than the window always has some off screen. The sheet reads `position: var(--bd-rail-position, sticky)`.
+ * It is for a short rail, such as a page's navigation. The game page's is content of any height that arrives in parts,
+ * so it does not stick (owner 2026-12-25).
  */
-export function useStickyRail(ref: RefObject<HTMLElement | null>, enabled: boolean, onlyWhileFits = false) {
+export function useStickyRail(ref: RefObject<HTMLElement | null>, enabled: boolean) {
     useLayoutEffect(() => {
         const element = ref.current;
         if (!element || !enabled) return;
@@ -24,11 +24,9 @@ export function useStickyRail(ref: RefObject<HTMLElement | null>, enabled: boole
                 getComputedStyle(document.documentElement).getPropertyValue("--bd-sticky-top"),
             );
             const underHeader = (Number.isFinite(header) ? header : 0) + RAIL_GAP_PX;
-            const endInView = window.innerHeight - element.offsetHeight - RAIL_GAP_PX;
-            element.style.setProperty("--bd-rail-top", `${Math.min(underHeader, endInView)}px`);
-            if (onlyWhileFits) {
-                element.style.setProperty("--bd-rail-position", endInView >= underHeader ? "sticky" : "static");
-            }
+            const fits = underHeader + element.offsetHeight + RAIL_GAP_PX <= window.innerHeight;
+            element.style.setProperty("--bd-rail-top", `${underHeader}px`);
+            element.style.setProperty("--bd-rail-position", fits ? "sticky" : "static");
         };
         measure();
         // Every browser the app supports has it. The guard is for test runners without one.
@@ -41,5 +39,5 @@ export function useStickyRail(ref: RefObject<HTMLElement | null>, enabled: boole
             element.style.removeProperty("--bd-rail-top");
             element.style.removeProperty("--bd-rail-position");
         };
-    }, [ref, enabled, onlyWhileFits]);
+    }, [ref, enabled]);
 }

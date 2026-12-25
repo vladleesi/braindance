@@ -2,8 +2,8 @@
 
 import type { PageRef } from "braindance";
 import type { RouterLocation } from "../router/router";
+import type { Arrival } from "./arrival";
 import { COOKIE_LIFE_SECONDS } from "./cookieLife";
-import type { Landing } from "./landing";
 
 /**
  * Google Analytics for the page, loaded only after someone pressed Allow and never in a build without a measurement
@@ -24,7 +24,7 @@ export interface GoogleAnalyticsOptions {
     pages: PageSource;
     /** How a page is counted: its name and its address without a username or a list's ID, or null for none. */
     countedPage: (page: PageRef) => { readonly name: string; readonly path: string } | null;
-    landing: Landing;
+    arrival: Arrival;
     /** This site's origin, which every counted address starts with. */
     origin: string;
     /** The script is here and the first page has been counted: events may pass now. */
@@ -63,7 +63,7 @@ interface GtagWindow {
  * storage, then counts the page that is open.
  */
 export function startGoogleAnalytics(options: GoogleAnalyticsOptions): GoogleAnalytics {
-    const { measurementId, pages, countedPage, landing, origin } = options;
+    const { measurementId, pages, countedPage, arrival, origin } = options;
     const target = window as unknown as GtagWindow;
     const disabled = `ga-disable-${measurementId}` as const;
     delete target[disabled];
@@ -82,7 +82,7 @@ export function startGoogleAnalytics(options: GoogleAnalyticsOptions): GoogleAna
     let last: { key: number; path: string } | null = null;
     // Whether a page was ever counted: the campaign belongs to the first page view of the visit and to no other.
     let counted = false;
-    let previousAddress = landing.referrer;
+    let previousAddress = arrival.referrer;
     let unsubscribe = () => {};
 
     const addressOf = (path: string) => origin + path;
@@ -91,7 +91,7 @@ export function startGoogleAnalytics(options: GoogleAnalyticsOptions): GoogleAna
     const fieldsOfOpenPage = (first: boolean) => {
         const location = pages.getLocation();
         const counted = (location.page && countedPage(location.page)) || { name: "NotFound", path: "/not-found" };
-        const campaign = first && landing.campaign ? `?${landing.campaign}` : "";
+        const campaign = first && arrival.campaign ? `?${arrival.campaign}` : "";
         return {
             location,
             counted,

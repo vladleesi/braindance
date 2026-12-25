@@ -40,8 +40,9 @@ export const cookieBoxStrings = {
     cookieNames: ["_ga", "_ga_…"],
     shows: "Shows me",
     showsText:
-        "Pages opened, searches, sign-ins and games added, the link or video that brought you, " +
-        "your country and kind of device, and whether you come back.",
+        "Pages opened, searches, sign-ins, games and lists added, what you share or make public, " +
+        "links you open, the link or video that brought you, your country and kind of device, " +
+        "and whether you come back.",
     doesNot: "Does not",
     doesNotText: "Send the words you search for, link visits to your account, show ads or sell anything.",
 

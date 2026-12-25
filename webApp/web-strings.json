@@ -1,32 +1,14 @@
 {
     "app": {
-        "about_complete": {},
-        "about_critic": {},
-        "about_developer": {
-            "note": "The game page About list."
-        },
-        "about_duration": {},
-        "about_extra": {},
-        "about_main": {},
-        "about_modes": {},
-        "about_perspective": {},
-        "about_publisher": {},
-        "about_series": {},
-        "about_storyline": {},
-        "about_user": {},
         "account_sign_out": {
             "note": "The account page and menu, for this session."
         },
         "account_title": {},
-        "adult_details_hidden": {},
         "app_name": {},
         "auth_sign_in_title": {
             "note": "The sign-in page titles."
         },
         "back_button_content_description": {},
-        "badge_adult": {
-            "note": "The adult badge on a game page."
-        },
         "coming_soon": {
             "note": "A feature that is not built yet, such as a filter."
         },
@@ -56,25 +38,187 @@
         "error_screen_error_message": {},
         "error_server": {},
         "error_timeout": {},
-        "event_dates_range": {},
-        "event_empty": {},
         "event_ended": {
             "note": "The status of an event."
         },
-        "event_fact_date": {},
-        "event_fact_time": {},
         "event_future": {},
-        "event_games_title": {},
         "event_live": {},
-        "event_time_your_zone": {},
         "event_today": {},
-        "event_unavailable": {},
-        "event_watch": {},
         "events_loading": {},
         "expandable_text_read_more": {},
         "expandable_text_show_less": {
             "note": "A long description on a game page."
         },
+        "game_kind_game": {},
+        "hero_fact_platforms": {
+            "note": "The facts of the game hero."
+        },
+        "home_events_title": {},
+        "home_hero_eyebrow": {},
+        "home_notifications_coming_soon": {},
+        "home_recommendations_short": {},
+        "home_recommendations_title": {},
+        "home_screen_popular_latest_giveaways": {},
+        "home_screen_popular_most_anticipated": {},
+        "home_screen_popular_right_now": {},
+        "home_screen_releasing_this_week": {},
+        "home_section_empty": {},
+        "home_see_all": {},
+        "home_see_all_description": {},
+        "home_view_all": {},
+        "home_view_all_description": {},
+        "library_notice_added_to_list": {
+            "note": "The notice after a game is added to a list."
+        },
+        "library_notice_added_to_status": {
+            "note": "The notice after a game is added with a status."
+        },
+        "library_notice_added_to_wishlist": {},
+        "library_notice_failed_list_gone": {},
+        "library_notice_failed_network": {},
+        "library_notice_failed_not_addable": {},
+        "library_notice_failed_other": {
+            "note": "The Library notice when a change could not be saved."
+        },
+        "library_notice_failed_too_many": {
+            "note": "The Library notice when changes come too fast."
+        },
+        "library_notice_moved_from_wishlist": {},
+        "library_notice_moved_to_status": {},
+        "library_notice_removed_from_collection": {},
+        "library_notice_removed_from_list": {},
+        "library_notice_removed_from_wishlist": {},
+        "library_notice_undo": {},
+        "library_notice_view_list": {},
+        "library_picker_remove_wishlist": {},
+        "library_picker_remove_from_list": {
+            "note": "The picker's first row when it is opened from a game on one of your lists. The list's name."
+        },
+        "library_status_backlog": {},
+        "library_status_completed": {},
+        "library_status_dropped": {},
+        "library_status_paused": {},
+        "library_status_playing": {},
+        "library_status_wishlist": {
+            "note": "The wishlist as a status in a notice."
+        },
+        "navigation_discover": {},
+        "navigation_home": {},
+        "navigation_library": {
+            "note": "The navigation, the page title, and the Library heading."
+        },
+        "navigation_news": {},
+        "navigation_releases": {},
+        "news_category_for_you": {},
+        "news_category_latest": {},
+        "news_category_saved": {},
+        "news_feed_description": {},
+        "news_feed_title": {},
+        "news_sources_coming_soon": {},
+        "profile_about_braindance": {
+            "note": "The footer and the Profile row that open About."
+        },
+        "profile_account_manage": {},
+        "profile_activity": {},
+        "profile_appearance": {},
+        "profile_appearance_description": {},
+        "profile_bluesky_handle": {},
+        "profile_coming_with_accounts": {
+            "note": "A section of the profile page that waits for accounts."
+        },
+        "profile_contact_support": {},
+        "profile_development_status": {},
+        "profile_guest": {},
+        "profile_guest_description": {},
+        "profile_licenses": {},
+        "profile_link_bluesky": {
+            "note": "The footer and profile links, and the share menu."
+        },
+        "profile_link_discord": {
+            "note": "The footer and profile links."
+        },
+        "profile_link_discord_description": {},
+        "profile_link_github": {},
+        "profile_link_github_description": {},
+        "profile_link_reddit": {
+            "note": "The footer and profile links, and the share menu."
+        },
+        "profile_link_threads": {},
+        "profile_link_x": {
+            "note": "The footer and profile links, and the share menu."
+        },
+        "profile_privacy_policy": {},
+        "profile_reddit_handle": {},
+        "profile_reviews": {},
+        "profile_roadmap": {
+            "note": "The About pages' tab, the footer, and the Profile row."
+        },
+        "profile_section_about": {
+            "note": "The About section of the profile page and the footer."
+        },
+        "profile_section_community": {},
+        "profile_settings": {},
+        "profile_sign_in": {
+            "note": "The menu and profile links to sign in."
+        },
+        "profile_signed_in": {},
+        "profile_social_handle": {},
+        "profile_statistics": {},
+        "profile_version": {},
+        "profile_version_staging": {},
+        "profile_whats_new": {
+            "note": "The account menu and the Profile row that open the changelog."
+        },
+        "release_day_today": {},
+        "release_day_tomorrow": {},
+        "releases_filter_coming_soon": {},
+        "releases_filter_events": {},
+        "releases_filter_wishlist": {
+            "note": "The Releases filter."
+        },
+        "releases_upcoming_description": {},
+        "releases_upcoming_title": {},
+        "settings_view_your_profile": {},
+        "settings_your_profile": {},
+        "share_content_description": {},
+        "share_link_copied": {},
+        "terms_of_use": {},
+        "theme_dark": {},
+        "theme_light": {},
+        "theme_system": {},
+        "trending_reason_full_release": {},
+        "trending_reason_new_platform": {},
+        "trending_reason_new_release": {},
+        "trending_reason_now_on_platform": {},
+        "trending_reason_showcased": {}
+    },
+    "detail": {
+        "about_complete": {},
+        "about_critic": {},
+        "about_developer": {
+            "note": "The game page About list."
+        },
+        "about_duration": {},
+        "about_extra": {},
+        "about_main": {},
+        "about_modes": {},
+        "about_perspective": {},
+        "about_publisher": {},
+        "about_series": {},
+        "about_storyline": {},
+        "about_user": {},
+        "adult_details_hidden": {},
+        "badge_adult": {
+            "note": "The adult badge on a game page."
+        },
+        "event_dates_range": {},
+        "event_empty": {},
+        "event_fact_date": {},
+        "event_fact_time": {},
+        "event_games_title": {},
+        "event_time_your_zone": {},
+        "event_unavailable": {},
+        "event_watch": {},
         "game_details_add_to_collection": {
             "note": "The game page button."
         },
@@ -109,7 +253,6 @@
         "game_kind_expanded_game": {},
         "game_kind_expansion": {},
         "game_kind_fork": {},
-        "game_kind_game": {},
         "game_kind_mod": {},
         "game_kind_other": {},
         "game_kind_pack": {},
@@ -178,73 +321,8 @@
         "giveaway_details_screen_get_giveaway": {},
         "giveaway_details_screen_instruction": {},
         "giveaway_details_view_on_gamerpower": {},
-        "hero_fact_platforms": {
-            "note": "The facts of the game hero."
-        },
-        "home_events_title": {},
-        "home_hero_eyebrow": {},
-        "home_notifications_coming_soon": {},
-        "home_recommendations_short": {},
-        "home_recommendations_title": {},
-        "home_screen_popular_latest_giveaways": {},
-        "home_screen_popular_most_anticipated": {},
-        "home_screen_popular_right_now": {},
-        "home_screen_releasing_this_week": {},
-        "home_section_empty": {},
-        "home_see_all": {},
-        "home_see_all_description": {},
-        "home_view_all": {},
-        "home_view_all_description": {},
         "library_hero_add_to_wishlist": {},
         "library_hero_failed": {},
-        "library_notice_added_to_list": {
-            "note": "The notice after a game is added to a list."
-        },
-        "library_notice_added_to_status": {
-            "note": "The notice after a game is added with a status."
-        },
-        "library_notice_added_to_wishlist": {},
-        "library_notice_failed_list_gone": {},
-        "library_notice_failed_network": {},
-        "library_notice_failed_not_addable": {},
-        "library_notice_failed_other": {
-            "note": "The Library notice when a change could not be saved."
-        },
-        "library_notice_failed_too_many": {
-            "note": "The Library notice when changes come too fast."
-        },
-        "library_notice_moved_from_wishlist": {},
-        "library_notice_moved_to_status": {},
-        "library_notice_removed_from_collection": {},
-        "library_notice_removed_from_list": {},
-        "library_notice_removed_from_wishlist": {},
-        "library_notice_undo": {},
-        "library_notice_view_list": {},
-        "library_picker_remove_wishlist": {},
-        "library_picker_remove_from_list": {
-            "note": "The picker's first row when it is opened from a game on one of your lists. The list's name."
-        },
-        "library_status_backlog": {},
-        "library_status_completed": {},
-        "library_status_dropped": {},
-        "library_status_paused": {},
-        "library_status_playing": {},
-        "library_status_wishlist": {
-            "note": "The wishlist as a status in a notice."
-        },
-        "navigation_discover": {},
-        "navigation_home": {},
-        "navigation_library": {
-            "note": "The navigation, the page title, and the Library heading."
-        },
-        "navigation_news": {},
-        "navigation_releases": {},
-        "news_category_for_you": {},
-        "news_category_latest": {},
-        "news_category_saved": {},
-        "news_feed_description": {},
-        "news_feed_title": {},
-        "news_sources_coming_soon": {},
         "overview_co_op": {},
         "overview_co_op_split_screen": {},
         "overview_main_story": {},
@@ -254,89 +332,13 @@
         "overview_solo_multiplayer": {},
         "overview_split_screen": {},
         "overview_title": {},
-        "profile_about_braindance": {
-            "note": "The footer and the Profile row that open About."
-        },
-        "profile_account_manage": {},
-        "profile_activity": {},
-        "profile_appearance": {},
-        "profile_appearance_description": {},
-        "profile_bluesky_handle": {},
-        "profile_coming_with_accounts": {
-            "note": "A section of the profile page that waits for accounts."
-        },
-        "profile_contact_support": {},
-        "profile_development_status": {},
-        "profile_guest": {},
-        "profile_guest_description": {},
-        "profile_licenses": {},
-        "profile_link_bluesky": {
-            "note": "The footer and profile links, and the share menu."
-        },
-        "profile_link_discord": {
-            "note": "The footer and profile links."
-        },
-        "profile_link_discord_description": {},
-        "profile_link_github": {},
-        "profile_link_github_description": {},
-        "profile_link_reddit": {
-            "note": "The footer and profile links, and the share menu."
-        },
-        "profile_link_threads": {},
-        "profile_link_x": {
-            "note": "The footer and profile links, and the share menu."
-        },
-        "profile_privacy_policy": {},
-        "profile_reddit_handle": {},
-        "profile_reviews": {},
-        "profile_roadmap": {
-            "note": "The About pages' tab, the footer, and the Profile row."
-        },
-        "profile_section_about": {
-            "note": "The About section of the profile page and the footer."
-        },
-        "profile_section_community": {},
-        "profile_settings": {},
-        "profile_sign_in": {
-            "note": "The menu and profile links to sign in."
-        },
-        "profile_signed_in": {},
-        "profile_social_handle": {},
-        "profile_statistics": {},
-        "profile_version": {},
-        "profile_version_staging": {},
-        "profile_whats_new": {
-            "note": "The account menu and the Profile row that open the changelog."
-        },
-        "release_day_today": {},
-        "release_day_tomorrow": {},
-        "releases_filter_coming_soon": {},
-        "releases_filter_events": {},
-        "releases_filter_wishlist": {
-            "note": "The Releases filter."
-        },
-        "releases_upcoming_description": {},
-        "releases_upcoming_title": {},
-        "settings_view_your_profile": {},
-        "settings_your_profile": {},
-        "share_content_description": {},
-        "share_link_copied": {},
         "status_alpha": {},
         "status_beta": {},
         "status_cancelled": {},
         "status_delisted": {},
         "status_early_access": {},
         "status_offline": {},
-        "status_rumored": {},
-        "terms_of_use": {},
-        "theme_dark": {},
-        "theme_light": {},
-        "theme_system": {},
-        "trending_reason_full_release": {},
-        "trending_reason_new_platform": {},
-        "trending_reason_new_release": {},
-        "trending_reason_now_on_platform": {},
-        "trending_reason_showcased": {}
+        "status_rumored": {}
     },
     "auth": {
         "account_active_now": {},

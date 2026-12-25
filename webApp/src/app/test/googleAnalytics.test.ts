@@ -2,9 +2,9 @@
 
 import { type BraindanceWeb, type PageRef, startBraindance, WebConfig } from "braindance";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Arrival } from "../analytics/arrival";
 import { COOKIE_LIFE_SECONDS } from "../analytics/cookieLife";
 import { type GoogleAnalytics, type PageSource, startGoogleAnalytics } from "../analytics/googleAnalytics";
-import type { Landing } from "../analytics/landing";
 import type { NavigationCause, RouterLocation } from "../router/router";
 
 const ID = "G-E2E0000000";
@@ -61,12 +61,12 @@ describe("Google Analytics for the page", () => {
         path: page.kind.name === "Home" ? "/" : `/${page.kind.name}`,
     });
 
-    const start = (landing: Landing = { campaign: "", referrer: "" }) => {
+    const start = (arrival: Arrival = { campaign: "", referrer: "" }) => {
         started = startGoogleAnalytics({
             measurementId: ID,
             pages,
             countedPage: lookup,
-            landing,
+            arrival,
             origin: ORIGIN,
             onReady: ready,
             onFailed: failed,
@@ -428,7 +428,7 @@ describe("Google Analytics with the compiled Kotlin rules", () => {
             measurementId: ID,
             pages,
             countedPage: (page) => app.analytics.page(page) ?? null,
-            landing: { campaign: "", referrer: "" },
+            arrival: { campaign: "", referrer: "" },
             origin: ORIGIN,
             onReady: () => {},
             onFailed: () => {},

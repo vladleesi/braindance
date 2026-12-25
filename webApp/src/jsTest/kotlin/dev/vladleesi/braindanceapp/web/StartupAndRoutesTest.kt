@@ -390,6 +390,26 @@ internal class StartupAndRoutesTest : FacadeTest() {
         assertEquals(false, origins.giveawayCard(giveaway.copy(endsTomorrow = false)).endsTomorrow)
     }
 
+    // Owner 2026-12-25: the original logos were 3 MB of Home, so the web asks for the sizes it draws. Both keep the
+    // logo's shape: IGDB crops a square logo at its screenshot sizes.
+    @Test
+    fun anEventsLogoHasTheTwoSizesTheWebDrawsAndNeverTheOriginal() {
+        val upload = "https://images.igdb.com/igdb/image/upload"
+        val logo = EventCard(eventModel(logoUrl = "$upload/t_original/el17u.webp")).logo
+
+        assertEquals("$upload/t_720p/el17u.webp", logo?.src)
+        assertEquals(
+            listOf(
+                ImageSize.EventLogoBig2x to "$upload/t_cover_big_2x/el17u.webp",
+                ImageSize.EventLogoP720 to "$upload/t_720p/el17u.webp",
+            ),
+            logo?.variants?.map { it.size to it.url },
+        )
+        val other = EventCard(eventModel(logoUrl = "https://example.com/show.webp")).logo
+        assertEquals("https://example.com/show.webp", other?.src)
+        assertEquals(0, other?.variants?.size)
+    }
+
     @Test
     fun aCoverHasIgdbsSmallerSizesBesideThe720pOne() {
         val cover = coverSources("https://images.igdb.com/igdb/image/upload/t_720p/abc.webp")

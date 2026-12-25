@@ -4,6 +4,7 @@ import { Fragment } from "react";
 import { Link } from "../../router/Link";
 import { strings } from "../../strings";
 import { classes } from "./classes";
+import "./breadcrumb.css";
 
 export interface Crumb {
     label: string;

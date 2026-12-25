@@ -842,6 +842,8 @@ export interface FakeApp {
     app: BraindanceWeb;
     session: FakeObservable<SessionView>;
     signOut: ReturnType<typeof vi.fn>;
+    /** What the page told the shared code about shares and opened links. */
+    analytics: { shared: ReturnType<typeof vi.fn>; linkOpened: ReturnType<typeof vi.fn> };
     search: FakeObservable<SearchView> & { text: string };
     searchCalls: {
         setText: ReturnType<typeof vi.fn>;
@@ -911,10 +913,12 @@ export function fakeApp(): FakeApp {
         submit: vi.fn(),
         clear: vi.fn(() => searchState.set(searchView(""))),
     };
+    const analytics = { shared: vi.fn(), linkOpened: vi.fn() };
     const app = {
         startPath: null,
         routes: new FakeRoutes(),
         session: { state: session, signOut },
+        analytics,
         search: { state: searchState, maxLength: 128, ...searchCalls, loadMore: vi.fn(), retry: vi.fn() },
         links: {
             repository: "https://github.com/example/braindance",
@@ -1029,6 +1033,7 @@ export function fakeApp(): FakeApp {
         app,
         session,
         signOut,
+        analytics,
         search: searchState,
         searchCalls,
         theme,

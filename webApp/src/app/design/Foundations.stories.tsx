@@ -125,10 +125,6 @@ export const Typography = meta.story({
             <section className="sb-group">
                 <span className="sb-label">Page title</span>
                 <h1 className="bd-title">Find what to play next</h1>
-                <span className="sb-label">Lead</span>
-                <p className="bd-lead">
-                    Plain Poppins, neutral surfaces, and spacing carry the hierarchy. The covers carry the colour.
-                </p>
             </section>
             <section className="sb-group">
                 <span className="sb-label">Section header</span>

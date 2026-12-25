@@ -3,6 +3,7 @@
 package dev.vladleesi.braindanceapp.web
 
 import androidx.lifecycle.viewModelScope
+import dev.vladleesi.braindanceapp.analytics.Analytics
 import dev.vladleesi.braindanceapp.data.auth.AuthRepository
 import dev.vladleesi.braindanceapp.data.profile.ProfileRepository
 import dev.vladleesi.braindanceapp.data.profile.ProfileRules
@@ -16,9 +17,10 @@ import kotlin.js.JsExport
 class ProfileSettingsScreen internal constructor(
     profiles: ProfileRepository,
     auth: AuthRepository,
+    analytics: Analytics,
 ) {
     private val scope = HolderScope()
-    private val viewModel = scope.viewModel("profile-settings") { ProfileSettingsViewModel(profiles, auth) }
+    private val viewModel = scope.viewModel("profile-settings") { ProfileSettingsViewModel(profiles, auth, analytics) }
     private val view = DerivedView(viewModel.state.value, ::ProfileSettingsView)
 
     val state: Observable<ProfileSettingsView> = view.observable

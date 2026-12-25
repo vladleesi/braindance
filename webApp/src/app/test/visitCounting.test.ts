@@ -100,7 +100,7 @@ function setup(stored: string | null = null, options: { id?: string; unreadable?
         analytics,
         choice,
         pages,
-        landing: { campaign: "", referrer: "" },
+        arrival: { campaign: "", referrer: "" },
         origin: "https://app.example.test",
         load,
     });
@@ -310,7 +310,7 @@ describe("Visit counting", () => {
             expect(page.options).toMatchObject({
                 measurementId: ID,
                 origin: "https://app.example.test",
-                landing: { campaign: "", referrer: "" },
+                arrival: { campaign: "", referrer: "" },
             });
         });
 

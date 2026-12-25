@@ -35,17 +35,6 @@
     letter-spacing: -0.03em;
 }
 
-.bd-lead {
-    max-width: var(--bd-reading-width);
-    font-size: 1rem;
-    line-height: 1.6;
-    color: var(--bd-muted);
-}
-
-.bd-placeholder {
-    gap: 12px;
-}
-
 /* Buttons */
 
 .bd-button {
@@ -336,138 +325,6 @@
     background: var(--bd-control);
 }
 
-/* Field */
-
-.bd-field {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-}
-
-.bd-field__label {
-    font-size: 0.8125rem;
-    font-weight: 500;
-    color: var(--bd-muted);
-}
-
-.bd-field__optional {
-    font-weight: 400;
-}
-
-.bd-field__label-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 12px;
-}
-
-.bd-field__box {
-    position: relative;
-}
-
-.bd-field__input {
-    min-height: 48px;
-    width: 100%;
-    padding: 0 16px;
-    border: 1px solid var(--bd-line);
-    border-radius: var(--bd-radius-row);
-    background: var(--bd-control);
-    color: var(--bd-text);
-    font-size: 0.9375rem;
-    outline: none;
-    transition: border-color var(--bd-motion) ease;
-}
-
-.bd-field__input::placeholder {
-    color: var(--bd-muted);
-    opacity: 1;
-}
-
-.bd-field__input:hover {
-    border-color: var(--bd-muted);
-}
-
-/* Focus and errors draw a 2 px border without moving the text: the inner 1 px comes from an inset shadow. */
-.bd-field__input:focus {
-    border-color: var(--bd-text);
-    box-shadow: inset 0 0 0 1px var(--bd-text);
-}
-
-.bd-field__input[aria-invalid="true"] {
-    border-color: var(--bd-danger);
-    box-shadow: inset 0 0 0 1px var(--bd-danger);
-}
-
-.bd-field__input:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
-}
-
-.bd-field__input[readonly] {
-    cursor: default;
-}
-
-.bd-field__input--trailing {
-    padding-right: 52px;
-}
-
-.bd-field__reveal {
-    position: absolute;
-    top: 4px;
-    right: 4px;
-    width: 40px;
-    height: 40px;
-    padding: 0;
-    border: 0;
-    border-radius: 10px;
-    background: transparent;
-    color: var(--bd-muted);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition:
-        background-color var(--bd-motion) ease,
-        color var(--bd-motion) ease;
-}
-
-.bd-field__reveal:hover {
-    background: var(--bd-control-hover);
-    color: var(--bd-text);
-}
-
-.bd-field__input--code {
-    min-height: 64px;
-    padding: 0 20px;
-    font-size: 1.75rem;
-    font-weight: 600;
-    letter-spacing: 0.35em;
-    font-variant-numeric: tabular-nums;
-}
-
-.bd-field__hint {
-    font-size: 0.75rem;
-    line-height: 1.5;
-    color: var(--bd-muted);
-}
-
-.bd-field__error {
-    display: flex;
-    align-items: flex-start;
-    gap: 8px;
-    font-size: 0.8125rem;
-    line-height: 1.5;
-    color: var(--bd-danger);
-}
-
-.bd-field__error:empty {
-    display: none;
-}
-
-.bd-field__error-icon {
-    flex: none;
-    margin-top: 2px;
-}
-
 /* Chip and tag */
 
 .bd-chip {
@@ -498,66 +355,6 @@
     background: var(--bd-inverse);
     color: var(--bd-inverse-text);
     font-weight: 600;
-}
-
-/*
- * Switch: 52 by 32, with a 26 px thumb in a 3 px frame. The position says the state as well as the colour. The press
- * area is 52 by 44: 6 px above and below the drawn track answer the press too, and draw nothing.
- */
-.bd-switch {
-    position: relative;
-    flex: none;
-    width: 52px;
-    height: 32px;
-    padding: 3px;
-    border: 0;
-    border-radius: var(--bd-radius-pill);
-    background: var(--bd-control);
-    display: flex;
-    align-items: center;
-    transition: background-color var(--bd-motion) ease;
-}
-
-.bd-switch::after {
-    content: "";
-    position: absolute;
-    inset: -6px 0;
-}
-
-.bd-switch:hover {
-    background: var(--bd-control-hover);
-}
-
-.bd-switch.is-on,
-.bd-switch.is-on:hover {
-    background: var(--bd-inverse);
-}
-
-.bd-switch__thumb {
-    width: 26px;
-    height: 26px;
-    border-radius: 50%;
-    background: var(--bd-muted);
-    transition:
-        transform var(--bd-motion) ease,
-        background-color var(--bd-motion) ease;
-}
-
-.bd-switch.is-on .bd-switch__thumb {
-    background: var(--bd-inverse-text);
-    transform: translateX(20px);
-}
-
-/* Forced colours drop backgrounds: the track is outlined and the thumb takes the text colour. */
-@media (forced-colors: active) {
-    .bd-switch {
-        border: 2px solid CanvasText;
-    }
-
-    .bd-switch__thumb {
-        forced-color-adjust: none;
-        background: CanvasText;
-    }
 }
 
 /* Radio and tab chips: the radio's focus ring sits on its chip, and a tab's count is quieter than its name. */
@@ -1013,36 +810,6 @@
     flex: 1 1 280px;
     font-size: 0.9375rem;
     line-height: 1.55;
-}
-
-/* The trail in a hero, in Ink's colours in both themes. Pages without a hero use the running head instead. */
-
-.bd-breadcrumb ol {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-    font-size: 0.8125rem;
-    color: var(--bd-ink-muted);
-}
-
-.bd-breadcrumb .bd-text-link {
-    min-height: 44px;
-    font-size: inherit;
-    font-weight: 400;
-    color: var(--bd-ink-muted);
-}
-
-.bd-breadcrumb .bd-text-link:hover,
-.bd-breadcrumb__current {
-    color: var(--bd-ink-text);
-}
-
-.bd-breadcrumb__current {
-    font-weight: 500;
 }
 
 /*

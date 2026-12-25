@@ -4,9 +4,9 @@ import type { EventParameter, PageRef } from "braindance";
 import { createContext, createElement, type ReactNode, useContext, useMemo, useSyncExternalStore } from "react";
 import { Cell, type Preferences, type Store } from "../bridge/preferences";
 import { report } from "../errors/errorReports";
+import type { Arrival } from "./arrival";
 import type { GoogleAnalytics, GoogleAnalyticsOptions, PageSource } from "./googleAnalytics";
 import { removeGoogleCookies } from "./googleCookies";
-import type { Landing } from "./landing";
 
 /**
  * Whether the page counts visits, and what the person was asked. Nothing from Google loads, and nothing is stored but
@@ -61,7 +61,7 @@ export interface VisitCountingParts {
     };
     choice: Preferences["analyticsChoice"];
     pages: PageSource;
-    landing: Landing;
+    arrival: Arrival;
     origin: string;
     /** Loads Google's part when the page has finished loading. A test brings its own. */
     load?: () => Promise<{ startGoogleAnalytics(options: GoogleAnalyticsOptions): GoogleAnalytics }>;
@@ -121,7 +121,7 @@ export function createVisitCounting(parts: VisitCountingParts): VisitCounting | 
                         measurementId,
                         pages: parts.pages,
                         countedPage: (page) => analytics.page(page) ?? null,
-                        landing: parts.landing,
+                        arrival: parts.arrival,
                         origin: parts.origin,
                         onReady: () => {
                             if (mine !== run || phase !== "starting") return;

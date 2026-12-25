@@ -3,7 +3,6 @@
 import { Fragment } from "react";
 import { PageHeading } from "../../router/PageHeading";
 import { classes } from "./classes";
-import "./posterHeading.css";
 
 /**
  * The poster headline of Home and About, as the design's section 3 draws it: bold italic capitals with the logo's echo

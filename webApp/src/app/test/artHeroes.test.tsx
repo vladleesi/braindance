@@ -6,6 +6,7 @@ import type { EventCard } from "braindance";
 import { DetailPhase, EventPhase, EventStatusKey, GiveawayEndingKind } from "braindance";
 import { describe, expect, it, vi } from "vitest";
 import { HeroSkeleton } from "../components/detail/DetailParts";
+import { eventStrings, giveawayStrings } from "../components/detail/detailStrings";
 import { strings } from "../strings";
 import { eventCard, eventView, type FakeApp, fakeApp, game, giveawayPage, giveawayView, image } from "../testing/fakes";
 import { media } from "../testing/media";
@@ -61,18 +62,18 @@ function failTwice(find: () => Element | null) {
 describe("An event's tag", () => {
     it("is yellow for a live event, with no dot", async () => {
         await openEvent(eventOf({ status: EventStatusKey.Live }));
-        expect(tags()).toEqual([{ text: strings.event.status.Live, tone: "yellow" }]);
+        expect(tags()).toEqual([{ text: eventStrings.status.Live, tone: "yellow" }]);
         expect(hero().querySelector(".bd-live-dot, .bd-hero-tag")).toBeNull();
     });
 
     it("is an outline for an upcoming event and for one that is over", async () => {
         await openEvent(eventOf({ status: EventStatusKey.Upcoming }));
-        expect(tags()).toEqual([{ text: strings.event.status.Upcoming, tone: "outline" }]);
+        expect(tags()).toEqual([{ text: eventStrings.status.Upcoming, tone: "outline" }]);
     });
 
     it("is an outline Ended for one that is over", async () => {
         await openEvent(eventOf({ status: EventStatusKey.Ended }));
-        expect(tags()).toEqual([{ text: strings.event.status.Ended, tone: "outline" }]);
+        expect(tags()).toEqual([{ text: eventStrings.status.Ended, tone: "outline" }]);
     });
 
     it("is none when the event record is unknown, which also has no facts and is named as a gaming event", async () => {
@@ -80,7 +81,7 @@ describe("An event's tag", () => {
         expect(tags()).toEqual([]);
         expect(hero().querySelector(".bd-hero-tags")).toBeNull();
         expect(hero().querySelector(".bd-detail-facts")).toBeNull();
-        expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(strings.event.untitled);
+        expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(eventStrings.untitled);
         expect(hero().querySelector(".bd-detail-art .bd-plate")).not.toBeNull();
     });
 });
@@ -180,12 +181,12 @@ describe("An event's head and actions", () => {
 describe("An event's games", () => {
     it("say that they appear after the show for an event that has not ended", async () => {
         await openEvent(eventOf({ status: EventStatusKey.Live }));
-        expect(screen.getByRole("heading", { level: 3, name: strings.event.afterTheShow })).toBeTruthy();
+        expect(screen.getByRole("heading", { level: 3, name: eventStrings.afterTheShow })).toBeTruthy();
     });
 
     it("show the empty line, and not that note, for an event that ended with none", async () => {
         await openEvent(eventOf({ status: EventStatusKey.Ended }));
-        expect(screen.queryByRole("heading", { level: 3, name: strings.event.afterTheShow })).toBeNull();
+        expect(screen.queryByRole("heading", { level: 3, name: eventStrings.afterTheShow })).toBeNull();
         expect(document.querySelector(".bd-event-body")?.textContent).toContain(strings.sectionEmpty);
     });
 
@@ -218,7 +219,7 @@ describe("A giveaway's tags", () => {
             { text: "Game", tone: "outline" },
         ]);
         expect(
-            within(hero().querySelector(".bd-hero-tags") as HTMLElement).queryByText(strings.giveaway.free),
+            within(hero().querySelector(".bd-hero-tags") as HTMLElement).queryByText(giveawayStrings.free),
         ).toBeNull();
     });
 
@@ -235,13 +236,13 @@ describe("A giveaway's tags", () => {
     it("are the kind alone for one with no end date, even when Kotlin counted a day", async () => {
         await openGiveaway({ ending: GiveawayEndingKind.OpenEnded, endDate: null, daysLeft: 1 });
         expect(tags()).toEqual([{ text: "Game", tone: "outline" }]);
-        expect(screen.getAllByText(strings.giveaway.noEndDate).length).toBeGreaterThan(0);
+        expect(screen.getAllByText(giveawayStrings.noEndDate).length).toBeGreaterThan(0);
     });
 
     it("are an outline Ended and then the kind for one that is over", async () => {
         await openGiveaway({ ending: GiveawayEndingKind.Ended, endDate: "Dec 7, 2026", daysLeft: null });
         expect(tags()).toEqual([
-            { text: strings.giveaway.ended, tone: "outline" },
+            { text: giveawayStrings.ended, tone: "outline" },
             { text: "Game", tone: "outline" },
         ]);
     });
@@ -258,7 +259,7 @@ describe("A giveaway that ended", () => {
     it("has a disabled button that says so, then the way to the current ones, then Share", async () => {
         await openGiveaway(over);
         const button = within(hero()).getByRole("button", {
-            name: strings.giveaway.giveawayEnded,
+            name: giveawayStrings.giveawayEnded,
         }) as HTMLButtonElement;
         expect(button.disabled).toBe(true);
         expect(button.type).toBe("button");
@@ -266,7 +267,7 @@ describe("A giveaway that ended", () => {
         expect(button.tagName).toBe("BUTTON");
         const row = [...(actions() as HTMLElement).children];
         expect(row[0]).toBe(button);
-        expect(row[1]?.textContent).toBe(strings.giveaway.seeCurrent);
+        expect(row[1]?.textContent).toBe(giveawayStrings.seeCurrent);
         expect(row[1]?.getAttribute("href")).toBe("/giveaways");
         expect(row[2]?.querySelector("button")?.getAttribute("aria-label")).toBe("Share this giveaway");
         expect(screen.queryByRole("link", { name: /Get giveaway/ })).toBeNull();
@@ -282,17 +283,17 @@ describe("A giveaway that ended", () => {
 
     it("has no Ends row when it has no date", async () => {
         await openGiveaway({ ...over, endDate: null });
-        expect(screen.queryByText(strings.giveaway.ends)).toBeNull();
-        expect(screen.queryByText(strings.giveaway.ended, { selector: "dt" })).toBeNull();
+        expect(screen.queryByText(giveawayStrings.ends)).toBeNull();
+        expect(screen.queryByText(giveawayStrings.ended, { selector: "dt" })).toBeNull();
     });
 
     it("stacks the button and its link on a phone, the button as wide as the screen", async () => {
         media.desktop = false;
         await openGiveaway(over);
         const stack = hero().querySelector(".bd-detail-ended") as HTMLElement;
-        const button = within(stack).getByRole("button", { name: strings.giveaway.giveawayEnded });
+        const button = within(stack).getByRole("button", { name: giveawayStrings.giveawayEnded });
         expect(button.className).toContain("bd-button--block");
-        expect(stack.children[1]?.textContent).toBe(strings.giveaway.seeCurrent);
+        expect(stack.children[1]?.textContent).toBe(giveawayStrings.seeCurrent);
         expect(hero().querySelector(".bd-detail-top button")).not.toBeNull();
     });
 });
@@ -360,7 +361,7 @@ describe("A giveaway's body", () => {
     it("keeps the Details card beside the text, with View on GamerPower in it, on a computer", async () => {
         await openGiveaway();
         const aside = document.querySelector(".bd-detail-body--giveaway > .bd-detail-aside") as HTMLElement;
-        expect(within(aside).getByRole("heading", { level: 2, name: strings.giveaway.details })).toBeTruthy();
+        expect(within(aside).getByRole("heading", { level: 2, name: giveawayStrings.details })).toBeTruthy();
         expect(within(aside).getByRole("link", { name: /View on GamerPower/ })).toBeTruthy();
         expect(document.querySelectorAll("a[href='https://gamerpower.example/giveaway']")).toHaveLength(1);
     });
@@ -373,7 +374,7 @@ describe("A giveaway's body", () => {
         expect(aside.lastElementChild?.lastElementChild).toBe(focusable[0]);
     });
 
-    it("keeps the Details card under the header while it fits, and its end in view when it is taller", async () => {
+    it("keeps the Details card under the header while it fits, and lets a taller one scroll with the page", async () => {
         const card = () => document.querySelector(".bd-detail-aside") as HTMLElement;
         const layout = (cardHeight: number, windowHeight: number) => {
             Object.defineProperty(window, "innerHeight", { value: windowHeight, configurable: true });
@@ -387,12 +388,13 @@ describe("A giveaway's body", () => {
             await openGiveaway();
             // The header's 73px and the 24px gap.
             expect(card().style.getPropertyValue("--bd-rail-top")).toBe("97px");
+            expect(card().style.getPropertyValue("--bd-rail-position")).toBe("sticky");
+            expect(card().classList.contains("bd-detail-aside--sticky")).toBe(true);
             act(() => {
                 layout(900, 768);
                 window.dispatchEvent(new Event("resize"));
             });
-            // 768 - 900 - 24: the card scrolls until its end is 24px above the window's bottom edge, and stays.
-            expect(card().style.getPropertyValue("--bd-rail-top")).toBe("-156px");
+            expect(card().style.getPropertyValue("--bd-rail-position")).toBe("static");
         } finally {
             vi.restoreAllMocks();
             Object.defineProperty(window, "innerHeight", { value: 768, configurable: true });

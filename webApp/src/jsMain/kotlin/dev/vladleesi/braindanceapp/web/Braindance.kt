@@ -130,7 +130,7 @@ class BraindanceWeb internal constructor(
     val search: SearchHolder = SearchHolder(koin.get<GameSearchRepo>(), koin.get<Analytics>())
 
     /** What visit counting asks of the shared code: the stored answer, the shared events, and the names of pages. */
-    val analytics: WebAnalytics = WebAnalytics(koin.get<AnalyticsGate>())
+    val analytics: WebAnalytics = WebAnalytics(koin.get<AnalyticsGate>(), config.webOrigin)
     val authRules: AuthRules = AuthRules()
     val links: ProjectLinks = ProjectLinks()
     val build: BuildInfo = BuildInfo(config.appVersion, config.staging, config.sourceCommit)
@@ -194,7 +194,11 @@ class BraindanceWeb internal constructor(
 
     /** Settings' Public profile part. */
     fun openProfileSettings(): ProfileSettingsScreen =
-        ProfileSettingsScreen(koin.get<ProfileRepository>(), koin.get<AuthRepository>())
+        ProfileSettingsScreen(
+            koin.get<ProfileRepository>(),
+            koin.get<AuthRepository>(),
+            koin.get<Analytics>(),
+        )
 
     fun openGiveaway(id: Int): GiveawayScreen = GiveawayScreen(id.checkedId(), koin.get<GamerPowerRepo>(), origins)
 

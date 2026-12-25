@@ -10,6 +10,8 @@ enum class ImageSize {
     CoverSmall2x,
     CoverBig,
     CoverP720,
+    EventLogoBig2x,
+    EventLogoP720,
     ScreenshotMed,
     ScreenshotBig,
     ScreenshotP720,

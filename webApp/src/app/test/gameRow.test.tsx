@@ -4,6 +4,7 @@ import { act, fireEvent, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event";
 import { DetailPhase, LibraryStatusKey } from "braindance";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { gameStrings } from "../components/detail/detailStrings";
 import { libraryStrings } from "../components/library/libraryStrings";
 import { strings } from "../strings";
 import { type FakeApp, gamePage, gameView } from "../testing/fakes";
@@ -30,14 +31,14 @@ describe("Your row on a game's page", () => {
         it("leads every pill to sign-in and says so under the row, with no picker and no lists line", async () => {
             const fake = gameApp(GameLibraryKind.SignedOut);
             await renderApp("/games/42", fake);
-            for (const name of [strings.game.addToCollection, strings.game.wishlist, words.addToList]) {
+            for (const name of [gameStrings.addToCollection, gameStrings.wishlist, words.addToList]) {
                 expect(screen.getByRole("link", { name }).getAttribute("href"), name).toBe("/sign-in");
             }
             const note = screen.getByText(words.signedOut, { exact: false });
             expect(note.textContent).toBe(`${words.signedOut} ${words.signIn} ${words.signInTail}`);
             expect(within(note).getByRole("link", { name: words.signIn }).getAttribute("href")).toBe("/sign-in");
             expect(screen.queryByRole("dialog")).toBeNull();
-            expect(screen.queryByText(strings.game.onLists, { exact: false })).toBeNull();
+            expect(screen.queryByText(gameStrings.onLists, { exact: false })).toBeNull();
         });
     });
 
@@ -51,7 +52,7 @@ describe("Your row on a game's page", () => {
             await renderApp("/games/42", gameApp(kind, status));
             const pill = document.querySelector(".bd-game-pill--white") as HTMLElement;
             expect(pill.className).toContain("bd-game-pill--add");
-            expect(pill.textContent).toBe(strings.game.addToCollection);
+            expect(pill.textContent).toBe(gameStrings.addToCollection);
             // It is the only pill of the row that carries the trail.
             expect(document.querySelectorAll(".bd-game-pill--add")).toHaveLength(1);
         },
@@ -68,14 +69,14 @@ describe("Your row on a game's page", () => {
         it("keeps two placeholders in the pills' sizes, with no Share and no buttons", async () => {
             await renderApp("/games/42", gameApp(GameLibraryKind.Unknown));
             expect(document.querySelectorAll(".bd-game-row .bd-game-wait")).toHaveLength(2);
-            expect(screen.queryByRole("button", { name: strings.game.addToCollection })).toBeNull();
+            expect(screen.queryByRole("button", { name: gameStrings.addToCollection })).toBeNull();
             expect(screen.queryByRole("button", { name: /Share/ })).toBeNull();
         });
 
         it("offers to try again when the standing could not be read", async () => {
             const fake = gameApp(GameLibraryKind.Failed);
             await renderApp("/games/42", fake);
-            await userEvent.click(screen.getByRole("button", { name: strings.game.libraryUnavailable }));
+            await userEvent.click(screen.getByRole("button", { name: gameStrings.libraryUnavailable }));
             expect(fake.games[0]?.retryLibrary).toHaveBeenCalledOnce();
         });
     });
@@ -85,14 +86,9 @@ describe("Your row on a game's page", () => {
             await renderApp("/games/42", gameApp(GameLibraryKind.NotInLibrary));
             const row = document.querySelector(".bd-game-row__pills") as HTMLElement;
             const names = [...row.querySelectorAll("button")].map((button) => button.textContent);
-            expect(names).toEqual([
-                strings.game.addToCollection,
-                strings.game.wishlist,
-                words.addToList,
-                strings.share,
-            ]);
+            expect(names).toEqual([gameStrings.addToCollection, gameStrings.wishlist, words.addToList, strings.share]);
             const button = white(words.chooseStatus);
-            expect(button.textContent).toBe(strings.game.addToCollection);
+            expect(button.textContent).toBe(gameStrings.addToCollection);
             expect(button.getAttribute("aria-haspopup")).toBe("dialog");
             expect(button.getAttribute("aria-expanded")).toBe("false");
         });
@@ -100,24 +96,24 @@ describe("Your row on a game's page", () => {
         it("toggles the wishlist in place: one button keeps its node and focus, and only its state changes", async () => {
             const fake = gameApp(GameLibraryKind.NotInLibrary);
             await renderApp("/games/42", fake);
-            const pill = screen.getByRole("button", { name: strings.game.addToWishlist });
+            const pill = screen.getByRole("button", { name: gameStrings.addToWishlist });
             expect(pill.getAttribute("aria-pressed")).toBe("false");
-            expect(pill.textContent).toBe(strings.game.wishlist);
+            expect(pill.textContent).toBe(gameStrings.wishlist);
             pill.focus();
             await userEvent.click(pill);
             expect(fake.games[0]?.toggleWishlist).toHaveBeenCalledOnce();
             act(() => fake.games[0]?.library.set(gameLibraryView(GameLibraryKind.OnWishlist)));
             // The visible words are the name, so speech control can say them.
-            const on = screen.getByRole("button", { name: strings.game.onWishlist });
+            const on = screen.getByRole("button", { name: gameStrings.onWishlist });
             expect(on, "the same element").toBe(pill);
             expect(on.getAttribute("aria-pressed")).toBe("true");
             expect(on.hasAttribute("aria-label")).toBe(false);
-            expect(screen.queryByRole("button", { name: strings.game.addToWishlist })).toBeNull();
+            expect(screen.queryByRole("button", { name: gameStrings.addToWishlist })).toBeNull();
             expect(document.activeElement, "the focus stays").toBe(pill);
             await userEvent.click(pill);
             expect(fake.games[0]?.toggleWishlist).toHaveBeenCalledTimes(2);
             act(() => fake.games[0]?.library.set(gameLibraryView(GameLibraryKind.NotInLibrary)));
-            expect(screen.getByRole("button", { name: strings.game.addToWishlist })).toBe(pill);
+            expect(screen.getByRole("button", { name: gameStrings.addToWishlist })).toBe(pill);
             expect(pill.getAttribute("aria-pressed")).toBe("false");
             expect(document.activeElement).toBe(pill);
         });
@@ -128,7 +124,7 @@ describe("Your row on a game's page", () => {
             const add = white(words.chooseStatus);
             act(() => fake.games[0]?.library.set(gameLibraryView(GameLibraryKind.OnWishlist)));
             expect(white(words.chooseStatus), "not replaced by a status button").toBe(add);
-            expect(add.textContent).toBe(strings.game.addToCollection);
+            expect(add.textContent).toBe(gameStrings.addToCollection);
             expect(add.className).toContain("bd-game-pill--add");
         });
     });
@@ -137,7 +133,7 @@ describe("Your row on a game's page", () => {
         it("keeps Add to collection, named by what it does and not as a wishlist state", async () => {
             await renderApp("/games/42", gameApp(GameLibraryKind.OnWishlist));
             const button = white(words.chooseStatus);
-            expect(button.textContent).toBe(strings.game.addToCollection);
+            expect(button.textContent).toBe(gameStrings.addToCollection);
             expect(button.className).toContain("bd-game-pill--add");
             expect(button.getAttribute("aria-haspopup")).toBe("dialog");
         });
@@ -146,8 +142,8 @@ describe("Your row on a game's page", () => {
             await renderApp("/games/42", gameApp(GameLibraryKind.OnWishlist));
             const row = document.querySelector(".bd-game-row__pills") as HTMLElement;
             expect([...row.querySelectorAll("button")].map((button) => button.textContent)).toEqual([
-                strings.game.addToCollection,
-                strings.game.onWishlist,
+                gameStrings.addToCollection,
+                gameStrings.onWishlist,
                 words.addToList,
                 strings.share,
             ]);
@@ -158,9 +154,9 @@ describe("Your row on a game's page", () => {
         it("moves the focus to the white button when the game enters the collection while the pill has it", async () => {
             const fake = gameApp(GameLibraryKind.NotInLibrary);
             await renderApp("/games/42", fake);
-            screen.getByRole("button", { name: strings.game.addToWishlist }).focus();
+            screen.getByRole("button", { name: gameStrings.addToWishlist }).focus();
             act(() => fake.games[0]?.library.set(gameLibraryView(GameLibraryKind.InCollection, "Playing")));
-            expect(screen.queryByRole("button", { name: strings.game.addToWishlist })).toBeNull();
+            expect(screen.queryByRole("button", { name: gameStrings.addToWishlist })).toBeNull();
             const status = white(words.inCollection(strings.libraryNotice.status.Playing));
             await waitFor(() => expect(document.activeElement).toBe(status));
         });
@@ -177,7 +173,7 @@ describe("Your row on a game's page", () => {
         it("leaves the focus alone when the pill goes for another reason than the collection", async () => {
             const fake = gameApp(GameLibraryKind.NotInLibrary);
             await renderApp("/games/42", fake);
-            screen.getByRole("button", { name: strings.game.addToWishlist }).focus();
+            screen.getByRole("button", { name: gameStrings.addToWishlist }).focus();
             act(() => fake.games[0]?.library.set(gameLibraryView(GameLibraryKind.SignedOut)));
             expect(document.activeElement, "the browser's own fallback").toBe(document.body);
         });
@@ -185,7 +181,7 @@ describe("Your row on a game's page", () => {
         it("does nothing for a press that began on the pill before the game entered the collection", async () => {
             const fake = gameApp(GameLibraryKind.NotInLibrary);
             await renderApp("/games/42", fake);
-            const pill = screen.getByRole("button", { name: strings.game.addToWishlist });
+            const pill = screen.getByRole("button", { name: gameStrings.addToWishlist });
             await userEvent.pointer({ keys: "[MouseLeft>]", target: pill });
             act(() => fake.games[0]?.library.set(gameLibraryView(GameLibraryKind.InCollection, "Playing")));
             await userEvent.pointer({ keys: "[/MouseLeft]", target: pill });
@@ -209,10 +205,10 @@ describe("Your row on a game's page", () => {
             await renderApp("/games/42", fake);
             const prefetch = fake.games[0]?.picker.prefetch;
             prefetch?.mockClear();
-            fireEvent.pointerDown(screen.getByRole("button", { name: strings.game.addToWishlist }));
+            fireEvent.pointerDown(screen.getByRole("button", { name: gameStrings.addToWishlist }));
             expect(prefetch).toHaveBeenCalledWith(42);
             prefetch?.mockClear();
-            screen.getByRole("button", { name: strings.game.addToWishlist }).focus();
+            screen.getByRole("button", { name: gameStrings.addToWishlist }).focus();
             expect(prefetch).toHaveBeenCalledWith(42);
         });
 
@@ -253,10 +249,10 @@ describe("Your row on a game's page", () => {
             const button = white(words.inCollection(strings.libraryNotice.status.Playing));
             expect(button.textContent).toBe(strings.libraryNotice.status.Playing);
             expect(button.className).toContain("bd-game-pill--white");
-            expect(screen.queryByRole("button", { name: strings.game.addToWishlist })).toBeNull();
-            expect(screen.queryByText(strings.game.onLists, { exact: false }), "none for a game on no list").toBeNull();
+            expect(screen.queryByRole("button", { name: gameStrings.addToWishlist })).toBeNull();
+            expect(screen.queryByText(gameStrings.onLists, { exact: false }), "none for a game on no list").toBeNull();
             act(() => fake.games[0]?.lists.set([link("a", "Co-op nights"), link("b", "Favorites")] as never));
-            const line = screen.getByText(strings.game.onLists, { exact: false });
+            const line = screen.getByText(gameStrings.onLists, { exact: false });
             expect(line.textContent).toBe("On your lists: Co-op nights, Favorites");
             expect(within(line).getByRole("link", { name: "Co-op nights" }).getAttribute("href")).toBe("/lists/a");
         });
@@ -269,7 +265,7 @@ describe("Your row on a game's page", () => {
             const fake = gameApp(GameLibraryKind.InCollection, "Playing");
             await renderApp("/games/42", fake);
             act(() => fake.games[0]?.lists.set(four as never));
-            const line = screen.getByText(strings.game.onLists, { exact: false });
+            const line = screen.getByText(gameStrings.onLists, { exact: false });
             expect(within(line).getAllByRole("link")).toHaveLength(2);
             const more = within(line).getByRole("button", { name: words.moreLists(2) });
             expect(more.textContent).toBe(words.more(2));
@@ -292,7 +288,7 @@ describe("Your row on a game's page", () => {
             const fake = gameApp(GameLibraryKind.InCollection, "Playing");
             await renderApp("/games/42", fake);
             act(() => fake.games[0]?.lists.set(four.slice(0, 3) as never));
-            const line = screen.getByText(strings.game.onLists, { exact: false });
+            const line = screen.getByText(gameStrings.onLists, { exact: false });
             expect(within(line).getAllByRole("link")).toHaveLength(2);
             expect(within(line).getByRole("button", { name: words.moreLists(1) }).textContent).toBe(words.more(1));
             act(() => fake.games[0]?.lists.set(four.slice(0, 2) as never));
@@ -539,7 +535,7 @@ describe("Your row on a game's page", () => {
             expect(screen.getByRole("dialog")).toBeTruthy();
             act(() => fake.games[0]?.library.set(gameLibraryView(GameLibraryKind.SignedOut)));
             expect(screen.queryByRole("dialog")).toBeNull();
-            expect(screen.getByRole("link", { name: strings.game.addToCollection }).getAttribute("href")).toBe(
+            expect(screen.getByRole("link", { name: gameStrings.addToCollection }).getAttribute("href")).toBe(
                 "/sign-in",
             );
         });
@@ -559,7 +555,7 @@ describe("Your row on a game's page", () => {
         await renderApp("/games/42", fake);
         const four = [link("a", "Co-op nights"), link("b", "Favorites"), link("c", "Soulslikes"), link("d", "Short")];
         act(() => fake.games[0]?.lists.set(four as never));
-        const line = () => screen.getByText(strings.game.onLists, { exact: false });
+        const line = () => screen.getByText(gameStrings.onLists, { exact: false });
         await userEvent.click(within(line()).getByRole("button", { name: words.moreLists(2) }));
         expect(within(line()).getAllByRole("link")).toHaveLength(4);
         const game = fake.games[0] as FakeApp["games"][number];

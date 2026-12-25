@@ -974,6 +974,9 @@ val webDistribution =
         val pageFile = webPageFile
         val metaBlocks = webPageMetaBlocks
         val pageModules = webPageModules
+        // The banner Home shows while its code loads, which only Home's own page file carries.
+        val homeFrame = file("home-frame.html")
+        inputs.file(homeFrame)
         val sitemap = webSitemap
         val policy = webContentSecurityPolicy
         val scriptProblem = webThemeScriptProblem
@@ -988,7 +991,10 @@ val webDistribution =
         inputs.file(manifestFile)
         doFirst { check(scriptProblem == null) { scriptProblem.orEmpty() } }
         doLast {
-            val shell = destinationDir.resolve(pageFile).readText()
+            // The page's comments are for people who read the source. Only the licence and the markers that the edge
+            // worker and this task look for are sent to visitors.
+            val sourceComment = Regex("""\n *<!--(?! (?:SPDX-|page-meta:)).*?-->""", RegexOption.DOT_MATCHES_ALL)
+            val shell = destinationDir.resolve(pageFile).readText().replace(sourceComment, "")
             val policyTag = Regex("""<meta http-equiv="Content-Security-Policy"\s+content="([^"]*)"""")
             val policies = policyTag.findAll(shell).toList()
             check(policies.size == 1 && policies.single().groupValues[1] == policy) {
@@ -1044,6 +1050,16 @@ val webDistribution =
                             postfix = "\n    <!-- page-code:end -->\n",
                         ) { chunk -> """    <link rel="modulepreload" crossorigin href="$basePath$chunk">""" }
                 }
+            val emptyRoot = """<div id="root"></div>"""
+            check(shell.split(emptyRoot).size == 2) { "index.html needs one empty root" }
+            val frameMarkup =
+                homeFrame
+                    .readText()
+                    .substringAfterLast("-->")
+                    .trim()
+                    .replace("href=\"/", "href=\"$basePath")
+            val filledRoot =
+                """<div id="root"><!-- home-frame:start -->$frameMarkup<!-- home-frame:end --></div>"""
             val closingHead = "</head>"
             metaBlocks.forEach { (file, tags) ->
                 val head = shell.substring(0, startIndex + start.length)
@@ -1051,11 +1067,9 @@ val webDistribution =
                 check(pageWithMeta.split(closingHead).size == 2 && "<!-- page-code:" !in pageWithMeta) {
                     "$file needs one closing head tag and no page-code markers of its own"
                 }
+                val page = pageWithMeta.replace(closingHead, pageCodeBlocks.getValue(file) + closingHead)
                 destinationDir.resolve(file).also { it.parentFile.mkdirs() }.writeText(
-                    pageWithMeta.replace(
-                        closingHead,
-                        pageCodeBlocks.getValue(file) + closingHead,
-                    ),
+                    if (file == pageFile) page.replace(emptyRoot, filledRoot) else page,
                 )
             }
             destinationDir.resolve("sitemap.xml").writeText(sitemap)

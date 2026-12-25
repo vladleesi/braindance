@@ -3,30 +3,35 @@
 import type { BraindanceWeb } from "braindance";
 import { pagePreferences } from "../bridge/preferences";
 import type { Router } from "../router/router";
-import type { Landing } from "./landing";
+import type { Arrival } from "./arrival";
+import { listenForLinkOpens } from "./linkOpens";
 import { createVisitCounting, type VisitCounting } from "./visitCounting";
 
 /**
  * The page's visit counting, started once with the page and before anything is drawn, or null when this build has no
- * measurement ID, which is how counting is switched off: then no box, no link and no Google part exists for the page.
+ * measurement ID, which is how counting is switched off: then no box, no link, no Google part and no listener for
+ * opened links exists for the page.
  */
 export function startVisitCounting({
     app,
     router,
-    landing,
+    arrival,
 }: {
     app: BraindanceWeb;
     router: Router;
-    landing: Landing;
+    arrival: Arrival;
 }): VisitCounting | null {
     const measurementId = import.meta.env.VITE_GA_MEASUREMENT_ID;
     if (!measurementId) return null;
-    return createVisitCounting({
+    const counting = createVisitCounting({
         measurementId,
         analytics: app.analytics,
         choice: pagePreferences().analyticsChoice,
         pages: router,
-        landing,
+        arrival,
         origin: window.location.origin,
     });
+    // Only where counting exists. The shared code's gate drops what it hears until someone allowed counting.
+    if (counting) listenForLinkOpens(app.analytics);
+    return counting;
 }

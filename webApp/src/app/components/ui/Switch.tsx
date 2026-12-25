@@ -2,6 +2,7 @@
 
 import type { ButtonHTMLAttributes, Ref } from "react";
 import { classes } from "./classes";
+import "./formControls.css";
 
 export interface SwitchProps
     extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "role" | "aria-checked" | "type" | "onChange" | "children"> {

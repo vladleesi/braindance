@@ -4,6 +4,7 @@ package dev.vladleesi.braindanceapp.web
 
 import dev.vladleesi.braindanceapp.analytics.AnalyticsGate
 import dev.vladleesi.braindanceapp.ui.auth.BrowserAuthReturn
+import dev.vladleesi.braindanceapp.ui.common.ProjectUrls
 import io.ktor.client.request.HttpRequestData
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
@@ -200,7 +201,7 @@ internal class WebAnalyticsTest : FacadeTest() {
 
                     override fun now() = now
                 }
-            val analytics = WebAnalytics(AnalyticsGate(), clock)
+            val analytics = WebAnalytics(AnalyticsGate(), TEST_WEB, clock)
             val allowed = analytics.choiceToStore(true)
             val denied = analytics.choiceToStore(false)
 
@@ -240,5 +241,156 @@ internal class WebAnalyticsTest : FacadeTest() {
             assertEquals("/lists/:id", analytics.page(PageRef(PageKind.LibraryList, null, listId = LIST_ID))?.path)
             assertEquals("/u/:handle", analytics.page(PageRef(PageKind.User, null, handle = "ann"))?.path)
             assertNull(analytics.page(PageRef(PageKind.Game, null)), "a game page without an ID has no address")
+        }
+
+    private fun BraindanceWeb.sharedWords() =
+        listOf(
+            "$TEST_WEB/games/$GAME_ID" to "game",
+            "$TEST_WEB/giveaway/7" to "giveaway",
+            "$TEST_WEB/events/3" to "event",
+            "$TEST_WEB/events" to "events",
+            "$TEST_WEB/popular" to "games",
+            "$TEST_WEB/all-time" to "games",
+            "$TEST_WEB/lists/$LIST_ID" to "list",
+            "$TEST_WEB/u/pixel_moth/lists/$LIST_ID" to "list",
+            "$TEST_WEB/u/pixel_moth" to "profile",
+            "$TEST_WEB/u/pixel_moth/games?utm_source=x#top" to "profile",
+        ).onEach { (address, _) -> analytics.shared(address, "copy") }
+
+    @Test
+    fun aSharedLinkNamesItsKindFromTheRouteTableAndTheWayItWasShared() =
+        runFacadeTest {
+            val app = page()
+            app.listen()
+
+            val shared = app.sharedWords()
+            for (method in listOf("sheet", "email", "x", "bluesky", "reddit")) {
+                app.analytics.shared("$TEST_WEB/games/$GAME_ID", method)
+            }
+
+            val kinds = heard.take(shared.size).map { it.second.getValue("content_type") }
+            assertEquals(shared.map { it.second }, kinds)
+            assertEquals(shared.map { "copy" }, heard.take(shared.size).map { it.second.getValue("method") })
+            assertEquals(
+                listOf("sheet", "email", "x", "bluesky", "reddit"),
+                heard.drop(shared.size).map { it.second.getValue("method") },
+            )
+            assertEquals(true, heard.all { it.first == "share" && it.second.size == 2 })
+        }
+
+    @Test
+    fun aShareOfAnAddressThatIsNotOursOrAWordThePageMadeUpReportsNothing() =
+        runFacadeTest {
+            val app = page()
+            app.listen()
+
+            val addresses =
+                listOf(
+                    "https://example.test/games/$GAME_ID",
+                    "$TEST_WEB.evil.test/games/$GAME_ID",
+                    "http://app.test/games/$GAME_ID",
+                    "$TEST_WEB/discover",
+                    "$TEST_WEB/",
+                    "$TEST_WEB/games/0",
+                    "$TEST_WEB/u/pixel_moth/lists/not-an-id",
+                    "$TEST_WEB/settings",
+                    "$TEST_WEB/library",
+                    "mailto:a@b.example",
+                    "",
+                )
+            for (address in addresses) {
+                app.analytics.shared(address, "copy")
+            }
+            for (word in listOf("", "Copy", "COPY", "sheet ", "facebook", "game")) {
+                app.analytics.shared("$TEST_WEB/games/$GAME_ID", word)
+            }
+
+            assertEquals(emptyList(), heard)
+        }
+
+    @Test
+    fun theProjectsOwnLinksNameTheirDestinationByTheirExactAddress() =
+        runFacadeTest {
+            val app = page()
+            app.listen()
+            val expected =
+                mapOf(
+                    ProjectUrls.YOUTUBE to "youtube",
+                    ProjectUrls.DISCORD to "discord",
+                    ProjectUrls.REDDIT to "reddit",
+                    ProjectUrls.X to "x",
+                    ProjectUrls.BLUESKY to "bluesky",
+                    ProjectUrls.THREADS to "threads",
+                    ProjectUrls.DEVELOPER_GITHUB to "github",
+                    ProjectUrls.REPOSITORY to "github",
+                    ProjectUrls.RELEASES to "github",
+                    ProjectUrls.SUPPORT_MAIL to "email",
+                    ProjectUrls.supportMail("A problem", "Details") to "email",
+                )
+
+            for ((address, _) in expected) app.analytics.linkOpened(address, null)
+
+            assertEquals(
+                expected.values.toList(),
+                heard.map { it.second.getValue("destination") },
+            )
+            assertEquals(true, heard.all { it.first == "open_link" && it.second.size == 1 })
+        }
+
+    @Test
+    fun aMarkedLinkNamesItsKindAndNoOtherWordOrAddressDoes() =
+        runFacadeTest {
+            val app = page()
+            app.listen()
+
+            for (kind in listOf("giveaway", "store", "game_site", "event")) {
+                app.analytics.linkOpened("https://store.example/anything?id=1", kind)
+            }
+            // A marker that is none of the four is ignored, and the address then decides, as for any other link.
+            for (word in listOf("discord", "Giveaway", "", "x", "github")) {
+                app.analytics.linkOpened("https://store.example/anything", word)
+            }
+            val addresses =
+                listOf(
+                    ProjectUrls.PRIVACY_POLICY,
+                    ProjectUrls.TERMS,
+                    ProjectUrls.LICENSES,
+                    ProjectUrls.THIRD_PARTY_NOTICES,
+                    ProjectUrls.IGDB,
+                    ProjectUrls.GAMERPOWER,
+                    "${ProjectUrls.DISCORD}/",
+                    "${ProjectUrls.X}?ref=1",
+                    "${ProjectUrls.REPOSITORY}/issues",
+                    "${ProjectUrls.SUPPORT_MAIL}.evil.test",
+                    "mailto:other@braindancegg.com",
+                    "$TEST_WEB/games/$GAME_ID",
+                    "/games/$GAME_ID",
+                    "",
+                )
+            for (address in addresses) {
+                app.analytics.linkOpened(address, null)
+            }
+            app.analytics.linkOpened(ProjectUrls.DISCORD, "store")
+
+            assertEquals(
+                listOf("giveaway", "store", "game_site", "event", "store"),
+                heard.map { it.second.getValue("destination") },
+            )
+        }
+
+    @Test
+    fun aShareOrAnOpenedLinkBeforeStartOrAfterStopIsNeverHeardNorKept() =
+        runFacadeTest {
+            val app = page()
+
+            app.analytics.shared("$TEST_WEB/games/$GAME_ID", "copy")
+            app.analytics.linkOpened(ProjectUrls.DISCORD, null)
+            app.listen()
+            app.analytics.stop()
+            app.analytics.shared("$TEST_WEB/games/$GAME_ID", "copy")
+            app.analytics.linkOpened(ProjectUrls.DISCORD, null)
+            app.listen()
+
+            assertEquals(emptyList(), heard)
         }
 }

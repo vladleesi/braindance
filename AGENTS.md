@@ -208,6 +208,10 @@ Retain the [MIT notice](LICENSES/Agent-guidelines-MIT.txt) and [attribution](THI
   braindance-backend: as a supplement in the matching guidance file and in the code. Importing the agent-guidelines
   release that holds it still needs the owner's approval, and that import removes supplements it makes redundant. A rule
   the owner says is for Braindance only goes into this repository's guidance and code, and not into agent-guidelines.
+- Client analytics has one event for one action on Android, iOS, and web: one class in `core`'s `analytics` package,
+  with the same name, parameters, and meaning everywhere. Never add a second event or a platform's own variant for an
+  action that has one. Report a new event on every platform that counts, in the same change, and document it in
+  `docs/analytics.md`.
 - State reasonable assumptions. Use focused reads and concise plans, output, and updates. Use an isolated copy
   when an audit tool needs to write files.
 - For product decisions, give one recommendation, its strongest drawback, and the evidence that would change it.
@@ -260,6 +264,7 @@ If required guidance is unavailable, stop the affected action and report the gap
 | Code changes, builds, changed behavior, interactive workflow, broad UI redesign, tests, failed or flaky checks, service fakes, migration, packaging, integration risks, or delivery and deployment verification | testing.md |
 | Kotlin, Gradle, Android, or Multiplatform | kotlin.md |
 | Compose UI, rendering, Baseline Profiles, or host integration | compose.md; for UI read `docs/design/README.md`, for brand work also `docs/branding/README.md` |
+| Analytics events, visit counting, or campaign links | `docs/analytics.md`; security.md |
 | Python code, interpreter, packaging, or dependencies | python.md |
 | Browser UI (the web app's React UI and Kotlin facade), navigation, assets, or public pages | frontend.md; for web app code, static files, builds, npm or Kotlin/JS upgrades, or delivery also web-app.md |
 | About, Links, Roadmap or legal pages, user-visible frontend versions, platform/feature/milestone changes, or privacy and service changes | public-pages.md |

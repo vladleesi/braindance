@@ -19,6 +19,8 @@ export const cardSizes = {
     weekCover: "(width < 37.5em) 132px, 160px",
     gridCover: "(width < 37.5em) 33vw, (width < 64em) 20vw, 180px",
     art: "(width < 37.5em) 100vw, 320px",
+    eventShelf: "(width < 37.5em) 260px, 306px",
+    eventGrid: "(width < 38em) 100vw, 400px",
 } as const;
 
 /** The line under a game's title, as Kotlin labels it: why it is popular, or its release year. */
@@ -149,7 +151,15 @@ export function eventDate(event: EventCard): string {
  * An event's art card: its logo, or the date plate when it has none, with its status as a tag. "Live now" is yellow and
  * "Ended" is ink. An event still to come has no tag, since its line under the title says when.
  */
-export function EventArt({ event, lazy = true }: { event: EventCard; lazy?: boolean }) {
+export function EventArt({
+    event,
+    sizes = cardSizes.eventShelf,
+    lazy = true,
+}: {
+    event: EventCard;
+    sizes?: string;
+    lazy?: boolean;
+}) {
     const status = event.status.name;
     return (
         <CoverCard
@@ -159,7 +169,7 @@ export function EventArt({ event, lazy = true }: { event: EventCard; lazy?: bool
             image={event.logo}
             empty={event.startDateIso ? <DatePlate iso={event.startDateIso} /> : undefined}
             aspect="art"
-            sizes={cardSizes.art}
+            sizes={sizes}
             lazy={lazy}
             className="bd-card--event"
             tags={

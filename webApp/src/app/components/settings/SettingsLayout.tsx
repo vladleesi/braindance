@@ -54,7 +54,7 @@ export function SettingsLayout({
     const aside = useRef<HTMLDivElement>(null);
     // The links stay in view beside the part only while all of them fit the window, so Tab never lands on one that is
     // off screen (small windows, large text). A taller column goes with the page.
-    useStickyRail(aside, !phone, true);
+    useStickyRail(aside, !phone);
     const head = (
         <header className="bd-settings__head">
             <div className="bd-settings__head-text">

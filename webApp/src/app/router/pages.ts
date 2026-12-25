@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import type { PageKind, PageRef } from "braindance";
-import type { ComponentType, LazyExoticComponent } from "react";
+import type { ComponentType } from "react";
 import { securityPage } from "../components/settings/securityLoader";
 import { type RetryableLazy, retryableLazy } from "./retryableLazy";
 
@@ -107,8 +107,13 @@ export function pageFrame(page: PageRef | null): PageFrame {
     return part === "Profile" || part === "Security" ? { ...spec, bottomNav: false } : spec;
 }
 
-export function pageComponent(page: PageRef | null): LazyExoticComponent<ComponentType<PageProps>> {
+export function pageComponent(page: PageRef | null): ComponentType<PageProps> {
     return components[pageName(page)].component;
+}
+
+/** Loads the code of [page], so it draws at once, without the loading state in between. */
+export function preloadPage(page: PageRef | null): Promise<void> {
+    return components[pageName(page)].preload();
 }
 
 /** Makes every page whose code failed to load load it again the next time it is drawn. */

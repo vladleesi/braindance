@@ -308,16 +308,22 @@ describe("The startup script of index.html and the preferences", () => {
     const html = readFileSync(resolve(import.meta.dirname, "../../../index.html"), "utf8");
     const script = html.match(/<script>([\s\S]*?)<\/script>/)?.[1] ?? "";
 
-    /** Runs the page's own script in a sandbox that has only what it reads, and returns the theme it painted. */
-    function paint(stored: Record<string, string>, systemDark: boolean): "light" | "dark" {
+    /** Runs the page's own script in a sandbox that has only what it reads, and returns what it set on the page. */
+    function run(stored: Record<string, string>, systemDark: boolean, search = ""): Record<string, string> {
         const dataset: Record<string, string> = {};
         const sandbox = {
             localStorage: { getItem: (key: string) => stored[key] ?? null },
             matchMedia: () => ({ matches: systemDark }),
+            location: { search },
             document: { documentElement: { dataset }, querySelector: () => ({ content: "" }) },
         };
         runInNewContext(script, sandbox);
-        return dataset.theme === "light" ? "light" : "dark";
+        return dataset;
+    }
+
+    /** The theme the script painted. */
+    function paint(stored: Record<string, string>, systemDark: boolean): "light" | "dark" {
+        return run(stored, systemDark).theme === "light" ? "light" : "dark";
     }
 
     it("is found", () => {
@@ -344,6 +350,15 @@ describe("The startup script of index.html and the preferences", () => {
                 const expected = mode === "light" ? "light" : mode === "dark" ? "dark" : systemDark ? "dark" : "light";
                 expect(paint(stored, systemDark), `${JSON.stringify(stored)} systemDark=${systemDark}`).toBe(expected);
             }
+        }
+    });
+
+    it("marks only the return of an unfinished sign-in, which hides Home's ready-made banner", () => {
+        for (const search of ["?auth_error=account_exists", "?mfa_required=1&mfa_methods=totp", "?a=1&auth_error=x"]) {
+            expect(run({}, true, search), search).toHaveProperty("signInReturn");
+        }
+        for (const search of ["", "?complete=1", "?utm_source=youtube", "?q=auth_error"]) {
+            expect(run({}, true, search), search).not.toHaveProperty("signInReturn");
         }
     });
 });

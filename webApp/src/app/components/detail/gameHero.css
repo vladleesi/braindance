@@ -119,19 +119,16 @@
     visibility: hidden;
 }
 
-/* Parallax: while the hero scrolls away, the picture moves at a little over half the page's speed. The browser runs it
-   from the scroll position on the compositor. Browsers without scroll-driven animations, and anyone who asks for
+/* Parallax: from the first pixel of scrolling until the band is gone, the picture moves at a little over half the page's
+   speed. The browser runs it from the page's scroll position on the compositor. A view() timeline would start only once
+   the whole hero could no longer fit the window, so late in a low one. Browsers without scroll-driven animations, and anyone who asks for
    less motion, see the picture still. */
-@supports (animation-timeline: view()) {
+@supports (animation-timeline: scroll()) {
     @media (prefers-reduced-motion: no-preference) {
-        .bd-game-hero {
-            view-timeline: --bd-game-hero block;
-        }
-
         .bd-game-hero__art {
             animation: bd-game-parallax linear both;
-            animation-timeline: --bd-game-hero;
-            animation-range: exit 0% exit 100%;
+            animation-timeline: scroll(root block);
+            animation-range: 0px var(--bd-game-band);
         }
     }
 }

@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 /** What the visit arrived with: the campaign in the address, and where the visitor came from. */
-export interface Landing {
+export interface Arrival {
     /** The campaign as a query string such as `utm_source=youtube&utm_campaign=launch`, or empty for none. */
     readonly campaign: string;
     /** The origin of the site that linked here, or empty for none, for ourselves and for sign-in pages of others. */
     readonly referrer: string;
 }
 
-export const NO_LANDING: Landing = { campaign: "", referrer: "" };
+export const NO_ARRIVAL: Arrival = { campaign: "", referrer: "" };
 
 const CAMPAIGN_NAMES = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"];
 /** What a campaign value may be, so that an email address or a long text never passes. */
@@ -21,7 +21,7 @@ const SIGN_IN_HOSTS = ["accounts.google.com", "appleid.apple.com"];
  * query. [search] is the address's query, [referrer] the browser's, and [ownOrigins] this site's own origins and its
  * API's. Only the five `utm_*` names with an allowed value pass, and the referrer is cut to its origin.
  */
-export function readLanding(search: string, referrer: string, ownOrigins: readonly string[]): Landing {
+export function readArrival(search: string, referrer: string, ownOrigins: readonly string[]): Arrival {
     const found = new URLSearchParams(search);
     const kept = new URLSearchParams();
     for (const name of CAMPAIGN_NAMES) {

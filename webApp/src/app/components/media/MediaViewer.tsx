@@ -4,9 +4,9 @@ import "./media.css";
 import type { MediaItem } from "braindance";
 import { type KeyboardEvent, type Ref, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { strings } from "../../strings";
 import { usePhoneLayout } from "../browse/PageParts";
 import { PlayGlyph } from "../detail/DetailParts";
+import { mediaStrings } from "../detail/detailStrings";
 import { MediaThumb, mediaLabel } from "../detail/GameSections";
 import { classes } from "../ui/classes";
 import { Icon, type IconName } from "../ui/Icon";
@@ -131,20 +131,20 @@ export default function MediaViewer({ gameName, items, index, onIndex, autoplay,
     const label = mediaLabel(item);
     const imageAlt =
         item.kind.name === "Video"
-            ? strings.media.videoOf(gameName, item.number, item.count)
-            : strings.media.screenshotOf(gameName, item.number, item.count);
+            ? mediaStrings.videoOf(gameName, item.number, item.count)
+            : mediaStrings.screenshotOf(gameName, item.number, item.count);
     const watch = item.watchUrl && (
         <ExternalTextLink href={item.watchUrl} className="bd-text-link--right bd-viewer__watch">
-            {strings.media.watchOnYouTube}
+            {mediaStrings.watchOnYouTube}
         </ExternalTextLink>
     );
     const sizes = (
         <fieldset className="bd-segmented">
-            <legend className="bd-visually-hidden">{strings.media.imageSize}</legend>
+            <legend className="bd-visually-hidden">{mediaStrings.imageSize}</legend>
             {(
                 [
-                    [false, strings.media.fit, strings.media.fitDescription],
-                    [true, strings.media.fill, strings.media.fillDescription],
+                    [false, mediaStrings.fit, mediaStrings.fitDescription],
+                    [true, mediaStrings.fill, mediaStrings.fillDescription],
                 ] as const
             ).map(([value, text, description]) => (
                 <label key={text} title={description} className={classes(fill === value && "is-selected")}>
@@ -164,8 +164,8 @@ export default function MediaViewer({ gameName, items, index, onIndex, autoplay,
         <ViewerButton
             ref={closeButton}
             icon="close"
-            label={strings.media.close}
-            title={strings.media.closeHint}
+            label={mediaStrings.close}
+            title={mediaStrings.closeHint}
             onClick={onClose}
         />
     );
@@ -173,7 +173,7 @@ export default function MediaViewer({ gameName, items, index, onIndex, autoplay,
         <div className="bd-viewer__titles">
             <h2 className="bd-viewer__title">{gameName}</h2>
             <span className="bd-viewer__sub">
-                {label} · {strings.media.position(position + 1, items.length)}
+                {label} · {mediaStrings.position(position + 1, items.length)}
             </span>
         </div>
     );
@@ -183,7 +183,7 @@ export default function MediaViewer({ gameName, items, index, onIndex, autoplay,
             ref={dialog}
             role="dialog"
             aria-modal="true"
-            aria-label={strings.media.dialog(gameName)}
+            aria-label={mediaStrings.dialog(gameName)}
             tabIndex={-1}
             className={classes("bd-viewer", phone && "bd-viewer--phone")}
             onKeyDown={onKeyDown}
@@ -203,8 +203,8 @@ export default function MediaViewer({ gameName, items, index, onIndex, autoplay,
                         {document.fullscreenEnabled && (
                             <ViewerButton
                                 icon={fullScreen ? "exitFullScreen" : "fullScreen"}
-                                label={fullScreen ? strings.media.exitFullScreen : strings.media.enterFullScreen}
-                                title={fullScreen ? strings.media.exitFullScreen : strings.media.enterFullScreen}
+                                label={fullScreen ? mediaStrings.exitFullScreen : mediaStrings.enterFullScreen}
+                                title={fullScreen ? mediaStrings.exitFullScreen : mediaStrings.enterFullScreen}
                                 onClick={toggleFullScreen}
                             />
                         )}
@@ -216,7 +216,7 @@ export default function MediaViewer({ gameName, items, index, onIndex, autoplay,
                 {!phone && (
                     <ViewerButton
                         icon="chevronLeft"
-                        label={strings.media.previous}
+                        label={mediaStrings.previous}
                         disabled={position === 0}
                         onClick={() => go(position - 1)}
                     />
@@ -245,7 +245,7 @@ export default function MediaViewer({ gameName, items, index, onIndex, autoplay,
                                     <button
                                         type="button"
                                         className="bd-play"
-                                        aria-label={strings.media.play(item.number, item.count)}
+                                        aria-label={mediaStrings.play(item.number, item.count)}
                                         onClick={() => setPlaying(item.key)}
                                     >
                                         <PlayGlyph size={phone ? 22 : 26} />
@@ -253,7 +253,7 @@ export default function MediaViewer({ gameName, items, index, onIndex, autoplay,
                                 )}
                                 {video && !phone && (
                                     <Tag tone="ink" decorative className="bd-media-source">
-                                        {strings.media.youTube}
+                                        {mediaStrings.youTube}
                                     </Tag>
                                 )}
                             </>
@@ -263,7 +263,7 @@ export default function MediaViewer({ gameName, items, index, onIndex, autoplay,
                 {!phone && (
                     <ViewerButton
                         icon="chevronRight"
-                        label={strings.media.next}
+                        label={mediaStrings.next}
                         disabled={position === items.length - 1}
                         onClick={() => go(position + 1)}
                     />

@@ -162,6 +162,10 @@ function notFoundPages(): Plugin {
         "/library/dropped",
         "/library/wishlist",
         "/library/lists",
+        "/about",
+        "/changelog",
+        "/roadmap",
+        "/links",
         // Deprecated since 0.40.0: /profile and /account go with legacyPaths in AppPage.kt.
         "/profile",
         "/sign-in",
@@ -171,7 +175,9 @@ function notFoundPages(): Plugin {
         "/settings/security",
         "/settings/appearance",
     ]);
+    const release = /^\/changelog\/[0-9]+\.[0-9]+\.[0-9]+$/;
     const detail = /^\/(?:games|game|events|giveaway)\/([1-9][0-9]{0,9})$/;
+    const profile = /^\/u\/[a-z0-9_]{3,30}(?:\/(?:games|wishlist|lists(?:\/[0-9a-f-]{36})?))?$/i;
     const list =
         /^\/lists\/(?!0{8}-0{4}-0{4}-0{4}-0{12}$)[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
     return {
@@ -187,7 +193,8 @@ function notFoundPages(): Plugin {
                 if (!url.pathname.startsWith(`${prefix}/`)) return next();
                 const path = url.pathname.slice(prefix.length) || "/";
                 const id = detail.exec(path)?.[1];
-                if (screens.has(path) || list.test(path) || (id && Number(id) <= 2147483647)) return next();
+                const known = [release, list, profile].some((pattern) => pattern.test(path));
+                if (screens.has(path) || known || (id && Number(id) <= 2147483647)) return next();
                 const page = publicDir ? resolve(publicDir, "404.html") : "";
                 if (!page || !existsSync(page)) return next();
                 response.statusCode = 404;

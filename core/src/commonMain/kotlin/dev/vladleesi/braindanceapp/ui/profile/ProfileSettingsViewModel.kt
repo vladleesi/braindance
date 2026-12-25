@@ -3,6 +3,9 @@
 package dev.vladleesi.braindanceapp.ui.profile
 
 import androidx.lifecycle.viewModelScope
+import dev.vladleesi.braindanceapp.analytics.Analytics
+import dev.vladleesi.braindanceapp.analytics.AnalyticsEvent
+import dev.vladleesi.braindanceapp.analytics.PublicContent
 import dev.vladleesi.braindanceapp.data.auth.AuthRepository
 import dev.vladleesi.braindanceapp.data.auth.AuthState
 import dev.vladleesi.braindanceapp.data.library.LibraryReadFailure
@@ -30,11 +33,13 @@ import kotlinx.coroutines.launch
  * values for Discard and Save ([ProfileRules.isChanged]). A switch saves at once, one field alone. Tapped again while a
  * save is on its way, the last choice wins and goes out after the one in flight. A failure puts the switch back and
  * says why, and a failure that leaves the truth open (offline, a server error) reads the settings again in the
- * background. An answer that comes after another account signed in is dropped.
+ * background. An answer that comes after another account signed in is dropped. [analytics] hears of the profile
+ * becoming public once the backend confirmed it, and of no other switch.
  */
 class ProfileSettingsViewModel(
     private val profiles: ProfileRepository,
     private val auth: AuthRepository,
+    private val analytics: Analytics = Analytics.None,
 ) : ScreenViewModel() {
     private val read = MutableStateFlow<Read>(Read.Idle)
     private val wanted = MutableStateFlow<Map<ProfileSwitch, Boolean>>(emptyMap())
@@ -183,6 +188,10 @@ class ProfileSettingsViewModel(
                 ) {
                     is ProfileResult.Done -> {
                         if (epoch != started) return
+                        // This switch is sent only when its choice differs from what was last known, so an answer of
+                        // public is news. What the backend answers decides, never the press.
+                        val becamePublic = switch == ProfileSwitch.Public && result.value.isPublic
+                        if (becamePublic) analytics.track(AnalyticsEvent.MakePublic(PublicContent.Profile))
                         current = result.value
                         read.value = Read.Done(result.value, started)
                     }

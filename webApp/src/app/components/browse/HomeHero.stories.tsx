@@ -84,5 +84,5 @@ export const LongRanks = meta.story({
     },
 });
 
-/** While Home's sections load: one placeholder in the hero's size, as the loading board has it. */
+/** While Home's sections load: the words and the buttons, with room for the covers and the counts. */
 export const Loading = meta.story({ args: { hero: null } });

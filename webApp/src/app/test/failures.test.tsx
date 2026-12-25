@@ -5,6 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { DetailPhase } from "braindance";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../App";
+import { gameStrings, mediaStrings } from "../components/detail/detailStrings";
 import { Router } from "../router/router";
 import { strings } from "../strings";
 import { type FakeApp, fakeApp, gamePage, gameView } from "../testing/fakes";
@@ -124,18 +125,16 @@ describe("A media viewer whose code cannot load", () => {
         const length = window.history.length;
         fail.viewer = 1;
 
-        await userEvent.click(screen.getByRole("button", { name: strings.game.openFullScreen }));
-        await waitFor(() =>
-            expect(document.querySelector(".bd-toast")?.textContent).toContain(strings.media.notLoaded),
-        );
+        await userEvent.click(screen.getByRole("button", { name: gameStrings.openFullScreen }));
+        await waitFor(() => expect(document.querySelector(".bd-toast")?.textContent).toContain(mediaStrings.notLoaded));
         await waitFor(() => expect(router.getLocation().overlay).toBeNull());
         expect(screen.queryByRole("dialog")).toBeNull();
         expect(screen.getByRole("heading", { level: 1, name: "Phantom Blade Zero" })).toBeTruthy();
         expect(window.location.pathname).toBe("/games/42");
 
-        await userEvent.click(screen.getByRole("button", { name: strings.game.openFullScreen }));
-        const dialog = await screen.findByRole("dialog", { name: strings.media.dialog("Phantom Blade Zero") });
-        await userEvent.click(within(dialog).getByRole("button", { name: strings.media.close }));
+        await userEvent.click(screen.getByRole("button", { name: gameStrings.openFullScreen }));
+        const dialog = await screen.findByRole("dialog", { name: mediaStrings.dialog("Phantom Blade Zero") });
+        await userEvent.click(within(dialog).getByRole("button", { name: mediaStrings.close }));
         await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
         expect(window.history.length).toBe(length + 1);
         expect(router.getLocation().path).toBe("/games/42");

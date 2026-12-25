@@ -13,6 +13,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -85,7 +86,7 @@ class SessionDropTest : SessionRefreshTestBase() {
             signIn(watching.manager)
             watching.seen.clear()
 
-            assertTrue(watching.manager.adoptCookieSession())
+            assertNotNull(watching.manager.adoptCookieSession())
 
             assertEquals(
                 listOf("ended while ${AuthState.SignedIn("u")}"),
@@ -103,7 +104,7 @@ class SessionDropTest : SessionRefreshTestBase() {
             signIn(watching.manager)
             watching.seen.clear()
 
-            assertTrue(watching.manager.adoptCookieSession())
+            assertNotNull(watching.manager.adoptCookieSession())
 
             assertEquals(1, watching.seen.size, "a new sign-in starts clean, whoever it is: ${watching.seen}")
         }
@@ -400,7 +401,7 @@ class SessionDropTest : SessionRefreshTestBase() {
             held.release.complete(Unit)
             writing.join()
 
-            assertEquals(false, adopting.await(), "the sign-in began before the drop, so it ends with nothing")
+            assertNull(adopting.await(), "the sign-in began before the drop, so it ends with nothing")
             assertEquals(0, backend.refreshes, "no refresh was sent after the drop")
             assertEquals(AuthState.SignedOut, manager.state.value)
         }

@@ -38,7 +38,7 @@ function counting(stored: string | null = null): VisitCounting {
         },
         choice: createPreferences(new EventTarget()).analyticsChoice,
         pages: new Router({ resolve: () => null, canonicalPath: () => "/" }, window, "/"),
-        landing: { campaign: "", referrer: "" },
+        arrival: { campaign: "", referrer: "" },
         origin: window.location.origin,
         load: () => new Promise(() => {}),
     });

@@ -205,8 +205,8 @@ every page without a hero.
   of Settings until Kotlin knows the username. The column stays in view (`useStickyRail`, 24 px under the header) only
   while all of it fits the window. A taller one scrolls with the page, because a stuck column that is taller than the
   window always has links off screen that Tab can still reach. It decides again when the lists arrive, when one is added
-  or removed, and when the window or the text size changes. The game page's rail follows the window instead and keeps
-  its end in view, and the giveaway's Details card does too, since its only link is the last thing in it. Under 900 px
+  or removed, and when the window or the text size changes. The giveaway's Details card follows the same rule, and the
+  game page's rail never sticks. Under 900 px
   it is the full width above the content, static, with its links in one wrapping row 4 px apart and the content 32 px
   below. The content opens with the part's name as a 22 px `h2` and its `Count` in a 44 px row, 24 px above the toolbar
   and the games. An opened list has its name as the `h1`, the Public or Private tag, 40 px Share and Edit, and its
@@ -232,10 +232,9 @@ every page without a hero.
   the game hero). It names the parents only ("Home / Gaming events"), with the page itself as hidden text, and its links
   are 44 px targets that draw 24. Other pages show the way back as the running head. Phones show Back in its place.
 - **Game details.** A main column (Overview, Media, Storyline and Related, Similar games) and a `detailsRailWidth`
-  300 dp rail: Where to buy, Time to beat, About. On the web the rail stays in view while the main column scrolls: 24
-  px under the header when it fits the window, and otherwise with its end 24 px above the window's bottom edge, once
-  the page has scrolled it into view. On the web the rail stands beside the text and stays in view only from 1012 px
-  (63.25em), and from 600 to 1011 px it is under the main column, full width, its cards in a wrapping row of at least
+  300 dp rail: Where to buy, Time to beat, About. On the web the rail scrolls with the page, always: its height differs
+  by game and grows as it loads, so a rail that stuck did so for some games and windows only. It stands beside the text
+  from 1012 px (63.25em), and from 600 to 1011 px it is under the main column, full width, its cards in a wrapping row of at least
   200 px each (web only). Phones and the apps
   use one column: Overview, Media, Where to buy, Time to beat, About, Storyline and Related, Similar games. The media
   thumbnails sit beside the preview when its section is 880 px wide or more, and under it otherwise.
@@ -284,7 +283,7 @@ content, so the picture holds still while "+N more" opens a row, and the pills i
 bare picture. On a wide layout the title block sits on a shade tied to its text: clear 80, 96 or 112 px above its first
 line (by the classes above), 80% Ink at it, and Ink 16 px past its last, and the band's last 32 px fade to Ink under it.
 Phones keep the picture's own scrim, and their title starts 8 px below the band. The parallax moves the picture by 45%
-of the band. Order beside the cover: the web's trail (above the title, without the game's own name, which stays for
+of the band, from the first pixel of scrolling until the band is gone. Order beside the cover: the web's trail (above the title, without the game's own name, which stays for
 screen readers), status tags, the title, "Remake of …", the strap line, the editions, your row, the lists line, the
 platforms with the genre chips. The scores sit under the cover from 1280 px and after the genres below it. Phones put
 Back and Share over the picture and the tag above the title. Tablets in Android and iOS use the computer's hero with no
@@ -436,11 +435,10 @@ and 24 on phones). The numbers are 32 px, 22 on phones. No board draws 600 to 75
 stack with the tablet's covers, and no board draws 900 to 1099 px, where the banner keeps the 760 to 899 size: with
 the 140 px covers the text column was too narrow for its headline. With the poster headline it is 609 px tall at 900
 px, 586 at 1000 and 526 from 1050, and 598 at 1440. The labels also go under their numbers while the text column is
-under 28rem, which holds up to about 966 px. Until its sections answer, the banner is one placeholder of about its
-size (598 px from 1280, 534 from 1100, 585 from 900 to 1099, 623 from 760, 809 from 600, 677 on phones and 770 under
-360), measured at 1440, 1180, 1000, 820, 700, 390 and 320 px, and holds through a refresh. The text decides the real
-height, so the placeholder is within about 60 px of it at most widths and up to about 100 px lower from 760 to 810 px,
-which shifts the page by little (0.015 at 768 px). A count whose section failed is left out.
+under 28rem, which holds up to about 966 px. Its words and buttons need no data, so they show at once, already in Home's
+page file before the code arrives (`webApp/home-frame.html`, which a test keeps equal to `HomeHero`). Until its sections
+answer, the covers are empty plates and the counts' room is kept unseen, so nothing moves when they arrive, except where
+a count is left out. It holds through a refresh. A count whose section failed is left out.
 
 **Poster headline (web only).** The headline of Home and About (`PosterHeading.tsx`): Poppins 700 italic capitals,
 line height 0.94, letter spacing -0.04em, `heroText` white, in three lines broken by hand, the last with the logo's
@@ -476,8 +474,8 @@ px it stacks (padding 20, 16 apart, BD 72 px on top, the line across the note, t
 phones) with the shorter words. The button's label may wrap on phones, which only large text does, since it would
 otherwise leave the button. The close button is 44 px with an 18 px icon, 12 px from the top and right (6 on
 phones), named and titled "Hide this note". The note is there from the first frame, also while Home loads, fails or is
-offline, so it never appears late. The banner above it is a placeholder of about its size until its sections answer, so
-what is under the note can still shift a little when they do.
+offline, so it never appears late. The banner above it keeps the room of its covers and counts until its sections
+answer, so the note stays where it is.
 
 Closing it stores the build's stage, `android-alpha` (`braindance.developmentNoteHidden`, a short word, in
 `bridge/preferences.ts`), and puts focus on the page's heading without scrolling. The note shows unless the stored word

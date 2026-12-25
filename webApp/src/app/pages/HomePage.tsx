@@ -39,13 +39,10 @@ export default function HomePage(_: PageProps) {
     // never drawn, and an open one holds its place in its final size while the rest loads.
     const note = usePreferences().developmentNote;
     const noteShown = useObservable(note.state) !== developmentStage;
-    // Set when the note was closed while the banner's placeholder stood in, whose heading is replaced by the real one.
-    const refocus = useRef(false);
     const hideNote = () => {
         note.hide(developmentStage);
         // The close button leaves with the note, so focus goes to the heading it sat under, without scrolling.
         focusHeading(page);
-        refocus.current = hero === null;
     };
     useDocumentTitle(strings.homeDocumentTitle);
     useEffect(() => {
@@ -58,13 +55,6 @@ export default function HomePage(_: PageProps) {
     const readyHero = useMemo(() => homeHeroOf(view), [view]);
     const [hero, setHero] = useState<HomeHeroModel | null>(readyHero);
     if (readyHero && readyHero !== hero) setHero(readyHero);
-    // The placeholder's heading went with the placeholder, and focus fell to the page. It goes to the real heading
-    // unless someone has moved it elsewhere since.
-    useEffect(() => {
-        if (!hero || !refocus.current) return;
-        refocus.current = false;
-        if (document.activeElement === document.body) focusHeading(page);
-    }, [hero]);
     const firstLoad = [view.popular, view.releasingThisWeek, view.anticipated, view.giveaways, view.events].every(
         (shelf) => shelf.status.name === "Loading",
     );

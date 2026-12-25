@@ -5,6 +5,7 @@ import type { EventCard, GiveawayCard } from "braindance";
 import { EventStatusKey } from "braindance";
 import { describe, expect, it } from "vitest";
 import { EventArt, GameCover, GiveawayArt } from "../components/browse/cards";
+import { giveawayStrings } from "../components/detail/detailStrings";
 import { Tag } from "../components/ui/Tag";
 import { RouterProvider } from "../router/RouterContext";
 import { Router } from "../router/router";
@@ -94,7 +95,7 @@ describe("A giveaway card's tags", () => {
     it("has no Free tag, and shows its kind alone as an ink tag at the left edge", () => {
         const container = inRouter(<GiveawayArt giveaway={giveaway(1)} />);
         expect(tags(container)).toEqual([{ text: "Game", tone: "ink", end: false }]);
-        expect(container.textContent).not.toContain(strings.giveaway.free);
+        expect(container.textContent).not.toContain(giveawayStrings.free);
     });
 
     it("marks one that ends tomorrow in yellow at the left, and moves its kind to the right edge", () => {

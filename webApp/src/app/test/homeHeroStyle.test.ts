@@ -172,18 +172,27 @@ describe("The Home banner by screen class", () => {
         }
     });
 
-    it("holds its place while loading in about the banner's own height at each class", () => {
-        const heights: Array<[number[], string]> = [
-            [WIDE, "598px"],
-            [TWO_COLUMNS, "534px"],
-            [TWO_COLUMNS_NARROW, "623px"],
-            [TWO_COLUMNS_MIDDLE, "585px"],
-            [STACKED_TABLET, "809px"],
-            [[360, 390, 599], "677px"],
-            [[320, 359], "770px"],
-        ];
-        for (const [widths, height] of heights) {
-            for (const width of widths) expect(at(width, ".bd-hero-placeholder", "height"), `${width}`).toBe(height);
+    it("keeps the counts' room while loading, unseen, and gives the link its own line on phones only", () => {
+        for (const width of [...PHONE, ...STACKED_TABLET, ...TWO_COLUMNS_NARROW, ...TWO_COLUMNS, ...WIDE]) {
+            expect(at(width, ".bd-hero__today--loading", "visibility"), `${width}`).toBe("hidden");
+            expect(at(width, ".bd-hero__today--loading", "display"), `${width}`).toBeUndefined();
+            expect(at(width, ".bd-hero__today--loading .bd-hero__counts", "flex-wrap"), `${width}`).toBe("nowrap");
+        }
+        for (const width of PHONE) expect(at(width, ".bd-hero__about-row", "flex-basis"), `${width}`).toBe("100%");
+        for (const width of [...STACKED_TABLET, ...TWO_COLUMNS_NARROW, ...TWO_COLUMNS, ...WIDE]) {
+            expect(at(width, ".bd-hero__about-row", "flex-basis"), `${width}`).toBeUndefined();
+        }
+    });
+
+    it("gives the page file's banner one empty header bar, the phone's under 600 px", () => {
+        const phoneBar = ".bd-home-frame__phone-bar.bd-mobile-header";
+        for (const width of PHONE) {
+            expect(at(width, ".bd-home-frame__bar", "display"), `${width}`).toBe("none");
+            expect(at(width, phoneBar, "display"), `${width}`).toBe("flex");
+        }
+        for (const width of [...STACKED_TABLET, ...TWO_COLUMNS_NARROW, ...TWO_COLUMNS, ...WIDE]) {
+            expect(at(width, ".bd-home-frame__bar", "display"), `${width}`).toBeUndefined();
+            expect(at(width, phoneBar, "display"), `${width}`).toBe("none");
         }
     });
 

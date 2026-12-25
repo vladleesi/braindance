@@ -17,6 +17,7 @@ import { FallbackPlate } from "../ui/FallbackPlate";
 import { imageSrc, imageSrcSet } from "../ui/images";
 import { Skeleton } from "../ui/Skeleton";
 import { Tag } from "../ui/Tag";
+import { gameStrings } from "./detailStrings";
 import { GameRow } from "./GameRow";
 import { HeroEditions } from "./HeroEditions";
 import { type HeroMeasures, type PicturePlacement, placePicture } from "./heroPicture";
@@ -66,7 +67,7 @@ export function GameHero({
     const tags = heroTags(game.badges);
     const origin = game.origin && (
         <span className="bd-game-origin">
-            {strings.game.relation[game.origin.relation.name](strings.game.kinds[game.origin.kind.name])}
+            {gameStrings.relation[game.origin.relation.name](gameStrings.kinds[game.origin.kind.name])}
             <Link to={game.origin.path}>{game.origin.gameName}</Link>
         </span>
     );
@@ -269,8 +270,8 @@ function GameCover({ game }: { game: GamePage }) {
 /** The labels over the title: adult, and a development or store status such as Early access. */
 function heroTags(badges: GameBadgeView[]): string[] {
     return badges.flatMap((badge) => {
-        if (badge.kind.name === "Adult") return [strings.game.badges.Adult];
-        if (badge.kind.name === "Status" && badge.status) return [strings.game.badges[badge.status.name]];
+        if (badge.kind.name === "Adult") return [gameStrings.badges.Adult];
+        if (badge.kind.name === "Status" && badge.status) return [gameStrings.badges[badge.status.name]];
         return [];
     });
 }
@@ -359,7 +360,7 @@ function Scores({ badges }: { badges: GameBadgeView[] }) {
                 <div key={badge.kind.name} className="bd-game-score">
                     <span className="bd-numeral bd-game-score__value">{badge.score}</span>
                     <span className="bd-game-score__label">
-                        {badge.kind.name === "CriticScore" ? strings.game.criticScore : strings.game.playerScore}
+                        {badge.kind.name === "CriticScore" ? gameStrings.criticScore : gameStrings.playerScore}
                     </span>
                 </div>
             ))}

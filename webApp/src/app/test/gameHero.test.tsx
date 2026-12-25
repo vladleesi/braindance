@@ -4,6 +4,7 @@ import { act, cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { DetailPhase } from "braindance";
 import { describe, expect, it, vi } from "vitest";
+import { gameStrings, mediaStrings } from "../components/detail/detailStrings";
 import { libraryStrings } from "../components/library/libraryStrings";
 import { strings } from "../strings";
 import { type FakeApp, fakeApp, gamePage, gameView } from "../testing/fakes";
@@ -142,7 +143,7 @@ describe("A game's hero", () => {
             });
             const tag = document.querySelector(".bd-game-tags .bd-tag") as HTMLElement;
             expect(tag.className).toContain("bd-tag--outline");
-            expect(tag.textContent).toBe(strings.game.badges.EarlyAccess);
+            expect(tag.textContent).toBe(gameStrings.badges.EarlyAccess);
             expect(tag.closest("[aria-hidden]")).toBeNull();
             const heading = screen.getByRole("heading", { level: 1 });
             expect(tag.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -181,7 +182,7 @@ describe("A game's hero", () => {
             const scores = [...document.querySelectorAll(".bd-game-score")];
             expect(scores).toHaveLength(1);
             expect(scores[0]?.querySelector(".bd-numeral")?.textContent).toBe("89");
-            expect(scores[0]?.textContent).toContain(strings.game.playerScore);
+            expect(scores[0]?.textContent).toContain(gameStrings.playerScore);
         });
 
         it("leave no gap under the cover when none is known", async () => {
@@ -207,9 +208,9 @@ describe("A game's hero", () => {
             media.desktop = false;
             await openGame({ summary: "A swordsman has sixty-six days to live.", storyline: "Sixty-six days." });
             const headings = [...document.querySelectorAll(".bd-detail-main h2")].map((heading) => heading.textContent);
-            expect(headings.slice(0, 2)).toEqual([strings.game.overview, strings.game.media]);
-            expect(headings.indexOf(strings.game.whereToBuy)).toBeGreaterThan(headings.indexOf(strings.game.media));
-            expect(headings.indexOf(strings.game.storyline)).toBeGreaterThan(headings.indexOf(strings.game.about));
+            expect(headings.slice(0, 2)).toEqual([gameStrings.overview, gameStrings.media]);
+            expect(headings.indexOf(gameStrings.whereToBuy)).toBeGreaterThan(headings.indexOf(gameStrings.media));
+            expect(headings.indexOf(gameStrings.storyline)).toBeGreaterThan(headings.indexOf(gameStrings.about));
         });
 
         it("keeps the rail beside the main column on a computer, in the order where to buy, time to beat, about", async () => {
@@ -217,7 +218,7 @@ describe("A game's hero", () => {
             const headings = [...document.querySelectorAll(".bd-detail-aside h2")].map(
                 (heading) => heading.textContent,
             );
-            expect(headings).toEqual([strings.game.whereToBuy, strings.game.timeToBeat, strings.game.about]);
+            expect(headings).toEqual([gameStrings.whereToBuy, gameStrings.timeToBeat, gameStrings.about]);
             expect(document.querySelector(".bd-detail-main .bd-rail-card")).toBeNull();
         });
     });
@@ -234,7 +235,7 @@ describe("The page body's labels and numbers", () => {
         const list = document.querySelector(".bd-highlights") as HTMLElement;
         expect(list.tagName).toBe("UL");
         const items = [...list.querySelectorAll("li")];
-        expect(items.map((item) => item.textContent)).toEqual([strings.game.mainStory(38), "Open world"]);
+        expect(items.map((item) => item.textContent)).toEqual([gameStrings.mainStory(38), "Open world"]);
         for (const item of items) expect(item.querySelector(".bd-tag--outline")).toBeTruthy();
         expect(document.querySelector(".bd-highlight")).toBeNull();
     });
@@ -243,10 +244,10 @@ describe("The page body's labels and numbers", () => {
         await openGame();
         const tag = document.querySelector(".bd-media-preview .bd-media-source") as HTMLElement;
         expect(tag.className).toContain("bd-tag--ink");
-        expect(tag.textContent).toBe(strings.media.youTube);
+        expect(tag.textContent).toBe(mediaStrings.youTube);
         expect(tag.getAttribute("aria-hidden")).toBe("true");
         // The second item is a screenshot.
-        await userEvent.click(screen.getByRole("button", { name: strings.media.screenshot(1, 2) }));
+        await userEvent.click(screen.getByRole("button", { name: mediaStrings.screenshot(1, 2) }));
         expect(document.querySelector(".bd-media-source")).toBeNull();
     });
 
@@ -254,43 +255,18 @@ describe("The page body's labels and numbers", () => {
         await openGame();
         const hours = document.querySelector(".bd-play-time__value") as HTMLElement;
         expect(hours.className).toContain("bd-numeral");
-        expect(hours.textContent).toBe(strings.game.hours("18"));
+        expect(hours.textContent).toBe(gameStrings.hours("18"));
     });
 });
 
 describe("The rail", () => {
-    /** Gives every element the height [rail] and the window of [windowHeight] make, as jsdom has no layout. */
-    function layout(rail: number, windowHeight: number) {
-        Object.defineProperty(window, "innerHeight", { value: windowHeight, configurable: true });
-        vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(function (this: HTMLElement) {
-            return this.classList.contains("bd-detail-aside") ? rail : 0;
-        });
-        document.documentElement.style.setProperty("--bd-sticky-top", "73px");
-    }
-
-    const railTop = () =>
-        (document.querySelector(".bd-detail-aside") as HTMLElement).style.getPropertyValue("--bd-rail-top");
-
-    it("sticks under the header when the whole of it fits the window", async () => {
-        layout(500, 768);
+    // Owner 2026-12-25: it stuck or scrolled depending on the game, the window, and what had loaded, which felt broken.
+    it("scrolls with the page, whatever its height and the window's", async () => {
         await openGame();
-        // 73px of header and the 24px gap.
-        expect(railTop()).toBe("97px");
-        vi.restoreAllMocks();
-        Object.defineProperty(window, "innerHeight", { value: 768, configurable: true });
-    });
-
-    it("stays with its end in view when it is taller than the window, and follows the window's size", async () => {
-        layout(900, 768);
-        await openGame();
-        // 768 - 900 - 24: the rail scrolls until its end is 24px above the window's bottom edge, then stays.
-        expect(railTop()).toBe("-156px");
-        act(() => {
-            Object.defineProperty(window, "innerHeight", { value: 1200, configurable: true });
-            window.dispatchEvent(new Event("resize"));
-        });
-        expect(railTop()).toBe("97px");
-        vi.restoreAllMocks();
-        Object.defineProperty(window, "innerHeight", { value: 768, configurable: true });
+        const rail = document.querySelector(".bd-detail-aside") as HTMLElement;
+        expect(rail.className).toBe("bd-detail-aside");
+        expect(rail.getAttribute("style")).toBeNull();
+        act(() => window.dispatchEvent(new Event("resize")));
+        expect(rail.getAttribute("style")).toBeNull();
     });
 });

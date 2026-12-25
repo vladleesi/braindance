@@ -146,7 +146,7 @@ export function SideColumn({
     const column = useRef<HTMLDivElement>(null);
     // Only used from 900 px, where the column is sticky. It sticks only while it fits the window: a taller one would
     // leave links off screen that Tab can still reach, so it scrolls with the page instead.
-    useStickyRail(column, true, true);
+    useStickyRail(column, true);
     return (
         <div ref={column} className="bd-lib-side">
             <SideTitle heading={heading} />

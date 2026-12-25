@@ -2,6 +2,7 @@
 
 import "./detail.css";
 import { type ReactNode, useId, useRef } from "react";
+import { type LinkKind, linkKind } from "../../analytics/linkOpens";
 import { PageHeading } from "../../router/PageHeading";
 import { strings } from "../../strings";
 import { BackLink, usePhoneLayout } from "../browse/PageParts";
@@ -91,8 +92,9 @@ export function HeroFacts({ facts, ruled = false }: { facts: Fact[]; ruled?: boo
 }
 
 /**
- * The page under the hero: the main column and, on desktop, the side column, which stays in view while the main one
- * scrolls from 1012px. Under that width the side column is under the text, and on a phone it is in the main column.
+ * The page under the hero: the main column and, on desktop, the side column. From 1012px a side column that fits the
+ * window stays in view while the main one scrolls. Under that width it is under the text, and on a phone it is in the
+ * main column.
  */
 export function DetailBody({ main, aside, className }: { main: ReactNode; aside?: ReactNode; className?: string }) {
     const rail = useRef<HTMLElement>(null);
@@ -101,7 +103,7 @@ export function DetailBody({ main, aside, className }: { main: ReactNode; aside?
         <div className={classes("bd-detail-body", className)}>
             <div className="bd-detail-main">{main}</div>
             {aside && (
-                <aside ref={rail} className="bd-detail-aside">
+                <aside ref={rail} className="bd-detail-aside bd-detail-aside--sticky">
                     {aside}
                 </aside>
             )}
@@ -149,10 +151,10 @@ export function RailCard({ title, className, children }: { title: string; classN
     );
 }
 
-/** A filled link out of the app with an arrow, such as a store. [href] comes from Kotlin. */
-export function PillLink({ href, children }: { href: string; children: ReactNode }) {
+/** A filled link out of the app with an arrow, such as a store. [href] comes from Kotlin, and [kind] says what it is. */
+export function PillLink({ href, kind, children }: { href: string; kind: LinkKind; children: ReactNode }) {
     return (
-        <ExternalLink href={href} className="bd-pill-link">
+        <ExternalLink href={href} className="bd-pill-link" {...linkKind(kind)}>
             {children}
         </ExternalLink>
     );

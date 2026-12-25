@@ -2,6 +2,7 @@
 
 import type { EventCard, EventScreen, EventView } from "braindance";
 import { useId } from "react";
+import { linkKind } from "../analytics/linkOpens";
 import { useApp } from "../bridge/AppContext";
 import { useObservable } from "../bridge/useObservable";
 import { GameCover } from "../components/browse/cards";
@@ -11,12 +12,13 @@ import { usePhoneLayout } from "../components/browse/PageParts";
 import { ShareButton } from "../components/browse/ShareButton";
 import { FailedPage, GoneBlock } from "../components/browse/StatusBlock";
 import { ArtHero, type Fact, HeroFacts, HeroSkeleton } from "../components/detail/DetailParts";
+import { eventStrings } from "../components/detail/detailStrings";
 import { ExternalButtonLink } from "../components/ui/Button";
 import { CardSkeleton } from "../components/ui/CardSkeleton";
 import { FallbackImage } from "../components/ui/FallbackImage";
 import { FallbackPlate } from "../components/ui/FallbackPlate";
 import { Icon } from "../components/ui/Icon";
-import { imageSrc } from "../components/ui/images";
+import { imageSrc, imageSrcSet } from "../components/ui/images";
 import { EmptySection, FailedSection } from "../components/ui/SectionNotice";
 import { Skeleton } from "../components/ui/Skeleton";
 import { Tag } from "../components/ui/Tag";
@@ -40,10 +42,10 @@ export default function EventPage({ page }: PageProps) {
         case "Unavailable":
             return (
                 <GoneBlock
-                    label={strings.event.unavailableLabel}
-                    title={strings.event.unavailable}
-                    message={strings.event.unavailableMessage}
-                    primary={{ label: strings.event.seeEvents, to: app.routes.events() }}
+                    label={eventStrings.unavailableLabel}
+                    title={eventStrings.unavailable}
+                    message={eventStrings.unavailableMessage}
+                    primary={{ label: eventStrings.seeEvents, to: app.routes.events() }}
                     secondary={{ label: strings.status.goHome, to: app.routes.home() }}
                 />
             );
@@ -59,12 +61,12 @@ function EventContent({ view, holder }: { view: EventView; holder: EventScreen }
     const app = useApp();
     const phone = usePhoneLayout();
     const event = view.event;
-    const name = event?.name ?? strings.event.untitled;
+    const name = event?.name ?? eventStrings.untitled;
     const share = view.shareUrl ? (
         <ShareButton
             url={view.shareUrl}
             title={name}
-            label={strings.detail.shareThis(strings.event.thisEvent)}
+            label={strings.detail.shareThis(eventStrings.thisEvent)}
             phoneIcon="shareNodes"
         />
     ) : undefined;
@@ -86,12 +88,13 @@ function EventContent({ view, holder }: { view: EventView; holder: EventScreen }
                     event?.watchUrl && (
                         <ExternalButtonLink
                             href={event.watchUrl}
+                            {...linkKind("event")}
                             variant="primary"
                             size={phone ? "lg" : "md"}
                             block={phone}
                             trailingIcon="external"
                         >
-                            {event.status.name === "Upcoming" ? strings.event.openStream : strings.event.watch}
+                            {event.status.name === "Upcoming" ? eventStrings.openStream : eventStrings.watch}
                         </ExternalButtonLink>
                     )
                 }
@@ -103,8 +106,11 @@ function EventContent({ view, holder }: { view: EventView; holder: EventScreen }
 
 /** Live is yellow, and an event still to come or over is a quiet outline. */
 function StatusTag({ status }: { status: "Live" | "Upcoming" | "Ended" }) {
-    return <Tag tone={status === "Live" ? "yellow" : "outline"}>{strings.event.status[status]}</Tag>;
+    return <Tag tone={status === "Live" ? "yellow" : "outline"}>{eventStrings.status[status]}</Tag>;
 }
+
+/** The width of the event page's art: the column's on phones, and 448 px beside the title or above it. */
+const LOGO_SIZES = "(width < 37.5em) 100vw, 448px";
 
 /**
  * The event's logo as its art, or the date plate when it has none, or the wide plate when the logo cannot be shown or
@@ -112,12 +118,15 @@ function StatusTag({ status }: { status: "Live" | "Upcoming" | "Ended" }) {
  */
 function EventArt({ event, name }: { event: EventCard | null | undefined; name: string }) {
     const src = event?.logo ? imageSrc(event.logo) : undefined;
+    const srcSet = event?.logo ? imageSrcSet(event.logo) : undefined;
     const plate = <FallbackPlate shape="wide" seed={name} />;
     return (
         <div className="bd-detail-art bd-detail-art--logo">
             {src ? (
                 <FallbackImage
                     src={src}
+                    srcSet={srcSet}
+                    sizes={srcSet && LOGO_SIZES}
                     fallback={plate}
                     alt={`${name} key art`}
                     width={448}
@@ -136,13 +145,13 @@ function EventArt({ event, name }: { event: EventCard | null | undefined; name: 
 
 /** The day or days, and the time on desktop in the reader's own zone. */
 function eventFacts(event: EventCard, phone: boolean): Fact[] {
-    const date = event.endDay ? strings.event.dates(event.startDay, event.endDay) : event.startDay;
-    const facts: Fact[] = [{ key: "date", label: strings.event.date, value: date }];
+    const date = event.endDay ? eventStrings.dates(event.startDay, event.endDay) : event.startDay;
+    const facts: Fact[] = [{ key: "date", label: eventStrings.date, value: date }];
     if (event.timeRange) {
         facts.push({
             key: "time",
-            label: strings.event.time,
-            value: phone ? event.timeRange : strings.event.yourTime(event.timeRange),
+            label: eventStrings.time,
+            value: phone ? event.timeRange : eventStrings.yourTime(event.timeRange),
         });
     }
     return facts;
@@ -157,7 +166,7 @@ function FeaturedGames({ view, onRetry }: { view: EventView; onRetry: () => void
         <section className="bd-event-body" aria-labelledby={titleId}>
             <div className="bd-count-header">
                 <h2 id={titleId} className="bd-section-header__title">
-                    {strings.event.featuredGames}
+                    {eventStrings.featuredGames}
                 </h2>
                 {!failed && view.games.length > 0 && (
                     <HeadingCount count={view.games.length} word={strings.gamesUnit(view.games.length)} />
@@ -186,8 +195,8 @@ function FeaturedGames({ view, onRetry }: { view: EventView; onRetry: () => void
                     <span className="bd-empty-panel__icon" aria-hidden="true">
                         <Icon name="calendar" size={26} strokeWidth={1.7} />
                     </span>
-                    <h3 className="bd-empty-panel__title">{strings.event.afterTheShow}</h3>
-                    <p className="bd-empty-panel__text">{strings.event.afterTheShowHint}</p>
+                    <h3 className="bd-empty-panel__title">{eventStrings.afterTheShow}</h3>
+                    <p className="bd-empty-panel__text">{eventStrings.afterTheShowHint}</p>
                 </div>
             )}
             {!failed && view.games.length === 0 && status === "Ended" && <EmptySection />}

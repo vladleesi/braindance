@@ -40,7 +40,7 @@ const SHELL = `<!DOCTYPE html>
     ${HOME_CODE_LINK}
     <!-- page-code:end -->
 </head>
-<body></body>
+<body><div id="root"><!-- home-frame:start --><h1>Discover your next obsession.</h1><!-- home-frame:end --></div></body>
 </html>`;
 
 const source = await readFile(new URL("../jsMain/resources/_worker.js", import.meta.url), "utf8");
@@ -125,6 +125,7 @@ const title = (html) => html.match(/<title>([^<]*)<\/title>/)?.[1] ?? null;
 const canonical = (html) => html.match(/<link rel="canonical" href="([^"]*)">/)?.[1] ?? null;
 const policy = (html) => html.match(/<meta http-equiv="Content-Security-Policy" content="([^"]*)">/)?.[1] ?? null;
 const inlineScript = (html) => html.match(/<script>([\s\S]*?)<\/script>/)?.[1] ?? null;
+const EMPTY_ROOT = '<div id="root"><!-- home-frame:start --><!-- home-frame:end --></div>';
 const EMPTY_PAGE_CODE = "<!-- page-code:start -->\n    <!-- page-code:end -->";
 
 /** What a page the worker serves for another page must keep of the build's shell, and must not take of Home's code. */
@@ -136,6 +137,7 @@ function assertShellsPolicyAndScriptWithoutHomeCode(html, response, label) {
     assert.equal(html.match(/<script\b/g).length, 2, `${label}: the inline script and the module entry only`);
     assert.ok(html.includes(EMPTY_PAGE_CODE), `${label}: an empty page-code block`);
     assert.doesNotMatch(html, /modulepreload|HomePage/, `${label}: no code of Home`);
+    assert.ok(html.includes(EMPTY_ROOT), `${label}: an empty root, without Home's banner`);
     assert.equal(response.headers.get("link"), null, `${label}: no Link header for Home's code`);
 }
 

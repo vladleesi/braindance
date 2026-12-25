@@ -62,8 +62,12 @@ describe("The words of the cookie box, the code and the privacy policy", () => {
     });
 
     it("keep the lines that must stay true next to what the code sends and stores", () => {
-        // The events the shared code sends are sign-ins, searches by result count, and added games.
-        expect(words.showsText).toContain("searches, sign-ins and games added");
+        // The events the shared code sends are sign-ins, searches by result count, added games and lists, what is
+        // shared or made public, and the links that leave the site.
+        expect(words.showsText).toBe(
+            "Pages opened, searches, sign-ins, games and lists added, what you share or make public, links you open, " +
+                "the link or video that brought you, your country and kind of device, and whether you come back.",
+        );
         expect(words.doesNotText).toContain("Send the words you search for");
         expect(words.doesNotText).toContain("link visits to your account");
         expect(words.doesNotText).toContain("show ads");

@@ -7,6 +7,7 @@ import { useObservable } from "../bridge/useObservable";
 import { usePhoneLayout } from "../components/browse/PageParts";
 import { ShareButton } from "../components/browse/ShareButton";
 import { FailedPage, NotFoundBlock } from "../components/browse/StatusBlock";
+import { mediaStrings } from "../components/detail/detailStrings";
 import { GameHero, GameHeroSkeleton } from "../components/detail/GameHero";
 import {
     GameRail,
@@ -24,7 +25,6 @@ import { classes } from "../components/ui/classes";
 import { Skeleton } from "../components/ui/Skeleton";
 import { useDelayed } from "../components/ui/useDelayed";
 import { useLingering } from "../components/ui/useLingering";
-import { useStickyRail } from "../components/ui/useStickyRail";
 import type { PageProps } from "../router/pages";
 import { useLocation, useOverlay, usePageHolder, useRouter } from "../router/RouterContext";
 import { retryableLazy } from "../router/retryableLazy";
@@ -135,7 +135,7 @@ function GameContent({ game, view, holder }: { game: GameDetails; view: GameView
     const viewerFailed = () => {
         mediaViewer.retry();
         close();
-        toast(strings.media.notLoaded, "info");
+        toast(mediaStrings.notLoaded, "info");
     };
     const MediaViewer = mediaViewer.component;
 
@@ -200,20 +200,14 @@ function GameContent({ game, view, holder }: { game: GameDetails; view: GameView
 }
 
 /**
- * The page under the hero: the main column and, on a computer, the side rail. The rail stays in view while the main
- * column scrolls: under the header when it fits the window, else with its end above the window's bottom edge.
+ * The page under the hero: the main column and, on a computer, the side rail, which scrolls with the page like the rest
+ * of it.
  */
 function GameBody({ main, aside, busy }: { main: ReactNode; aside?: ReactNode; busy: boolean }) {
-    const rail = useRef<HTMLElement>(null);
-    useStickyRail(rail, aside != null);
     return (
         <div className="bd-detail-body" aria-busy={busy || undefined}>
             <div className="bd-detail-main">{main}</div>
-            {aside && (
-                <aside ref={rail} className="bd-detail-aside">
-                    {aside}
-                </aside>
-            )}
+            {aside && <aside className="bd-detail-aside">{aside}</aside>}
         </div>
     );
 }

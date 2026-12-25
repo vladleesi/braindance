@@ -719,10 +719,16 @@ describe("Cover pictures", () => {
             .getByRole("link", { name: new RegExp(`Game ${id}`) })
             .querySelector("img");
 
-    it("holds Home's hero as one placeholder until its sections answer, then keeps it through a refresh", async () => {
+    // Owner 2026-12-25: the headline shows at once and no longer waits for the sections.
+    it("shows the hero's words at once and its covers with its sections, then keeps them through a refresh", async () => {
         const fake = fakeApp();
         await renderApp("/", fake);
-        const covers = () => document.querySelectorAll(".bd-hero__cover").length;
+        const covers = () => document.querySelectorAll("a.bd-hero__cover").length;
+        const plates = () => document.querySelectorAll(".bd-hero__covers[aria-hidden] .bd-hero__art").length;
+        const heading = screen.getByRole("heading", { level: 1, name: strings.home.title });
+        expect(heading.classList.contains("bd-poster")).toBe(true);
+        const banner = screen.getByRole("region", { name: strings.home.heroLabel });
+        expect(within(banner).getByRole("link", { name: strings.home.exploreGames })).toBeTruthy();
         const games = [coverGame(1), coverGame(2), coverGame(3)];
         const home = (popular: LoadStatus, anticipated: LoadStatus) =>
             ({
@@ -733,10 +739,14 @@ describe("Cover pictures", () => {
             }) as Record<string, unknown>;
         act(() => only(fake.homes).state.set(home(LoadStatus.Ready, LoadStatus.Loading) as never));
         expect(covers()).toBe(0);
-        expect(document.querySelector(".bd-hero-placeholder")).not.toBeNull();
+        expect(plates()).toBe(3);
+        // The counts keep their room without showing a number nobody has counted.
+        expect(document.querySelector(".bd-hero__today--loading")?.getAttribute("aria-hidden")).toBe("true");
         act(() => only(fake.homes).state.set(home(LoadStatus.Ready, LoadStatus.Ready) as never));
         expect(covers()).toBe(3);
-        expect(document.querySelector(".bd-hero-placeholder")).toBeNull();
+        expect(plates()).toBe(0);
+        expect(document.querySelector(".bd-hero__today--loading")).toBeNull();
+        expect(screen.getByRole("heading", { level: 1 }), "the same heading, not drawn again").toBe(heading);
         const first = [...document.querySelectorAll(".bd-hero__image")].map((image) => image.getAttribute("src"));
         act(() =>
             only(fake.homes).state.set({ ...home(LoadStatus.Loading, LoadStatus.Loading), refreshing: true } as never),
@@ -854,6 +864,34 @@ describe("Cover pictures", () => {
         );
         expect(document.querySelectorAll(".bd-card--giveaway img, .bd-card--event img")).toHaveLength(2);
         expect(document.querySelectorAll(".bd-picture")).toHaveLength(0);
+    });
+});
+
+describe("An event's logo", () => {
+    const LARGE = "https://images.igdb.com/igdb/image/upload/t_720p/el1.webp";
+    const SMALL = "https://images.igdb.com/igdb/image/upload/t_cover_big_2x/el1.webp";
+    const sized = {
+        ...eventCard(5, EventStatusKey.Live, "Show Epsilon"),
+        logo: image(LARGE, [
+            [ImageSize.EventLogoBig2x, SMALL],
+            [ImageSize.EventLogoP720, LARGE],
+        ]),
+    } as never;
+
+    // Owner 2026-12-25: a card asks for a picture of its own size, on phones too, and never for the original.
+    it("offers the browser both sizes for the width the card has on Home", async () => {
+        const fake = fakeApp();
+        await renderApp("/", fake);
+        act(() =>
+            only(fake.homes).state.set({
+                ...homeView(LoadStatus.Ready),
+                events: shelf(LoadStatus.Ready, [sized]),
+            } as never),
+        );
+        const logo = document.querySelector(".bd-card--event img") as HTMLImageElement;
+        expect(logo.getAttribute("srcset")).toBe(`${SMALL} 528w, ${LARGE} 1280w`);
+        expect(logo.getAttribute("sizes")).toBe(cardSizes.eventShelf);
+        expect(logo.closest("picture")).toBeNull();
     });
 });
 

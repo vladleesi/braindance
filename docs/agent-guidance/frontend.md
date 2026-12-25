@@ -26,9 +26,19 @@
   duplicate patterns.
 - Match public page titles, descriptions, canonicals, structured data, feeds
   and sitemaps to visible content.
+- When using external agent guidance for the web, such as Modern Web Guidance, run a reviewed, pinned version with
+  usage reporting off, and treat its advice as input: the design, project rules and supported browsers win. Check for
+  a newer version when the last check is absent or 30 days old, review what changed, and update only with approval.
 
 ## Braindance
 
+- Modern Web Guidance is at the reviewed version 1.0.5 (`modern-web-guidance@googlechrome` in Claude Code). Before
+  changing browser UI, search it for the pattern at hand, and run that version where its skill says `@latest`:
+  `npx -y modern-web-guidance@1.0.5 search "<2 to 5 words>" --telemetry=false`, then `retrieve "<id>"`.
+- Its update check is due when local Git `modernWebGuidance.lastCheck` is absent or 30 days old. After web work, only the
+  top-level agent runs it: save today's UTC date there, then compare `npm view modern-web-guidance version` with the
+  version above. For a newer one, read the changed guides, name those that affect our pages, and ask the owner once.
+  On approval, update the plugin and the versions here. Skip quietly when the registry does not answer.
 - The router rewrites the address as soon as it starts, so "at startup" means inside `startBraindance`, before React
   mounts. Kotlin reads the sign-in markers (`?complete`, `?mfa_required` with its `mfa_methods`, `?auth_error`) there,
   through `consumeBrowserAuthReturn`, and hands each to the screen holder that uses it, which takes it once. The

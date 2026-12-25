@@ -289,6 +289,9 @@ describe(`web app in ${mode} mode`, () => {
             const inBlock = links(text.match(block)?.[1] ?? "").map((match) => match[1]);
             assert.ok(inBlock.length > 0, `${path}: a block right before the end of the head, with links`);
             assert.equal(text.match(block)?.[1]?.match(/<link /g)?.length, inBlock.length, `${path}: only such links`);
+            // Only Home's own page file carries the banner it shows before the code arrives.
+            const hasBanner = /<div id="root"><!-- home-frame:start --><div/.test(text);
+            assert.equal(hasBanner, path === "/", `${path}: Home's banner`);
             for (const file of inBlock) assert.equal((await get(file)).status, 200, `${path}: ${file} exists`);
             const names = (name) => inBlock.some((file) => file.includes(`/${name}-`));
             assert.equal(names("SignInPage"), path === "/sign-in", `${path}: SignInPage`);
@@ -302,7 +305,7 @@ describe(`web app in ${mode} mode`, () => {
         for (const path of Object.keys(vectors.ids)) {
             const { text } = await get(path);
             assert.ok(text.includes("<!-- page-code:start -->\n    <!-- page-code:end -->"), `${path}: an empty block`);
-            assert.doesNotMatch(text, /HomePage-/, `${path}: none of Home's code`);
+            assert.doesNotMatch(text, /HomePage-|obsession/, `${path}: none of Home's code, nor its banner`);
         }
         assert.equal((await get("/.vite/manifest.json")).status, 404, "Vite's manifest is not deployed");
         assert.equal((await get("/.vite/")).status, 404, "nor its folder");
@@ -312,6 +315,7 @@ describe(`web app in ${mode} mode`, () => {
     countingJourneys();
     errorReportJourneys();
     themeJourney();
+    readyMadeBannerJourney();
     developmentNoteJourney();
     pictureJourney();
     libraryGuestJourney();
@@ -935,7 +939,8 @@ async function checkThemeCase(page, themeCase) {
     });
     await page.send("Network.setBlockedURLs", { urls: ["*/assets/*"] });
     await page.send("Page.navigate", { url: `${base}/` });
-    await page.waitFor("document.readyState === 'complete' && !document.getElementById('root')?.hasChildNodes()");
+    // The page file's own banner is still there, so the app has not drawn.
+    await page.waitFor("document.readyState === 'complete' && !!document.querySelector('.bd-home-frame__bar')");
     const seen = await page.evaluate(`({
         theme: document.documentElement.dataset.theme ?? null,
         color: document.querySelector('meta[name="theme-color"]').content,
@@ -1035,6 +1040,43 @@ function themeJourney() {
         (page) => checkThemeCases(page, THEME_CASES),
         // The blocked files are the point. Offline, the app's own start between the cases also finds no API.
         { allowedErrors: mode === "offline" ? API_FAILURE : /ERR_BLOCKED_BY_CLIENT/ },
+    );
+}
+
+/**
+ * Home's page file shows its banner before the app's code arrives, and hides it for an unfinished sign-in, which
+ * returns to the same address. Without Home's own chunk the banner gives way to the page's error.
+ */
+function readyMadeBannerJourney() {
+    journey(
+        "T2. Home's banner needs no code, never shows on an unfinished sign-in, and gives way to a failed page",
+        async (page) => {
+            const seen = "document.querySelector('.bd-hero h1')?.checkVisibility({ visibilityProperty: true }) ?? null";
+            const load = async (path, blocked) => {
+                await page.send("Network.setBlockedURLs", { urls: blocked });
+                await page.send("Page.navigate", { url: base + path });
+                await sleep(100);
+                await page.waitFor("document.readyState === 'complete'");
+            };
+            const scripts = ["*/assets/*.js"];
+            await load("/?utm_source=youtube", scripts);
+            assert.equal(await page.evaluate(seen), true, "a plain visit sees the banner");
+            for (const query of ["auth_error=account_exists", "mfa_required=1&mfa_methods=totp"]) {
+                await load(`/?${query}`, scripts);
+                assert.equal(await page.evaluate(seen), false, query);
+            }
+            await load("/?auth_error=account_exists", []);
+            await page.settle("location.pathname === '/sign-in' && !!document.querySelector('main h1')");
+            assert.equal(
+                await page.evaluate("document.querySelector('h1').checkVisibility({ visibilityProperty: true })"),
+                true,
+                "Sign in itself shows",
+            );
+            await load("/", ["*/assets/HomePage-*.js"]);
+            await page.settle("!!document.querySelector('[role=alert]') && !document.querySelector('.bd-hero')");
+        },
+        // The blocked files are the point. Offline, the API's failures add their own.
+        { allowedErrors: /Failed to load resource: net::ERR_|could not be drawn|dynamically imported module/ },
     );
 }
 
@@ -1605,6 +1647,71 @@ function countingJourneys() {
             assert.ok(!/pixel_moth/i.test(everything), "no username");
             assert.ok(!everything.includes("3f2a1c4e"), "no list ID");
             assert.deepEqual(page.hits.map((hit) => new URL(hit.dl).pathname).slice(1), ["/u/:handle", "/u/:handle/lists/:id", "/lists/:id"]);
+        }, ask);
+
+        journey("V15. A copied link, a giveaway claim and a Discord press are each sent once, with only their allowed words, and none before a yes", async (page) => {
+            await stubReporting(page);
+            await page.open("/giveaways", `document.querySelectorAll('main a[href^="/giveaway/"]').length > 0`);
+            const giveaway = await page.evaluate(`document.querySelector('main a[href^="/giveaway/"]').getAttribute('href')`);
+            await page.open(giveaway, `${hasBox} && !!document.querySelector('main a[data-link-kind="giveaway"]')`);
+            // No share sheet and a clipboard that takes the link, as on a computer without them. Nothing leaves this
+            // page: each link's own navigation is cancelled after the page's listeners have run, which are first.
+            const prepare = () =>
+                page.evaluate(`(() => {
+                    Object.defineProperty(navigator, 'share', { configurable: true, value: undefined });
+                    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: () => Promise.resolve() } });
+                    const stop = (event) => { if (event.target.closest?.('a[href]')) event.preventDefault(); };
+                    window.addEventListener('click', stop);
+                    window.addEventListener('auxclick', stop);
+                })()`);
+            await prepare();
+            const copied = "document.querySelector('.bd-toast')?.textContent.includes('Link copied')";
+            const pressAll = async () => {
+                await page.clickButton("Share this giveaway");
+                await page.clickButton("Copy link");
+                await page.settle(copied);
+                await page.evaluate("document.querySelector('main a[data-link-kind=\"giveaway\"]').click()");
+                await page.evaluate("document.querySelector('footer a[href^=\"https://discord.gg/\"]').click()");
+            };
+
+            await pressAll();
+            await sleep(600);
+            assert.deepEqual(page.hits, [], "nothing is sent before a yes");
+            assert.equal(page.scriptRequests, 0);
+
+            await page.clickButton("Allow analytics");
+            await until(() => page.hits.length >= 1, "the first page view");
+            const aux = (button, selector) =>
+                page.evaluate(`document.querySelector(${q(selector)}).dispatchEvent(new MouseEvent('auxclick', { bubbles: true, cancelable: true, button: ${button} }))`);
+            // None of these is a link that left: the right button, a legal page, a credit, and a link inside the app.
+            await aux(2, "footer a[href^=\"https://discord.gg/\"]");
+            await page.evaluate("document.querySelector('footer a[href$=\"/privacy/\"]').click()");
+            await page.evaluate("document.querySelector('footer a[href^=\"https://www.igdb.com\"]').click()");
+            await page.evaluate("document.querySelector('header a[href=\"/\"]').click()");
+            await sleep(600);
+            const events = () => page.hits.filter((hit) => hit.en !== "page_view");
+            assert.deepEqual(events(), [], "a right click, a legal page, a credit and a link inside the app report nothing");
+
+            await page.open(giveaway, "!!document.querySelector('main a[data-link-kind=\"giveaway\"]')");
+            await until(() => page.hits.length >= 1, "the first page view after the reload");
+            page.hits.length = 0;
+            await prepare();
+            await pressAll();
+            await until(() => events().length >= 3, "the three events");
+            await sleep(600);
+            assert.deepEqual(
+                events().map((hit) => [hit.en, hit.ep]),
+                [
+                    ["share", { content_type: "giveaway", method: "copy" }],
+                    ["open_link", { destination: "giveaway" }],
+                    ["open_link", { destination: "discord" }],
+                ],
+                "each once, with nothing but its allowed words",
+            );
+            const everything = JSON.stringify(page.hits);
+            for (const forbidden of ["discord.gg", "XawnYAVdzj", "https://"]) {
+                assert.ok(!everything.replaceAll(base, "").includes(forbidden), `no hit holds ${forbidden}`);
+            }
         }, ask);
     } else {
         journey("V2. Allow counts the open page with its campaign and nothing else from the address", async (page) => {

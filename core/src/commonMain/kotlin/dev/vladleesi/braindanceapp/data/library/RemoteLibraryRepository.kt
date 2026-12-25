@@ -4,6 +4,7 @@ package dev.vladleesi.braindanceapp.data.library
 
 import dev.vladleesi.braindanceapp.analytics.Analytics
 import dev.vladleesi.braindanceapp.analytics.AnalyticsEvent
+import dev.vladleesi.braindanceapp.analytics.PublicContent
 import dev.vladleesi.braindanceapp.data.auth.AuthState
 import dev.vladleesi.braindanceapp.data.auth.SessionEndListener
 import dev.vladleesi.braindanceapp.logger.BLogger
@@ -62,7 +63,10 @@ class RemoteLibraryRepository(
     private val endSession: suspend (userId: String) -> Unit,
     private val scope: CoroutineScope,
     private val timeSource: TimeSource = TimeSource.Monotonic,
-    /** Told when the server confirms that a game entered the library because of a press here. See [runEntryWork]. */
+    /**
+     * Told when the server confirms that a game entered the library because of a press here ([runEntryWork]), that a
+     * list was made, or that a list became public ([applyListStep]).
+     */
     private val analytics: Analytics = Analytics.None,
 ) : LibraryRepository,
     SessionEndListener {
@@ -1120,11 +1124,18 @@ class RemoteLibraryRepository(
                     val shown = header ?: ListHeader(listId, data.name, data.description, 0)
                     summary.withList(shown)
                 }
+                // Once for the list: sending again after a lost answer reaches this line only after its one success.
+                analytics.track(AnalyticsEvent.ListCreate())
             }
             ListStep.Edit -> {
+                // Read before the answer replaces it. A list the overview lacks was made here, so it was private.
+                val wasPublic = summaryBase?.lists?.firstOrNull { it.id == listId }?.isPublic ?: false
                 // An edit made while this one was on its way stays, and is sent next.
                 if (work.edit == sentEdit) work.edit = null
                 if (header != null) mutateSummary { it.withList(header) }
+                // The server's answer decides: a list that was public already, or a choice it did not keep, is no news.
+                val becamePublic = sentEdit?.isPublic == true && header?.isPublic == true && !wasPublic
+                if (becamePublic) analytics.track(AnalyticsEvent.MakePublic(PublicContent.List))
             }
             ListStep.Delete -> {
                 listWork.remove(listId)
