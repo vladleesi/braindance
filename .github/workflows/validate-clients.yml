@@ -330,6 +330,9 @@ jobs:
           profile: Nexus 6
           # All four of the runner's vCPUs, since the build above has finished and nothing else runs while it boots.
           cores: 4
+          # The action's defaults, but with the ANGLE renderer. With the older SwiftShader one, the emulators of API 35
+          # and 36 often stopped without a message while the first test opened a game page.
+          emulator-options: -no-window -gpu swangle -no-snapshot -noaudio -no-boot-anim
           script: >-
             ./gradlew -PAPI_FIXTURES=true -PSTAGING_WEB_APP_URL=https://app.example.test :androidApp:connectedCheck :persistence:connectedAndroidDeviceTest
             --stacktrace || { timeout 60 adb logcat -d > device-logcat.txt; exit 1; }
@@ -339,7 +342,7 @@ jobs:
         if: failure()
         run: |
           free -m
-          sudo dmesg --ctime | grep -iE 'out of memory|oom|killed process|segfault' || echo "No kernel kill or crash."
+          sudo dmesg --ctime | grep -iE 'out of memory|oom|killed process|segfault|traps:|general protection|invalid opcode' || echo "No kernel kill or crash."
 
       - name: Upload Android Instrumented Test Results
         # Gradle names only the failed task, so the results and the device log say which test failed and why. The
