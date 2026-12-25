@@ -79,15 +79,16 @@ describe("BD", () => {
         expect(mascot()?.getAttribute("src")).toContain("error-light");
     });
 
-    it("stands on Home only in the development note, once, in its still pose", async () => {
+    it("stands on Home twice, in the development note at the top and on the last scene's card at the end, still", async () => {
         const fake = fakeApp();
         await renderApp("/", fake);
-        expect(document.querySelectorAll("img.bd-mascot")).toHaveLength(1);
-        expect(mascot()?.getAttribute("src")).toContain("still-dark");
-        expect(mascot()?.closest("aside")).not.toBeNull();
+        const standing = () => [...document.querySelectorAll<HTMLImageElement>("img.bd-mascot")];
+        expect(standing().map((picture) => picture.closest("aside, section")?.tagName)).toEqual(["ASIDE", "SECTION"]);
+        expect(standing().every((picture) => picture.getAttribute("src")?.includes("still-dark"))).toBe(true);
         act(() => fake.theme.set({ mode: ThemeKind.Light, lightOverride: true } as never));
-        expect(mascot()?.getAttribute("src")).toContain("still-light");
+        expect(standing().every((picture) => picture.getAttribute("src")?.includes("still-light"))).toBe(true);
+        // Closing the note leaves the last scene's BD, the page's only one.
         act(() => fake.preferences.developmentNote.hide("android-alpha"));
-        expect(mascot()).toBeNull();
+        expect(standing().map((picture) => picture.closest("aside, section")?.tagName)).toEqual(["SECTION"]);
     });
 });

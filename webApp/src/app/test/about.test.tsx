@@ -108,7 +108,7 @@ describe("The About, Changelog, and Roadmap pages", () => {
 
     it("show About's hero and open an FAQ answer from its question", async () => {
         await renderApp("/about");
-        expect(screen.getByRole("heading", { level: 1, name: text.heroTitle })).toBeTruthy();
+        expect(screen.getByRole("heading", { level: 1, name: text.heroTitleLines.join(" ") })).toBeTruthy();
         const faq = screen.getByRole("region", { name: text.faqTitle });
         const [question] = within(faq).getAllByRole("button");
         if (!question) throw new Error("The FAQ has no question");

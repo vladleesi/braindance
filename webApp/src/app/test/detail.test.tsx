@@ -179,7 +179,7 @@ describe("Game page", () => {
         const fake = fakeApp();
         startWith(fake, "openGame", gameView(DetailPhase.NotFound));
         await renderApp("/games/42", fake);
-        expect(screen.getByRole("heading", { level: 1, name: strings.pageNotFound })).toBeTruthy();
+        expect(screen.getByRole("heading", { level: 1, name: strings.status.notFoundTitle })).toBeTruthy();
     });
 
     it("keeps the page when its first load completes after loading", async () => {

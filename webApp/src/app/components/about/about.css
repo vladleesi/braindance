@@ -515,17 +515,19 @@
 .bd-about-hero__main {
     flex: 1 1 520px;
     min-width: 0;
+    /* The poster headline sizes itself against this column. */
+    container-type: inline-size;
     display: flex;
     flex-direction: column;
     gap: 20px;
 }
 
-.bd-about-hero__title {
-    margin: 0;
-    font-size: 3.5rem;
-    line-height: 1.05;
-    font-weight: 700;
-    letter-spacing: -0.035em;
+/* The poster headline's middle sizes for About's lines: 68px under 1280px and 52px under 900px. */
+.bd-poster.bd-about-hero__title {
+    --bd-poster-mid: 4.25rem;
+    --bd-poster-narrow: 3.25rem;
+    /* "Your backlog" is 7.45 times the size. */
+    --bd-poster-fit: 13.2cqw;
 }
 
 .bd-about-hero__lead {
@@ -625,10 +627,6 @@
     .bd-about-hero {
         padding: 28px 20px;
         gap: 32px;
-    }
-
-    .bd-about-hero__title {
-        font-size: 2.25rem;
     }
 
     .bd-about-hero__main {
@@ -2040,17 +2038,6 @@
         flex-direction: column;
         gap: 12px;
     }
-}
-
-/* The data credits and the trademark note that close the About page. */
-.bd-about-credits {
-    max-width: 880px;
-    margin: 0;
-    padding-top: 20px;
-    border-top: 1px solid var(--bd-line);
-    color: var(--bd-muted);
-    font-size: 0.75rem;
-    line-height: 1.7;
 }
 
 /*

@@ -13,6 +13,7 @@ import { HomeHero } from "../components/browse/HomeHero";
 import { type HomeHeroModel, homeHeroOf } from "../components/browse/heroModel";
 import { usePhoneLayout } from "../components/browse/PageParts";
 import { ReleasingThisWeek } from "../components/browse/ReleasingThisWeek";
+import { LastScene } from "../components/ui/LastScene";
 import type { PageProps } from "../router/pages";
 import { usePageHolder } from "../router/RouterContext";
 import { useDocumentTitle } from "../router/title";
@@ -25,8 +26,8 @@ function focusHeading(page: RefObject<HTMLElement | null>) {
 
 /**
  * Home: the welcome hero with today's counts, the development note until it is closed, then Popular, the week's
- * releases, Most anticipated, giveaways, and events, each loading and failing on its own in the space it takes, and
- * the features on the way. The holder follows the clock, so it hears when the tab is hidden.
+ * releases, Most anticipated, giveaways, and events, each loading and failing on its own in the space it takes, the
+ * features on the way, and the closing scene. The holder follows the clock, so it hears when the tab is hidden.
  */
 export default function HomePage(_: PageProps) {
     const app = useApp();
@@ -166,6 +167,7 @@ export default function HomePage(_: PageProps) {
                     </ul>
                 </section>
             )}
+            <LastScene />
         </div>
     );
 }

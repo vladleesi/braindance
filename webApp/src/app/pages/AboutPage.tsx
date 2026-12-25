@@ -8,12 +8,12 @@ import { type FaqId, faqQuestions, aboutStrings as text } from "../components/ab
 import { dayLabel } from "../components/about/changelog";
 import { LatestReleaseCard, UpNextCard } from "../components/about/NextCards";
 import { latestRelease, releases } from "../components/about/releases";
-import { usePhoneLayout } from "../components/browse/PageParts";
 import { ButtonLink, ExternalButtonLink } from "../components/ui/Button";
 import { Icon, type IconName } from "../components/ui/Icon";
+import { LastScene } from "../components/ui/LastScene";
+import { PosterHeading } from "../components/ui/PosterHeading";
 import { ExternalLink } from "../components/ui/TextLink";
 import { Link } from "../router/Link";
-import { PageHeading } from "../router/PageHeading";
 import type { PageProps } from "../router/pages";
 import { strings } from "../strings";
 
@@ -28,6 +28,7 @@ export default function AboutPage(_: PageProps) {
             tab="about"
             title={text.tabsLabel}
             sections
+            posterHeading
             head={<Hero />}
             aside={
                 <a href="#faq" className="bd-text-link bd-text-link--down">
@@ -41,17 +42,15 @@ export default function AboutPage(_: PageProps) {
             <Community />
             <Faq supportMail={links.supportMail} supportEmail={links.supportEmail} />
             <KeepReading />
-            <p className="bd-about-credits">{text.credits}</p>
+            <LastScene />
         </InfoPage>
     );
 }
 
 function Hero() {
     const { routes, links, build } = useApp();
-    const phone = usePhoneLayout();
     const first = releases.at(-1) ?? latestRelease;
     const since = text.releasesSince(releases.length, dayLabel(first.isoDate));
-    const Title = phone ? "h2" : PageHeading;
     return (
         <section className="bd-info-hero bd-about-hero" aria-label={text.tabsLabel}>
             <div className="bd-about-hero__main">
@@ -59,7 +58,7 @@ function Hero() {
                     <SlantTag>{strings.inDevelopment}</SlantTag>
                     <SlantTag tone="outline">{strings.version(build.version)}</SlantTag>
                 </div>
-                <Title className="bd-about-hero__title">{text.heroTitle}</Title>
+                <PosterHeading lines={text.heroTitleLines} className="bd-about-hero__title" />
                 <p className="bd-about-hero__lead">{text.heroLead}</p>
                 <div className="bd-about-hero__actions">
                     <ButtonLink to={routes.discover()} variant="primary">
@@ -364,7 +363,8 @@ function FaqAnswer({ id }: { id: FaqId }) {
             return (
                 <p>
                     Game data is powered by <ExternalLink href={links.igdb}>IGDB</ExternalLink>, and giveaways come from{" "}
-                    <ExternalLink href={links.gamerPower}>GamerPower</ExternalLink>.
+                    <ExternalLink href={links.gamerPower}>GamerPower</ExternalLink>. Braindance isn’t affiliated with or
+                    endorsed by IGDB, Twitch or GamerPower.
                 </p>
             );
         case "source":

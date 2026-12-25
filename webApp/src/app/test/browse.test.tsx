@@ -900,7 +900,7 @@ describe("Planned tabs", () => {
 describe("Not found", () => {
     it("shows the 404 page with the ways on, for an address Kotlin does not know", async () => {
         await renderApp("/nope");
-        expect(screen.getByRole("heading", { level: 1, name: strings.pageNotFound })).toBeTruthy();
+        expect(screen.getByRole("heading", { level: 1, name: strings.status.notFoundTitle })).toBeTruthy();
         expect(screen.getByRole("link", { name: strings.status.goHome }).getAttribute("href")).toBe("/");
         expect(screen.getByRole("link", { name: strings.status.searchGames }).getAttribute("href")).toBe("/discover");
         await waitFor(() => expect(document.title).toBe(`${strings.pageNotFound} | Braindance`));

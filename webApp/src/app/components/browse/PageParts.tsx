@@ -56,15 +56,25 @@ export function BackLink() {
 
 /**
  * The phone top bar of a page below Home: Back, the page's h1, and an action such as Share. A [name] is what someone
- * wrote, such as a list's, which stops at two lines. A fixed title shows whole.
+ * wrote, such as a list's, which stops at two lines. A fixed title shows whole. With [heading] false the title is
+ * plain text, for a page whose hero holds the one h1.
  */
-export function BackBar({ title, action, name = false }: { title: string; action?: ReactNode; name?: boolean }) {
+export function BackBar({
+    title,
+    action,
+    name = false,
+    heading = true,
+}: {
+    title: string;
+    action?: ReactNode;
+    name?: boolean;
+    heading?: boolean;
+}) {
+    const Title = heading ? PageHeading : "span";
     return (
         <div className="bd-page-bar">
             <BackLink />
-            <PageHeading className={classes("bd-page-bar__title", name && "bd-page-bar__title--name")}>
-                {title}
-            </PageHeading>
+            <Title className={classes("bd-page-bar__title", name && "bd-page-bar__title--name")}>{title}</Title>
             {action}
         </div>
     );

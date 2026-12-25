@@ -19,7 +19,8 @@ export type SlantTone = "yellow" | "outline" | "muted";
  * The frame of the About, Changelog, and Roadmap pages: one section with three tabs, each its own address. Phones get
  * a top bar with Back and the tab's name as the page's heading, then the tabs. Computers show the tabs at the top with
  * [aside], such as the FAQ link, at their end, and the page draws its own heading. [head], such as About's hero, sits
- * close under the tabs. [sections] spaces the rest further apart, as About's numbered sections are.
+ * close under the tabs. [sections] spaces the rest further apart, as About's numbered sections are. [posterHeading]
+ * says the page's hero draws its h1, so the phone's top bar names the page without being a second heading.
  */
 export function InfoPage({
     tab,
@@ -28,6 +29,7 @@ export function InfoPage({
     phoneAction,
     head,
     sections = false,
+    posterHeading = false,
     children,
 }: {
     tab: InfoTab;
@@ -37,13 +39,14 @@ export function InfoPage({
     phoneAction?: ReactNode;
     head?: ReactNode;
     sections?: boolean;
+    posterHeading?: boolean;
     children: ReactNode;
 }) {
     const phone = usePhoneLayout();
     usePageTitle(title);
     return (
         <div className={classes("bd-page bd-info", sections && "bd-info--sections")}>
-            {phone && <BackBar title={tabName(tab)} action={phoneAction} />}
+            {phone && <BackBar title={tabName(tab)} action={phoneAction} heading={!posterHeading} />}
             <div className="bd-info__head">
                 <div className="bd-info__top">
                     <InfoTabs current={tab} />

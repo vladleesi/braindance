@@ -38,17 +38,6 @@ describe("The Home banner by screen class", () => {
         }
     });
 
-    it("sets the headline at 48, 40 from 1100 and 32 px, and 32 on every phone and stacked width", () => {
-        for (const width of WIDE) expect(at(width, ".bd-hero__title", "font-size"), `${width}`).toBe("3rem");
-        for (const width of TWO_COLUMNS) expect(at(width, ".bd-hero__title", "font-size"), `${width}`).toBe("2.5rem");
-        for (const width of [...TWO_COLUMNS_NARROW, ...TWO_COLUMNS_MIDDLE, ...STACKED_TABLET, ...PHONE]) {
-            // 32 px at the usual text size. 10vw only binds when large text makes 2rem wider than a phone allows.
-            expect(at(width, ".bd-hero__title", "font-size"), `${width}`).toBe("min(2rem, 10vw)");
-        }
-        expect(at(1440, ".bd-hero__title", "letter-spacing")).toBe("-0.035em");
-        expect(at(1440, ".bd-hero__title", "line-height")).toBe("1.05");
-    });
-
     it("pads the text as the table says", () => {
         const expected: Array<[number[], string]> = [
             [WIDE, "40px 24px 36px 56px"],
@@ -185,13 +174,13 @@ describe("The Home banner by screen class", () => {
 
     it("holds its place while loading in about the banner's own height at each class", () => {
         const heights: Array<[number[], string]> = [
-            [WIDE, "468px"],
-            [TWO_COLUMNS, "438px"],
-            [TWO_COLUMNS_NARROW, "572px"],
-            [TWO_COLUMNS_MIDDLE, "450px"],
-            [STACKED_TABLET, "707px"],
-            [[360, 390, 599], "620px"],
-            [[320, 359], "730px"],
+            [WIDE, "598px"],
+            [TWO_COLUMNS, "534px"],
+            [TWO_COLUMNS_NARROW, "623px"],
+            [TWO_COLUMNS_MIDDLE, "585px"],
+            [STACKED_TABLET, "809px"],
+            [[360, 390, 599], "677px"],
+            [[320, 359], "770px"],
         ];
         for (const [widths, height] of heights) {
             for (const width of widths) expect(at(width, ".bd-hero-placeholder", "height"), `${width}`).toBe(height);

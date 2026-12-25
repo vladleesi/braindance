@@ -1,0 +1,71 @@
+/* SPDX-License-Identifier: LicenseRef-All-Rights-Reserved */
+
+/*
+ * The poster headline: 84px from 1280px, then the page's own size under 1280 and under 900 (--bd-poster-mid and
+ * --bd-poster-narrow, which Home's 64 and 48 and About's 68 and 52 set), 44px on phones and 38px under 360px. The echo
+ * is a text shadow of three flat copies. The lines are broken by hand, so a line never wraps and a word is never cut:
+ * each size is capped by --bd-poster-fit, the share of the container the heading stands in that the widest line may
+ * take (Home's 5.57 times the size, About's 7.45). The cap binds only where a size is wider than its room, such as
+ * 1280px to 1325px on About, a phone narrower than the board draws, or large text.
+ */
+.bd-poster {
+    --bd-poster-mid: 4rem;
+    --bd-poster-narrow: 3rem;
+    /* The share of the container a line may take: Home's widest line, "Obsession.", is 5.57 times the size. */
+    --bd-poster-fit: 17.6cqw;
+    margin: 0;
+    font-size: min(5.25rem, var(--bd-poster-fit));
+    line-height: 0.94;
+    font-weight: 700;
+    font-style: italic;
+    letter-spacing: -0.04em;
+    text-transform: uppercase;
+    color: var(--bd-ink-text);
+}
+
+/* A word is never cut: the size is what gives way. This outranks the page heading's own wrapping. */
+.bd-page-heading.bd-poster {
+    overflow-wrap: normal;
+}
+
+.bd-poster__line {
+    display: block;
+}
+
+.bd-poster__echo {
+    text-shadow:
+        4px 4px 0 var(--bd-cyan),
+        8px 8px 0 var(--bd-magenta),
+        12px 12px 0 var(--bd-yellow);
+}
+
+@media (width < 80em) {
+    .bd-poster {
+        font-size: min(var(--bd-poster-mid), var(--bd-poster-fit));
+    }
+}
+
+@media (width < 56.25em) {
+    .bd-poster {
+        font-size: min(var(--bd-poster-narrow), var(--bd-poster-fit));
+    }
+}
+
+@media (width < 37.5em) {
+    .bd-poster {
+        font-size: min(2.75rem, var(--bd-poster-fit));
+    }
+
+    .bd-poster__echo {
+        text-shadow:
+            2px 2px 0 var(--bd-cyan),
+            4px 4px 0 var(--bd-magenta),
+            6px 6px 0 var(--bd-yellow);
+    }
+}
+
+@media (width < 22.5em) {
+    .bd-poster {
+        font-size: min(2.375rem, var(--bd-poster-fit));
+    }
+}

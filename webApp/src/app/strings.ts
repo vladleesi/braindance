@@ -376,6 +376,8 @@ export const strings = {
         heroLabel: "Welcome",
         eyebrow: homeHeroEyebrow,
         title: desktopHeroTitle,
+        // The headline as the poster breaks it by hand. A test keeps the lines equal to the title the apps share.
+        titleLines: ["Discover", "your next", "obsession."],
         lead: desktopHeroDescription,
         exploreGames: desktopHeroAction,
         seeGiveaways: "See giveaways",
@@ -387,6 +389,14 @@ export const strings = {
         latestGiveaways: homeScreenPopularLatestGiveaways,
         onTheWay: "On the way",
         loading: "Loading Home",
+    },
+    /** The last scene that closes Home and About. It is the same wherever it stands. */
+    lastScene: {
+        label: "The end of the page",
+        word: "Play",
+        title: "You scrolled all the way down. Respect.",
+        text: "That is all of it. Go find something to play.",
+        explore: "Explore games",
     },
     soon: {
         comingSoon: comingSoon,
@@ -742,7 +752,9 @@ export const strings = {
         checkConnection: "Check your connection and try again.",
         pageNotLoaded: "This page could not be loaded. Try again, or reload the page.",
         notFoundCode: "Error 404",
-        notFoundHint: "The link may be broken, or the page may have moved.",
+        notFoundCodeNumber: "404",
+        notFoundTitle: "This page rage-quit.",
+        notFoundHint: "It was here a moment ago. Probably. The link may be broken, or the page may have moved.",
         goHome: "Go to Home",
         searchGames: "Search games",
     },

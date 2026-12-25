@@ -77,7 +77,7 @@ fades into Ink on its left (Ink at the edge, 85% at a quarter, 40% at half, clea
 half its height, 70% at 80%, then Ink). On phones the picture fades into Ink from the top down behind the title block
 (clear, 80% Ink 112 px down, then Ink), over the picture's own scrims. For hairlines inside the hero, `heroDivider` uses
 the dark theme's `line`. In the light theme, the page below the hero uses the light palette. The web's Home banner is
-the one exception: it follows the theme, as the Home banner pattern below describes.
+Ink in both themes too, as the Home banner pattern below describes.
 
 **Status colors.** Error uses the design's red, `#FF7A7A` on dark and `#C42B3A` on light, and success uses digital
 green `#009F6B` in both themes. Use no other red or green. Red passes 4.5:1 as text in both themes: 7.7 on Ink and 7.2
@@ -389,36 +389,65 @@ surface, 150 px high (120 on phones): BD beside one title and one line. On a com
 frames and the still pose slides past a window three times, 3.84 s in all, and then rests on the still pose, with
 reduced motion too. Phones show the still file.
 
-**Home banner (web only).** The WebHome and WebMHome boards, and the apps keep their Ink hero (MobileHome). It follows
-the theme: the page ground with a `surface` edge in the dark theme, a white `surface` in the light. The text is on the
-left: an eyebrow with a rule, the title, the lead, Explore games (primary, the page's only sliced button), See
-giveaways, the "What is Braindance?" link, then "On Braindance today" with three counts that open Releases, Giveaways
-and Events. A count that is zero or unknown is left out, and the row with it. The covers are on the right, upright 3:4,
-each lower than the one before, with a yellow rank tag (26 px high, 13 px text, 8 px over the left edge) and, from 600
-px, the title and its shelf under them. Two covers come from Popular right now and one from Most anticipated, picked by
-a seed that holds for the page's life, then shown Popular first and each list in rank order. The number on a cover is
-the game's real place in the whole list it is named under, counted before games without a cover were left out, in two
-digits ("07") or three from 100, and the link's name ends with it ("Grand Theft Auto VI, Popular right now, Number
-1"). With no cover to show the block is left out.
+**Home banner (web only).** The WebHome and WebMHome boards, and the apps keep their Ink hero (MobileHome). It is Ink
+in both themes, so the poster headline's echo never sits on a light surface: the banner takes the dark theme's colours
+for itself and everything inside it (`hero` colours, a `heroLine` edge, and the hero's own buttons and counts). The
+text is on the left: an eyebrow with a rule, the poster headline (below), the lead, Explore games (primary, the page's
+only sliced button), See giveaways, the "What is Braindance?" link, then "On Braindance today" with three counts that
+open Releases, Giveaways and Events. A count that is zero or unknown is left out, and the row with it. The covers are
+on the right, upright 3:4, each lower than the one before, with a yellow rank tag (26 px high, 13 px text, 8 px over
+the left edge) and, from 600 px, the title and its shelf under them. Two covers come from Popular right now and one
+from Most anticipated, picked by a seed that holds for the page's life, then shown Popular first and each list in rank
+order. The number on a cover is the game's real place in the whole list it is named under, counted before games
+without a cover were left out, in two digits ("07") or three from 100, and the link's name ends with it ("Grand Theft
+Auto VI, Popular right now, Number 1"). With no cover to show the block is left out.
 
 | Width | Layout | Headline | Text padding | Covers | Cover area | Counts' labels |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1280 and up | two columns, 468+ | 48 | 40 24 36 56 | 176, 20 apart | 620, 52 40 0 0 | beside |
-| 1100 to 1279 | two columns, 420+ | 40 | 36 24 32 40 | 140, 16 apart | 500, 44 32 0 0 | beside |
-| 900 to 1099 | two columns, 420+ | 32 | 32 20 28 32 | 116, 12 apart | 400, 40 24 0 0 | under until about 966, then beside |
-| 760 to 899 | two columns, 420+ | 32 | 32 20 28 32 | 116, 12 apart | 400, 40 24 0 0 | under, 6 px |
-| 600 to 759 | stacked, covers first | 32 | 32 32 28 | 116, 12 apart | auto, 28 32 0, left | under, 6 px |
-| 360 to 599 | stacked | 32 | 20 | a third, up to 108, 12 apart | 190 high, 20 20 0 | beside, broken after a word |
-| under 360 | stacked | 32 | 20 | same | same | under, broken after a word, 4 px |
+| 1280 and up | two columns, 468+ | 84 | 40 24 36 56 | 176, 20 apart | 620, 52 40 0 0 | beside |
+| 1100 to 1279 | two columns, 420+ | 64 | 36 24 32 40 | 140, 16 apart | 500, 44 32 0 0 | beside |
+| 900 to 1099 | two columns, 420+ | 64 | 32 20 28 32 | 116, 12 apart | 400, 40 24 0 0 | under until about 966, then beside |
+| 760 to 899 | two columns, 420+ | 48 | 32 20 28 32 | 116, 12 apart | 400, 40 24 0 0 | under, 6 px |
+| 600 to 759 | stacked, covers first | 48 | 32 32 28 | 116, 12 apart | auto, 28 32 0, left | under, 6 px |
+| 360 to 599 | stacked | 44 | 20 | a third, up to 108, 12 apart | 190 high, 20 20 0 | beside, broken after a word |
+| under 360 | stacked | 38 | 20 | same | same | under, broken after a word, 4 px |
 
-On phones the two buttons share a line when both fit, which they do from about 355 px, and take a line each below that.
-A number with a plus is the least height, which the text can raise. The covers step down 0, 36 and 72 px (0, 12 and 24
-on phones). The numbers are 32 px, 22 on phones. No board draws 600 to 759 px, so that band extends the phone's stack
-with the tablet's covers, and no board draws 900 to 1099 px, where the banner keeps the 760 to 899 size: with the
-140 px covers the text column was too narrow for its headline. It is 495 px tall with a two-line headline at 900 to
-950 px, 439 at 1000 and 420 from 1050. The labels also go under their numbers while the text column is under 28rem,
-which holds up to about 966 px. Until its sections answer, the banner is one placeholder of about its size
-(450 px from 900 to 1099) and holds through a refresh. A count whose section failed is left out.
+On phones the two buttons share a line when both fit, which they do from about 355 px, and take a line each below
+that. A number with a plus is the least height, which the text can raise. The covers step down 0, 36 and 72 px (0, 12
+and 24 on phones). The numbers are 32 px, 22 on phones. No board draws 600 to 759 px, so that band extends the phone's
+stack with the tablet's covers, and no board draws 900 to 1099 px, where the banner keeps the 760 to 899 size: with
+the 140 px covers the text column was too narrow for its headline. With the poster headline it is 609 px tall at 900
+px, 586 at 1000 and 526 from 1050, and 598 at 1440. The labels also go under their numbers while the text column is
+under 28rem, which holds up to about 966 px. Until its sections answer, the banner is one placeholder of about its
+size (598 px from 1280, 534 from 1100, 585 from 900 to 1099, 623 from 760, 809 from 600, 677 on phones and 770 under
+360), measured at 1440, 1180, 1000, 820, 700, 390 and 320 px, and holds through a refresh. The text decides the real
+height, so the placeholder is within about 60 px of it at most widths and up to about 100 px lower from 760 to 810 px,
+which shifts the page by little (0.015 at 768 px). A count whose section failed is left out.
+
+**Poster headline (web only).** The headline of Home and About (`PosterHeading.tsx`): Poppins 700 italic capitals,
+line height 0.94, letter spacing -0.04em, `heroText` white, in three lines broken by hand, the last with the logo's
+echo as a text shadow (4, 8 and 12 px in cyan, magenta and yellow, and 2, 4 and 6 px on phones). It stands only on an
+Ink plate and is the page's one h1, so the phone's top bar of About is plain text. A screen reader reads it as one
+sentence. Sizes: 84 from 1280, 64 (Home) or 68 (About) under 1280, 48 or 52 under 900, 44 on phones and 38 under 360.
+A line never wraps and a word is never cut: each size is capped at the share of its container that the widest line
+takes (Home's "Obsession." is 5.57 times the size, About's "Your backlog" 7.45), which only binds where a size is
+wider than its room, such as About from 1280 to 1325 px (81 px at 1280), phones narrower than 400 px (42 px at 390
+and 32 at 320 on About) and large text.
+
+**Last scene (web only).** The block that closes Home and About (`LastScene.tsx`), the board "The last scene". It takes
+nothing from its page: a `surface` panel, 16 px radius, 300 px high at least, with the word PLAY behind the card
+(Poppins 700 italic capitals, 340 px, 240 under 820 px of panel, `control` colour, cropped, hidden from screen
+readers), and a card of at most 440 px with two lines, one round Explore games button to Discover with an arrow, and
+BD standing still on its edge (76 px, 66 px above it, 20 px from the right). On a computer it is the last block of
+the page, 72 px under the content and above the footer. On a phone it is the last block above the bar, with the word
+at 132 px (capped at 41% of the panel's content width so it shows whole under about 365 px, and moved back by 0.14em,
+since the slant and the letter spacing push its ink to the right), 18 px from the top, and the card the panel's
+width. No other page has it.
+
+**Page not found (web only).** `StatusBlock` with a giant 404 behind it (560 px, 230 on phones, `surface` colour,
+cropped by the block, hidden from screen readers): BD, "Error 404", "This page rage-quit.", "It was here a moment ago.
+Probably. The link may be broken, or the page may have moved.", Go to Home and Search games. The standalone
+`404.html` says the same, and the edge worker replaces its title and h1 for a missing game or giveaway.
 
 **Development note (web only).** One `aside` named "Development status" under the Home banner (`DevelopmentNote.tsx`),
 a `surface` panel with a 16 px radius, 24 px under the banner on phones and 32 px from 600. Wide from 760 px, in one
@@ -457,9 +486,12 @@ words, such as a long genre on a phone with large text, wraps it and grows its h
 
 **BD (web only).** The mascot is a picture file, never drawn by the page: `Mascot.tsx` shows the error pose, with the
 last frame held, on the not-found and no-longer-available pages (160 px, 132 on phones), and standing still in the
-development note and in the panels of Releases and News on phones (72 px). On a computer the panels use the scan, one
-file of nine frames (`scan-dark.svg`, `scan-light.svg`), which the page's own stylesheet slides. The two themes differ
-only in the ground shadow. BD shows where something is missing and never twice on a screen.
+development note and in the panels of Releases and News on phones (72 px), and on the last scene's card (76 px). On a
+computer the panels use the scan, one file of nine frames (`scan-dark.svg`, `scan-light.svg`), which the page's own
+stylesheet slides. The two themes differ only in the ground shadow. BD shows where something is missing and never
+twice in view. Home is the one page with two: the development note at the top and the last scene at the very end,
+which are in view together only in a window taller than about 1,500 px, the least distance between them when every
+shelf failed.
 
 **Card art frames.** Each kind of card art has one fixed frame, so a row lines up: covers 3:4, event logos 16:9 drawn
 whole (an off-shape logo sits inside the frame on its plate), and giveaway images 460:215, GamerPower's own shape, so
@@ -789,6 +821,7 @@ add or update its story in the same change. A component the app does not use yet
 | Library's side column, title row and phone tabs (web only) | [`LibraryNav.tsx`](../../webApp/src/app/components/library/LibraryNav.tsx), [`EmptyBlock.tsx`](../../webApp/src/app/components/library/EmptyBlock.tsx), stories in [`Library.stories.tsx`](../../webApp/src/app/components/library/Library.stories.tsx) |
 | BD, the mascot, as a picture (web only) | [`Mascot.tsx`](../../webApp/src/app/components/ui/Mascot.tsx), files in [`docs/branding/mascot`](../branding/mascot) |
 | Cover card and its tags, the date plate | [`CoverCard.tsx`](../../webApp/src/app/components/ui/CoverCard.tsx), [`cards.tsx`](../../webApp/src/app/components/browse/cards.tsx) |
+| Poster headline and last scene (web only) | [`PosterHeading.tsx`](../../webApp/src/app/components/ui/PosterHeading.tsx), [`LastScene.tsx`](../../webApp/src/app/components/ui/LastScene.tsx), stories beside them |
 | Home banner (web only) | [`HomeHero.tsx`](../../webApp/src/app/components/browse/HomeHero.tsx), [`heroModel.ts`](../../webApp/src/app/components/browse/heroModel.ts) |
 | Development note on Home (web only) | [`DevelopmentNote.tsx`](../../webApp/src/app/components/browse/DevelopmentNote.tsx), [`developmentNoteStrings.ts`](../../webApp/src/app/components/browse/developmentNoteStrings.ts) |
 | Text links and external links | [`TextLink.tsx`](../../webApp/src/app/components/ui/TextLink.tsx) |

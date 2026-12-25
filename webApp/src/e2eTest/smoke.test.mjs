@@ -756,10 +756,11 @@ function fixtureJourneys() {
         for (const path of ["/nope", "/games/0"]) {
             assert.equal(await page.open(path, undefined, 404), 404, path);
             assert.equal(await page.evaluate("document.getElementById('root')"), null, "the static page");
+            assert.equal((await page.state()).h1, "This page rage-quit.", `${path} says what the app's page says`);
         }
         await page.open("/games/99999");
         const state = await page.state();
-        assert.ok(state.header && state.h1 === "Page not found", JSON.stringify(state));
+        assert.ok(state.header && state.h1 === "This page rage-quit.", JSON.stringify(state));
     });
 
     journey(

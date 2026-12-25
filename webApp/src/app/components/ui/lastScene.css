@@ -1,0 +1,120 @@
+/* SPDX-License-Identifier: LicenseRef-All-Rights-Reserved */
+
+/*
+ * The last scene: a surface panel at least 300px high, its card centred, and one word behind the card in the
+ * control colour, cropped by the panel. The word is 340px, and 240px while the panel is under 820px wide, which the
+ * panel's own width decides. On phones the word stands whole at 132px, 18px from the top, and the card takes the
+ * panel's width under it.
+ */
+.bd-last-scene {
+    container-type: inline-size;
+    position: relative;
+    min-height: 300px;
+    box-sizing: border-box;
+    padding: 72px 16px 40px;
+    border-radius: var(--bd-radius-card);
+    background: var(--bd-surface);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.bd-last-scene__word {
+    position: absolute;
+    inset: 50% 0 auto;
+    transform: translateY(-50%);
+    text-align: center;
+    font-size: 21.25rem;
+    line-height: 1;
+    font-weight: 700;
+    font-style: italic;
+    letter-spacing: -0.05em;
+    text-transform: uppercase;
+    color: var(--bd-control);
+    white-space: nowrap;
+    user-select: none;
+}
+
+.bd-last-scene__card {
+    position: relative;
+    max-width: 440px;
+    box-sizing: border-box;
+    padding: 24px 28px;
+    border: 1px solid var(--bd-line);
+    border-radius: var(--bd-radius-card);
+    background: var(--bd-bg);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+}
+
+.bd-last-scene__bd {
+    position: absolute;
+    right: 20px;
+    top: -66px;
+    width: 76px;
+    height: 76px;
+}
+
+.bd-last-scene__title {
+    margin: 0;
+    font-size: 1.0625rem;
+    line-height: 1.35;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+}
+
+.bd-last-scene__text {
+    margin: 0 0 10px;
+    font-size: 0.875rem;
+    line-height: 1.55;
+    color: var(--bd-muted);
+}
+
+.bd-last-scene .bd-button {
+    padding: 0 22px 0 26px;
+    gap: 10px;
+}
+
+.bd-last-scene .bd-button__trailing {
+    width: 18px;
+    height: 18px;
+}
+
+@container (width < 820px) {
+    .bd-last-scene__word {
+        font-size: 15rem;
+    }
+}
+
+/* Home's sections are 56px apart and About's 72px. The last scene is 72px under the content on both. */
+@media (width >= 37.5em) {
+    .bd-home > .bd-last-scene {
+        margin-top: 16px;
+    }
+}
+
+@media (width < 37.5em) {
+    .bd-last-scene {
+        min-height: 0;
+        padding: 104px 16px 16px;
+        align-items: flex-end;
+    }
+
+    .bd-last-scene__word {
+        inset: 18px 0 auto;
+        /*
+         * The slant and the trailing negative letter spacing push the ink to the right, so it moves back by 0.14em to
+         * stand centred (measured on the glyphs: equal gaps from 320 to 599 px). The word is 132px and never wider
+         * than the panel: its ink is 2.46 times the size, which at 132px would touch the edges under about 365px.
+         */
+        transform: translateX(-0.14em);
+        font-size: min(8.25rem, 41cqw);
+    }
+
+    .bd-last-scene__card {
+        width: 100%;
+    }
+}

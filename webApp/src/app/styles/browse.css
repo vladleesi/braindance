@@ -389,6 +389,30 @@
     text-align: center;
 }
 
+/* The numeral behind a page not found: a surface-coloured word, centred on the block and cropped by it. */
+.bd-status--big {
+    position: relative;
+    width: 100%;
+    z-index: 0;
+    overflow: hidden;
+}
+
+.bd-status__big {
+    position: absolute;
+    inset: 50% 0 auto;
+    z-index: -1;
+    transform: translateY(-50%);
+    text-align: center;
+    font-size: 35rem;
+    line-height: 1;
+    font-weight: 700;
+    font-style: italic;
+    letter-spacing: -0.05em;
+    color: var(--bd-surface);
+    white-space: nowrap;
+    user-select: none;
+}
+
 .bd-status__icon {
     width: 96px;
     height: 96px;
@@ -539,6 +563,10 @@
     .bd-status .bd-mascot {
         width: 132px;
         height: 132px;
+    }
+
+    .bd-status__big {
+        font-size: 14.375rem;
     }
 
     .bd-status__title {

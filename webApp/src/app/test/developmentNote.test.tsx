@@ -175,7 +175,7 @@ describe("The development note", () => {
 
         it("ends on the real heading when it was closed while the banner was still a placeholder", async () => {
             const { fake } = await showHome();
-            expect(screen.getByRole("heading", { level: 1 }).classList.contains("bd-hero__title")).toBe(false);
+            expect(screen.getByRole("heading", { level: 1 }).classList.contains("bd-poster")).toBe(false);
             await userEvent.click(screen.getByRole("button", { name: developmentNoteStrings.hide }));
             act(() =>
                 fake.homes[fake.homes.length - 1]?.state.set({
@@ -184,7 +184,7 @@ describe("The development note", () => {
                 } as never),
             );
             const heading = screen.getByRole("heading", { level: 1, name: strings.home.title });
-            expect(heading.classList.contains("bd-hero__title")).toBe(true);
+            expect(heading.classList.contains("bd-poster")).toBe(true);
             expect(document.activeElement).toBe(heading);
         });
 

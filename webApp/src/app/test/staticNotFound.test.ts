@@ -3,6 +3,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { strings } from "../strings";
 
 const webApp = resolve(import.meta.dirname, "../../..");
 const read = (path: string) => readFileSync(resolve(webApp, path), "utf8");
@@ -36,8 +37,20 @@ describe("The static 404 page", () => {
     });
 
     it("keeps the words the edge worker replaces, and a policy that lets the page draw its own picture", () => {
-        expect(page).toContain("<h1>Page not found</h1>");
+        expect(page).toContain("<title>Page not found | Braindance</title>");
+        expect(page).toContain("<h1>This page rage-quit.</h1>");
         expect(page).toContain("img-src 'self'");
         expect(page).toContain("default-src 'none'");
+    });
+
+    it("says what the app's page not found says, and draws the giant 404 behind it for screen readers to skip", () => {
+        expect(page).toContain(`<p class="eyebrow">${strings.status.notFoundCode}</p>`);
+        expect(page).toContain(`<h1>${strings.status.notFoundTitle}</h1>`);
+        expect(page).toContain(`<p class="lead">${strings.status.notFoundHint}</p>`);
+        expect(page).toContain(
+            `<div class="backdrop" aria-hidden="true"><span class="big">${strings.status.notFoundCodeNumber}</span></div>`,
+        );
+        expect(sheet).toMatch(/\.big \{[^}]*font-size: 35rem;[^}]*letter-spacing: -0\.05em;[^}]*color: #12161f;/);
+        expect(sheet).toMatch(/@media \(width < 37\.5em\) \{[^@]*\.big \{\s*font-size: 14\.375rem;/);
     });
 });

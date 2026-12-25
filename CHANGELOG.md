@@ -37,6 +37,13 @@ The Braindance API is versioned and released separately.
 - Changing a game's status, removing it, and Undo now check the game first. If another device has given it a different
   status, that status stays, and a message says your change wasn't saved. Undo after an add removes only an entry your
   page added.
+- Home and About open with a big italic headline whose last line has the logo's colourful echo, on a dark plate in both
+  themes. Home's banner is dark in the light theme too, and grows taller to hold it.
+- Home and About end with a closing card, "You scrolled all the way down. Respect.", with BD on its edge and a button
+  to Explore games.
+- About no longer ends with small print. The credit to IGDB and GamerPower, and that Braindance isn't affiliated with
+  IGDB, Twitch or GamerPower, are in the FAQ answer about where the data comes from.
+- Page not found says "This page rage-quit." with a giant 404 behind it, on the plain error page too.
 - Pages stay readable when your browser's text is twice as large, and Tab no longer stops behind a phone's bottom bar.
 
 ### Website and documentation

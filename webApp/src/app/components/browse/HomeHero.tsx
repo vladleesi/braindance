@@ -7,6 +7,7 @@ import { PageHeading } from "../../router/PageHeading";
 import { strings } from "../../strings";
 import { ButtonLink } from "../ui/Button";
 import { CoverPicture } from "../ui/CoverCard";
+import { PosterHeading } from "../ui/PosterHeading";
 import { Tag } from "../ui/Tag";
 import { twoDigits } from "./formatting";
 import type { HeroCover, HomeHeroModel } from "./heroModel";
@@ -15,7 +16,8 @@ import "./homeHero.css";
 /**
  * Home's welcome, as the WebHome and WebMHome boards draw it: what Braindance is for, the ways in, what is on it
  * today, and three covers from Popular and Most anticipated, each opening its game and numbered with its real place in
- * its list. The banner follows the theme. Until its sections answer, it holds its place as one placeholder, as the
+ * its list. The banner is an Ink plate in both themes, so the poster headline's echo never sits on a light surface.
+ * Until its sections answer, it holds its place as one placeholder, as the
  * loading board does. With no cover to show, the covers' block is left out.
  */
 export function HomeHero({ hero, phone }: { hero: HomeHeroModel | null; phone: boolean }) {
@@ -50,7 +52,7 @@ function HeroLead({ phone }: { phone: boolean }) {
     );
     return (
         <div className="bd-hero__lead-block">
-            <PageHeading className="bd-hero__title">{strings.home.title}</PageHeading>
+            <PosterHeading lines={strings.home.titleLines} />
             <p className="bd-hero__lead">{strings.home.lead}</p>
             <div className="bd-hero__actions">
                 <ButtonLink to={app.routes.discover()} variant="primary">

@@ -11,7 +11,10 @@ import { Mascot } from "../ui/Mascot";
 import { errorMessage } from "../ui/SectionNotice";
 import { BrandBar, usePhoneLayout } from "./PageParts";
 
-/** A whole page's message: an icon or BD, a small label, the h1, a line, and the ways on. */
+/**
+ * A whole page's message: an icon or BD, a small label, the h1, a line, and the ways on. A [big] word, such as the
+ * numeral of a page not found, stands behind it all as decoration that screen readers skip, cropped by the block.
+ */
 function StatusBlock({
     art,
     label,
@@ -19,6 +22,7 @@ function StatusBlock({
     message,
     actions,
     alert = false,
+    big,
 }: {
     art: ReactNode;
     label: string;
@@ -27,12 +31,18 @@ function StatusBlock({
     actions: ReactNode;
     /** Announces the message, for a failure that replaces what was loading. */
     alert?: boolean;
+    big?: string;
 }) {
     const phone = usePhoneLayout();
     return (
         <div className="bd-status-page">
             {phone && <BrandBar />}
-            <div className="bd-status">
+            <div className={big ? "bd-status bd-status--big" : "bd-status"}>
+                {big && (
+                    <span className="bd-status__big" aria-hidden="true">
+                        {big}
+                    </span>
+                )}
                 {art}
                 <span className="bd-status__label">{label}</span>
                 <PageHeading className="bd-status__title">{title}</PageHeading>
@@ -192,8 +202,9 @@ export function NotFoundBlock() {
         <StatusBlock
             art={<Mascot />}
             label={strings.status.notFoundCode}
-            title={strings.pageNotFound}
+            title={strings.status.notFoundTitle}
             message={strings.status.notFoundHint}
+            big={strings.status.notFoundCodeNumber}
             actions={
                 <>
                     <ButtonLink to={app.routes.home()} variant="primary" size={size} block={phone}>

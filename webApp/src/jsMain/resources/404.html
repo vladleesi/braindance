@@ -5,8 +5,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <!-- This page loads nothing from the app: only its own stylesheet, its font files, the icon, and BD's picture. The
-         edge worker serves it for unknown game and giveaway pages and replaces "Page not found" with a specific
-         heading. -->
+         edge worker serves it for unknown game and giveaway pages and replaces its title and its h1 with a specific
+         heading. The words follow the app's page not found (strings.ts, status). -->
     <meta http-equiv="Content-Security-Policy"
           content="default-src 'none'; img-src 'self'; style-src 'self'; font-src 'self'; base-uri 'self'; form-action 'none'">
     <base href="${webBasePath}">
@@ -18,11 +18,12 @@
     <link rel="stylesheet" href="404.css">
 </head>
 <body>
+    <div class="backdrop" aria-hidden="true"><span class="big">404</span></div>
     <main>
         <img src="bd-error.svg" alt="" width="160" height="160">
         <p class="eyebrow">Error 404</p>
-        <h1>Page not found</h1>
-        <p class="lead">The link may be outdated or the address may have changed.</p>
+        <h1>This page rage-quit.</h1>
+        <p class="lead">It was here a moment ago. Probably. The link may be broken, or the page may have moved.</p>
         <nav class="actions" aria-label="Find a page">
             <a class="primary" href="./">Go to Home</a>
             <a class="secondary" href="discover">Search games</a>

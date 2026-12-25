@@ -99,7 +99,7 @@ async function previewPage(request, url, env, context) {
     if (STATIC_PAGES.has(url.pathname)) return env.ASSETS.fetch(request);
 
     const target = matchRoute(url.pathname);
-    if (target === null) return missingPage(request, url, env, "Page not found");
+    if (target === null) return missingPage(request, url, env, null);
 
     // A list and a profile are private until their owner says otherwise, so neither asks the API anything.
     const isPrivate = target.kind === "list" || target.kind === "user";
@@ -121,11 +121,28 @@ async function previewPage(request, url, env, context) {
     return htmlResponse(body, 200, shell.headers, url);
 }
 
+// What the standalone page says for an unknown address, which a missing game or giveaway replaces with its own: the
+// tab title, the h1, the lead, and the giant 404 behind the page. Those two pages keep the plain words they always had.
+const NOT_FOUND_TITLE = "Page not found";
+const NOT_FOUND_H1 = "<h1>This page rage-quit.</h1>";
+const NOT_FOUND_LEAD =
+    '<p class="lead">It was here a moment ago. Probably. The link may be broken, or the page may have moved.</p>';
+const NOT_FOUND_BACKDROP = /<div class="backdrop" aria-hidden="true">.*?<\/div>\s*/s;
+const MISSING_LEAD = '<p class="lead">The link may be outdated or the address may have changed.</p>';
+
+/** The standalone error page, with status 404. A [heading] of null keeps the page as it is, for an unknown address. */
 async function missingPage(request, url, env, heading) {
     // Pages gives HTML assets extensionless URLs. Fetch the template without redirecting the visitor.
     const asset = await env.ASSETS.fetch(new URL("/404", url));
     const template = request.method === "HEAD" ? null : await asset.text();
-    const body = template?.replaceAll("Page not found", heading) ?? null;
+    const body =
+        heading === null || template === null
+            ? template
+            : template
+                  .replaceAll(NOT_FOUND_TITLE, heading)
+                  .replace(NOT_FOUND_H1, `<h1>${heading}</h1>`)
+                  .replace(NOT_FOUND_LEAD, MISSING_LEAD)
+                  .replace(NOT_FOUND_BACKDROP, "");
     return htmlResponse(body, 404, asset.headers, url);
 }
 

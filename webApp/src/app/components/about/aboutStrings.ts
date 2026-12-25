@@ -12,7 +12,8 @@ export const aboutStrings = {
     tabRoadmap: "Roadmap",
     jumpToFaq: "Jump to the FAQ",
 
-    heroTitle: "Find what to play next.",
+    // The headline as the poster breaks it by hand: three lines, the last with the echo.
+    heroTitleLines: ["Your backlog", "won’t play", "itself."],
     heroLead:
         "Braindance helps you pick your next game. It shows what people are playing right now and what’s coming out soon, finds games like the ones you already love, and keeps a list of free game giveaways.",
     exploreGames: "Explore games",
@@ -97,8 +98,6 @@ export const aboutStrings = {
 
     keepReading: "05 / Keep reading",
     keepReadingTitle: "What changed and what comes next",
-    credits:
-        "Game data and cover art provided by IGDB. Giveaways from GamerPower. Game titles, cover art and trademarks belong to their respective owners. Braindance is not affiliated with or endorsed by IGDB, Twitch or GamerPower. Source code under MPL-2.0.",
     latestRelease: "Latest release",
     upNext: "Up next",
     inProgress: "In progress",

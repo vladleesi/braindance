@@ -4,28 +4,31 @@
 
 /*
  * The welcome banner, as the WebHome board draws it: the text on the left and three covers stepping down on the right.
- * It follows the theme: the canvas with a surface edge in the dark theme, a white surface in the light. The rules
+ * It is an Ink plate in both themes, so the poster headline's echo never sits on a light surface: the banner takes the
+ * dark theme's colours for everything inside it, which the buttons, the tags and the counts then follow. The rules
  * below are for 1280px and up, and each query after them steps down for a narrower window: 1100, 760 and 600px keep two
  * columns until 760 and then stack, and phones are the last block. No board draws 600 to 759px, so the stack there is
  * the phone's, with the tablet's cover size. No board draws 900 to 1099px either, so it keeps the 760 to 899px size.
  */
 .bd-hero {
-    --bd-hero-cover-edge: var(--bd-plate-mark);
+    --bd-text: var(--bd-ink-text);
+    --bd-muted: var(--bd-ink-muted);
+    --bd-line: var(--bd-ink-rule);
+    --bd-control: var(--bd-ink-control);
+    --bd-control-hover: var(--bd-ink-control-hover);
+    --bd-inverse: var(--bd-ink-text);
+    --bd-inverse-text: var(--bd-ink);
+    --bd-hero-cover-edge: var(--bd-ink-plate-mark);
     /* The board's 468px. Text that needs more makes it grow rather than clip the counts. */
     min-height: 468px;
     box-sizing: border-box;
-    border: 1px solid var(--bd-surface);
+    border: 1px solid var(--bd-hero-line);
     border-radius: var(--bd-radius-card);
-    background: var(--bd-bg);
-    color: var(--bd-text);
+    background: var(--bd-ink);
+    color: var(--bd-ink-text);
     overflow: hidden;
     display: flex;
     align-items: stretch;
-}
-
-:root[data-theme="light"] .bd-hero {
-    --bd-hero-cover-edge: transparent;
-    background: var(--bd-surface);
 }
 
 .bd-hero__text {
@@ -60,13 +63,6 @@
     display: flex;
     flex-direction: column;
     gap: 16px;
-}
-
-.bd-hero__title {
-    font-size: 3rem;
-    line-height: 1.05;
-    font-weight: 700;
-    letter-spacing: -0.035em;
 }
 
 .bd-hero__lead {
@@ -153,17 +149,13 @@
     transition: background-color var(--bd-motion) ease;
 }
 
-/* The board's row hover: the control's hover fill on the dark banner, the control fill on the white one. */
+/* The board's row hover: the control's hover fill. */
 .bd-hero__count:hover {
     background: var(--bd-control-hover);
 }
 
 .bd-hero__counts > li + li .bd-hero__count {
     padding-left: 16px;
-}
-
-:root[data-theme="light"] .bd-hero__count:hover {
-    background: var(--bd-control);
 }
 
 .bd-hero__number {
@@ -323,15 +315,15 @@
 /*
  * While Home's sections load, the banner is one placeholder in about its own size. The text decides the real height, so
  * the two never match to the pixel: these heights were measured on the real banner with three counts, at the widths
- * 1440, 1180, 820, 700, 390 and 320.
+ * 1440, 1180, 1000, 820, 700, 390 and 320.
  */
 .bd-hero-placeholder {
     display: block;
-    height: 468px;
+    height: 598px;
     border-radius: var(--bd-radius-card);
 }
 
-/* 1100 to 1279px: the headline is 40px and the covers 140 wide. */
+/* 1100 to 1279px: the covers are 140 wide. */
 @media (width < 80em) {
     .bd-hero {
         min-height: 420px;
@@ -339,10 +331,6 @@
 
     .bd-hero__text {
         padding: 36px 24px 32px 40px;
-    }
-
-    .bd-hero__title {
-        font-size: 2.5rem;
     }
 
     .bd-hero__covers {
@@ -356,23 +344,18 @@
     }
 
     .bd-hero-placeholder {
-        height: 438px;
+        height: 534px;
     }
 }
 
 /*
- * 760 to 1099px: the headline is 32px and the covers 116 wide. No board draws 900 to 1099px, where 140px covers
+ * 760 to 1099px: the covers are 116 wide. No board draws 900 to 1099px, where 140px covers
  * leave the text column too narrow for its headline, so it keeps the tablet's size. Under 900px each number has its
  * label under it.
  */
 @media (width < 68.75em) {
     .bd-hero__text {
         padding: 32px 20px 28px 32px;
-    }
-
-    /* With large text 2rem is wider than a phone, so a word such as "obsession." broke inside itself. */
-    .bd-hero__title {
-        font-size: min(2rem, 10vw);
     }
 
     .bd-hero__covers {
@@ -387,14 +370,14 @@
     }
 
     .bd-hero-placeholder {
-        height: 572px;
+        height: 623px;
     }
 }
 
-/* 900 to 1099px: the banner is 495px tall with a two-line headline at 900 to 950, 439 at 1000 and 420 from 1050. */
+/* 900 to 1099px: the banner is 609px tall at 900, 586 at 1000 and 526 from 1050 with the poster headline. */
 @media (56.25em <= width < 68.75em) {
     .bd-hero-placeholder {
-        height: 450px;
+        height: 585px;
     }
 }
 
@@ -418,7 +401,7 @@
     }
 
     .bd-hero-placeholder {
-        height: 707px;
+        height: 809px;
     }
 }
 
@@ -506,7 +489,7 @@
     }
 
     .bd-hero-placeholder {
-        height: 620px;
+        height: 677px;
     }
 }
 
@@ -519,6 +502,6 @@
     }
 
     .bd-hero-placeholder {
-        height: 730px;
+        height: 770px;
     }
 }
