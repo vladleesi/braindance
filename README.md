@@ -57,7 +57,7 @@ Accounts are part of this checkout. The [web app](https://app.braindancegg.com/)
 | **Web** | [Open the web app](https://app.braindancegg.com/) in an up-to-date browser. |
 | **Android and iOS** | Build from source. Store releases are planned. |
 
-The version of this checkout is [0.40.0](https://github.com/vladleesi/braindance/releases/tag/app-v0.40.0).
+The version of this checkout is [0.40.1](https://github.com/vladleesi/braindance/releases/tag/app-v0.40.1).
 [GitHub releases](https://github.com/vladleesi/braindance/releases) provide source code. See
 [CHANGELOG.md](CHANGELOG.md) for changes by version.
 
