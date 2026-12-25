@@ -25,7 +25,6 @@ interface TokenGroup {
 const groupTitles: Record<string, string> = {
     "--bd-bg": "Surfaces and text",
     "--bd-ink": "Ink, over artwork",
-    "--bd-scrim-fade": "Hero scrims",
     "--bd-cyan": "Brand and trail",
     "--bd-font": "Type and motion",
     "--bd-radius-thumb": "Corner radius",

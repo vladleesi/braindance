@@ -144,7 +144,7 @@ function MilestoneCard({ milestone, number: position }: { milestone: Milestone; 
         >
             <div className="bd-milestone__head">
                 <div className="bd-milestone__marks">
-                    <span className="bd-numeral bd-numeral--large" aria-hidden="true">
+                    <span className="bd-info-numeral bd-info-numeral--large" aria-hidden="true">
                         {number(position)}
                     </span>
                     <span className="bd-info-tags">

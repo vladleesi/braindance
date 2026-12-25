@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
-import { Panel } from "../components/browse/ComingSoon";
 import { SoonButton } from "../components/browse/PageParts";
+import { PlannedPanel } from "../components/browse/PlannedPanel";
 import { useToast } from "../components/shell/Toast";
 import { Chip } from "../components/ui/Chip";
 import type { PageProps } from "../router/pages";
@@ -15,23 +15,22 @@ export default function NewsPage(_: PageProps) {
     return (
         <PlannedPage
             title={strings.pages.News}
+            kicker={news.kicker}
+            chips={[news.forYou, news.latest, news.saved].map((label, index) => (
+                <Chip
+                    key={label}
+                    selected={index === 0}
+                    onClick={index === 0 ? undefined : () => toast(strings.library.comingSoon(label))}
+                >
+                    {label}
+                </Chip>
+            ))}
             action={<SoonButton icon="rss" label={news.customizeSources} note={news.sourcesComingSoon} />}
             phoneAction={
                 <SoonButton round tone="bare" icon="rss" label={news.customizeSources} note={news.sourcesComingSoon} />
             }
         >
-            <div className="bd-chips">
-                {[news.forYou, news.latest, news.saved].map((label, index) => (
-                    <Chip
-                        key={label}
-                        selected={index === 0}
-                        onClick={index === 0 ? undefined : () => toast(strings.library.comingSoon(label))}
-                    >
-                        {label}
-                    </Chip>
-                ))}
-            </div>
-            <Panel icon="news" soon title={news.feedTitle} description={news.feedDescription} />
+            <PlannedPanel title={news.feedTitle} description={news.feedDescription} />
         </PlannedPage>
     );
 }

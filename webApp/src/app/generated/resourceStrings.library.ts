@@ -119,8 +119,6 @@ export function libraryHeroInCollection(arg1: string): string {
     return `In your collection: ${arg1}. Change`;
 }
 
-export const libraryHeroOnWishlistChange = "On your wishlist. Change";
-
 export const libraryHeroSignInTail = "to save it.";
 
 export const libraryHeroSignedOut = "Signed out.";

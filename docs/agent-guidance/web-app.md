@@ -5,8 +5,9 @@
   TypeScript in `webApp/src/app`, with Vitest tests: the page-cache guard, browser preferences, routing (history and
   page mapping), share links, and web-only formatting. Ask of each piece whether Android or iOS runs it too. TypeScript
   never makes API requests, reads or writes sign-in or session storage, or builds an API address. Its one storage module
-  (`bridge/preferences.ts`) saves only the theme, the library view, and the sidebar's collapsed flag, and a test proves
-  it never names a session key. See `docs/development.md#web-app-runtime`.
+  (`bridge/preferences.ts`) saves only the theme, the library view, the version whose What's new page was opened last,
+  and the stage whose development note on Home was closed, and a test proves it never names a session key. A new key
+  needs its words in both privacy pages, which a test checks. See `docs/development.md#web-app-runtime`.
 - Keep a component, hook, or helper in the app file that uses it until a second one needs it. Only a page's section, or
   logic that has its own test, may get a file sooner, in its feature's folder, `components/<area>/`.
 - Then move it to the closest folder both files share: the owning feature's for a feature's part, and `components/ui/`

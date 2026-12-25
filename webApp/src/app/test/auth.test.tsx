@@ -596,13 +596,12 @@ describe("Sign-in and security", () => {
         expect(placeholder.querySelectorAll(".bd-account-section")).toHaveLength(3);
     });
 
-    it("shows the methods, two-step verification, devices, and the ways out, with no Sign out of its own", async () => {
+    it("shows the methods, two-step verification, devices, and the ways out", async () => {
         const { holder } = await openAccount();
         expect(main().getByRole("heading", { level: 3, name: authStrings.accountPage.methods })).toBeTruthy();
         expect(main().getByRole("heading", { level: 3, name: settingsStrings.twoStep })).toBeTruthy();
         expect(main().getByText(authStrings.accountPage.passkeyNotes.NoneYet)).toBeTruthy();
         expect(main().getByText(authStrings.accountPage.thisDevice)).toBeTruthy();
-        expect(main().queryByRole("button", { name: authStrings.accountPage.signOut })).toBeNull();
         // The account button in the header is current, and the footer is there.
         expect(screen.getByRole("button", { name: strings.account }).className).toContain("is-current");
         expect(screen.getByRole("contentinfo")).toBeTruthy();
@@ -615,6 +614,23 @@ describe("Sign-in and security", () => {
         expect(holder.addPasskey).toHaveBeenCalledTimes(1);
         await userEvent.click(main().getByRole("button", { name: authStrings.accountPage.signOutEverywhere }));
         expect(holder.signOutEverywhere).toHaveBeenCalled();
+        expect(holder.signOut).not.toHaveBeenCalled();
+    });
+
+    it("signs out this device from the button before Sign out on all devices, which waits meanwhile", async () => {
+        const { holder } = await openAccount();
+        const here = main().getByRole("button", { name: authStrings.accountPage.signOut });
+        const everywhere = main().getByRole("button", { name: authStrings.accountPage.signOutEverywhere });
+        expect(here.nextElementSibling).toBe(everywhere);
+        await userEvent.click(here);
+        expect(holder.signOut).toHaveBeenCalledTimes(1);
+        expect(holder.signOutEverywhere).not.toHaveBeenCalled();
+
+        act(() => holder.state.set(accountView(AccountPhase.Ready, { busy: true })));
+        expect(here.getAttribute("aria-busy")).toBe("true");
+        expect(everywhere.hasAttribute("disabled")).toBe(true);
+        await userEvent.click(here);
+        expect(holder.signOut).toHaveBeenCalledTimes(1);
     });
 
     it("signs out another device and removes a passkey by name, and shows passkey progress", async () => {

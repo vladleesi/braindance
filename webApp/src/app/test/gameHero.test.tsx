@@ -135,21 +135,36 @@ describe("A game's hero", () => {
         });
     });
 
-    describe("the status tags", () => {
-        it("draws Early access as a slanted tag over the title, read as text", async () => {
+    describe("the tags", () => {
+        it("draws a status such as Early access as an outline tag over the title, read as text", async () => {
             await openGame({
                 badges: [{ kind: { name: "Status" }, status: { name: "EarlyAccess" }, score: null }],
             });
-            const tag = document.querySelector(".bd-game-tag") as HTMLElement;
-            expect(tag.className).toContain("bd-slant");
+            const tag = document.querySelector(".bd-game-tags .bd-tag") as HTMLElement;
+            expect(tag.className).toContain("bd-tag--outline");
             expect(tag.textContent).toBe(strings.game.badges.EarlyAccess);
             expect(tag.closest("[aria-hidden]")).toBeNull();
             const heading = screen.getByRole("heading", { level: 1 });
             expect(tag.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
         });
+
+        it("draws every genre as an outline tag, and keeps the old chip's class out of the page", async () => {
+            await openGame({
+                genres: [
+                    { id: 1, name: "Role-playing (RPG)" },
+                    { id: 2, name: "Adventure" },
+                ],
+            });
+            const genres = [...document.querySelectorAll(".bd-game-genres .bd-tag")] as HTMLElement[];
+            expect(genres.map((tag) => tag.textContent)).toEqual(["Role-playing (RPG)", "Adventure"]);
+            for (const tag of genres) expect(tag.className).toContain("bd-tag--outline");
+            expect(document.querySelector(".bd-game-genre, .bd-game-tag")).toBeNull();
+        });
     });
 
     describe("the scores", () => {
+        const score = (kind: string, value: number | null) => ({ kind: { name: kind }, score: value, status: null });
+
         it("go under the cover on a computer and at the end of the hero on a phone", async () => {
             await openGame();
             expect(document.querySelector(".bd-game-hero__side .bd-game-scores")).toBeTruthy();
@@ -159,6 +174,20 @@ describe("A game's hero", () => {
             await openGame();
             expect(document.querySelector(".bd-game-hero__side .bd-game-scores")).toBeNull();
             expect(document.querySelector(".bd-game-hero__info .bd-game-scores")).toBeTruthy();
+        });
+
+        it("are italic numerals, and one score shows alone", async () => {
+            await openGame({ badges: [score("UserScore", 89)] });
+            const scores = [...document.querySelectorAll(".bd-game-score")];
+            expect(scores).toHaveLength(1);
+            expect(scores[0]?.querySelector(".bd-numeral")?.textContent).toBe("89");
+            expect(scores[0]?.textContent).toContain(strings.game.playerScore);
+        });
+
+        it("leave no gap under the cover when none is known", async () => {
+            await openGame({ badges: [score("CriticScore", null), score("UserScore", null)] });
+            expect(document.querySelector(".bd-game-scores")).toBeNull();
+            expect(document.querySelector(".bd-game-hero__side")?.children).toHaveLength(1);
         });
     });
 
@@ -191,6 +220,41 @@ describe("A game's hero", () => {
             expect(headings).toEqual([strings.game.whereToBuy, strings.game.timeToBeat, strings.game.about]);
             expect(document.querySelector(".bd-detail-main .bd-rail-card")).toBeNull();
         });
+    });
+});
+
+describe("The page body's labels and numbers", () => {
+    it("draws the facts the overview leads with as outline tags in a list", async () => {
+        await openGame({
+            highlights: [
+                { kind: { name: "MainStory" }, hours: 38, name: null, playStyle: null },
+                { kind: { name: "Mode" }, hours: null, name: "Open world", playStyle: null },
+            ],
+        });
+        const list = document.querySelector(".bd-highlights") as HTMLElement;
+        expect(list.tagName).toBe("UL");
+        const items = [...list.querySelectorAll("li")];
+        expect(items.map((item) => item.textContent)).toEqual([strings.game.mainStory(38), "Open world"]);
+        for (const item of items) expect(item.querySelector(".bd-tag--outline")).toBeTruthy();
+        expect(document.querySelector(".bd-highlight")).toBeNull();
+    });
+
+    it("marks a video's still with an Ink YouTube tag that screen readers skip, and a screenshot with none", async () => {
+        await openGame();
+        const tag = document.querySelector(".bd-media-preview .bd-media-source") as HTMLElement;
+        expect(tag.className).toContain("bd-tag--ink");
+        expect(tag.textContent).toBe(strings.media.youTube);
+        expect(tag.getAttribute("aria-hidden")).toBe("true");
+        // The second item is a screenshot.
+        await userEvent.click(screen.getByRole("button", { name: strings.media.screenshot(1, 2) }));
+        expect(document.querySelector(".bd-media-source")).toBeNull();
+    });
+
+    it("sets the hours as italic numerals", async () => {
+        await openGame();
+        const hours = document.querySelector(".bd-play-time__value") as HTMLElement;
+        expect(hours.className).toContain("bd-numeral");
+        expect(hours.textContent).toBe(strings.game.hours("18"));
     });
 });
 

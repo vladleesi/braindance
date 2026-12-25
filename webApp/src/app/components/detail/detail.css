@@ -14,47 +14,25 @@
     --bd-plate-mark: var(--bd-ink-plate-mark);
 
     position: relative;
-    overflow: hidden;
     background: var(--bd-ink);
     color: var(--bd-ink-text);
 }
 
+/* Nothing in the hero is clipped: the Share menu hangs below its button, out of the band and over the page. */
 .bd-detail-hero__inner {
     position: relative;
     max-width: var(--bd-page-width);
     margin: 0 auto;
-    /* The top row is the breadcrumb's, which starts at the same distance under the header as on every page. */
-    padding: var(--bd-crumb-top) var(--bd-gutter) 48px;
+    padding: 32px var(--bd-gutter) 48px;
     display: flex;
     flex-direction: column;
-    gap: 20px;
+    gap: 16px;
 }
 
-/* On larger screens the hero grows with the window's width, so a wide monitor shows as much of the art as a laptop
-   does: the same share of the width, up to about three fifths of the window's height so the page below stays in reach,
-   and never less than its content. The trail stays on top, and what follows it sits at the bottom, over the darkest
-   part of the scrim. The loading hero takes the same height, so nothing moves when the page arrives. */
-@media (width >= 48em) {
-    .bd-detail-hero {
-        display: flex;
-        flex-direction: column;
-        min-height: min(31vw, 62vh);
-    }
-
-    .bd-detail-hero__inner {
-        flex: 1;
-        width: 100%;
-    }
-
-    .bd-detail-hero__inner > .bd-detail-top + * {
-        margin-top: auto;
-    }
-}
-
+/* Back and Share, on phones only. A wide screen has the trail beside the art and Share beside the action. */
 .bd-detail-top {
     min-height: 44px;
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 8px 16px;
@@ -68,11 +46,11 @@
 }
 
 .bd-detail-hero .bd-button--secondary {
-    min-height: 40px;
-    padding: 0 16px 0 14px;
+    min-height: 48px;
+    padding: 0 20px 0 18px;
 }
 
-.bd-detail-hero .bd-button--secondary:hover,
+.bd-detail-hero .bd-button--secondary:not(:disabled):hover,
 .bd-detail-hero .bd-icon-button--filled:hover,
 .bd-detail-hero .bd-icon-button--filled:active {
     background: var(--bd-ink-control-hover);
@@ -85,42 +63,31 @@
     color: var(--bd-ink);
 }
 
-.bd-detail-hero .bd-button--ink {
-    min-height: 48px;
-    padding: 0 20px;
+/* The Share menu opens under its button and extends to the right, so it never leaves the window. */
+.bd-detail-hero .bd-share__menu {
+    right: auto;
+    left: 0;
 }
 
-/* The image and the text beside it. */
+/* The art and the text beside it, which wraps under the art when the two do not fit. */
 .bd-detail-lead {
     display: flex;
     flex-wrap: wrap;
-    align-items: flex-end;
+    align-items: center;
     gap: 40px;
 }
 
-.bd-detail-lead--art {
-    align-items: center;
-}
-
 .bd-detail-lead__text {
-    flex: 1 1 440px;
+    flex: 1 1 420px;
     min-width: 0;
     display: flex;
     flex-direction: column;
     gap: 16px;
 }
 
-.bd-detail-lead--art .bd-detail-lead__text {
-    flex-basis: 420px;
-}
-
-.bd-detail-cover {
-    flex: none;
-    width: 204px;
-    height: 272px;
-    border-radius: var(--bd-radius-image);
-    background: var(--bd-ink-control);
-    object-fit: cover;
+/* The trail is a 44px target that draws 24px, so the text column starts where the board's does. */
+.bd-detail-lead__text > .bd-breadcrumb {
+    margin-block: -10px;
 }
 
 .bd-detail-art {
@@ -156,59 +123,27 @@
     opacity: 0.55;
 }
 
-.bd-detail-art__placeholder {
-    position: absolute;
-    inset: 0;
-    padding: 0 24px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
-    color: var(--bd-ink-muted);
-    text-align: center;
-}
-
-.bd-detail-art__name {
-    font-size: 0.9375rem;
-    font-weight: 600;
-    line-height: 1.3;
-    color: var(--bd-ink-text);
-}
-
+/* The feature title: 48px on a laptop, stepped down by screen class to 28px on a phone. A long one wraps whole. */
 .bd-detail-title {
-    font-size: 3rem;
-    line-height: 1.05;
+    font-size: var(--bd-title-feature);
+    line-height: 1.08;
     font-weight: 700;
     letter-spacing: -0.03em;
 }
 
-.bd-detail-title--giveaway {
-    font-size: 2.5rem;
-    line-height: 1.1;
-}
-
-.bd-detail-title--event {
-    font-size: 2.75rem;
-    line-height: 1.08;
-}
-
+/*
+ * The shared tag keeps 3px in from what is before it, so the slant of the first does not hang past the text's edge,
+ * and the same 3px sits before every later tag. The gap is what is left of the 10px that shows between tags.
+ */
 .bd-hero-tags {
+    align-self: flex-start;
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: 7px;
 }
 
-.bd-hero-tag {
-    align-self: flex-start;
-    padding: 3px 10px;
-    border: 1px solid var(--bd-ink-line);
-    border-radius: var(--bd-radius-pill);
-    font-size: 0.75rem;
-    font-weight: 500;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
+.bd-detail-hero .bd-tag--outline {
+    color: var(--bd-ink-muted);
 }
 
 /* Facts under the title */
@@ -245,23 +180,10 @@
     color: var(--bd-ink-muted);
 }
 
-/* Scores and actions */
+/* Actions: the sliced button, then what goes with it, then Share. */
 
 .bd-detail-actions-row {
     margin-top: 8px;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 24px 32px;
-}
-
-.bd-detail-actions {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-}
-
-.bd-detail-actions__buttons {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -280,16 +202,14 @@
     flex: none;
 }
 
-.bd-ended-action {
-    min-height: 48px;
+/* A giveaway that is over: a button that says so and does nothing, at full strength and with no hover. */
+.bd-detail-hero .bd-button.bd-ended-action {
     padding: 0 22px;
-    border-radius: var(--bd-radius-pill);
     background: var(--bd-ink-control);
     color: var(--bd-ink-muted);
     font-size: 0.9375rem;
-    font-weight: 500;
-    display: inline-flex;
-    align-items: center;
+    opacity: 1;
+    cursor: default;
 }
 
 .bd-detail-hero .bd-text-link--right {
@@ -341,12 +261,6 @@
     display: flex;
     flex-direction: column;
     gap: 48px;
-}
-
-/* What follows both columns, across the page's width: the wrapping body puts it on its own line. */
-.bd-detail-after {
-    flex: 1 1 100%;
-    min-width: 0;
 }
 
 .bd-detail-aside {
@@ -419,14 +333,6 @@
     gap: 6px;
 }
 
-.bd-highlight {
-    padding: 4px 12px;
-    border: 1px solid var(--bd-line);
-    border-radius: var(--bd-radius-pill);
-    color: var(--bd-muted);
-    font-size: 0.8125rem;
-}
-
 .bd-choices {
     display: flex;
     flex-wrap: wrap;
@@ -496,16 +402,11 @@
     transform: translate(-50%, -50%) scale(1.08);
 }
 
+/* "YouTube" is an Ink tag. The tag's own look is the shared one, and this is where it stands on the still. */
 .bd-media-source {
     position: absolute;
     left: 12px;
     bottom: 12px;
-    padding: 3px 10px;
-    border-radius: var(--bd-radius-pill);
-    background: var(--bd-ink-badge);
-    color: var(--bd-ink-text);
-    font-size: 0.75rem;
-    font-weight: 500;
 }
 
 .bd-media-thumbs {
@@ -526,7 +427,7 @@
     gap: 12px;
 }
 
-@media (width >= 48em) {
+@media (width >= 37.5em) {
     .bd-media-thumbs__list {
         margin-inline: 0;
         padding-inline: 4px;
@@ -781,8 +682,10 @@
     color: var(--bd-muted);
 }
 
+/* Hours are italic numerals, 16 px at every width, with the guide's spacing. */
 .bd-play-time__value {
-    font-weight: 600;
+    font-size: 1rem;
+    letter-spacing: -0.02em;
 }
 
 .bd-play-time__bar {
@@ -848,8 +751,9 @@
     padding: 14px 0;
     border-top: 1px solid var(--bd-line);
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
-    gap: 16px;
+    gap: 4px 16px;
     font-size: 0.875rem;
 }
 
@@ -859,9 +763,11 @@
 
 .bd-detail-row dd {
     margin: 0;
+    max-width: 100%;
     font-weight: 500;
     text-align: right;
-    overflow-wrap: anywhere;
+    /* A long value drops under its label before it breaks, so a word is cut only when it is wider than the card. */
+    overflow-wrap: break-word;
 }
 
 .bd-detail-row__sub {
@@ -900,18 +806,13 @@
     line-height: 1.6;
 }
 
-.bd-step__number {
+/* A step's number is a muted 20px numeral that screen readers skip, in a column as wide as "03". */
+.bd-step > .bd-step__number {
     flex: none;
-    width: 28px;
-    height: 28px;
-    margin-top: -1px;
-    border-radius: 50%;
-    background: var(--bd-control);
-    font-size: 0.8125rem;
-    font-weight: 600;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    min-width: 28px;
+    font-size: 1.25rem;
+    line-height: 26px;
+    color: var(--bd-muted);
 }
 
 .bd-step__text {
@@ -985,22 +886,19 @@
     background: var(--bd-ink-control);
 }
 
+/* The trail's bar, set in the 24px the loaded trail leaves above the tags on a computer. */
 .bd-detail-skeleton__crumbs {
     width: 260px;
     max-width: 60%;
+    margin-block: 5px;
+}
+
+.bd-detail-top .bd-detail-skeleton__crumbs {
+    margin-block: 0;
 }
 
 .bd-detail-skeleton__art {
     flex: none;
-}
-
-.bd-detail-skeleton__art--cover {
-    width: 204px;
-    height: 272px;
-    border-radius: var(--bd-radius-image);
-}
-
-.bd-detail-skeleton__art--art {
     width: 448px;
     max-width: 100%;
     height: auto;
@@ -1008,15 +906,25 @@
     border-radius: var(--bd-radius-image);
 }
 
+.bd-detail-skeleton__art--giveaway {
+    aspect-ratio: 460 / 215;
+}
+
+/* The tag row, and the title in the height of one line of the loaded title, so the page does not move on arrival. */
+.bd-detail-skeleton__tags {
+    width: 8rem;
+    height: 1.375rem;
+}
+
 .bd-detail-skeleton__title {
     width: 70%;
-    height: 48px;
+    height: calc(var(--bd-title-feature) * 1.08);
     border-radius: 8px;
 }
 
 .bd-detail-skeleton__facts {
     width: 50%;
-    height: 36px;
+    height: 41px;
 }
 
 .bd-detail-skeleton__action {
@@ -1033,63 +941,43 @@
 
 /* Phones */
 
-@media (width < 48em) {
+@media (width < 37.5em) {
     .bd-detail-hero__inner {
-        padding: 12px var(--bd-gutter) 32px;
-        gap: 16px;
-    }
-
-    .bd-detail-hero--art .bd-detail-hero__inner {
-        padding-bottom: 28px;
-    }
-
-    .bd-detail-top {
-        flex-wrap: nowrap;
+        padding: 12px var(--bd-gutter) 28px;
     }
 
     .bd-detail-lead {
-        flex-wrap: nowrap;
-        gap: 16px;
-    }
-
-    .bd-detail-lead--art {
         flex-direction: column;
+        flex-wrap: nowrap;
         align-items: stretch;
+        gap: 16px;
     }
 
     .bd-detail-lead__text {
-        flex: 1;
-        gap: 8px;
-    }
-
-    .bd-detail-lead--art .bd-detail-lead__text {
         flex: none;
-        gap: 16px;
-    }
-
-    .bd-detail-cover {
-        width: 112px;
-        height: 149px;
     }
 
     .bd-detail-art {
         width: 100%;
     }
 
-    .bd-detail-title,
-    .bd-detail-title--giveaway,
-    .bd-detail-title--event {
-        font-size: 1.75rem;
+    .bd-hero-tags {
+        gap: 5px;
+    }
+
+    /* A phone's titles are set tighter than a screen's: an event's at 1.1 and a giveaway's at 1.15. */
+    .bd-detail-title {
         line-height: 1.1;
     }
 
-    .bd-detail-title--giveaway {
+    .bd-detail-hero--giveaway .bd-detail-title {
         line-height: 1.15;
     }
 
+    /* Two columns while each has 7.5rem, so larger text puts the facts in one column instead of breaking a word. */
     .bd-detail-facts {
         display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
         gap: 12px 16px;
     }
 
@@ -1135,11 +1023,6 @@
         line-height: 1.65;
     }
 
-    .bd-highlight {
-        padding: 3px 10px;
-        font-size: 0.75rem;
-    }
-
     .bd-choices--tabs {
         gap: 10px;
     }
@@ -1152,8 +1035,6 @@
     .bd-media-source {
         left: 10px;
         bottom: 10px;
-        padding: 2px 9px;
-        font-size: 0.6875rem;
     }
 
     /* The row bleeds through the gutter itself (bd-edge-scroll), so the wrapper's desktop outdent goes. */
@@ -1229,8 +1110,9 @@
         gap: 7px;
     }
 
+    /* The labels keep 104px, and grow to their longest word when large text widens it, so none runs into its value. */
     .bd-about-facts {
-        grid-template-columns: 104px minmax(0, 1fr);
+        grid-template-columns: minmax(104px, max-content) minmax(0, 1fr);
     }
 
     .bd-rail-card--rows {
@@ -1259,12 +1141,24 @@
         font-size: 0.9375rem;
     }
 
-    .bd-step__number {
-        margin-top: -2px;
+    /* The ended giveaway's button takes the width and its link sits under it. */
+    .bd-detail-ended {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
     }
 
-    .bd-steps--phone {
-        gap: 12px;
+    .bd-detail-ended .bd-button.bd-ended-action {
+        min-height: 52px;
+        font-size: 1rem;
+    }
+
+    .bd-detail-ended .bd-text-link--right {
+        justify-content: center;
+    }
+
+    .bd-source-link {
+        min-height: 48px;
     }
 
     .bd-event-body {
@@ -1281,13 +1175,13 @@
         gap: 20px 12px;
     }
 
-    .bd-detail-skeleton__art--cover {
-        width: 112px;
-        height: 149px;
+    .bd-detail-skeleton__title {
+        height: calc(var(--bd-title-feature) * 1.1);
     }
 
-    .bd-detail-skeleton__title {
-        height: 32px;
+    /* A phone's button is 52px high. */
+    .bd-detail-skeleton__action {
+        height: 52px;
     }
 }
 
@@ -1296,16 +1190,57 @@
     height: 28px;
 }
 
-/* A wishlisted game shows a filled heart on the wide layout too. */
-.bd-detail-hero .bd-button[aria-pressed="true"] svg {
-    fill: currentColor;
-}
-
-/* The game page's body: the rail stays in view while the main column scrolls. useStickyRail sets its offset: under the
-   header when the rail fits the window, else with its end 24px above the window's bottom edge. */
-@media (width >= 48em) {
-    .bd-detail-body--game .bd-detail-aside {
+/* The side column of the game and the giveaway. From 1012 px it stands beside the text and stays in view while the
+   main column scrolls. useStickyRail sets its offset: under the header when the rail fits the window, else with its
+   end 24px above the window's bottom edge. The giveaway's only link is the last thing in its card, so it is in view
+   whenever it can take focus. */
+@media (width >= 63.25em) {
+    .bd-detail-aside {
         position: sticky;
         top: var(--bd-rail-top, calc(var(--bd-sticky-top) + 24px));
+    }
+}
+
+/* With very large text, under 16em, no phone has room for a label column beside the values, so each label stands over
+   its value. */
+@media (width < 16em) {
+    .bd-about-facts {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
+    }
+
+    .bd-about-facts__row {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+    }
+}
+
+/* From 600 to 1011 px the side column is under the main column, not beside it: its cards in a wrapping row, each at
+   least 200 px wide. The text column's natural wrap would be at 996 px, and a classic scrollbar would wrap it while it
+   is still sticky, so the full width is forced. Phones have their own rail inside the main column. */
+@media (37.5em <= width < 63.25em) {
+    .bd-detail-aside {
+        flex: 1 1 100%;
+        flex-direction: row;
+        flex-wrap: wrap;
+        gap: 16px;
+    }
+
+    .bd-detail-aside > .bd-rail-card {
+        flex: 1 1 200px;
+        min-width: 0;
+    }
+
+    /* A card this narrow has no room for a label column beside its values, which then broke inside words. */
+    .bd-about-facts {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
+    }
+
+    .bd-about-facts__row {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
     }
 }

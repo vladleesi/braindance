@@ -54,8 +54,8 @@ describe("Source scans", () => {
             new RegExp(word("indexed", "DB")),
         ];
         expect(findings(patterns)).toEqual([]);
-        // The one file that may use local storage, and only for the theme, the library's view, and the release whose
-        // notes were opened.
+        // The one file that may use local storage, and only for the theme, the library's view, the release whose notes
+        // were opened, and the stage whose development note was closed.
         const storage = new RegExp(word("local", "Storage"));
         const users = sources()
             .filter((file) => storage.test(readFileSync(file, "utf8")))
@@ -68,6 +68,7 @@ describe("Source scans", () => {
         const named = [...text.matchAll(/["'`](braindance\.[A-Za-z]+)["'`]/g)].map((match) => match[1]);
         expect(named.sort()).toEqual([
             "braindance.changelogSeen",
+            "braindance.developmentNoteHidden",
             "braindance.libraryView",
             "braindance.lightTheme",
             "braindance.sidebarCollapsed",

@@ -28,7 +28,7 @@ function px(declarations: string, property: string): number {
 // jsdom lays nothing out, so these hold the numbers the style sheet's layout depends on, which Chrome shows.
 describe("The library's style sheet", () => {
     it("gives the phone's view choice a 44 by 44 touch target around its smaller mark, with no overlap", () => {
-        const mark = css.slice(css.indexOf("@media (width < 48em)", css.indexOf(".bd-lib-view__option:has")));
+        const mark = css.slice(css.indexOf("@media (width < 37.5em)", css.indexOf(".bd-lib-view__option:has")));
         const small = rule(".bd-lib-view__option", mark);
         expect(small).toContain("position: relative;");
         expect(rule(".bd-lib-view__option::after", mark)).toContain("position: absolute;");
@@ -98,12 +98,14 @@ describe("The library's style sheet", () => {
 
     it("sizes the covers by the root font size, so a large text size gets fewer and wider ones", () => {
         expect(rule(".bd-lib-grid")).toContain("minmax(9.5rem, 1fr)");
-        const phone = css.slice(css.indexOf("@media (width < 48em)", css.indexOf("Three covers across a phone")));
+        const phone = css.slice(css.indexOf("@media (width < 37.5em)", css.indexOf("Three covers across a phone")));
         expect(rule(".bd-lib-grid", phone)).toContain("minmax(calc(50px + 3.125rem), 1fr)");
     });
 
     it("centres the phone's empty blocks in the room under the tabs", () => {
-        const phone = css.slice(css.indexOf("@media (width < 48em)", css.indexOf("On a phone the empty, signed-out")));
+        const phone = css.slice(
+            css.indexOf("@media (width < 37.5em)", css.indexOf("On a phone the empty, signed-out")),
+        );
         expect(rule(".bd-library .bd-lib-empty", phone)).toContain("align-content: center;");
         expect(rule(".bd-library .bd-lib-empty", phone)).toContain("flex: 1 0 auto;");
         expect(rule(".bd-main:has(> .bd-library)", phone)).toContain("display: flex;");
@@ -121,7 +123,7 @@ describe("The library's style sheet", () => {
 
     it("gives a phone's row the design's 44px button at its end, in view for a finger, with room left for it", () => {
         const phone = css.slice(
-            css.indexOf("@media (width < 48em)", css.indexOf("Room for the row's 44px button") - 200),
+            css.indexOf("@media (width < 37.5em)", css.indexOf("Room for the row's 44px button") - 200),
         );
         const button = rule(".bd-lib-card--row .bd-lib-card__quick", phone);
         expect(px(button, "width")).toBe(44);
@@ -163,5 +165,14 @@ describe("The library's style sheet", () => {
     it("lets a row's picker that the window caps scroll whole, with no part of it squeezed", () => {
         expect(rule(".bd-picker--row")).toContain("overflow-y: auto;");
         expect(rule(".bd-picker--row > *")).toContain("flex-shrink: 0;");
+    });
+});
+
+describe("A list's card on the smallest phones", () => {
+    // At 320 px the full strip of covers left 66 px for the name, which broke "Favorites" inside the word.
+    it("overlaps its covers more below 360 px, so the name keeps room", () => {
+        const narrow = css.slice(css.indexOf("@media (width < 22.5em)"));
+        expect(narrow).toMatch(/\.bd-lib-list-card \.bd-lib-stack \{[^}]*--bd-stack-step: 20px;/);
+        expect(narrow).toMatch(/\.bd-lib-list-card__stack-placeholder \{[^}]*width: 108px;/);
     });
 });

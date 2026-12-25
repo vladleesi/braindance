@@ -5,18 +5,22 @@ import { useId } from "react";
 import { useApp } from "../bridge/AppContext";
 import { useObservable } from "../bridge/useObservable";
 import { GameCover } from "../components/browse/cards";
+import { DatePlate } from "../components/browse/DatePlate";
+import "../components/browse/eventSection.css";
+import { HeadingCount } from "../components/browse/HeadingCount";
 import { usePhoneLayout } from "../components/browse/PageParts";
 import { ShareButton } from "../components/browse/ShareButton";
 import { FailedPage, GoneBlock } from "../components/browse/StatusBlock";
-import { DetailHero, type Fact, HeroFacts, HeroSkeleton, HeroTag, HeroTop } from "../components/detail/DetailParts";
+import { ArtHero, type Fact, HeroFacts, HeroSkeleton } from "../components/detail/DetailParts";
 import { ExternalButtonLink } from "../components/ui/Button";
 import { CardSkeleton } from "../components/ui/CardSkeleton";
 import { FallbackImage } from "../components/ui/FallbackImage";
+import { FallbackPlate } from "../components/ui/FallbackPlate";
 import { Icon } from "../components/ui/Icon";
 import { imageSrc } from "../components/ui/images";
 import { EmptySection, FailedSection } from "../components/ui/SectionNotice";
 import { Skeleton } from "../components/ui/Skeleton";
-import { PageHeading } from "../router/PageHeading";
+import { Tag } from "../components/ui/Tag";
 import type { PageProps } from "../router/pages";
 import { usePageHolder } from "../router/RouterContext";
 import { usePageTitle } from "../router/title";
@@ -67,72 +71,65 @@ function EventContent({ view, holder }: { view: EventView; holder: EventScreen }
     ) : undefined;
     return (
         <div className="bd-detail-page">
-            <DetailHero className="bd-detail-hero--art">
-                <HeroTop
-                    crumbs={[
-                        { label: strings.navigation.home, to: app.routes.home() },
-                        { label: strings.gamingEvents, to: app.routes.events() },
-                        { label: name },
-                    ]}
-                    share={share}
-                />
-                <div className="bd-detail-lead bd-detail-lead--art">
-                    <EventLogo event={event} name={name} />
-                    <div className="bd-detail-lead__text">
-                        {event && (
-                            <HeroTag live={event.status.name === "Live"}>
-                                {strings.event.status[event.status.name]}
-                            </HeroTag>
-                        )}
-                        <PageHeading className="bd-detail-title bd-detail-title--event">{name}</PageHeading>
-                        {event && <HeroFacts facts={eventFacts(event, phone)} ruled />}
-                        {event?.watchUrl && (
-                            <div className={phone ? undefined : "bd-detail-actions-row"}>
-                                <ExternalButtonLink
-                                    href={event.watchUrl}
-                                    variant="primary"
-                                    size={phone ? "lg" : "md"}
-                                    block={phone}
-                                    trailingIcon="external"
-                                >
-                                    {event.status.name === "Upcoming" ? strings.event.openStream : strings.event.watch}
-                                </ExternalButtonLink>
-                            </div>
-                        )}
-                    </div>
-                </div>
-            </DetailHero>
+            <ArtHero
+                variant="event"
+                crumbs={[
+                    { label: strings.navigation.home, to: app.routes.home() },
+                    { label: strings.gamingEvents, to: app.routes.events() },
+                    { label: name },
+                ]}
+                share={share}
+                art={<EventArt event={event} name={name} />}
+                tags={event && <StatusTag status={event.status.name} />}
+                title={name}
+                facts={event && <HeroFacts facts={eventFacts(event, phone)} ruled />}
+                action={
+                    event?.watchUrl && (
+                        <ExternalButtonLink
+                            href={event.watchUrl}
+                            variant="primary"
+                            size={phone ? "lg" : "md"}
+                            block={phone}
+                            trailingIcon="external"
+                        >
+                            {event.status.name === "Upcoming" ? strings.event.openStream : strings.event.watch}
+                        </ExternalButtonLink>
+                    )
+                }
+            />
             <FeaturedGames view={view} onRetry={() => holder.retry()} />
         </div>
     );
 }
 
+/** Live is yellow, and an event still to come or over is a quiet outline. */
+function StatusTag({ status }: { status: "Live" | "Upcoming" | "Ended" }) {
+    return <Tag tone={status === "Live" ? "yellow" : "outline"}>{strings.event.status[status]}</Tag>;
+}
+
 /**
- * The event's logo as its art, or its name over a calendar when it has none. The art is 16:9, as the event cards are,
- * and a logo of another shape shows whole inside it.
+ * The event's logo as its art, or the date plate when it has none, or the wide plate when the logo cannot be shown or
+ * the event is not known. The art is 16:9, as the event cards are, and a logo of another shape shows whole inside it.
  */
-function EventLogo({ event, name }: { event: EventCard | null | undefined; name: string }) {
+function EventArt({ event, name }: { event: EventCard | null | undefined; name: string }) {
     const src = event?.logo ? imageSrc(event.logo) : undefined;
-    const placeholder = (
-        <span className="bd-detail-art__placeholder" aria-hidden="true">
-            <Icon name="calendar" size={26} strokeWidth={1.6} />
-            <span className="bd-detail-art__name">{name}</span>
-        </span>
-    );
+    const plate = <FallbackPlate shape="wide" seed={name} />;
     return (
         <div className="bd-detail-art bd-detail-art--logo">
             {src ? (
                 <FallbackImage
                     src={src}
-                    fallback={placeholder}
+                    fallback={plate}
                     alt={`${name} key art`}
                     width={448}
                     height={252}
                     decoding="async"
                     fetchPriority="high"
                 />
+            ) : event?.startDateIso ? (
+                <DatePlate iso={event.startDateIso} />
             ) : (
-                placeholder
+                plate
             )}
         </div>
     );
@@ -164,7 +161,7 @@ function FeaturedGames({ view, onRetry }: { view: EventView; onRetry: () => void
                     {strings.event.featuredGames}
                 </h2>
                 {!failed && view.games.length > 0 && (
-                    <span className="bd-count-header__count">{view.games.length}</span>
+                    <HeadingCount count={view.games.length} word={strings.gamesUnit(view.games.length)} />
                 )}
             </div>
             {failed && <FailedSection error={view.error} onRetry={onRetry} />}
@@ -174,7 +171,7 @@ function FeaturedGames({ view, onRetry }: { view: EventView; onRetry: () => void
                         <li key={game.id}>
                             <GameCover
                                 game={game}
-                                sizes="(width < 48em) 50vw, 180px"
+                                sizes="(width < 37.5em) 50vw, 180px"
                                 // Two covers fill a phone's width here, twice the size of a shelf's, so the 540 px
                                 // size stays: a 264 px cover would show soft.
                                 fullSizeOnPhones
@@ -203,7 +200,7 @@ function EventSkeleton() {
     const phone = usePhoneLayout();
     return (
         <div className="bd-detail-page">
-            <HeroSkeleton art="art" />
+            <HeroSkeleton />
             <div className="bd-event-body" aria-hidden="true">
                 <Skeleton className="bd-detail-skeleton__heading" />
                 <div className="bd-event-games">

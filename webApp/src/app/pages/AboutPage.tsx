@@ -113,7 +113,7 @@ function WhatItDoes() {
             <ul className="bd-info-grid bd-info-grid--four">
                 {features.map(({ number, to, copy }) => (
                     <li key={number} className="bd-info-card bd-feature">
-                        <span className="bd-numeral" aria-hidden="true">
+                        <span className="bd-info-numeral" aria-hidden="true">
                             {number}
                         </span>
                         <span className="bd-feature__text">
@@ -325,7 +325,7 @@ function Faq({ supportMail, supportEmail }: { supportMail: string; supportEmail:
     );
 }
 
-/** The answers, as the landing words them, with their links from Kotlin's project links. */
+/** The answers, with their links from Kotlin's project links. */
 function FaqAnswer({ id }: { id: FaqId }) {
     const { links, routes } = useApp();
     switch (id) {

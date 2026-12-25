@@ -27,7 +27,8 @@
     "/changelog",
     "/changelog/0.39.0",
     "/changelog/0.1.0",
-    "/roadmap"
+    "/roadmap",
+    "/links"
   ],
   "legacy": {
     "/profile": "/settings",
@@ -115,6 +116,7 @@
     "/changelog/0.39.0/": "/changelog/0.39.0",
     "/discover/": "/discover",
     "/releases/": "/releases",
+    "/links/": "/links",
     "/roadmap/": "/roadmap",
     "/settings/": "/settings",
     "/settings/appearance/": "/settings/appearance",

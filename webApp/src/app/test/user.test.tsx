@@ -6,6 +6,7 @@ import { ErrorKind, LibrarySortKey, LoadStatus, MoreKind, UserListPhase, UserPha
 import { describe, expect, it } from "vitest";
 import { userStrings } from "../components/profile/userStrings";
 import { strings } from "../strings";
+import { getCount } from "../testing/counts";
 import { fakeApp, sessionView } from "../testing/fakes";
 import { media } from "../testing/media";
 import { USER_LIST_ID, userCard, userListCard, userListResults, userResults, userView } from "../testing/profileFakes";
@@ -126,6 +127,21 @@ describe("A public profile", () => {
         expect(document.body.textContent).not.toContain("someone_private");
         expect(main().getByRole("link", { name: userStrings.goHome }).getAttribute("href")).toBe("/");
         await waitFor(() => expect(document.title).toBe(`${userStrings.notAvailableTitle}${strings.titleSuffix}`));
+    });
+
+    it("never puts the asked-for handle in an attribute, a title or a link of a page that is not available", async () => {
+        await open(
+            "/u/someone_private",
+            userView({ phase: UserPhase.NotAvailable, name: null, handle: "someone_private" }),
+        );
+        for (const element of document.querySelectorAll("*")) {
+            for (const attribute of element.getAttributeNames()) {
+                expect(element.getAttribute(attribute), `${element.tagName} ${attribute}`).not.toContain(
+                    "someone_private",
+                );
+            }
+        }
+        expect(document.title).not.toContain("someone_private");
     });
 
     it("says why a read failed and reads again on Try again", async () => {
@@ -270,7 +286,7 @@ describe("One list inside a profile", () => {
         const title = screen.getAllByRole("heading", { level: 1 });
         expect(title).toHaveLength(1);
         expect(title[0]?.textContent).toBe("Detective stories");
-        expect(main().getByText("9 games")).toBeTruthy();
+        expect(getCount("9 games")).toBeTruthy();
         expect(main().getByText("Slow burns and sharp writing.")).toBeTruthy();
         expect(main().getByText(userStrings.listBy, { exact: false })).toBeTruthy();
         // The trail and the owner row both link to the profile.
@@ -302,16 +318,16 @@ describe("A public profile on a phone", () => {
         expect(screen.queryByRole("navigation", { name: strings.mainNavigation })).toBeNull();
     });
 
-    it("draws the owner's Public tag as the word alone on a phone, and with its eye on a computer", async () => {
-        media.desktop = false;
-        await open("/u/pixel_moth", userView({ isOwn: true }), true);
-        const tag = main().getByText(userStrings.ownerTags.public).closest(".bd-user__visibility");
-        expect(tag?.querySelector("svg")).toBeNull();
-        cleanup();
-        media.desktop = true;
-        await open("/u/pixel_moth", userView({ isOwn: true }), true);
-        const wide = main().getByText(userStrings.ownerTags.public).closest(".bd-user__visibility");
-        expect(wide?.querySelector("svg")).not.toBeNull();
+    // The Shared parts board draws "Public" as the tag's word alone. The eye icon the pill had on a computer is gone.
+    it("draws the owner's Public tag as an outline tag with the word alone, on a phone and on a computer", async () => {
+        for (const desktop of [false, true]) {
+            media.desktop = desktop;
+            await open("/u/pixel_moth", userView({ isOwn: true }), true);
+            const tag = main().getByText(userStrings.ownerTags.public).closest(".bd-tag");
+            expect(tag?.classList.contains("bd-tag--outline")).toBe(true);
+            expect(tag?.querySelector("svg")).toBeNull();
+            cleanup();
+        }
     });
 
     it("puts the owner's Edit profile in the toolbar as a round pencil before Share, and not under the bio", async () => {

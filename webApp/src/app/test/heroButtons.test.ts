@@ -45,12 +45,56 @@ describe("The detail hero's buttons", () => {
         const white = hero.match(/\n\.bd-game-pill--white \{([^}]*)\}/)?.[1] ?? "";
         expect(white).toContain("background: var(--bd-ink-text);");
         expect(white).toContain("color: var(--bd-ink);");
-        // The trail is the primary button's own: no rule for a row pill, the white one in any state included, draws it.
-        // The rendered pill is checked in gameRow.test.tsx, and this checks what only a stylesheet can add.
-        const rules = [...hero.matchAll(/([^{}]*\.bd-game-pill[^{}]*)\{([^{}]*)\}/g)];
+    });
+
+    it("lets a pill and a tag wrap in a window narrower than their words, so large text never runs them off it", () => {
+        const pill = hero.match(/\n\.bd-game-pill \{([^}]*)\}/)?.[1] ?? "";
+        expect(pill).toContain("max-width: 100%;");
+        expect(pill).not.toContain("white-space: nowrap;");
+        expect(hero.match(/\n\.bd-game-pill--add \{([^}]*)\}/)?.[1]).toContain("max-width: calc(100% - 6px);");
+        const ui = readFileSync(resolve(import.meta.dirname, "../styles/ui.css"), "utf8");
+        const tag = ui.match(/\n\.bd-tag \{([^}]*)\}/)?.[1] ?? "";
+        expect(tag).toContain("max-width: 100%;");
+        expect(tag).toContain("min-height: 1.375rem;");
+        expect(tag).not.toMatch(/(^|[^-])height:/);
+        expect(ui.match(/\n\.bd-tag__text \{([^}]*)\}/)?.[1]).not.toContain("white-space: nowrap;");
+    });
+
+    it("draws the trail on the sliced Add to collection alone, never on the white pill or any other pill", () => {
+        // The rendered classes are checked in gameRow.test.tsx, and this checks what only a stylesheet can add.
+        const bare = hero.replace(/\/\*[\s\S]*?\*\//g, "");
+        const rules = [...bare.matchAll(/([^{}]*\.bd-game-pill[^{}]*)\{([^{}]*)\}/g)];
         expect(rules.length, "the row pills' rules").toBeGreaterThan(1);
         for (const [, selector, declarations] of rules) {
-            expect(declarations, `${selector?.trim()} draws no trail`).not.toMatch(/trail|box-shadow|drop-shadow/);
+            const name = selector?.trim() ?? "";
+            if (/trail|box-shadow|drop-shadow/.test(declarations ?? "")) {
+                expect(name, "a rule that draws a trail").toMatch(/^\.bd-game-pill--add(:hover|:active)?$/);
+            }
         }
+        const sliced = hero.match(/\n\.bd-game-pill--add \{([^}]*)\}/)?.[1] ?? "";
+        expect(sliced).toContain("box-shadow: var(--bd-trail-sm);");
+        expect(sliced).toContain("margin-right: 6px;");
+        expect(hero).toMatch(/\.bd-game-pill--add:hover \{[^}]*translate\(-1px, -1px\);[^}]*var\(--bd-trail-md\);/);
+        expect(hero).toMatch(/\.bd-game-pill--add:active \{[^}]*translate\(2px, 2px\);[^}]*box-shadow: none;/);
+    });
+
+    // Phase 1 review: the width was set only under 600 px, and from 672 to 688 and 772 to 792 px pressing the pill pushed
+    // the next one to a new row.
+    it("keeps the Wishlist pill at the width of its longer words at every screen size, not only on phones", () => {
+        const wish = hero.match(/\n\.bd-game-pill--wish \{([^}]*)\}/)?.[1] ?? "";
+        expect(wish).toContain("min-width: calc(52px + 4.75rem);");
+        expect(wish).toContain("justify-content: center;");
+        const rules = [...hero.matchAll(/\.bd-game-pill--wish \{[^}]*\}/g)];
+        expect(rules, "one rule, so no media query can take the width away").toHaveLength(1);
+    });
+
+    // Phase 1 review: with the browser's text at 24 px (1920 wide) or 32 px (2560 wide) the two scores were wider than
+    // the column under the cover and crossed into the text.
+    it("lets the scores under the cover wrap, so large text cannot push them into the text column", () => {
+        const scores = hero.match(/\n\.bd-game-scores \{([^}]*)\}/)?.[1] ?? "";
+        expect(scores).toContain("display: flex;");
+        expect(scores).toContain("flex-wrap: wrap;");
+        const side = hero.match(/\n\.bd-game-hero__side \{([^}]*)\}/)?.[1] ?? "";
+        expect(side, "the column is as wide as the cover").toContain("width: var(--bd-game-cover-width);");
     });
 });

@@ -2,8 +2,8 @@
 
 /**
  * The words of the About, Changelog, and Roadmap pages. They are the web's own, since the apps link to these pages
- * instead of drawing them, and they load with the pages, never with the first download. The FAQ answers and the
- * platform statuses are the landing's, kept in step with the facts they state.
+ * instead of drawing them, and they load with the pages, never with the first download. Keep the FAQ
+ * answers and the platform statuses in step with the facts they state.
  */
 export const aboutStrings = {
     tabsLabel: "About Braindance",
@@ -160,6 +160,24 @@ export const aboutStrings = {
     missingSomething: "Missing something?",
     missingSomethingBody:
         "Suggest a feature or point out what’s missing. The roadmap changes with what people ask for.",
+} as const;
+
+/** The words of the Links page, which a printed or filmed QR code opens (WebLinks, WebMLinks). */
+export const linksStrings = {
+    title: "Links",
+    kicker: "Where to find Braindance",
+    lead: "Videos on YouTube, the alpha on Discord, and every place Braindance posts.",
+    openBraindance: "Open Braindance",
+    mainChannel: "Main channel",
+    alphaOpen: "Alpha open",
+    youtube: { name: "YouTube", line: "@braindancegg · game news and picks" },
+    discord: { name: "Discord", line: "Android alpha, feedback and game talk" },
+    reddit: { name: "Reddit", line: "r/BraindanceGG" },
+    x: { name: "X", line: "@braindancegg" },
+    bluesky: { name: "Bluesky", line: "@braindancegg.com" },
+    threads: { name: "Threads", line: "@braindancegg" },
+    github: { name: "GitHub", line: "vladleesi/braindance · the code" },
+    email: { name: "Email" },
 } as const;
 
 /** A question of the FAQ and its answer, whose links are filled in where the page draws it. */

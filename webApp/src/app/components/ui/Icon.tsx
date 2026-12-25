@@ -9,6 +9,7 @@ const paths = {
     chevronRight: "M9 5l7 7-7 7",
     chevronLeft: "M15 5l-7 7 7 7",
     external: "M8 16L16 8M9 8h7v7",
+    arrowRight: "M5 12h14M13 6l6 6-6 6",
     // A four-pointed star with a small plus, for "What’s new".
     sparkle: "M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9zM19 16v4M17 18h4",
     sun: "M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19",
@@ -55,9 +56,9 @@ const paths = {
     // The sign-in artboards' passkey and show-password icons.
     key: "M8 11a4 4 0 1 0 0-8a4 4 0 1 0 0 8M11 9h10M18 9v3M15 9v2",
     eye: "M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6",
-    // Paused: two bars in a circle. Dropped: a circle with a slash through it.
+    // Paused: two plain bars. Dropped: a circle with a slash through it.
     edit: "M4 20h4L19 9l-4-4L4 16zM13 7l4 4",
-    pause: "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M10 9v6M14 9v6",
+    pause: "M9 5v14M15 5v14",
     dropped: "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M5.6 5.6l12.8 12.8",
     eyeOff: "M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6M4 4l16 16",
     trash: "M4 7h16M10 11v6M14 11v6M6 7l1 12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-12M9 7V4h6v3",

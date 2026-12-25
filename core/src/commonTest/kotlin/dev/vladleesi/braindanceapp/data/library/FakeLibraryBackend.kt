@@ -56,7 +56,13 @@ class FakeLibraryBackend(
      */
     val answerGates = mutableMapOf<String, CompletableDeferred<Unit>>()
     var etag = 1
-    private var version = 0
+
+    /**
+     * The version of each game's entry. A write sets the next number of the one counter, so a version never repeats. An
+     * entry a test put in [statuses] directly gets its first version when something asks for it.
+     */
+    private val versions = mutableMapOf<Long, Long>()
+    private var lastVersion = 0L
     private var redated = 0
 
     /** A date later than every default, as the server writes it for a row it dates again: six fraction digits. */
@@ -76,7 +82,12 @@ class FakeLibraryBackend(
                     ?.await()
                 val reply =
                     try {
-                        intercept(call) ?: answer(call, request)
+                        // A client that loops would never let a test finish: past the cap every answer is an error.
+                        if (seen.size > REQUEST_CAP) {
+                            error(HttpStatusCode.InternalServerError, "request_cap")
+                        } else {
+                            intercept(call) ?: answer(call, request)
+                        }
                     } catch (error: LostAnswer) {
                         throw IOException("The answer was lost", error)
                     }
@@ -107,8 +118,8 @@ class FakeLibraryBackend(
         return when {
             call.path == "v1/me/library/overview" -> overview()
             call.path == "v1/me/library" && call.method == "GET" -> shelf(call.query)
-            parts[2] == "library" && call.method == "PATCH" -> save(id!!.toLong(), call.body!!)
-            parts[2] == "library" && call.method == "DELETE" -> removeEntry(id!!.toLong())
+            parts[2] == "library" && call.method == "PATCH" -> save(id!!.toLong(), call)
+            parts[2] == "library" && call.method == "DELETE" -> removeEntry(id!!.toLong(), call)
             parts[2] == "library" && call.method == "GET" -> readEntry(id!!.toLong())
             parts[2] == "games" -> gameState(id!!.toLong())
             parts[2] == "lists" -> listRoute(call, parts)
@@ -116,13 +127,54 @@ class FakeLibraryBackend(
         }
     }
 
+    /**
+     * Another device changes the game's entry: it takes [status], and a new version, with no request seen here. The
+     * fields stay. A game that was not in the library is created.
+     */
+    fun changedElsewhere(
+        gameId: Long,
+        status: String,
+    ) {
+        write(gameId, status, JsonObject(emptyMap()))
+    }
+
+    /**
+     * Another device removes the game's entry with no request seen here. Its fields go and the removal gets a version
+     * of its own, as a request of this client would leave it.
+     */
+    fun removedElsewhere(gameId: Long) {
+        statuses.remove(gameId)
+        fields.remove(gameId)
+        lastVersion += 1
+        versions[gameId] = lastVersion
+    }
+
+    /** The version of the game's entry now, or null when it is not in the library. */
+    fun versionOf(gameId: Long): Long? = if (gameId in statuses) versions.getOrPut(gameId) { ++lastVersion } else null
+
     private fun save(
         gameId: Long,
-        body: JsonObject,
+        call: Seen,
     ): Reply {
-        version += 1
+        val exists = gameId in statuses
+        // The order of the backend's LibraryStore.write: the entry must not exist for `If-None-Match: *`, and it must
+        // have the version `If-Match` names, which a missing entry never does.
+        val createOnlyFailed = call.ifNoneMatch == "*" && exists
+        if (createOnlyFailed || isStale(call.ifMatch, gameId)) return preconditionFailed(gameId)
+        val body = call.body!!
+        val created = write(gameId, body.getValue("status").jsonPrimitive.content, body)
+        return Reply(if (created) HttpStatusCode.Created else HttpStatusCode.OK, entryJson(gameId))
+    }
+
+    /** Applies a write and returns whether it created the entry. */
+    private fun write(
+        gameId: Long,
+        status: String,
+        body: JsonObject,
+    ): Boolean {
+        lastVersion += 1
+        versions[gameId] = lastVersion
         val created = gameId !in statuses
-        val status = body.getValue("status").jsonPrimitive.content
         // The server dates an entry again when the game enters the library, comes back after a removal, or crosses
         // between the collection and the wishlist (LibrarySync.kt in the backend).
         val crossed = !created && (statuses[gameId] == "wishlist") != (status == "wishlist")
@@ -131,13 +183,31 @@ class FakeLibraryBackend(
         statuses[gameId] = status
         val kept = fields.getOrPut(gameId) { mutableMapOf() }
         for ((name, value) in body) if (name != "status") kept[name] = value.jsonPrimitive
-        return Reply(if (created) HttpStatusCode.Created else HttpStatusCode.OK, entryJson(gameId))
+        return created
     }
+
+    /** Whether an `If-Match` names a version the entry does not have. One that cannot be read never matches. */
+    private fun isStale(
+        ifMatch: String?,
+        gameId: Long,
+    ): Boolean {
+        val wanted = ifMatch ?: return false
+        val current = versionOf(gameId)
+        return wanted.removeSurrounding("\"").toLongOrNull() != current
+    }
+
+    /** 412 with the entry's current version as its ETag, as the backend answers a refused precondition. */
+    private fun preconditionFailed(gameId: Long): Reply =
+        error(HttpStatusCode.PreconditionFailed, "precondition_failed").let { refused ->
+            val current = versionOf(gameId)
+            if (current == null) refused else refused.copy(headers = mapOf(HttpHeaders.ETag to "\"$current\""))
+        }
 
     private fun entryJson(gameId: Long): String {
         val extra = fields[gameId].orEmpty().entries.joinToString("") { (name, value) -> ""","$name":$value""" }
-        return """{"igdb_game_id":$gameId,"status":"${statuses[gameId]}","removed":false,"version":$version,""" +
-            """"added_at":"${shelfAddedAt[gameId] ?: SERVER_ADDED_AT}","updated_at":"2026-12-01T00:00:00Z"$extra}"""
+        return """{"igdb_game_id":$gameId,"status":"${statuses[gameId]}","removed":false,""" +
+            """"version":${versionOf(gameId)},"added_at":"${shelfAddedAt[gameId] ?: SERVER_ADDED_AT}",""" +
+            """"updated_at":"2026-12-01T00:00:00Z"$extra}"""
     }
 
     private fun shelf(query: String): Reply {
@@ -162,9 +232,18 @@ class FakeLibraryBackend(
         return Reply(HttpStatusCode.OK, """{"items":[$items],"total":${matching.size},"next_cursor":null}""")
     }
 
-    private fun removeEntry(gameId: Long): Reply {
-        if (statuses.remove(gameId) == null) return notFound("not_found")
+    /** Answers 404 for a missing entry before it looks at `If-Match`, as the backend's `LibraryStore.remove` does. */
+    private fun removeEntry(
+        gameId: Long,
+        call: Seen,
+    ): Reply {
+        if (gameId !in statuses) return notFound("not_found")
+        if (isStale(call.ifMatch, gameId)) return preconditionFailed(gameId)
+        statuses.remove(gameId)
         fields.remove(gameId)
+        // The removal leaves a tombstone with a version of its own, so a game that comes back is never at an old one.
+        lastVersion += 1
+        versions[gameId] = lastVersion
         return Reply(HttpStatusCode.NoContent, "")
     }
 
@@ -172,6 +251,7 @@ class FakeLibraryBackend(
         if (gameId in statuses) Reply(HttpStatusCode.OK, entryJson(gameId)) else notFound("not_found")
 
     private fun gameState(gameId: Long): Reply {
+        val version = versionOf(gameId)
         val entry =
             statuses[gameId]?.let {
                 """{"status":"$it","added_at":"${shelfAddedAt[gameId] ?: SERVER_ADDED_AT}","version":$version}"""
@@ -291,6 +371,9 @@ class FakeLibraryBackend(
         /** The server's own shape: the day a game was added, 23:30 UTC, with the six fraction digits it writes. */
         const val SERVER_ADDED_AT = "2026-12-14T23:30:00.123456Z"
 
+        /** More requests than any test needs. A repository that keeps sending past it is looping. */
+        const val REQUEST_CAP = 60
+
         fun error(
             status: HttpStatusCode,
             code: String,
@@ -305,5 +388,7 @@ private fun HttpRequestData.toSeen(): Seen {
         path = url.encodedPath.trimStart('/'),
         query = url.encodedQuery,
         body = text?.let { Json.parseToJsonElement(it).jsonObject },
+        ifMatch = headers[HttpHeaders.IfMatch],
+        ifNoneMatch = headers[HttpHeaders.IfNoneMatch],
     )
 }

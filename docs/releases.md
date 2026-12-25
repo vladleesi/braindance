@@ -56,7 +56,7 @@ reads as done once that release is dated in `CHANGELOG.md`, so set it when the w
 ## Weekly review
 
 1. Review changes, contributor PRs, and notes, including the intended API breaks recorded in
-   `docs/openapi-accepted-changes.json`. Update the player-facing landing updates for notable shipped features.
+   `docs/openapi-accepted-changes.json`.
 2. Run **Client Validation → Run workflow** on the candidate for manual testing. A successful full run provides the
    production web distribution and an Android debug APK for one day. Check the SHA before testing. Exercise affected
    journeys on Android, iOS and Web as applicable. Firebase staging builds retain their existing local signing path.
@@ -130,8 +130,7 @@ master updates do not start an application release. The private API has its own 
 | Android | CI builds the store build (`release` type, production API) once on the validated revision and signs it with the release key from the master-only `android-release` environment. The upload job downloads that encrypted artifact by ID and sends it to the production Firebase app's testers through workload identity. See [Firebase](firebase.md). iOS distribution stays manual. |
 | Source release | Create `app-vX.Y.Z` and its GitHub Release at the validated master SHA. An existing tag at another commit fails verification. Existing releases, tags, and notes are preserved. |
 | Discord | Successful creation of a release triggers one announcement. Keep the webhook in the master-only `discord-release` environment. With no webhook configured the step skips posting. Disable any second release webhook targeting that channel. |
-| Landing | After master validation, changes to `landing/` trigger a separate GitHub Pages job independently of all app publication jobs. To redeploy only the site, select **Client Validation → Run workflow** on master and enable **Redeploy the validated landing site**. After deploying, the job checks that the home page, `robots.txt`, `sitemap.xml` and the App Links file equal the published files and that an unused address answers 404. GitHub Pages lets caches keep a page for ten minutes, so the check waits up to 11. There is no automatic rollback: recover with a revert commit. |
-| Failure messages | A failed web or landing publication posts one message to the private operations channel through `DISCORD_OPS_WEBHOOK_URL`, never the release channel. A follow-on job reports a publication that was cancelled or timed out. With no webhook configured, nothing is posted and GitHub's failed-run email remains. |
+| Failure messages | A failed web publication posts one message to the private operations channel through `DISCORD_OPS_WEBHOOK_URL`, never the release channel. A follow-on job reports a publication that was cancelled or timed out. With no webhook configured, nothing is posted and GitHub's failed-run email remains. |
 
 Use **Re-run failed jobs**, or `gh run rerun --job JOB_ID` on the original run for the failed operation. The
 distribution jobs use the original artifacts. The download window is one day; an expired artifact requires fresh

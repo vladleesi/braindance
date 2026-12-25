@@ -17,6 +17,7 @@ import { FallbackImage } from "../ui/FallbackImage";
 import { FallbackPlate } from "../ui/FallbackPlate";
 import { Icon } from "../ui/Icon";
 import { imageUrl } from "../ui/images";
+import { Tag } from "../ui/Tag";
 import { DetailSection, PillLink, PlayGlyph, RailCard } from "./DetailParts";
 
 /** How many related releases show before "Show all". */
@@ -26,7 +27,7 @@ const RELATED_SHOWN = 4;
  * The preview's width: the whole column on phones, the column (at most 880 px) with the thumbnails below it, and the
  * column less the thumbnails beside it when the column is 880 px or more, from about 1366 px.
  */
-const PREVIEW_SIZES = "(width < 48em) 100vw, (width < 80em) 880px, 780px";
+const PREVIEW_SIZES = "(width < 37.5em) 100vw, (width < 80em) 880px, 780px";
 
 /**
  * Moves through a row of tabs with the arrow keys, Home, and End, as the role promises, and returns the index to
@@ -103,8 +104,8 @@ export function Overview({ game }: { game: GamePage }) {
             {highlights.some(Boolean) && (
                 <ul className="bd-highlights" aria-label={strings.game.overview}>
                     {highlights.filter(Boolean).map((text) => (
-                        <li key={text} className="bd-highlight">
-                            {text}
+                        <li key={text}>
+                            <Tag>{text}</Tag>
                         </li>
                     ))}
                 </ul>
@@ -205,9 +206,9 @@ export function MediaSection({
                             <span className="bd-play" aria-hidden="true">
                                 <PlayGlyph size={phone ? 22 : 24} />
                             </span>
-                            <span className="bd-media-source" aria-hidden="true">
+                            <Tag tone="ink" decorative className="bd-media-source">
                                 {strings.media.youTube}
-                            </span>
+                            </Tag>
                         </>
                     )}
                 </button>
@@ -414,7 +415,7 @@ export function GameRail({ game }: { game: GamePage }) {
                     <div key={row.label.name} className="bd-play-time">
                         <div className="bd-play-time__line">
                             <span className="bd-play-time__label">{strings.game.playTimes[row.label.name]}</span>
-                            <span className="bd-play-time__value">{strings.game.hours(row.hoursText)}</span>
+                            <span className="bd-numeral bd-play-time__value">{strings.game.hours(row.hoursText)}</span>
                         </div>
                         <div className="bd-play-time__bar" aria-hidden="true">
                             <div className="bd-play-time__fill" style={{ width: `${Math.round(row.share * 100)}%` }} />

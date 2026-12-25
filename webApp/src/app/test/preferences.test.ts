@@ -123,7 +123,73 @@ describe("The preferences", () => {
         preferences.theme.choose(ThemeKind.System);
         preferences.libraryView.choose(LibraryViewKind.List);
         preferences.changelogSeen.markSeen("0.40.0");
-        expect(keys()).toEqual(["braindance.changelogSeen", "braindance.libraryView", "braindance.theme"]);
+        preferences.developmentNote.hide("android-alpha");
+        expect(keys()).toEqual([
+            "braindance.changelogSeen",
+            "braindance.developmentNoteHidden",
+            "braindance.libraryView",
+            "braindance.theme",
+        ]);
+    });
+
+    it("remember the stage whose development note was closed, tell a listener once, and survive a reload", () => {
+        const preferences = createPreferences();
+        expect(preferences.developmentNote.state.get(), "nothing was closed yet").toBeNull();
+        expect(keys(), "reading writes nothing").toEqual([]);
+        const told = vi.fn();
+        preferences.developmentNote.state.subscribe(told);
+        preferences.developmentNote.hide("android-alpha");
+        preferences.developmentNote.hide("android-alpha");
+        expect(told).toHaveBeenCalledTimes(1);
+        expect(window.localStorage.getItem("braindance.developmentNoteHidden")).toBe("android-alpha");
+        expect(createPreferences().developmentNote.state.get()).toBe("android-alpha");
+    });
+
+    it("keep only the newest stage when the note is closed again at a later one", () => {
+        const preferences = createPreferences();
+        preferences.developmentNote.hide("android-alpha");
+        preferences.developmentNote.hide("ios-beta");
+        expect(window.localStorage.getItem("braindance.developmentNoteHidden")).toBe("ios-beta");
+        expect(preferences.developmentNote.state.get()).toBe("ios-beta");
+    });
+
+    it("read an odd stored stage as none, and refuse to write one", () => {
+        const preferences = createPreferences();
+        preferences.developmentNote.hide("android-alpha");
+        for (const odd of ["", " ", "<script>", "android alpha", "android-alpha ", "x".repeat(33)]) {
+            preferences.developmentNote.hide(odd);
+            expect(window.localStorage.getItem("braindance.developmentNoteHidden"), `wrote ${odd}`).toBe(
+                "android-alpha",
+            );
+            expect(preferences.developmentNote.state.get(), `took ${odd}`).toBe("android-alpha");
+            window.localStorage.setItem("braindance.developmentNoteHidden", odd);
+            expect(createPreferences().developmentNote.state.get(), `read ${odd}`).toBeNull();
+            window.localStorage.setItem("braindance.developmentNoteHidden", "android-alpha");
+        }
+    });
+
+    it("give a tab no live sync: another tab's change shows at its next load, as the theme does", () => {
+        const first = createPreferences();
+        const second = createPreferences();
+        const told = vi.fn();
+        second.developmentNote.state.subscribe(told);
+        first.developmentNote.hide("android-alpha");
+        window.dispatchEvent(
+            new StorageEvent("storage", { key: "braindance.developmentNoteHidden", newValue: "android-alpha" }),
+        );
+        expect(second.developmentNote.state.get()).toBeNull();
+        expect(told).not.toHaveBeenCalled();
+        expect(createPreferences().developmentNote.state.get()).toBe("android-alpha");
+    });
+
+    it("close the note for the page when the store is full, and write nothing else", () => {
+        vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+            throw new DOMException("full", "QuotaExceededError");
+        });
+        const preferences = createPreferences();
+        expect(() => preferences.developmentNote.hide("android-alpha")).not.toThrow();
+        expect(preferences.developmentNote.state.get()).toBe("android-alpha");
+        expect(keys()).toEqual([]);
     });
 
     it("read blocked storage as the defaults and drop writes, so the choice lasts for the page", () => {
@@ -144,6 +210,8 @@ describe("The preferences", () => {
         expect(preferences.libraryView.state.get()).toBe(LibraryViewKind.List);
         expect(() => preferences.changelogSeen.markSeen("0.40.0")).not.toThrow();
         expect(preferences.changelogSeen.state.get()).toBe("0.40.0");
+        expect(() => preferences.developmentNote.hide("android-alpha")).not.toThrow();
+        expect(preferences.developmentNote.state.get(), "the note stays closed for the page").toBe("android-alpha");
     });
 });
 

@@ -24,8 +24,8 @@ private val TagSide = Dimens.space3 - Dimens.micro
 private val TagVertical = Dimens.space1 - Dimens.micro / 2
 
 /**
- * A small label for a status or category, such as "Coming soon": an outlined pill, like the landing site's tags. It
- * is information, not a control; use a chip or a button for anything that can be pressed.
+ * A small label for a status or category, such as "Coming soon": an outlined pill. It is
+ * information, not a control; use a chip or a button for anything that can be pressed.
  */
 @Composable
 fun Tag(

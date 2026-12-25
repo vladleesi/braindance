@@ -1,14 +1,19 @@
 // SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
-import { useCallback, useId, useRef, useState } from "react";
+import { useCallback, useId, useLayoutEffect, useRef, useState } from "react";
 import { strings } from "../../strings";
 import { useToast } from "../shell/Toast";
 import { Button, IconButton } from "../ui/Button";
+import { classes } from "../ui/classes";
 import { Icon, type IconName } from "../ui/Icon";
 import { ExternalLink } from "../ui/TextLink";
 import { useDismiss } from "../ui/useDismiss";
 import { usePhoneLayout } from "./PageParts";
 import { openShareSheet, shareTargets } from "./share";
+import "./shareButton.css";
+
+/** The least room the open menu keeps between itself and the window's left and right edges. */
+const MENU_EDGE_PX = 8;
 
 /**
  * Shares a page's public link through the system's share sheet, wherever the browser has one: most phones, Safari, and
@@ -21,6 +26,7 @@ export function ShareButton({
     title,
     label = strings.shareList(title),
     phoneIcon = "share",
+    inTitleRow = false,
 }: {
     url: string;
     title: string;
@@ -28,6 +34,8 @@ export function ShareButton({
     label?: string;
     /** The phone's icon: the upload arrow, or the linked nodes some pages draw. */
     phoneIcon?: IconName;
+    /** The smaller button of a page's title row: 40px high, as the boards draw it beside the title. */
+    inTitleRow?: boolean;
 }) {
     const toast = useToast();
     const phone = usePhoneLayout();
@@ -37,6 +45,30 @@ export function ShareButton({
     const panelId = useId();
     const close = useCallback(() => setOpen(false), []);
     useDismiss(open, close, button, panel);
+    // The menu hangs from its button, which a narrow window can leave too near an edge for it. It is moved back in, and
+    // again whenever the window changes size while it is open, since its button moves with the page.
+    useLayoutEffect(() => {
+        const menu = panel.current;
+        if (!open || !menu) return;
+        const place = () => {
+            menu.style.removeProperty("translate");
+            const { left, right } = menu.getBoundingClientRect();
+            const room = document.documentElement.clientWidth;
+            const shift =
+                right > room - MENU_EDGE_PX
+                    ? room - MENU_EDGE_PX - right
+                    : left < MENU_EDGE_PX
+                      ? MENU_EDGE_PX - left
+                      : 0;
+            if (shift !== 0) menu.style.translate = `${shift}px`;
+        };
+        place();
+        window.addEventListener("resize", place);
+        return () => {
+            window.removeEventListener("resize", place);
+            menu.style.removeProperty("translate");
+        };
+    }, [open]);
     const message = strings.shareMessage(title);
 
     const copy = async () => {
@@ -71,7 +103,7 @@ export function ShareButton({
     }
     const targets = open ? shareTargets(url, message) : [];
     return (
-        <div className="bd-share">
+        <div className={classes("bd-share", inTitleRow && "bd-share--title")}>
             <Button
                 ref={button}
                 variant="secondary"

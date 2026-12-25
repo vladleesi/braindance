@@ -68,6 +68,9 @@ enum class PageKind {
     /** The release notes: the latest release, or the one named by [PageRef.version]. */
     Changelog,
     Roadmap,
+
+    /** Every place Braindance posts: the page a printed or filmed QR code opens. */
+    Links,
 }
 
 /**
@@ -169,6 +172,8 @@ class Routes internal constructor() {
 
     fun roadmap(): String = AppPage.Roadmap.toWebPath()
 
+    fun links(): String = AppPage.Links.toWebPath()
+
     /** The address of the list [id], or the library when [id] is not a list ID. */
     fun libraryList(id: String): String =
         (id.takeIf(LibraryRules::isListId)?.let(AppPage::LibraryList) ?: AppPage.Library()).toWebPath()
@@ -202,6 +207,7 @@ internal fun AppPage.toRef(): PageRef =
         AppPage.About -> PageRef(PageKind.About, null)
         is AppPage.Changelog -> PageRef(PageKind.Changelog, null, version = version)
         AppPage.Roadmap -> PageRef(PageKind.Roadmap, null)
+        AppPage.Links -> PageRef(PageKind.Links, null)
         is AppPage.List ->
             when (compilation) {
                 Compilation.Popular -> PageRef(PageKind.Popular, null)
@@ -241,6 +247,7 @@ internal fun PageRef.toAppPage(): AppPage? {
         PageKind.About -> AppPage.About
         PageKind.Changelog -> version?.let { it.toRelease() ?: return null } ?: AppPage.Changelog()
         PageKind.Roadmap -> AppPage.Roadmap
+        PageKind.Links -> AppPage.Links
     }
 }
 

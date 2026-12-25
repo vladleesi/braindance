@@ -11,6 +11,7 @@ import { ButtonLink, IconButton, IconButtonLink } from "../ui/Button";
 import { classes } from "../ui/classes";
 import { Icon } from "../ui/Icon";
 import { InitialAvatar } from "../ui/InitialAvatar";
+import { RunningHead } from "../ui/RunningHead";
 import { Tag } from "../ui/Tag";
 import { useDismiss } from "../ui/useDismiss";
 import "./profile.css";
@@ -63,8 +64,9 @@ function MoreMenu({ name, link }: { name: string; link: string | null }) {
 }
 
 /**
- * The top of a profile: the picture, the name as the page's h1, the username and when they joined, the bio, and the
- * actions. On a phone the actions sit in a bar with Back above it, as WebMUser draws it.
+ * The top of a profile: the running head, the picture, the name as the page's h1, the username and when they joined,
+ * the bio, and the actions. On a phone the actions sit in a bar with Back above it, as WebMUser draws it, and the
+ * running head follows the bar.
  */
 export function UserHeader({ view }: { view: UserView }) {
     const app = useApp();
@@ -98,6 +100,11 @@ export function UserHeader({ view }: { view: UserView }) {
             {...(sharesList ? {} : { label: userStrings.shareLabel(name) })}
         />
     );
+    const head = view.isOwn
+        ? view.phase.name === "OwnPrivate"
+            ? userStrings.heads.ownPrivate
+            : userStrings.heads.own
+        : userStrings.heads.other;
     const actions = phone ? (
         <>
             {editRound}
@@ -119,14 +126,14 @@ export function UserHeader({ view }: { view: UserView }) {
                     <span className="bd-user__bar-actions">{actions}</span>
                 </div>
             )}
+            <RunningHead kicker={head} />
             <div className="bd-user__identity">
                 <Avatar name={name} />
                 <div className="bd-user__who">
                     <div className="bd-user__name-row">
                         <PageHeading className="bd-user__name">{name}</PageHeading>
                         {view.isOwn && (
-                            <Tag size="sm" className="bd-user__visibility">
-                                {!phone && <Icon name={view.phase.name === "OwnPrivate" ? "lock" : "eye"} size={14} />}
+                            <Tag>
                                 {view.phase.name === "OwnPrivate"
                                     ? userStrings.ownerTags.private
                                     : userStrings.ownerTags.public}
@@ -158,10 +165,11 @@ export function UserTabs({ view, current, handle }: { view: UserView; current: U
                 to={app.routes.userPart(handle, part)}
                 className={classes("bd-user__tab-link", isCurrent && "is-current")}
                 aria-current={isCurrent ? "page" : undefined}
+                {...(count != null ? { "aria-label": userStrings.tabName(label, count) } : {})}
             >
                 {isCurrent && <Icon name="check" size={16} strokeWidth={2.2} />}
                 {label}
-                {count != null && <span className="bd-user__tab-count">{count}</span>}
+                {count != null && <span className="bd-numeral bd-user__tab-count">{count}</span>}
             </Link>
         );
     };

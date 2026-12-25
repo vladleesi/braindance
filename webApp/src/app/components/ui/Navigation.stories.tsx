@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import preview from "#storybook/preview";
-import { Breadcrumb, CrumbRow } from "./Breadcrumb";
-import { Button } from "./Button";
+import { Breadcrumb } from "./Breadcrumb";
 import { Icon } from "./Icon";
 import { SectionHeader } from "./SectionHeader";
 import { ExternalTextLink, TextButton, TextLink } from "./TextLink";
@@ -12,22 +11,12 @@ const meta = preview.meta({
     component: Breadcrumb,
 });
 
-/** Where a page sits. The last crumb is the page itself and is not a link. */
+/** Where a hero's page sits, in the hero's colours. The last crumb is the page itself and is not a link. */
 export const Breadcrumbs = meta.story({
-    render: () => <Breadcrumb items={[{ label: "Home", to: "/" }, { label: "Cyberpunk 2077: Collector's Edition" }]} />,
-});
-
-/** The row a page shows its trail in, first on the page, with Share or another action at its end. */
-export const CrumbRows = meta.story({
     render: () => (
-        <CrumbRow
-            items={[{ label: "Library", to: "/library" }, { label: "Co-op nights" }]}
-            action={
-                <Button variant="secondary" icon="share">
-                    Share
-                </Button>
-            }
-        />
+        <div style={{ padding: 16, background: "var(--bd-ink)" }}>
+            <Breadcrumb items={[{ label: "Home", to: "/" }, { label: "Cyberpunk 2077: Collector's Edition" }]} />
+        </div>
     ),
 });
 

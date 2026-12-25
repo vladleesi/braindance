@@ -7,16 +7,16 @@ import { PageHeading } from "../../router/PageHeading";
 import { strings } from "../../strings";
 import { ButtonLink } from "../ui/Button";
 import { CoverPicture } from "../ui/CoverCard";
+import { Tag } from "../ui/Tag";
+import { twoDigits } from "./formatting";
 import type { HeroCover, HomeHeroModel } from "./heroModel";
 import "./homeHero.css";
 
-/** A count as the hero writes it, in two digits: 06, 10. */
-const twoDigits = (count: number) => String(count).padStart(2, "0");
-
 /**
  * Home's welcome, as the WebHome and WebMHome boards draw it: what Braindance is for, the ways in, what is on it
- * today, and three covers from Popular and Most anticipated, each opening its game. The banner follows the theme. Until
- * its sections answer, it holds its place as one placeholder, as the loading board does.
+ * today, and three covers from Popular and Most anticipated, each opening its game and numbered with its real place in
+ * its list. The banner follows the theme. Until its sections answer, it holds its place as one placeholder, as the
+ * loading board does. With no cover to show, the covers' block is left out.
  */
 export function HomeHero({ hero, phone }: { hero: HomeHeroModel | null; phone: boolean }) {
     if (!hero) {
@@ -36,7 +36,7 @@ export function HomeHero({ hero, phone }: { hero: HomeHeroModel | null; phone: b
                 <HeroLead phone={phone} />
                 <Today hero={hero} />
             </div>
-            <HeroCovers covers={hero.covers} phone={phone} />
+            {hero.covers.length > 0 && <HeroCovers covers={hero.covers} phone={phone} />}
         </section>
     );
 }
@@ -95,7 +95,7 @@ function Today({ hero }: { hero: HomeHeroModel }) {
                 {counts.map(({ key, count, label, to }) => (
                     <li key={key}>
                         <Link to={to} className="bd-hero__count" aria-label={`${count} ${label}`}>
-                            <span className="bd-hero__number">{twoDigits(count ?? 0)}</span>
+                            <span className="bd-numeral bd-hero__number">{twoDigits(count ?? 0)}</span>
                             <CountLabel label={label} />
                         </Link>
                     </li>
@@ -117,21 +117,27 @@ function CountLabel({ label }: { label: string }) {
     );
 }
 
-/** The three covers, each lower than the one before, with its place and, on wider screens, its title and shelf. */
+/**
+ * The three covers, each lower than the one before, with its place in its list and, from 600px, its title and shelf.
+ */
 function HeroCovers({ covers, phone }: { covers: HeroCover[]; phone: boolean }) {
     return (
         <ol className="bd-hero__covers">
-            {covers.map((cover, index) => {
-                const { game } = cover;
+            {covers.map((cover) => {
+                const { game, rank } = cover;
                 const shelf = cover.anticipated ? strings.mostAnticipated : strings.popularRightNow;
                 return (
                     <li key={game.id} className="bd-hero__cover-item">
-                        <Link to={game.path} className="bd-hero__cover" aria-label={`${game.title}, ${shelf}`}>
+                        <Link
+                            to={game.path}
+                            className="bd-hero__cover"
+                            aria-label={`${game.title}, ${shelf}, ${strings.rank(rank)}`}
+                        >
                             <span className="bd-hero__art">
                                 {game.image && (
                                     <CoverPicture
                                         image={game.image}
-                                        sizes="(width < 48em) 33vw, 176px"
+                                        sizes="(width < 37.5em) 33vw, (width < 56.25em) 116px, (width < 80em) 140px, 176px"
                                         className="bd-hero__image"
                                         alt=""
                                         width={176}
@@ -139,9 +145,9 @@ function HeroCovers({ covers, phone }: { covers: HeroCover[]; phone: boolean }) 
                                         decoding="async"
                                     />
                                 )}
-                                <span className="bd-hero__place bd-slant" aria-hidden="true">
-                                    <span className="bd-slant__text">{twoDigits(index + 1)}</span>
-                                </span>
+                                <Tag tone="yellow" rank decorative className="bd-hero__place">
+                                    {twoDigits(rank)}
+                                </Tag>
                             </span>
                             {!phone && (
                                 <span className="bd-hero__cover-text" aria-hidden="true">

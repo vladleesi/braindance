@@ -168,3 +168,9 @@
         transition: none;
     }
 }
+
+/* BD at the size of an error page. */
+.sb-mascot {
+    width: 160px;
+    height: 160px;
+}

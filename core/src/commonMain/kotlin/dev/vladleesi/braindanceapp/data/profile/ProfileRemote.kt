@@ -5,6 +5,7 @@ package dev.vladleesi.braindanceapp.data.profile
 import dev.vladleesi.braindanceapp.data.auth.errorCodeOrNull
 import dev.vladleesi.braindanceapp.data.auth.retryAfter
 import dev.vladleesi.braindanceapp.data.config.ApiConfig.ProfileEndpoints
+import dev.vladleesi.braindanceapp.logger.BLogger
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
@@ -146,6 +147,7 @@ class ProfileRemote(
         } catch (
             @Suppress("TooGenericExceptionCaught") error: Throwable,
         ) {
+            BLogger.warning(error, message = "Unreadable answer with status ${status.value}")
             throw ProfileException(ProfileProblem.Unknown(status.value, null), error)
         }
 

@@ -68,13 +68,20 @@ function screenFor(library: Library, lists: number): GameScreen {
         prefetch: () => {},
         createList: () => null,
     };
+    const state = new FakeObservable(view);
     return {
-        library: new FakeObservable(view),
+        library: state,
         lists: new FakeObservable(LISTS.slice(0, lists)),
         picker,
         libraryGameId: 1,
         retryLibrary: () => {},
-        toggleWishlist: () => {},
+        // A press flips the pill as Kotlin does, so the stories show the pill that does not move.
+        toggleWishlist: () => {
+            const name = state.get().kind.name;
+            if (name === "NotInLibrary" || name === "OnWishlist") {
+                state.set({ kind: { name: name === "OnWishlist" ? "NotInLibrary" : "OnWishlist" }, status: null });
+            }
+        },
     } as unknown as GameScreen;
 }
 
@@ -88,6 +95,8 @@ function drawn(width: number, height: number, from: string, to: string) {
 }
 
 const keyArt = drawn(1600, 600, "#8a3b52", "#1f6f6a");
+/** A picture too small to span the band at 1440 px: the hero frames it above the text block instead. */
+const smallArt = drawn(889, 500, "#8a3b52", "#1f6f6a");
 const coverArt = drawn(204, 272, "#c47b3b", "#3b4f8a");
 
 /** The Phantom Blade Zero of the design boards, with [overrides] on top. */
@@ -194,13 +203,13 @@ function Providers({ children }: { children: ReactNode }) {
     );
 }
 
-/** Before a choice: the white Add to collection, Wishlist, Add to list, and Share on a computer. */
+/** Before a choice: the sliced Add to collection, Wishlist, Add to list, and Share on a computer. */
 export const NotInLibrary = meta.story({ render: () => <Hero editions={2} /> });
 
 /** One white button names the status, and the lists the game is on come under the row. */
 export const Playing = meta.story({ render: () => <Hero library="Playing" lists={2} editions={2} /> });
 
-/** On the wishlist: "On wishlist" opens the status part, which moves the game into the collection. */
+/** On the wishlist: a pink heart and "On wishlist" in the same pill, and Add to collection is still the sliced one. */
 export const OnWishlist = meta.story({ render: () => <Hero library="OnWishlist" editions={2} /> });
 
 /** Signed out: the same pills lead to sign-in, with a line under them. */
@@ -254,6 +263,27 @@ export const LongTitle = meta.story({
             overrides={{ name: "The Lord of the Rings: The Battle for Middle-earth II - The Rise of the Witch-king" }}
         />
     ),
+});
+
+/** A picture too small to span the band is framed above the text block, as wide as the block, with rounded corners. */
+export const FramedPicture = meta.story({
+    render: () => <Hero library="OnWishlist" editions={2} overrides={{ backdrop: smallArt }} />,
+});
+
+/** Only one score shows, alone under the cover. */
+export const OneScore = meta.story({
+    render: () => (
+        <Hero overrides={{ badges: [{ kind: { name: "UserScore" }, score: 89, status: null }] }} editions={2} />
+    ),
+});
+
+/** No scores leaves no gap under the cover. */
+export const NoScores = meta.story({ render: () => <Hero overrides={{ badges: [] }} editions={2} /> });
+
+/** The phone layout: Back and Share on the picture, the cover beside the title, the row under the cover. */
+export const Phone = meta.story({
+    globals: { viewport: { value: "mobile2", isRotated: false } },
+    render: () => <Hero library="OnWishlist" lists={2} editions={2} />,
 });
 
 /** Early access over the title, a remake's origin under it, and a developer-less strap. */

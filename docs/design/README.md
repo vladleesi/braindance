@@ -70,13 +70,14 @@ Neutrals do the work. Cyan alone is reserved for the keyboard focus ring (`focus
 | `danger` / `onDanger` | `#FF7A7A` / `#0A0D14` | `#C42B3A` / `#FFFFFF` | Errors and destructive actions: field outline and message text, the Remove and Delete labels, the `DangerButton` fill and its label. The design's red, lighter on dark and deeper on light |
 | `success` / `onSuccess` | `#009F6B` / `#0A0D14` | `#009F6B` / `#0A0D14` | What worked: a confirmation message with its check icon, a completed step, a success fill and its label. Digital green, the same in both themes |
 
-**The hero is always Ink.** `hero` `#0A0D14`, `heroText` `#F4F6FA`, `heroTextMuted` `#A9B1C2`, `heroLine`
-`#39414F`, and `heroControl` `#1B202B` are the same in both themes. Cover art stays in full color under an Ink
-fade: on a computer a game's picture fades into Ink on its left (Ink at the edge, 85% at a quarter, 40% at half, clear
-from 70%) and at its foot (clear to half its height, 70% at 80%, then Ink). On phones the picture fades into Ink from
-the top down behind the title block (clear, 80% Ink 112 px down, then Ink), over the picture's own scrims. For hairlines inside the hero, `heroDivider` uses the
-dark theme's `line`. In the light theme, the page below the hero uses the light palette. The web's Home banner is the
-one exception: it follows the theme, as the Home banner pattern below describes.
+**The hero is always Ink.** `hero` `#0A0D14`, `heroText` `#F4F6FA`, `heroTextMuted` `#A9B1C2`, `heroLine` `#39414F`, and
+`heroControl` `#1B202B` are the same in both themes. Cover art stays in full color under an Ink fade (Android and iOS
+only: the web's game hero is a plate with no fade, shade or scrim, see Game hero (web)): on a computer a game's picture
+fades into Ink on its left (Ink at the edge, 85% at a quarter, 40% at half, clear from 70%) and at its foot (clear to
+half its height, 70% at 80%, then Ink). On phones the picture fades into Ink from the top down behind the title block
+(clear, 80% Ink 112 px down, then Ink), over the picture's own scrims. For hairlines inside the hero, `heroDivider` uses
+the dark theme's `line`. In the light theme, the page below the hero uses the light palette. The web's Home banner is
+the one exception: it follows the theme, as the Home banner pattern below describes.
 
 **Status colors.** Error uses the design's red, `#FF7A7A` on dark and `#C42B3A` on light, and success uses digital
 green `#009F6B` in both themes. Use no other red or green. Red passes 4.5:1 as text in both themes: 7.7 on Ink and 7.2
@@ -91,13 +92,14 @@ Body text is at least 4.5:1 on its ground in both themes; large text, icons, out
 ## Typography
 
 Poppins only: Bold for headings, SemiBold for primary buttons and card titles, Medium for labels, Regular for body.
-Headings use −2% to −3% letter spacing. Sentence case everywhere. Styles live in `ProductType` (`Typography.kt`) and are available as `productType`.
+Headings use −2% to −3% letter spacing. Sentence case everywhere. Styles live in `ProductType` (`Typography.kt`) and are
+available as `productType`.
 
 | Style | Desktop | Phone | Use |
 | --- | --- | --- | --- |
 | `displayLg` | 48 / 1.05 Bold (`gameTitleLong` 40 over 40 characters) | `gameTitleMobile` 26 (`gameTitleMobileLong` 20 over 40) | Game title |
 | `display` | 44 / 1.1 Bold | `homeTitleMobile` 30 | Home headline |
-| `title` | 32 Bold | `pageTitleMobile` 22 | Page title without a hero |
+| `title` | 32 Bold | `pageTitleMobile` 22 | Page title without a hero. On the web: 32 at -3% from 600 px, 28 under it |
 | `h2` | 22 / 1.3 Bold | `h2Mobile` 20 | Section heading |
 | `h3` | 17 / 1.4 SemiBold | `h3Mobile` 16 | Card title |
 | `body` | 16 / 1.7 | `bodyMobile` 15 / 1.65 | Overview text, at most 720 dp wide |
@@ -107,8 +109,27 @@ Headings use −2% to −3% letter spacing. Sentence case everywhere. Styles liv
 | `caption` | 12 | 12 | Fact labels, badges, cover meta |
 | `score` | 28 Bold | `scoreMobile` 24 | A score number, with a caption under it |
 
+**Web only.** The web redesign steps titles by screen class (below) and keeps the apps as they were. A feature page
+title (Home, Game, Event and Giveaway details, `--bd-title-feature` in `tokens.css`) is 28 under 600 px, 32 from 600,
+40 from 900 and 48 from 1280, at -3%. A working page title (every other page, `--bd-title-working`) is 28 under 600
+px and 32 from there up, at -3%. A back bar's title is 20 at -2%, and steps down to 15 (20 for a tab's 28 px title)
+under 12em, which only very large text reaches, so "anticipated" and "Library" stay whole. A section heading is 22 (20
+on phones), and a feature card's title 17 Bold (16 on phones). Cover titles stay 14 SemiBold. About, Changelog and Roadmap keep their own sizes.
+Numbers that stand alone are italic numerals (`.bd-numeral`: Bold italic, -3%, line height 1) in the size of their
+place, such as a rank's digits, a count or a date. The slant is the browser's own, since a real italic file would break
+the web app's font budget.
+
 ## Layout
 
+**Web only: screen classes.** The web has two layouts and one switch: the phone layout (top bar, bottom bar) under 600
+px, and the wide layout (header, footer) from 600 px, both in `em` (`37.5em`) so larger text gets the phone layout. The
+page's side padding `--bd-gutter` steps with the class and is set only in `tokens.css`: 16 under 600, 24 from 600, 32
+from 900 (`56.25em`), 40 from 1280 (`80em`). The column is `--bd-page-width` 1360 px including the padding, so content
+is 1280 px wide from 1440 px and a larger window gets more room around it. Content starts 32 px under the header on
+every page without a hero.
+
+- **Web scrollbar.** The page always keeps room for its scrollbar (`scrollbar-gutter: stable`), so where scrollbars take
+  space a short page does not drop its bar and slide the centred header sideways on a reload.
 - **Grid.** `Dimens.pageMaxWidth` is 1920 dp, so content keeps scaling with the window up to that width. Side margin
   is 32 dp on desktop and 16 dp on phones. The Android and iOS app keeps 16 dp at every size (`pageGutter()`).
 - **Two page widths.** Browse pages (Home, Discover, Game details) use the full page width. Reading and settings pages
@@ -116,19 +137,89 @@ Headings use −2% to −3% letter spacing. Sentence case everywhere. Styles liv
   back button never jump between pages. Use `Modifier.pageColumn(gutter)`.
 - **Spacing steps.** `space1` 4, `space2` 8, `space3` 12, `space4` 16, `space5` 20, `space6` 24, `space8` 32,
   `space10` 40, `space12` 48, `space16` 64, `space18` 72 dp.
-- **Home.** The banner puts its text and covers beside each other when they fit. The two widgets use columns below
-  the banner on medium widths, stack on narrow widths, and sit beside the banner when the full desktop layout fits.
-  Tablet widgets use the compact card row. Desktop widgets size to their description.
+- **Home (Android and iOS).** The banner puts its text and covers beside each other when they fit. The two widgets use
+  columns below the banner on medium widths, stack on narrow widths, and sit beside the banner when the full desktop
+  layout fits. Tablet widgets use the compact card row. Desktop widgets size to their description.
 - **Rhythm.** 48 dp between sections on desktop, 40 dp on phones. 16 dp from a heading to its content. Cards pad 24 dp
   (20 dp on phones).
 - **Chrome.** Phone bar `mobileAppBarHeight` 64 dp and a 5-item bottom bar. Tablets get the navigation rail in its
   place.
-- **Web chrome.** From 768 px (48em at the default text size), a 72 px header holds the logo, the navigation, the
-  search field, and the account menu, and a footer below every page holds what Braindance is, every
-  page, the community and legal links, and the version. Narrower windows get a compact header and the bottom bar.
+- **Web chrome.** From 600 px (37.5em at the default text size), a 72 px header (73 with its line) holds the logo,
+  the five links, search, notifications, and the account menu, and a footer below every page holds what Braindance
+  is, every page, the community and legal links, and the version. Under 600 px the phone layout has its own top bar and
+  the bottom bar. All five links stay as text down to 600 px, and the header gives things up in order: under 1280 the
+  side padding is 32, under 1024 the search field becomes a round button (below), under 900 the wordmark becomes the
+  mark, the Alpha tag hides and the links' padding is 10 px, and under 640 it is 6 px so the avatar stays inside the
+  gutter at 600. The footer's brand takes a full row under 1280, with the four link columns sharing the row under it.
   Sign-in and focused steps, such as deleting the account, keep a minimal header and no footer. While the app is in
-  alpha, the desktop header has a tag by the logo (WebHeader, WebDevStatus): one outlined, slanted word in `muted`,
-  the text colour on hover, that opens the Roadmap page (`AlphaLabel.tsx`). The phone header has no room for it.
+  alpha, the wide header has a tag by the logo (WebHeader, WebDevStatus): one small outline tag in `muted`, the text
+  colour on hover, that opens the Roadmap page (`AlphaLabel.tsx`). The phone header has no room for it.
+- **Web search in the header.** One field (`SearchField.tsx`), owned by `DesktopHeader`. From 1024 px it is always
+  there, with "/" as its key hint. Under 1024 px it is a 44 px round button named "Search games", before the bell.
+  Pressed, it opens the field in place of the links, the tag and itself, with focus in the field in the same key
+  press. An empty open field shows Close, and one with text shows Clear (the first press clears and keeps focus). Escape
+  clears, closes, and returns focus to the button. Focus leaving an empty field closes it without pulling focus back,
+  and a field with text stays. A page change puts it away unless that page shows the search's results, where it is
+  open. "/" and Ctrl or ⌘ K open and focus it, do nothing while a dialog is open, and do nothing in the minimal header.
+  The states are tested in `headerSearch.test.tsx`.
+- **Web running head.** A page without a picture hero starts with a strap line and a 2 px `line` rule filling the row
+  (`RunningHead.tsx`), then the title 24 px below. A main page gives a short kicker that never repeats its title ("From
+  your sources"). A deeper page gives the way back: the page above as a link, with 44 px targets, levels split by a
+  slash, and its own name as hidden text with `aria-current`. Phones keep Back in the top bar and draw the way back as a
+  running head 8 px under it (`PhoneHead`), and a main phone page draws its kicker 16 px from the top of the screen,
+  right above its 64 px bar. Other main pages get their kicker with their own pages. The Library's is "Your collection
+  and lists" on every view, and its opened list has no way back on a computer (the side column leads back). The head can
+  hold round buttons between its strap and its rule (`actions`): they are 44 px high and add nothing to the row's 20 px.
+  A strap that the buttons change is a polite live region (`live`). The account pages take it too. Settings says "Your
+  account and the app" across both of its columns on a computer, and under the bar of the phone's list, and each part on
+  a phone has "Settings" as its way back under the bar (a `nav` named Breadcrumb). A profile says "Player profile", or
+  "Your public profile" on your own, or "Your profile" while it is private, since "public" beside a Private tag would
+  contradict itself. A profile that is private, hidden, unknown or a bad link has none, and while one loads there is an
+  empty 20 px row with no words, because whose page it is is not known yet. Sign-in and its focused steps say "Your
+  Braindance account" at the top of the column, or first under the phone's bar. The words never name an address or a
+  state, and none of these is a heading, a link or a tab stop. The error pages are centred and have none.
+- **Discover, search results, full lists, Giveaways and Events (web only).** The WebDiscover, WebSearch, WebList,
+  WebGiveaways and WebEvents boards and their phone versions. Discover's kicker is "Browse the catalogue", and its
+  title, the three filters and the outline tag "Filters coming soon" are one row, 12 px apart, that wraps when it is
+  short (the tag wraps at 600 px). Each filter is described by the tag, and presses still say a filter is coming. Phones
+  scroll the filters edge to edge with the tag 10 px under them. Top games of the year and Popular of all time come
+  before the cards for planned features, as shipped. Search results have the way back "Discover" as the running head,
+  the title "Results for ..." (it breaks anywhere) with the count as a `Count` after it, and the filters in a row under
+  it. The count line is one `role="status"` element across every phase: "Searching…", "14 games", "100+ games" while
+  more are to load, "No games", or nothing after a failure. Leaving the results by the way back, Clear search or a
+  phone's Close search puts focus on the h1 "Discover", empties the field and adds no history entry. A phone keeps the
+  same field from the first letter on. The empty result panel has its own sizes (40 24 padding, a 56 px tile, a 22 px
+  heading, a 44 px button) and Popular of all time under it. A full list's count shows only once every game is loaded,
+  as "33 games" or "46 free right now", also on phones, 10 px under the running head. Events headings carry the count as
+  a muted 20 px numeral with its word hidden, and none at zero. Someone else's list takes the same head and spaces its
+  note, owner row, games and closing line 14 and 32 px apart (28 on phones). Share in a title row is 40 px high with a
+  16 px icon on every such page, from one rule (`ShareButton inTitleRow`). A phone's Back bar stops a name someone
+  wrote, such as a list's or an owner's, at two lines and breaks it anywhere, and shows a fixed title whole. While
+  Giveaways load, their count row holds its place on a phone, so the games do not move. A game list may end without a
+  count and shows no row until it is complete, so its first games arrive where the row would be.
+- **Library (web only).** The WebLibrary, WebLibraryList and WebLibraryRows boards and their phone versions. A computer
+  has the kicker, then the page's `h1` "Library" over a side column of 224 px with the content 48 px beside it, from 900
+  px. The column holds the "Collection" and "Lists" straps (36 px rows, "Lists" is also a link, with a 36 px New list
+  beside it), 44 px links with an 18 px icon, a name cut with an ellipsis and carrying a `title`, and its count as a 15
+  px numeral in the link's colour, then "View your profile" under it: the player's own page, or the Public profile part
+  of Settings until Kotlin knows the username. The column stays in view (`useStickyRail`, 24 px under the header) only
+  while all of it fits the window. A taller one scrolls with the page, because a stuck column that is taller than the
+  window always has links off screen that Tab can still reach. It decides again when the lists arrive, when one is added
+  or removed, and when the window or the text size changes. The game page's rail follows the window instead and keeps
+  its end in view, and the giveaway's Details card does too, since its only link is the last thing in it. Under 900 px
+  it is the full width above the content, static, with its links in one wrapping row 4 px apart and the content 32 px
+  below. The content opens with the part's name as a 22 px `h2` and its `Count` in a 44 px row, 24 px above the toolbar
+  and the games. An opened list has its name as the `h1`, the Public or Private tag, 40 px Share and Edit, and its
+  description 12 px under, over at most 640 px. The covers are three across from 320 px (their 100 px least width is 88
+  px under 360 px, in px so that 200% text gives two) and six from 1344 px. A phone has the kicker above its bar, tabs
+  and chips whose counts are 15 px numerals at 70% opacity, and its count, sort and view on one line even at 320 px. An
+  opened list has Back, the title on up to two lines, Share and Edit, and under them "Library", the way back to the
+  lists, 8 px under the bar. The empty, guest and not-found blocks are the surface card on a computer (64 24 padding, a
+  64 px tile, a 22 px heading, 48 px buttons) and have no card on a phone, where they stand in the room the page leaves.
+  Profile's empty states are the same block. The table's status pill is never trimmed: its narrowest cell, 272 px at 600
+  px, holds "Completed". The row menus, the sort list and sheet, the dialogs and the picker are as before.
+- **Count (web only).** A number as an italic numeral (20 px, 16 on phones) with its word after it in muted 14 px (13),
+  as one phrase of plain text with a real space, so "33 games" reads whole (`Count.tsx`).
 - **Web info pages.** About, Changelog, and Roadmap follow WebAbout, WebChangelog, WebRoadmap, and their WebM phone
   boards, styled in `components/about/about.css`. Three tabs link them, and each opens with an Ink hero that stays
   dark in both themes, so a primary button on it keeps the dark theme's light fill. Sections open with a spaced
@@ -136,15 +227,16 @@ Headings use −2% to −3% letter spacing. Sentence case everywhere. Styles liv
   slanted (`SlantTag`). A release strip draws one bar per release, the shown one yellow. Phones keep the four road
   steps in a row and name the current one under them, and pick a release from a bottom sheet. Android and iOS open
   these pages in an in-app browser.
-- **Web breadcrumb.** A desktop page below the top level shows its trail in the same spot on every page: the first row
-  of the page, 20 px under the header (`--bd-crumb-top`), at the page's left edge, 44 px tall. Render it only through
-  `CrumbRow` in `Breadcrumb.tsx`, with any action for the row, such as Share, at its end. `CrumbRow` takes the
-  page's top padding into account and a hero's padding is the same 20 px. Don't place a bare `Breadcrumb` or add
-  spacing above the row. Phones show Back in its place.
+- **Web breadcrumb.** Only a page with a picture hero (Game, Event and Giveaway details) has one: a small trail above
+  the title, inside the hero's text column, 13 px in the hero's own colours (`Breadcrumb.tsx`, placed by `ArtHero` and
+  the game hero). It names the parents only ("Home / Gaming events"), with the page itself as hidden text, and its links
+  are 44 px targets that draw 24. Other pages show the way back as the running head. Phones show Back in its place.
 - **Game details.** A main column (Overview, Media, Storyline and Related, Similar games) and a `detailsRailWidth`
   300 dp rail: Where to buy, Time to beat, About. On the web the rail stays in view while the main column scrolls: 24
   px under the header when it fits the window, and otherwise with its end 24 px above the window's bottom edge, once
-  the page has scrolled it into view. Phones and the apps
+  the page has scrolled it into view. On the web the rail stands beside the text and stays in view only from 1012 px
+  (63.25em), and from 600 to 1011 px it is under the main column, full width, its cards in a wrapping row of at least
+  200 px each (web only). Phones and the apps
   use one column: Overview, Media, Where to buy, Time to beat, About, Storyline and Related, Similar games. The media
   thumbnails sit beside the preview when its section is 880 px wide or more, and under it otherwise.
 - **Control heights.** `controlSm` 36, `controlLg` 48 (regular buttons), `controlXl` 52 (phone primary button),
@@ -155,11 +247,14 @@ Headings use −2% to −3% letter spacing. Sentence case everywhere. Styles liv
 
 `CornerShapes` (`ui/style/CornerShapes.kt`): `thumbnail` 6 dp (`radiusSm`), `small` 8 dp for imagery (covers, media,
 icon tiles), `row` 12 dp (`radiusLg`, hover rows, theme previews), `large` 16 dp (`radiusXl`, cards and panels), `pill`
-for everything pressable or labelling. Icon buttons and the avatar are circles.
+for everything pressable or labelling. Icon buttons and the avatar are circles. On the web a label is never a pill:
+it is a slanted tag (Tags, web only), so print reads and round presses.
 
 Cards use a `surface` fill. Tags and badges have a 1 dp `line` border and no fill. Unselected chips use a neutral fill.
 The selected Related tab uses the inverse colors and a checkmark. The current edition is a ring and a heavier label on
-the game page's hero. The trail marks the primary action of a screen, never the game page's white button.
+the game page's hero. The trail marks the primary action of a screen. On Android and iOS it is never on the game page's
+white button. On the web the white "Add to collection" is the game page's one sliced button until the game is in the
+collection, and the status that replaces it is plain.
 
 ## Patterns
 
@@ -177,53 +272,194 @@ and the title. Its measures follow the hero scaling guide (`RefineHeroSpec`), by
 | 900 to 1279 | 34%, 340 to 420 | 180 × 240 | 120 | 40 (32) | 32 |
 | 1280 and up | 30.56%, 400 to 520 | 204 × 272 | 136 | 48 (40) | 40 |
 
-The wide layout starts at 768 px on the web, where the whole web page leaves its phone layout, and at 600 dp in the
-apps. The picture spans the band's width, up to 1920 px, when at least a third of it stays in view and it is enlarged
-no more than 1.5 times, judged from the loaded file. Otherwise a wide layout shows it as a 16:9 picture against the
-right edge, fading in over 200 px, and otherwise the hero closes up on plain Ink, as it does for a game without key art
-or whose art fails to load: the cover is never the picture. Past 1920 px the picture is centred and fades out over
-120 px at both ends. Cropped, its subject is taken to sit a third of the way down and centred, and goes 30% down the
-band (35% on phones) and 60% across a full picture. The band's height comes from the window, never the content, so the
-picture holds still while "+N more" opens a row, and the pills it opens fade in. No word sits on the bare picture. On a
-wide layout the title block sits on a shade tied to its text: clear 80, 96 or 112 px above its first line (by the
-classes above), 80% Ink at it, and Ink 16 px past its last, and the band's last 32 px fade to Ink under it. Phones keep
-the picture's own scrim, and their title starts 8 px below the band. The parallax moves the picture by 45% of the band.
-Order beside the cover: the web's trail (above the title, without the game's own name, which stays for screen readers),
-status tags, the title, "Remake of …", the strap line, the editions, your row, the lists line, the platforms with the
-genre chips. The scores sit under the cover from 1280 px and after the genres below it. Phones put Back and Share over the
-picture and the tag above the title. Tablets in Android and iOS use the computer's hero with no trail, Share in the top
-bar, and one body column.
+The wide layout starts at 600 px on the web, where the whole web page leaves its phone layout, and at 600 dp in the
+apps. The rest of this paragraph and the bullets under it describe Android and iOS, and the web's differences follow
+under Game hero (web only). The picture spans the band's width, up to 1920 px, when at least a third of it stays in view
+and it is enlarged no more than 1.5 times, judged from the loaded file. Otherwise a wide layout shows it as a 16:9
+picture against the right edge, fading in over 200 px, and otherwise the hero closes up on plain Ink, as it does for a
+game without key art or whose art fails to load: the cover is never the picture. Past 1920 px the picture is centred and
+fades out over 120 px at both ends. Cropped, its subject is taken to sit a third of the way down and centred, and goes
+30% down the band (35% on phones) and 60% across a full picture. The band's height comes from the window, never the
+content, so the picture holds still while "+N more" opens a row, and the pills it opens fade in. No word sits on the
+bare picture. On a wide layout the title block sits on a shade tied to its text: clear 80, 96 or 112 px above its first
+line (by the classes above), 80% Ink at it, and Ink 16 px past its last, and the band's last 32 px fade to Ink under it.
+Phones keep the picture's own scrim, and their title starts 8 px below the band. The parallax moves the picture by 45%
+of the band. Order beside the cover: the web's trail (above the title, without the game's own name, which stays for
+screen readers), status tags, the title, "Remake of …", the strap line, the editions, your row, the lists line, the
+platforms with the genre chips. The scores sit under the cover from 1280 px and after the genres below it. Phones put
+Back and Share over the picture and the tag above the title. Tablets in Android and iOS use the computer's hero with no
+trail, Share in the top bar, and one body column.
 
 - **Strap line.** "DATE / DEVELOPER" in 12 px 600 capitals with 0.16em spacing, `heroTextMuted`, at most two lines,
   then a 2 px `heroDivider` rule at least 24 px long. Either part alone shows alone, neither shows no line. Screen
   readers get a sentence ("Released Oct 29, 2026, developed by S-Game.").
-- **Status tags.** Slanted outlined tags (`bd-slant`, `SlantedTag`): skewed 12.5 degrees, 22 px tall, a 1.5 px ring
-  in `heroText`, 11 px italic 700 capitals.
+- **Status tags.** Slanted outlined tags: skewed 12.5 degrees, 22 px tall, a 1.5 px ring in `heroText`, 11 px italic
+  700 capitals. On the web they are the Tag part (`Tag.tsx`) in the hero's text colour.
 - **Editions.** Pills in the hero, one radio group named "Editions and updates": 36 px tall (40 on phones), the chosen
   one a 1.5 px `heroText` ring that cannot be pressed again, the others `heroControl`. Names cut at 240 with the whole
   name in the tooltip. A name that is not a plain edition has its kind after it ("The Final Draft · Update"), and
   two editions with one name each show their year ("Deluxe Edition 2023").
-- **Your row.** Pills 44 tall, 8 apart, with no trail. One white pill (`heroText` fill): "Add to collection" before a
-  choice, then the status with its icon, or "On wishlist". It opens the picker's statuses. Tonal pills (`heroControl`):
-  "Wishlist" only before a choice, "Add to list", and Share on a computer. A guest's pills lead to sign-in, with "Signed
-  out. Sign in to save it." under them. While the answer is not there, two placeholders keep the row's size.
+- **Your row** (Android and iOS, the web's is under Game hero (web only)). Pills 44 tall, 8 apart, with no trail. One
+  white pill (`heroText` fill): "Add to collection" before a choice, then the status with its icon, or "On wishlist". It
+  opens the picker's statuses. Tonal pills (`heroControl`): "Wishlist" only before a choice, "Add to list", and Share on
+  a computer. A guest's pills lead to sign-in, with "Signed out. Sign in to save it." under them. While the answer is
+  not there, two placeholders keep the row's size.
 - **The "+N more" pill.** Platforms, editions, and the lists line share one 24 px outlined control: "+N more", then
   "Show less", opening the rest in place with the focus kept.
+
+**Game hero (web only).** The apps keep the hero above. The web draws the WebHeroSpec and WebGameHeroV2 boards, which
+differ in these ways. The picture is a plate: hard edges, no shade, fade or scrim, and nothing printed on it. Only the
+cover stands on it, with a 4 px Ink edge, and on phones Back and Share, each on its own 44 px glass circle. Every word
+starts under the plate, on Ink: the text starts half the side padding under it (20, 16, 12, 8) and the cover reaches
+136, 120, 100 and 80 px into it. On a computer the band is also never taller than the window less 349 px (at least 200),
+so the title and the buttons stay on the first screen: 1280 × 650 gives 301 and 844 × 390 gives 200. A picture that
+spans the band does so up to 1920 px, and past it is centred with hard sides and rounded bottom corners. One that is too
+small to span it (at least a third in view, enlarged at most 1.5 times) is a frame from 600 px: as wide as the text
+block (the cover, the gap and 720 px), a side padding under the header's edge and at the content's left edge, with 8 px
+corners, cropped at the middle and 30% down. Otherwise the hero closes up on plain Ink, and a picture that does not fit
+shows nowhere. The frame is placed from the stylesheet's own padding, cover and gap, read from the band's custom
+properties. The title balances its lines. Status tags are outline Tags in the hero's text colour and genres in its muted
+colour, since the Tag's own outline colour is unreadable on Ink in the light theme. The scores are 28 px italic numerals
+(26 on phones) with -0.02em, one alone when only one is known.
+
+Your row on the web: pills 44 tall, 8 apart. "Add to collection" is white and sliced (the trail at rest, lifting on
+hover, pressed flat, 6 px of room for it) before a choice, also while the game is on the wishlist, and for a guest,
+where it leads to sign-in. In the collection it is plain and names the status. The Wishlist pill is one button in both
+states and toggles in place: an outline heart and "Wishlist", or a pink heart (`trailMagenta`, 4.7:1 on the pill) and
+"On wishlist" with the pressed state, and no `aria-label` when on, so the visible words are its name. It has no
+pill in the collection, and if it had the focus when the game entered it, the white button takes it. Under 600 px it
+keeps the width of "On wishlist" in both states, so a press never wraps it. The page reads the game again when the tab
+comes back, since another tab may have moved it. The facts the overview leads with are outline Tags, "YouTube" over a
+video's still is an ink Tag 12 px from the bottom left (10 on phones), and the hours of Time to beat are 16 px italic
+numerals.
 
 **Event hero.** Ink in both themes, under the top bar. Order: the logo (450 dp wide beside the text from 720 dp of page
 width, otherwise across the width above it), the status tag, the title, the facts (Date and Time), and Watch with its
 trail. The time reads "your time" only beside the logo. Phones set the facts in a row between hairlines and Watch
 spans the width. Featured games follow on the page ground, with their count beside the heading.
 
-**Home banner (web).** The WebHome and WebMHome boards. It follows the theme: the page ground with a `surface` edge in
-the dark theme, a white `surface` in the light. On a computer it is 468 px tall: on the left an eyebrow with a rule, the
-title, the lead, Explore games (primary), See giveaways, and the "What is Braindance?" link, then "On Braindance today"
-with three counts (two digits, italic) that open Releases, Giveaways, and Events. On the right, three upright 3:4 covers
-step down 36 px each, numbered 01 to 03 on the yellow slanted tag, with the title and its row under each. Two come from
-Popular right now and one from Most anticipated, picked by a seed that holds for the page's life. Phones put the covers
-on top without titles, the two buttons side by side, and the link under them. Until its sections answer, the banner is
-one placeholder of its size. A count whose section failed is left out. The Android and iOS Home keeps its Ink hero
-(MobileHome).
+**Event and giveaway heroes (web only).** The WebEvent, WebEventLive, WebEventUpcoming, WebGiveaway and WebGiveawayEnded
+boards and their phone versions. The apps keep the Event hero above. Both pages share `ArtHero`: Ink in both themes,
+padded 32 px at the top and 48 at the bottom from 600 px (12 and 28 on a phone) with the page's gutter at the sides, and
+with nothing clipped, so the Share menu can open below its button over the page and starts at the button's left edge.
+The picture is 448 px wide, 16:9 for an event and 460:215 for a giveaway, with an 8 px radius and a 1 px outline, and
+stands beside the text, 40 px away, where the text column's 420 px fits (about 972 px) and above it, left, where it does
+not. Phones put Back and Share first, then the picture across the width, the tags, the title, the facts and the one 52
+px button, with 6 px free to its right for the trail. The text column reads trail, tags, title (48, 40 under 1280, 32
+under 900, 28 on a phone, at 1.08 and tighter on a phone), facts, then the sliced 48 px button with Share beside it (48
+px, Ink fill). A page with no stream or offer link has Share alone, and one with neither has no row. Tags: "Live now" in
+yellow with no dot, an outline "Upcoming" or "Ended", and none for an event that is not known (it is named "Gaming
+event", with no facts). A giveaway has a yellow "Ends tomorrow" only when Kotlin counts one day left, an outline "Ended"
+once it is over, and its kind as an outline tag, and never "Free", which the Price fact says. A logo that cannot be
+shown or an event that is not known has the wide plate, and an event with no logo has the date plate (see Tags). A
+giveaway with no picture has the wide plate too. An ended giveaway dims its picture to 55% and has a real disabled
+button "Giveaway ended" (Ink control fill, muted words, full strength, no hover), the link "See current giveaways" and
+Share. Under the hero an event has Featured games (a 22 px heading and a 20 px count, a grid of at least 132 px covers,
+two across on phones), "Games appear after the show" until it ends, and a failed game list keeps the hero with Try again
+in the section. A giveaway has the text at most 720 px wide (About, and How to claim with its steps numbered "01", "02",
+"03" as muted 20 px numerals that screen readers skip, a single step being plain text) and the Details card, which
+stands beside the text and stays in view from 1012 px (the game page's rail rules), is under it from 600 and first in
+the body on a phone, with "View on GamerPower" in it, and last on a phone at 48 px.
+
+**Links (web only).** The WebLinks and WebMLinks boards: `/links`, the page a printed or filmed QR code opens, so most
+people arrive on a phone. It is in no header, tab bar or footer. One centred column of at most 560 px starts 32 px under
+the header: the running head "Where to find Braindance", the title "Links" (a working page's), a one-line lead, and
+eight rows (`LinksPage.tsx`, `links.css`). A row is a round link 64 px high at least, with 16 px corners on `control` and
+`control-hover` on hover, 10 18 10 20 padding and 8 px between rows. It holds the name (16 px, 600), the tag if there is
+one, the line under them (13 px, `muted`, breaking anywhere) and an 18 px up-right arrow. YouTube has the yellow tag
+"Main channel" and Discord the outline tag "Alpha open", and no other row has one. Services open in a new tab with the
+hidden words "opens in a new tab", and Email opens the mail app in place. Every address comes from Kotlin's
+`ProjectUrls`. Under 600 px the page has no header, tab bar or footer: the running head is 16 px from the top, the title
+has the height of a bar (64 px, 28 px type), the lead is 14 px, and the sliced "Open Braindance" (52 px, full width less
+6 px for its trail) leads to Home, 20 px above the rows. From 600 px that button is not drawn, since the header already
+leads into the app. The QR code is a separate image and not part of the page.
+
+**Releases and News (web only).** The WebReleases, WebReleaseWeek, WebNews boards and their phone versions. Both have
+the running head, then the title with one outline "Coming soon" tag, the filters (40 px chips) and the page's action
+(44 px), and the planned panel. Releases' head is the month, for example "December 2026", with two 44 px round buttons
+named "Previous month" and "Next month". They change the month one press at a time, counting from the 1st so a press
+on the 31st never skips one, and show the week that holds that month's 1st. The current month shows this week, with
+today marked, again when it is reached, and the page opens there on every visit and keeps the day it read on
+opening. Focus stays on the pressed button, and the month is one polite live region. The week is a named list ("Week in
+December 2026") of seven cells, 132 px high and 104 × 112 on phones, read as "Mon 7", with today's cell outlined in the
+text colour, `aria-current="date"` and a yellow "Today" tag (under the date, and beside it from 1100 px when it fits).
+It is seven equal columns from 760 px. Under 760 px it scrolls sideways, with a thin scrollbar from 600 px, is a tab
+stop so the arrow keys scroll it, and opens with today's cell, or the 1st, in view. The panel is an outline, not a
+surface, 150 px high (120 on phones): BD beside one title and one line. On a computer BD scans: a film strip of eight
+frames and the still pose slides past a window three times, 3.84 s in all, and then rests on the still pose, with
+reduced motion too. Phones show the still file.
+
+**Home banner (web only).** The WebHome and WebMHome boards, and the apps keep their Ink hero (MobileHome). It follows
+the theme: the page ground with a `surface` edge in the dark theme, a white `surface` in the light. The text is on the
+left: an eyebrow with a rule, the title, the lead, Explore games (primary, the page's only sliced button), See
+giveaways, the "What is Braindance?" link, then "On Braindance today" with three counts that open Releases, Giveaways
+and Events. A count that is zero or unknown is left out, and the row with it. The covers are on the right, upright 3:4,
+each lower than the one before, with a yellow rank tag (26 px high, 13 px text, 8 px over the left edge) and, from 600
+px, the title and its shelf under them. Two covers come from Popular right now and one from Most anticipated, picked by
+a seed that holds for the page's life, then shown Popular first and each list in rank order. The number on a cover is
+the game's real place in the whole list it is named under, counted before games without a cover were left out, in two
+digits ("07") or three from 100, and the link's name ends with it ("Grand Theft Auto VI, Popular right now, Number
+1"). With no cover to show the block is left out.
+
+| Width | Layout | Headline | Text padding | Covers | Cover area | Counts' labels |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1280 and up | two columns, 468+ | 48 | 40 24 36 56 | 176, 20 apart | 620, 52 40 0 0 | beside |
+| 1100 to 1279 | two columns, 420+ | 40 | 36 24 32 40 | 140, 16 apart | 500, 44 32 0 0 | beside |
+| 900 to 1099 | two columns, 420+ | 32 | 32 20 28 32 | 116, 12 apart | 400, 40 24 0 0 | under until about 966, then beside |
+| 760 to 899 | two columns, 420+ | 32 | 32 20 28 32 | 116, 12 apart | 400, 40 24 0 0 | under, 6 px |
+| 600 to 759 | stacked, covers first | 32 | 32 32 28 | 116, 12 apart | auto, 28 32 0, left | under, 6 px |
+| 360 to 599 | stacked | 32 | 20 | a third, up to 108, 12 apart | 190 high, 20 20 0 | beside, broken after a word |
+| under 360 | stacked | 32 | 20 | same | same | under, broken after a word, 4 px |
+
+On phones the two buttons share a line when both fit, which they do from about 355 px, and take a line each below that.
+A number with a plus is the least height, which the text can raise. The covers step down 0, 36 and 72 px (0, 12 and 24
+on phones). The numbers are 32 px, 22 on phones. No board draws 600 to 759 px, so that band extends the phone's stack
+with the tablet's covers, and no board draws 900 to 1099 px, where the banner keeps the 760 to 899 size: with the
+140 px covers the text column was too narrow for its headline. It is 495 px tall with a two-line headline at 900 to
+950 px, 439 at 1000 and 420 from 1050. The labels also go under their numbers while the text column is under 28rem,
+which holds up to about 966 px. Until its sections answer, the banner is one placeholder of about its size
+(450 px from 900 to 1099) and holds through a refresh. A count whose section failed is left out.
+
+**Development note (web only).** One `aside` named "Development status" under the Home banner (`DevelopmentNote.tsx`),
+a `surface` panel with a 16 px radius, 24 px under the banner on phones and 32 px from 600. Wide from 760 px, in one
+row: BD standing still (112 px, `Mascot` in its still pose), a yellow "In development" tag with "Braindance is still
+being built", its line and the links "See the roadmap" and "What's new", a 1 px `line`, then the strap "Android alpha",
+"Try the Android app early", its line and an outline "Join the Android alpha" button on one line, 44 px high. Under 760
+px it stacks (padding 20, 16 apart, BD 72 px on top, the line across the note, the button full width and 48 high on
+phones) with the shorter words. The button's label may wrap on phones, which only large text does, since it would
+otherwise leave the button. The close button is 44 px with an 18 px icon, 12 px from the top and right (6 on
+phones), named and titled "Hide this note". The note is there from the first frame, also while Home loads, fails or is
+offline, so it never appears late. The banner above it is a placeholder of about its size until its sections answer, so
+what is under the note can still shift a little when they do.
+
+Closing it stores the build's stage, `android-alpha` (`braindance.developmentNoteHidden`, a short word, in
+`bridge/preferences.ts`), and puts focus on the page's heading without scrolling. The note shows unless the stored word
+is the build's stage, so an odd or older value shows it, and a new stage brings it back once with its new words. A
+blocked or full store closes it for the page only. A tab that is open keeps what it shows until it loads again, as the
+theme does. It is not tied to an account, so another device shows it, and the note goes at version 1.0. The privacy
+policy lists the stored word.
+
+**Tags (web only).** One slanted part labels everything the web used to label with a rounded badge or an outline
+pill: 22 px tall (20 small), 9 px side padding, leaning 12.5 degrees with its words upright in 11 px italic Bold
+capitals at 0.05em (12 px for a rank). Yellow (`yellow` fill, Ink words) is for what should stand out: a rank, "Ends
+tomorrow", "Live now", "Out today", "New". Outline (a 1.5 px ring in the text colour, `muted`) is a quiet state on a
+surface. Ink (Ink fill, a 1 px edge of 30% white) is a quiet label on a picture. Yellow is only ever this fill behind
+Ink words. On a picture a tag is 10 px from the top, a yellow one or a lone ink one hangs 6 px over the left edge, and a
+second kind tag sits 8 px inside the right edge. Ranks are two digits ("01", "100"), with the place in words for screen
+readers. A giveaway card has no "Free" tag, a yellow "Ends tomorrow" only when Kotlin says it ends on the next
+calendar day (`GiveawayCard.endsTomorrow`), and its kind as an ink tag. An event card has "Live now" in yellow,
+"Ended" in ink, and no tag while it is to come. An event with no logo shows the date plate: a 16:9 Ink surface in both
+themes with a 1 px `line` outline, its day as a 64 px italic numeral, then the month as a strap line, a 44 by 2 px rule
+and the weekday in 12 px. The plate is only a look, and the card's line says the date. The day comes from Kotlin as an
+ISO date in the zone the card's dates are written in (`EventCard.startDateIso`) and is read as that local calendar day.
+A logo that fails to load keeps the plate for pictures. A tag is one line while it fits. A column narrower than its
+words, such as a long genre on a phone with large text, wraps it and grows its height from 22 px.
+
+**BD (web only).** The mascot is a picture file, never drawn by the page: `Mascot.tsx` shows the error pose, with the
+last frame held, on the not-found and no-longer-available pages (160 px, 132 on phones), and standing still in the
+development note and in the panels of Releases and News on phones (72 px). On a computer the panels use the scan, one
+file of nine frames (`scan-dark.svg`, `scan-light.svg`), which the page's own stylesheet slides. The two themes differ
+only in the ground shadow. BD shows where something is missing and never twice on a screen.
 
 **Card art frames.** Each kind of card art has one fixed frame, so a row lines up: covers 3:4, event logos 16:9 drawn
 whole (an off-shape logo sits inside the frame on its plate), and giveaway images 460:215, GamerPower's own shape, so
@@ -237,18 +473,18 @@ by one rule from `core` (`ChoiceFolding.kt`): a phone shows two and a wider layo
 them, then "+N more", and nothing folds when only one would be hidden. The Related tabs keep their own rule: the
 selected tab and "Show N more". Missing data is hidden, never "Unknown" or "—". With one score, show one.
 
-**Sideways scrollers.** Every sideways scroller runs edge to edge on Android, iOS, and phone web: a shelf, the
-filter and status chips, the media strip, the library's chips. The row leaves the gutter, takes it back as padding, and
-its items slide out at the screen's edge. In Compose use `Modifier.scrollThroughGutter` (`PageColumn.kt`) for a row in
-a scrolling column, or a `LazyRow` with the gutter as `contentPadding` (and `bleedPast` under a parent that insets it).
-On the web add `bd-edge-scroll`, which does it below 48em. From 48em the row stays in the page's column: shelves and the
-media strip scroll there, filters and chips wrap. Exceptions: the library's segmented tab track, a control that scrolls
-inside its own pill, and the full screen media viewers.
+**Sideways scrollers.** Every sideways scroller runs edge to edge on Android, iOS, and phone web: a shelf, the filter
+and status chips, the media strip, the library's chips. The row leaves the gutter, takes it back as padding, and its
+items slide out at the screen's edge. In Compose use `Modifier.scrollThroughGutter` (`PageColumn.kt`) for a row in a
+scrolling column, or a `LazyRow` with the gutter as `contentPadding` (and `bleedPast` under a parent that insets it). On
+the web add `bd-edge-scroll`, which does it below 37.5em. From 37.5em the row stays in the page's column: shelves and
+the media strip scroll there, filters and chips wrap. Exceptions: the library's segmented tab track, a control that
+scrolls inside its own pill, and the full screen media viewers.
 
 **Shelves.** A shelf is one line of cover cards. On Home's desktop layout the row fits as many cards as the page column
 holds and never scrolls. On phones, and for Similar games on Game details, a shelf scrolls sideways, edge to edge
 through the gutter. A shelf never wraps into a grid. On the web, Similar games is the same shelf as Home's Most
-anticipated and runs across the page below the main column and the side rail, never inside the main column. Any shelf on
+anticipated and stays in the game page's main column, after Related. Any shelf on
 the web that is wider than its space gets Previous and Next at the end of its header when a mouse or trackpad is the
 pointer (`useSideScroll`). They are 44 px round buttons with an 18 px chevron, fainter at the row's end. Touch screens
 swipe instead, and a row that fits shows no buttons. The media strip on Game details is not a shelf: across under the
@@ -256,7 +492,9 @@ preview, or down beside it on the widest screens, it shows a thin scrollbar inst
 
 **Coming soon is about features, not games.** Keep the control enabled, put a `ComingSoonNote` under it, and show a
 short snackbar when it is pressed. Never grey it out and never write "Coming soon" in a game's own facts. List unbuilt
-features once, as a note plus tags, or for a whole page as one note at its top (Public profile).
+features once, as a note plus tags, or for a whole page as one note at its top (Public profile). On the web (web only)
+a whole planned page, Releases or News, says it once as the outline "Coming soon" tag beside its title and has no note
+with a clock.
 
 **Expanding content.** Opening a list or text eases its height (`Modifier.smoothResize()`), so what is below glides
 instead of jumping. `DisclosureButton` shows a label and chevron. It shares `InlineAction` with See all and the data
@@ -266,45 +504,54 @@ minimum touch target and a keyboard focus ring.
 
 **Forms and settings (sign-in, Settings).** One narrow column (`Dimens.authFormWidth`, 440 dp) for sign-in and its
 steps, and the reading column for Settings. Each step names itself in the top bar, so the page does not repeat it in a
-heading. A field (`AuthTextField`) is a 52 dp `control` fill in the `row` shape with its label above in muted `label`
-type, an "(optional)" after the label when it is, and an optional quiet hint under it. Focus draws a 2 dp outline in
-`text`, an invalid field a 2 dp outline in `danger`, and the problem sits under the field with an alert icon, in
-`danger`, announced politely. Passwords have an eye button (44 dp, with a "Show password" or "Hide password"
-description). Codes are set large and spaced. A requirement shows a check once it holds, with a description for screen
-readers. Later steps start focused in their field; the first step does not, so a phone's keyboard stays down. The chosen
-address is an `EmailChip` with Change. Providers sit under an `or` hairline as tonal buttons, except Google's
-(`GoogleSignInButton`), which follows Google's branding guidelines: the standard "G" in its own colors, Google's light
-button in the light theme and its dark button in the dark theme, the same pill and height as the others, and the app's
-font. Legal links are underlined inline text. The links that end a step ("Send a new code", "Use a different email",
-"Use a recovery code", "Sign in again", Cancel) form one `AuthLinkGroup`: a wrapping row of `AuthLink`s that sit side by
-side when they fit and wrap at narrow widths or large text, each keeping its 44 dp target, focus ring, and underline on
-hover. The group is shifted left by the links' padding so the first label lines up with the body text. Forgot password
-stays on its field's label and Delete account in its own row. A step that can leave someone with no way through ends
-with a `SupportNote`: "Lost access to all of these? Email" with the support address as an underlined `InlineAction`, not
-a link inside the text, which showed no keyboard focus on the web. It states no recovery policy. Sign-in and security is
-a page of titled cards of rows (`SettingsSection`: Sign-in methods, Two-step verification, which also holds the
-passkeys, and Devices), each row 76 high: a name, its state under it, and a tonal pill (`RowAction`) at the end, with a
-`divider` hairline between rows. Pills that remove something use `danger` for their label. Sign out of this device lives
-on the Settings list, not here, and Sign out on all devices is one quiet tonal pill under the Devices card. Delete
-account is its own quiet row behind a hairline and opens its own page: what happens, a checkbox to tick, and a
-`DangerButton` that stays off until it is ticked, beside a tonal Keep my account. Use `DangerButton` once per view, only
-for what cannot be undone, and never with a trail. Passkeys are their own card (`PasskeysSection`), not rows among the
-security settings: one row per passkey, newest first, named for the device that made it ("Chrome on macOS", "Pixel")
-unless its owner renamed it. Under the name sit its kind (synced passkey, this device only, security key) with the day
-it was added, then when it was last used or "Not used yet". Remove is the pill at the end. The last row adds one, with a
-hint while there are none, and says so plainly on a device that cannot. While one is being added the row says what it
-waits for in words, never a spinner: "Opening…" until the device's sheet returns, then "Saving…" until the API has
-verified it, announced politely, with every button off. The new passkey joins the list at once, newest first. A device
-that is known to hold one of the account's passkeys does not offer the row at all, and with exactly one known its row
-starts with "This device". Web shows Connect on the Google row, since the browser has no native sheet: it sends the page
-to Google and back to Sign-in and security, which then says Connected or why not. Every row of the page is 76 high,
-passkeys and devices included, so the cards line up. **Opening without waiting.** A screen that shows an account opens
-with what it showed last time and reads again behind it (stale while revalidate): no placeholder, no spinner, and the
-page is replaced only when the new data arrives. Placeholders (`shimmerEffect`) are for a first look with nothing to
-show, and keep the size of what replaces them so nothing jumps. A failed read behind a page that is showing keeps the
-page and says so; only a failed first read replaces it with an error and Try again. The name in Settings never shows a
-generic word that later turns into a name: it shows the remembered name, or a bar while it is being read, and "Signed
-in" only when it cannot be read.
+heading. On the web the column is 440 px and centred from 600 px, with the running head 24 px over Back and the title
+(32 px) and the step 32 px under them. A phone has the 64 px bar, the running head 16 px under it, and the step 24 px
+under the head. A step's body never remounts or moves when the window crosses 600 px, so a typed password or code, its
+reveal state and its focus stay (`authCrossing.test.tsx`). A field (`AuthTextField`) is a 52 dp `control` fill in the
+`row` shape with its label above in muted `label` type, an "(optional)" after the label when it is, and an optional
+quiet hint under it. Focus draws a 2 dp outline in `text`, an invalid field a 2 dp outline in `danger`, and the problem
+sits under the field with an alert icon, in `danger`, announced politely. Passwords have an eye button (44 dp, with a
+"Show password" or "Hide password" description). Codes are set large and spaced. A requirement shows a check once it
+holds, with a description for screen readers. Later steps start focused in their field; the first step does not, so a
+phone's keyboard stays down. The chosen address is an `EmailChip` with Change. Providers sit under an `or` hairline as
+tonal buttons, except Google's (`GoogleSignInButton`), which follows Google's branding guidelines: the standard "G" in
+its own colors, Google's light button in the light theme and its dark button in the dark theme, the same pill and height
+as the others, and the app's font. Legal links are underlined inline text. The links that end a step ("Send a new code",
+"Use a different email", "Use a recovery code", "Sign in again", Cancel) form one `AuthLinkGroup`: a wrapping row of
+`AuthLink`s that sit side by side when they fit and wrap at narrow widths or large text, each keeping its 44 dp target,
+focus ring, and underline on hover. The group is shifted left by the links' padding so the first label lines up with the
+body text. Forgot password stays on its field's label and Delete account in its own row. A step that can leave someone
+with no way through ends with a `SupportNote`: "Lost access to all of these? Email" with the support address as an
+underlined `InlineAction`, not a link inside the text, which showed no keyboard focus on the web. It states no recovery
+policy. Sign-in and security is a page of titled cards of rows (`SettingsSection`: Sign-in methods, Two-step
+verification, which also holds the passkeys, and Devices), each row 76 high: a name, its state under it, and a tonal
+pill (`RowAction`) at the end, with a `divider` hairline between rows. Pills that remove something use `danger` for
+their label. Sign out of this device lives on the Settings list, not here, and Sign out on all devices is one quiet
+tonal pill under the Devices card. Delete account is its own quiet row behind a hairline and opens its own page: what
+happens, a checkbox to tick, and a `DangerButton` that stays off until it is ticked, beside a tonal Keep my account. Use
+`DangerButton` once per view, only for what cannot be undone, and never with a trail. Passkeys are their own card
+(`PasskeysSection`), not rows among the security settings: one row per passkey, newest first, named for the device that
+made it ("Chrome on macOS", "Pixel") unless its owner renamed it. Under the name sit its kind (synced passkey, this
+device only, security key) with the day it was added, then when it was last used or "Not used yet". Remove is the pill
+at the end. The last row adds one, with a hint while there are none, and says so plainly on a device that cannot. While
+one is being added the row says what it waits for in words, never a spinner: "Opening…" until the device's sheet
+returns, then "Saving…" until the API has verified it, announced politely, with every button off. The new passkey joins
+the list at once, newest first. A device that is known to hold one of the account's passkeys does not offer the row at
+all, and with exactly one known its row starts with "This device". Web shows Connect on the Google row, since the
+browser has no native sheet: it sends the page to Google and back to Sign-in and security, which then says Connected or
+why not. Every row of the page is 76 high, passkeys and devices included, so the cards line up. **Opening without
+waiting.** A screen that shows an account opens with what it showed last time and reads again behind it (stale while
+revalidate): no placeholder, no spinner, and the page is replaced only when the new data arrives. Placeholders
+(`shimmerEffect`) are for a first look with nothing to show, and keep the size of what replaces them so nothing jumps. A
+failed read behind a page that is showing keeps the page and says so; only a failed first read replaces it with an error
+and Try again. The name in Settings never shows a generic word that later turns into a name: it shows the remembered
+name, or a bar while it is being read, and "Signed in" only when it cannot be read.
+
+**Settings rows on a phone.** Under 28em a row's words ask for 8em and its control drops under them when that does not
+fit, so a long address is never squeezed to a letter a line. A row's switch stays beside its words.
+
+**Status pages (web only).** The centred error and offline pages have one primary button, the way out, and a second plain
+one at 48 px high with 15 px text (52 and 16 on phones), as the static 404 draws them.
 
 **Settings.** One page for what a person configures, replacing the Profile and Account pages (WebSettings,
 WebMSettings). Three parts: Public profile, Sign-in and security, Appearance. A guest has only Appearance, under an
@@ -323,37 +570,50 @@ kept. A switch shows the new state at once, and a refused one goes back with its
 also moves focus to Username). The photo row keeps its buttons off and says upload is coming soon, and nothing is ever
 filled in from a sign-in provider: the display name starts empty.
 
+On the web the page starts 32 px under the header with the running head across both columns, and the title and links
+24 px under it. The side column (224 px, 56 px from the part, which is at most 720 px) stays in view under the header
+(`useStickyRail`) only while all of it fits the window, since a stuck column taller than the window always has links
+off screen that Tab can still reach. Under 900 px it is a wrapping row of 44 px links, 4 px apart, above the part with
+12 px under the title and 32 px below the links. A phone's list names its groups (Account, Appearance, About,
+Community) as strap lines, still `h2`, and each part has the 64 px bar, 8 px, the way back "Settings", and the part's
+blocks 24 px apart (20 px for Public profile). The guest's name is 17 px Bold, 16 on phones. "This device" is the
+outline tag. Save changes and the chosen theme card keep the trail, as the board draws them.
+
 **Profile (public).** Someone's profile (WebUser, WebMUser and the boards beside them) is one page for everyone, at
 `/u/{handle}`. The picture is the initial of the name on `control` (96 dp, 72 on phones, no photo upload yet). The name
-is the page's `h1` in 32 px `Bold` (24 on phones), with `@username · Joined March 2026` under it in muted type and the
-bio under that, which is plain text and keeps its line breaks. Share and More (a circle with three dots, only on other
-people's profiles) sit at the end on a computer and in a bar with Back on a phone. Your own profile has Edit profile,
-which opens Settings: a button before Share on a computer, and on a phone a round pencil of 44 dp in the bar, before
-Share and 8 dp from it (WebMUser draws the owner's bar as Back, then the pencil and Share). It also has a Public tag in
-muted type with an eye, or a Private tag with a lock, and on a phone the word alone. The tabs are pills on `control`,
-the current one filled inverse with a check, each with its count, and they scroll sideways where they do not fit.
-Overview shows Playing now, Recently completed, Lists, and Wishlist, each leaving the page when its part is off or
-empty. Games is a grid of seven covers with status chips as a radio group, Sort, "Showing N of M" and Load more, and the
-Wishlist is the same grid without chips. Someone else's list is a page of its own (WebListUser, WebMListUser), with no
-profile header, tabs, back link or Sort: on a computer a trail "Owner / List", the title with its game count and Share
-at the right, the note, an owner row (initial, "List by Owner" linking to the profile, "· Updated Dec 12, 2026"), the
-games, Load more and the read-only note. On a phone (web, Android, iOS) a bar with Back, the title and a round Share,
-then the note, the owner row "List by Owner · N games · Updated Dec 12, 2026", a grid of three and the note. Nothing
-private is ever drawn: a profile that is private, unknown, or hidden answers with the same page that is not available,
-which names nothing, and only the owner's own private profile shows their header with a notice and the way to Settings.
-First loads hold placeholders the size of the covers, a failed first read says why with Try again, and a failed read
-behind a page that is showing keeps the page. A list card on a profile is its own: a card in a grid of 300 px columns
-(one column on phones) with the covers stacked on top, 84 x 112 px offset 56 (60 x 80 offset 44 on phones), then the
-name and the count. The Sort control is the Library's. On a phone Share is always in the toolbar (owner decision D22a),
-and the Lists section of the overview has no See all there, as WebMUser draws it. On Android and iOS the screens follow
-the phone boards on every width, in the page column. The profile's pills are 40 px tall with the current one at weight
-600 and the others 500, its covers' names take one line (13 px on a phone, 14 px on a computer) 10 px under the cover,
-and the page's blocks sit 40 px apart on a computer and 28 px on a phone. On Android Playing now has covers of 140 by
-187 dp, Recently completed and the Wishlist covers of 116 by 155 dp, each rail with the next one peeking, the toolbar's
-round buttons are 44 dp inside 48 dp targets in a 64 dp bar with the picture 8 dp under it, the blocks are 28 dp apart,
-the tabs are 40 dp, and See all is muted. The Lists heading ends 19 dp above its first card, as a shelf's does above its
-covers. Settings and Public profile use the same 64 dp bar and start 8 dp under it, and the guest and account cards have
-a 52 dp picture. A list's covers are the library's stack on every platform, at the profile's size.
+is the page's `h1` in 32 px `Bold` (24 on Android and iOS phones, 28 on the web's), with `@username · Joined March 2026`
+under it in muted type and the bio under that, which is plain text and keeps its line breaks. On the web the header
+wraps, with the text at least 360 px wide, 24 px between rows and 28 px between the picture and the text, so the actions
+drop under the name when the row is short. Share and More (a circle with three dots, only on other people's profiles)
+sit at the end on a computer and in a bar with Back on a phone. Your own profile has Edit profile, which opens Settings:
+a button before Share on a computer, and on a phone a round pencil of 44 dp in the bar, before Share and 8 dp from it
+(WebMUser draws the owner's bar as Back, then the pencil and Share). On the web it also has a Public or Private outline
+tag, the word alone at every width. The tabs are pills on `control`, the current one filled inverse with a check, each
+with its count, and they scroll sideways where they do not fit. On the web a count on a tab or a status chip is a 15 px
+italic numeral at 70% opacity, so a tab's text runs "Games60" together, and its accessible name is "Games 60". Overview
+shows Playing now, Recently completed, Lists, and Wishlist, each leaving the page when its part is off or empty. Games
+is a grid of seven covers with status chips as a radio group, Sort, "Showing N of M" and Load more, and the Wishlist is
+the same grid without chips. Someone else's list is a page of its own (WebListUser, WebMListUser), with no profile
+header, tabs or Sort: on a computer a running head with the owner's name, which leads to the profile, the title with its
+game count and Share at the right, the note, an owner row (initial, "List by Owner" linking to the profile, "· Updated
+Dec 12, 2026"), the games, Load more and the read-only note. On a phone (web, Android, iOS) a bar with Back, the title
+and a round Share (the web adds the owner's name as a running head under it), then the note, the owner row "List by
+Owner · N games · Updated Dec 12, 2026", a grid of three and the note. Nothing private is ever drawn: a profile that is
+private, unknown, or hidden answers with the same page that is not available, which names nothing, and only the owner's
+own private profile shows their header with a notice and the way to Settings. First loads hold placeholders the size of
+the covers, a failed first read says why with Try again, and a failed read behind a page that is showing keeps the page.
+A list card on a profile is its own: a card in a grid of 300 px columns (one column on phones) with the covers stacked
+on top, 84 x 112 px offset 56 (60 x 80 offset 44 on phones), then the name and the count. The Sort control is the
+Library's. On a phone Share is always in the toolbar (owner decision D22a), and the Lists section of the overview has no
+See all there, as WebMUser draws it. On Android and iOS the screens follow the phone boards on every width, in the page
+column. The profile's pills are 40 px tall with the current one at weight 600 and the others 500, its covers' names take
+one line (13 px on a phone, 14 px on a computer) 10 px under the cover, and the page's blocks sit 40 px apart on a
+computer and 28 px on a phone. On Android Playing now has covers of 140 by 187 dp, Recently completed and the Wishlist
+covers of 116 by 155 dp, each rail with the next one peeking, the toolbar's round buttons are 44 dp inside 48 dp targets
+in a 64 dp bar with the picture 8 dp under it, the blocks are 28 dp apart, the tabs are 40 dp, and See all is muted. The
+Lists heading ends 19 dp above its first card, as a shelf's does above its covers. Settings and Public profile use the
+same 64 dp bar and start 8 dp under it, and the guest and account cards have a 52 dp picture. A list's covers are the
+library's stack on every platform, at the profile's size.
 
 **List visibility.** A list is private until its owner says otherwise. The New list and Edit list dialogs end with a
 switch, "Show on my public profile", and a list shows a Public or Private tag. The choice is saved with the list and
@@ -451,20 +711,21 @@ shows the bar alone. Android and iOS sort on the device at once and need neither
 **Sign-out dialogs.** Signing out with unsaved changes, and a session that ends with changes lost, ask in the dialog
 above (`SignOutDialogs`).
 
-**Links.** In running text, links use underlined `text`. Data credits use `InlineAction`, which underlines on hover and press.
-External destinations carry an arrow.
+**Links.** In running text, links use underlined `text`. Data credits use `InlineAction`, which underlines on hover and
+press. External destinations carry an arrow.
 
 ## Motion
 
 All transitions take `Dimens.MOTION_MILLIS` (120 ms). The primary button lifts 1 dp on hover and slides 2 dp when
-pressed. Cover cards lift 3 dp on hover. The theme switch's selected circle glides. Nothing flashes, pulses, or loops.
+pressed. Cover cards lift 3 dp on hover. The theme switch's selected circle glides. Nothing flashes or pulses, and
+nothing loops, except the web's BD scan, which runs three times and rests (BD, web only).
 With reduced motion on (`prefersReducedMotion()`), keep every state and drop the movement.
 
 ## Accessibility
 
 - Touch targets are at least 44 dp. Every clickable shows hover, press, and keyboard feedback through the theme ripple
-  (`LocalIndication`), except `InlineAction`, which underlines its label instead; keyboard focus draws the 2 dp cyan ring
-  with a 3 dp offset (`focusRing`).
+  (`LocalIndication`), except `InlineAction`, which underlines its label instead; keyboard focus draws the 2 dp cyan
+  ring with a 3 dp offset (`focusRing`).
 - Use real semantics: radio roles for pickers, tab roles for Related, a selected state on the current navigation
   item, and a description on every icon-only button.
 - Never use color alone for state. A Related selection shows a checkmark, an edition pill shows a ring and a heavier
@@ -473,7 +734,8 @@ With reduced motion on (`prefersReducedMotion()`), keep every state and drop the
 ## Writing
 
 Sentence case. Buttons start with a verb ("Add to collection", "Sign in"). Dates as "Oct 29, 2026". Durations as
-"~18 h". Counts follow the label ("DLC and expansions 8"). No exclamation marks and no "please".
+"~18 h". Counts follow the label ("DLC and expansions 8"), except on the web, where a Count beside a title is the
+number first ("33 games"). No exclamation marks and no "please".
 
 ## Components
 
@@ -482,7 +744,7 @@ Sentence case. Buttons start with a verb ("Add to collection", "Sign in"). Dates
 | Primary, secondary, text, and icon buttons | [`Buttons.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/Buttons.kt) |
 | Chip (selectable) | [`Chip.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/Chip.kt) |
 | Tag (static, outlined) | [`Tag.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/Tag.kt) |
-| Slanted tag (hero status) | [`SlantedTag.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/SlantedTag.kt), `.bd-slant` in `ui.css` |
+| Slanted tag (hero status) | [`SlantedTag.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/SlantedTag.kt) |
 | "+N more" pill | [`MorePill.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/MorePill.kt), [`MoreToggle.tsx`](../../webApp/src/app/components/detail/MoreToggle.tsx) |
 | Game hero, strap line, editions, and your row | [`GameDetailsHero.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/game/GameDetailsHero.kt), [`StrapLine.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/game/StrapLine.kt), [`HeroEditions.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/game/HeroEditions.kt), [`LibraryActions.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/library/LibraryActions.kt), [`GameHero.tsx`](../../webApp/src/app/components/detail/GameHero.tsx), [`GameRow.tsx`](../../webApp/src/app/components/detail/GameRow.tsx) |
 | Status badge | [`StatusBadge.kt`](../../shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/components/StatusBadge.kt) |
@@ -521,11 +783,19 @@ add or update its story in the same change. A component the app does not use yet
 | --- | --- |
 | Buttons: primary, secondary, ink, ghost, outline, text, icon, and links that look like them | [`Button.tsx`](../../webApp/src/app/components/ui/Button.tsx) |
 | Chip, radio chip, and tab chip | [`Chip.tsx`](../../webApp/src/app/components/ui/Chip.tsx) |
-| Tag (static, outlined) | [`Tag.tsx`](../../webApp/src/app/components/ui/Tag.tsx) |
-| Cover card and its badges | [`CoverCard.tsx`](../../webApp/src/app/components/ui/CoverCard.tsx) |
-| Home banner | [`HomeHero.tsx`](../../webApp/src/app/components/browse/HomeHero.tsx), [`heroModel.ts`](../../webApp/src/app/components/browse/heroModel.ts) |
+| Tag: yellow, outline or ink, slanted, optionally a rank or small (web only, replaces every badge and pill used as a label) | [`Tag.tsx`](../../webApp/src/app/components/ui/Tag.tsx) |
+| Running head | [`RunningHead.tsx`](../../webApp/src/app/components/ui/RunningHead.tsx) |
+| Count beside a title (web only) | [`Count.tsx`](../../webApp/src/app/components/ui/Count.tsx), stories in [`Count.stories.tsx`](../../webApp/src/app/components/ui/Count.stories.tsx) |
+| Library's side column, title row and phone tabs (web only) | [`LibraryNav.tsx`](../../webApp/src/app/components/library/LibraryNav.tsx), [`EmptyBlock.tsx`](../../webApp/src/app/components/library/EmptyBlock.tsx), stories in [`Library.stories.tsx`](../../webApp/src/app/components/library/Library.stories.tsx) |
+| BD, the mascot, as a picture (web only) | [`Mascot.tsx`](../../webApp/src/app/components/ui/Mascot.tsx), files in [`docs/branding/mascot`](../branding/mascot) |
+| Cover card and its tags, the date plate | [`CoverCard.tsx`](../../webApp/src/app/components/ui/CoverCard.tsx), [`cards.tsx`](../../webApp/src/app/components/browse/cards.tsx) |
+| Home banner (web only) | [`HomeHero.tsx`](../../webApp/src/app/components/browse/HomeHero.tsx), [`heroModel.ts`](../../webApp/src/app/components/browse/heroModel.ts) |
+| Development note on Home (web only) | [`DevelopmentNote.tsx`](../../webApp/src/app/components/browse/DevelopmentNote.tsx), [`developmentNoteStrings.ts`](../../webApp/src/app/components/browse/developmentNoteStrings.ts) |
 | Text links and external links | [`TextLink.tsx`](../../webApp/src/app/components/ui/TextLink.tsx) |
-| Breadcrumb (`CrumbRow`) and section header | [`Breadcrumb.tsx`](../../webApp/src/app/components/ui/Breadcrumb.tsx), [`SectionHeader.tsx`](../../webApp/src/app/components/ui/SectionHeader.tsx) |
+| Event and giveaway heroes (web only) | [`DetailParts.tsx`](../../webApp/src/app/components/detail/DetailParts.tsx), stories in [`ArtHeroes.stories.tsx`](../../webApp/src/app/components/detail/ArtHeroes.stories.tsx) |
+| Links page (web only) | [`LinksPage.tsx`](../../webApp/src/app/pages/LinksPage.tsx), [`links.css`](../../webApp/src/app/components/browse/links.css) |
+| Releases' week and the planned panel (web only) | [`WeekList.tsx`](../../webApp/src/app/components/browse/WeekList.tsx), [`PlannedPanel.tsx`](../../webApp/src/app/components/browse/PlannedPanel.tsx), [`PlannedParts.tsx`](../../webApp/src/app/pages/PlannedParts.tsx), stories in [`PlannedPages.stories.tsx`](../../webApp/src/app/components/browse/PlannedPages.stories.tsx) |
+| Hero breadcrumb and section header | [`Breadcrumb.tsx`](../../webApp/src/app/components/ui/Breadcrumb.tsx), [`SectionHeader.tsx`](../../webApp/src/app/components/ui/SectionHeader.tsx) |
 | Empty and failed notices | [`SectionNotice.tsx`](../../webApp/src/app/components/ui/SectionNotice.tsx) |
 | Loader, page progress, and placeholders | [`Loader.tsx`](../../webApp/src/app/components/ui/Loader.tsx), [`Skeleton.tsx`](../../webApp/src/app/components/ui/Skeleton.tsx), [`CardSkeleton.tsx`](../../webApp/src/app/components/ui/CardSkeleton.tsx) |
 | Text field | [`Field.tsx`](../../webApp/src/app/components/ui/Field.tsx) |
@@ -541,7 +811,7 @@ add or update its story in the same change. A component the app does not use yet
 | Do | Don't |
 | --- | --- |
 | One trail-marked primary action per screen | A trail on headings, cards, or secondary buttons |
-| Outline static tags and mark current selections with a checkmark | A selection chip with a trail |
+| Outline static tags and mark current selections with a checkmark. On the web a label is a slanted Tag: yellow for what stands out, outline for a quiet state, Ink on a picture | A selection chip with a trail, or a rounded badge as a label on the web |
 | Ink game and event heroes in both themes, art in color | Desaturate or wash out the art |
 | Keep shelves on one line | Let cover rows wrap into a grid |
 | A coming-soon note under an enabled control | A disabled grey button |

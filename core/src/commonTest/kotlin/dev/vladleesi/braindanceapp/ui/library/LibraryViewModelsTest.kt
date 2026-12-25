@@ -7,15 +7,18 @@ import dev.vladleesi.braindanceapp.data.library.FakeLibraryBackend
 import dev.vladleesi.braindanceapp.data.library.GameStanding
 import dev.vladleesi.braindanceapp.data.library.LibraryStatus
 import dev.vladleesi.braindanceapp.data.library.RemoteLibraryRepository
+import dev.vladleesi.braindanceapp.data.library.Seen
 import dev.vladleesi.braindanceapp.navigation.routes.LibrarySection
 import dev.vladleesi.braindanceapp.testing.ViewModelTest
 import dev.vladleesi.braindanceapp.ui.common.PagerPhase
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -25,6 +28,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 private const val GAME = 7L
+private const val OTHER_GAME = 8L
 
 /** The library's view models over the real repository and a fake backend. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -202,6 +206,69 @@ class LibraryViewModelsTest : ViewModelTest() {
             game.toggleWishlist()
             advanceUntilIdle()
             assertEquals(sent, backend.seen.size, "no wishlist button for a game in the collection")
+        }
+
+    @Test
+    fun twoWishlistPressesInOneTickEndAsOnePress() =
+        test {
+            session.value = AuthState.SignedIn("ann")
+            val game = GameLibraryViewModel(MutableStateFlow(GAME), repository)
+            game.load()
+            advanceUntilIdle()
+            game.toggleWishlist()
+            game.toggleWishlist()
+            advanceUntilIdle()
+            assertEquals(GameLibraryState.OnWishlist, game.state.value)
+            assertEquals("wishlist", backend.statuses[GAME])
+            assertEquals(1, backend.requestsLike("PATCH").size, "one save")
+            assertEquals(0, backend.requestsLike("DELETE").size)
+        }
+
+    @Test
+    fun aRefusedRemovalOfOneEditionNeverTouchesTheEditionShownNow() =
+        test {
+            session.value = AuthState.SignedIn("ann")
+            backend.statuses[GAME] = "wishlist"
+            backend.statuses[OTHER_GAME] = "playing"
+            val gameIds = MutableStateFlow(GAME)
+            val game = GameLibraryViewModel(gameIds, repository)
+            game.load()
+            advanceUntilIdle()
+            assertEquals(GameLibraryState.OnWishlist, game.state.value)
+            val gate = CompletableDeferred<Unit>()
+            backend.gates["DELETE v1/me/library/7"] = gate
+            game.toggleWishlist()
+            runCurrent()
+            gameIds.value = OTHER_GAME
+            runCurrent()
+            assertEquals(GameLibraryState.InCollection(LibraryStatus.Playing), game.state.value)
+            backend.changedElsewhere(GAME, "completed")
+            gate.complete(Unit)
+            advanceUntilIdle()
+            assertEquals("completed", backend.statuses[GAME], "the first edition keeps what another tab set")
+            assertEquals("playing", backend.statuses[OTHER_GAME])
+            assertEquals(GameLibraryState.InCollection(LibraryStatus.Playing), game.state.value, "the page shows B")
+            val writesToTheOtherEdition = backend.seen.filter { it.path.endsWith("/$OTHER_GAME") && it.method != "GET" }
+            assertEquals(emptyList<Seen>(), writesToTheOtherEdition)
+        }
+
+    @Test
+    fun aPressInTheTickWhenTheEditionSwitchesNeverMovesTheNewEditionToTheWishlist() =
+        test {
+            session.value = AuthState.SignedIn("ann")
+            backend.statuses[OTHER_GAME] = "playing"
+            val gameIds = MutableStateFlow(GAME)
+            val game = GameLibraryViewModel(gameIds, repository)
+            game.load()
+            advanceUntilIdle()
+            repository.readGame(OTHER_GAME)
+            advanceUntilIdle()
+            assertEquals(GameLibraryState.NotInLibrary, game.state.value)
+            gameIds.value = OTHER_GAME
+            game.toggleWishlist()
+            advanceUntilIdle()
+            assertEquals("playing", backend.statuses[OTHER_GAME], "the game in the collection stays there")
+            assertEquals(emptyList<Seen>(), backend.seen.filter { it.method != "GET" })
         }
 
     @Test

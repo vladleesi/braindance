@@ -3,6 +3,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { cssAt } from "../testing/cssAt";
 
 const css = readFileSync(resolve(import.meta.dirname, "../components/library/library.css"), "utf8");
 const styles = readFileSync(resolve(import.meta.dirname, "../styles/base.css"), "utf8");
@@ -44,6 +45,12 @@ function px(declarations: string, property: string): number {
     return Number(found?.[1]);
 }
 
+/** "Completed" in the pill's 13px label, which is the longest status. */
+const LONGEST_STATUS_LABEL_PX = 74;
+/** The status mark and the chevron of the pill, which are both 14px icons. */
+const PILL_ICON_PX = 14;
+/** The row's cover and the gap after it, which the folded pill's cell leaves free. */
+const COVER_AND_GAP_PX = 62;
 const SECOND_COLUMN = "max(190px, 11.875rem)";
 const ADDED_COLUMN = "max(130px, 8.125rem)";
 
@@ -235,7 +242,7 @@ describe("The library table's style sheet", () => {
     });
 
     it("shows no 'Sort' word on a phone, and keeps it in the accessibility tree", () => {
-        const phone = blocks("@media (width < 48em)").join("\n");
+        const phone = blocks("@media (width < 37.5em)").join("\n");
         const label = rule(".bd-lib-sort__label", phone);
         // Hidden from sight only: display: none or visibility: hidden would take it out of the tree, and with it the
         // select's name. So it is exactly what the page's own visually hidden words are, which a screen reader reads.
@@ -248,28 +255,34 @@ describe("The library table's style sheet", () => {
         expect(declarationsOf(label)).toEqual(declarationsOf(rule(".bd-visually-hidden", styles)));
         // A computer keeps the word: nothing outside a phone's rules hides it.
         let outside = css;
-        for (const phoneBlock of blocks("@media (width < 48em)")) outside = outside.replace(phoneBlock, "");
+        for (const phoneBlock of blocks("@media (width < 37.5em)")) outside = outside.replace(phoneBlock, "");
         expect(outside).not.toContain(".bd-lib-sort__label");
     });
 
-    it("trims the pill in the touch fold by more than the 6px its longest word lacks at 768 wide", () => {
+    it('leaves the pill untrimmed in the touch fold, whose narrowest cell holds "Completed" whole at 600 and 900 px', () => {
         const condition = `@container (width < calc(10rem + 166px + ${SECOND_COLUMN} + ${ADDED_COLUMN}))`;
-        const touch = block("@media (pointer: coarse)", block(condition));
-        const base = rule(".bd-lib-pill");
-        const trimmed = rule('.bd-lib-table[data-second="status"] .bd-lib-pill', touch);
-        const sides = (declarations: string) =>
-            declarations
-                .match(/padding: 0 (\d+)px 0 (\d+)px;/)
-                ?.slice(1)
-                .map(Number) ?? [];
-        const [baseRight = 0, baseLeft = 0] = sides(base);
-        const [right = 0, left = 0] = sides(trimmed);
-        // The mark, the words and the chevron are three items, so two gaps.
-        const saved = baseLeft - left + (baseRight - right) + 2 * (px(base, "gap") - px(trimmed, "gap"));
-        // "Completed" needs 74px for its label and the cell's room gives it 68 at 768: 6px short.
-        expect(saved).toBeGreaterThanOrEqual(6);
-        // Only the width changes: the height is the 36px of the pill, so the row and its placeholders keep theirs.
-        expect(trimmed).not.toContain("height:");
+        // Nothing in a finger's fold styles the pill: its padding and gap are its own everywhere.
+        expect(block("@media (pointer: coarse)", block(condition))).not.toContain(".bd-lib-pill");
+        const pill = rule(".bd-lib-pill");
+        const [right = 0, left = 0] = (pill.match(/padding: 0 (\d+)px 0 (\d+)px;/)?.slice(1) ?? []).map(Number);
+        // The border, the padding, the mark, the words and the chevron, with two gaps between the three.
+        const pillWidth =
+            2 * px(pill, "border") + left + right + 2 * PILL_ICON_PX + LONGEST_STATUS_LABEL_PX + 2 * px(pill, "gap");
+        const gutterAt = cssAt("styles/tokens.css");
+        const layoutAt = cssAt("components/library/library.css");
+        for (const width of [600, 900]) {
+            const gutter = px(`gutter: ${gutterAt(width, ":root", "--bd-gutter")};`, "gutter");
+            // A wide window has the 224px side column and its gap beside the content, and a narrow one has neither.
+            const columns = layoutAt(width, ".bd-lib-layout", "grid-template-columns") ?? "";
+            const side = columns.startsWith("minmax") ? 0 : Number.parseFloat(columns);
+            const columnGap =
+                side === 0 ? 0 : Number.parseFloat(layoutAt(width, ".bd-lib-layout", "gap")?.split(" ")[1] ?? "");
+            const table = width - 2 * gutter - side - columnGap;
+            // The row's padding, the three gaps of the folded grid's two, the added and buttons columns, then the
+            // pill sits under the title, past the cover and its gap.
+            const cell = table - 2 * 8 - 2 * 16 - 130 - 40 - COVER_AND_GAP_PX;
+            expect(cell, `the pill's cell at ${width}px`).toBeGreaterThanOrEqual(pillWidth);
+        }
     });
 
     it("gives the phone's placeholders the loaded rows' height at any text size", () => {
@@ -339,8 +352,7 @@ describe("The library table's style sheet", () => {
         const coarse = blocks("@media (pointer: coarse)")
             .join("\n")
             .replace(/\/\*[\s\S]*?\*\//g, "");
-        // A finger's rules style the pill in one place only: the touch fold's trim, which sets padding and gap and
-        // nothing that hides it, empties it, or shrinks its target.
+        // A finger's rules do not style the pill at all, so nothing hides it, empties it, trims it or shrinks its target.
         const pillRules = new Map(
             [...coarse.matchAll(/([^{}]+)\{([^}]*)\}/g)]
                 .filter((match) => match[1]?.includes(".bd-lib-pill"))
@@ -353,7 +365,7 @@ describe("The library table's style sheet", () => {
                         .sort(),
                 ]),
         );
-        expect([...pillRules]).toEqual([['.bd-lib-table[data-second="status"] .bd-lib-pill', ["gap", "padding"]]]);
+        expect([...pillRules]).toEqual([]);
         // The more button stays out of a finger's way, as it was.
         expect(rule(".bd-lib-row .bd-lib-row__more", coarse)).toContain("pointer-events: none;");
     });

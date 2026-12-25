@@ -4,18 +4,6 @@
 
 /* Shared pieces */
 
-.bd-soon-note {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 0.8125rem;
-    color: var(--bd-muted);
-}
-
-.bd-soon-note svg {
-    flex: none;
-}
-
 .bd-icon-tile {
     flex: none;
     width: 44px;
@@ -28,18 +16,6 @@
     justify-content: center;
 }
 
-.bd-icon-tile--small {
-    width: 40px;
-    height: 40px;
-}
-
-.bd-icon-tile--large {
-    width: 56px;
-    height: 56px;
-    margin-bottom: 8px;
-    border-radius: var(--bd-radius-row);
-}
-
 .bd-chips {
     display: flex;
     flex-wrap: wrap;
@@ -47,11 +23,10 @@
 }
 
 /* Title rows */
-
 .bd-title-block {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 24px;
 }
 
 .bd-title-row {
@@ -97,10 +72,30 @@
 .bd-page-bar__title {
     flex: 1;
     min-width: 0;
-    font-size: 1.375rem;
+    font-size: 1.25rem;
     line-height: 1.2;
     font-weight: 700;
     letter-spacing: -0.02em;
+}
+
+/*
+ * A name someone wrote, such as a list's or an owner's, breaks anywhere and stops at two lines. The element keeps the
+ * whole name for screen readers. A fixed title, such as "Popular right now", always shows whole.
+ */
+.bd-page-bar__title--name {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+}
+
+/* What a phone shows under a back bar: the way back as a running head, and the page's count under it. */
+.bd-phone-head {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
 }
 
 .bd-page-bar__title--large {
@@ -108,14 +103,22 @@
     letter-spacing: -0.03em;
 }
 
-/* Cards */
+/*
+ * With very large text a phone is only about ten characters of the title's size wide, and "anticipated", "giveaways"
+ * and "Library" broke inside the word. Under 12em, which no phone at the normal text size reaches, the title steps
+ * down until the longest fixed title fits.
+ */
+@media (width < 12em) {
+    .bd-page-bar__title {
+        font-size: 0.9375rem;
+    }
 
-.bd-card__badge--rank {
-    min-width: 28px;
-    min-height: 28px;
-    padding: 0 6px;
+    .bd-page-bar__title--large {
+        font-size: 1.25rem;
+    }
 }
 
+/* Cards */
 .bd-card--two-lines .bd-card__title {
     white-space: normal;
     overflow-wrap: anywhere;
@@ -159,11 +162,43 @@
     outline-offset: -1px;
 }
 
-.bd-live-dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: currentcolor;
+/* An event with no art: the day as a large numeral, the month, a rule and the weekday beside it, centred on the plate. */
+.bd-date-plate {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+}
+
+.bd-date-plate__day {
+    font-size: 4rem;
+}
+
+.bd-date-plate__when {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.bd-date-plate__month {
+    font-size: 0.75rem;
+    line-height: 1.25rem;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+}
+
+.bd-date-plate__rule {
+    width: 44px;
+    height: 2px;
+    background: var(--bd-ink-plate-mark);
+}
+
+.bd-date-plate__weekday {
+    font-size: 0.75rem;
+    color: var(--bd-ink-muted);
 }
 
 /* A placeholder card takes the height of the card it stands for: the media, then text boxes in the text's size. */
@@ -227,7 +262,6 @@
 }
 
 /* Shelves */
-
 .bd-shelf {
     min-width: 0;
     display: flex;
@@ -248,10 +282,10 @@
     scrollbar-width: none;
 }
 
-@media (width >= 48em) {
+@media (width >= 37.5em) {
     .bd-shelf__row {
-        margin: -4px 0 -12px -4px;
-        padding: 4px 12px 12px 4px;
+        margin: -8px 0 -12px -12px;
+        padding: 8px 12px 12px 12px;
     }
 }
 
@@ -280,7 +314,6 @@
 }
 
 /* Grids */
-
 .bd-grid {
     margin: 0;
     padding: 0;
@@ -338,267 +371,7 @@
     min-width: 200px;
 }
 
-.bd-count-header {
-    display: flex;
-    align-items: baseline;
-    gap: 10px;
-}
-
-.bd-count-header__count {
-    font-size: 0.875rem;
-    color: var(--bd-muted);
-}
-
-.bd-event-section {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-}
-
-/* Panels: a feature on its way or an empty search, in the space it will take */
-
-.bd-panel {
-    padding: 48px 24px;
-    border-radius: var(--bd-radius-card);
-    background: var(--bd-surface);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
-    text-align: center;
-}
-
-.bd-panel > .bd-tag {
-    margin-bottom: 4px;
-}
-
-.bd-panel__title {
-    font-size: 1.25rem;
-    font-weight: 700;
-    letter-spacing: -0.02em;
-}
-
-.bd-panel__text {
-    max-width: 440px;
-    font-size: 0.9375rem;
-    line-height: 1.6;
-    color: var(--bd-muted);
-}
-
-.bd-panel > .bd-button {
-    margin-top: 8px;
-}
-
-/* Home */
-
-.bd-on-the-way {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-}
-
-.bd-on-the-way__grid {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
-    gap: 16px;
-}
-
-.bd-soon-card {
-    min-width: 0;
-    padding: 24px;
-    border-radius: var(--bd-radius-card);
-    background: var(--bd-surface);
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-}
-
-.bd-soon-card__top {
-    margin-bottom: 8px;
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-}
-
-.bd-soon-card__title {
-    font-size: 1.0625rem;
-    font-weight: 600;
-    letter-spacing: -0.01em;
-}
-
-.bd-soon-card__text {
-    flex: 1;
-    font-size: 0.875rem;
-    line-height: 1.55;
-    color: var(--bd-muted);
-}
-
-.bd-soon-card__link {
-    align-self: flex-start;
-    margin-bottom: -12px;
-    color: var(--bd-text);
-    font-weight: 600;
-}
-
-.bd-soon-rows {
-    margin: -24px 0 0;
-    padding: 0;
-    list-style: none;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-}
-
-.bd-soon-row {
-    padding: 14px 16px;
-    border-radius: var(--bd-radius-card);
-    background: var(--bd-surface);
-    display: flex;
-    align-items: center;
-    gap: 14px;
-}
-
-.bd-soon-row__text {
-    flex: 1;
-    min-width: 0;
-    overflow-wrap: anywhere;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-}
-
-.bd-soon-row__title {
-    font-size: 0.9375rem;
-    font-weight: 600;
-}
-
-.bd-soon-row__description {
-    font-size: 0.75rem;
-    color: var(--bd-muted);
-}
-
-/* Discover */
-
-.bd-discover {
-    gap: 40px;
-}
-
-.bd-discover__head {
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
-}
-
-.bd-filters {
-    min-width: 0;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px 16px;
-}
-
-.bd-filters__row {
-    display: flex;
-    gap: 8px 12px;
-}
-
-.bd-filters .bd-button {
-    min-height: 40px;
-    padding: 0 12px 0 16px;
-    gap: 6px;
-}
-
-.bd-feature-cards {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
-    gap: 16px;
-}
-
-.bd-feature-card {
-    min-width: 0;
-    padding: 24px;
-    border-radius: var(--bd-radius-card);
-    background: var(--bd-surface);
-    display: flex;
-    align-items: flex-start;
-    gap: 16px;
-}
-
-.bd-feature-card__text {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-}
-
-.bd-feature-card__head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px 12px;
-}
-
-.bd-feature-card__title {
-    font-size: 1.0625rem;
-    font-weight: 600;
-    letter-spacing: -0.01em;
-}
-
-.bd-feature-card__description {
-    font-size: 0.875rem;
-    line-height: 1.55;
-    color: var(--bd-muted);
-}
-
-.bd-discover__top {
-    margin: -8px 0 -24px;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-}
-
-.bd-discover__top .bd-page-bar {
-    margin: 0;
-    padding: 0;
-}
-
-.bd-discover__search {
-    min-height: 64px;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-
-.bd-search--page {
-    flex: 1;
-    min-width: 0;
-    min-height: 48px;
-    gap: 8px;
-    font-size: 1rem;
-}
-
-.bd-results-head {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-}
-
-.bd-results-head__title {
-    font-size: 1.375rem;
-    line-height: 1.25;
-    font-weight: 700;
-    letter-spacing: -0.02em;
-}
-
 /* Status pages: failed first loads and the not-found page */
-
 .bd-status-page {
     flex: 1;
     display: flex;
@@ -628,11 +401,9 @@
     justify-content: center;
 }
 
-.bd-status__mark {
-    width: 96px;
-    height: 96px;
-    margin-bottom: 12px;
-    border-radius: 22px;
+.bd-status .bd-mascot {
+    width: 160px;
+    height: 160px;
 }
 
 .bd-status__label {
@@ -664,134 +435,15 @@
     gap: var(--bd-button-gap);
 }
 
-/* Planned tabs */
-
-.bd-planned {
-    gap: 32px;
-}
-
-.bd-calendar-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-}
-
-.bd-month {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-
-.bd-month .bd-icon-button {
-    background: var(--bd-control);
-    color: var(--bd-text);
-}
-
-.bd-month__label {
-    min-width: 180px;
-    display: flex;
-    flex-direction: column;
-    text-align: center;
-}
-
-.bd-month__name {
-    font-size: 1.0625rem;
-    font-weight: 600;
-    letter-spacing: -0.01em;
-}
-
-.bd-month__note {
-    font-size: 0.75rem;
-    color: var(--bd-muted);
-}
-
-.bd-week {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    display: grid;
-    grid-template-columns: repeat(7, minmax(0, 1fr));
-    gap: 8px;
-}
-
-.bd-week__day {
-    min-height: 132px;
-    padding: 12px;
-    border: 1px solid var(--bd-line);
-    border-radius: var(--bd-radius-row);
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-}
-
-.bd-week__name {
-    font-size: 0.75rem;
-    color: var(--bd-muted);
-}
-
-.bd-week__date {
-    width: 32px;
-    height: 32px;
-    margin-left: -6px;
-    border-radius: 50%;
+/* The way out is the primary button. A second one is as tall and as large as the board draws it: 48 and 15 px, and 52
+   and 16 on phones. */
+.bd-status__actions .bd-button:not(.bd-button--primary) {
+    min-height: 48px;
     font-size: 0.9375rem;
-    font-weight: 600;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.bd-week__date.is-today {
-    background: var(--bd-inverse);
-    color: var(--bd-inverse-text);
-}
-
-.bd-library-section {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-}
-
-.bd-status-tiles {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-    gap: 16px;
-}
-
-.bd-status-tile {
-    min-width: 0;
-    padding: 20px 24px;
-    border-radius: var(--bd-radius-card);
-    background: var(--bd-surface);
-    display: flex;
-    align-items: center;
-    gap: 16px;
-}
-
-.bd-status-tile__text {
-    min-width: 0;
-    overflow-wrap: anywhere;
-    display: flex;
-    flex-direction: column;
-}
-
-.bd-status-tile__name {
-    font-size: 0.9375rem;
-    font-weight: 600;
-}
-
-.bd-status-tile__count {
-    font-size: 0.8125rem;
-    color: var(--bd-muted);
 }
 
 /* Phones */
-@media (width < 48em) {
+@media (width < 37.5em) {
     .bd-shelf {
         gap: 12px;
     }
@@ -828,13 +480,6 @@
         gap: 12px;
     }
 
-    .bd-card__badge--rank {
-        top: 7px;
-        left: 7px;
-        min-width: 26px;
-        min-height: 26px;
-    }
-
     .bd-grid--covers {
         grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 20px 12px;
@@ -859,20 +504,6 @@
         --bd-page-gap: 32px;
     }
 
-    .bd-planned {
-        --bd-page-gap: 24px;
-
-        gap: var(--bd-page-gap);
-    }
-
-    .bd-event-section {
-        gap: 14px;
-    }
-
-    .bd-event-section .bd-grid--art {
-        gap: 24px;
-    }
-
     .bd-results {
         gap: 28px;
     }
@@ -884,65 +515,6 @@
 
     .bd-more__button {
         min-height: 48px;
-    }
-
-    .bd-discover {
-        gap: 28px;
-    }
-
-    .bd-discover__top {
-        margin-bottom: -12px;
-    }
-
-    .bd-discover__top > .bd-page-bar + .bd-discover__search {
-        min-height: 0;
-    }
-
-    .bd-filters {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 10px;
-    }
-
-    .bd-filters__row {
-        width: calc(100% + 2 * var(--bd-gutter));
-        min-width: 0;
-        gap: 8px;
-    }
-
-    .bd-filters__row .bd-button {
-        flex: none;
-    }
-
-    .bd-feature-cards {
-        gap: 12px;
-    }
-
-    .bd-feature-card {
-        padding: 20px;
-        gap: 14px;
-    }
-
-    /* The pill moves under the description. */
-    .bd-feature-card__head {
-        display: contents;
-    }
-
-    .bd-feature-card__text {
-        align-items: flex-start;
-    }
-
-    .bd-feature-card__text .bd-tag {
-        order: 3;
-        margin-top: 2px;
-    }
-
-    .bd-feature-card__title {
-        font-size: 1rem;
-    }
-
-    .bd-panel {
-        padding: 36px 20px;
     }
 
     .bd-status-page {
@@ -957,12 +529,16 @@
         gap: 10px;
     }
 
-    .bd-status__icon,
-    .bd-status__mark {
+    .bd-status__icon {
         width: 84px;
         height: 84px;
         margin-bottom: 10px;
         border-radius: 20px;
+    }
+
+    .bd-status .bd-mascot {
+        width: 132px;
+        height: 132px;
     }
 
     .bd-status__title {
@@ -983,58 +559,19 @@
         margin-right: 6px;
     }
 
-    .bd-calendar-head {
-        display: block;
+    .bd-status__actions .bd-button:not(.bd-button--primary) {
+        min-height: 52px;
+        font-size: 1rem;
     }
+}
 
-    .bd-month {
-        justify-content: space-between;
-    }
-
-    .bd-month__label {
-        min-width: 0;
-    }
-
-    .bd-week {
-        gap: 4px;
-    }
-
-    .bd-week__day {
-        min-height: 0;
-        padding: 8px 0 10px;
-        align-items: center;
-        gap: 4px;
-    }
-
-    .bd-week__name {
-        font-size: 0.6875rem;
-    }
-
-    .bd-week__date {
-        width: 30px;
-        height: 30px;
-        margin: 0;
-        font-size: 0.875rem;
-    }
-
-    .bd-library-section {
-        gap: 12px;
-    }
-
-    .bd-status-tiles {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 12px;
-    }
-
-    .bd-status-tile {
-        padding: 16px;
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 12px;
-    }
-
-    .bd-status-tile .bd-icon-tile {
-        width: 40px;
-        height: 40px;
+/*
+ * With very large text a phone is only about ten characters of the title's size wide, and "unavailable" would break
+ * inside the word at the drawn 28px. Under 11em, which no phone at the normal text size reaches, the title steps down
+ * until the longest word of the status titles fits.
+ */
+@media (width < 11em) {
+    .bd-status__title {
+        font-size: 1.5rem;
     }
 }

@@ -565,7 +565,6 @@ describe("Game page", () => {
         const similar = screen.getByRole("region", { name: strings.game.similar });
         // The shelf is in the main column, beside the rail, since Q7: no longer across the page after it.
         expect(similar.closest(".bd-detail-main")).toBeTruthy();
-        expect(similar.closest(".bd-detail-after")).toBeNull();
         expect(similar.querySelector(".bd-shelf__row--coverSmall")).toBeTruthy();
         act(() =>
             last(fake.games).state.set(gameView(DetailPhase.Ready, gamePage(), { similar: shelf(LoadStatus.Failed) })),
@@ -625,7 +624,7 @@ describe("Game page", () => {
         expectCompactPicture(
             screen.getByRole("img", { name: "Phantom Blade Zero cover" }),
             cover,
-            "(width < 22.5em) 96px, (width < 48em) 112px, (width < 56.25em) 150px, (width < 80em) 180px, 204px",
+            "(width < 22.5em) 96px, (width < 37.5em) 112px, (width < 56.25em) 150px, (width < 80em) 180px, 204px",
         );
         expect(screen.getByRole("img", { name: "Phantom Blade Zero cover" }).getAttribute("class")).toBe(
             "bd-game-cover",
@@ -689,6 +688,23 @@ describe("Media viewer", () => {
         const view = await renderApp("/games/42", fake);
         return { ...view, holder: last(fake.games) as FakeGame };
     }
+
+    // Phase 1 review: the viewer kept a bare span for this label after the page's own copy became an Ink tag, so its
+    // background, size and padding were gone. Every place that carries the class must be the Ink tag.
+    it("marks a video with the same Ink YouTube tag as the page, and every user of the class is that tag", async () => {
+        await openGame();
+        await userEvent.click(screen.getByRole("button", { name: strings.game.openFullScreen }));
+        const dialog = await screen.findByRole("dialog", { name: strings.media.dialog("Phantom Blade Zero") });
+        const label = dialog.querySelector(".bd-media-source") as HTMLElement | null;
+        expect(label?.className).toContain("bd-tag--ink");
+        expect(label?.textContent).toBe(strings.media.youTube);
+        expect(label?.getAttribute("aria-hidden")).toBe("true");
+        for (const user of document.querySelectorAll(".bd-media-source")) {
+            expect(user.className, "a bare span would have no look").toContain("bd-tag");
+        }
+        await userEvent.click(within(dialog).getByRole("button", { name: strings.media.screenshot(2, 2) }));
+        expect(dialog.querySelector(".bd-media-source")).toBeNull();
+    });
 
     it("loads nothing from YouTube until play is pressed, then the Kotlin embed address", async () => {
         await openGame();
@@ -826,6 +842,10 @@ describe("Giveaway page", () => {
         );
         await renderApp("/giveaway/7", fake);
         expect(screen.getByText(strings.giveaway.giveawayEnded)).toBeTruthy();
+        // It is a real button that cannot be pressed, and not text that only looks like one.
+        expect(
+            (screen.getByRole("button", { name: strings.giveaway.giveawayEnded }) as HTMLButtonElement).disabled,
+        ).toBe(true);
         expect(screen.queryByRole("link", { name: /Get giveaway/ })).toBeNull();
         expect(screen.getByRole("link", { name: strings.giveaway.seeCurrent }).getAttribute("href")).toBe("/giveaways");
         expect(screen.getAllByText("Dec 7, 2026").length).toBeGreaterThan(0);
@@ -886,6 +906,8 @@ describe("Event page", () => {
         expect(screen.getByRole("link", { name: /Watch/ }).getAttribute("href")).toBe("https://stream.example/watch");
         expect(screen.getByRole("link", { name: /Replaced/ }).getAttribute("href")).toBe("/games/7");
         expect(screen.getByText("2")).toBeTruthy();
+        // The count is a numeral whose word only screen readers get.
+        expect(document.querySelector(".bd-count-header__count")?.textContent).toBe("2 games");
         const trail = screen.getByRole("navigation", { name: strings.breadcrumb });
         expect(within(trail).getByRole("link", { name: strings.gamingEvents }).getAttribute("href")).toBe("/events");
     });
@@ -916,7 +938,7 @@ describe("Event page", () => {
         expectPlainImage(
             screen.getByRole("link", { name: /Replaced/ }).querySelector("img"),
             cover,
-            "(width < 48em) 50vw, 180px",
+            "(width < 37.5em) 50vw, 180px",
         );
     });
 

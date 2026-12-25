@@ -25,10 +25,10 @@ instead of the release's high, and the Claude Code profiles name their models by
 
 | Material | Location | License and attribution |
 | --- | --- | --- |
-| Poppins Latin WOFF2 subsets, Google Fonts CDN v24, weights 400, 500, 600 and 700 | `landing/fonts/poppins-v24-*.woff2`, and the same files in `webApp/src/app/fonts/` | Copyright 2020 The Poppins Project Authors. [SIL OFL 1.1](landing/fonts/OFL.txt), with a copy in `webApp/src/app/fonts/OFL.txt`. The landing site and the web app serve the [Google Fonts Latin subsets](https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700) without modification. |
+| Poppins Latin WOFF2 subsets, Google Fonts CDN v24, weights 400, 500, 600 and 700 | `webApp/src/app/fonts/poppins-v24-*.woff2` | Copyright 2020 The Poppins Project Authors. [SIL OFL 1.1](webApp/src/app/fonts/OFL.txt). The web app serves the [Google Fonts Latin subsets](https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700) without modification. |
 | Poppins 4.004, four font weights, modified to keep only the characters of English and Spanish text | `shared/src/commonMain/composeResources/font/poppins_*.ttf` | Copyright 2020 The Poppins Project Authors. [SIL OFL 1.1](LICENSES/Poppins-OFL-1.1.txt), retained for the fonts and their modifications. [Upstream](https://github.com/google/fonts/tree/main/ofl/poppins). Subset with fontTools to Basic Latin, Latin-1 Supplement, and common punctuation and symbols, keeping all layout features and names: `pyftsubset <font> --unicodes="U+0020-007E,U+00A0-00FF,U+2010-2015,U+2018-201F,U+2020-2022,U+2026,U+2030,U+2032-2033,U+2039-203A,U+2044,U+20AC,U+2122" --layout-features='*' --name-IDs='*' --name-languages='*' --glyph-names --notdef-outline`. Other characters use the platform's fallback fonts. |
 | Lucide/Feather icon adaptations | `shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/style/icons/Icon*.kt`, except the logos below and the project's own icons identified by their source headers | [Lucide ISC](LICENSES/Lucide-ISC.txt) and [Feather MIT](LICENSES/Feather-MIT.txt); both sets of notices are retained through SPDX `ISC AND MIT`. [Upstream artwork](https://github.com/lucide-icons/lucide/tree/0.468.0/icons). |
-| Social platform logos from Simple Icons 14.0.0 | Same directory, `IconBlueskyLogo.kt`, `IconDiscordLogo.kt`, `IconRedditLogo.kt`, `IconSocialLogos.kt`, and `IconThreadsLogo.kt`. The landing page also uses inline social icons. | [CC0-1.0](LICENSES/CC0-1.0.txt) covers the artwork. The icons identify outbound links to Bluesky, Discord, Reddit, Threads, and X. The logos remain trademarks of their respective owners, including Bluesky Social, PBC, Discord Inc., Reddit, Inc., Meta Platforms, Inc., and X Corp. The artwork license grants no trademark rights. [Upstream artwork](https://github.com/simple-icons/simple-icons/tree/14.0.0/icons). |
+| Social platform logos from Simple Icons 14.0.0 | Same directory, `IconBlueskyLogo.kt`, `IconDiscordLogo.kt`, `IconRedditLogo.kt`, `IconSocialLogos.kt`, and `IconThreadsLogo.kt`. | [CC0-1.0](LICENSES/CC0-1.0.txt) covers the artwork. The icons identify outbound links to Bluesky, Discord, Reddit, Threads, and X. The logos remain trademarks of their respective owners, including Bluesky Social, PBC, Discord Inc., Reddit, Inc., Meta Platforms, Inc., and X Corp. The artwork license grants no trademark rights. [Upstream artwork](https://github.com/simple-icons/simple-icons/tree/14.0.0/icons). |
 | Unicode Character Database 16.0.0 data: the `Default_Ignorable_Code_Point` and `Extended_Pictographic` ranges | `core/unicode/refused-text-ranges.txt`, and the tables generated from it in `core/src/commonMain/kotlin/dev/vladleesi/braindanceapp/data/text/RefusedText.kt` | Copyright © 1991-2026 Unicode, Inc. [Unicode License v3](LICENSES/Unicode-3.0.txt). [Upstream](https://www.unicode.org/Public/16.0.0/ucd/): `DerivedCoreProperties.txt` and `emoji/emoji-data.txt`, read by `.github/scripts/generate-refused-text.py`, which pins each by SHA-256. |
 | Gradle wrapper | `gradlew`, `gradlew.bat`, `gradle/wrapper/gradle-wrapper.jar` | [Apache-2.0](LICENSES/Apache-2.0.txt). Existing script copyright and license headers are preserved. |
 
@@ -136,20 +136,18 @@ reserved.
   platform icons, and social and marketing images. No separate asset license was supplied. See the
   [brand usage guide](docs/branding/README.md). The cover and banner images in `docs/branding/social/` and
   `docs/branding/marketing/` include game covers, which remain the property of their games' rights holders.
+- BD, the mascot, in `docs/branding/mascot/svg/`: the Braindance project's own character, drawn on the design canvas
+  and supplied by the repository owner with the redesign. No separate asset license was supplied. The web app bundles
+  its SVGs. See [BD](docs/branding/README.md#bd-the-mascot-web-only).
 - Copies of that kit in the apps: `androidApp/src/main/ic_launcher-playstore.png`, the launcher icons in
   `androidApp/src/main/res/mipmap-*/`, and `androidApp/src/main/res/values/ic_launcher_background.xml`;
   `iosApp/iosApp/Assets.xcassets/AppIcon.appiconset/*.png`; the icons and `og-image.png` in
   `webApp/src/jsMain/resources/`, `webApp/src/jsMain/resources/email/braindance-wordmark.png` (the wordmark on Ink at
-  320 × 92 px, loaded by the API's emails, a byte-for-byte copy of the landing site's file below), and the mark and
+  320 × 92 px, loaded by the API's emails), and the mark and
   wordmark SVGs from `docs/branding/logo/svg/` that the web app bundles;
   `shared/src/commonMain/composeResources/drawable/wordmark_ink.png`; and the outlines of the wordmark and
   the small mark in `shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/style/icons/BraindanceWordmark.kt`
   and `BraindanceMark.kt` there.
-- Copies of the kit on the landing site: `landing/favicon*`, `landing/apple-touch-icon.png`, `landing/icon-512.png`,
-  `landing/mark.svg`, `landing/wordmark.svg`, `landing/og-image.png`, and `landing/email/braindance-wordmark.png`
-  (the wordmark on Ink at 320 × 92 px, loaded by the API's emails).
-- `landing/img/covers-*.webp`: the landing site's hero cover reel, game covers from IGDB resized and re-encoded.
-  Each cover remains the property of its rights holders; see External data below.
 - `docs/branding/banner/social-header-cover-wall*.jpg`: social headers made from game covers from IGDB,
   resized and arranged. Each cover remains the property of its game's rights holders.
 

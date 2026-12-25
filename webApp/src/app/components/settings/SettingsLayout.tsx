@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
-import type { ReactNode } from "react";
+import { type ReactNode, useRef } from "react";
 import { useApp } from "../../bridge/AppContext";
 import { Link } from "../../router/Link";
 import { PageHeading } from "../../router/PageHeading";
@@ -8,6 +8,8 @@ import { strings } from "../../strings";
 import { BackBar, usePhoneLayout } from "../browse/PageParts";
 import { classes } from "../ui/classes";
 import { Icon, type IconName } from "../ui/Icon";
+import { RunningHead } from "../ui/RunningHead";
+import { useStickyRail } from "../ui/useStickyRail";
 import "./settings.css";
 import { settingsStrings } from "./settingsStrings";
 
@@ -21,9 +23,9 @@ const parts: ReadonlyArray<{ name: SettingsPartName; icon: IconName; label: stri
 ];
 
 /**
- * The frame of every part of Settings (WebSettings and WebMSettingsProfile): on a computer the page's h1 and the list
- * of parts at the left and the part at the right, on a phone Back, the part's name as the h1, and the part below.
- * Signed out, only Appearance is a part.
+ * The frame of every part of Settings (WebSettings and WebMSettingsProfile): on a computer the running head over the
+ * page's h1 and the list of parts at the left and the part at the right, on a phone Back, the part's name as the h1,
+ * the way back to Settings, and the part below. Signed out, only Appearance is a part.
  */
 export function SettingsLayout({
     part,
@@ -48,6 +50,11 @@ export function SettingsLayout({
     children: ReactNode;
 }) {
     const phone = usePhoneLayout();
+    const { routes } = useApp();
+    const aside = useRef<HTMLDivElement>(null);
+    // The links stay in view beside the part only while all of them fit the window, so Tab never lands on one that is
+    // off screen (small windows, large text). A taller column goes with the page.
+    useStickyRail(aside, !phone, true);
     const head = (
         <header className="bd-settings__head">
             <div className="bd-settings__head-text">
@@ -59,8 +66,14 @@ export function SettingsLayout({
     );
     if (phone) {
         return (
-            <div className="bd-page bd-settings bd-settings--phone">
+            <div
+                className={classes(
+                    "bd-page bd-settings bd-settings--phone",
+                    part === "Profile" && "bd-settings--tight",
+                )}
+            >
                 <BackBar title={title} action={action} />
+                <RunningHead trail={[{ label: strings.pages.Settings, to: routes.settings() }, { label: title }]} />
                 {lead}
                 {intro && <p className="bd-settings__intro">{intro}</p>}
                 {children}
@@ -69,7 +82,8 @@ export function SettingsLayout({
     }
     return (
         <div className="bd-page bd-settings">
-            <div className="bd-settings__aside">
+            <RunningHead kicker={settingsStrings.kicker} />
+            <div ref={aside} className="bd-settings__aside">
                 <PageHeading className="bd-title">{strings.pages.Settings}</PageHeading>
                 <SettingsNav current={part} signedIn={signedIn} />
             </div>

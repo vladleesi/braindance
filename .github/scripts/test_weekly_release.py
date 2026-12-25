@@ -114,9 +114,9 @@ class ReleaseFlowTest(unittest.TestCase):
         self.git("switch", "master")
         self.git("merge", "--no-ff", "release/1.1.0", "-m", "weekly merge")
         self.assertEqual(self.scope("refs/heads/master", "push", self.base),
-                         ["clients=true", "publish=true", "landing=false"])
+                         ["clients=true", "publish=true"])
         manual = self.scope("refs/heads/master", "workflow_dispatch", self.base)
-        self.assertEqual(manual, ["clients=true", "publish=false", "landing=false"])
+        self.assertEqual(manual, ["clients=true", "publish=false"])
         self.git("tag", "app-v1.1.0", self.base)
         with self.assertRaises(ValueError):
             self.scope("refs/heads/master", "push", self.base)
@@ -147,24 +147,18 @@ class ReleaseFlowTest(unittest.TestCase):
         self.commit("instructions")
         branch = "refs/heads/release/1.1.0"
         self.assertEqual(self.scope(branch, "push", self.base, skip_codeql=True),
-                         ["clients=false", "publish=false", "landing=false"])
+                         ["clients=false", "publish=false"])
         self.assertEqual(self.scope(branch, "push", self.base, "failure"),
-                         ["clients=true", "publish=false", "landing=false"])
+                         ["clients=true", "publish=false"])
         self.assertEqual(self.scope("refs/pull/1/merge", "pull_request", self.base),
-                         ["clients=false", "publish=false", "landing=false"])
+                         ["clients=false", "publish=false"])
         self.assertEqual(self.scope("refs/heads/hotfix/1.0.1", "push", self.base),
-                         ["clients=true", "publish=false", "landing=false"])
+                         ["clients=true", "publish=false"])
         self.assertEqual(self.scope("refs/heads/master", "push", self.base),
-                         ["clients=true", "publish=false", "landing=false"])
-        Path("landing").mkdir()
-        Path("landing/index.html").write_text("fixture")
-        self.commit("site")
-        self.assertEqual(self.scope("refs/heads/master", "push", self.base),
-                         ["clients=true", "publish=false", "landing=true"])
-        self.scope(branch, "push", self.base)
+                         ["clients=true", "publish=false"])
         Path("build.gradle.kts").touch()
         self.commit("build logic")
-        self.assertEqual(self.scope(branch, "push", self.base), ["clients=true", "publish=false", "landing=false"])
+        self.assertEqual(self.scope(branch, "push", self.base), ["clients=true", "publish=false"])
 
     def test_codeql_requires_prose_and_a_successful_same_branch_push(self):
         branch = "refs/heads/release/1.1.0"

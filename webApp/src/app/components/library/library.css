@@ -2,23 +2,19 @@
 
 /* The library: its side column, toolbar, cards, picker, and dialogs. Neutral surfaces, the covers carry the colour. */
 
-/* Under a list's trail the layout starts 20px down, the content's own gap, and not the page's 56px. */
-.bd-library > .bd-crumb-row {
-    margin-bottom: -36px;
+/*
+ * A page of the library is the running head and then the layout, 24px apart. From 56.25em the layout is the side
+ * column, 224px wide, and the content 48px from it. Under that the column is above the content, 32px from it.
+ */
+.bd-library {
+    gap: 24px;
 }
 
 .bd-lib-layout {
     display: grid;
-    grid-template-columns: 15rem minmax(0, 1fr);
-    gap: 32px;
+    grid-template-columns: 224px minmax(0, 1fr);
+    gap: 32px 48px;
     align-items: start;
-}
-
-@media (width < 48em) {
-    .bd-lib-layout {
-        grid-template-columns: minmax(0, 1fr);
-        gap: 16px;
-    }
 }
 
 .bd-lib-content {
@@ -26,14 +22,19 @@
     display: grid;
     /* One column that may shrink, so a wide child scrolls inside itself and never widens the page. */
     grid-template-columns: minmax(0, 1fr);
-    gap: 20px;
+    gap: 24px;
+}
+
+/* The games and their Showing line are 24px apart, as every part of the content is. */
+.bd-lib-content .bd-results {
+    gap: 24px;
 }
 
 /* "Library" tops the side column, and the part's name tops the content, so the content starts as high as the column. */
 .bd-lib-side {
     min-width: 0;
     display: grid;
-    gap: 16px;
+    gap: 20px;
     align-content: start;
 }
 
@@ -64,15 +65,12 @@
 
 .bd-lib-content-title__name {
     margin: 0;
+    min-width: 0;
     font-size: 1.375rem;
-    line-height: 1.3;
+    line-height: 1.25;
     font-weight: 700;
     letter-spacing: -0.02em;
-}
-
-.bd-lib-content-title__note {
-    font-size: 0.875rem;
-    color: var(--bd-muted);
+    overflow-wrap: anywhere;
 }
 
 /* The count's placeholder sits on the title's middle, as the design draws it, 13px tall on a phone. */
@@ -103,15 +101,20 @@
     margin-left: auto;
 }
 
-/* Share and Edit: the design's 40px secondary buttons, side by side. */
+/* Share (the shared title-row button) and Edit: the design's 40px secondary buttons, side by side. */
 .bd-lib-content-title__buttons {
     display: flex;
     gap: 8px;
 }
 
-.bd-lib-content-title__buttons .bd-button {
+.bd-lib-edit {
     min-height: 40px;
     padding: 0 16px 0 14px;
+}
+
+.bd-lib-edit svg {
+    width: 16px;
+    height: 16px;
 }
 
 .bd-lib-skeleton {
@@ -119,27 +122,57 @@
     gap: 16px;
 }
 
+/*
+ * A phone's page: the running head sits 16px from the top of the screen and the 64px bar follows it at once, and the
+ * tabs start 8px under the bar. The bar's own margin makes that 8px from the page's gap.
+ */
+@media (width < 37.5em) {
+    .bd-library {
+        --bd-page-gap: 20px;
+        gap: var(--bd-page-gap);
+    }
+
+    .bd-lib-top > .bd-running-head {
+        margin: 8px 0;
+    }
+
+    .bd-lib-content,
+    .bd-lib-content .bd-results {
+        gap: 20px;
+    }
+}
+
 /* Side column */
 
-/* One column that may shrink: a long list name is cut off with an ellipsis instead of widening the side column. */
+/*
+ * From 56.25em the column stays in view under the header, but only while the whole of it fits the window. A taller
+ * one would stick with links off screen that Tab can still reach, so useStickyRail says `static` for it and it goes
+ * with the page.
+ */
+@media (width >= 56.25em) {
+    .bd-lib-side {
+        position: var(--bd-rail-position, sticky);
+        top: var(--bd-rail-top, calc(var(--bd-sticky-top) + 24px));
+    }
+}
+
+/*
+ * The links are 12px inside the column's edge, so the nav reaches 12px past it and the names line up with "Library".
+ * One column that may shrink: a long list name is cut off with an ellipsis instead of widening the column. Each group
+ * is its strap and its links, 2px apart, and the groups are 16px apart.
+ */
 .bd-lib-nav {
     min-width: 0;
+    margin: 0 -12px;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: 8px;
+    gap: 16px;
 }
 
-.bd-lib-nav__heading {
-    margin: 12px 0 0;
-    font-size: 0.75rem;
-    font-weight: 600;
-    color: var(--bd-muted);
-}
-
-.bd-lib-nav__row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
+.bd-lib-nav__group {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
 }
 
 .bd-lib-nav__list {
@@ -151,30 +184,82 @@
     gap: 2px;
 }
 
+/* "Collection" and "Lists" are strap lines. "Lists" is also a link, which fills its 36px row. */
+.bd-lib-nav__heading {
+    margin: 0;
+    min-height: 36px;
+    padding: 0 4px 0 12px;
+    display: flex;
+    align-items: center;
+    font-size: 0.75rem;
+    line-height: 1.25rem;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: var(--bd-muted);
+}
+
+.bd-lib-nav__heading > a {
+    flex: 1 0 auto;
+    min-height: 36px;
+    display: flex;
+    align-items: center;
+}
+
+.bd-lib-nav__heading > a:hover,
+.bd-lib-nav__heading > a[aria-current="page"] {
+    color: var(--bd-text);
+}
+
+.bd-lib-nav__row {
+    min-height: 36px;
+    padding-right: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.bd-lib-nav__row > .bd-lib-nav__heading {
+    flex: 1;
+    min-width: 0;
+}
+
+.bd-lib-nav__add {
+    width: 36px;
+    height: 36px;
+}
+
 .bd-lib-nav__link {
     width: 100%;
     min-height: 44px;
     padding: 0 12px;
     border: 0;
-    border-radius: var(--bd-radius-row);
+    border-radius: 10px;
     background: transparent;
-    color: var(--bd-text);
+    color: var(--bd-muted);
     font: inherit;
     font-size: 0.875rem;
     font-weight: 500;
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 12px;
     text-decoration: none;
     cursor: pointer;
 }
 
-.bd-lib-nav__link:hover {
+.bd-lib-nav__link > svg {
+    flex: none;
+    color: var(--bd-muted);
+}
+
+.bd-lib-nav__link:hover,
+.bd-lib-nav__link.is-current {
     background: var(--bd-control);
+    color: var(--bd-text);
 }
 
 .bd-lib-nav__link.is-current {
-    background: var(--bd-control);
     font-weight: 600;
 }
 
@@ -187,23 +272,99 @@
     text-align: left;
 }
 
-.bd-lib-nav__count,
-.bd-lib-tab__count {
-    color: var(--bd-muted);
-    font-variant-numeric: tabular-nums;
+/* A count is in its link's colour and never shrinks. Not yet known, it keeps room so a row does not rewrap. */
+.bd-lib-nav__count {
+    flex: none;
+    font-size: 0.9375rem;
+}
+
+.bd-lib-nav__count:empty {
+    min-width: 1.4em;
 }
 
 .bd-lib-nav__note {
-    margin: 4px 0 0;
+    margin: 4px 12px 0;
     font-size: 0.8125rem;
     color: var(--bd-muted);
 }
 
+/* The way to the player's own page: a quiet link under the column, with its eye and its arrow. */
+.bd-lib-profile {
+    min-height: 44px;
+    justify-self: start;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--bd-muted);
+}
+
+.bd-lib-profile:hover {
+    color: var(--bd-text);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+}
+
+.bd-lib-profile__label {
+    margin-inline-start: 4px;
+}
+
+/*
+ * Under 56.25em the side column is the full width above the content, static, and its links flow in one wrapping row, 4px
+ * apart. The groups and the lists have no box of their own, so their straps and links are the row's items. Links and
+ * straps keep their size, and a link longer than the row is cut with its ellipsis. The list roles stay on the list
+ * items, which are never made boxless.
+ */
+@media (width < 56.25em) {
+    .bd-lib-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .bd-lib-side {
+        gap: 8px;
+    }
+
+    .bd-lib-nav {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px;
+    }
+
+    .bd-lib-nav__group,
+    .bd-lib-nav__list,
+    .bd-lib-nav__row {
+        display: contents;
+    }
+
+    .bd-lib-nav li,
+    .bd-lib-nav__heading,
+    .bd-lib-nav__row > .bd-lib-nav__heading,
+    .bd-lib-nav__add {
+        flex: none;
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    .bd-lib-nav__link {
+        width: auto;
+    }
+
+    .bd-lib-nav__note {
+        flex: 0 1 auto;
+        margin: 0;
+        padding: 0 12px;
+    }
+}
+
 /* Phone navigation */
 
+/* The chips are 44px high where the design draws 40, so 2px less above them keeps the pill where it is drawn. */
 .bd-lib-tabs {
     display: grid;
-    gap: 12px;
+    gap: 18px;
 }
 
 .bd-lib-tabs__row {
@@ -211,8 +372,8 @@
     gap: 8px;
 }
 
-/* Chips wrap from 48em, so a mouse never needs a sideways scroll. Phones scroll them edge to edge. */
-@media (width >= 48em) {
+/* Chips wrap from 37.5em, so a mouse never needs a sideways scroll. Phones scroll them edge to edge. */
+@media (width >= 37.5em) {
     .bd-lib-tabs__row--chips {
         flex-wrap: wrap;
     }
@@ -259,20 +420,22 @@
 }
 
 .bd-lib-tab.is-current {
+    background: var(--bd-inverse);
+    color: var(--bd-inverse-text);
     font-weight: 600;
 }
 
-.bd-lib-tab.is-current {
-    background: var(--bd-inverse);
-    color: var(--bd-inverse-text);
+/* The counts are the page's italic numerals, 15px, a little quieter than their label. */
+.bd-lib-tab__count,
+.bd-lib-chip__count {
+    font-size: 0.9375rem;
+    opacity: 0.7;
 }
 
-.bd-lib-tab.is-current .bd-lib-tab__count {
-    color: inherit;
-}
-
+/* A chip stays 44px high where the design draws 40, to keep the touch target. */
 .bd-lib-tabs__row--chips .bd-chip {
     min-height: 44px;
+    gap: 6px;
     text-decoration: none;
     white-space: nowrap;
 }
@@ -325,8 +488,6 @@
 .bd-lib-toolbar__count {
     display: none;
     margin: 0;
-    font-size: 0.875rem;
-    color: var(--bd-muted);
 }
 
 /*
@@ -542,7 +703,7 @@
 }
 
 /* On a phone the search has a row to itself, and the count, the sort, and the view share the one under it. */
-@media (width < 48em) {
+@media (width < 37.5em) {
     .bd-lib-search {
         flex-basis: 100%;
         min-width: 0;
@@ -551,11 +712,17 @@
 
     .bd-lib-toolbar__count {
         display: block;
-        font-size: 0.8125rem;
     }
 
+    /*
+     * The sort takes the room the count and the view leave, and its choice is cut with an ellipsis when that is not
+     * enough, so the three stay on one line even at 320px. Its basis is zero so the line is not broken before it.
+     */
     .bd-lib-sort {
+        flex: 1 1 0;
+        min-width: 0;
         margin-left: 0;
+        justify-content: flex-end;
     }
 
     .bd-lib-sort__button,
@@ -564,10 +731,6 @@
         padding: 0;
         background: transparent;
         gap: 6px;
-    }
-
-    .bd-lib-toolbar__count + .bd-lib-sort {
-        margin-left: auto;
     }
 
     /*
@@ -614,9 +777,18 @@
     }
 }
 
-@media (width >= 48em) {
+/*
+ * From 37.5em the search, the sort and the choice of view stay on one row. The search gives way first, down to its
+ * minimum, so a narrow computer window never drops the view choice onto a row of its own.
+ */
+@media (width >= 37.5em) {
     .bd-lib-toolbar {
+        flex-wrap: nowrap;
         gap: 12px;
+    }
+
+    .bd-lib-sort {
+        flex: none;
     }
 }
 
@@ -636,7 +808,7 @@
  * wider for every doubling of the text size (the apps' share of one half), so a title at a large text size has room
  * for its words and is not cut in the middle of one.
  */
-@media (width < 48em) {
+@media (width < 37.5em) {
     .bd-lib-grid {
         grid-template-columns: repeat(auto-fill, minmax(calc(50px + 3.125rem), 1fr));
         gap: 20px 12px;
@@ -648,6 +820,17 @@
 }
 
 /*
+ * A small phone still has three covers across: 38px less room per column, and still two at 200% text. It is in px on
+ * purpose, as the 38px is the only part that does not grow with the text. Profile's and someone's list's grids are
+ * these.
+ */
+@media (width < 360px) {
+    .bd-lib-grid {
+        grid-template-columns: repeat(auto-fill, minmax(calc(38px + 3.125rem), 1fr));
+    }
+}
+
+/*
  * A card's title is 14 semibold in the library, 13 on a phone, two lines, so the rows of statuses under them line up.
  */
 .bd-lib-grid .bd-card__title {
@@ -655,7 +838,7 @@
     font-weight: 600;
 }
 
-@media (width < 48em) {
+@media (width < 37.5em) {
     .bd-lib-grid .bd-card__title {
         font-size: 0.8125rem;
     }
@@ -730,7 +913,10 @@
     font-size: 0.8125rem;
 }
 
-/* A row shows a hover by its fill, as the design's rows do: its small cover neither lifts nor wears the trail. */
+/*
+ * A row shows a hover by its fill, as the design's rows do: its small cover neither lifts nor wears the trail, and
+ * keyboard focus keeps only its ring.
+ */
 @media (hover: hover) {
     .bd-lib-card--row .bd-card:hover {
         background: var(--bd-control);
@@ -743,7 +929,12 @@
     }
 }
 
-@media (width < 48em) {
+.bd-lib-card--row .bd-card:focus-visible .bd-card__media {
+    transform: none;
+    box-shadow: none;
+}
+
+@media (width < 37.5em) {
     .bd-lib-card--row .bd-card {
         gap: 12px;
         /* Room for the row's 44px button at its end, with the design's 8px before it. */
@@ -1248,15 +1439,6 @@
             display: none;
         }
 
-        /*
-         * The pill is a little narrower here, by 9px (3, 2 and two gaps of 2), since the title's column gives its cell
-         * 136px at 768 and "Completed" needs 140 with the usual room. The height is the same.
-         */
-        .bd-lib-table[data-second="status"] .bd-lib-pill {
-            padding: 0 8px 0 9px;
-            gap: 6px;
-        }
-
         /* The pill's cell has a header, which a screen reader finds by its place, so it is hidden from sight only. */
         .bd-lib-table[data-second="status"] .bd-lib-th--second {
             display: inline-flex;
@@ -1400,7 +1582,7 @@
     height: 14px;
 }
 
-@media (width < 48em) {
+@media (width < 37.5em) {
     .bd-lib-skel-card {
         gap: 8px;
     }
@@ -1421,25 +1603,34 @@
     line-height: 1.6;
     color: var(--bd-muted);
     white-space: pre-line;
+    overflow-wrap: anywhere;
 }
 
 /* Under the title the description is 12px down, closer than the content's gap, as the design has it. */
 .bd-lib-content-title + .bd-lib-description {
-    margin-top: -8px;
+    margin-top: -12px;
 }
 
-/* A list's Private label: centred on the line of its name, which the rest of the line sits on by baseline. */
+/* A list's Public or Private label: centred on the line of its name, which the rest of the line sits on by baseline. */
 .bd-lib-content-title__main .bd-lib-privacy {
     align-self: center;
+    margin-inline-start: 3px;
 }
 
-/* On a phone an opened list's label and description sit under its bar, 10px apart, in the smaller body size. */
+/*
+ * On a phone an opened list's way back, label and description sit under its bar, 12px apart, in the smaller body
+ * size.
+ */
 .bd-lib-list-about {
-    margin-top: -4px;
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
-    gap: 10px;
+    align-items: stretch;
+    gap: 12px;
+}
+
+.bd-lib-list-about > .bd-tag {
+    align-self: flex-start;
+    margin-inline-start: 3px;
 }
 
 .bd-lib-list-about .bd-lib-description {
@@ -1447,24 +1638,25 @@
 }
 
 /*
- * Empty, guest, and not-found blocks: centred, with an icon tile. A phone has no card around it and a full-width
- * button. A computer has the surface card.
+ * Empty, guest, and not-found blocks: centred, with an icon tile. A phone has no card around it and full-width buttons.
+ * From 37.5em it is the surface card.
  */
 
 .bd-lib-empty {
-    padding: 48px 0 24px;
+    padding: 24px 8px;
     display: grid;
     justify-items: center;
-    gap: 12px;
+    gap: 8px;
     text-align: center;
 }
 
 .bd-lib-empty__tile {
-    width: 56px;
-    height: 56px;
-    border-radius: var(--bd-radius-row);
+    width: 64px;
+    height: 64px;
+    margin-bottom: 10px;
+    border-radius: 14px;
     background: var(--bd-control);
-    color: var(--bd-text);
+    color: var(--bd-muted);
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -1472,21 +1664,24 @@
 
 .bd-lib-empty__title {
     margin: 0;
-    font-size: 1.0625rem;
-    line-height: 1.4;
+    font-size: 1.25rem;
+    line-height: 1.3;
+    font-weight: 700;
+    letter-spacing: -0.02em;
 }
 
 .bd-lib-empty__body {
     margin: 0;
-    max-width: var(--bd-reading-width);
+    max-width: 27.5rem;
     font-size: 0.875rem;
     line-height: 1.6;
     color: var(--bd-muted);
 }
 
 .bd-lib-empty__actions {
-    width: 100%;
-    margin-top: 8px;
+    /* 6px short of the block's edge, which is the room the primary button's trail needs. */
+    width: calc(100% - 6px);
+    margin-top: 10px;
     display: grid;
     gap: var(--bd-button-gap);
 }
@@ -1502,7 +1697,7 @@
  * columns, and the block takes what is left and centres in it. A block too tall for the room is as tall as it needs,
  * and the page scrolls.
  */
-@media (width < 48em) {
+@media (width < 37.5em) {
     .bd-main:has(> .bd-library) {
         display: flex;
         flex-direction: column;
@@ -1525,29 +1720,40 @@
 
     .bd-library .bd-lib-empty {
         flex: 1 0 auto;
-        padding: 24px 0;
         align-content: center;
     }
 }
 
-@media (width >= 48em) {
+@media (width >= 37.5em) {
     .bd-lib-empty {
-        padding: 48px 24px;
+        padding: 64px 24px;
+        gap: 12px;
         border-radius: var(--bd-radius-card);
         background: var(--bd-surface);
     }
 
-    .bd-lib-empty__tile {
-        background: var(--bd-control);
+    .bd-lib-empty__title {
+        font-size: 1.375rem;
+    }
+
+    .bd-lib-empty__body {
+        font-size: 0.9375rem;
     }
 
     .bd-lib-empty__actions {
         width: auto;
+        margin-top: 6px;
         grid-auto-flow: column;
     }
 
     .bd-lib-empty__actions > * {
         width: auto;
+    }
+
+    /* The block's buttons are 48px high on a computer, where a phone's are the design's 52. */
+    .bd-lib-empty__actions .bd-button--lg {
+        min-height: 48px;
+        font-size: 0.875rem;
     }
 }
 
@@ -1629,6 +1835,18 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+}
+
+/* A phone's card lets a long name take two lines, which break anywhere, at the same size. */
+@media (width < 37.5em) {
+    .bd-lib-list-card__name {
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        line-clamp: 2;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
 }
 
 .bd-lib-list-card__count {
@@ -2308,7 +2526,7 @@
 }
 
 /* On a phone the buttons stack at full width, the main action first, as in the app. */
-@media (width < 48em) {
+@media (width < 37.5em) {
     .bd-list-form__actions {
         flex-direction: column-reverse;
         align-items: stretch;
@@ -2327,6 +2545,18 @@
 .bd-list-form__delete {
     margin-right: auto;
     color: var(--bd-danger);
+}
+
+/* On a 320 px phone the full strip left the list's name 66 px, which broke "Favorites" inside the word. The covers
+   overlap more, in em so that large text gets the same room. */
+@media (width < 22.5em) {
+    .bd-lib-list-card .bd-lib-stack {
+        --bd-stack-step: 20px;
+    }
+
+    .bd-lib-list-card__stack-placeholder {
+        width: 108px;
+    }
 }
 
 /* At a very large zoom the list card's covers give way to the words: they stack, and the strip may be cut short. */

@@ -145,7 +145,7 @@ describe("Alpha tag", () => {
         expect(tag.getAttribute("href")).toBe("/roadmap");
         expect(tag.getAttribute("target")).toBeNull();
         expect(tag.getAttribute("title")).toBe(strings.alphaTitle);
-        expect(tag.querySelector(".bd-slant--outline")?.textContent).toBe(strings.alpha);
+        expect(tag.querySelector(".bd-tag--outline")?.textContent).toBe(strings.alpha);
     });
 
     it("is not in the phone header", async () => {

@@ -300,7 +300,9 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
         with:
-          cache-disabled: ${{ inputs.production || inputs.candidate }}
+          # This job only tests, so it may use cached downloads. A dozen jobs fetching every library at once often failed
+          # to find a plugin. Jobs that build an app to publish or install never do. Only master writes it.
+          cache-read-only: ${{ github.ref != 'refs/heads/master' }}
 
       # The app and test APKs are built before the emulator starts, so Gradle's configuration and compilation never
       # compete with the emulator's boot for the runner's CPUs. When they did, System UI on the API 36 image failed to
@@ -380,7 +382,9 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
         with:
-          cache-disabled: ${{ inputs.production || inputs.candidate }}
+          # This job only tests, so it may use cached downloads. A dozen jobs fetching every library at once often failed
+          # to find a plugin. Jobs that build an app to publish or install never do. Only master writes it.
+          cache-read-only: ${{ github.ref != 'refs/heads/master' }}
 
       - name: Build Shared iOS Framework
         run: ./gradlew :shared:linkDebugFrameworkIosSimulatorArm64 --stacktrace

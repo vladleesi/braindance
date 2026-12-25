@@ -52,11 +52,6 @@
     --bd-ink-plate-b: #202a45;
     --bd-ink-plate-c: #161a23;
     --bd-ink-plate-mark: #3d4558;
-    /* A game's hero on a phone: the fade behind the title, from clear to Ink, and the two over the picture. */
-    --bd-scrim-fade: linear-gradient(180deg, rgb(10 13 20 / 0%) 0, rgb(10 13 20 / 80%) 112px, #0a0d14 100%);
-    --bd-scrim-picture:
-        linear-gradient(180deg, rgb(10 13 20 / 55%) 0, rgb(10 13 20 / 0%) 88px),
-        linear-gradient(180deg, rgb(10 13 20 / 0%) 48%, rgb(10 13 20 / 72%) 80%, #0a0d14 100%);
 
     --bd-cyan: #22e4ff;
     --bd-magenta: #ff2e88;
@@ -77,9 +72,11 @@
     --bd-radius-pill: 999px;
 
     --bd-page-width: 1360px;
-    --bd-gutter: 40px;
-    /* How far under the header a page's breadcrumb starts, on every page that has one. */
-    --bd-crumb-top: 20px;
+    /* The page's side padding, stepped by screen class below. The phone's is the default. */
+    --bd-gutter: 16px;
+    /* Page titles, stepped by screen class. A feature page is Home, Game, Event and Giveaway details. */
+    --bd-title-feature: 1.75rem;
+    --bd-title-working: 1.75rem;
     --bd-reading-width: 720px;
 }
 
@@ -111,9 +108,25 @@
     --bd-on-danger: #fff;
 }
 
-/* Phones and narrow windows: the phone gutter. */
-@media (width < 48em) {
+/* Each screen class steps the gutter and the titles: from a tablet upright, a tablet on its side, and a laptop. */
+@media (width >= 37.5em) {
     :root {
-        --bd-gutter: 16px;
+        --bd-gutter: 24px;
+        --bd-title-feature: 2rem;
+        --bd-title-working: 2rem;
+    }
+}
+
+@media (width >= 56.25em) {
+    :root {
+        --bd-gutter: 32px;
+        --bd-title-feature: 2.5rem;
+    }
+}
+
+@media (width >= 80em) {
+    :root {
+        --bd-gutter: 40px;
+        --bd-title-feature: 3rem;
     }
 }

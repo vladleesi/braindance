@@ -2,7 +2,7 @@
 
 // Owner 2026-12-21 ("redesing main banner on home, follow my design!"): Home's banner as the WebHome and WebMHome
 // boards draw it.
-import { act, screen, within } from "@testing-library/react";
+import { act, cleanup, screen, within } from "@testing-library/react";
 import { EventStatusKey, LoadStatus } from "braindance";
 import { describe, expect, it } from "vitest";
 import { strings } from "../strings";
@@ -23,7 +23,12 @@ interface Counts {
     liveEvents?: number | null;
 }
 
-async function showHero({ outThisWeek = null, freeGiveaways = null, liveEvents = 0 }: Counts, desktop = true) {
+async function showHero(
+    { outThisWeek = null, freeGiveaways = null, liveEvents = 0 }: Counts,
+    desktop = true,
+    popularGames = popular,
+    anticipatedGames = anticipated,
+) {
     media.desktop = desktop;
     const fake = fakeApp();
     await renderApp("/", fake);
@@ -38,8 +43,8 @@ async function showHero({ outThisWeek = null, freeGiveaways = null, liveEvents =
     act(() =>
         home?.state.set({
             ...homeView(LoadStatus.Ready),
-            popular: shelf(LoadStatus.Ready, popular),
-            anticipated: shelf(LoadStatus.Ready, anticipated),
+            popular: shelf(LoadStatus.Ready, popularGames),
+            anticipated: shelf(LoadStatus.Ready, anticipatedGames),
             events,
             outThisWeek,
             freeGiveaways,
@@ -106,15 +111,81 @@ describe("Home hero", () => {
         expect(within(hero).queryByText(strings.home.today)).toBeNull();
     });
 
-    it("opens each cover's game, named with its shelf, and numbers them 01 to 03", async () => {
+    // Owner 2026-12-24 (migration guide): "the banner numbers are each game's real place in the list named under it".
+    it("opens each cover's game, named with its shelf and its real place, Popular first", async () => {
         const hero = await showHero({});
-        const first = within(hero).getByRole("link", { name: `Grand Theft Auto VI, ${strings.popularRightNow}` });
+        const first = within(hero).getByRole("link", {
+            name: `Grand Theft Auto VI, ${strings.popularRightNow}, ${strings.rank(1)}`,
+        });
         expect(first.getAttribute("href")).toBe("/games/1");
-        const third = within(hero).getByRole("link", { name: `The Witcher IV, ${strings.mostAnticipated}` });
+        const second = within(hero).getByRole("link", {
+            name: `Phantom Blade Zero, ${strings.popularRightNow}, ${strings.rank(2)}`,
+        });
+        expect(second.getAttribute("href")).toBe("/games/2");
+        const third = within(hero).getByRole("link", {
+            name: `The Witcher IV, ${strings.mostAnticipated}, ${strings.rank(1)}`,
+        });
         expect(third.getAttribute("href")).toBe("/games/3");
         const places = [...hero.querySelectorAll(".bd-hero__place")].map((place) => place.textContent);
-        expect(places).toEqual(["01", "02", "03"]);
+        expect(places, "Most anticipated has its own first place").toEqual(["01", "02", "01"]);
         expect(hero.querySelectorAll(".bd-hero__cover-title")).toHaveLength(3);
+    });
+
+    it("shows Popular's 7th game as 07 even when an earlier game has no cover", async () => {
+        const hero = await showHero(
+            {},
+            true,
+            [1, 2, 3, 4, 5, 6, 7].map((id) =>
+                game(id, `Game ${id}`, null, null, id === 3 ? (null as never) : igdbCover(`c${id}`)),
+            ),
+            [],
+        );
+        const covers = [...hero.querySelectorAll(".bd-hero__cover")];
+        expect(covers).toHaveLength(3);
+        for (const cover of covers) {
+            const id = Number(cover.getAttribute("href")?.split("/").pop());
+            expect(cover.querySelector(".bd-hero__place")?.textContent, `game ${id}`).toBe(`0${id}`);
+            expect(cover.getAttribute("aria-label")).toBe(
+                `Game ${id}, ${strings.popularRightNow}, ${strings.rank(id)}`,
+            );
+            expect(id).not.toBe(3);
+        }
+    });
+
+    it("writes a place of 100 or more with three digits", async () => {
+        const popular = Array.from({ length: 102 }, (_, index) =>
+            game(index + 1, `Game ${index + 1}`, null, null, index >= 99 ? igdbCover(`c${index}`) : (null as never)),
+        );
+        const hero = await showHero({}, true, popular, []);
+        const places = [...hero.querySelectorAll(".bd-hero__place")].map((place) => place.textContent);
+        expect([...places].sort()).toEqual(["100", "101", "102"]);
+        expect(within(hero).getByRole("link", { name: new RegExp(`${strings.rank(100)}$`) })).toBeTruthy();
+    });
+
+    it("leaves the covers out, and the empty block they would keep, when no game has a cover", async () => {
+        for (const desktop of [true, false]) {
+            const hero = await showHero({ outThisWeek: 3 }, desktop, [game(1, "A", null, null, null as never)], []);
+            expect(hero.querySelector(".bd-hero__covers")).toBeNull();
+            expect(hero.querySelectorAll(".bd-hero__cover")).toHaveLength(0);
+            expect(within(hero).getByRole("link", { name: strings.home.exploreGames })).toBeTruthy();
+            expect(within(hero).getByRole("link", { name: `3 ${strings.home.outThisWeek}` })).toBeTruthy();
+            cleanup();
+        }
+    });
+
+    it("leaves the covers out when both game sections failed", async () => {
+        media.desktop = true;
+        const fake = fakeApp();
+        await renderApp("/", fake);
+        act(() =>
+            fake.homes[0]?.state.set({
+                ...homeView(LoadStatus.Ready),
+                popular: shelf(LoadStatus.Failed),
+                anticipated: shelf(LoadStatus.Failed),
+            } as never),
+        );
+        const hero = screen.getByRole("region", { name: strings.home.heroLabel });
+        expect(hero.querySelector(".bd-hero__covers")).toBeNull();
     });
 
     it("on a phone, keeps the covers without their titles and still offers What is Braindance?", async () => {

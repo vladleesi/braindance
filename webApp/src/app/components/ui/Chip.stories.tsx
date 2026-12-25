@@ -89,16 +89,23 @@ export const Tabs = meta.story({
     },
 });
 
-/** A static, outlined label, such as a genre or "Coming soon". Strong draws its text at full contrast. */
+/**
+ * The one slanted label. Yellow stands out, an outline is a quiet state on a surface, and ink is a quiet label on a
+ * picture. A rank is set a little larger, and the small size is for Alpha and New.
+ */
 export const Tags = meta.story({
     render: () => (
         <div className="sb-row">
-            <Tag>This device</Tag>
-            <Tag size="sm">Coming soon</Tag>
-            <Tag size="sm" strong>
-                Statistics
+            <Tag tone="yellow">Out today</Tag>
+            <Tag tone="yellow" rank>
+                01
             </Tag>
-            <Tag size="xs">Soon</Tag>
+            <Tag>Coming soon</Tag>
+            <Tag tone="ink">DLC</Tag>
+            <Tag size="sm">Alpha</Tag>
+            <Tag tone="yellow" size="sm">
+                New
+            </Tag>
         </div>
     ),
 });

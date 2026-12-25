@@ -22,12 +22,14 @@ function sources(directory = app): string[] {
 }
 
 /**
- * The files that may draw an `<img>` themselves. The first four handle a picture that fails. The last two draw only the
- * site's own files, which are built into it.
+ * The files that may draw an `<img>` themselves. The first four handle a picture that fails. The others draw only the
+ * site's own files, which are built into it. The development note draws BD's still pose itself, since importing
+ * `Mascot` into Home splits the shared code out of the first download. The planned pages' panel draws BD's scan strip,
+ * which `Mascot` has no pose for.
  */
 const ALLOWED = {
     handled: ["ui/CoverCard.tsx", "ui/FallbackImage.tsx", "media/MediaStill.tsx", "detail/GameHero.tsx"],
-    bundled: ["shell/Logo.tsx", "browse/StatusBlock.tsx"],
+    bundled: ["shell/Logo.tsx", "ui/Mascot.tsx", "browse/DevelopmentNote.tsx", "browse/PlannedPanel.tsx"],
 };
 
 /** Fails the picture [image] as often as a browser would before its fallback shows: once, and once more. */

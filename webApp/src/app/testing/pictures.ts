@@ -4,7 +4,7 @@ import type { ImageSources } from "braindance";
 import { expect } from "vitest";
 
 /** The media query that sends narrow layouts to a cover's compact list, as CoverPicture writes it. */
-export const COMPACT_MEDIA = "(width < 48em)";
+export const COMPACT_MEDIA = "(width < 37.5em)";
 
 /** The widths a `srcset` names for each size, written out here so a change to the page's table fails a test. */
 const WIDTHS: Record<string, number> = {

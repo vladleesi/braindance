@@ -12,6 +12,7 @@ export const iconNames = [
     "chevronLeft",
     "chevronDown",
     "external",
+    "arrowRight",
     "sun",
     "monitor",
     "moon",

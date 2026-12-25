@@ -55,9 +55,12 @@ main {
     gap: 12px;
 }
 
+/* BD with the error pose held, as the app's not-found page draws it: 160px, and 132px on a phone. */
 img {
     display: block;
-    margin-bottom: 36px;
+    width: 160px;
+    height: 160px;
+    margin-bottom: 4px;
 }
 
 .eyebrow {
@@ -134,6 +137,14 @@ h1 {
 
 .secondary:hover {
     background: #262c39;
+}
+
+@media (width < 37.5em) {
+    img {
+        width: 132px;
+        height: 132px;
+        margin-bottom: 2px;
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {

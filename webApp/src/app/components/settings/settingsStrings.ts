@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
-import { accountTitle, profileAppearance, profileAppearanceDescription } from "../../generated/resourceStrings";
+import {
+    accountTitle,
+    profileAppearance,
+    profileAppearanceDescription,
+    settingsViewYourProfile,
+} from "../../generated/resourceStrings";
 import {
     accountTwoStep,
     settingsBio,
@@ -41,7 +46,6 @@ import {
     settingsUsernameTaken,
     settingsView,
     settingsViewProfile,
-    settingsViewYourProfile,
     settingsWhoCanSee,
     settingsYourLink,
     settingsYoutubeDetail,
@@ -50,6 +54,8 @@ import {
 // The words of Settings. They come from strings.xml like every shared word, and load with the page.
 
 export const settingsStrings = {
+    /** The running head of Settings and of each of its parts on a computer, and of the phone's list of parts. */
+    kicker: "Your account and the app",
     sections: "Settings sections",
     account: accountTitle,
     publicProfile: settingsPublicProfile,

@@ -243,7 +243,7 @@ TypeScript in `webApp/src/app`. Android and SwiftUI hosts belong in `androidApp`
 models, and their platform implementations belong in `core`. On-device persistence for the Android and iOS apps (the
 Room database and its sync, starting with the library) belongs in `persistence`, which the web never uses. Compose UI
 and its platform code belong in `shared`. The web app, its Kotlin/JS facade over `core`, and its static files belong in
-`webApp`. Only `landing` publishes to braindancegg.com via GitHub Pages. Keep developer docs and brand assets in `docs`.
+`webApp`, which publishes to braindancegg.com. Keep developer docs and brand assets in `docs`.
 Follow .editorconfig and neighboring code (four spaces, 120 columns, trailing commas), and name every value for what it
 holds; keep the code-style section of `docs/development.md` consistent.
 
@@ -262,7 +262,7 @@ If required guidance is unavailable, stop the affected action and report the gap
 | Compose UI, rendering, Baseline Profiles, or host integration | compose.md; for UI read `docs/design/README.md`, for brand work also `docs/branding/README.md` |
 | Python code, interpreter, packaging, or dependencies | python.md |
 | Browser UI (the web app's React UI and Kotlin facade), navigation, assets, or public pages | frontend.md; for web app code, static files, builds, npm or Kotlin/JS upgrades, or delivery also web-app.md |
-| Landing, user-visible frontend versions, platform/feature/milestone changes, or privacy and service changes | landing.md |
+| About, Links, Roadmap or legal pages, user-visible frontend versions, platform/feature/milestone changes, or privacy and service changes | public-pages.md |
 | README introduction or badge inputs (status, platforms, technology, license, tag conventions, CI or publishing) | readme.md |
 | Browser security (including browser UI), auth, trust boundaries, sensitive data, scanners, new source files, third-party assets/dependencies, licensing or distribution | security.md; for security coverage, backup policy or Android YouTube WebView read `docs/security.md` |
 | Preparing commits or pushes, or writing or reviewing commit messages or pull requests | git.md |

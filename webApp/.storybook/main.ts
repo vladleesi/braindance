@@ -42,8 +42,16 @@ export default defineMain({
                     { find: /^ws$/, replacement: resolve(root, "src/app/bridge/noWebSocketModule.ts") },
                 ],
             },
-            // The logo comes from the brand kit in docs/branding.
-            server: { fs: { allow: [root, resolve(root, "../docs/branding/logo/svg")] } },
+            // The logo and BD come from the brand kit in docs/branding.
+            server: {
+                fs: {
+                    allow: [
+                        root,
+                        resolve(root, "../docs/branding/logo/svg"),
+                        resolve(root, "../docs/branding/mascot/svg"),
+                    ],
+                },
+            },
         });
     },
 });

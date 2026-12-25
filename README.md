@@ -72,8 +72,7 @@ The version of this checkout is [0.41.0](https://github.com/vladleesi/braindance
 | `core/` | Data, sign-in, ViewModels, and application logic shared by every client, without UI. |
 | `shared/` | Compose UI for Android and iOS, built on `core`. |
 | `androidApp/`, `iosApp/` | Android and iOS entry points and integration. |
-| `webApp/` | The web app: a React and TypeScript UI over a Kotlin/JS facade of `core`, with the HTML shell and browser assets. |
-| `landing/` | The public website at [braindancegg.com](https://braindancegg.com/). |
+| `webApp/` | The web app at [braindancegg.com](https://braindancegg.com/): a React and TypeScript UI over a Kotlin/JS facade of `core`, with the HTML shell and browser assets. |
 
 The clients use a separately maintained, private Braindance API. The
 [OpenAPI contract](docs/openapi.json) documents the endpoints the clients depend on. The API serves game data
@@ -132,8 +131,8 @@ repository are published to be read. Using, copying, changing, or distributing t
 - The private backend is not part of this repository. Backend source in earlier Git history keeps the terms it was
   published under and is no longer maintained here.
 - Third-party code, fonts, artwork, and external data have separate terms and exclusions in
-  [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Game covers shown on the landing site are © their respective
-  owners, via [IGDB](https://www.igdb.com/).
+  [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Game covers are © their respective owners, via
+  [IGDB](https://www.igdb.com/).
 
 The same notice applies to first-party files without inline comments. See
 [distribution guidance](docs/development.md#distribution) for third-party notices and terms.

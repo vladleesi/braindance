@@ -82,8 +82,6 @@ export const settingsView = "View";
 
 export const settingsViewProfile = "View profile";
 
-export const settingsViewYourProfile = "View your profile";
-
 export const settingsWhoCanSee = "Who can see it";
 
 export function settingsYourLink(arg1: string): string {

@@ -50,7 +50,6 @@ import {
     eventFactTime,
     eventFuture,
     eventGamesTitle,
-    eventLive,
     eventsLoading,
     eventTimeYourZone,
     eventToday,
@@ -215,9 +214,6 @@ import {
     releasesFilterComingSoon,
     releasesFilterEvents,
     releasesFilterWishlist,
-    releasesNextMonthComingSoon,
-    releasesPreviousMonthComingSoon,
-    releasesThisMonth,
     releasesUpcomingDescription,
     releasesUpcomingTitle,
     settingsYourProfile,
@@ -401,7 +397,6 @@ export const strings = {
         latestNews: "Latest news",
         latestNewsDescription: "Top stories from your news feed will appear here.",
         openNews: "Open News",
-        pageComingSoon: "This page is coming soon",
     },
     cardLabels: {
         NewRelease: trendingReasonNewRelease,
@@ -412,7 +407,7 @@ export const strings = {
     },
     nowOnPlatform: trendingReasonNowOnPlatform,
     rank: (rank: number) => `Number ${rank}`,
-    free: giveawayDetailsFree,
+    endsTomorrow: "Ends tomorrow",
     worth: "Worth",
     platforms: {
         PlayStation: "PlayStation",
@@ -425,7 +420,8 @@ export const strings = {
         Linux: "Linux",
         Other: "",
     },
-    eventStatus: { Live: eventLive, Upcoming: eventFuture, Ended: eventEnded },
+    // The web board words the live tag "Live now". The apps keep "Live".
+    eventStatus: { Live: "Live now", Upcoming: eventFuture, Ended: eventEnded },
     eventToday: eventToday,
     eventInDays: (days: number) => (days === 1 ? "In 1 day" : `In ${days} days`),
 
@@ -443,22 +439,23 @@ export const strings = {
         Giveaways: homeScreenPopularLatestGiveaways,
         AllTime: discoverPopularAllTime,
     },
-    gamesCount: (count: number, text: string) => (count === 1 ? "1 game" : `${text} games`),
-    // More are found than are loaded yet; the API gives no total.
-    gamesAndMore: (text: string) => `${text}+ games`,
-    freeNow: (text: string) => `${text} free right now`,
+    // The word after a count's numeral, which Count draws.
+    gamesUnit: (count: number) => (count === 1 ? "game" : "games"),
+    freeRightNow: "free right now",
     showing: (text: string) => `Showing ${text}`,
     showingAll: (text: string) => `Showing ${text} of ${text}`,
     loadMore: "Load more",
     loadingMore: "Loading more",
 
     discover: {
+        kicker: "Browse the catalogue",
         filters: {
             platform: discoverFilterPlatform,
             genre: discoverFilterGenre,
             releaseDate: discoverFilterReleaseDate,
         },
         filtersComingSoon: "Filters are coming soon",
+        filtersTag: "Filters coming soon",
         advancedFiltersComingSoon: discoverAdvancedFiltersComingSoon,
         recommendationsTitle: discoverRecommendationsTitle,
         recommendationsDescription: discoverRecommendationsDescription,
@@ -476,6 +473,7 @@ export const strings = {
     events: {
         liveAndUpcoming: "Live and upcoming",
         past: "Past events",
+        countUnit: (count: number) => (count === 1 ? "event" : "events"),
         noLiveOrUpcoming: "No live or upcoming events right now.",
         loading: eventsLoading,
     },
@@ -483,9 +481,10 @@ export const strings = {
     releases: {
         filter: "Filter",
         filterComingSoon: releasesFilterComingSoon,
-        previousMonth: releasesPreviousMonthComingSoon,
-        nextMonth: releasesNextMonthComingSoon,
-        thisMonth: releasesThisMonth,
+        previousMonth: "Previous month",
+        nextMonth: "Next month",
+        weekIn: (month: string) => `Week in ${month}`,
+        today: releaseDayToday,
         all: "All games",
         wishlist: releasesFilterWishlist,
         events: releasesFilterEvents,
@@ -493,6 +492,7 @@ export const strings = {
         description: releasesUpcomingDescription,
     },
     news: {
+        kicker: "From your sources",
         customizeSources: "Customize sources",
         sourcesComingSoon: newsSourcesComingSoon,
         forYou: newsCategoryForYou,

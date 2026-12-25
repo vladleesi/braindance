@@ -34,25 +34,33 @@ const withCovers = (id: string, count: number): UserListCard =>
 const meta = preview.meta({
     title: "Profile/Public profile",
     decorators: [
-        (Story) => (
+        // A part sits in the page, as it does there. A whole page, such as the loading one, is its own.
+        (Story, { parameters }) => (
             <StoryApp>
                 <ToastProvider>
-                    <div className="bd-page bd-user" style={{ minHeight: 0 }}>
+                    {(parameters as { wholePage?: boolean }).wholePage ? (
                         <Story />
-                    </div>
+                    ) : (
+                        <div className="bd-page bd-user" style={{ minHeight: 0 }}>
+                            <Story />
+                        </div>
+                    )}
                 </ToastProvider>
             </StoryApp>
         ),
     ],
 });
 
-/** Someone else's profile: the picture, the name as the h1, the username and join month, the bio, Share and More. */
+/**
+ * Someone else's profile: the running head, the picture, the name as the h1, the username and join month, the bio, Share
+ * and More.
+ */
 export const SomeoneElse = meta.story({ render: () => <UserHeader view={userView()} /> });
 
-/** The player's own public profile: Edit profile, and a Public tag with an eye. No More: nobody reports themselves. */
+/** The player's own public profile: Edit profile, and an outline Public tag. No More: nobody reports themselves. */
 export const Own = meta.story({ render: () => <UserHeader view={userView({ isOwn: true })} /> });
 
-/** The player's own profile while it is off: the Private tag with a lock. Only they see this. */
+/** The player's own profile while it is off: the Private tag and the head "Your profile". Only they see this. */
 export const OwnPrivate = meta.story({
     render: () => <UserHeader view={userView({ isOwn: true, phase: UserPhase.OwnPrivate })} />,
 });
@@ -142,10 +150,10 @@ export const GamesStates = meta.story({
 });
 
 /** The profile while it is read, in the sizes of the picture, the name's lines, and the tabs. */
-export const Loading = meta.story({ render: () => <UserSkeleton /> });
+export const Loading = meta.story({ parameters: { wholePage: true }, render: () => <UserSkeleton /> });
 
 /** The one answer for a profile that is private, hidden, or not there: it names nothing. */
-export const NotAvailableView = meta.story({ render: () => <NotAvailable /> });
+export const NotAvailableView = meta.story({ parameters: { wholePage: true }, render: () => <NotAvailable /> });
 
 const listView = (overrides: Partial<Record<keyof UserView, unknown>> = {}) =>
     userView({
@@ -167,6 +175,17 @@ export const ListPage = meta.story({
     render: () => <UserListPage view={listView()} onLoadMore={fn()} onRetry={fn()} />,
 });
 
+/** A name of 60 letters with no space breaks anywhere in the title and in the phone's bar, and stops at two lines there. */
+export const ListPageLongName = meta.story({
+    render: () => (
+        <UserListPage
+            view={listView({ listName: "Detective".repeat(7).slice(0, 60) })}
+            onLoadMore={fn()}
+            onRetry={fn()}
+        />
+    ),
+});
+
 /** The list while it is read, and the same answer for a list that is private, deleted, or never was. */
 export const ListPageStates = meta.story({
     render: () => (
@@ -176,4 +195,10 @@ export const ListPageStates = meta.story({
             <UserListPage view={listView({ results: userResults([]) })} onLoadMore={fn()} onRetry={fn()} />
         </>
     ),
+});
+
+/** An owner's name of any length is cut in the running head and never widens the page. Try 40 letters with no space. */
+export const ListPageLongOwner = meta.story({
+    args: { owner: "Grand Archivist of Forgotten RPG Realms" },
+    render: (args) => <UserListPage view={listView({ name: String(args.owner) })} onLoadMore={fn()} onRetry={fn()} />,
 });

@@ -5,7 +5,7 @@
 /* Page container and type */
 
 .bd-page {
-    /* The page's top padding, which a breadcrumb at the top of the page offsets to sit at --bd-crumb-top. */
+    /* The page's top padding: content starts 32px under the header. */
     --bd-page-top: 32px;
     max-width: var(--bd-page-width);
     margin: 0 auto;
@@ -15,7 +15,7 @@
     gap: 56px;
 }
 
-@media (width < 48em) {
+@media (width < 37.5em) {
     .bd-page {
         --bd-page-top: 8px;
         padding: var(--bd-page-top) var(--bd-gutter) 40px;
@@ -29,17 +29,10 @@
 
 /* A page title without a hero. */
 .bd-title {
-    font-size: 2rem;
+    font-size: var(--bd-title-working);
     line-height: 1.15;
     font-weight: 700;
     letter-spacing: -0.03em;
-}
-
-@media (width < 48em) {
-    .bd-title {
-        font-size: 1.375rem;
-        letter-spacing: -0.02em;
-    }
 }
 
 .bd-lead {
@@ -239,7 +232,7 @@
     text-underline-offset: 4px;
 }
 
-/* In the dark theme a link's underline turns cyan on hover, as on the landing site, and links that are always underlined
+/* In the dark theme a link's underline turns cyan on hover, and links that are always underlined
    rest on a quiet line. */
 :root:not([data-theme="light"]) :is(.bd-button--text, .bd-text-link, .bd-auth-link, .bd-credit, .bd-detail-origin a) {
     text-decoration-color: var(--bd-divider);
@@ -584,7 +577,7 @@
     opacity: 0.6;
 }
 
-@media (width < 48em) {
+@media (width < 37.5em) {
     .bd-choice {
         padding: 0 16px;
     }
@@ -594,31 +587,85 @@
     }
 }
 
+/*
+ * The one label. A parallelogram leaning 12.5 degrees with its words set upright again, in italic capitals: yellow for
+ * what should stand out, an outline for a quiet state on a surface, ink for a quiet label on a picture. Never pressed.
+ * Sizes are in rem so the box follows the text.
+ */
+/* A tag is one line while it fits. A column narrower than its words, such as a long genre on a phone with large text,
+   wraps it instead of letting it run off the window, so it grows from its least height. */
 .bd-tag {
-    padding: 4px 12px;
-    border: 1px solid var(--bd-line);
-    border-radius: var(--bd-radius-pill);
-    color: var(--bd-muted);
-    font-size: 0.8125rem;
-    display: inline-flex;
-    align-items: center;
-}
-
-.bd-tag--sm {
-    padding: 3px 10px;
-    font-size: 0.75rem;
-    font-weight: 500;
-}
-
-.bd-tag--xs {
     flex: none;
-    padding: 2px 9px;
-    font-size: 0.6875rem;
-    font-weight: 500;
+    display: inline-block;
+    max-width: 100%;
+    min-height: 1.375rem;
+    margin-inline-start: 3px;
+    padding: 0 0.5625rem;
+    transform: skewX(-12.5deg);
 }
 
-.bd-tag--strong {
-    color: var(--bd-text);
+.bd-tag__text {
+    display: block;
+    transform: skewX(12.5deg);
+    font-size: 0.6875rem;
+    font-style: italic;
+    font-weight: 700;
+    line-height: 1.375rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    overflow-wrap: anywhere;
+}
+
+.bd-tag--rank > .bd-tag__text {
+    font-size: 0.75rem;
+}
+
+/* The small tag, for Alpha and New in the places that are not a page's content. */
+.bd-tag--sm {
+    min-height: 1.25rem;
+    padding: 0 0.5rem;
+}
+
+.bd-tag--sm > .bd-tag__text {
+    font-size: 0.625rem;
+    line-height: 1.25rem;
+}
+
+.bd-tag--yellow {
+    background: var(--bd-yellow);
+    color: var(--bd-ink);
+}
+
+.bd-tag--outline {
+    box-shadow: inset 0 0 0 1.5px currentColor;
+    color: var(--bd-muted);
+}
+
+.bd-tag--ink {
+    background: var(--bd-ink);
+    color: var(--bd-ink-text);
+    box-shadow: inset 0 0 0 1px rgb(244 246 250 / 30%);
+}
+
+@media (forced-colors: active) {
+    .bd-tag {
+        outline: 1.5px solid currentColor;
+        outline-offset: -1.5px;
+    }
+}
+
+/* BD is a picture. Each place sets its size. */
+.bd-mascot {
+    display: block;
+    flex: none;
+}
+
+/* The page's italic numerals: a count, a date, a score. Each place sets the size. */
+.bd-numeral {
+    font-weight: 700;
+    font-style: italic;
+    letter-spacing: -0.03em;
+    line-height: 1;
 }
 
 /* Cover and art cards */
@@ -681,10 +728,15 @@
     object-fit: contain;
 }
 
-/* Keyboard focus rings the image, since the card's text is not the target. */
+/*
+ * Keyboard focus rings the image, since the card's text is not the target, and lifts it into the trail as a pointer
+ * does. The ring sits beside the trail, and the shelves keep room for both.
+ */
 .bd-card:focus-visible .bd-card__media {
     outline: 2px solid var(--bd-focus);
     outline-offset: 3px;
+    transform: translate(-3px, -3px);
+    box-shadow: var(--bd-trail-md);
 }
 
 /* The lift and the trail are for pointers that hover: never at rest, never on touch. */
@@ -721,29 +773,17 @@
     color: var(--bd-muted);
 }
 
-.bd-card__badge {
+/* A tag on a cover or art: 10px from the top, a yellow one hanging 6px over the left edge, a kind tag inside the right. */
+.bd-card__tag {
     position: absolute;
-    top: 8px;
-    left: 8px;
-    min-width: 28px;
-    min-height: 24px;
-    padding: 0 9px;
-    border-radius: var(--bd-radius-thumb);
-    background: var(--bd-ink);
-    color: var(--bd-ink-text);
-    font-size: 0.75rem;
-    font-weight: 600;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
+    top: 10px;
+    left: -6px;
+    margin: 0;
 }
 
-.bd-card__badge--end {
+.bd-card__tag--end {
     left: auto;
     right: 8px;
-    background: var(--bd-ink-badge);
-    font-weight: 500;
 }
 
 /* Section header */
@@ -768,7 +808,7 @@
     letter-spacing: -0.02em;
 }
 
-@media (width < 48em) {
+@media (width < 37.5em) {
     .bd-section-header__title {
         font-size: 1.25rem;
     }
@@ -788,8 +828,11 @@
     margin-inline-end: auto;
 }
 
-.bd-section-header__heading > .bd-section-header__title {
-    white-space: nowrap;
+/* The title keeps one line beside its note. The note is hidden on a phone, where large text may need two. */
+@media (width >= 37.5em) {
+    .bd-section-header__heading > .bd-section-header__title {
+        white-space: nowrap;
+    }
 }
 
 .bd-section-header__note {
@@ -798,7 +841,7 @@
     white-space: nowrap;
 }
 
-@media (width < 48em) {
+@media (width < 37.5em) {
     .bd-section-header__note {
         display: none;
     }
@@ -958,26 +1001,7 @@
     line-height: 1.55;
 }
 
-/* Breadcrumb */
-
-/*
- * The row a breadcrumb sits in, with what goes beside it, such as Share. It is the first row of every page that has a
- * trail and starts --bd-crumb-top under the header, so the trail is in the same spot from page to page: a hero's
- * padding is that distance, and a page's own padding is offset here.
- */
-.bd-crumb-row {
-    min-height: 44px;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px 16px;
-}
-
-.bd-page > .bd-crumb-row,
-.bd-page > .bd-title-block > .bd-crumb-row {
-    margin-top: calc(var(--bd-crumb-top) - var(--bd-page-top));
-}
+/* The trail in a hero, in Ink's colours in both themes. Pages without a hero use the running head instead. */
 
 .bd-breadcrumb ol {
     margin: 0;
@@ -988,28 +1012,96 @@
     align-items: center;
     gap: 8px;
     font-size: 0.8125rem;
-    color: var(--bd-muted);
+    color: var(--bd-ink-muted);
 }
 
 .bd-breadcrumb .bd-text-link {
     min-height: 44px;
     font-size: inherit;
     font-weight: 400;
-}
-
-.bd-breadcrumb__current {
-    color: var(--bd-text);
-    font-weight: 500;
-}
-
-.bd-breadcrumb--hero ol,
-.bd-breadcrumb--hero .bd-text-link {
     color: var(--bd-ink-muted);
 }
 
-.bd-breadcrumb--hero .bd-text-link:hover,
-.bd-breadcrumb--hero .bd-breadcrumb__current {
+.bd-breadcrumb .bd-text-link:hover,
+.bd-breadcrumb__current {
     color: var(--bd-ink-text);
+}
+
+.bd-breadcrumb__current {
+    font-weight: 500;
+}
+
+/*
+ * The running head: a strap line and a 2px rule that fills the row, the first thing on a page without a hero. The
+ * strap is the page's short kicker, or the way back to the page above.
+ */
+.bd-running-head {
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.bd-running-head__strap,
+.bd-running-head__link {
+    min-width: 0;
+    font-size: 0.75rem;
+    line-height: 1.25rem;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--bd-muted);
+}
+
+.bd-running-head__trail {
+    min-width: 0;
+}
+
+.bd-running-head__trail ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    align-items: center;
+}
+
+.bd-running-head__trail li {
+    min-width: 0;
+    display: flex;
+    align-items: center;
+}
+
+.bd-running-head__slash {
+    padding: 0 10px;
+    color: var(--bd-muted);
+}
+
+/* The link is 44px tall for a finger, and the row stays as high as the strap. */
+.bd-running-head__link {
+    display: block;
+    padding: 12px 0;
+    margin: -12px 0;
+}
+
+.bd-running-head__link:hover {
+    color: var(--bd-text);
+}
+
+.bd-running-head__actions {
+    flex: none;
+    margin-block: -12px;
+    display: flex;
+    gap: 4px;
+}
+
+.bd-running-head__rule {
+    flex: 1 1 0;
+    min-width: 16px;
+    height: 2px;
+    background: var(--bd-line);
 }
 
 /* The page behind a modal dialog does not scroll. */
@@ -1020,7 +1112,7 @@
 /*
  * A row that scrolls sideways. On phones every such row runs edge to edge, as the apps' carousels do: it leaves the
  * page's gutter with a negative margin and takes the gutter back as padding, so the first item starts at the gutter and
- * the rest slide out at the screen's edge. From 48em the row stays inside the page's column, and a component adds its
+ * the rest slide out at the screen's edge. From 37.5em the row stays inside the page's column, and a component adds its
  * own look for it, such as a thin scrollbar or wrapping. Scrollbars are hidden on phones, where the cut-off items show
  * there is more.
  */
@@ -1028,7 +1120,7 @@
     overflow-x: auto;
 }
 
-@media (width < 48em) {
+@media (width < 37.5em) {
     .bd-edge-scroll {
         margin-inline: calc(-1 * var(--bd-gutter));
         padding-inline: var(--bd-gutter);
@@ -1041,48 +1133,10 @@
     }
 }
 
-/* The design's slanted tag: a parallelogram leaning 12.5 degrees, its words set upright again in italic capitals.
-   Outlined in the current colour for the alpha tag, filled in yellow for a rank or the In development note. */
-.bd-slant {
-    flex: none;
-    display: inline-block;
-    height: 20px;
-    padding: 0 8px;
-    transform: skewX(-12.5deg);
-}
-
-.bd-slant__text {
-    display: block;
-    transform: skewX(12.5deg);
-    font-size: 0.625rem;
-    font-style: italic;
-    font-weight: 700;
-    line-height: 20px;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    white-space: nowrap;
-}
-
-.bd-slant--outline {
-    box-shadow: inset 0 0 0 1.5px currentColor;
-}
-
-.bd-slant--yellow {
-    background: var(--bd-yellow);
-    color: var(--bd-ink);
-}
-
 /* The tag on a row, 4px in from the arrow (WebMSettings, WebAccountMenu). */
 .bd-new-tag {
     display: flex;
     padding-inline-end: 4px;
-}
-
-@media (forced-colors: active) {
-    .bd-slant--outline {
-        outline: 1.5px solid currentColor;
-        outline-offset: -1.5px;
-    }
 }
 
 /* An account's picture: the first letter in a round on the control colour. Each place sets its own size and type. */

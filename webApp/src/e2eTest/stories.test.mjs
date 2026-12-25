@@ -17,13 +17,8 @@ import { launchChrome, sleep } from "./cdp.mjs";
 const here = fileURLToPath(new URL(".", import.meta.url));
 const root = process.env.WEB_STORYBOOK_DIR ?? join(here, "../../build/storybook");
 
-/** The home hero's stories draw with a routes table that has no `about`, and its loading story reads the router. */
-const KNOWN_BROKEN = new Set([
-    "home-hero--desktop",
-    "home-hero--phone",
-    "home-hero--without-giveaways",
-    "home-hero--loading",
-]);
+/** Stories that failed before this check existed. None are left, and the check stays so a new one is named here. */
+const KNOWN_BROKEN = new Set([]);
 
 /** How long a story is watched after Storybook says it has rendered, and how many pages watch at once. */
 const SETTLE_MS = 1000;
@@ -107,6 +102,107 @@ describe("every story renders", () => {
         assert.deepEqual(failed.sort(), [], "these stories fail to render");
         const fixed = [...KNOWN_BROKEN].filter((id) => !stillBroken.includes(id));
         assert.deepEqual(fixed, [], "these stories render now: take them out of KNOWN_BROKEN");
+    });
+
+    describe("the game hero's Wishlist pill", () => {
+        // The longer "On wishlist" would wrap the pill to the next line, under the finger that pressed it.
+        // The stories flip the pill as Kotlin does, so a real press shows it. jsdom lays nothing out, so this is the
+        // browser's check: the pill and the pills before it keep their top and left, and on a phone so do the ones after.
+        const PHONE_WIDTHS = [320, 360, 375, 390, 599];
+        const STORIES = ["game-page-hero--not-in-library", "game-page-hero--phone"];
+
+        async function pillsAfterPresses(page, id, width) {
+            await page.send("Page.navigate", { url: `${origin}/iframe.html?id=${id}&viewMode=story` });
+            await page.waitFor("!!document.querySelector('.bd-game-pill--wish')", 20_000);
+            await page.evaluate("document.fonts.ready.then(() => true)");
+            await sleep(300);
+            const read = async () =>
+                JSON.parse(
+                    await page.evaluate(`JSON.stringify([...document.querySelectorAll('.bd-game-row__pills > *')].map((pill) => {
+                        const box = pill.getBoundingClientRect();
+                        return { text: pill.textContent.trim(), left: box.left, top: box.top, width: box.width };
+                    }))`),
+                );
+            const states = [await read()];
+            for (let press = 0; press < 2; press++) {
+                await page.evaluate("document.querySelector('.bd-game-pill--wish').click()");
+                await sleep(150);
+                states.push(await read());
+            }
+            return states;
+        }
+
+        for (const [name, flags, scale] of [
+            ["at the default text size", [], 1],
+            ["at 200% text", ["--blink-settings=defaultFontSize=32"], 2],
+        ]) {
+            it(`does not move when it is pressed on a phone, ${name}`, async () => {
+                const zoomed = await launchChrome(flags);
+                try {
+                    for (const id of STORIES) {
+                        for (const width of PHONE_WIDTHS) {
+                            const page = await zoomed.newPage({ width: width * scale, height: 900 });
+                            try {
+                                const states = await pillsAfterPresses(page, id, width);
+                                const wish = states[0].findIndex((pill) => /wishlist/i.test(pill.text));
+                                for (const [press, state] of states.entries()) {
+                                    for (const [index, pill] of state.entries()) {
+                                        const first = states[0][index];
+                                        const label = `${id} at ${width}, press ${press}, "${first.text}"`;
+                                        assert.equal(pill.top, first.top, `${label} keeps its row`);
+                                        assert.equal(pill.left, first.left, `${label} keeps its left`);
+                                        if (index === wish) assert.equal(pill.width, first.width, `${label} keeps its width`);
+                                    }
+                                }
+                            } finally {
+                                await page.close();
+                            }
+                        }
+                    }
+                } finally {
+                    await zoomed.close();
+                }
+            });
+        }
+
+        // The width did the same from 600 px up: where a row is nearly full (672 to 688 and 772 to 792 px) the longer
+        // words pushed the next pill to a new row. The widths are the ones of the default text size, and at 200% the
+        // window is twice as wide, so 600 is the 1200 px window that still gets the wide layout's em breakpoints.
+        const WIDE_WIDTHS = [600, 640, 672, 680, 688, 700, 772, 780, 792, 820, 900, 1000, 1200];
+        const WIDE_STORIES = ["game-page-hero--not-in-library", "game-page-hero--on-wishlist"];
+
+        for (const [name, flags, scale, widths] of [
+            ["at the default text size", [], 1, WIDE_WIDTHS],
+            ["at 200% text", ["--blink-settings=defaultFontSize=32"], 2, [600, 700, 800]],
+        ]) {
+            it(`keeps every pill on its row when it is pressed from 600 px, ${name}`, async () => {
+                const zoomed = await launchChrome(flags);
+                try {
+                    for (const id of WIDE_STORIES) {
+                        for (const width of widths) {
+                            const page = await zoomed.newPage({ width: width * scale, height: 900 });
+                            try {
+                                const states = await pillsAfterPresses(page, id, width);
+                                const wish = states[0].findIndex((pill) => /wishlist/i.test(pill.text));
+                                for (const [press, state] of states.entries()) {
+                                    for (const [index, pill] of state.entries()) {
+                                        const first = states[0][index];
+                                        const label = `${id} at ${width * scale} px, press ${press}, "${first.text}"`;
+                                        assert.equal(pill.top, first.top, `${label} keeps its row`);
+                                        if (index <= wish) assert.equal(pill.left, first.left, `${label} keeps its left`);
+                                        if (index === wish) assert.equal(pill.width, first.width, `${label} keeps its width`);
+                                    }
+                                }
+                            } finally {
+                                await page.close();
+                            }
+                        }
+                    }
+                } finally {
+                    await zoomed.close();
+                }
+            });
+        }
     });
 });
 

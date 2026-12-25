@@ -138,6 +138,7 @@ const fixed: Record<string, PageKind> = {
     "/about": PageKind.About,
     "/changelog": PageKind.Changelog,
     "/roadmap": PageKind.Roadmap,
+    "/links": PageKind.Links,
 };
 // The earlier addresses of Profile and Account, which the table reads as the pages that replaced them.
 const legacy: Record<string, { path: string; settings: string | null }> = {
@@ -240,6 +241,7 @@ export class FakeRoutes implements RouteTable {
     about = () => "/about";
     changelog = (version: string | null | undefined) => (version ? `/changelog/${version}` : "/changelog");
     roadmap = () => "/roadmap";
+    links = () => "/links";
 }
 
 /** A shelf in [status] with [items], failed for [error]. */
@@ -292,6 +294,7 @@ export function giveaway(id: number, title = `Giveaway ${id}`): GiveawayCard {
         image: null,
         worth: "$9.99",
         endLabel: "3 days",
+        endsTomorrow: false,
         platforms: [PlatformKey.PC],
         type: "Game",
     } as unknown as GiveawayCard;
@@ -313,6 +316,7 @@ export function eventCard(
         dateValue: "",
         daysAway: 2,
         startDay: "Dec 1, 2026",
+        startDateIso: "2026-12-01",
         endDay: null,
         startTime: "4:00 AM",
         endTime: "8:00 AM",
@@ -887,6 +891,7 @@ export function fakeApp(): FakeApp {
     const theme = new FakeObservable(themeView(ThemeKind.Dark));
     const choose = vi.fn((kind: ThemeKind) => theme.set(themeView(kind)));
     const changelogSeen = new FakeObservable<string | null>(null);
+    const developmentNoteHidden = new FakeObservable<string | null>(null);
     const homes: FakeHome[] = [];
     const discovers: FakeDiscover[] = [];
     const lists: FakeList[] = [];
@@ -1033,6 +1038,7 @@ export function fakeApp(): FakeApp {
             theme: { state: theme, choose },
             libraryView: library.view,
             changelogSeen: { state: changelogSeen, markSeen: (version) => changelogSeen.set(version) },
+            developmentNote: { state: developmentNoteHidden, hide: (stage) => developmentNoteHidden.set(stage) },
         },
         homes,
         discovers,

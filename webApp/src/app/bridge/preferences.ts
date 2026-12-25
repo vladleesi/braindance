@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 /**
- * What the web app remembers in the browser about how it looks and is arranged: the theme, grid or list, and the
- * release whose notes were opened last, and nothing else. This is the only module of the web app that touches browser
- * storage, and it knows five keys.
+ * What the web app remembers in the browser about how it looks and is arranged: the theme, grid or list, the release
+ * whose notes were opened last, and the stage whose development note was closed, and nothing else. This is the only
+ * module of the web app that touches browser storage, and it knows six keys.
  *
  * Whatever has to do with who is signed in stays in Kotlin: the signed-in flag, the passkey IDs, and the page to
  * return to after a provider. A test proves this file never names them, so a sign-in value can never be written here.
@@ -28,6 +28,8 @@ const LIBRARY_VIEW_KEY = "braindance.libraryView";
 const CHANGELOG_SEEN_KEY = "braindance.changelogSeen";
 // The Compose web app's collapsed sidebar. Nothing reads it any more.
 const LEGACY_SIDEBAR_KEY = "braindance.sidebarCollapsed";
+// The stage of development whose note on Home was closed, so the note stays away until the stage changes.
+const DEVELOPMENT_NOTE_KEY = "braindance.developmentNoteHidden";
 
 /**
  * The chosen theme, and what it decides: true or false when the person chose light or dark, null to follow the
@@ -49,6 +51,11 @@ export interface Preferences {
     readonly libraryView: { readonly state: Store<LibraryViewKind>; choose(kind: LibraryViewKind): void };
     /** The version whose What's new page was opened last on this device, or null before any was. */
     readonly changelogSeen: { readonly state: Store<string | null>; markSeen(version: string): void };
+    /**
+     * The stage whose development note was closed on this device, or null before any was. The note shows unless this
+     * is the stage the build is in, so a new stage brings it back.
+     */
+    readonly developmentNote: { readonly state: Store<string | null>; hide(stage: string): void };
 }
 
 function read(key: string): string | null {
@@ -110,8 +117,22 @@ export function restoreTheme(stored: string | null, legacyLight: string | null):
     return ThemeKind.System;
 }
 
-/** A version as the changelog seen key keeps it: a short run of letters, digits, dots, plus signs and hyphens. */
-const VERSION_WORD = /^[0-9A-Za-z.+-]{1,32}$/;
+/** A remembered word, such as a version or a stage: a short run of letters, digits, dots, plus signs and hyphens. */
+const WORD = /^[0-9A-Za-z.+-]{1,32}$/;
+
+/** A word kept under [key], read once from the store. Anything that is not a word reads as none and is never written. */
+function rememberedWord(key: string) {
+    const stored = read(key);
+    const state = new Cell<string | null>(stored !== null && WORD.test(stored) ? stored : null);
+    return {
+        state,
+        remember(word: string) {
+            if (!WORD.test(word) || state.get() === word) return;
+            write(key, word);
+            state.set(word);
+        },
+    };
+}
 
 /** Reads the preferences from the browser and removes the sidebar's flag, which nothing reads any more. */
 export function createPreferences(): Preferences {
@@ -120,8 +141,8 @@ export function createPreferences(): Preferences {
     const libraryView = new Cell<LibraryViewKind>(
         read(LIBRARY_VIEW_KEY) === LibraryViewKind.List ? LibraryViewKind.List : LibraryViewKind.Grid,
     );
-    const stored = read(CHANGELOG_SEEN_KEY);
-    const changelogSeen = new Cell<string | null>(stored !== null && VERSION_WORD.test(stored) ? stored : null);
+    const changelogSeen = rememberedWord(CHANGELOG_SEEN_KEY);
+    const developmentNote = rememberedWord(DEVELOPMENT_NOTE_KEY);
     return {
         theme: {
             state: theme,
@@ -138,14 +159,8 @@ export function createPreferences(): Preferences {
                 libraryView.set(word);
             },
         },
-        changelogSeen: {
-            state: changelogSeen,
-            markSeen(version) {
-                if (!VERSION_WORD.test(version) || changelogSeen.get() === version) return;
-                write(CHANGELOG_SEEN_KEY, version);
-                changelogSeen.set(version);
-            },
-        },
+        changelogSeen: { state: changelogSeen.state, markSeen: changelogSeen.remember },
+        developmentNote: { state: developmentNote.state, hide: developmentNote.remember },
     };
 }
 

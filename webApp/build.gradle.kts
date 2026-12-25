@@ -385,6 +385,15 @@ val webPages =
             indexed = true,
         ),
         WebPage(
+            path = "/links",
+            file = "links.html",
+            pageModule = "src/app/pages/LinksPage.tsx",
+            title = "Links | Braindance",
+            description =
+                "Every place Braindance posts: YouTube, Discord, Reddit, X, Bluesky, Threads, GitHub, and email.",
+            indexed = true,
+        ),
+        WebPage(
             path = "/changelog",
             file = "changelog.html",
             pageModule = webChangelogPageModule,
@@ -844,6 +853,12 @@ val webStatic =
             include(listOf(400, 600, 700).map { weight -> "poppins-v24-$weight.woff2" })
             into("fonts")
         }
+        // The standalone 404 page shows BD with the error pose held. It is the file the app's own Mascot imports,
+        // copied here so the page has no second copy, and the dark one because the page has no theme.
+        from(rootProject.layout.projectDirectory.dir("docs/branding/mascot/svg")) {
+            include("error-dark.svg")
+            rename { "bd-error.svg" }
+        }
         into(layout.buildDirectory.dir("web/static"))
         doLast {
             val out = destinationDir
@@ -891,6 +906,7 @@ val viteBuild =
             inputs.dir(layout.buildDirectory.dir("dist/js/productionLibrary"))
             inputs.dir(layout.buildDirectory.dir("web/static"))
             inputs.dir(rootProject.layout.projectDirectory.dir("docs/branding/logo/svg"))
+            inputs.dir(rootProject.layout.projectDirectory.dir("docs/branding/mascot/svg"))
             // The changelog pages bundle the release notes.
             inputs.file(rootProject.layout.projectDirectory.file("CHANGELOG.md"))
             inputs.files("index.html", "vite.config.ts", "tsconfig.json", "package-lock.json")

@@ -22,7 +22,7 @@ const firstSplit = (svg: Element | null) => svg?.querySelector("polygon")?.getAt
 describe("The plate", () => {
     it("shows after the picture fails twice, in the picture's box and with its text", () => {
         const { container } = render(
-            <CoverPicture image={image(COVER)} sizes="200px" alt="Hades cover" className="bd-detail-cover" />,
+            <CoverPicture image={image(COVER)} sizes="200px" alt="Hades cover" className="bd-picture-box" />,
         );
         fireEvent.error(container.querySelector("img") as HTMLImageElement);
         const again = container.querySelector("img");
@@ -31,7 +31,7 @@ describe("The plate", () => {
         fireEvent.error(again as HTMLImageElement);
         expect(container.querySelector("img")).toBeNull();
         const plate = container.querySelector("svg.bd-plate") as SVGElement;
-        expect(plate.getAttribute("class")).toBe("bd-plate bd-detail-cover");
+        expect(plate.getAttribute("class")).toBe("bd-plate bd-picture-box");
         expect(plate.getAttribute("role")).toBe("img");
         expect(plate.getAttribute("aria-label")).toBe("Hades cover");
     });

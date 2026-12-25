@@ -4,27 +4,26 @@ import { type GiveawayPage as GiveawayDetails, ListKind } from "braindance";
 import type { ReactNode } from "react";
 import { useApp } from "../bridge/AppContext";
 import { useObservable } from "../bridge/useObservable";
+import { twoDigits } from "../components/browse/formatting";
 import { usePhoneLayout } from "../components/browse/PageParts";
 import { ShareButton } from "../components/browse/ShareButton";
 import { FailedPage, GoneBlock } from "../components/browse/StatusBlock";
 import {
+    ArtHero,
     DetailBody,
-    DetailHero,
     DetailSection,
     type Fact,
     HeroFacts,
     HeroSkeleton,
-    HeroTag,
-    HeroTop,
     RailCard,
 } from "../components/detail/DetailParts";
-import { ButtonLink, ExternalButtonLink } from "../components/ui/Button";
+import { Button, ButtonLink, ExternalButtonLink } from "../components/ui/Button";
 import { classes } from "../components/ui/classes";
 import { FallbackImage } from "../components/ui/FallbackImage";
 import { FallbackPlate } from "../components/ui/FallbackPlate";
 import { imageSrc } from "../components/ui/images";
 import { Skeleton } from "../components/ui/Skeleton";
-import { PageHeading } from "../router/PageHeading";
+import { Tag } from "../components/ui/Tag";
 import type { PageProps } from "../router/pages";
 import { usePageHolder } from "../router/RouterContext";
 import { usePageTitle } from "../router/title";
@@ -92,8 +91,8 @@ function GiveawayContent({ giveaway }: { giveaway: GiveawayDetails }) {
                 <ol className="bd-steps">
                     {giveaway.claimSteps.map((step, index) => (
                         <li key={step} className="bd-step">
-                            <span className="bd-step__number" aria-hidden="true">
-                                {index + 1}
+                            <span className="bd-numeral bd-step__number" aria-hidden="true">
+                                {twoDigits(index + 1)}
                             </span>
                             <span className="bd-step__text">{step}</span>
                         </li>
@@ -104,45 +103,20 @@ function GiveawayContent({ giveaway }: { giveaway: GiveawayDetails }) {
     );
     return (
         <div className="bd-detail-page">
-            <DetailHero className="bd-detail-hero--art">
-                <HeroTop
-                    crumbs={[
-                        { label: strings.navigation.home, to: app.routes.home() },
-                        { label: strings.giveaway.latestGiveaways, to: app.routes.list(ListKind.Giveaways) },
-                        { label: giveaway.title },
-                    ]}
-                    share={share}
-                />
-                <div className="bd-detail-lead bd-detail-lead--art">
-                    <div
-                        className={classes("bd-detail-art", "bd-detail-art--giveaway", ended && "bd-detail-art--ended")}
-                    >
-                        {giveaway.image && (
-                            <FallbackImage
-                                src={imageSrc(giveaway.image)}
-                                fallback={<FallbackPlate shape="wide" seed={giveaway.title} label={giveaway.title} />}
-                                alt={giveaway.title}
-                                width={460}
-                                height={215}
-                                crossOrigin="anonymous"
-                                decoding="async"
-                                fetchPriority="high"
-                            />
-                        )}
-                    </div>
-                    <div className="bd-detail-lead__text">
-                        <div className="bd-hero-tags">
-                            <HeroTag>{ended ? strings.giveaway.ended : strings.giveaway.free}</HeroTag>
-                            {giveaway.type && <HeroTag>{giveaway.type}</HeroTag>}
-                        </div>
-                        <PageHeading className="bd-detail-title bd-detail-title--giveaway">
-                            {giveaway.title}
-                        </PageHeading>
-                        <HeroFacts facts={facts} />
-                        <ClaimActions giveaway={giveaway} ended={ended} phone={phone} />
-                    </div>
-                </div>
-            </DetailHero>
+            <ArtHero
+                variant="giveaway"
+                crumbs={[
+                    { label: strings.navigation.home, to: app.routes.home() },
+                    { label: strings.giveaway.latestGiveaways, to: app.routes.list(ListKind.Giveaways) },
+                    { label: giveaway.title },
+                ]}
+                share={share}
+                art={<GiveawayArt giveaway={giveaway} ended={ended} />}
+                tags={giveawayTags(giveaway, ended)}
+                title={giveaway.title}
+                facts={<HeroFacts facts={facts} />}
+                action={claimAction(giveaway, ended, phone, app.routes.list(ListKind.Giveaways))}
+            />
             <DetailBody
                 className="bd-detail-body--giveaway"
                 main={
@@ -156,6 +130,45 @@ function GiveawayContent({ giveaway }: { giveaway: GiveawayDetails }) {
                 aside={phone ? undefined : details}
             />
         </div>
+    );
+}
+
+/** The giveaway's art at its own 460 by 215, dimmed once it ended, with the wide plate where there is none to show. */
+function GiveawayArt({ giveaway, ended }: { giveaway: GiveawayDetails; ended: boolean }) {
+    const plate = <FallbackPlate shape="wide" seed={giveaway.title} />;
+    return (
+        <div className={classes("bd-detail-art", "bd-detail-art--giveaway", ended && "bd-detail-art--ended")}>
+            {giveaway.image ? (
+                <FallbackImage
+                    src={imageSrc(giveaway.image)}
+                    fallback={plate}
+                    alt={giveaway.title}
+                    width={460}
+                    height={215}
+                    crossOrigin="anonymous"
+                    decoding="async"
+                    fetchPriority="high"
+                />
+            ) : (
+                plate
+            )}
+        </div>
+    );
+}
+
+/**
+ * "Ends tomorrow" is yellow and "Ended" is a quiet outline, each before the giveaway's kind. Nothing says "Free". Null
+ * when the giveaway has none of the three.
+ */
+function giveawayTags(giveaway: GiveawayDetails, ended: boolean): ReactNode {
+    const endsTomorrow = !ended && giveaway.ending.name === "EndsOn" && giveaway.daysLeft === 1;
+    if (!endsTomorrow && !ended && !giveaway.type) return null;
+    return (
+        <>
+            {endsTomorrow && <Tag tone="yellow">{strings.endsTomorrow}</Tag>}
+            {ended && <Tag tone="outline">{strings.giveaway.ended}</Tag>}
+            {giveaway.type && <Tag tone="outline">{giveaway.type}</Tag>}
+        </>
     );
 }
 
@@ -201,42 +214,46 @@ function endsFact(giveaway: GiveawayDetails): Ends | null {
     }
 }
 
-/** Get giveaway while it runs, from the address Kotlin checked; after it ended, the way to the current ones. */
-function ClaimActions({ giveaway, ended, phone }: { giveaway: GiveawayDetails; ended: boolean; phone: boolean }) {
-    const app = useApp();
+/**
+ * Get giveaway while it runs, from the address Kotlin checked. After it ended, a disabled button says so, with the way
+ * to the current ones [giveawaysPath] beside it. Null for a running giveaway that has no address.
+ */
+function claimAction(giveaway: GiveawayDetails, ended: boolean, phone: boolean, giveawaysPath: string): ReactNode {
     if (ended) {
-        return (
-            <div className="bd-detail-actions-row">
-                <div className="bd-detail-actions__buttons">
-                    <span className="bd-ended-action" aria-disabled="true">
-                        {strings.giveaway.giveawayEnded}
-                    </span>
-                    <ButtonLink
-                        to={app.routes.list(ListKind.Giveaways)}
-                        variant="text"
-                        className="bd-text-link--right"
-                        trailingIcon="chevronRight"
-                    >
-                        {strings.giveaway.seeCurrent}
-                    </ButtonLink>
-                </div>
-            </div>
+        const buttons = (
+            <>
+                <Button
+                    variant="secondary"
+                    size={phone ? "lg" : "md"}
+                    block={phone}
+                    disabled
+                    className="bd-ended-action"
+                >
+                    {strings.giveaway.giveawayEnded}
+                </Button>
+                <ButtonLink
+                    to={giveawaysPath}
+                    variant="text"
+                    className="bd-text-link--right"
+                    trailingIcon="chevronRight"
+                >
+                    {strings.giveaway.seeCurrent}
+                </ButtonLink>
+            </>
         );
+        return phone ? <div className="bd-detail-ended">{buttons}</div> : buttons;
     }
     if (!giveaway.openUrl) return null;
     return (
-        <div className={phone ? undefined : "bd-detail-actions-row"}>
-            <ExternalButtonLink
-                href={giveaway.openUrl}
-                variant="primary"
-                size={phone ? "lg" : "md"}
-                block={phone}
-                trailingIcon="external"
-                className="bd-detail-cta"
-            >
-                {strings.giveaway.getGiveaway}
-            </ExternalButtonLink>
-        </div>
+        <ExternalButtonLink
+            href={giveaway.openUrl}
+            variant="primary"
+            size={phone ? "lg" : "md"}
+            block={phone}
+            trailingIcon="external"
+        >
+            {strings.giveaway.getGiveaway}
+        </ExternalButtonLink>
     );
 }
 
@@ -300,7 +317,7 @@ function GiveawaySkeleton() {
     const phone = usePhoneLayout();
     return (
         <div className="bd-detail-page">
-            <HeroSkeleton art="art" />
+            <HeroSkeleton giveaway />
             <DetailBody
                 className="bd-detail-body--giveaway"
                 main={<Skeleton className="bd-detail-skeleton-block" />}

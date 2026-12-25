@@ -13,6 +13,8 @@ html {
     --bd-sticky-top: 0px;
     scrollbar-gutter: stable;
     scroll-padding-top: var(--bd-sticky-top);
+    /* A phone's bottom bar is published as its height, so Tab never leaves the focused control behind it. */
+    scroll-padding-bottom: var(--bd-bottom-nav-height, 0px);
     background: var(--bd-bg);
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
@@ -104,7 +106,7 @@ p {
     }
 }
 
-@media (min-width: 48em) {
+@media (min-width: 37.5em) {
     html {
         --bd-sticky-top: 73px;
     }

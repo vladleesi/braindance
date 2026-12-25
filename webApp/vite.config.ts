@@ -51,6 +51,10 @@ export default defineConfig({
                         { name: "js-joda", test: /node_modules[\\/]@js-joda[\\/]/, priority: 3 },
                         { name: "kotlin", test: (id: string) => id.startsWith(library), priority: 2 },
                         { name: "react", test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/, priority: 1 },
+                        // Whatever the first download needs stays together. Without this group a module that both the
+                        // first download and a lazy page import is split into a chunk of its own, which Home then
+                        // waits for as well.
+                        { name: "app", tags: ["$initial"], priority: 0 },
                     ],
                 },
             },
@@ -60,7 +64,14 @@ export default defineConfig({
         port: 8080,
         strictPort: true,
         // The changelog pages read the release notes from the repository's CHANGELOG.md.
-        fs: { allow: [root, resolve(root, "../docs/branding/logo/svg"), resolve(root, "../CHANGELOG.md")] },
+        fs: {
+            allow: [
+                root,
+                resolve(root, "../docs/branding/logo/svg"),
+                resolve(root, "../docs/branding/mascot/svg"),
+                resolve(root, "../CHANGELOG.md"),
+            ],
+        },
     },
     test: {
         environment: "jsdom",

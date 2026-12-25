@@ -29,7 +29,7 @@ import { ProgressBar } from "../ui/Loader";
 import { FailedSection, SectionNotice } from "../ui/SectionNotice";
 import { userStrings } from "./userStrings";
 
-const cardSizes = "(max-width: 48em) 40vw, 168px";
+const cardSizes = "(max-width: 37.5em) 40vw, 168px";
 
 /** A game as a cover card that opens its page. A game whose ID no page opens is left out by the caller. */
 function GameCard({ card, lazy, withStatus }: { card: UserCard; lazy: boolean; withStatus: boolean }) {
@@ -334,7 +334,7 @@ export function GamesTab({
                             onSelect={() => onStatus(chip.status ?? null)}
                         >
                             {chip.status ? strings.libraryNotice.status[chip.status.name] : userStrings.all}{" "}
-                            <span className="bd-choice__count">{chip.countText}</span>
+                            <span className="bd-numeral bd-choice__count">{chip.countText}</span>
                         </RadioChip>
                     ))}
                 </div>

@@ -156,6 +156,11 @@ data class EventCardModel(
     /** The time it starts, and the time it ends when it ends the same day. */
     val startTime: String = "",
     val endTime: String? = null,
+    /**
+     * The calendar day it starts, as "2026-12-13", in the zone [startDay] is written in. A screen that needs the day's
+     * parts reads this, never the text of [startDay].
+     */
+    val startDateIso: String = "",
 )
 
 internal fun eventStatus(
@@ -184,11 +189,14 @@ internal fun eventTicks(clock: Clock): Flow<Instant> =
 internal fun eventCards(
     feed: Flow<SectionState<GamingEvent>>,
     clock: Clock,
+    zone: () -> TimeZone = { TimeZone.currentSystemDefault() },
 ): Flow<SectionState<EventCardModel>> =
     combine(feed, eventTicks(clock)) { state, now ->
         when (state) {
             is SectionState.Success -> {
-                val zone = TimeZone.currentSystemDefault()
+                // Read on every emission, as the dates are formatted: a device that changes zone while the app runs
+                // shows the new zone's days and statuses with the next one.
+                val zone = zone()
                 val today = now.toLocalDateTime(zone).date
                 SectionState.Success(state.items.map { it.toCard(now.epochSeconds, zone, today) })
             }
@@ -231,6 +239,7 @@ private fun GamingEvent.toCard(
         endDate = end?.let { formatEventDate(it, timeOnly = false) },
         watchUrl = liveStreamUrl.toSafeExternalUrl(),
         startDay = formatEventDay(startTime),
+        startDateIso = start.toLocalDateTime(zone).date.toString(),
         endDay = end?.takeIf { endsOtherDay }?.let(::formatEventDay),
         startTime = formatEventDate(startTime, timeOnly = true),
         endTime = end?.takeUnless { endsOtherDay }?.let { formatEventDate(it, timeOnly = true) },

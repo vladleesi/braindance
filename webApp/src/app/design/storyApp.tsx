@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
-import type { BraindanceWeb, SessionView, UserPart } from "braindance";
+import type { BraindanceWeb, LibrarySection, SessionView, UserPart } from "braindance";
 import type { ReactNode } from "react";
 import { AppProvider, useApp } from "../bridge/AppContext";
 import { EntryProvider } from "../router/RouterContext";
@@ -13,6 +13,10 @@ export function fixed<T>(value: T) {
 /** The addresses the pages link to, as Kotlin's route table writes them. */
 export const storyRoutes = {
     home: () => "/",
+    discover: () => "/discover",
+    library: () => "/library",
+    librarySection: (section: LibrarySection) =>
+        section.name === "All" ? "/library" : `/library/${section.name.toLowerCase()}`,
     settings: () => "/settings",
     settingsPart: (part: string) => `/settings/${part.toLowerCase()}`,
     signIn: () => "/signin",

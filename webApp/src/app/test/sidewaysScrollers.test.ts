@@ -38,9 +38,9 @@ describe("The sideways scrollers", () => {
         );
     });
 
-    it("bleed through the gutter on phones, and leave it to the column from 48em", () => {
+    it("bleed through the gutter on phones, and leave it to the column from 37.5em", () => {
         const ui = readFileSync(resolve(root, "styles/ui.css"), "utf8");
-        const phones = ui.slice(ui.indexOf("@media (width < 48em)", ui.indexOf(".bd-edge-scroll {")));
+        const phones = ui.slice(ui.indexOf("@media (width < 37.5em)", ui.indexOf(".bd-edge-scroll {")));
         const block = phones.slice(
             phones.indexOf(".bd-edge-scroll {"),
             phones.indexOf("}", phones.indexOf(".bd-edge-scroll {")),
@@ -50,12 +50,13 @@ describe("The sideways scrollers", () => {
         expect(block).toContain("scroll-padding-inline: var(--bd-gutter);");
     });
 
-    it("are used by the shelf, the filters, the media thumbnails, and the library's chips", () => {
+    it("are used by the shelf, the filters, the media thumbnails, the library's chips, and Releases' week", () => {
         const uses = (path: string, className: string) =>
             expect(readFileSync(resolve(root, path), "utf8")).toContain(className);
         uses("components/browse/collections.tsx", "bd-edge-scroll");
         uses("pages/DiscoverPage.tsx", "bd-edge-scroll");
         uses("components/detail/GameSections.tsx", "bd-edge-scroll");
         uses("components/library/LibraryNav.tsx", "bd-edge-scroll");
+        uses("components/browse/WeekList.tsx", "bd-edge-scroll");
     });
 });

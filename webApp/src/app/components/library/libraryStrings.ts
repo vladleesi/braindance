@@ -9,6 +9,7 @@ import {
     libraryStatusPaused,
     libraryStatusPlaying,
     navigationLibrary,
+    settingsViewYourProfile,
 } from "../../generated/resourceStrings";
 import {
     heroDevelopedBy,
@@ -55,7 +56,6 @@ import {
     libraryHeroAddToList,
     libraryHeroChooseStatus,
     libraryHeroInCollection,
-    libraryHeroOnWishlistChange,
     libraryHeroSignedOut,
     libraryHeroSignInTail,
     libraryListEdit,
@@ -127,6 +127,9 @@ const setStatus = "Set status";
 
 export const libraryStrings = {
     title: navigationLibrary,
+    /** The running head of every Library view. It names what the page holds and never repeats its title. */
+    kicker: "Your collection and lists",
+    viewYourProfile: settingsViewYourProfile,
     collection: libraryTabCollection,
     allGames: libraryChipAll,
     wishlist: libraryTabWishlist,
@@ -146,7 +149,6 @@ export const libraryStrings = {
     sectionsNav: "Library sections",
     countLink: libraryNameWithCount,
     games: (count: number, text: string) => (count === 1 ? "1 game" : `${text} games`),
-    gamesOnList: (count: number, text: string) => (count === 1 ? "1 game" : `${text} games`),
     showing: (shown: string, total: string) => `Showing ${shown} of ${total}`,
     loadMore: "Load more",
     retry: libraryTryAgain,
@@ -265,7 +267,6 @@ export const libraryStrings = {
         addToList: libraryHeroAddToList,
         chooseStatus: libraryHeroChooseStatus,
         inCollection: libraryHeroInCollection,
-        onWishlistChange: libraryHeroOnWishlistChange,
         signedOut: libraryHeroSignedOut,
         signIn: librarySignIn,
         signInTail: libraryHeroSignInTail,

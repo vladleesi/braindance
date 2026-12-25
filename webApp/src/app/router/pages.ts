@@ -82,6 +82,9 @@ const specs: Record<PageName, PageSpec> = {
     About: { ...own, tab: null, mobileTab: null, load: () => import("../pages/AboutPage") },
     Changelog: { ...own, tab: null, mobileTab: null, load: () => import("../pages/ChangelogPage") },
     Roadmap: { ...own, tab: null, mobileTab: null, load: () => import("../pages/RoadmapPage") },
+    // Links is what a printed or filmed QR code opens. On a phone it has no tab bar either (WebMLinks): its button leads
+    // into the app. It is in no header, tab bar or footer.
+    Links: { ...own, tab: null, mobileTab: null, bottomNav: false, load: () => import("../pages/LinksPage") },
     // The not-found page draws the phone's brand bar with the page, as WebMNotFound does.
     NotFound: { ...own, tab: null, mobileTab: null, load: () => import("../pages/NotFoundPage") },
 };

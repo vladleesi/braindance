@@ -31,7 +31,7 @@ import { SortControl } from "./SortControl";
 import "../ui/shimmer.css";
 
 const words = libraryStrings;
-const cardSizes = "(width < 48em) 45vw, 12.5rem";
+const cardSizes = "(width < 37.5em) 45vw, 12.5rem";
 
 /**
  * A phone row's line under the title: the release on the wishlist, the status or where the game stands, then when the

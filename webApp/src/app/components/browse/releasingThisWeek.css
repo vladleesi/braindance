@@ -22,10 +22,10 @@
 }
 
 /* Room for the focus ring and the hover trail, as the other shelves keep. */
-@media (width >= 48em) {
+@media (width >= 37.5em) {
     .bd-this-week__row {
-        margin: -4px 0 -12px -4px;
-        padding: 4px 12px 12px 4px;
+        margin: -8px 0 -12px -12px;
+        padding: 8px 12px 12px 12px;
     }
 }
 
@@ -41,8 +41,9 @@
     gap: 12px;
 }
 
+/* At least 44px, so large text grows the head instead of running over the section's title. */
 .bd-this-week__head {
-    height: 44px;
+    min-height: 44px;
     display: flex;
     align-items: center;
 }
@@ -50,7 +51,7 @@
 /* The date stays at the row's start while the day's games scroll under it, until the day itself leaves. */
 .bd-this-week__date {
     position: sticky;
-    left: 4px;
+    left: 12px;
     /* Above the rule, which it covers as it slides over it, and its own space before the rule. */
     z-index: 1;
     padding-right: 12px;
@@ -63,10 +64,6 @@
 
 .bd-this-week__number {
     font-size: 2rem;
-    font-weight: 700;
-    font-style: italic;
-    letter-spacing: -0.02em;
-    line-height: 1;
 }
 
 .bd-this-week__when {
@@ -74,19 +71,6 @@
     flex-direction: column;
     align-items: flex-start;
     gap: 2px;
-}
-
-.bd-this-week__today {
-    height: 18px;
-    padding: 0 7px;
-    margin-left: 2px;
-    background: var(--bd-yellow);
-    color: var(--bd-ink);
-}
-
-.bd-this-week__today > .bd-slant__text {
-    font-size: 0.6875rem;
-    line-height: 18px;
 }
 
 .bd-this-week__weekday {
@@ -145,10 +129,6 @@
 
 .bd-this-week__more-count {
     font-size: 1.625rem;
-    font-weight: 700;
-    font-style: italic;
-    letter-spacing: -0.02em;
-    line-height: 1.1;
 }
 
 .bd-this-week__more-label {
@@ -215,7 +195,7 @@
     overflow: hidden;
 }
 
-@media (width < 48em) {
+@media (width < 37.5em) {
     .bd-this-week {
         gap: 12px;
     }

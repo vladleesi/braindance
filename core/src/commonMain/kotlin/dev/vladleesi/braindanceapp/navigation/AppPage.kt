@@ -85,6 +85,9 @@ sealed interface AppPage {
 
     /** What is done and what comes next. Only the Web app draws it. */
     data object Roadmap : AppPage
+
+    /** Every place Braindance posts, the page a printed or filmed QR code opens. Only the Web app draws it. */
+    data object Links : AppPage
 }
 
 private const val GAME_PREFIX = "/games/"
@@ -133,6 +136,7 @@ private val fixedPaths =
         AppPage.About to "/about",
         AppPage.Changelog() to CHANGELOG_PATH,
         AppPage.Roadmap to "/roadmap",
+        AppPage.Links to "/links",
         AppPage.List(Compilation.Popular) to "/popular",
         AppPage.List(Compilation.Anticipated) to "/anticipated",
         AppPage.List(Compilation.Giveaways) to "/giveaways",

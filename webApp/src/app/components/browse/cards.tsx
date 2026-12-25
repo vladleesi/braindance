@@ -3,18 +3,22 @@
 import type { EventCard, GameCard, GiveawayCard } from "braindance";
 import { Fragment, type ReactNode } from "react";
 import { strings } from "../../strings";
-import { CardBadge, CoverCard } from "../ui/CoverCard";
+import { CoverCard } from "../ui/CoverCard";
+import { classes } from "../ui/classes";
+import { Tag } from "../ui/Tag";
+import { DatePlate } from "./DatePlate";
+import { twoDigits } from "./formatting";
 
 /**
- * The browser's `sizes` for each card width, phone first. Kotlin gives covers in widths from 180 to 540 px. Below 48em
+ * The browser's `sizes` for each card width, phone first. Kotlin gives covers in widths from 180 to 540 px. Below 37.5em
  * a cover comes from its compact list, 180 and 264 px, so a phone never downloads the 540 px size.
  */
 export const cardSizes = {
-    shelfCover: "(width < 48em) 140px, 168px",
-    shelfCoverSmall: "(width < 48em) 118px, 144px",
-    weekCover: "(width < 48em) 132px, 160px",
-    gridCover: "(width < 48em) 33vw, (width < 64em) 20vw, 180px",
-    art: "(width < 48em) 100vw, 320px",
+    shelfCover: "(width < 37.5em) 140px, 168px",
+    shelfCoverSmall: "(width < 37.5em) 118px, 144px",
+    weekCover: "(width < 37.5em) 132px, 160px",
+    gridCover: "(width < 37.5em) 33vw, (width < 64em) 20vw, 180px",
+    art: "(width < 37.5em) 100vw, 320px",
 } as const;
 
 /** The line under a game's title, as Kotlin labels it: why it is popular, or its release year. */
@@ -61,12 +65,12 @@ export function GameCover({
             lazy={lazy}
             twoLineTitle={twoLineTitle}
             fullSizeOnPhones={fullSizeOnPhones}
-            badges={
+            tags={
                 rank === undefined ? undefined : (
-                    <span className="bd-card__badge bd-card__badge--rank">
+                    <Tag tone="yellow" rank className="bd-card__tag">
                         <span className="bd-visually-hidden">{strings.rank(rank)}</span>
-                        <span aria-hidden="true">{rank}</span>
-                    </span>
+                        <span aria-hidden="true">{twoDigits(rank)}</span>
+                    </Tag>
                 )
             }
         />
@@ -78,7 +82,10 @@ function platformNames(giveaway: GiveawayCard): string[] {
     return giveaway.platforms.map((platform) => strings.platforms[platform.name]).filter((name) => name !== "");
 }
 
-/** A giveaway's art card: "Free" and its kind over the image, then its platforms, how long it runs, and its worth. */
+/**
+ * A giveaway's art card: "Ends tomorrow" in yellow when it does, and its kind as an ink tag over the image, then its
+ * platforms, how long it runs, and its worth. The kind takes the left edge when it is the only tag.
+ */
 export function GiveawayArt({ giveaway, lazy = true }: { giveaway: GiveawayCard; lazy?: boolean }) {
     const parts: MetaPart[] = platformNames(giveaway).map((name) => ({ key: name, node: name }));
     if (giveaway.endLabel) parts.push({ key: "end", node: giveaway.endLabel });
@@ -105,10 +112,21 @@ export function GiveawayArt({ giveaway, lazy = true }: { giveaway: GiveawayCard;
             corsImage
             twoLineTitle
             className="bd-card--giveaway"
-            badges={
+            tags={
                 <>
-                    <CardBadge>{strings.free}</CardBadge>
-                    {giveaway.type && <CardBadge corner="end">{giveaway.type}</CardBadge>}
+                    {giveaway.endsTomorrow && (
+                        <Tag tone="yellow" className="bd-card__tag">
+                            {strings.endsTomorrow}
+                        </Tag>
+                    )}
+                    {giveaway.type && (
+                        <Tag
+                            tone="ink"
+                            className={classes("bd-card__tag", giveaway.endsTomorrow && "bd-card__tag--end")}
+                        >
+                            {giveaway.type}
+                        </Tag>
+                    )}
                 </>
             }
         />
@@ -127,7 +145,10 @@ export function eventDate(event: EventCard): string {
     }
 }
 
-/** An event's art card: its logo, or the wide plate when it has none, with its status. */
+/**
+ * An event's art card: its logo, or the date plate when it has none, with its status as a tag. "Live now" is yellow and
+ * "Ended" is ink. An event still to come has no tag, since its line under the title says when.
+ */
 export function EventArt({ event, lazy = true }: { event: EventCard; lazy?: boolean }) {
     const status = event.status.name;
     return (
@@ -136,15 +157,17 @@ export function EventArt({ event, lazy = true }: { event: EventCard; lazy?: bool
             title={event.name}
             meta={eventDate(event)}
             image={event.logo}
+            empty={event.startDateIso ? <DatePlate iso={event.startDateIso} /> : undefined}
             aspect="art"
             sizes={cardSizes.art}
             lazy={lazy}
             className="bd-card--event"
-            badges={
-                <CardBadge>
-                    {status === "Live" && <span className="bd-live-dot" aria-hidden="true" />}
-                    {strings.eventStatus[status]}
-                </CardBadge>
+            tags={
+                status === "Upcoming" ? undefined : (
+                    <Tag tone={status === "Live" ? "yellow" : "ink"} className="bd-card__tag">
+                        {strings.eventStatus[status]}
+                    </Tag>
+                )
             }
         />
     );

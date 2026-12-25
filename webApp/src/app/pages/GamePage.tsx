@@ -17,7 +17,6 @@ import {
     SimilarGames,
     Storyline,
 } from "../components/detail/GameSections";
-import { useStickyRail } from "../components/detail/useStickyRail";
 import { ErrorBoundary } from "../components/shell/ErrorBoundary";
 import { useToast } from "../components/shell/Toast";
 import type { Crumb } from "../components/ui/Breadcrumb";
@@ -25,6 +24,7 @@ import { classes } from "../components/ui/classes";
 import { Skeleton } from "../components/ui/Skeleton";
 import { useDelayed } from "../components/ui/useDelayed";
 import { useLingering } from "../components/ui/useLingering";
+import { useStickyRail } from "../components/ui/useStickyRail";
 import type { PageProps } from "../router/pages";
 import { useLocation, useOverlay, usePageHolder, useRouter } from "../router/RouterContext";
 import { retryableLazy } from "../router/retryableLazy";
@@ -207,7 +207,7 @@ function GameBody({ main, aside, busy }: { main: ReactNode; aside?: ReactNode; b
     const rail = useRef<HTMLElement>(null);
     useStickyRail(rail, aside != null);
     return (
-        <div className="bd-detail-body bd-detail-body--game" aria-busy={busy || undefined}>
+        <div className="bd-detail-body" aria-busy={busy || undefined}>
             <div className="bd-detail-main">{main}</div>
             {aside && (
                 <aside ref={rail} className="bd-detail-aside">
@@ -244,7 +244,7 @@ function GameSkeleton() {
     return (
         <div className="bd-detail-page">
             <GameHeroSkeleton />
-            <div className="bd-detail-body bd-detail-body--game">
+            <div className="bd-detail-body">
                 <div className="bd-detail-main">
                     <Skeleton className="bd-detail-skeleton-block" />
                     <Skeleton shape="art" />

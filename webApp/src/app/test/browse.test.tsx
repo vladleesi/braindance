@@ -20,6 +20,7 @@ import { weekOf } from "../components/browse/ReleasingThisWeek";
 import { weekStrings } from "../components/browse/releasingThisWeekStrings";
 import { libraryStrings } from "../components/library/libraryStrings";
 import { strings } from "../strings";
+import { getCount } from "../testing/counts";
 import {
     discoverView,
     eventCard,
@@ -271,7 +272,7 @@ describe("Home", () => {
             expect(later.textContent).toContain("Monday");
             expect(later.textContent).toContain("In 3 days");
             expect(week.querySelector(".bd-card__meta")).toBeNull();
-            expect(week.querySelector(".bd-card__badge--rank")).toBeNull();
+            expect(week.querySelector(".bd-tag--rank")).toBeNull();
             expect(within(week).getByText("Dec 11 – 17 · 4 games")).toBeTruthy();
         });
 
@@ -401,7 +402,7 @@ describe("Discover", () => {
         expect(within(top).queryByRole("link", { name: /^See all/ })).toBeNull();
         const allTime = section(strings.popularAllTime);
         expect(within(allTime).getByRole("link", { name: /Theta/ }).getAttribute("href")).toBe("/games/9");
-        expect(allTime.querySelector(".bd-card__badge--rank")).toBeNull();
+        expect(allTime.querySelector(".bd-tag--rank")).toBeNull();
         expect(
             within(allTime)
                 .getByRole("link", { name: /^See all/ })
@@ -474,7 +475,7 @@ describe("Discover", () => {
                 searchView("zel", SearchPhase.Results, [game(11, "Zelda"), game(12, "Zelda II")], { complete: true }),
             ),
         );
-        expect(within(screen.getByRole("main")).getByRole("status").textContent).toBe(strings.gamesCount(2, "2"));
+        expect(within(screen.getByRole("main")).getByRole("status").textContent).toBe("2 games");
         expect(screen.getByRole("link", { name: /Zelda II/ }).getAttribute("href")).toBe("/games/12");
         expect(screen.getByText(strings.showingAll("2"))).toBeTruthy();
 
@@ -555,8 +556,8 @@ describe("Lists", () => {
             "/discover",
         );
         expect(within(trail).queryByRole("link", { name: strings.navigation.home })).toBeNull();
-        expect(document.querySelector(".bd-card__badge--rank")).toBeNull();
-        expect(screen.getByText(strings.gamesCount(2, "2"))).toBeTruthy();
+        expect(document.querySelector(".bd-tag--rank")).toBeNull();
+        expect(getCount("2 games")).toBeTruthy();
         await waitFor(() => expect(document.title).toBe(`${strings.lists.AllTime} | Braindance`));
     });
 
@@ -609,7 +610,7 @@ describe("Lists", () => {
                 ),
             ),
         );
-        expect(screen.getByText(strings.freeNow("2"))).toBeTruthy();
+        expect(getCount("2 free right now")).toBeTruthy();
         expect(screen.getByRole("link", { name: /Giveaway 2/ }).getAttribute("href")).toBe("/giveaway/2");
         expect(screen.queryByRole("button", { name: strings.loadMore })).toBeNull();
     });
@@ -770,7 +771,12 @@ describe("Cover pictures", () => {
         }
         // The seed orders each row's covers, so each one is looked up by what it shows.
         const shown = (id: number) => collage.find((image) => image.getAttribute("src") === cover(id).src) ?? null;
-        for (const id of [1, 2, 3]) expectCompactPicture(shown(id), cover(id), "(width < 48em) 33vw, 176px");
+        for (const id of [1, 2, 3])
+            expectCompactPicture(
+                shown(id),
+                cover(id),
+                "(width < 37.5em) 33vw, (width < 56.25em) 116px, (width < 80em) 140px, 176px",
+            );
         // A shelf card keeps what its image had without a picture.
         const image = coverOf(section(strings.releasingThisWeek), 2);
         expect(image?.getAttribute("class")).toBe("bd-card__image");
@@ -860,7 +866,7 @@ describe("Planned tabs", () => {
             vi.useRealTimers();
         }
         expect(screen.getByText(/December 2026/)).toBeTruthy();
-        expect(document.querySelector(".bd-week__date.is-today")?.textContent).toBe("8");
+        expect(document.querySelector(".bd-week__day.is-today .bd-week__date")?.textContent).toBe("8");
         expect([...document.querySelectorAll(".bd-week__date")].map((day) => day.textContent)).toEqual([
             "7",
             "8",
@@ -876,7 +882,7 @@ describe("Planned tabs", () => {
 
     it("says News is coming, with its action enabled", async () => {
         await renderApp("/news");
-        expect(screen.getByText(strings.soon.pageComingSoon)).toBeTruthy();
+        expect(screen.getByText(strings.soon.comingSoon).closest(".bd-tag--outline")).toBeTruthy();
         await userEvent.click(screen.getByRole("button", { name: strings.news.customizeSources }));
         expect(document.querySelector(".bd-toast")?.textContent).toContain(strings.news.sourcesComingSoon);
     });

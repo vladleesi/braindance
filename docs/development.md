@@ -180,6 +180,11 @@ default content color.
 - The version whose What's new was last opened is kept the same way (`braindance.changelogSeen`, a version such as
   `0.40.0`, with `ChangelogSeen` in `shared`, and in the web app's preferences). Settings shows the New tag on What's
   new while it differs from this build's version. A missing, unknown, or non-text value reads as never opened.
+- The web app also remembers the stage whose development note on Home was closed (`braindance.developmentNoteHidden`,
+  a short word such as `android-alpha`, in the web app's preferences only). The note shows unless the stored word is the
+  build's stage (`developmentStage`), so a missing or odd value shows it, and a new stage brings it back once. It is not
+  synced with the account. The privacy policy names it, and `privacyStorage.test.ts` fails when a stored key has no
+  words there.
 
 | Piece | Where | Use |
 | --- | --- | --- |
@@ -280,7 +285,7 @@ footer, and phone bars follow the [product design guide](design/README.md). The 
 
 Run checks relevant to the change. The [validation workflow](../.github/workflows/build-test-push.yml) defines
 the full CI environment. Shared code, Gradle, dependencies and unknown inputs select the whole KMP matrix.
-Only a narrow set of prose and landing changes can skip client builds. Hotfix and production pushes run the full matrix. See [security checks](security.md) for coverage and limitations.
+Only a narrow set of prose changes can skip client builds. Hotfix and production pushes run the full matrix. See [security checks](security.md) for coverage and limitations.
 
 | Check | Command |
 | --- | --- |
@@ -304,7 +309,6 @@ Only a narrow set of prose and landing changes can skip client builds. Hotfix an
 | Deployment scripts | `python3 -B -m unittest discover -s .github/scripts -p 'test_deploy_*.py'` (local fakes of the site, the API, Cloudflare and Discord) |
 | Python scripts lint | `python3 -m venv build/ruff && build/ruff/bin/python -m pip install --no-deps --only-binary=:all: --require-hashes -r .github/ruff-requirements.txt && build/ruff/bin/ruff check --no-cache` (Ruff's blind-exception and exception-chaining rules over `.github/scripts`, set in `ruff.toml`. Reinstall only after the pinned version changes. CI installs the same hashed wheels) |
 | Live journey self-test | `WEB_E2E_DIST=webApp/build/dist/web node --test webApp/src/e2eTest/live.selftest.mjs` (a production-form distribution, local servers only) |
-| Landing site | `python3 .github/scripts/check-landing.py` (pages, tags, links, structured data, sitemap) |
 
 Android connected checks need a device/emulator. CI covers API 24, 28, 31, 34, 35, 36 and 37.0, including packaged
 backup rules. Use an emulator of your own for them (`ANDROID_SERIAL` picks one), because they install the debug app over
@@ -343,10 +347,10 @@ the site's requests alone, and removes the site, the API and the token from its 
 `webApp/src/edgeTest/route-vectors.json` lists the addresses every route source must read alike. The worker tests,
 `RouteSourcesTest` in `core`, and `webE2e` read it.
 
-For a visual change to the web app, `./gradlew -PAPI_FIXTURES=true :webApp:webShots` captures the main pages at 1440
-and 390 wide in both themes into `webApp/build/e2e/shots/`. Add `-PwebShotsCompare=<directory>` to list the screens
-that differ from earlier captures, with diff images. Captures compare only with ones from the same machine. Keep the
-approved set in the ignored `.local-docs/visual/web/approved/` and update it only after reviewing the change. It is an
+For a visual change to the web app, `./gradlew -PAPI_FIXTURES=true :webApp:webShots` captures the main pages at seven
+widths (320 to 1920) in both themes into `webApp/build/e2e/shots/`. Add `-PwebShotsCompare=<directory>` to list the
+screens that differ from earlier captures, with diff images. Captures compare only with ones from the same machine. Keep
+the approved set in the ignored `.local-docs/visual/web/approved/` and update it only after reviewing the change. It is an
 aid for review, not a check.
 
 Detekt runs syntax rules from `config/detekt-config.yml`. The core, persistence and shared `detektAndroidMain` tasks add
@@ -411,8 +415,8 @@ to a route (`toRoute` in `RoutePages.kt`):
 | `/profile`, `/settings`, `/settings/{part}` | Settings, or one part of it (`profile`, `security`, `appearance`) |
 | `/u/{handle}` | Someone's public profile, with its parts `/games`, `/wishlist`, and `/lists`, and one of their lists at `/lists/{id}` |
 
-About (`/about`), Changelog (`/changelog`, `/changelog/{version}`), and Roadmap (`/roadmap`) are drawn only by the Web
-app. Android and iOS open them in an in-app browser (`rememberInAppBrowser` in `shared`: Custom Tabs on Android,
+About (`/about`), Changelog (`/changelog`, `/changelog/{version}`), Roadmap (`/roadmap`), and Links (`/links`) are drawn
+only by the Web app. Android and iOS open them in an in-app browser (`rememberInAppBrowser` in `shared`: Custom Tabs on Android,
 `SFSafariViewController` on iOS), so `toRoute` gives null for them and the app links claim none of them.
 
 `/profile` is the address of the page Settings replaced, and it opens Settings. So does `/account`, at Sign-in and
@@ -448,8 +452,7 @@ Without the app, or before the platform has verified the domain, links open in t
   of its signing certificate (`apksigner verify --print-certs <apk>`). The staging web app names the staging build;
   production names the store build and its release certificate (`defaultReleaseCertificate` in
   `webApp/build.gradle.kts`). Each file grants both permissions: opening links (`handle_all_urls`) and signing in with
-  passkeys (`get_login_creds`, which Android reads from the passkey domain). Until the web app is served at
-  `braindancegg.com`, that domain's file is still `landing/.well-known/assetlinks.json`, which grants only the second.
+  passkeys (`get_login_creds`, which Android reads from the passkey domain).
   `validate-clients.yml` checks the production file with `jq`. If Play App Signing ever uses a different key, add that
   certificate too. Debug builds are not verified: test them with
   `adb shell am start -a android.intent.action.VIEW -d "https://app-stage.braindancegg.com/games/1942"
@@ -494,7 +497,7 @@ each page's HTML head. Every address therefore gets its own title, description, 
 | --- | --- | --- |
 | `/`, `/popular`, `/anticipated`, `/giveaways`, `/all-time`, `/events` | Files written by the build (`popular.html` is served at `/popular`) | Yes, and listed in `sitemap.xml` |
 | `/discover`, `/releases`, `/news`, `/settings`, `/settings/profile`, `/settings/security`, `/settings/appearance`, `/profile`, `/account` | Files written by the build (the last two are the earlier addresses, which the app rewrites to the new ones) | No: placeholders or personal pages |
-| `/about`, `/changelog`, `/roadmap` | Files written by the build | Yes, and listed in `sitemap.xml` |
+| `/about`, `/changelog`, `/roadmap`, `/links` | Files written by the build | Yes, and listed in `sitemap.xml` |
 | `/changelog/{version}` | Files written by the build, one for each dated release in `CHANGELOG.md` (`changelog/0.39.0.html` is served at `/changelog/0.39.0`) | No: the changelog stands for them in search results |
 | `/library`, `/library/playing`, `/library/completed`, `/library/backlog`, `/library/paused`, `/library/dropped`, `/library/wishlist`, `/library/lists` | Files written by the build, in `library/` (`library/playing.html` is served at `/library/playing`) | No: personal pages |
 | `/games/{id}`, `/game/{id}`, `/giveaway/{id}`, `/events/{id}` | `_worker.js`, a Cloudflare Pages Function, from the API | No: previews for shared links |
@@ -526,9 +529,7 @@ each page's HTML head. Every address therefore gets its own title, description, 
   the new hash, and note that `webDistribution` fails unless every page carries exactly that script.
 - **Legal pages and the email logo:** the privacy policy, the services list, and the terms are static files that load
   nothing from the app. Each carries a policy of its own (`default-src 'none'; img-src 'self'; style-src 'self'`, with
-  no script and no inline style) and one stylesheet, `legal.css`, as `404.html` does. Their text is the same as the
-  copies in `landing/` until the web app is served at `braindancegg.com`, so change both in one commit until then (see
-  `docs/agent-guidance/landing.md`). Only the header image (the web app's `favicon.svg`) and the head differ.
+  no script and no inline style) and one stylesheet, `legal.css`, as `404.html` does.
   `email/braindance-wordmark.png` is the logo that every account email loads, kept byte for byte. `webBudget` holds
   these pages to a stricter rule than the app's pages (no script and no preload, modulepreload, prefetch, or preconnect
   link), `validate-clients.yml` and `publish-web-app.yml` require the files, and `verify_web_deploy.py` checks their
@@ -634,8 +635,9 @@ web command with the Node.js the Kotlin plugin downloads (`webApp/build.gradle.k
   initial, and the hero's covers. TypeScript never makes a request, reads or writes sign-in or session storage, or
   builds an API address. Biome and the source scan test (`src/app/test/sources.test.ts`) reject network calls, session
   storage, cookies, HTML injection, and `eval` in `src/app`, and allow `localStorage` in `bridge/preferences.ts` alone,
-  which saves `braindance.theme`, `braindance.lightTheme`, `braindance.libraryView`, and `braindance.sidebarCollapsed`
-  (the last only to remove it) and a test proves it never names a sign-in key.
+  which saves `braindance.theme`, `braindance.libraryView`, `braindance.changelogSeen`, and
+  `braindance.developmentNoteHidden` (it also reads `braindance.lightTheme` and removes `braindance.sidebarCollapsed`,
+  which earlier versions wrote) and a test proves it never names a sign-in key.
 - **Words:** the words the web app shares with Android and iOS come from `shared/.../values/strings.xml`.
   `.github/scripts/generate-web-strings.py` writes them into `src/app/generated`, checked in, from the keys of
   `webApp/web-strings.json`, one module for the first download and one each for the sign-in and library pages and Home's
@@ -685,7 +687,9 @@ web command with the Node.js the Kotlin plugin downloads (`webApp/build.gradle.k
   is open. The popover follows its button as the page scrolls by keeping its density and only moving and capping again
   (`keepPlacement`), and measures every tier again only on a resize, a size change, or a toast. A press on the toast,
   such as Undo, does not close it. Deleting a list is permanent: the apps ask first, and there is no restore. The
-  library's words are in `components/library/libraryStrings.ts` and, for notices, in `strings.ts`.
+  library's words are in `components/library/libraryStrings.ts` and, for notices, in `strings.ts`. A save names what the
+  tab knew of the game, so a change another device made since stays, and neither a save nor an Undo overwrites or
+  deletes it.
 - **Back and forward cache:** a browser can restore a page exactly as it was left, with the previous account's library
   and details still in memory, after the session ended on another page. Chrome paints that page before any of its code
   runs, so `PageCacheGuard` (`bridge/pageCacheGuard.ts`, TypeScript) hides a signed-in page as it goes into the cache
@@ -775,7 +779,7 @@ web command with the Node.js the Kotlin plugin downloads (`webApp/build.gradle.k
   with its address and a list of `ImageVariant`s, one per IGDB size. TypeScript only formats them
   (`components/ui/images.ts`): the widths (180, 264, and 540 px for a cover) and the `srcset` lists, with a compact
   list of the 180 and 264 px sizes. It never builds or changes an address. `CoverPicture`
-  (`components/ui/CoverCard.tsx`) draws a `<picture>` whose source takes the compact list below 48em, so a phone
+  (`components/ui/CoverCard.tsx`) draws a `<picture>` whose source takes the compact list below 37.5em, so a phone
   downloads the 264 px cover where its density would ask for the 540 px one, which looks slightly softer on the
   sharpest screens. Only covers carry the compact list. A cover drawn large on phones, such as the event page's games,
   opts out with `fullSizeOnPhones`. The `bd-picture` element adds no box.
@@ -788,7 +792,8 @@ web command with the Node.js the Kotlin plugin downloads (`webApp/build.gradle.k
   and the page's place offers Try again and Reload page. The viewer closes through history and says so instead.
   Anything else that fails to draw shows a message with Reload page. Nothing reloads on its own.
 - **Styles:** the tokens are CSS custom properties in `styles/tokens.css`. Font sizes are in `rem`, every transition
-  uses `var(--bd-motion)` so reduced motion can stop it, and windows narrower than 48em get the phone layout.
+  uses `var(--bd-motion)` so reduced motion can stop it, and windows narrower than 37.5em (600 px at the default text
+  size) get the phone layout.
 - **Development:** `./gradlew :webApp:webDev` serves the development library on port 8080 and reloads React code as
   you edit it. Restart it after a Kotlin change or an edit of the theme script in `index.html`, whose hash the
   policy carries. Only the development page's policy allows the inline scripts and styles of hot reload and its

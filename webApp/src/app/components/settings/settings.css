@@ -5,19 +5,29 @@
  * It loads with the Settings page, which holds the public profile, sign-in and security, and appearance.
  */
 
-/* Layout: the page's title and parts at the left, the part at the right. */
+/*
+ * Layout: the running head across the top, then the page's title and parts at the left and the part at the right. The
+ * head is the full width, so a row that wraps puts the columns on the line under it, 24px down.
+ */
 
 .bd-settings {
-    --bd-page-top: 40px;
-
     flex-direction: row;
+    flex-wrap: wrap;
     align-items: flex-start;
-    gap: 56px;
+    gap: 24px 56px;
 }
 
+.bd-settings > .bd-running-head {
+    width: 100%;
+}
+
+/*
+ * The column stays in view under the header, but only while the whole of it fits the window: a taller one would stick
+ * with links off screen that Tab can still reach, so useStickyRail says `static` for it and it goes with the page.
+ */
 .bd-settings__aside {
-    position: sticky;
-    top: calc(var(--bd-sticky-top) + 24px);
+    position: var(--bd-rail-position, sticky);
+    top: var(--bd-rail-top, calc(var(--bd-sticky-top) + 24px));
     flex: none;
     width: 224px;
     display: flex;
@@ -63,6 +73,32 @@
     display: flex;
     flex-direction: column;
     gap: 32px;
+}
+
+/*
+ * Under 56.25em the sections' links sit above the form as a wrapping row, 4px apart, and the form takes the width.
+ * The title is 12px above them and the form 32px below. The page stops wrapping here: a wrapping column would give
+ * every item the width of its widest content instead of the page's.
+ */
+@media (width < 56.25em) {
+    .bd-settings {
+        flex-direction: column;
+        flex-wrap: nowrap;
+        align-items: stretch;
+    }
+
+    .bd-settings__aside {
+        position: static;
+        width: auto;
+        margin-bottom: 8px;
+        gap: 12px;
+    }
+
+    .bd-settings__nav {
+        flex-direction: row;
+        flex-wrap: wrap;
+        gap: 4px;
+    }
 }
 
 /* A part that is one heading and one body, which sit closer than the blocks of a longer part. */
@@ -127,16 +163,7 @@
     color: var(--bd-muted);
 }
 
-/* The public profile's form, and the words that say it does not save yet. */
-
-.bd-settings__soon {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px 10px;
-    font-size: 0.8125rem;
-    color: var(--bd-muted);
-}
+/* The public profile's form. */
 
 .bd-settings__form {
     display: flex;
@@ -180,6 +207,11 @@
 .bd-settings__photo-note {
     font-size: 0.75rem;
     color: var(--bd-muted);
+}
+
+/* The link under the username has no space to break at, and a long address must not widen the page. */
+.bd-settings .bd-field__hint {
+    overflow-wrap: anywhere;
 }
 
 .bd-settings__counter {
@@ -261,6 +293,24 @@
     display: none;
 }
 
+/*
+ * On a phone the words and their control can leave the words with no room: with a long address, or large text, the
+ * words shrank to a few pixels and an address showed one letter per line. Under 28em the words ask for 8em and the
+ * control drops under them when that does not fit. A row's switch stays beside its words, which are short.
+ */
+@media (width < 28em) {
+    .bd-settings__row:not(.bd-settings__row--switch),
+    .bd-account-row {
+        flex-wrap: wrap;
+        row-gap: 8px;
+    }
+
+    .bd-settings__row:not(.bd-settings__row--switch) .bd-settings__row-text,
+    .bd-account-row__text {
+        flex: 1 1 8em;
+    }
+}
+
 .bd-settings__row-link {
     flex: none;
     font-size: 0.875rem;
@@ -291,27 +341,31 @@
     white-space: nowrap;
 }
 
-.bd-account-row__action--danger {
-    color: var(--bd-danger);
+/* A long label, such as "Change password" beside large text, may take two lines in the row it dropped to. */
+@media (width < 28em) {
+    .bd-account-row .bd-account-row__action.bd-button {
+        white-space: normal;
+    }
 }
 
-.bd-account-row__tag {
-    flex: none;
-    padding: 3px 10px;
-    font-size: 0.75rem;
-    font-weight: 500;
+.bd-account-row__action--danger {
+    color: var(--bd-danger);
 }
 
 .bd-account-sign-out {
     margin-top: -12px;
     display: flex;
     flex-wrap: wrap;
-    gap: 12px;
+    gap: 8px;
 }
 
 .bd-account-sign-out .bd-button {
     padding: 0 20px;
     font-size: 0.875rem;
+}
+
+.bd-account-sign-out .bd-account-sign-out__here {
+    padding-left: 16px;
 }
 
 .bd-account-delete {
@@ -390,7 +444,7 @@
 }
 
 .bd-settings__guest .bd-settings__card-name {
-    font-size: 1.25rem;
+    font-size: 1.0625rem;
     font-weight: 700;
     letter-spacing: -0.02em;
 }
@@ -621,7 +675,7 @@
 
 /*
  * The account and guest cards (WebMSettings, WebMSettingsGuest) keep the 52px picture of the board, and the guest's
- * name is 18px.
+ * name is 16px.
  */
 .bd-settings--phone .bd-settings__avatar--small,
 .bd-settings--phone .bd-settings__guest .bd-settings__avatar {
@@ -631,7 +685,12 @@
 }
 
 .bd-settings--phone .bd-settings__guest .bd-settings__card-name {
-    font-size: 1.125rem;
+    font-size: 1rem;
+}
+
+/* Public profile's blocks sit 20px apart, the other parts' 24px. */
+.bd-settings--tight {
+    --bd-page-gap: 20px;
 }
 
 .bd-settings--phone .bd-settings__card--rows {
@@ -704,10 +763,14 @@
     gap: 8px;
 }
 
+/* The strap look of the running head, as the boards draw the groups of the phone's list. */
 .bd-settings__label {
     padding: 0 4px;
     font-size: 0.75rem;
+    line-height: 1.25rem;
     font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
     color: var(--bd-muted);
 }
 
@@ -891,4 +954,21 @@
 .bd-settings--phone .bd-settings__view {
     margin-block-end: 0;
     padding-inline: 4px;
+}
+
+/*
+ * With very large text, under 14em (no phone is that narrow at the normal size), three segments are wider than a phone
+ * and stack, and a row's link may be as wide as the row at most. Where a row's link drops under its words is the
+ * rule above, under 28em.
+ */
+@media (width < 14em) {
+    .bd-settings__segments .bd-theme {
+        flex-direction: column;
+        border-radius: var(--bd-radius-card);
+    }
+
+    .bd-settings__row .bd-settings__row-link {
+        flex: 0 1 auto;
+        max-width: 100%;
+    }
 }

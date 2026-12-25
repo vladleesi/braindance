@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 /**
- * The roadmap: the four milestones on the way to version 1.0, each a checklist. The text is the landing's. When work
- * moves to the next milestone, move `current` to it, as the landing moves "In progress".
+ * The roadmap: the four milestones on the way to version 1.0, each a checklist. When work moves to the next
+ * milestone, move `current` to it.
  */
 
 export type MilestoneStatus = "testing" | "progress" | "planned";

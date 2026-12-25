@@ -168,6 +168,8 @@ import {
 
 export const authStrings = {
     auth: {
+        /** The running head of every sign-in and account step. It names the place and never an address or a state. */
+        kicker: "Your Braindance account",
         titles: {
             Options: authSignInTitle,
             Completing: authSignInTitle,

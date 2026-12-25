@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
-import { Fragment, type ReactNode } from "react";
+import { Fragment } from "react";
 import { Link } from "../../router/Link";
 import { strings } from "../../strings";
 import { classes } from "./classes";
@@ -12,21 +12,13 @@ export interface Crumb {
 }
 
 /**
- * Where the page sits: Home, the list it came from, and the page itself. "onHero" uses the hero's fixed colours.
- * [hideCurrent] leaves the page's own name out of the picture, for a hero whose title is right under the trail. The
- * name stays for screen readers as the current item.
+ * Where a hero's page sits: Home, the list it came from, and the page itself, in the hero's fixed colours. Pages
+ * without a hero show the way back as a {@link RunningHead}. [hideCurrent] leaves the page's own name out of the
+ * picture, for a hero whose title is right under the trail. The name stays for screen readers as the current item.
  */
-export function Breadcrumb({
-    items,
-    onHero = false,
-    hideCurrent = false,
-}: {
-    items: Crumb[];
-    onHero?: boolean;
-    hideCurrent?: boolean;
-}) {
+export function Breadcrumb({ items, hideCurrent = false }: { items: Crumb[]; hideCurrent?: boolean }) {
     return (
-        <nav aria-label={strings.breadcrumb} className={classes("bd-breadcrumb", onHero && "bd-breadcrumb--hero")}>
+        <nav aria-label={strings.breadcrumb} className="bd-breadcrumb">
             <ol>
                 {items.map((item, index) => (
                     <Fragment key={`${item.label}-${item.to ?? "current"}`}>
@@ -53,28 +45,5 @@ export function Breadcrumb({
                 ))}
             </ol>
         </nav>
-    );
-}
-
-/**
- * The first row of a page that shows a trail: the breadcrumb, and [action] at the end, such as Share. Every page with a
- * breadcrumb shows it through this row, at the top of the page, so the trail sits in the same spot on every page.
- */
-export function CrumbRow({
-    items,
-    onHero = false,
-    action,
-    className,
-}: {
-    items: Crumb[];
-    onHero?: boolean;
-    action?: ReactNode;
-    className?: string;
-}) {
-    return (
-        <div className={classes("bd-crumb-row", className)}>
-            <Breadcrumb items={items} onHero={onHero} />
-            {action}
-        </div>
     );
 }

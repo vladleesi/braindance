@@ -7,7 +7,7 @@ import "./library.css";
 /**
  * What stands in a library page's place when it has nothing to list, a guest, or a page that is gone: an icon tile, an
  * optional heading, the words, and the actions, all centred. On a phone it has no card around it. On a computer it is
- * the surface card, centred in the content.
+ * the surface card, centred in the content. Profile's empty states are this block too.
  */
 export function EmptyBlock({
     title,
@@ -24,7 +24,7 @@ export function EmptyBlock({
     return (
         <section className="bd-lib-empty" aria-labelledby={title ? titleId : undefined}>
             <span className="bd-lib-empty__tile" aria-hidden="true">
-                <Icon name="library" size={28} strokeWidth={1.7} />
+                <Icon name="library" size={30} strokeWidth={1.6} />
             </span>
             {title && (
                 <h2 id={titleId} className="bd-lib-empty__title">

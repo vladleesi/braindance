@@ -10,6 +10,7 @@ import { PlayGlyph } from "../detail/DetailParts";
 import { MediaThumb, mediaLabel } from "../detail/GameSections";
 import { classes } from "../ui/classes";
 import { Icon, type IconName } from "../ui/Icon";
+import { Tag } from "../ui/Tag";
 import { ExternalTextLink } from "../ui/TextLink";
 import { MediaStill } from "./MediaStill";
 
@@ -235,7 +236,7 @@ export default function MediaViewer({ gameName, items, index, onIndex, autoplay,
                                 <MediaStill
                                     key={item.key}
                                     item={item}
-                                    sizes="(width < 48em) 100vw, 1136px"
+                                    sizes="(width < 37.5em) 100vw, 1136px"
                                     alt={imageAlt}
                                     width={1920}
                                     height={1080}
@@ -251,9 +252,9 @@ export default function MediaViewer({ gameName, items, index, onIndex, autoplay,
                                     </button>
                                 )}
                                 {video && !phone && (
-                                    <span className="bd-media-source" aria-hidden="true">
+                                    <Tag tone="ink" decorative className="bd-media-source">
                                         {strings.media.youTube}
-                                    </span>
+                                    </Tag>
                                 )}
                             </>
                         )}

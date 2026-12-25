@@ -505,15 +505,11 @@ export const releasesFilterEvents = "Events";
 
 export const releasesFilterWishlist = "Wishlist";
 
-export const releasesNextMonthComingSoon = "Next month, coming soon";
-
-export const releasesPreviousMonthComingSoon = "Previous month, coming soon";
-
-export const releasesThisMonth = "This month";
-
 export const releasesUpcomingDescription = "Upcoming games and events will appear here by date.";
 
 export const releasesUpcomingTitle = "Upcoming releases";
+
+export const settingsViewYourProfile = "View your profile";
 
 export const settingsYourProfile = "Your profile";
 

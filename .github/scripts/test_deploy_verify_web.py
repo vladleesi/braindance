@@ -155,7 +155,7 @@ class SiteTest(WebDeployTestCase):
         app_page = (self.dist / "index.html").read_bytes()
         cases = {
             "a missing page": ({"/privacy/services/": (404, not_found, {})}, "/privacy/services/ answered HTTP 404"),
-            "another title": ({"/privacy/": (200, privacy.replace("Privacy Policy", "Old landing"), {})},
+            "another title": ({"/privacy/": (200, privacy.replace("Privacy Policy", "Another title"), {})},
                               "/privacy/ answered HTTP 200 without its title"),
             "the app instead of a page": ({"/terms/": (200, app_page, {})}, "/terms/ answered HTTP 200 without"),
             "a redirect instead of a page": ({"/terms/": (308, "", {"Location": "/terms"})},

@@ -7,8 +7,41 @@ The Braindance API is versioned and released separately.
 
 ## Unreleased
 
+**A new look for the web app.** Every page is redesigned, for phones, tablets, and large screens, in both themes.
+
+### Highlights
+
+- **One look on every page.** Slanted tags, large italic numbers, and covers that light up when you point at them.
+- **A new Links page.** `braindancegg.com/links` lists every place to follow Braindance.
+
+### Web
+
+- Yellow tags mark what stands out, such as ranks, Out today, Ends tomorrow, Live now, and New. Quiet states, such as
+  Coming soon and Public, are outlined.
+- The layout follows your window in steps, from a small phone to a large monitor. From 600 px wide, the header shows all
+  five links, and in a narrower window Search is a button that opens the field.
+- Home's banner shows how many games come out this week, free giveaways, and live events, with three covers from Popular
+  right now and Most anticipated in their real places. A note under it says Braindance is in alpha, and stays closed
+  once you close it.
+- A game's page has a new top: the cover stands on a flat picture, with the title, the date, and your button under it.
+  Wishlist works in place, and its heart fills pink. Add to collection stays while a game is only on your wishlist.
+- Releasing this week keeps each day's date in view while you scroll its games.
+- Giveaway cards say when a giveaway ends tomorrow and what kind it is. One that has ended links to the current ones.
+- Events without a picture show their date as a large number.
+- Search, Popular right now, Most anticipated, Giveaways, and Events show their count beside the title.
+- The Library's side column moves above your games in a narrow window.
+- Releases and News say Coming soon once, and BD, the mascot, keeps you company there and on Page not found.
+- Sign-in and security in Settings has its own Sign out button, for this device only.
+- The new Links page lists YouTube, Discord, Reddit, X, Bluesky, Threads, GitHub, and email. On a phone it also has a
+  button that opens Braindance.
+- Changing a game's status, removing it, and Undo now check the game first. If another device has given it a different
+  status, that status stays, and a message says your change wasn't saved. Undo after an add removes only an entry your
+  page added.
+- Pages stay readable when your browser's text is twice as large, and Tab no longer stops behind a phone's bottom bar.
+
 ### Website and documentation
 
+- The privacy policy says the web app remembers in your browser whether you closed the note on Home.
 - The code of Braindance stays readable on GitHub, but it is no longer open source: all rights are reserved. Versions
   up to 0.40.1 stay under the MPL-2.0 license.
 

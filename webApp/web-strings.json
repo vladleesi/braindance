@@ -315,11 +315,9 @@
         "releases_filter_wishlist": {
             "note": "The Releases filter."
         },
-        "releases_next_month_coming_soon": {},
-        "releases_previous_month_coming_soon": {},
-        "releases_this_month": {},
         "releases_upcoming_description": {},
         "releases_upcoming_title": {},
+        "settings_view_your_profile": {},
         "settings_your_profile": {},
         "share_content_description": {},
         "share_link_copied": {},
@@ -606,7 +604,6 @@
         "library_hero_add_to_list": {},
         "library_hero_choose_status": {},
         "library_hero_in_collection": {},
-        "library_hero_on_wishlist_change": {},
         "library_hero_sign_in_tail": {},
         "library_hero_signed_out": {},
         "library_list_edit": {
@@ -780,7 +777,6 @@
             "note": "The phone's link to your profile, in the bar of Public profile. library_view_label names the Library's Grid and List toggle."
         },
         "settings_view_profile": {},
-        "settings_view_your_profile": {},
         "settings_who_can_see": {},
         "settings_your_link": {},
         "settings_youtube_detail": {}

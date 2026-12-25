@@ -48,6 +48,7 @@ const STORAGE_KEYS = [
     "braindance.returnTo",
     "braindance.signOutPending",
     "braindance.changelogSeen",
+    "braindance.developmentNoteHidden",
     "braindance.libraryView",
 ];
 
@@ -264,8 +265,10 @@ describe(`web app in ${mode} mode`, () => {
 
     legalPages();
     themeJourney();
+    developmentNoteJourney();
     pictureJourney();
     libraryGuestJourney();
+    libraryGuestHeadJourney();
     if (mode === "fixtures") {
         fixtureJourneys();
         profileJourneys();
@@ -442,7 +445,7 @@ function profileJourneys() {
         assert.equal(await page.evaluate("document.querySelectorAll('h1').length"), 1);
         // No profile header or tabs around it, and the trail leads back to the profile.
         assert.equal(await page.evaluate("document.querySelector('nav[aria-label=\"Profile sections\"]')"), null);
-        assert.equal(await page.evaluate("document.querySelector('.bd-breadcrumb a')?.getAttribute('href')?.toLowerCase()"), "/u/pixel_moth");
+        assert.equal(await page.evaluate("document.querySelector('nav[aria-label=\"Breadcrumb\"] a')?.getAttribute('href')?.toLowerCase()"), "/u/pixel_moth");
         assert.match(await page.evaluate("document.querySelector('main .bd-ulp__read-only').textContent"), /Only Pixel Moth can change/);
         await page.back("location.pathname.toLowerCase() === '/u/pixel_moth/lists'");
     });
@@ -528,6 +531,18 @@ function fixtureJourneys() {
         assert.equal(await page.historyLength(), entries + 1, "the earlier address leaves no entry of its own");
     });
 
+    journey("3b. A game's key art that is too small for its band shows nowhere, and the hero closes up on Ink", async (page) => {
+        await page.open(GAME);
+        // The fixtures' key art is 300 px wide: neither the band nor the frame can hold it without enlarging it past 1.5.
+        await page.settle("document.querySelector('.bd-game-hero__picture--none') !== null");
+        assert.equal(await page.evaluate("document.querySelector('.bd-game-hero--picture')"), null);
+        assert.equal(
+            await page.evaluate("getComputedStyle(document.querySelector('.bd-game-hero__art')).visibility"),
+            "hidden",
+            "a picture that does not fit stays hidden, though its band is still measured",
+        );
+    });
+
     journey(
         "4. The media viewer has its own history entry, Back and Escape close it, and YouTube loads only on play",
         async (page) => {
@@ -572,6 +587,62 @@ function fixtureJourneys() {
         await page.settle("document.querySelector('main').innerText.includes('No games found')");
     });
 
+    journey(
+        "5b. At 820 px search is a round button that opens the field, and Back returns to the results with it open",
+        async (page) => {
+            const results = `document.querySelectorAll('main a[href^="/games/"]').length`;
+            const field = "header input[type=search]";
+            await page.open("/", `${SHELVES_WITH_CARDS} === 5`);
+            assert.equal(await page.evaluate(`document.querySelector('${field}')`), null, "closed: no field");
+            assert.equal(await page.evaluate(`document.querySelectorAll('header nav a').length`), 5, "all five links");
+            await page.evaluate(`document.querySelector('header button[aria-label="Search games"]').click()`);
+            await page.settle(`document.activeElement?.matches('${field}')`);
+            assert.equal(await page.evaluate(`document.querySelector('header nav')`), null, "open: the links give way");
+            await page.type(field, "sample");
+            await page.key("Enter");
+            await page.settle(`location.pathname === "/discover" && ${results} > 0`);
+            const game = await page.evaluate(`document.querySelector('main a[href^="/games/"]').getAttribute('href')`);
+            await page.evaluate(`document.querySelector('main a[href="${game}"]').click()`);
+            await page.settle(`location.pathname === "${game}"`);
+            // The game's page shows no results, so the field is put away.
+            assert.equal(await page.evaluate(`document.querySelector('${field}')`), null);
+            await page.back(`location.pathname === "/discover" && document.querySelector('${field}')?.value === "sample"`);
+        },
+        { width: 820 },
+    );
+
+    journey("5c. The way back and Clear search return to Discover's title, empty field, no new entry", async (page) => {
+        const field = "header input[type=search]";
+        const onDiscover = `location.pathname === "/discover" && document.activeElement?.matches('h1')
+            && document.activeElement.textContent === "Discover" && document.querySelector('${field}').value === ""`;
+        await page.open("/");
+        await page.type(field, "zzzzzz");
+        await page.key("Enter");
+        await page.settle("document.querySelector('main').innerText.includes('No games found')");
+        const entries = await page.historyLength();
+        // The panel's own button, not the X of the header's field, which keeps focus in the field.
+        await page.evaluate(
+            `[...document.querySelectorAll('main .bd-panel button')].find((b) => b.textContent.trim() === "Clear search").click()`,
+        );
+        await page.settle(onDiscover);
+        assert.equal(await page.historyLength(), entries, "Clear search adds no entry");
+        await page.type(field, "sample");
+        await page.key("Enter");
+        await page.settle(
+            `document.querySelector('main .bd-count') && document.querySelectorAll('main a[href^="/games/"]').length > 0`,
+        );
+        assert.match(await page.evaluate("document.querySelector('main .bd-count').textContent"), / games$/);
+        const before = await page.historyLength();
+        // A press moves focus to the link first, as a mouse or Tab does, so the field is no longer being typed in.
+        await page.evaluate(`(() => {
+            const link = document.querySelector('main nav[aria-label="Breadcrumb"] a');
+            link.focus();
+            link.click();
+        })()`);
+        await page.settle(onDiscover);
+        assert.equal(await page.historyLength(), before, "the way back adds no entry");
+    });
+
     journey("6. A full list, a giveaway and an event open from their lists", async (page) => {
         await page.open("/popular", `document.querySelectorAll('main a[href^="/games/"]').length > 0`);
         for (const [list, prefix] of [
@@ -587,6 +658,21 @@ function fixtureJourneys() {
         }
     });
 
+    journey(
+        "6c. At 820 px the full lists draw four covers or two cards in a row, with the way back above the title",
+        async (page) => {
+            const columns = `getComputedStyle(document.querySelector('main .bd-grid')).gridTemplateColumns.split(' ').length`;
+            await page.open("/popular", `document.querySelectorAll('main a[href^="/games/"]').length > 0`);
+            assert.equal(await page.evaluate(columns), 4, "four covers");
+            assert.equal(await page.evaluate(`document.querySelector('main nav[aria-label="Breadcrumb"] a')?.textContent`), "Home");
+            await page.open("/giveaways", `document.querySelectorAll('main a[href^="/giveaway/"]').length > 0`);
+            assert.equal(await page.evaluate(columns), 2, "two giveaways");
+            await page.open("/events", `document.querySelectorAll('main a[href^="/events/"]').length > 0`);
+            assert.equal(await page.evaluate(columns), 2, "two events");
+        },
+        { width: 820 },
+    );
+
     journey("6b. Discover shows the top games and Popular of all time, which opens as a list that loads more", async (page) => {
         const gameLinkCount = `document.querySelectorAll('main a[href^="/games/"]').length`;
         await page.open("/discover", `${SHELVES_WITH_CARDS} === 2`);
@@ -599,7 +685,7 @@ function fixtureJourneys() {
             ["Top games of YYYY", "Popular of all time"],
         );
         assert.equal(
-            await page.evaluate(`document.querySelectorAll('main section:first-of-type .bd-card__badge--rank').length`),
+            await page.evaluate(`document.querySelectorAll('main section:first-of-type .bd-tag--rank').length`),
             10,
         );
         assert.equal(await page.evaluate(`document.querySelectorAll('a[aria-label^="See all Top games"]').length`), 0);
@@ -607,13 +693,40 @@ function fixtureJourneys() {
         await page.settle(
             `location.pathname === "/all-time" && document.querySelector('h1')?.textContent === "Popular of all time" && ${gameLinkCount} > 0`,
         );
-        assert.equal(await page.evaluate(`document.querySelectorAll('main .bd-card__badge--rank').length`), 0);
+        assert.equal(await page.evaluate(`document.querySelectorAll('main .bd-tag--rank').length`), 0);
         const firstCount = await page.evaluate(gameLinkCount);
         await page.settle(LOAD_MORE);
         await page.clickButton("Load more");
         await page.settle(`${gameLinkCount} > ${firstCount}`);
         // A direct load of the address, as a reload or a shared link does.
         await page.open("/all-time", `${gameLinkCount} > 0`);
+    });
+
+    journey("6d. Links lists eight places, and offers Open Braindance only under 600 px", async (page) => {
+        const rows = "document.querySelectorAll('main .bd-links__list > li > a')";
+        for (const [width, button] of [
+            [320, 1],
+            [599, 1],
+            [600, 0],
+            [1440, 0],
+        ]) {
+            await page.resize(width);
+            await page.open("/links", `${rows}.length === 8`);
+            assert.equal(
+                await page.evaluate(
+                    "[...document.querySelectorAll('main a')].filter((a) => a.textContent.trim() === 'Open Braindance').length",
+                ),
+                button,
+                `${width}: the button`,
+            );
+            assert.equal(await page.evaluate("document.title"), "Links | Braindance");
+            assert.equal(
+                await page.evaluate(`[...${rows}].filter((a) => a.target === '_blank' && a.rel === 'noopener noreferrer').length`),
+                7,
+                `${width}: seven services open in a new tab`,
+            );
+            assert.equal(await page.evaluate(`[...${rows}].at(-1).getAttribute('href').startsWith('mailto:')`), true);
+        }
     });
 
     journey("6c. Releasing this week opens the Releases page from Home", async (page) => {
@@ -807,7 +920,7 @@ function pictureJourney() {
         async (page) => {
             await page.open("/");
             const [plain, wrapped] = await page.evaluate(`(() => {
-                const image = '<img class="bd-detail-cover" alt="" width="40" height="40">';
+                const image = '<img class="bd-picture-box" alt="" width="40" height="40">';
                 const source = '<source media="not all" srcset="unused.png 1w" sizes="40px">';
                 const rows = [image, '<picture class="bd-picture">' + source + image + '</picture>'].map((html) => {
                     const row = document.createElement('div');
@@ -822,6 +935,46 @@ function pictureJourney() {
                 return rows;
             })()`);
             assert.deepEqual(wrapped, plain, "the wrapped image and its neighbour sit where the plain ones do");
+        },
+        { allowedErrors: mode === "offline" ? API_FAILURE : null },
+    );
+}
+
+/**
+ * The development note on Home, in both builds: it shows while Home loads or cannot load, closes with focus on the
+ * heading, is not drawn at all on the next load, and the only thing kept is a word of the app's own.
+ */
+function developmentNoteJourney() {
+    const NOTE = `document.querySelector("main aside[aria-label='Development status']")`;
+    journey(
+        "N. The development note closes, stays closed after a reload without a frame of it, and keeps one known key",
+        async (page) => {
+            await page.open("/", `!!${NOTE}`);
+            await page.clickButton("Hide this note");
+            await page.settle(`!${NOTE}`);
+            assert.equal((await page.state()).focus, "H1");
+            assert.equal(await page.evaluate(`localStorage.getItem("braindance.developmentNoteHidden")`), "android-alpha");
+            // A probe from the first moment of the next load. React builds a subtree away from the page and then inserts
+            // its root, so a note that was drawn and removed again would pass through one of these two calls.
+            await page.send("Page.addScriptToEvaluateOnNewDocument", {
+                source: `window.__noteDrawn = false;
+                    for (const method of ['insertBefore', 'appendChild']) {
+                        const original = Node.prototype[method];
+                        Node.prototype[method] = function (node, ...rest) {
+                            if (node instanceof Element && (node.matches('aside') || node.querySelector('aside'))) window.__noteDrawn = true;
+                            return original.call(this, node, ...rest);
+                        };
+                    }`,
+            });
+            await page.reload();
+            await page.settle(`!!document.querySelector('main h1')`);
+            assert.equal(await page.evaluate(NOTE), null, "still closed");
+            assert.equal(await page.evaluate("window.__noteDrawn"), false, "and never drawn");
+            const keys = await page.evaluate("[...Object.keys(localStorage), ...Object.keys(sessionStorage)]");
+            assert.deepEqual(
+                keys.filter((key) => !STORAGE_KEYS.includes(key)),
+                [],
+            );
         },
         { allowedErrors: mode === "offline" ? API_FAILURE : null },
     );
@@ -1179,6 +1332,36 @@ function libraryGuestJourney() {
             "the list's canonical address",
         );
     });
+}
+
+/** A guest's Library opens with its kicker above the page's one h1 and fits the window, on a tablet and on a phone. */
+function libraryGuestHeadJourney() {
+    for (const width of [820, 390]) {
+        journey(
+            `G1b. A guest's Library has its kicker and one h1, and fits the window, at ${width} px`,
+            async (page) => {
+                await page.open("/library");
+                await page.settle("!!document.querySelector('main h1')");
+                const head = JSON.parse(
+                    await page.evaluate(`JSON.stringify({
+                        kicker: document.querySelector('main .bd-running-head__strap')?.textContent,
+                        headings: [...document.querySelectorAll('main h1')].map((h) => h.textContent.trim()),
+                        fits: document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+                        phone: !!document.querySelector('main .bd-page-bar'),
+                        kickerFirst: !document.querySelector('main .bd-page-bar')
+                            || !!(document.querySelector('main .bd-running-head').compareDocumentPosition(
+                                document.querySelector('main .bd-page-bar')) & Node.DOCUMENT_POSITION_FOLLOWING),
+                    })`),
+                );
+                assert.equal(head.kicker, "Your collection and lists");
+                assert.deepEqual(head.headings, ["Library"]);
+                assert.equal(head.phone, width < 600, "only a phone has the bar");
+                assert.ok(head.kickerFirst, "the kicker is above the bar");
+                assert.ok(head.fits, "no sideways scroll");
+            },
+            { width },
+        );
+    }
 }
 
 const q = (value) => JSON.stringify(value);

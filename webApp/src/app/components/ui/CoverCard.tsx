@@ -9,7 +9,7 @@ import { FallbackPlate, type PlateShape } from "./FallbackPlate";
 import { compactImageSrcSet, imageSrc, imageSrcSet } from "./images";
 
 /** Below this width the layout is the compact one, where the browser takes a cover from the compact list. */
-const COMPACT_LAYOUT = "(width < 48em)";
+const COMPACT_LAYOUT = "(width < 37.5em)";
 
 export interface CoverPictureProps
     extends Omit<ImgHTMLAttributes<HTMLImageElement>, "src" | "srcSet" | "sizes" | "children" | "alt"> {
@@ -89,14 +89,16 @@ export interface CoverCardProps {
     image: ImageSources | null | undefined;
     /** Text for the image; empty when the title next to it says the same. */
     alt?: string;
+    /** What the image's box shows when the card has no image, in place of the plate. A failed image still gets the plate. */
+    empty?: ReactNode;
     /** "cover" is a 3:4 game cover; "art" is 16:9 giveaway or event art. */
     aspect?: "cover" | "art";
     /** The browser's `sizes` for the image's width descriptors. */
     sizes: string;
     /** Images below the first row wait until they are near the screen. */
     lazy?: boolean;
-    /** Small labels over the image, such as a rank or "Free". */
-    badges?: ReactNode;
+    /** Tags over the image, such as a rank or a status. Each one is a Tag with the `bd-card__tag` class. */
+    tags?: ReactNode;
     /** Loads the image in CORS mode, as giveaway images from the API's image proxy need. */
     corsImage?: boolean;
     /** Wraps the title onto two lines and keeps room for both, so cards in a row line up. */
@@ -117,10 +119,11 @@ export function CoverCard({
     meta,
     image,
     alt = "",
+    empty,
     aspect = "cover",
     sizes,
     lazy = true,
-    badges,
+    tags,
     corsImage = false,
     twoLineTitle = false,
     fullSizeOnPhones = false,
@@ -133,7 +136,7 @@ export function CoverCard({
             className={classes("bd-card", `bd-card--${aspect}`, twoLineTitle && "bd-card--two-lines", className)}
         >
             <span className="bd-card__media">
-                {!image && <FallbackPlate shape={plate} seed={to} label={alt} className="bd-card__image" />}
+                {!image && (empty ?? <FallbackPlate shape={plate} seed={to} label={alt} className="bd-card__image" />)}
                 {image && (
                     <CoverPicture
                         image={image}
@@ -148,7 +151,7 @@ export function CoverCard({
                         crossOrigin={corsImage ? "anonymous" : undefined}
                     />
                 )}
-                {badges}
+                {tags}
             </span>
             <span className="bd-card__text">
                 <span className="bd-card__title">{title}</span>
@@ -156,9 +159,4 @@ export function CoverCard({
             </span>
         </Link>
     );
-}
-
-/** A label over a card's image, such as a rank, "Free", or a status. */
-export function CardBadge({ children, corner = "start" }: { children: ReactNode; corner?: "start" | "end" }) {
-    return <span className={classes("bd-card__badge", corner === "end" && "bd-card__badge--end")}>{children}</span>;
 }

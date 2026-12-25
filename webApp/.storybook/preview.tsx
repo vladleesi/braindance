@@ -51,6 +51,7 @@ function themeOnlyPreferences(light: boolean): Preferences {
         theme: { state: store(view), choose: () => {} },
         libraryView: { state: store("grid"), choose: () => {} },
         changelogSeen: { state: store(null), markSeen: () => {} },
+        developmentNote: { state: store(null), hide: () => {} },
     } as unknown as Preferences;
 }
 

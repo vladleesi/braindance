@@ -27,17 +27,21 @@ const PAGES = {
     "all-time": "/all-time",
     giveaways: "/giveaways",
     events: "/events",
+    releases: "/releases",
+    news: "/news",
     game: "/games/101",
     giveaway: "/giveaway/501",
     event: "/events/3",
     "sign-in": "/sign-in",
     profile: "/profile",
+    // Someone else's public profile, which the sample data has with its tabs and lists.
+    user: "/u/pixel_moth",
     // A guest's library: the invitation. The signed-in states need the API.
     library: "/library",
     "library-lists": "/library/lists",
     "not-found": "/games/99999",
 };
-const WIDTHS = [1440, 390];
+const WIDTHS = [1920, 1440, 1180, 820, 600, 390, 320];
 const STABLE_ATTEMPTS = 5;
 const THEMES = ["dark", "light"];
 // Noon on 1 December 2026, UTC: the fixture data's event times follow the page's clock.

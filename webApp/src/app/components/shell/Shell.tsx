@@ -16,7 +16,7 @@ import { DESKTOP_QUERY, useMediaQuery } from "./useMediaQuery";
 
 /**
  * The frame around every page: the skip link first, the header, `main`, and the footer on desktop or the bottom bar on
- * phones. Phones get the phone layout below 768 px at the default text size, desktops the desktop one from there.
+ * phones. Phones get the phone layout below 600 px at the default text size, wider windows the wide one from there.
  * Sign-in and a page's focused step, such as deleting the account, have the minimal header and no footer.
  */
 export function Shell() {

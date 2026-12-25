@@ -16,6 +16,7 @@ import dev.vladleesi.braindanceapp.ui.game.GameBadge
 import dev.vladleesi.braindanceapp.ui.game.GameWebsiteType
 import dev.vladleesi.braindanceapp.ui.game.OverviewHighlight
 import dev.vladleesi.braindanceapp.ui.game.RelatedGame
+import dev.vladleesi.braindanceapp.ui.giveaways.GiveawayItemModel
 import dev.vladleesi.braindanceapp.utils.StoreType
 import kotlinx.browser.window
 import kotlinx.coroutines.Dispatchers
@@ -86,6 +87,8 @@ internal class StartupAndRoutesTest : FacadeTest() {
         assertEquals("Appearance", routes.resolve("/settings/appearance")?.settings)
         assertEquals(PageKind.About, routes.resolve("/about")?.kind)
         assertEquals(PageKind.Roadmap, routes.resolve("/roadmap")?.kind)
+        assertEquals(PageKind.Links, routes.resolve("/links")?.kind)
+        assertEquals(PageKind.Links, routes.resolve("/links/")?.kind)
         assertEquals(PageKind.Changelog, routes.resolve("/changelog")?.kind)
         assertEquals(null, routes.resolve("/changelog")?.version)
         assertEquals("0.39.0", routes.resolve("/changelog/0.39.0")?.version)
@@ -101,6 +104,7 @@ internal class StartupAndRoutesTest : FacadeTest() {
         }
         assertEquals("/about", routes.about())
         assertEquals("/roadmap", routes.roadmap())
+        assertEquals("/links", routes.links())
     }
 
     @Test
@@ -376,6 +380,15 @@ internal class StartupAndRoutesTest : FacadeTest() {
             cardDate = EventDateLabel.Today("1:00 PM"),
             startDate = "Dec 1, 2026",
         )
+
+    @Test
+    fun theTwoDayFactsReachTheCards() {
+        assertEquals("2026-12-13", EventCard(eventModel(logoUrl = "").copy(startDateIso = "2026-12-13")).startDateIso)
+        val origins = WebOrigins("http://localhost:8081", "", TEST_WEB)
+        val giveaway = GiveawayItemModel(1, "", "G", "", "1 day", emptyList(), "Game", endsTomorrow = true)
+        assertEquals(true, origins.giveawayCard(giveaway).endsTomorrow)
+        assertEquals(false, origins.giveawayCard(giveaway.copy(endsTomorrow = false)).endsTomorrow)
+    }
 
     @Test
     fun aCoverHasIgdbsSmallerSizesBesideThe720pOne() {
