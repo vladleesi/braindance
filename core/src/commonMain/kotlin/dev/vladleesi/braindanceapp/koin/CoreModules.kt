@@ -2,6 +2,7 @@
 
 package dev.vladleesi.braindanceapp.koin
 
+import dev.vladleesi.braindanceapp.analytics.Analytics
 import dev.vladleesi.braindanceapp.data.api.apiFixtureEngine
 import dev.vladleesi.braindanceapp.data.api.clients.BackendClient
 import dev.vladleesi.braindanceapp.data.auth.AccountCache
@@ -96,7 +97,16 @@ private val authModule =
                 revokeScope = CoroutineScope(SupervisorJob() + Dispatchers.Main),
             )
         }
-        single { AuthRepository(remote = get(), session = get(), deviceName = get(), cache = get()) }
+        single {
+            AuthRepository(
+                remote = get(),
+                session = get(),
+                deviceName = get(),
+                cache = get(),
+                // Only a host that counts visits registers one, as an App Check provider is. The phones register none.
+                analytics = getOrNull<Analytics>() ?: Analytics.None,
+            )
+        }
     }
 
 private val remoteModule =

@@ -4,6 +4,9 @@ package dev.vladleesi.braindanceapp.ui.search
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dev.vladleesi.braindanceapp.analytics.Analytics
+import dev.vladleesi.braindanceapp.analytics.AnalyticsEvent
+import dev.vladleesi.braindanceapp.analytics.ResultRange
 import dev.vladleesi.braindanceapp.data.DataError
 import dev.vladleesi.braindanceapp.data.Outcome
 import dev.vladleesi.braindanceapp.data.games.GameItem
@@ -65,6 +68,8 @@ sealed interface SearchState {
 class GameSearchViewModel(
     private val searchRepo: GameSearchRepo,
     private val timeSource: TimeSource = TimeSource.Monotonic,
+    /** Told how many results each search the server answered had, never what was searched for. */
+    private val analytics: Analytics = Analytics.None,
 ) : ViewModel() {
     private val _state = MutableStateFlow<SearchState>(SearchState.Idle)
     val state: StateFlow<SearchState> = _state.asStateFlow()
@@ -190,6 +195,8 @@ class GameSearchViewModel(
                                     nextPage = if (outcome.value.isLast) null else 2,
                                     loadedAt = timeSource.markNow(),
                                 )
+                            // Once per search the server answered. Results from memory and further pages never pass.
+                            analytics.track(AnalyticsEvent.Search(ResultRange.forCount(results.games.size)))
                             show(query, results)
                         }
                         is Outcome.Failure -> SearchState.Error(query, outcome.error)

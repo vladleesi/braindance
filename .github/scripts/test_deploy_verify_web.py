@@ -547,6 +547,45 @@ class ApiVersionTest(WebDeployTestCase):
                 self.assertNotIn(COMMIT, text)
         self.assertEqual([], self.api.requests)
 
+    def test_the_known_reporting_hosts_beside_the_api_are_not_the_api(self):
+        hosts = "https://www.google-analytics.com https://region1.google-analytics.com"
+        sentry = "https://o4500000000.ingest.de.sentry.io"
+        for name, extra in {"google": hosts, "sentry": sentry, "both": f"{hosts} {sentry}"}.items():
+            with self.subTest(name):
+                self.write_policy(f"{self.api.url} {extra}")
+                self.health((200, {"ok": True, "version": "0.25.0"}, {}))
+                code, text = self.gate()
+                self.assertEqual(0, code, text)
+                self.assertIn("PASS api-version: the API reports 0.25.0", text)
+
+    def test_the_known_hosts_do_not_let_a_second_unknown_origin_pass(self):
+        known = "https://www.google-analytics.com https://o4500000000.ingest.de.sentry.io"
+        cases = {
+            "another origin": "https://other.example",
+            "a lookalike of Sentry": "https://evil.ingest.de.sentry.io.example",
+            "a lookalike of Google": "https://www.google-analytics.com.example",
+            "Sentry in another region": "https://o4500000000.ingest.us.sentry.io",
+            "a Sentry host with a path": "https://o4500000000.ingest.de.sentry.io/x",
+            "a Google subdomain": "https://stats.google-analytics.com",
+        }
+        for name, other in cases.items():
+            with self.subTest(name):
+                self.write_policy(f"{self.api.url} {known} {other}")
+                code, text = self.gate()
+                self.assertEqual(2, code, text)
+                self.assertNotIn("example", text)
+        self.assertEqual([], self.api.requests)
+
+    def test_the_known_hosts_without_an_api_fail(self):
+        for known in ("https://www.google-analytics.com", "https://o4500000000.ingest.de.sentry.io",
+                      "https://www.google-analytics.com https://region1.google-analytics.com "
+                      "https://o4500000000.ingest.de.sentry.io"):
+            with self.subTest(known):
+                self.write_policy(known)
+                code, text = self.gate()
+                self.assertEqual(2, code, text)
+        self.assertEqual([], self.api.requests)
+
     def test_the_served_page_policy_with_the_token_only_for_the_site(self):
         site = self.serve(FakeHttp())
         site.answer("GET", "/", (200, (self.dist / "index.html").read_text(encoding="utf-8"), {}))

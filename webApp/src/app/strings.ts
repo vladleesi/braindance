@@ -275,6 +275,8 @@ export const strings = {
     settings: profileSettings,
     close: "Close",
     dismiss: "Dismiss",
+    // The footer's link and Settings' row that open the box about counting visits. The box's own words load with it.
+    cookieSettings: "Cookie settings",
     back: backButtonContentDescription,
 
     guest: profileGuest,

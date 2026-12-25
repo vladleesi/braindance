@@ -28,7 +28,6 @@ import {
 import { libraryStrings } from "./libraryStrings";
 import type { PickerIntent } from "./PickerParts";
 import { SortControl } from "./SortControl";
-import "../ui/shimmer.css";
 
 const words = libraryStrings;
 const cardSizes = "(width < 37.5em) 45vw, 12.5rem";

@@ -2,7 +2,6 @@
 
 import preview from "#storybook/preview";
 import { HeadingCount } from "./HeadingCount";
-import "./eventSection.css";
 
 const meta = preview.meta({
     title: "Section count",

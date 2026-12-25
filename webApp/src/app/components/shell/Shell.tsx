@@ -7,6 +7,8 @@ import { pageFrame } from "../../router/pages";
 import { useLocation } from "../../router/RouterContext";
 import { RouteView } from "../../router/RouteView";
 import { strings } from "../../strings";
+import { CookieSettings } from "../cookies/CookieSettings";
+import { classes } from "../ui/classes";
 import { type FocusedStep, FocusedStepContext } from "./FocusedStep";
 import { Footer } from "./Footer";
 import { BottomNav, DesktopHeader, MobileHeader } from "./Headers";
@@ -25,9 +27,11 @@ export function Shell() {
     const pageOwn = pageFrame(location.page);
     const frame = step ? { ...pageOwn, chrome: "minimal" as const } : pageOwn;
     const desktop = useMediaQuery(DESKTOP_QUERY);
+    // The box that asks about counting visits holds the screen's one BD while it asks, so the root hides every other.
+    const [asking, setAsking] = useState(false);
     return (
         <FocusedStepContext.Provider value={setStep}>
-            <div className="bd-app">
+            <div className={classes("bd-app", asking && "bd-app--one-bd")}>
                 <SkipLink />
                 <SignedOutNotice />
                 <LibraryNoticeBridge />
@@ -36,6 +40,7 @@ export function Shell() {
                 ) : (
                     frame.mobileHeader && <MobileHeader frame={frame} />
                 )}
+                <CookieSettings aboveTabBar={!desktop && frame.bottomNav} onFirstAsk={setAsking} />
                 <main id="main" className="bd-main" tabIndex={-1}>
                     <RouteView />
                 </main>

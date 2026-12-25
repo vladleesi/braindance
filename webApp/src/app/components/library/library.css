@@ -859,7 +859,7 @@
 }
 
 /* While a new sort or search reads the games again, each one still shown keeps its place under the game page's sweep
-   of light (shimmer.css), so the page says it is changing without anything moving. */
+   of light (bd-shimmer in ui.css), so the page says it is changing without anything moving. */
 .bd-results--resorting :is(.bd-lib-grid__item, .bd-lib-tr:not(.bd-lib-tr--head)) {
     position: relative;
 }

@@ -47,8 +47,11 @@ tool under the [MIT license](https://github.com/astral-sh/ruff/blob/0.17.8/LICEN
 The web app's JavaScript bundle includes React and React DOM 19.3.1 and Scheduler 0.28.0 (`react`, `react-dom`,
 `scheduler`) under the [MIT license](LICENSES/React-MIT.txt), and `@js-joda/core` 3.2.0, which kotlinx-datetime uses,
 under the [BSD-3-Clause license](LICENSES/js-joda-BSD-3-Clause.txt). `webApp/package-lock.json` pins them, and the
-bundle keeps their license comments. Its Kotlin part, compiled from the `core` and `webApp` modules, includes the
-Kotlin standard library, kotlinx.coroutines, kotlinx.serialization, kotlinx-datetime, kotlinx-io, atomicfu,
+bundle keeps their license comments. Its error reporter, which loads only when the page hits an error, includes
+`@sentry/browser`, `@sentry/core` and `@sentry/browser-utils` 11.28.0 and `@sentry/conventions` 0.38.0 under the [MIT
+license](LICENSES/Sentry-MIT.txt), pinned the same way. `web-vitals` 6.2.3 (Apache-2.0), which `@sentry/browser-utils`
+depends on, is installed and left out of the bundle. Its Kotlin part, compiled from the `core` and `webApp` modules,
+includes the Kotlin standard library, kotlinx.coroutines, kotlinx.serialization, kotlinx-datetime, kotlinx-io, atomicfu,
 kotlinx-browser, the Ktor client, Koin with Stately, Napier, ShareKit, and Lifecycle ViewModel with AndroidX Annotation
 and Collection, all under [Apache-2.0](LICENSES/Apache-2.0.txt).
 

@@ -1039,6 +1039,8 @@ export function fakeApp(): FakeApp {
             libraryView: library.view,
             changelogSeen: { state: changelogSeen, markSeen: (version) => changelogSeen.set(version) },
             developmentNote: { state: developmentNoteHidden, hide: (stage) => developmentNoteHidden.set(stage) },
+            // Visit counting has its own tests: the pages' tests run with it off.
+            analyticsChoice: { state: new FakeObservable<string | null>(null), readable: false, remember: () => {} },
         },
         homes,
         discovers,

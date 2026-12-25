@@ -24,6 +24,7 @@ function findings(patterns: RegExp[]): string[] {
 }
 
 const word = (...parts: string[]) => parts.join("");
+const GOOGLE_COOKIES = "analytics/googleCookies.ts";
 
 describe("Source scans", () => {
     it("S2: no unsafe DOM sinks or code from strings", () => {
@@ -51,9 +52,11 @@ describe("Source scans", () => {
             new RegExp(word("\\bWeb", "Socket\\b")),
             new RegExp(word("session", "Storage")),
             new RegExp(word("document\\.", "cookie")),
+            new RegExp(word("cookie", "Store")),
             new RegExp(word("indexed", "DB")),
         ];
-        expect(findings(patterns)).toEqual([]);
+        // The one file that deletes Google's two cookies may write a cookie, and S3c holds it to exactly that.
+        expect(findings(patterns).filter((found) => !found.startsWith(GOOGLE_COOKIES))).toEqual([]);
         // The one file that may use local storage, and only for the theme, the library's view, the release whose notes
         // were opened, and the stage whose development note was closed.
         const storage = new RegExp(word("local", "Storage"));
@@ -67,6 +70,7 @@ describe("Source scans", () => {
         const text = readFileSync(join(root, "bridge/preferences.ts"), "utf8");
         const named = [...text.matchAll(/["'`](braindance\.[A-Za-z]+)["'`]/g)].map((match) => match[1]);
         expect(named.sort()).toEqual([
+            "braindance.analyticsChoice",
             "braindance.changelogSeen",
             "braindance.developmentNoteHidden",
             "braindance.libraryView",
@@ -86,6 +90,52 @@ describe("Source scans", () => {
         ]) {
             expect(text, `the store names ${forbidden}`).not.toContain(forbidden);
         }
+    });
+
+    // The only code that may write a cookie is the function that deletes Google's two. Its code, without comments, is
+    // compared with the function itself as text, so any change to what it does fails until someone changes this test on
+    // purpose: another name, a value, a read of a cookie, a second function.
+    it("S3c: the one file that touches cookies deletes Google's two and nothing else, and never reads one", () => {
+        const text = readFileSync(join(root, GOOGLE_COOKIES), "utf8");
+        const code = text
+            .replace(/\/\*[\s\S]*?\*\//g, "")
+            .replace(/^\s*\/\/.*$/gm, "")
+            .split("\n")
+            .filter((line) => line.trim() !== "")
+            .join("\n")
+            .trim();
+        const dollar = "$";
+        const expected = [
+            "export function removeGoogleCookies(measurementId: string): void {",
+            `    for (const name of ["_ga", \`_ga_${dollar}{measurementId.slice("G-".length)}\`]) {`,
+            `        ${word("document.", "cookie")} = \`${dollar}{name}=; Max-Age=0; Path=/\`;`,
+            "    }",
+            "}",
+        ].join("\n");
+        expect(code).toBe(expected);
+        // Biome's rule against writing a cookie is suppressed once in the app, in this file.
+        const suppression = new RegExp(word("biome-ignore lint/suspicious/no", "DocumentCookie"), "g");
+        const suppressed = sources().filter((file) => (readFileSync(file, "utf8").match(suppression) ?? []).length > 0);
+        expect(suppressed.map((file) => relative(root, file))).toEqual([GOOGLE_COOKIES]);
+        expect(text.match(suppression)).toHaveLength(1);
+    });
+
+    // A hint to the browser to open a connection, or to fetch a file, before anyone said yes: nothing may name Google's
+    // hosts or Sentry's, in the page, in its components, or in the code that makes links.
+    it("S5: no preconnect, prefetch or preload names Google or Sentry, so nothing is contacted before a yes", () => {
+        const html = readFileSync(join(root, "../../index.html"), "utf8");
+        const hint = new RegExp(word("(?:pre", "connect|dns-", "prefetch|prefetch|preload|modulepreload)"), "i");
+        const hosts = /google|gstatic|doubleclick|sentry\.io|googletagmanager/i;
+        const linksTo = (text: string) =>
+            [...text.matchAll(/<link\b[^>]*>|rel\s*[=:]\s*["'`][^"'`]*["'`][^\n]*/gi)]
+                .map((match) => match[0])
+                .filter((tag) => hint.test(tag) && hosts.test(tag));
+        expect(linksTo(html), "index.html").toEqual([]);
+        const offenders = sources()
+            .filter((file) => /\.(tsx?|html)$/.test(file) && !file.includes("/test/"))
+            .filter((file) => linksTo(readFileSync(file, "utf8")).length > 0)
+            .map((file) => relative(root, file));
+        expect(offenders).toEqual([]);
     });
 
     it("S4: image addresses come from Kotlin. images.ts only formats them, and only it reaches fixture samples", () => {

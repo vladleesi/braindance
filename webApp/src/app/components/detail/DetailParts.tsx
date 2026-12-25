@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
-import "../ui/shimmer.css";
 import "./detail.css";
 import { type ReactNode, useId, useRef } from "react";
 import { PageHeading } from "../../router/PageHeading";

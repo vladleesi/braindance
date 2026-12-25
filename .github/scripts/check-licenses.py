@@ -36,6 +36,7 @@ LICENSE_HASHES = {
     "LICENSES/MPL-2.0.txt": "3f3d9e0024b1921b067d6f7f88deb4a60cbe7a78e76c64e3f1d7fc3b779b9d04",
     "LICENSES/Poppins-OFL-1.1.txt": "8503c30a4d7e09c4c09015fee42f829f18acbe6330755e9930ba50ea44eaa157",
     "LICENSES/React-MIT.txt": "da6d3703ed11cbe42bd212c725957c98da23cbff1998c05fa4b3d976d1a58e93",
+    "LICENSES/Sentry-MIT.txt": "15a6154fe3fff86a0970f6ef705631a6da541e10413ffeec535d3692e2aff995",
     "LICENSES/Unicode-3.0.txt": "e7a93b009565cfce55919a381437ac4db883e9da2126fa28b91d12732bc53d96",
     "LICENSES/desugar_jdk_libs-GPL-2.0-with-Classpath-exception.txt": (
         "4b9abebc4338048a7c2dc184e9f800deb349366bdf28eb23c2677a77b4c87726"

@@ -179,10 +179,6 @@
         align-items: flex-start;
         gap: 6px;
     }
-
-    .bd-hero__count-break {
-        display: none;
-    }
 }
 
 @media (width >= 56.25em) {
@@ -191,10 +187,6 @@
             flex-direction: column;
             align-items: flex-start;
             gap: 6px;
-        }
-
-        .bd-hero__count-break {
-            display: none;
         }
     }
 }

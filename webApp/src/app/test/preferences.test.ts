@@ -215,6 +215,94 @@ describe("The preferences", () => {
     });
 });
 
+describe("The answer about counting visits", () => {
+    const KEY = "braindance.analyticsChoice";
+    const word = "allow-2026-12-26-1";
+
+    beforeEach(() => window.localStorage.clear());
+    afterEach(() => vi.restoreAllMocks());
+
+    it("starts without an answer, readable, and writes nothing until someone answers", () => {
+        const choice = createPreferences(new EventTarget()).analyticsChoice;
+        expect(choice.state.get()).toBeNull();
+        expect(choice.readable).toBe(true);
+        expect(keys()).toEqual([]);
+    });
+
+    it("keeps a word under its own key, tells each listener once, and reads it again after a reload", () => {
+        const host = new EventTarget();
+        const choice = createPreferences(host).analyticsChoice;
+        const told = vi.fn();
+        choice.state.subscribe(told);
+        choice.remember(word);
+        expect(window.localStorage.getItem(KEY)).toBe(word);
+        expect(choice.state.get()).toBe(word);
+        choice.remember(word);
+        expect(told, "the same word again changes nothing").toHaveBeenCalledTimes(1);
+        expect(createPreferences(host).analyticsChoice.state.get()).toBe(word);
+    });
+
+    it("reads anything that is not a word as no answer, and never writes one", () => {
+        for (const stored of ["<script>", "a b", "", "x".repeat(33), "allow-2026-12-26-1\n"]) {
+            window.localStorage.setItem(KEY, stored);
+            expect(createPreferences(new EventTarget()).analyticsChoice.state.get(), stored).toBeNull();
+        }
+        const choice = createPreferences(new EventTarget()).analyticsChoice;
+        window.localStorage.clear();
+        for (const bad of ["<script>", "", "a b"]) choice.remember(bad);
+        expect(keys()).toEqual([]);
+        expect(choice.state.get()).toBeNull();
+    });
+
+    it("follows another tab's answer and a cleared store, and nothing else that is written", () => {
+        const host = new EventTarget();
+        const choice = createPreferences(host).analyticsChoice;
+        const told = vi.fn();
+        choice.state.subscribe(told);
+
+        window.localStorage.setItem(KEY, word);
+        host.dispatchEvent(new StorageEvent("storage", { key: "braindance.theme" }));
+        expect(choice.state.get(), "another key says nothing about this one").toBeNull();
+        host.dispatchEvent(new StorageEvent("storage", { key: KEY }));
+        expect(choice.state.get()).toBe(word);
+        expect(told).toHaveBeenCalledTimes(1);
+
+        window.localStorage.clear();
+        host.dispatchEvent(new StorageEvent("storage", { key: null }));
+        expect(choice.state.get(), "a cleared store has no answer").toBeNull();
+        expect(told).toHaveBeenCalledTimes(2);
+    });
+
+    it("reads the answer again when the page comes back from the back and forward cache, and not otherwise", () => {
+        const host = new EventTarget();
+        const choice = createPreferences(host).analyticsChoice;
+        window.localStorage.setItem(KEY, word);
+        host.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: false }));
+        expect(choice.state.get(), "an ordinary load has just read it").toBeNull();
+        host.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: true }));
+        expect(choice.state.get()).toBe(word);
+    });
+
+    it("is not readable when the browser blocks its storage, and then keeps no answer", () => {
+        vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+            throw new DOMException("blocked", "SecurityError");
+        });
+        const choice = createPreferences(new EventTarget()).analyticsChoice;
+        expect(choice.readable).toBe(false);
+        expect(choice.state.get()).toBeNull();
+    });
+
+    it("holds an answer for the open page when it cannot be written", () => {
+        vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+            throw new DOMException("full", "QuotaExceededError");
+        });
+        const choice = createPreferences(new EventTarget()).analyticsChoice;
+        expect(choice.readable).toBe(true);
+        expect(() => choice.remember(word)).not.toThrow();
+        expect(choice.state.get()).toBe(word);
+    });
+});
+
 describe("The startup script of index.html and the preferences", () => {
     // The script paints the right theme before React runs, so it must read the same keys and words as the module.
     const html = readFileSync(resolve(import.meta.dirname, "../../../index.html"), "utf8");

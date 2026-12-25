@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
-import "./count.css";
-
 /**
  * A count beside a title, as the boards draw it: the number as an italic numeral, then its word in muted type, in one
  * phrase such as "33 games". It is plain inline text with a real space, so a screen reader reads one phrase and

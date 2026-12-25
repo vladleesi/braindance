@@ -10,7 +10,6 @@ import { ExternalLink } from "../ui/TextLink";
 import { useDismiss } from "../ui/useDismiss";
 import { usePhoneLayout } from "./PageParts";
 import { openShareSheet, shareTargets } from "./share";
-import "./shareButton.css";
 
 /** The least room the open menu keeps between itself and the window's left and right edges. */
 const MENU_EDGE_PX = 8;

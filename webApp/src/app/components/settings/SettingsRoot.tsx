@@ -5,6 +5,7 @@ import { useApp } from "../../bridge/AppContext";
 import { useObservable } from "../../bridge/useObservable";
 import { Link } from "../../router/Link";
 import { strings } from "../../strings";
+import { CookieSettingsRow } from "../cookies/CookieSettingsLinks";
 import { ThemeSwitch } from "../shell/Theme";
 import { Button, ButtonLink } from "../ui/Button";
 import { Icon, type IconName } from "../ui/Icon";
@@ -203,6 +204,7 @@ function About() {
                 </Link>
                 <ExternalRow href={links.supportMail} label={strings.contactSupport} />
                 <ExternalRow href={links.privacyPolicy} label={strings.privacyPolicy} />
+                <CookieSettingsRow />
                 <ExternalRow href={links.terms} label={strings.termsOfUse} />
                 <ExternalRow href={links.licenses} label={strings.licenses} />
             </div>

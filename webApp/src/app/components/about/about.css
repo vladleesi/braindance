@@ -1338,11 +1338,6 @@
     font-size: 0.8125rem;
 }
 
-.bd-release-part__empty {
-    margin: 0;
-    color: var(--bd-muted);
-}
-
 .bd-release-part__more {
     align-self: flex-start;
     min-height: 44px;
@@ -1658,15 +1653,6 @@
         font-size: 0.875rem;
     }
 
-    .bd-platform-choice__legend {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        overflow: hidden;
-        clip-path: inset(50%);
-        white-space: nowrap;
-    }
-
     .bd-platform-choice__option {
         min-height: 42px;
     }
@@ -1801,6 +1787,8 @@
         font-size: 1.125rem;
     }
 
+    /* The platform choice's legend and the roadmap steps' words are for screen readers only on a phone. */
+    .bd-platform-choice__legend,
     .bd-road__step-text {
         position: absolute;
         width: 1px;

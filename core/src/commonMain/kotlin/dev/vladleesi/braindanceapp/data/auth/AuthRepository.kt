@@ -2,6 +2,9 @@
 
 package dev.vladleesi.braindanceapp.data.auth
 
+import dev.vladleesi.braindanceapp.analytics.Analytics
+import dev.vladleesi.braindanceapp.analytics.AnalyticsEvent
+import dev.vladleesi.braindanceapp.analytics.LoginMethod
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -129,6 +132,8 @@ class AuthRepository(
     private val deviceName: DeviceName,
     private val cache: AccountCache = AccountCache(),
     private val clock: Clock = Clock.System,
+    /** Told once for each sign-in this page or app completed, after it succeeded. See [reportSignIn]. */
+    private val analytics: Analytics = Analytics.None,
 ) {
     val state: StateFlow<AuthState> = session.state
 
@@ -136,6 +141,9 @@ class AuthRepository(
     val accountSnapshot: StateFlow<AccountSnapshot?> = cache.snapshot
 
     private val accountRefresh = Mutex()
+
+    // How the sign-in that is waiting for its second factor started, until the second factor finishes it.
+    private var methodAwaitingSecondFactor: LoginMethod? = null
 
     suspend fun restore() = session.restore()
 
@@ -149,7 +157,9 @@ class AuthRepository(
         result {
             val nonce = remote.nonce().nonce
             val token = credential(nonce)
-            completing { remote.nativeSignIn(provider, token.idToken, nonce, token.displayName, deviceName.get()) }
+            completing(provider.loginMethod()) {
+                remote.nativeSignIn(provider, token.idToken, nonce, token.displayName, deviceName.get())
+            }
         }
 
     /**
@@ -187,7 +197,7 @@ class AuthRepository(
         email: String,
         password: String,
     ): AuthResult<SignInStep> =
-        result { completing { remote.passwordSignIn(email.trim(), password, deviceName.get()) } }
+        result { completing(LoginMethod.Email) { remote.passwordSignIn(email.trim(), password, deviceName.get()) } }
 
     suspend fun emailSignUp(
         email: String,
@@ -199,7 +209,7 @@ class AuthRepository(
         email: String,
         code: String,
     ): AuthResult<SignInStep> =
-        result { completing { remote.emailVerify(email.trim(), code.digits(), deviceName.get()) } }
+        result { completing(LoginMethod.Email) { remote.emailVerify(email.trim(), code.digits(), deviceName.get()) } }
 
     suspend fun passwordResetStart(email: String): AuthResult<Unit> = result { remote.passwordResetStart(email.trim()) }
 
@@ -215,7 +225,9 @@ class AuthRepository(
             if (!session.mayStartSignIn()) throw AuthException(AuthProblem.AccountChanged)
             val ceremony = remote.passkeySignInOptions()
             val credential = parseCredential(assert(ceremony.publicKey.toString()))
-            completing { remote.passkeySignIn(PasskeyAssertion(ceremony.requestId, credential), deviceName.get()) }
+            completing(LoginMethod.Passkey) {
+                remote.passkeySignIn(PasskeyAssertion(ceremony.requestId, credential), deviceName.get())
+            }
         }
 
     // Second factor at sign-in
@@ -224,13 +236,13 @@ class AuthRepository(
         mfaToken: String?,
         code: String,
     ): AuthResult<SignInStep> =
-        result { completing { SignInResponse.Tokens(remote.mfaVerify(mfaToken, code = code.digits())) } }
+        result { completing(null) { SignInResponse.Tokens(remote.mfaVerify(mfaToken, code = code.digits())) } }
 
     suspend fun verifyRecoveryCode(
         mfaToken: String?,
         code: String,
     ): AuthResult<SignInStep> =
-        result { completing { SignInResponse.Tokens(remote.mfaVerify(mfaToken, recoveryCode = code.trim())) } }
+        result { completing(null) { SignInResponse.Tokens(remote.mfaVerify(mfaToken, recoveryCode = code.trim())) } }
 
     suspend fun verifyPasskey(
         mfaToken: String?,
@@ -240,7 +252,7 @@ class AuthRepository(
             if (!session.mayStartSignIn()) throw AuthException(AuthProblem.AccountChanged)
             val ceremony = remote.mfaPasskeyOptions(mfaToken)
             val credential = parseCredential(assert(ceremony.publicKey.toString()))
-            completing {
+            completing(null) {
                 SignInResponse.Tokens(
                     asPasskeyProblem {
                         remote.mfaVerify(
@@ -252,8 +264,15 @@ class AuthRepository(
             }
         }
 
-    /** Browsers returning from a provider: the cookie is set, and a refresh turns it into a signed-in session. */
-    suspend fun completeBrowserSignIn(): AuthResult<Boolean> = result { session.adoptCookieSession() }
+    /**
+     * Browsers returning from a provider: the cookie is set, and a refresh turns it into a signed-in session. Reports a
+     * Google sign-in when it did, since Google is the only provider a browser offers (the web facade's
+     * `ProviderKind`). A browser that offered Apple would have to learn from the return which provider it was. The page
+     * cannot tell a new account here, because the answer of a refresh has no `new_user`, so a new Google account on the
+     * web counts as a login.
+     */
+    suspend fun completeBrowserSignIn(): AuthResult<Boolean> =
+        result { session.adoptCookieSession().also { adopted -> if (adopted) reportSignIn(LoginMethod.Google, false) } }
 
     // Sessions
 
@@ -465,14 +484,45 @@ class AuthRepository(
      * holds an account. A refusal for that reason is [AuthProblem.AccountChanged]: nothing was sent, and the page loads
      * again as the account the browser holds.
      */
-    private suspend fun completing(send: suspend () -> SignInResponse): SignInStep =
+    private suspend fun completing(
+        method: LoginMethod?,
+        send: suspend () -> SignInResponse,
+    ): SignInStep =
         when (val response = session.completeSignIn(send)) {
             null -> throw AuthException(AuthProblem.AccountChanged)
-            is SignInResponse.Tokens -> SignInStep.Done(newUser = response.tokens.newUser == true)
-            is SignInResponse.SecondFactorNeeded ->
+            is SignInResponse.Tokens -> {
+                val newUser = response.tokens.newUser == true
+                reportSignIn(method, newUser)
+                SignInStep.Done(newUser = newUser)
+            }
+            is SignInResponse.SecondFactorNeeded -> {
+                methodAwaitingSecondFactor = method
                 SignInStep.SecondFactor(response.mfaToken, response.methods.mapNotNull(::secondFactorMethod).toSet())
+            }
         }
+
+    /**
+     * Reports a sign-in that has just been stored, under [method], the way it started: `sign_up` for a new account and
+     * `login` for any other. A sign-in that finishes a second factor has no [method] of its own and takes the one that
+     * waited for it. With none waiting, the second factor belongs to a browser's return from Google, which is the only
+     * provider a browser offers, so it is Google. Offering Apple in browsers has to revisit that line. The method that
+     * waited is forgotten, so it never reaches the next sign-in.
+     */
+    private fun reportSignIn(
+        method: LoginMethod?,
+        newUser: Boolean,
+    ) {
+        val reported = method ?: methodAwaitingSecondFactor ?: LoginMethod.Google
+        methodAwaitingSecondFactor = null
+        analytics.track(if (newUser) AnalyticsEvent.SignUp(reported) else AnalyticsEvent.Login(reported))
+    }
 }
+
+private fun NativeProvider.loginMethod(): LoginMethod =
+    when (this) {
+        NativeProvider.Google -> LoginMethod.Google
+        NativeProvider.Apple -> LoginMethod.Apple
+    }
 
 /** Runs [block], turning every failure into [AuthResult.Failure]; cancellation passes through. */
 private suspend fun <T> result(block: suspend () -> T): AuthResult<T> =

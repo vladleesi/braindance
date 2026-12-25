@@ -2,16 +2,25 @@
 
 import { render, screen } from "@testing-library/react";
 import { App } from "../App";
+import type { VisitCounting } from "../analytics/visitCounting";
 import { Router } from "../router/router";
 import { type FakeApp, fakeApp } from "./fakes";
 
 export const PAGE_LOAD_TIMEOUT_MS = 3000;
 
-/** Renders the whole app at [path], with the router following this window's history. */
-export async function renderApp(path = "/", fake: FakeApp = fakeApp(), basePath = "/") {
+/**
+ * Renders the whole app at [path], with the router following this window's history. [counting] is the page's visit
+ * counting, which the pages' tests leave off.
+ */
+export async function renderApp(
+    path = "/",
+    fake: FakeApp = fakeApp(),
+    basePath = "/",
+    counting: VisitCounting | null = null,
+) {
     window.history.replaceState(null, "", path);
     const router = new Router(fake.app.routes, window, basePath, fake.app.startPath ?? null);
-    const app = <App app={fake.app} router={router} preferences={fake.preferences} />;
+    const app = <App app={fake.app} router={router} preferences={fake.preferences} counting={counting} />;
     const view = render(app);
     // The page's code loads lazily; the page is there once its heading is. React holds a page that loads late back for
     // about 300 ms, and a page's first draw in a fresh test worker on a busy CI runner took the rest of the usual second,

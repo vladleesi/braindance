@@ -13,6 +13,7 @@ const POLICY_WORDS: Record<string, string> = {
     "braindance.libraryView": "as a grid or a list",
     "braindance.changelogSeen": "the version whose What’s new page you last opened",
     "braindance.developmentNoteHidden": "whether you closed the note on Home",
+    "braindance.analyticsChoice": "whether you let Braindance count your visits and the day you chose",
 };
 
 /** Keys the store reads or removes for old versions and never writes: the policy has nothing to say about them. */

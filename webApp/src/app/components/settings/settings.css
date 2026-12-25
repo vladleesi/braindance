@@ -972,3 +972,18 @@
         max-width: 100%;
     }
 }
+
+/* A row that opens something in place, as Cookie settings does, is a button that looks like the rows that are links. */
+.bd-settings__link--button {
+    width: 100%;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-size: 0.9375rem;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+}

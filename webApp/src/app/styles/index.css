@@ -7,3 +7,7 @@
 @import "./ui.css";
 @import "./shell.css";
 @import "./browse.css";
+/* Small sheets that several pages use, here because a sheet of its own costs more than its rules. */
+@import "../components/ui/count.css";
+@import "../components/browse/shareButton.css";
+@import "../components/browse/eventSection.css";

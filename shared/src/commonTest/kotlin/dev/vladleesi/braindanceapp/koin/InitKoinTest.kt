@@ -2,6 +2,8 @@
 
 package dev.vladleesi.braindanceapp.koin
 
+import dev.vladleesi.braindanceapp.analytics.Analytics
+import dev.vladleesi.braindanceapp.analytics.AnalyticsGate
 import dev.vladleesi.braindanceapp.data.auth.AuthRemote
 import dev.vladleesi.braindanceapp.data.auth.AuthRepository
 import dev.vladleesi.braindanceapp.data.auth.DeviceName
@@ -47,6 +49,7 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotSame
+import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.time.Duration
 
@@ -81,6 +84,16 @@ class InitKoinTest {
             koin.getAll<SessionEndListener>().count { it === repository },
             "it hears of a session ending once, so the wipe is not done twice",
         )
+    }
+
+    @Test
+    fun thePhonesHaveNoAnalytics() {
+        initKoin(endpoints = AppEndpoints("https://api.test", "https://app.test", "", staging = true))
+        val koin = KoinPlatform.getKoin()
+
+        // Only the web graph registers one, so sign-in reports into Analytics.None and search is built without any.
+        assertNull(koin.getOrNull<Analytics>(), "the real graph of the phones registers no Analytics")
+        assertNull(koin.getOrNull<AnalyticsGate>(), "and no gate")
     }
 
     @Test

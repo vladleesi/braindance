@@ -374,6 +374,24 @@ has the height of a bar (64 px, 28 px type), the lead is 14 px, and the sliced "
 6 px for its trail) leads to Home, 20 px above the rows. From 600 px that button is not drawn, since the header already
 leads into the app. The QR code is a separate image and not part of the page.
 
+**Cookie box (web only).** The WebConsent and WebConsentStates boards: the box that asks whether visits may be counted
+(`components/cookies/`, loaded as a chunk of its own with `cookieBox.css`, and the words in `cookieBoxStrings.ts`). It
+is the popover's shell (`surface`, a 1 px `line`, radius 16, the menu shadow) with 24 px of padding, 20 px on phones, and
+14 px between its parts. It floats above the page and its bars and under tooltips, toasts, dialogs and sheets, never
+blocks the page, and has no scrim. From 600 px it is 440 px wide, 24 px above the bottom edge and on the page's side
+padding. Under 600 px it is 12 px from both edges and 12 px above the tab bar, or above the edge on a page without one.
+It is never taller than the room between the header (73 px, 64 on phones) and the bottom less 24 px, and then the part
+above the buttons scrolls. It fades in and rises 8 px in 0.2 s, and not at all with reduced motion. A toast on phones sits
+above it, and in the wide layout it lifts out of a toast's way. The first question has the square V tile and the strap
+"From the developer", BD at 64 px in the top right corner (14 px from the top, 18 from the right, 14 on phones, with 72
+px kept free for it), the title (20 px, 700), the text (14 px, 1.6, `muted`, the last sentence in `text`), "What gets
+stored" (a 44 px text button that opens two groups with outline tags in place), the two inverse buttons (48 px, the same
+size and weight, No thanks first, stacked under 360 px), and a 12 px line. It has no close button and takes no focus.
+Opened again from Cookie settings (the footer's legal links, and a row in the About group of phone Settings) it shows the
+saved answer and its day, a Close button, no BD, and "Turn off" and "Keep on" or "Keep off" and "Allow analytics", takes
+the focus, and gives it back to what opened it. While the first question is open every other BD on the page is hidden
+and keeps its space (`bd-app--one-bd`).
+
 **Releases and News (web only).** The WebReleases, WebReleaseWeek, WebNews boards and their phone versions. Both have
 the running head, then the title with one outline "Coming soon" tag, the filters (40 px chips) and the page's action
 (44 px), and the planned panel. Releases' head is the month, for example "December 2026", with two 44 px round buttons

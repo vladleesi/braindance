@@ -8,7 +8,9 @@
          meta tag cannot set. The build writes it (webContentSecurityPolicy in build.gradle.kts): scripts and styles
          only from files of this site, plus the one inline theme script below by its hash, requests only to this
          environment's API, and images from the API, IGDB, and YouTube. The game gallery frames YouTube's
-         privacy-enhanced player only after the user presses play. -->
+         privacy-enhanced player only after the user presses play. A build with a Google Analytics measurement ID also
+         allows Google's gtag/js script, by its path alone, and Google's two collection hosts. A build with a Sentry
+         DSN allows that project's ingest host. A build with neither value allows none of them. -->
     <meta http-equiv="Content-Security-Policy" content="%VITE_CSP%">
     <!-- What search engines and link previews read. The production build writes this block for every fixed page, and
          the edge worker for game and giveaway pages, so keep both markers. -->

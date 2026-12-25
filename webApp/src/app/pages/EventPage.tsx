@@ -6,7 +6,6 @@ import { useApp } from "../bridge/AppContext";
 import { useObservable } from "../bridge/useObservable";
 import { GameCover } from "../components/browse/cards";
 import { DatePlate } from "../components/browse/DatePlate";
-import "../components/browse/eventSection.css";
 import { HeadingCount } from "../components/browse/HeadingCount";
 import { usePhoneLayout } from "../components/browse/PageParts";
 import { ShareButton } from "../components/browse/ShareButton";

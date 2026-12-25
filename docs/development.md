@@ -44,6 +44,8 @@ API_FIXTURES=true
   | API | `BACKEND_BASE_URL` (secret) | `STAGING_BACKEND_BASE_URL` (secret) |
   | Web app | `WEB_APP_URL` (variable) | `STAGING_WEB_APP_URL` (variable) |
   | Google web client | `GOOGLE_WEB_CLIENT_ID` (variable) | `STAGING_GOOGLE_WEB_CLIENT_ID` (variable) |
+  | Google Analytics measurement ID (web only, optional) | `GA_MEASUREMENT_ID` (variable) | `STAGING_GA_MEASUREMENT_ID` (variable) |
+  | Sentry DSN (web only, optional) | `SENTRY_WEB_DSN` (variable) | the same variable |
 
   A build without a web app opens no app links. A web build without an API (fixtures aside) starts, makes no
   requests, and shows each page's usual message that it could not load. Android and iOS builds need an API. Setting
@@ -56,6 +58,12 @@ API_FIXTURES=true
   `./gradlew -PAPI_FIXTURES=false -PSTAGING_BACKEND_BASE_URL=http://localhost:8081 :webApp:webDev` and open
   `http://localhost:8080/`. The development server handles direct app links and serves the static 404 for unmatched
   browser URLs. React changes apply at once. Restart it after a Kotlin change.
+
+The last two rows are public identifiers, since the page's source holds them, and a build without them has no visit
+counting and no error reports: no box, no link, no script, and none of their hosts in the page policy. A malformed value
+fails `viteBuild` and `webDev` with a message that names the property, never its value. Pull requests and local builds
+leave them out, so keep them out of `local.properties` too. See
+[Visit counting and error reports](#visit-counting-and-error-reports).
 
 Android Studio adds `sdk.dir` to this file itself; command-line builds without it need `ANDROID_HOME` or `sdk.dir`.
 Gradle properties (`-PAPI_FIXTURES=true`, or `ORG_GRADLE_PROJECT_*` variables) override `local.properties`.
@@ -185,6 +193,11 @@ default content color.
   build's stage (`developmentStage`), so a missing or odd value shows it, and a new stage brings it back once. It is not
   synced with the account. The privacy policy names it, and `privacyStorage.test.ts` fails when a stored key has no
   words there.
+- The web app keeps the answer to whether visits may be counted (`braindance.analyticsChoice`, such as
+  `allow-2026-12-26-1`: the answer, the UTC day it was given, and the version of the box's text, in the web app's
+  preferences only). `AnalyticsChoice` in `core` says what the word means: a No holds for 6 months and an Allow for 12,
+  both counted in calendar months from the day, and an answer given under another text version, from a day to come, or
+  malformed asks again. Unlike the other keys it follows the browser's other tabs.
 
 | Piece | Where | Use |
 | --- | --- | --- |
@@ -635,9 +648,11 @@ web command with the Node.js the Kotlin plugin downloads (`webApp/build.gradle.k
   initial, and the hero's covers. TypeScript never makes a request, reads or writes sign-in or session storage, or
   builds an API address. Biome and the source scan test (`src/app/test/sources.test.ts`) reject network calls, session
   storage, cookies, HTML injection, and `eval` in `src/app`, and allow `localStorage` in `bridge/preferences.ts` alone,
-  which saves `braindance.theme`, `braindance.libraryView`, `braindance.changelogSeen`, and
-  `braindance.developmentNoteHidden` (it also reads `braindance.lightTheme` and removes `braindance.sidebarCollapsed`,
-  which earlier versions wrote) and a test proves it never names a sign-in key.
+  which saves `braindance.theme`, `braindance.libraryView`, `braindance.changelogSeen`,
+  `braindance.developmentNoteHidden`, and `braindance.analyticsChoice` (it also reads `braindance.lightTheme` and
+  removes `braindance.sidebarCollapsed`, which earlier versions wrote) and a test proves it never names a sign-in key.
+  The one cookie exception is `analytics/googleCookies.ts`, which deletes Google Analytics' two cookies and nothing
+  else: `sources.test.ts` compares its code with the function it must be, so any other name, value or read fails.
 - **Words:** the words the web app shares with Android and iOS come from `shared/.../values/strings.xml`.
   `.github/scripts/generate-web-strings.py` writes them into `src/app/generated`, checked in, from the keys of
   `webApp/web-strings.json`, one module for the first download and one each for the sign-in and library pages and Home's
@@ -882,6 +897,57 @@ codex plugin add chrome-devtools-mcp@chrome-devtools-plugins
 
 These steps were exercised only in scratch homes, by adding the pinned marketplaces and, for Codex, removing and adding
 the plugin and restoring a copied approval. No real downgrade was run.
+
+## Visit counting and error reports
+
+The web app counts visits with Google Analytics for the people who allow it, and reports its own errors to Sentry. Both
+are off in a build without their repository variables (see Configure client builds), which is also the off switch: remove
+`GA_MEASUREMENT_ID` or `SENTRY_WEB_DSN`, run the production pipeline again for the same commit, and the new artifact has
+no box, no link, no script, and no host for it in the policy.
+
+- **Counting.** Nothing from Google loads, is stored or is sent until someone presses Allow analytics in the box
+  (`components/cookies/`, loaded as a chunk of its own with its stylesheet). The answer is kept with its day and the
+  version of the box's text (`AnalyticsChoice`), and asks again after 6 months for a No and 12 for an Allow, or when the
+  text changes. Raise `AnalyticsChoice.TEXT_VERSION` in the same change as any change to what is collected, sent or
+  stored, and change the lines in `cookieBoxStrings.ts` and the privacy policy with it: `cookieBoxStrings.test.ts`
+  holds their numbers to the code. Google's script (`analytics/googleAnalytics.ts`) loads after the page has loaded, with
+  every consent type denied first, and then analytics storage granted. The ad settings stay denied, Google signals are
+  off, no user ID or account value is ever passed, and the cookies are host-only and last 13 months
+  (`analytics/cookieLife.ts`). Turn off, No thanks and Undo stop counting at once and delete `_ga` and `_ga_<ID>`.
+  Google's tag batches the events after the first and sends them within 5 seconds or when the page is hidden, and
+  `ga-disable-<ID>` does not call them back, so what was collected in the few seconds before a withdrawal can still
+  arrive (measured with its script, 2026-12-25). The privacy policy says so.
+- **What is sent.** The shared Kotlin code in `core` (`analytics/`) names the events and reports them where the outcome
+  is known, so a phone that counts later sends the same ones under the same names. Only the web counts in 0.41.
+
+  | Event | Parameter | Values | Reported by |
+  | --- | --- | --- | --- |
+  | `page_view` | page address and name | the address without a username or list ID, `AppPage.countedName` | the web page, once for each page opened |
+  | `sign_up`, `login` | `method` | `google`, `apple`, `email`, `passkey` | `AuthRepository`, once for each completed sign-in |
+  | `library_add` | `status` | `playing`, `completed`, `backlog`, `paused`, `dropped`, `wishlist` | `RemoteLibraryRepository`, when the server confirms a game entered the library because of a press |
+  | `search` | `results` | `0`, `1-9`, `10+` | `GameSearchViewModel`, when the server answered a search |
+
+  A new web account that signs up with Google counts as `login`, because the browser comes back through a refresh whose
+  answer does not say that the account is new. Compare `sign_up` by platform.
+- **Add an event** as a class in `AnalyticsEvent`, report it from the shared code that knows the outcome, and add its row
+  to `AnalyticsEventTest`. Never make a search text, a list name or ID, a username, a display name, an email address,
+  an account ID, a token, or a sign-in marker a parameter, or an address's query. The constructors take enums, so a
+  value that is not one of the listed ones does not compile.
+- **Phones.** Android and iOS send nothing in 0.41: their graph registers no `Analytics` (`InitKoinTest.thePhonesHaveNoAnalytics`)
+  and `AuthRepository` and `GameSearchViewModel` report into `Analytics.None`. To count later they need an adapter from
+  `Analytics` to their SDK behind an `AnalyticsGate`, a stored answer through `AnalyticsChoice`, their own row to change
+  it, `screen_view` with `countedName`, the library's report from the sync engine (not inside its database transaction),
+  and the store disclosures.
+- **Errors.** `errors/errorReports.ts` listens for uncaught errors and unhandled rejections, and `report` is for the
+  errors React catches. The first error loads Sentry's client (`errors/sentry.ts`, about 19 KB compressed), so a page
+  without an error never downloads it. At most 5 reports leave one page load. A report is built new from an allowed
+  list (the kind of error, frames in the site's own files, the release, the environment, the commit and the kind of
+  page), and an error without a frame in the site's own files is not sent. Messages are left out, except for
+  `TypeError`, `ReferenceError` and `RangeError` with every address, path and email removed, and React's error number.
+  Reports do not depend on the answer about counting and store nothing in the browser. Source maps are not uploaded: the
+  public ones in `assets/` stay, and a staging error behind Cloudflare Access stays minified.
+- **Tests** run with made-up IDs and answered hosts, never with Google or Sentry: `smoke.test.mjs` answers
+  `googletagmanager.com` with a script that does what Google's does for the page, and keeps every hit and report.
 
 ## Optional independent hosting
 

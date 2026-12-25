@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
-import "../ui/shimmer.css";
 import "./gameHero.css";
 import type { GameBadgeView, GamePage, GameScreen, VersionChip } from "braindance";
 import { type ReactNode, type SyntheticEvent, useLayoutEffect, useRef, useState } from "react";

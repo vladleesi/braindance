@@ -12,43 +12,39 @@ The Braindance API is versioned and released separately.
 ### Highlights
 
 - **One look on every page.** Slanted tags, large italic numbers, and covers that light up when you point at them.
+- **Home and About, start to end.** A big headline opens them, and BD, the mascot, waits at the bottom of the page.
 - **A new Links page.** `braindancegg.com/links` lists every place to follow Braindance.
 
 ### Web
 
-- Yellow tags mark what stands out, such as ranks, Out today, Ends tomorrow, Live now, and New. Quiet states, such as
-  Coming soon and Public, are outlined.
-- The layout follows your window in steps, from a small phone to a large monitor. From 600 px wide, the header shows all
-  five links, and in a narrower window Search is a button that opens the field.
-- Home's banner shows how many games come out this week, free giveaways, and live events, with three covers from Popular
-  right now and Most anticipated in their real places. A note under it says Braindance is in alpha, and stays closed
-  once you close it.
-- A game's page has a new top: the cover stands on a flat picture, with the title, the date, and your button under it.
-  Wishlist works in place, and its heart fills pink. Add to collection stays while a game is only on your wishlist.
-- Releasing this week keeps each day's date in view while you scroll its games.
-- Giveaway cards say when a giveaway ends tomorrow and what kind it is. One that has ended links to the current ones.
-- Events without a picture show their date as a large number.
+- Yellow tags mark what stands out, such as ranks, Out today, Ends tomorrow, Live now, and New.
+- Pages fit your window in steps, from a small phone to a large monitor. In a narrow window Search is a button that
+  opens the field, and the Library's side column sits above your games. Pages stay readable when your browser's text is
+  twice as large.
+- Home shows how many games come out this week, free giveaways, and live events, with three covers from Popular right
+  now and Most anticipated. A note says Braindance is in alpha, and stays closed once you close it.
+- A game's page has a new top, with the title, the date, and your button under the picture. Wishlist works in place, and
+  its heart fills pink. Add to collection stays while a game is only on your wishlist.
+- Giveaway cards say what kind each one is and when it ends tomorrow. A giveaway that has ended links to the current
+  ones, and an event without a picture shows its date as a large number.
 - Search, Popular right now, Most anticipated, Giveaways, and Events show their count beside the title.
-- The Library's side column moves above your games in a narrow window.
-- Releases and News say Coming soon once, and BD, the mascot, keeps you company there and on Page not found.
+- The Links page has YouTube, Discord, Reddit, X, Bluesky, Threads, GitHub, and email. On a phone it also has a button
+  that opens Braindance.
 - Sign-in and security in Settings has its own Sign out button, for this device only.
-- The new Links page lists YouTube, Discord, Reddit, X, Bluesky, Threads, GitHub, and email. On a phone it also has a
-  button that opens Braindance.
-- Changing a game's status, removing it, and Undo now check the game first. If another device has given it a different
-  status, that status stays, and a message says your change wasn't saved. Undo after an add removes only an entry your
-  page added.
-- Home and About open with a big italic headline whose last line has the logo's colourful echo, on a dark plate in both
-  themes. Home's banner is dark in the light theme too, and grows taller to hold it.
-- Home and About end with a closing card, "You scrolled all the way down. Respect.", with BD on its edge and a button
-  to Explore games.
-- About no longer ends with small print. The credit to IGDB and GamerPower, and that Braindance isn't affiliated with
-  IGDB, Twitch or GamerPower, are in the FAQ answer about where the data comes from.
-- Page not found says "This page rage-quit." with a giant 404 behind it, on the plain error page too.
-- Pages stay readable when your browser's text is twice as large, and Tab no longer stops behind a phone's bottom bar.
+- If another device has changed a game's status, your older page no longer overwrites it when you change the status,
+  remove the game, or press Undo. A message says your change wasn't saved.
+- The credit to IGDB and GamerPower moved from the end of About to the FAQ answer about where the data comes from.
+- Page not found now says "This page rage-quit."
+- Braindance asks once, in a small box that never blocks the page, whether it may count your visits with Google
+  Analytics. Nothing loads from Google unless you choose Allow analytics. Change your mind under Cookie settings, at the
+  bottom of the page or in Settings on a phone. Braindance asks again 6 months after a no and 12 months after a yes.
+- When something breaks, the web app sends an error report without your account, the page's address, or anything you
+  typed.
 
 ### Website and documentation
 
-- The privacy policy says the web app remembers in your browser whether you closed the note on Home.
+- The privacy policy explains visit counting, error reports, and what the web app keeps in your browser. The list of
+  services names Google Analytics and Sentry.
 - The code of Braindance stays readable on GitHub, but it is no longer open source: all rights are reserved. Versions
   up to 0.40.1 stay under the MPL-2.0 license.
 

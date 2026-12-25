@@ -5,7 +5,6 @@ import { useId } from "react";
 import { useApp } from "../bridge/AppContext";
 import { useObservable } from "../bridge/useObservable";
 import { EventArt } from "../components/browse/cards";
-import "../components/browse/eventSection.css";
 import { CardGrid, GridSkeleton } from "../components/browse/collections";
 import { groupEvents } from "../components/browse/groupEvents";
 import { HeadingCount } from "../components/browse/HeadingCount";

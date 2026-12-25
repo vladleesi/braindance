@@ -3,7 +3,7 @@
 /**
  * The number after a section's heading, a muted numeral. It stays outside the h2, so the section keeps its name, and
  * its word is hidden text, so a screen reader hears "5 events" and sighted readers see the number alone. Its look is
- * `eventSection.css`, which the pages that draw it load.
+ * `eventSection.css`, which loads with the base styles.
  */
 export function HeadingCount({ count, word }: { count: number; word: string }) {
     return (

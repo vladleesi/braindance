@@ -232,3 +232,17 @@ Failure messages need the repository secret `DISCORD_OPS_WEBHOOK_URL`: a webhook
 release announcement webhook. Optional repository variables, each unset after use: `NOTIFY_STAGING_FAILURES=true`
 posts staging failures too, and `WEB_API_VERSION_GATE_OVERRIDE` set to a master commit's full hash lets that commit's
 web publication proceed while the API gives no usable answer.
+
+The web app's visit counting and error reports have three optional repository variables, which are public identifiers:
+`GA_MEASUREMENT_ID` (production), `STAGING_GA_MEASUREMENT_ID` (staging), and `SENTRY_WEB_DSN` (both). A build without
+one has the matching part switched off, and removing a variable and building again is the off switch. Pull request builds
+never read them. The production deployment check reads the page policy, which names the matching hosts only when a
+variable is set. Set the staging ones first, try the box and the errors on staging, and set the production ID last.
+
+The privacy text and the box describe what the Google Analytics and Sentry projects are set to do, so those settings are
+steps of setting an ID, and checking them again is a step of any later change to a property or project. Before an ID is
+set, in the Google Analytics property: turn enhanced measurement off, turn Google signals off, set event data retention
+to 2 months, and register two event-scoped custom dimensions, `status` and `results`. In the Sentry project: turn
+storing IP addresses off, keep data scrubbing on, keep event retention at 90 days or less, and keep the project in the
+EU region. Then open the staging app, allow analytics and check the Realtime report and one Sentry test error. A
+property or project created later, or one whose settings are reset, needs the same steps before its ID is set.

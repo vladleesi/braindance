@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: LicenseRef-All-Rights-Reserved */
 
-/* A list of events and a game list under an event: a section and its count. It loads with both pages. */
+/* A list of events and a game list under an event: a section and its count. It loads with the base styles. */
 
 .bd-count-header {
     display: flex;

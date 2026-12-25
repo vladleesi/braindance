@@ -644,6 +644,37 @@ val webAppOriginProblem: String? =
         .takeUnless {
             webAppOrigin.isEmpty() || Regex("""^https://[A-Za-z0-9.-]+(:\d{1,5})?$""").matches(webAppOrigin)
         }
+// Visit counting and error reports are off in every build that has no value for them, so a contributor's build, a
+// pull request's and the one without the repository variables behave as before. Both values are public by design:
+// they sit in the page's source. The production build reads the production measurement ID and every other build the
+// staging one, so a staging page never counts into the production property.
+val webMeasurementIdProperty = if (webStaging) "STAGING_GA_MEASUREMENT_ID" else "GA_MEASUREMENT_ID"
+val webMeasurementIdPattern = Regex("""^G-[A-Z0-9]{4,20}$""")
+val webSentryDsnPattern = Regex("""^https://[0-9a-f]{32}@(o\d+\.ingest\.de\.sentry\.io)/\d+$""")
+val webMeasurementIdValue: String = webProperty(webMeasurementIdProperty)
+val webSentryDsnValue: String = webProperty("SENTRY_WEB_DSN")
+// The page-facing values, empty for a malformed one so that it reaches neither the page nor the policy. Android and
+// iOS builds also configure this project, so the problem fails only viteBuild and webDev, as webAppOriginProblem does.
+// The message names the property and never its value.
+val webMeasurementId: String = webMeasurementIdValue.takeIf { webMeasurementIdPattern.matches(it) }.orEmpty()
+val webSentryDsn: String = webSentryDsnValue.takeIf { webSentryDsnPattern.matches(it) }.orEmpty()
+val webSentryOrigin: String =
+    webSentryDsnPattern
+        .matchEntire(webSentryDsn)
+        ?.groupValues
+        ?.get(1)
+        ?.let { host -> "https://$host" }
+        .orEmpty()
+val webMeasurementIdProblem: String? =
+    "$webMeasurementIdProperty must be empty or a Google Analytics measurement ID such as G-ABC1234567."
+        .takeUnless { webMeasurementIdValue.isEmpty() || webMeasurementId.isNotEmpty() }
+val webSentryDsnProblem: String? =
+    (
+        "SENTRY_WEB_DSN must be empty or a Sentry DSN of the EU region, such as " +
+            "https://<key>@o<number>.ingest.de.sentry.io/<number>."
+    ).takeUnless { webSentryDsnValue.isEmpty() || webSentryDsn.isNotEmpty() }
+val webReportingProblem: String? =
+    listOfNotNull(webMeasurementIdProblem, webSentryDsnProblem).joinToString(" ").ifEmpty { null }
 // The commit this build comes from, shown by staging builds next to the version, as the shared module takes it: CI
 // passes it, local builds read Git, and anything but 12 hexadecimal characters is left out.
 val webSourceCommit: String =
@@ -687,7 +718,11 @@ val webThemeScriptHash: String = webInlineScripts.singleOrNull()?.let(::inlineSc
 val webContentSecurityPolicy: String =
     listOf(
         "default-src 'self'",
-        "script-src 'self' 'sha256-$webThemeScriptHash'",
+        // Google's script only by its path: the host's other file, gtm.js, runs any public Tag Manager container.
+        listOfNotNull(
+            "script-src 'self' 'sha256-$webThemeScriptHash'",
+            "https://www.googletagmanager.com/gtag/js".takeIf { webMeasurementId.isNotEmpty() },
+        ).joinToString(" "),
         "style-src 'self'",
         listOfNotNull(
             "img-src 'self'",
@@ -696,7 +731,14 @@ val webContentSecurityPolicy: String =
             "https://images.igdb.com",
             "https://i.ytimg.com",
         ).joinToString(" "),
-        listOfNotNull("connect-src 'self'", backendOrigin.ifEmpty { null }).joinToString(" "),
+        // The API stays the first source after 'self': verify_web_deploy.py and the journeys name the other hosts.
+        listOfNotNull(
+            "connect-src 'self'",
+            backendOrigin.ifEmpty { null },
+            "https://www.google-analytics.com".takeIf { webMeasurementId.isNotEmpty() },
+            "https://region1.google-analytics.com".takeIf { webMeasurementId.isNotEmpty() },
+            webSentryOrigin.ifEmpty { null },
+        ).joinToString(" "),
         "frame-src https://www.youtube-nocookie.com",
         "font-src 'self'",
         "object-src 'none'",
@@ -715,6 +757,8 @@ val viteEnvironment: Map<String, String> =
         "VITE_APP_VERSION" to version.toString(),
         "VITE_SOURCE_COMMIT" to webSourceCommit,
         "VITE_CSP" to webContentSecurityPolicy,
+        "VITE_GA_MEASUREMENT_ID" to webMeasurementId,
+        "VITE_SENTRY_DSN" to webSentryDsn,
         // Whether the build bundles the sample images of API fixtures (see vite.config.ts).
         "BRAINDANCE_API_FIXTURES" to webApiFixtures.toString(),
     )
@@ -893,9 +937,11 @@ val viteBuild =
             dependsOn(npmCi, productionLibraryTask, webStatic)
             val originProblem = webAppOriginProblem
             val scriptProblem = webThemeScriptProblem
+            val reportingProblem = webReportingProblem
             doFirst {
                 check(originProblem == null) { originProblem.orEmpty() }
                 check(scriptProblem == null) { scriptProblem.orEmpty() }
+                check(reportingProblem == null) { reportingProblem.orEmpty() }
             }
             val environmentValues = viteEnvironment
             environment(environmentValues)
@@ -1188,9 +1234,11 @@ registerNodeTask(
         dependsOn(npmCi, "jsBrowserDevelopmentLibraryDistribution", webStatic)
         val originProblem = webAppOriginProblem
         val scriptProblem = webThemeScriptProblem
+        val reportingProblem = webReportingProblem
         doFirst {
             check(originProblem == null) { originProblem.orEmpty() }
             check(scriptProblem == null) { scriptProblem.orEmpty() }
+            check(reportingProblem == null) { reportingProblem.orEmpty() }
         }
         environment(viteEnvironment)
         environment(libraryVariable, "build/dist/js/developmentLibrary")

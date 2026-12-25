@@ -234,12 +234,11 @@
 
 /* In the dark theme a link's underline turns cyan on hover, and links that are always underlined
    rest on a quiet line. */
-:root:not([data-theme="light"]) :is(.bd-button--text, .bd-text-link, .bd-auth-link, .bd-credit, .bd-detail-origin a) {
+:root:not([data-theme="light"]) :is(.bd-button--text, .bd-text-link, .bd-auth-link, .bd-credit) {
     text-decoration-color: var(--bd-divider);
 }
 
-:root:not([data-theme="light"])
-    :is(.bd-button--text, .bd-text-link, .bd-auth-link, .bd-credit, .bd-detail-origin a):hover {
+:root:not([data-theme="light"]) :is(.bd-button--text, .bd-text-link, .bd-auth-link, .bd-credit):hover {
     text-decoration-color: var(--bd-cyan);
 }
 
@@ -946,6 +945,21 @@
 
 .bd-page-loading .bd-loader-status {
     padding-top: 120px;
+}
+
+/*
+ * The light that sweeps across content about to change, such as the game page's sections while another version loads
+ * and the library's games while a new sort or search reads them again. Each page draws the sweep over its own parts
+ * with a gradient in --bd-shimmer moved by this animation. Reduced motion stops it, as it stops every animation.
+ */
+@keyframes bd-shimmer {
+    from {
+        background-position: 100% 0;
+    }
+
+    to {
+        background-position: 0 0;
+    }
 }
 
 @keyframes bd-progress {

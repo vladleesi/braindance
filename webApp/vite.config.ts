@@ -23,6 +23,8 @@ export default defineConfig({
     publicDir,
     // Only the VITE_* values Gradle sets reach the app; no .env file is read.
     envDir: false,
+    // Sentry's library keeps its debug logging and tracing code unless a build says it does not need them.
+    define: { __SENTRY_DEBUG__: "false", __SENTRY_TRACING__: "false" },
     plugins: [react(), developmentPolicy(), notFoundPages(), fixtureImagesOnlyInFixtureBuilds()],
     resolve: {
         alias: [

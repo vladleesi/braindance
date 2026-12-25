@@ -2,6 +2,8 @@
 
 package dev.vladleesi.braindanceapp.data.library
 
+import dev.vladleesi.braindanceapp.analytics.Analytics
+import dev.vladleesi.braindanceapp.analytics.AnalyticsEvent
 import dev.vladleesi.braindanceapp.data.auth.AuthState
 import dev.vladleesi.braindanceapp.data.auth.SessionEndListener
 import dev.vladleesi.braindanceapp.logger.BLogger
@@ -60,6 +62,8 @@ class RemoteLibraryRepository(
     private val endSession: suspend (userId: String) -> Unit,
     private val scope: CoroutineScope,
     private val timeSource: TimeSource = TimeSource.Monotonic,
+    /** Told when the server confirms that a game entered the library because of a press here. See [runEntryWork]. */
+    private val analytics: Analytics = Analytics.None,
 ) : LibraryRepository,
     SessionEndListener {
     private var owner: String? = null
@@ -623,6 +627,7 @@ class RemoteLibraryRepository(
                     countConfirmed(before?.standing, standing)
                     if (work.desired == intent) work.desired = null
                     confirmWrite()
+                    reportAdd(round)
                 }
                 is Sent.Failed ->
                     when (val settled = settleEntry(round, work, outcome.problem)) {
@@ -643,6 +648,21 @@ class RemoteLibraryRepository(
             work.job = null
             if (work.desired == null) finishEntryWork(gameId)
         }
+    }
+
+    /**
+     * Reports a library add once the server confirmed it. A game the tab knew was outside the library may only be
+     * created, so a confirmed save of [round] means the server made the entry for this press. It is judged by what the
+     * tab knew when the press began ([EntryRound.known]), never by what a read says meanwhile, since a read that lands
+     * during the request can already show an entry that another device made. An Undo, a move between statuses, and a
+     * removal report nothing. Two differences are accepted: an add whose answer was lost and that the repository then
+     * finds on the server is not counted, because it cannot tell whose entry it is, and a move of a game that another
+     * device removed meanwhile is not counted either.
+     */
+    private fun reportAdd(round: EntryRound) {
+        val status = round.intent.status ?: return
+        if (round.intent.isUndo || round.known?.standing != GameStanding.NotInLibrary) return
+        analytics.track(AnalyticsEvent.LibraryAdd(status))
     }
 
     /** The entry as the server holds it after the write, or null when it was removed. */
@@ -1186,7 +1206,7 @@ class RemoteLibraryRepository(
     private fun undoEntry(plan: UndoPlan.Entry) {
         when (visibleRecord(plan.gameId)?.standing) {
             plan.intent.standing -> Unit
-            plan.from -> submitEntry(plan.gameId, plan.intent)
+            plan.from -> submitEntry(plan.gameId, plan.intent.copy(isUndo = true))
             else -> post(LibraryNoticeContent.Failed(LibraryFailure.Other), undo = null)
         }
     }
@@ -1447,12 +1467,14 @@ private fun GameState.toConfirmed(readAt: TimeMark?): Confirmed =
 
 /**
  * What an entry should become: [status] null removes it. [restoreFields] puts back what a removal cleared. [undoesAdd]
- * marks the removal that takes back an add, which deletes only the entry that add created.
+ * marks the removal that takes back an add, which deletes only the entry that add created. [isUndo] marks every change
+ * that an Undo makes, so that taking back a removal is not counted as an add.
  */
 private data class EntryIntent(
     val status: LibraryStatus?,
     val restoreFields: Boolean = false,
     val undoesAdd: Boolean = false,
+    val isUndo: Boolean = false,
 ) {
     val standing: GameStanding get() = status?.let(::standingOf) ?: GameStanding.NotInLibrary
 }
