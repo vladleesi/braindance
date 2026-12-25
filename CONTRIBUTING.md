@@ -2,7 +2,7 @@
 
 You can help improve Braindance by reporting bugs, suggesting features, sharing usability feedback,
 or contributing code and documentation. You do not need to build the app to give feedback;
-you can use the [web app](https://app.braindancegg.com/).
+you can use the [web app](https://braindancegg.com/).
 Please follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Report a bug

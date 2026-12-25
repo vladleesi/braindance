@@ -397,7 +397,7 @@ Version and changelog rules are in [releases.md](releases.md#version-changes).
 
 ## Links
 
-Every screen a link can open has one address on the Web app, `https://app.braindancegg.com`. `webPathToPage` in
+Every screen a link can open has one address on the Web app, `https://braindancegg.com`. `webPathToPage` in
 `core/.../navigation/AppPage.kt` is the only parser, so the browser, Android, and iOS open the same screen for the
 same link. The web app reads addresses through it, and on Android and iOS `appLinkRoute` in `shared` maps its result
 to a route (`toRoute` in `RoutePages.kt`):
@@ -455,7 +455,7 @@ Without the app, or before the platform has verified the domain, links open in t
   dev.vladleesi.braindanceapp`.
 - **iOS Universal Links:** `ContentView.swift` forwards links to the shared code, but iOS hands them to the app only
   once a paid Apple Developer team signs it with the Associated Domains entitlement
-  (`applinks:app.braindancegg.com`, set through `CODE_SIGN_ENTITLEMENTS`). The Web app must then also serve
+  (`applinks:braindancegg.com`, set through `CODE_SIGN_ENTITLEMENTS`). The Web app must then also serve
   `.well-known/apple-app-site-association` with the team's app ID and `Content-Type: application/json`, through a
   `_headers` rule.
 
@@ -505,7 +505,7 @@ each page's HTML head. Every address therefore gets its own title, description, 
 
 - **Fixed pages:** `webPages` in `webApp/build.gradle.kts` holds their titles and descriptions, and the module of the
   page code each opens (`pageModule`). The build copies the final `index.html` for each, replacing the tags between its
-  `page-meta` markers, and writes `sitemap.xml`. `WEB_PUBLIC_URL` (default `https://app.braindancegg.com`) sets the
+  `page-meta` markers, and writes `sitemap.xml`. `WEB_PUBLIC_URL` (default `https://braindancegg.com`) sets the
   canonical and image addresses.
 - **Page code:** each fixed page also names its own code. `webDistribution` reads Vite's manifest, which it does not
   deploy, and writes `<link rel="modulepreload">` links between `page-code` markers right before the end of the head:

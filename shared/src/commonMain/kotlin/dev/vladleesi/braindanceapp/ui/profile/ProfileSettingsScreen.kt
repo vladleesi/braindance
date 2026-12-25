@@ -534,7 +534,7 @@ internal fun ProfileSettingsPreview() {
                     messages = emptyMap(),
                     form = FormSave.Idle,
                 ),
-            host = "app.braindancegg.com",
+            host = "braindancegg.com",
             onBackButtonPressed = {},
             onManageLists = {},
             onSave = { _, _, _ -> },

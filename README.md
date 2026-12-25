@@ -11,7 +11,7 @@
 Popular and upcoming games, similar titles and free giveaways — in one place.<br>
 Open-source clients for **Android · iOS · Web**.
 
-**[braindancegg.com](https://braindancegg.com/)** &nbsp;·&nbsp; **[Open the web app](https://app.braindancegg.com/)**
+**[Open the web app](https://braindancegg.com/)**
 &nbsp;·&nbsp; [Report a bug](https://github.com/vladleesi/braindance/issues/new?template=bug_report.md)
 &nbsp;·&nbsp; [Contribute](CONTRIBUTING.md)
 
@@ -45,16 +45,16 @@ the web.
 - **Your library.** Keep a private library with statuses, a wishlist, and your own lists. On Android and iOS it works
   offline and syncs when you are back online.
 
-Accounts are part of this checkout. The [web app](https://app.braindancegg.com/) follows published releases.
+Accounts are part of this checkout. The [web app](https://braindancegg.com/) follows published releases.
 
 **Coming next:** store library sync, a release calendar, tag filters, and a news feed you can customize. See the
-[roadmap](https://braindancegg.com/#roadmap).
+[roadmap](https://braindancegg.com/roadmap).
 
 ## 📱 Platforms
 
 | Platform | Availability |
 | --- | --- |
-| **Web** | [Open the web app](https://app.braindancegg.com/) in an up-to-date browser. |
+| **Web** | [Open the web app](https://braindancegg.com/) in an up-to-date browser. |
 | **Android and iOS** | Build from source. Store releases are planned. |
 
 The version of this checkout is [0.40.1](https://github.com/vladleesi/braindance/releases/tag/app-v0.40.1).
