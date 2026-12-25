@@ -72,6 +72,9 @@ const SHELVES_WITH_CARDS = `[...document.querySelectorAll('${SHELF}')]
 const LOAD_MORE = `[...document.querySelectorAll('main button')].some((b) => b.textContent.trim() === 'Load more')`;
 const TRY_AGAIN_COUNT = `[...document.querySelectorAll('main button')]
     .filter((b) => b.textContent.trim() === 'Try again').length`;
+// A page the app itself drew. Home's page file has a heading before any code arrives, under an empty bar of its own, and
+// an error or a press that early finds no app to take it.
+const APP_DRAWN = "!!document.querySelector('h1') && !document.querySelector('.bd-home-frame__bar')";
 // What the browser logs when the API cannot be reached.
 const API_FAILURE = /Failed to load resource: net::ERR_/;
 // The live mode waits longer for real data, and searches once for a fixed word.
@@ -1911,7 +1914,8 @@ function countingJourneys() {
             for (const answer of answers) {
                 assert.ok(answer.left >= frame.left - 0.5 && answer.right <= frame.right + 0.5, `${width}: ${answer.text} is inside the box`);
             }
-            assert.equal(await page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth"), 0, `${width}: no sideways scroll`);
+            // Tried, not computed: where a scrollbar takes room, the root's two widths can differ on a page that fits.
+            assert.equal(await page.evaluate("(() => { scrollTo(200, scrollY); const moved = scrollX; scrollTo(0, scrollY); return moved; })()"), 0, `${width}: no sideways scroll`);
             // Side by side while both fit with their words on one line each, stacked with No thanks first when not: at
             // 320 px with 200% text the two cannot share a row.
             const sameRow = Math.abs(no.top - yes.top) < 1;
@@ -2155,13 +2159,13 @@ async function openPage(width, allowedErrors, sameContextAs = null, unanswered =
     page.open = async (path, condition = "true", status = 200) => {
         expectedStatus = new Map([[new URL(path, base).pathname, status]]);
         await page.send("Page.navigate", { url: base + path });
-        await page.settle(`!!document.querySelector('h1') && (${condition})`);
+        await page.settle(`${APP_DRAWN} && (${condition})`);
         return status;
     };
     page.reload = async () => {
         await page.send("Page.reload");
         await sleep(100);
-        await page.settle("!!document.querySelector('h1')");
+        await page.settle(APP_DRAWN);
     };
     page.back = async (condition) => {
         await page.evaluate("history.back()");
