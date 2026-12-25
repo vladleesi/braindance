@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { strings } from "../strings";
 import { type FakeApp, fakeApp, searchView } from "../testing/fakes";
 import { media } from "../testing/media";
-import { nextPopState, renderApp } from "../testing/render";
+import { findPage, nextPopState, renderApp } from "../testing/render";
 
 // The state table of the header's search. W is a window of 1024 px or more, where the field is always there. Under
 // 1024 px: C0 is closed (a round button), C1 open and empty, C2 open with text, and R open on Discover's results.
@@ -314,7 +314,7 @@ describe("A page change under the compact header", () => {
     it("puts an empty field away", async () => {
         const { router } = await openField();
         act(() => router.navigate("/releases"));
-        await screen.findByRole("heading", { level: 1, name: strings.pages.Releases });
+        await findPage(strings.pages.Releases);
         expect(field()).toBeNull();
         expect(findButton()).toBeTruthy();
     });
@@ -324,7 +324,7 @@ describe("A page change under the compact header", () => {
         const { router } = await openField("/", fake);
         await userEvent.type(field() as HTMLElement, "ab");
         act(() => router.navigate("/releases"));
-        await screen.findByRole("heading", { level: 1, name: strings.pages.Releases });
+        await findPage(strings.pages.Releases);
         expect(field()).toBeNull();
         expect(fake.search.get().text).toBe("ab");
         await userEvent.click(findButton() as HTMLElement);
@@ -340,7 +340,7 @@ describe("A page change under the compact header", () => {
         await screen.findByRole("heading", { level: 1 });
         expect(field()?.value).toBe("blade");
         act(() => router.navigate("/releases"));
-        await screen.findByRole("heading", { level: 1, name: strings.pages.Releases });
+        await findPage(strings.pages.Releases);
         // The search still holds results, but Releases does not show them.
         expect(field()).toBeNull();
         const back = nextPopState();

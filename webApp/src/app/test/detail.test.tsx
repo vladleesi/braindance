@@ -41,7 +41,7 @@ import {
 } from "../testing/fakes";
 import { media } from "../testing/media";
 import { expectCompactPicture, expectPlainImage } from "../testing/pictures";
-import { nextPopState, renderApp } from "../testing/render";
+import { findPage, nextPopState, renderApp } from "../testing/render";
 
 type Opener = "openGame" | "openGiveaway" | "openEvent";
 
@@ -188,7 +188,7 @@ describe("Game page", () => {
         const fake = fakeApp();
         await renderLoading("/games/42", fake);
         act(() => last(fake.games).state.set(gameView(DetailPhase.Ready, gamePage())));
-        expect(await screen.findByRole("heading", { level: 1, name: "Phantom Blade Zero" })).toBeTruthy();
+        expect(await findPage("Phantom Blade Zero")).toBeTruthy();
         expect(fake.app.openGame).toHaveBeenCalledTimes(1);
     });
 

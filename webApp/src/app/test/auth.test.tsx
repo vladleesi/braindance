@@ -40,7 +40,7 @@ import {
     signInView,
 } from "../testing/fakes";
 import { media } from "../testing/media";
-import { renderApp } from "../testing/render";
+import { findPage, renderApp } from "../testing/render";
 
 const SECRET = "correct horse battery staple";
 
@@ -107,7 +107,7 @@ function main() {
 async function openSecurityFromTheMenu() {
     await userEvent.click(screen.getByRole("button", { name: strings.account }));
     await userEvent.click(screen.getByRole("link", { name: strings.settings }));
-    await screen.findByRole("heading", { level: 1, name: strings.pages.Settings });
+    await findPage(strings.pages.Settings);
     await userEvent.click(
         within(screen.getByRole("navigation", { name: settingsStrings.sections })).getByRole("link", {
             name: settingsStrings.security,
@@ -151,7 +151,7 @@ describe("Sign-in", () => {
         await renderApp("/popular", fake);
         await userEvent.click(screen.getByRole("button", { name: strings.account }));
         await userEvent.click(screen.getByRole("link", { name: strings.signIn }));
-        await screen.findByRole("heading", { level: 1, name: authStrings.auth.titles.Options });
+        await findPage(authStrings.auth.titles.Options);
         expect(fake.app.openSignIn).toHaveBeenCalledWith("/popular");
     });
 

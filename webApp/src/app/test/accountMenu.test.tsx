@@ -14,7 +14,7 @@ import { Router } from "../router/router";
 import { strings } from "../strings";
 import { type FakeApp, fakeApp, sessionView } from "../testing/fakes";
 import { media } from "../testing/media";
-import { PAGE_LOAD_TIMEOUT_MS, renderApp } from "../testing/render";
+import { findPage, renderApp } from "../testing/render";
 
 function accountButton(): HTMLElement {
     return screen.getByRole("button", { name: strings.account });
@@ -379,7 +379,7 @@ describe("Account menu dismissal", () => {
         expect(window.location.pathname).toBe("/changelog");
         expect(isOpen()).toBe(false);
         // The changelog's code loads lazily, so the menu opens again over the page once it is there.
-        await screen.findByRole("heading", { level: 1, name: strings.changelog }, { timeout: PAGE_LOAD_TIMEOUT_MS });
+        await findPage(strings.changelog);
 
         await userEvent.click(accountButton());
         await userEvent.click(within(menu()).getByRole("link", { name: new RegExp(strings.contactSupport) }));

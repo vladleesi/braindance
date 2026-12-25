@@ -19,7 +19,7 @@ import {
 } from "../testing/fakes";
 import { media } from "../testing/media";
 import { profileSettingsView, userView } from "../testing/profileFakes";
-import { renderApp } from "../testing/render";
+import { findPage, renderApp } from "../testing/render";
 
 const main = () => within(screen.getByRole("main"));
 
@@ -162,7 +162,7 @@ describe("The running head of Settings", () => {
         expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
 
         await userEvent.click(back);
-        expect(await screen.findByRole("heading", { level: 1, name: strings.pages.Settings })).toBeTruthy();
+        expect(await findPage(strings.pages.Settings)).toBeTruthy();
         expect(window.location.pathname).toBe("/settings");
         expect(heads()).toEqual([settingsStrings.kicker]);
     });

@@ -33,6 +33,11 @@ export async function renderApp(
     return { ...view, router, fake };
 }
 
+/** Waits for another page that a test opened, whose code may still load. See [PAGE_LOAD_TIMEOUT_MS]. */
+export function findPage(name: string | RegExp): Promise<HTMLElement> {
+    return screen.findByRole("heading", { level: 1, name }, { timeout: PAGE_LOAD_TIMEOUT_MS });
+}
+
 /** Resolves on the browser's next popstate, which jsdom fires after history.back() or forward(). */
 export function nextPopState(): Promise<PopStateEvent> {
     return new Promise((resolve) => window.addEventListener("popstate", resolve, { once: true }));

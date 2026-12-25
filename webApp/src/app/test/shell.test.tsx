@@ -9,7 +9,7 @@ import { settingsStrings } from "../components/settings/settingsStrings";
 import { strings } from "../strings";
 import { fakeApp, homeView } from "../testing/fakes";
 import { media } from "../testing/media";
-import { nextPopState, renderApp } from "../testing/render";
+import { findPage, nextPopState, renderApp } from "../testing/render";
 
 /** A tab of the header's main navigation; the footer links to the same pages. */
 function tab(name: string): HTMLElement {
@@ -33,7 +33,7 @@ describe("Links", () => {
         expect(window.location.pathname).toBe("/discover");
         expect(window.history.length).toBe(length + 1);
         expect(router.getLocation().page?.kind.name).toBe("Discover");
-        expect(await screen.findByRole("heading", { level: 1, name: strings.pages.Discover })).toBeTruthy();
+        expect(await findPage(strings.pages.Discover)).toBeTruthy();
     });
 
     it("leave clicks with a modifier or another button to the browser", async () => {
@@ -70,14 +70,14 @@ describe("Titles", () => {
     it("name each page once known, and show Braindance before that", async () => {
         await renderApp("/");
         await userEvent.click(tab(strings.navigation.library));
-        await screen.findByRole("heading", { level: 1, name: strings.pages.Library });
+        await findPage(strings.pages.Library);
         await waitFor(() => expect(document.title).toBe(`${strings.pages.Library} | Braindance`));
     });
 
     it("go back to the page's own title after Back", async () => {
         await renderApp("/");
         await userEvent.click(tab(strings.navigation.news));
-        await screen.findByRole("heading", { level: 1, name: strings.pages.News });
+        await findPage(strings.pages.News);
         const popped = nextPopState();
         window.history.back();
         await popped;
@@ -100,7 +100,7 @@ describe("Focus", () => {
         expect(document.activeElement).toBe(document.body);
 
         await userEvent.click(tab(strings.navigation.releases));
-        const heading = await screen.findByRole("heading", { level: 1, name: strings.pages.Releases });
+        const heading = await findPage(strings.pages.Releases);
         await waitFor(() => expect(document.activeElement).toBe(heading));
     });
 
@@ -199,7 +199,7 @@ describe("Semantics", () => {
         act(() => media.set({ desktop: true }));
         await userEvent.click(screen.getByRole("button", { name: strings.account }));
         await userEvent.click(screen.getByRole("link", { name: strings.signIn }));
-        await screen.findByRole("heading", { level: 1, name: strings.pages.SignIn });
+        await findPage(strings.pages.SignIn);
         expect(screen.queryByRole("navigation", { name: strings.mainNavigation })).toBeNull();
         expect(screen.getByRole("link", { name: strings.close }).getAttribute("href")).toBe("/popular");
     });

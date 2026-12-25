@@ -38,7 +38,7 @@ import {
 } from "../testing/fakes";
 import { media } from "../testing/media";
 import { expectCompactPicture, expectPlainImage } from "../testing/pictures";
-import { nextPopState, renderApp } from "../testing/render";
+import { findPage, nextPopState, renderApp } from "../testing/render";
 
 afterEach(() => {
     vi.useRealTimers();
@@ -372,12 +372,12 @@ describe("Home", () => {
         await renderApp("/", fake);
         const home = only(fake.homes);
         await userEvent.click(screen.getAllByRole("link", { name: /^See all/ })[0] as HTMLElement);
-        await screen.findByRole("heading", { level: 1, name: strings.lists.Popular });
+        await findPage(strings.lists.Popular);
         expect(home.dispose).not.toHaveBeenCalled();
         const popped = nextPopState();
         window.history.back();
         await popped;
-        await screen.findByRole("heading", { level: 1, name: strings.home.title });
+        await findPage(strings.home.title);
         expect(fake.homes).toHaveLength(1);
         expect(home.dispose).not.toHaveBeenCalled();
     });
@@ -490,7 +490,7 @@ describe("Discover", () => {
             }),
         );
         expect(fake.searchCalls.clear).toHaveBeenCalledTimes(1);
-        await screen.findByRole("heading", { level: 1, name: strings.pages.Discover });
+        await findPage(strings.pages.Discover);
     });
 
     it("loads more results through Kotlin once per press, and retries a failed search", async () => {
@@ -659,12 +659,12 @@ describe("Lists", () => {
         media.desktop = false;
         await renderApp("/");
         await userEvent.click(screen.getAllByRole("link", { name: /^See all/ })[0] as HTMLElement);
-        await screen.findByRole("heading", { level: 1, name: strings.lists.Popular });
+        await findPage(strings.lists.Popular);
         expect(screen.queryByRole("banner")).toBeNull();
         const popped = nextPopState();
         await userEvent.click(screen.getByRole("link", { name: strings.back }));
         await popped;
-        await screen.findByRole("heading", { level: 1, name: strings.home.title });
+        await findPage(strings.home.title);
         expect(window.location.pathname).toBe("/");
     });
 });
