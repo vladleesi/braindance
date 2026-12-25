@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: MPL-2.0
+# SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 """Fail CI when CodeQL reports high or critical security findings, or a rule that always blocks, apart from reviewed
 exceptions."""

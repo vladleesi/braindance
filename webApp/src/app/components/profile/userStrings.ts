@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 // The words of a public profile (WebUser and the boards beside it). They load with the profile's page, outside the
 // first download. Names that other people typed are never part of a string: each is passed in and drawn as text.

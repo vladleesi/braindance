@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: MPL-2.0
+# SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 """Check the static landing site in landing/ without builds or network access."""
 

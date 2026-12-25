@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 /** A place a link can be shared to when the browser has no share sheet. */
 export type ShareTargetKind = "Email" | "X" | "Bluesky" | "Reddit";

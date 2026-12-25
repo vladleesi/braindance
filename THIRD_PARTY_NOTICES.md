@@ -1,6 +1,6 @@
 # Third-party notices
 
-The root MPL license does not relicense the components and assets below. Preserve their notices when copying,
+The root [license](LICENSE) does not cover the components and assets below. Preserve their notices when copying,
 converting, bundling, or distributing them. Include the full applicable license texts with distributed copies.
 
 ## Agent guidelines
@@ -12,7 +12,7 @@ Selected modules in order: agent-workflow, general, product, testing, security, 
 kotlin, compose, python and frontend. The imported rules are reproduced verbatim.
 The copyright and permission notice is retained in the
 [MIT license](LICENSES/Agent-guidelines-MIT.txt), separate from
-first-party MPL-2.0 instructions. This is a one-time import. Agents may suggest updates under the imported
+first-party instructions, which are all rights reserved. This is a one-time import. Agents may suggest updates under the imported
 agent-workflow rules, and updating requires explicit user approval.
 
 The repository skills in [.agents/skills](.agents/skills) (`deliver-change`, `verify-change`, `ship-release`) and
@@ -27,7 +27,7 @@ instead of the release's high, and the Claude Code profiles name their models by
 | --- | --- | --- |
 | Poppins Latin WOFF2 subsets, Google Fonts CDN v24, weights 400, 500, 600 and 700 | `landing/fonts/poppins-v24-*.woff2`, and the same files in `webApp/src/app/fonts/` | Copyright 2020 The Poppins Project Authors. [SIL OFL 1.1](landing/fonts/OFL.txt), with a copy in `webApp/src/app/fonts/OFL.txt`. The landing site and the web app serve the [Google Fonts Latin subsets](https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700) without modification. |
 | Poppins 4.004, four font weights, modified to keep only the characters of English and Spanish text | `shared/src/commonMain/composeResources/font/poppins_*.ttf` | Copyright 2020 The Poppins Project Authors. [SIL OFL 1.1](LICENSES/Poppins-OFL-1.1.txt), retained for the fonts and their modifications. [Upstream](https://github.com/google/fonts/tree/main/ofl/poppins). Subset with fontTools to Basic Latin, Latin-1 Supplement, and common punctuation and symbols, keeping all layout features and names: `pyftsubset <font> --unicodes="U+0020-007E,U+00A0-00FF,U+2010-2015,U+2018-201F,U+2020-2022,U+2026,U+2030,U+2032-2033,U+2039-203A,U+2044,U+20AC,U+2122" --layout-features='*' --name-IDs='*' --name-languages='*' --glyph-names --notdef-outline`. Other characters use the platform's fallback fonts. |
-| Lucide/Feather icon adaptations | `shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/style/icons/Icon*.kt`, except the logos below and the MPL-2.0 icons identified by their source headers | [Lucide ISC](LICENSES/Lucide-ISC.txt) and [Feather MIT](LICENSES/Feather-MIT.txt); both sets of notices are retained through SPDX `ISC AND MIT`. [Upstream artwork](https://github.com/lucide-icons/lucide/tree/0.468.0/icons). |
+| Lucide/Feather icon adaptations | `shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/style/icons/Icon*.kt`, except the logos below and the project's own icons identified by their source headers | [Lucide ISC](LICENSES/Lucide-ISC.txt) and [Feather MIT](LICENSES/Feather-MIT.txt); both sets of notices are retained through SPDX `ISC AND MIT`. [Upstream artwork](https://github.com/lucide-icons/lucide/tree/0.468.0/icons). |
 | Social platform logos from Simple Icons 14.0.0 | Same directory, `IconBlueskyLogo.kt`, `IconDiscordLogo.kt`, `IconRedditLogo.kt`, `IconSocialLogos.kt`, and `IconThreadsLogo.kt`. The landing page also uses inline social icons. | [CC0-1.0](LICENSES/CC0-1.0.txt) covers the artwork. The icons identify outbound links to Bluesky, Discord, Reddit, Threads, and X. The logos remain trademarks of their respective owners, including Bluesky Social, PBC, Discord Inc., Reddit, Inc., Meta Platforms, Inc., and X Corp. The artwork license grants no trademark rights. [Upstream artwork](https://github.com/simple-icons/simple-icons/tree/14.0.0/icons). |
 | Unicode Character Database 16.0.0 data: the `Default_Ignorable_Code_Point` and `Extended_Pictographic` ranges | `core/unicode/refused-text-ranges.txt`, and the tables generated from it in `core/src/commonMain/kotlin/dev/vladleesi/braindanceapp/data/text/RefusedText.kt` | Copyright © 1991-2026 Unicode, Inc. [Unicode License v3](LICENSES/Unicode-3.0.txt). [Upstream](https://www.unicode.org/Public/16.0.0/ucd/): `DerivedCoreProperties.txt` and `emoji/emoji-data.txt`, read by `.github/scripts/generate-refused-text.py`, which pins each by SHA-256. |
 | Gradle wrapper | `gradlew`, `gradlew.bat`, `gradle/wrapper/gradle-wrapper.jar` | [Apache-2.0](LICENSES/Apache-2.0.txt). Existing script copyright and license headers are preserved. |
@@ -117,9 +117,11 @@ The Google Services and Crashlytics Gradle plugins run only during builds and ar
 
 ## Artwork and branding
 
-The following assets are excluded from the root MPL grant. Their provenance and redistribution permissions remain
-unverified; inclusion in Git does not establish those rights. Record the original source, permission/license,
-modifications, and applicable brand guidelines before redistributing them.
+The platform and store logos, Google's "G", and the game covers below belong to others, and the root license claims
+nothing about them. Permission to redistribute them remains unverified, and inclusion in Git does not establish it.
+Record the original source, permission/license, modifications, and applicable brand guidelines before redistributing
+them. The Braindance kit and its copies in the apps, apart from those covers, are the project's own, with all rights
+reserved.
 
 - `shared/src/commonMain/composeResources/drawable/ic_platform_logo_*.xml` (Android, iOS, Linux, macOS,
   PlayStation, Switch, Windows, Xbox).
@@ -158,7 +160,7 @@ do not determine the licenses of platform logos or mascot artwork.
 
 Game covers, screenshots, giveaway images, descriptions, metadata, and brands supplied by IGDB/Twitch or GamerPower,
 and the videos and video thumbnails that YouTube serves for game trailers, remain subject to their rightsholders' and
-service terms, not MPL. API access does not establish ownership of that content. Follow
+service terms, not this repository's license. API access does not establish ownership of that content. Follow
 [IGDB's commercial and attribution requirements](https://api-docs.igdb.com/#business-related-faq) and
 [GamerPower's API terms](https://www.gamerpower.com/api-read), including attribution and the restriction on selling
 its data without permission.

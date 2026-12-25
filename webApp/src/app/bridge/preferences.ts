@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 /**
  * What the web app remembers in the browser about how it looks and is arranged: the theme, grid or list, and the

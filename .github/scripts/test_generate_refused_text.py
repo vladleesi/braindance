@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: MPL-2.0
+# SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 """Tests of generate-refused-text.py on throwaway copies, never on the repository's own files."""
 

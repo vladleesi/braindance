@@ -6,8 +6,7 @@
         "x-min-backend-version": "0.26.0",
         "description": "JSON API that serves game data from IGDB and giveaways from GamerPower, the sign-in and account routes, and the library and lists the clients use. Sign-in requests are never retried, except a refresh, up to twice, with its retry key. Responses may contain fields not listed here, which clients ignore. Clients retry 502, 503, and 504 and treat 429 as rate limiting. A 429 or 503 may carry Retry-After in seconds, which browsers can read on the sign-in, account, and public profile routes. A request body may hold at most x-max-body-bytes bytes: 16,384 (16 KiB) as the document sets it, or what its operation's requestBody sets. A longer one is refused with 413 payload_too_large, and nothing in it applies. Text lengths (minLength, maxLength) count UTF-16 code units, as Kotlin and JavaScript strings do, so a character outside the Basic Multilingual Plane, such as most emoji, counts as two.",
         "license": {
-            "name": "MPL-2.0",
-            "identifier": "MPL-2.0"
+            "name": "All rights reserved"
         }
     },
     "servers": [

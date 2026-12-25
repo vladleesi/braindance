@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 // The size the authenticator's QR code is drawn at: 5 CSS pixels per module within 240 and 320, and a whole number of
 // device pixels for every module, so no edge blurs at any pixel ratio.

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import { LoadStatus, type UserListCard, UserListPhase, UserPart, UserPhase, type UserView } from "braindance";
 import { fn } from "storybook/test";

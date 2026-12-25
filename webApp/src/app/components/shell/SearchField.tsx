@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import { type KeyboardEvent, type RefObject, useEffect, useRef, useState } from "react";
 import { useApp } from "../../bridge/AppContext";

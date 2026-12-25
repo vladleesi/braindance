@@ -1,5 +1,5 @@
 # Braindance
-[![Development status: in development](https://img.shields.io/badge/status-in%20development-FFEE0A?style=flat-square&labelColor=0A0D14)](#-platforms) [![Platforms: Android, iOS, and Web](https://img.shields.io/badge/platforms-Android%20%C2%B7%20iOS%20%C2%B7%20Web-22ECFF?style=flat-square&labelColor=0A0D14)](#-platforms) [![Kotlin Multiplatform](https://img.shields.io/badge/Kotlin-Multiplatform-7F52FF?logo=kotlin&logoColor=white&style=flat-square&labelColor=0A0D14)](https://kotlinlang.org/docs/multiplatform.html) [![App source release](https://img.shields.io/github/v/release/vladleesi/braindance?filter=app-v%2A&label=source&color=22ECFF&labelColor=0A0D14&style=flat-square)](https://github.com/vladleesi/braindance/releases) [![Production CI on master](https://img.shields.io/github/actions/workflow/status/vladleesi/braindance/build-test-push.yml?branch=master&event=push&label=CI&labelColor=0A0D14&style=flat-square)](https://github.com/vladleesi/braindance/actions/workflows/build-test-push.yml?query=branch%3Amaster+event%3Apush) [![Web publication checks on master](https://img.shields.io/github/check-runs/vladleesi/braindance/master?nameFilter=Publish%20Validated%20Master%20Web%20App%20%2F%20Deploy%20Web%20App%20to%20Cloudflare%20Pages&label=Web%20publication&labelColor=0A0D14&style=flat-square)](https://github.com/vladleesi/braindance/actions/workflows/build-test-push.yml?query=branch%3Amaster+event%3Apush) [![License: MPL-2.0](https://img.shields.io/badge/license-MPL--2.0-FF2E88?style=flat-square&labelColor=0A0D14)](#-license)
+[![Development status: in development](https://img.shields.io/badge/status-in%20development-FFEE0A?style=flat-square&labelColor=0A0D14)](#-platforms) [![Platforms: Android, iOS, and Web](https://img.shields.io/badge/platforms-Android%20%C2%B7%20iOS%20%C2%B7%20Web-22ECFF?style=flat-square&labelColor=0A0D14)](#-platforms) [![Kotlin Multiplatform](https://img.shields.io/badge/Kotlin-Multiplatform-7F52FF?logo=kotlin&logoColor=white&style=flat-square&labelColor=0A0D14)](https://kotlinlang.org/docs/multiplatform.html) [![App source release](https://img.shields.io/github/v/release/vladleesi/braindance?filter=app-v%2A&label=source&color=22ECFF&labelColor=0A0D14&style=flat-square)](https://github.com/vladleesi/braindance/releases) [![Production CI on master](https://img.shields.io/github/actions/workflow/status/vladleesi/braindance/build-test-push.yml?branch=master&event=push&label=CI&labelColor=0A0D14&style=flat-square)](https://github.com/vladleesi/braindance/actions/workflows/build-test-push.yml?query=branch%3Amaster+event%3Apush) [![Web publication checks on master](https://img.shields.io/github/check-runs/vladleesi/braindance/master?nameFilter=Publish%20Validated%20Master%20Web%20App%20%2F%20Deploy%20Web%20App%20to%20Cloudflare%20Pages&label=Web%20publication&labelColor=0A0D14&style=flat-square)](https://github.com/vladleesi/braindance/actions/workflows/build-test-push.yml?query=branch%3Amaster+event%3Apush) [![License: all rights reserved](https://img.shields.io/badge/license-all%20rights%20reserved-FF2E88?style=flat-square&labelColor=0A0D14)](#-license)
 
 <div align="center">
 
@@ -9,7 +9,7 @@
 ### Find what to play next.
 
 Popular and upcoming games, similar titles and free giveaways — in one place.<br>
-Open-source clients for **Android · iOS · Web**.
+For **Android · iOS · Web**.
 
 **[Open the web app](https://braindancegg.com/)**
 &nbsp;·&nbsp; [Report a bug](https://github.com/vladleesi/braindance/issues/new?template=bug_report.md)
@@ -19,8 +19,8 @@ Open-source clients for **Android · iOS · Web**.
 
 ---
 
-Braindance is a game discovery app in active development. This repository contains the open-source Android, iOS, and
-Web clients, built with Kotlin Multiplatform: Compose Multiplatform on Android and iOS, and React with TypeScript on
+Braindance is a game discovery app in active development. This repository contains the Android, iOS, and Web clients,
+built with Kotlin Multiplatform: Compose Multiplatform on Android and iOS, and React with TypeScript on
 the web.
 
 ## ✨ Features
@@ -119,30 +119,24 @@ To exercise account flows, configure a development build with a staging API. The
 
 ## 🤝 Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for bug reports, ideas, and pull requests. Report vulnerabilities privately
-using the [security policy](SECURITY.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md) for bug reports and ideas. Report vulnerabilities privately using the
+[security policy](SECURITY.md).
 
 ## 📄 License
 
-First-party source, tests, build scripts, configuration, and documentation in this repository use
-[MPL-2.0](LICENSE). Modification, redistribution, commercial use, and forks are permitted under its terms; preserve
-notices and MPL source rights.
+[All rights reserved](LICENSE). First-party source, tests, build scripts, configuration, and documentation in this
+repository are published to be read. Using, copying, changing, or distributing them needs written permission.
 
-- Previously published GPL versions retain their rights.
+- Versions up to and including 0.40.1 were published under [MPL-2.0](LICENSES/MPL-2.0.txt), and still older ones under
+  the GPL. Those versions keep the rights they were published with.
 - The private backend is not part of this repository. Backend source in earlier Git history keeps the terms it was
   published under and is no longer maintained here.
 - Third-party code, fonts, artwork, and external data have separate terms and exclusions in
   [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Game covers shown on the landing site are © their respective
   owners, via [IGDB](https://www.igdb.com/).
 
-For first-party files without inline comments, this notice applies:
-
-> This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
-> If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
-
-See [contribution requirements](CONTRIBUTING.md#licensing) and
-[distribution guidance](docs/development.md#distribution) for notices, corresponding source, and third-party
-terms.
+The same notice applies to first-party files without inline comments. See
+[distribution guidance](docs/development.md#distribution) for third-party notices and terms.
 
 ---
 

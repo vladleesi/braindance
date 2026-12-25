@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import { type DiscoverScreen, DiscoverSection, type DiscoverView, ListKind, type SearchView } from "braindance";
 import { useEffect } from "react";

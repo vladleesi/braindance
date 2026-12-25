@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import { FormSaveKind, ProfileSettingsPhase, type ProfileSettingsScreen } from "braindance";
 import { fn } from "storybook/test";

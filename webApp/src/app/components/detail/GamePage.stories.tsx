@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import type { BraindanceWeb, GamePage, GameScreen, VersionChip } from "braindance";
 import { type ReactNode, useMemo, useState } from "react";

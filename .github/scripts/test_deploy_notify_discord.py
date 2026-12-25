@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: MPL-2.0
+# SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 """Exercise the failure notification against a local fake webhook. The same file is used by both repositories."""
 

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import groovy.json.JsonSlurper
 import org.jetbrains.kotlin.gradle.plugin.KotlinCompilation

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 /**
  * The roadmap: the four milestones on the way to version 1.0, each a checklist. The text is the landing's. When work

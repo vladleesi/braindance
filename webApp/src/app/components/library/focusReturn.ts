@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 // The attributes that mark where focus may go when the button that opened the picker has left the page or is no longer
 // shown: `data-game-control` (with the game's ID) on a game's buttons that open the picker, and `data-focus-fallback` on

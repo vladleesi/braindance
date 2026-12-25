@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import { type ErrorKind, ListKind, type LoadStatus, type ReleaseDayView } from "braindance";
 import { useId } from "react";

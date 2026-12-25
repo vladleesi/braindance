@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 /**
  * The releases of CHANGELOG.md, read when the changelog's code loads. The file is the one source of the release

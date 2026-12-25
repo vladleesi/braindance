@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import { HomeSection, ListKind } from "braindance";
 import { useEffect, useMemo, useState } from "react";

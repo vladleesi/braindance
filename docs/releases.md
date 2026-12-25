@@ -1,7 +1,7 @@
 # Weekly frontend releases
 
 `master` holds production. One `release/X.Y.Z` branch holds the week's work. The maintainer can push to it directly.
-Contributors open PRs from `feature/*` or `fix/*` into that branch. The draft release PR is the weekly review.
+Invited contributors open PRs from `feature/*` or `fix/*` into that branch. The draft release PR is the weekly review.
 Merging it with a merge commit authorizes publication after CI checks the resulting master SHA.
 
 ## Version changes

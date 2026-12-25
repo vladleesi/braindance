@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 // The browser smoke test: loads a built web distribution in headless Chrome and walks its main journeys.
 // Run through Gradle, which builds the distribution and passes the mode:

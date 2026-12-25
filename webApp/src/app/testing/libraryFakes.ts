@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 // Stand-ins for the library part of the Kotlin facade: views with its shape, and screens a test can drive.
 

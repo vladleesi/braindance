@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import type { ButtonHTMLAttributes, ReactNode, Ref } from "react";
 import { classes } from "./classes";

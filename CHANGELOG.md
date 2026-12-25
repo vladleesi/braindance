@@ -7,6 +7,11 @@ The Braindance API is versioned and released separately.
 
 ## Unreleased
 
+### Website and documentation
+
+- The code of Braindance stays readable on GitHub, but it is no longer open source: all rights are reserved. Versions
+  up to 0.40.1 stay under the MPL-2.0 license.
+
 ## 0.40.1 — 2026-12-25
 
 Braindance has a new address: `braindancegg.com`. The web app opens there now, in place of the old landing page.

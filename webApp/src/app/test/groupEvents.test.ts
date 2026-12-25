@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 // Grouping the events by status was Kotlin's (`EventsScreen`), ported with the same cases.
 import { EventStatusKey } from "braindance";

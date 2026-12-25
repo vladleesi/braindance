@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import { ImageSize, type ImageSources } from "braindance";
 import preview from "#storybook/preview";

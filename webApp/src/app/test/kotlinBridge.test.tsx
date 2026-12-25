@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 // The bridge with the real Kotlin library, as the production build compiles it. The other tests replace the app with
 // fakes, so only this file shows that the exported names, the Observable contract, and the values that cross into

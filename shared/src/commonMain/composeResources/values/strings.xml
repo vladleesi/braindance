@@ -18,7 +18,7 @@
     <string name="profile_section_community">Community</string>
     <string name="profile_section_about">About</string>
     <string name="profile_link_github">Star on GitHub</string>
-    <string name="profile_link_github_description">Braindance is open source</string>
+    <string name="profile_link_github_description">See the code on GitHub</string>
     <string name="profile_link_threads">Threads</string>
     <string name="profile_link_x">X</string>
     <string name="profile_link_bluesky">Bluesky</string>

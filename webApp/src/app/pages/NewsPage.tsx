@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import { Panel } from "../components/browse/ComingSoon";
 import { SoonButton } from "../components/browse/PageParts";

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 // Owner 2026-12-21 ("redesing main banner on home, follow my design!"): the WebHome board's covers and counts.
 import { EventStatusKey, type HomeView, LoadStatus } from "braindance";

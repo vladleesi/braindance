@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 // Screenshots of the web app's main pages for a local, advisory comparison. Never a gate, and never committed.
 // Run through Gradle on a fixtures build: ./gradlew -PAPI_FIXTURES=true :webApp:webShots

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import { useApp } from "../bridge/AppContext";
 import { InfoPage, SlantTag, type SlantTone, Strap } from "../components/about/AboutParts";

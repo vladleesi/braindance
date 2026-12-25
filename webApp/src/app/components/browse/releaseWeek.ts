@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 /** A day of the week Releases shows: its short name such as "Mon", its one-letter name, and its day of the month. */
 export interface CalendarDay {

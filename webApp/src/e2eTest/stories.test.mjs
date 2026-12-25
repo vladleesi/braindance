@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 // Opens every story of the built Storybook in headless Chrome and fails on any that shows Storybook's error panel, so a
 // story that cannot render, such as one that lacks what its component reads from the app, fails the build and is not

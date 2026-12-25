@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import { type CollectionPicker, type ImageSources, LibraryStatusKey, type PickerView, StandingKind } from "braindance";
 import {

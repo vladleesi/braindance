@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 // A small Chrome DevTools Protocol client for the browser smoke test, with Node's built-ins only.
 // Chrome comes from CHROME_BIN or the platform's usual place. No request can leave this computer: every host name but

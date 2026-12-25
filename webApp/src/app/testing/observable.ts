@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 /** A Kotlin Observable: the same value until [set] changes it, and each listener told once per change. */
 export class FakeObservable<T> {

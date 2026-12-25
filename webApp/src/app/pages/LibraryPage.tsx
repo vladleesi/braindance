@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import { type LibraryCard, LibrarySection, LibrarySortKey, type NewListView, type OverviewView } from "braindance";
 import { useEffect, useState } from "react";

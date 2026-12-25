@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 // Source scans of webApp/src/app. The patterns are assembled from parts so this file does not match itself.
 

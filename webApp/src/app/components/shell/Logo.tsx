@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import markOnInk from "../../../../../docs/branding/logo/svg/mark-echo-on-ink.svg";
 import wordmarkEcho from "../../../../../docs/branding/logo/svg/wordmark-echo.svg";

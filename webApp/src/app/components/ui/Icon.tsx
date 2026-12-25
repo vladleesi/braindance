@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 // Line icons from the web design: 24-unit paths drawn with round caps in the current text colour.
 const paths = {

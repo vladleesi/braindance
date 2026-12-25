@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 // Proves the live mode of smoke.test.mjs on this computer alone. Three local servers stand in for the deployed site
 // (site.localhost, which refuses any request without the service token, as Cloudflare Access does), its API

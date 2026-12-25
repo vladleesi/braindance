@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 // Builds and serves the web app. Gradle runs every command here (see webApp/build.gradle.kts) and passes the build's
 // settings as environment variables: the Kotlin library to bundle, the static files, the base path, the content

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import { type GiveawayPage as GiveawayDetails, ListKind } from "braindance";
 import type { ReactNode } from "react";

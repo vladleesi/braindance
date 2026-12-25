@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- SPDX-License-Identifier: MPL-2.0 -->
+<!-- SPDX-License-Identifier: LicenseRef-All-Rights-Reserved -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!--
         Lets the library watch the default network to retry sync when it comes back. A normal permission, granted at

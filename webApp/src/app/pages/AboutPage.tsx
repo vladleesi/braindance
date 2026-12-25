@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import { ListKind } from "braindance";
 import { type ReactNode, useId, useState } from "react";
@@ -370,8 +370,9 @@ function FaqAnswer({ id }: { id: FaqId }) {
         case "source":
             return (
                 <p>
-                    Yes. The Android, iOS and Web apps are open source under the MPL-2.0 license, and their code is on{" "}
-                    <ExternalLink href={links.repository}>GitHub</ExternalLink>.
+                    Not anymore. You can read the code of the apps on{" "}
+                    <ExternalLink href={links.repository}>GitHub</ExternalLink>, but all rights are reserved, so using
+                    it needs permission. Versions up to 0.40.1 stay under the MPL-2.0 license.
                 </p>
             );
         case "help":
@@ -380,8 +381,7 @@ function FaqAnswer({ id }: { id: FaqId }) {
                     Join the Braindance <ExternalLink href={links.discord}>Discord</ExternalLink> or{" "}
                     <ExternalLink href={links.reddit}>r/BraindanceGG</ExternalLink> on Reddit to try early versions,
                     share feedback and suggest features. You don’t need any technical knowledge. You can also report
-                    bugs on GitHub, and developers are welcome to{" "}
-                    <ExternalLink href={links.repository}>contribute code</ExternalLink>.
+                    bugs on <ExternalLink href={links.repository}>GitHub</ExternalLink>.
                 </p>
             );
     }

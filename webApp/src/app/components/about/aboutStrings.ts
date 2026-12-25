@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 /**
  * The words of the About, Changelog, and Roadmap pages. They are the web's own, since the apps link to these pages
@@ -24,7 +24,7 @@ export const aboutStrings = {
         { label: "Android", value: "Alpha open on Discord" },
         { label: "iOS", value: "After Android" },
         { label: "Version 1.0", value: "Target: Q2 2027" },
-        { label: "Source", value: "Open, MPL-2.0" },
+        { label: "Source", value: "Readable on GitHub" },
     ],
     releasesSince: (count: number, firstDay: string) => `${count} releases since ${firstDay}`,
     releasesSinceLink: (count: number, firstDay: string) => `${count} releases since ${firstDay}. Open the changelog`,

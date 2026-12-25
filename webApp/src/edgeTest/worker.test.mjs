@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 // Tests for the link-preview worker in webApp/src/jsMain/resources/_worker.js.
 // Run with: node --test webApp/src/edgeTest/*.test.mjs

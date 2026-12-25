@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 // The wiring in bridge/start.ts that turns what Kotlin answers about the session and the browser's signed-in flag into
 // what the guard decides. pageCacheGuard.test.ts covers the guard on its own with the guard's own types. This file runs

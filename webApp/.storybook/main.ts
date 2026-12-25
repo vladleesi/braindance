@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 // Storybook for the web app's design system: tokens, patterns, and components, rendered with the app's own CSS. It is
 // a development tool. Nothing here is imported by the app, so the web app's build and bundle stay as they are. Gradle

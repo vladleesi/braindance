@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 // Stand-ins for the Kotlin facade in tests. Enum values come from the real library, so identity and names match what
 // the app gets in a browser; holders and views are plain objects with the same shape.

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 /*
  * Link previews for game, event, and giveaway pages, and the app's page for a player's list and for a public profile,

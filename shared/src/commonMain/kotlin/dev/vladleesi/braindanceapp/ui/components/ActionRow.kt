@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 package dev.vladleesi.braindanceapp.ui.components
 
@@ -150,7 +150,7 @@ internal fun ActionRowPreview() {
         Column(Modifier.padding(Dimens.space4), verticalArrangement = Arrangement.spacedBy(Dimens.space2)) {
             ActionRow(
                 title = "Star on GitHub",
-                supportingText = "Braindance is open source",
+                supportingText = "See the code on GitHub",
                 icon = Github,
                 onClick = {},
             )

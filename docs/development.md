@@ -1,7 +1,7 @@
 # Developing Braindance
 
 This guide covers building, running, and validating the Android, iOS, and Web clients. Run commands from the
-repository root and install only the tooling you need. For feedback and pull requests, see
+repository root and install only the tooling you need. To send feedback, see
 [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 ## Requirements
@@ -139,7 +139,8 @@ or distribution.
 - Write KDoc and comments for the next person who changes the code. Say why it exists or does something unusual,
   such as the platform behavior it works around or the failure it prevents. Explain how only where the code cannot
   show it, and skip comments that repeat the code. Keep them short and plain.
-- Start new source files with `SPDX-License-Identifier: MPL-2.0`; see [licensing](../CONTRIBUTING.md#licensing).
+- Start new source files with `SPDX-License-Identifier: LicenseRef-All-Rights-Reserved`; see
+  [licensing](../CONTRIBUTING.md#licensing).
 
 ## Design system
 
@@ -879,8 +880,9 @@ the plugin and restoring a copied approval. No real downgrade was run.
 
 ## Optional independent hosting
 
-Hosting your own Web build needs your own API that implements [openapi.json](openapi.json); this repository does
-not include one. Set its HTTPS URL as `BACKEND_BASE_URL`, run
+Hosting Braindance yourself needs written permission from the copyright holder. Versions up to 0.40.1 are under
+MPL-2.0 and need none. Your own Web build needs your own API that implements
+[openapi.json](openapi.json), which this repository does not include. Set its HTTPS URL as `BACKEND_BASE_URL`, run
 `./gradlew -PWEB_ENVIRONMENT=production :webApp:webDistribution`, and serve `webApp/build/dist/web` over HTTPS with
 compression. The API's CORS allowlist must include the site's exact origin.
 
@@ -896,9 +898,7 @@ steps; they do not configure a new host automatically.
 
 ## Distribution
 
-Ship an exact-revision source link and required third-party notices with apps and browser executables, including
-transitive and native components. Keep corresponding source accessible and preserve MPL source rights in executable
-EULAs. External data, trademarks, and excluded assets have separate terms: see
+Ship the required third-party notices with apps and browser executables, including transitive and native components.
+External data, trademarks, and excluded assets have separate terms: see
 [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md). Verify API commercial and attribution permissions before
-monetization and review the final package's notices and source disclosure. See the
-[Mozilla FAQ](https://www.mozilla.org/en-US/MPL/2.0/FAQ/).
+monetization and review the final package's notices.

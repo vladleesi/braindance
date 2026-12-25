@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type AccountChannel, browserAccountChannel, watchAccount } from "../bridge/accountBroadcast";

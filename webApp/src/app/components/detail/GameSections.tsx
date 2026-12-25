@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import type { GameCard, GamePage, Shelf as GameShelf, MediaItem, RelatedGroupView } from "braindance";
 import { type KeyboardEvent, useEffect, useId, useLayoutEffect, useRef, useState } from "react";

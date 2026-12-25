@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 /** The widest the picture is drawn: past it, the picture is centred and fades out at both ends. */
 export const PICTURE_MAX_WIDTH = 1920;

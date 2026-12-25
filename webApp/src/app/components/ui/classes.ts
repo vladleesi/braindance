@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 /** Joins the class names that are set. */
 export function classes(...names: Array<string | false | null | undefined>): string {

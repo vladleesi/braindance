@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 // A picture that cannot be shown leaves the plate in its box: asked for once more first, never a broken-picture icon.
 import { fireEvent, render } from "@testing-library/react";
