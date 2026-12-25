@@ -312,6 +312,7 @@ jobs:
           :androidApp:assembleDebug :androidApp:assembleDebugAndroidTest :persistence:assembleAndroidDeviceTest
           --stacktrace
 
+      # adb waits forever for an emulator that has gone offline, so reading the device log has a time limit.
       - name: Run Android Instrumented Tests
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
@@ -323,7 +324,7 @@ jobs:
           cores: 4
           script: >-
             ./gradlew -PAPI_FIXTURES=true -PSTAGING_WEB_APP_URL=https://app.example.test :androidApp:connectedCheck :persistence:connectedAndroidDeviceTest
-            --stacktrace || { adb logcat -d > device-logcat.txt; exit 1; }
+            --stacktrace || { timeout 60 adb logcat -d > device-logcat.txt; exit 1; }
 
       - name: Upload Android Instrumented Test Results
         # Gradle names only the failed task, so the results and the device log say which test failed and why. The
@@ -349,11 +350,14 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Set up JDK 21
-        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
-        with:
-          distribution: temurin
-          java-version: '21'
+      # The JDK 21 that comes with the runner image. setup-java does not find it and downloads another one, so an
+      # outage of the download service would stop this job.
+      - name: Use the Runner's JDK 21
+        run: |
+          jdk="${JAVA_HOME_21_arm64:?The runner image has no JDK 21}"
+          "$jdk/bin/java" -version
+          echo "JAVA_HOME=$jdk" >> "$GITHUB_ENV"
+          echo "$jdk/bin" >> "$GITHUB_PATH"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
