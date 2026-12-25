@@ -11,11 +11,16 @@ export const PAGE_LOAD_TIMEOUT_MS = 3000;
 export async function renderApp(path = "/", fake: FakeApp = fakeApp(), basePath = "/") {
     window.history.replaceState(null, "", path);
     const router = new Router(fake.app.routes, window, basePath, fake.app.startPath ?? null);
-    const view = render(<App app={fake.app} router={router} preferences={fake.preferences} />);
+    const app = <App app={fake.app} router={router} preferences={fake.preferences} />;
+    const view = render(app);
     // The page's code loads lazily; the page is there once its heading is. React holds a page that loads late back for
     // about 300 ms, and a page's first draw in a fresh test worker on a busy CI runner took the rest of the usual second,
     // so this wait alone allows three. Waits for what a test does keep the usual second.
     await screen.findByRole("heading", { level: 1 }, { timeout: PAGE_LOAD_TIMEOUT_MS });
+    // The heading shows before React has run the page's effects, which subscribe it to its state. A state set in that gap
+    // is drawn only once they run, so on a busy CI runner a test that looked at once still saw the old page. React runs
+    // them before it renders again.
+    view.rerender(app);
     return { ...view, router, fake };
 }
 

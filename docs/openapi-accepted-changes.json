@@ -1,7 +1,7 @@
 {
     "baseline": {
-        "release": "app-v0.39.0",
-        "sha256": "c1b0e42bff47aef32600311e9ac5b7426c79b8dca13634b0ea05cbd507195c46"
+        "release": "app-v0.40.0",
+        "sha256": "a89654e3c8b5c6e0a0921a9dfba03dfbb7b1091a0c1597459bd9c8fc35f672cd"
     },
     "accepted": []
 }

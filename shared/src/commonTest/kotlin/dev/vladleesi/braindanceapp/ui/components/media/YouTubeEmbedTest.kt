@@ -16,8 +16,8 @@ class YouTubeEmbedTest {
     fun theWebEmbedIsThePrivacyEnhancedPlayerTalkingOnlyToTheAppsOrigin() {
         assertEquals(
             "https://www.youtube-nocookie.com/embed/yowv6_rspoM?autoplay=1&rel=0&playsinline=1&enablejsapi=1" +
-                "&origin=https%3A%2F%2Fapp.braindancegg.com",
-            video.webEmbedUrl("https://app.braindancegg.com"),
+                "&origin=https%3A%2F%2Fbraindancegg.com",
+            video.webEmbedUrl("https://braindancegg.com"),
         )
     }
 

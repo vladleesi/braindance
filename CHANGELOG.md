@@ -5,6 +5,24 @@ what changed.
 History begins with the introduction of shared version tracking in `version.xcconfig`.
 The Braindance API is versioned and released separately.
 
+## 0.40.1 — 2026-12-25
+
+Braindance has a new address: `braindancegg.com`. The web app opens there now, in place of the old landing page.
+
+### Web
+
+- Pages, shared links, and Google sign-in use `braindancegg.com`. Links to `app.braindancegg.com` keep working.
+- The first time you open the new address, sign in again and choose your theme and library view. Your account and your
+  library are the same.
+
+### Android
+
+- Links you share from the app use the new address, and links to it open the app.
+
+### Website and documentation
+
+- The list of services says Cloudflare hosts the website. GitHub Pages no longer does.
+
 ## 0.40.0 — 2026-12-24
 
 **Your library, your lists, your profile.** Keep track of what you play, want to play, and have finished, and make your
