@@ -138,7 +138,7 @@ function Filters() {
     const filters = strings.discover.filters;
     return (
         <div className="bd-filters">
-            <div className="bd-filters__row">
+            <div className="bd-filters__row bd-edge-scroll">
                 {[filters.platform, filters.genre, filters.releaseDate].map((label) => (
                     <SoonButton
                         key={label}

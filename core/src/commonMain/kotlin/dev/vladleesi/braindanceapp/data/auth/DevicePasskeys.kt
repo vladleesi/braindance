@@ -7,7 +7,7 @@ package dev.vladleesi.braindanceapp.data.auth
  * no credential IDs, keys, names, or addresses. A passkey is on this device when this device just created it, or when
  * the platform refused a second one because it already holds one of the account's.
  *
- * The IDs only decide whether Account offers "Add a passkey" again. They are never sent anywhere and never allow or
+ * The IDs only decide whether Account offers "Add passkey" again. They are never sent anywhere and never allow or
  * skip anything: the backend's exclude list and step-up stay the only enforcement, so a stale or tampered value can at
  * worst show or hide that row. They live with the session ([StoredSession.passkeyIds]) and go with it.
  */

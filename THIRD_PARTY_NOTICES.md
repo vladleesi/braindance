@@ -6,20 +6,20 @@ converting, bundling, or distributing them. Include the full applicable license 
 ## Agent guidelines
 
 The imported rules in `AGENTS.md` and `docs/agent-guidance/*.md` come from
-[vladleesi/agent-guidelines v3.3.0](https://github.com/vladleesi/agent-guidelines/tree/v3.3.0),
-commit `0ea1f2a7435ba16dd7c16838bcad9fbac32c5cd3`.
+[vladleesi/agent-guidelines v4.8.0](https://github.com/vladleesi/agent-guidelines/tree/v4.8.0),
+commit `a9c4e47f8b01f602612824e2bb48010d7d01839b`.
 Selected modules in order: agent-workflow, general, product, testing, security, git, ci, release, deployment,
 kotlin, compose, python and frontend. The imported rules are reproduced verbatim.
 The copyright and permission notice is retained in the
 [MIT license](LICENSES/Agent-guidelines-MIT.txt), separate from
-first-party MPL-2.0 instructions. This is a one-time import; fetching, comparing with, or updating the collection
-requires an explicit user request.
+first-party MPL-2.0 instructions. This is a one-time import. Agents may suggest updates under the imported
+agent-workflow rules, and updating requires explicit user approval.
 
-The repository skills in [.agents/skills](.agents/skills) and [.claude/skills](.claude/skills) (`deliver-change`,
-`verify-change`, `ship-release`) and the team delivery profiles in [.claude/agents](.claude/agents) and
-[.codex/agents](.codex/agents) come from the same release and commit, installed with its `scripts/install-team.py`,
-and use the same [MIT license](LICENSES/Agent-guidelines-MIT.txt). Local change: both Implementer profiles run at high
-effort instead of the release's medium.
+The repository skills in [.agents/skills](.agents/skills) (`deliver-change`, `verify-change`, `ship-release`) and
+the team delivery profiles in [.claude/agents](.claude/agents) and [.codex/agents](.codex/agents) come from the same
+release and commit and use the same [MIT license](LICENSES/Agent-guidelines-MIT.txt). Codex and Claude Code share one
+skills folder: `.claude/skills` links to `.agents/skills`. Local changes: both Architect profiles run at xhigh effort
+instead of the release's high, and the Claude Code profiles name their models by alias instead of full ID.
 
 ## Bundled code and fonts
 
@@ -29,6 +29,7 @@ effort instead of the release's medium.
 | Poppins 4.004, four font weights, modified to keep only the characters of English and Spanish text | `shared/src/commonMain/composeResources/font/poppins_*.ttf` | Copyright 2020 The Poppins Project Authors. [SIL OFL 1.1](LICENSES/Poppins-OFL-1.1.txt), retained for the fonts and their modifications. [Upstream](https://github.com/google/fonts/tree/main/ofl/poppins). Subset with fontTools to Basic Latin, Latin-1 Supplement, and common punctuation and symbols, keeping all layout features and names: `pyftsubset <font> --unicodes="U+0020-007E,U+00A0-00FF,U+2010-2015,U+2018-201F,U+2020-2022,U+2026,U+2030,U+2032-2033,U+2039-203A,U+2044,U+20AC,U+2122" --layout-features='*' --name-IDs='*' --name-languages='*' --glyph-names --notdef-outline`. Other characters use the platform's fallback fonts. |
 | Lucide/Feather icon adaptations | `shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/style/icons/Icon*.kt`, except the logos below and the MPL-2.0 icons identified by their source headers | [Lucide ISC](LICENSES/Lucide-ISC.txt) and [Feather MIT](LICENSES/Feather-MIT.txt); both sets of notices are retained through SPDX `ISC AND MIT`. [Upstream artwork](https://github.com/lucide-icons/lucide/tree/0.468.0/icons). |
 | Social platform logos from Simple Icons 14.0.0 | Same directory, `IconBlueskyLogo.kt`, `IconDiscordLogo.kt`, `IconRedditLogo.kt`, `IconSocialLogos.kt`, and `IconThreadsLogo.kt`. The landing page also uses inline social icons. | [CC0-1.0](LICENSES/CC0-1.0.txt) covers the artwork. The icons identify outbound links to Bluesky, Discord, Reddit, Threads, and X. The logos remain trademarks of their respective owners, including Bluesky Social, PBC, Discord Inc., Reddit, Inc., Meta Platforms, Inc., and X Corp. The artwork license grants no trademark rights. [Upstream artwork](https://github.com/simple-icons/simple-icons/tree/14.0.0/icons). |
+| Unicode Character Database 16.0.0 data: the `Default_Ignorable_Code_Point` and `Extended_Pictographic` ranges | `core/unicode/refused-text-ranges.txt`, and the tables generated from it in `core/src/commonMain/kotlin/dev/vladleesi/braindanceapp/data/text/RefusedText.kt` | Copyright © 1991-2026 Unicode, Inc. [Unicode License v3](LICENSES/Unicode-3.0.txt). [Upstream](https://www.unicode.org/Public/16.0.0/ucd/): `DerivedCoreProperties.txt` and `emoji/emoji-data.txt`, read by `.github/scripts/generate-refused-text.py`, which pins each by SHA-256. |
 | Gradle wrapper | `gradlew`, `gradlew.bat`, `gradle/wrapper/gradle-wrapper.jar` | [Apache-2.0](LICENSES/Apache-2.0.txt). Existing script copyright and license headers are preserved. |
 
 Dependencies and SDKs retain their own terms. Application and container distributors must include the required
@@ -36,8 +37,12 @@ copyright, license, and NOTICE material for the exact components shipped, includ
 native libraries, and container base software. The files above do not constitute a complete binary-release notice
 bundle. Generated license comments alone may omit required full license texts.
 
-[Compose Rules for Detekt](https://github.com/mrmans0n/compose-rules/tree/v0.4.23) is a build tool under
+[Compose Rules for Detekt](https://github.com/mrmans0n/compose-rules/tree/v0.4.28) is a build tool under
 [Apache-2.0](LICENSES/Apache-2.0.txt).
+
+[Ruff](https://github.com/astral-sh/ruff/tree/0.17.8) lints the Python scripts in `.github/scripts`. It is a build
+tool under the [MIT license](https://github.com/astral-sh/ruff/blob/0.17.8/LICENSE), installed from
+`.github/ruff-requirements.txt` for checks and not shipped.
 
 The web app's JavaScript bundle includes React and React DOM 19.3.1 and Scheduler 0.28.0 (`react`, `react-dom`,
 `scheduler`) under the [MIT license](LICENSES/React-MIT.txt), and `@js-joda/core` 3.2.0, which kotlinx-datetime uses,
@@ -52,7 +57,7 @@ Library, Storybook with its docs and accessibility add-ons, and their dependenci
 in `kotlin-js-store/yarn.lock` (Karma, webpack, Mocha, and their dependencies) run only during builds and tests and are
 not shipped. Besides permissive licenses, they include packages under MPL-2.0 (`lightningcss`, and `axe-core`, which
 Storybook's accessibility add-on uses), 0BSD (`tslib`), BlueOak-1.0.0 (`lru-cache`, `graceful-fs`, `minipass`, and
-others), Python-2.0 (`argparse`), and CC-BY-4.0 (the `caniuse-lite` data).
+others), PSF-2.0 (`argparse`), and CC-BY-4.0 (the `caniuse-lite` data).
 
 Adaptive navigation uses JetBrains' Compose Multiplatform Material 3 and navigation suite
 (`org.jetbrains.compose.material3:material3` and `material3-adaptive-navigation-suite`, `1.13.0`),
@@ -69,6 +74,17 @@ Check bring are distributed under the
 [Android Software Development Kit License](https://developer.android.com/studio/terms), not an open-source license;
 they are linked into the Android app only. The App Check debug provider (`firebase-appcheck-debug`) is a debug-build
 dependency and never ships.
+
+The Android app opens the Web app's About, changelog, and roadmap pages in a Custom Tab through AndroidX Browser
+(`androidx.browser:browser` 1.10.0) under [Apache-2.0](LICENSES/Apache-2.0.txt).
+
+The Android and iOS apps keep the player's library in SQLite through Room (`androidx.room3:room3-runtime` and
+`room3-common` 3.0.3, with `androidx.sqlite:sqlite`, `sqlite-async`, `sqlite-framework`, and `sqlite-bundled` 2.7.1),
+all under [Apache-2.0](LICENSES/Apache-2.0.txt). `sqlite-bundled` compiles SQLite itself into the app, which its authors
+dedicated to the public domain. Room's compiler (`room3-compiler`), its test helper (`room3-testing`, with
+`kotlinx-serialization-json-okio` 1.13.0 aligned to the JSON library the app already uses), and the Kotlin Symbol
+Processing Gradle plugin (`com.google.devtools.ksp` 2.3.15) run only while building and testing, under
+[Apache-2.0](LICENSES/Apache-2.0.txt), and are not shipped.
 
 The Android app includes Google's core library desugaring (`com.android.tools:desugar_jdk_libs` 2.1.5), which brings
 `java.time` and other Java APIs to Android versions before 8.0. It contains OpenJDK code under the
@@ -121,8 +137,10 @@ modifications, and applicable brand guidelines before redistributing them.
 - Copies of that kit in the apps: `androidApp/src/main/ic_launcher-playstore.png`, the launcher icons in
   `androidApp/src/main/res/mipmap-*/`, and `androidApp/src/main/res/values/ic_launcher_background.xml`;
   `iosApp/iosApp/Assets.xcassets/AppIcon.appiconset/*.png`; the icons and `og-image.png` in
-  `webApp/src/jsMain/resources/`, and the mark and wordmark SVGs from `docs/branding/logo/svg/` that the web app
-  bundles; `shared/src/commonMain/composeResources/drawable/wordmark_ink.png`; and the outlines of the wordmark and
+  `webApp/src/jsMain/resources/`, `webApp/src/jsMain/resources/email/braindance-wordmark.png` (the wordmark on Ink at
+  320 × 92 px, loaded by the API's emails, a byte-for-byte copy of the landing site's file below), and the mark and
+  wordmark SVGs from `docs/branding/logo/svg/` that the web app bundles;
+  `shared/src/commonMain/composeResources/drawable/wordmark_ink.png`; and the outlines of the wordmark and
   the small mark in `shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/style/icons/BraindanceWordmark.kt`
   and `BraindanceMark.kt` there.
 - Copies of the kit on the landing site: `landing/favicon*`, `landing/apple-touch-icon.png`, `landing/icon-512.png`,

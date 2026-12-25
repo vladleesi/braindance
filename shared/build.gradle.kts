@@ -146,6 +146,8 @@ kotlin {
         commonMain.dependencies {
             // Data, sign-in, and view models without Compose
             api(project(":core"))
+            // The Android and iOS apps' on-device library and its sync, which the web app never uses
+            implementation(project(":persistence"))
             // Compose
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)
@@ -184,10 +186,14 @@ kotlin {
             implementation(libs.ktor.client.mock)
         }
         androidMain.dependencies {
+            // Custom Tabs, which show the Web app's own pages, such as About, over the app
+            implementation(libs.androidx.browser)
             // Sign-in: Google and passkeys through Credential Manager
             implementation(libs.androidx.credentials)
             implementation(libs.androidx.credentials.play.services)
             implementation(libs.googleid)
+            // SharedPreferences.edit { }, for the theme and the library view the apps keep
+            implementation(libs.androidx.core.ktx)
         }
         getByName("androidHostTest") {
             dependencies {

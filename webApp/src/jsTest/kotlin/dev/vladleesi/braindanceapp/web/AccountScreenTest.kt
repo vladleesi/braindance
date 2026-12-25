@@ -2,6 +2,7 @@
 
 package dev.vladleesi.braindanceapp.web
 
+import dev.vladleesi.braindanceapp.ui.auth.PlatformCredentials
 import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.request.HttpResponseData
@@ -19,19 +20,9 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** The Account page's QR rule (S8), its one-time values, and its command guards. */
+/** The Account page's one-time values, what its setup draws, and its command guards. */
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class AccountScreenTest : FacadeTest() {
-    @Test
-    fun onlyAnAuthenticatorLinkOfASensibleLengthBecomesACode() {
-        assertNotNull(OTPAUTH.scannableQrCode())
-        assertNull("https://evil.example/otpauth://totp".scannableQrCode(), "another scheme")
-        assertNull("OTPAUTH://totp/x".scannableQrCode(), "the scheme is matched exactly")
-        assertNull("".scannableQrCode())
-        assertNull(("otpauth://totp/x?secret=" + "A".repeat(600)).scannableQrCode(), "over the length limit")
-        assertNull("javascript:alert(1)".scannableQrCode())
-    }
-
     @Test
     fun theSetupPanelGivesItsCodeAndKeyOnlyThroughItsOwnCalls() =
         runFacadeTest {
@@ -42,7 +33,6 @@ internal class AccountScreenTest : FacadeTest() {
 
             val view = screen.state.get()
             assertEquals(AccountPanelKind.AuthenticatorSetup, view.panel?.kind)
-            assertTrue(view.panel?.qrAvailable == true)
             assertFalse("JBSWY3DPEHPK3PXP" in JSON.stringify(view), "the key is not in the state")
             assertEquals("JBSW Y3DP EHPK 3PXP", screen.authenticatorKey())
             assertEquals("JBSWY3DPEHPK3PXP", screen.authenticatorKeyToCopy())
@@ -69,14 +59,91 @@ internal class AccountScreenTest : FacadeTest() {
                     .panel
                     ?.kind,
             )
+            assertNull(screen.qrCode())
+            assertEquals("JBSW Y3DP EHPK 3PXP", screen.authenticatorKey(), "the key still works")
+        }
+
+    @Test
+    fun aSetupLinkOverTheCapDrawsNothingAndTheKeyStillWorks() =
+        runFacadeTest {
+            val long = "otpauth://totp/x?secret=JBSWY3DPEHPK3PXP" + "A".repeat(600)
+            val screen = signedInAccount { path -> if (path == "/v1/me/mfa/totp") json(setup(long)) else null }
+
+            screen.startAuthenticatorSetup()
+            advanceUntilIdle()
+
+            assertEquals(
+                AccountPanelKind.AuthenticatorSetup,
+                screen.state
+                    .get()
+                    .panel
+                    ?.kind,
+            )
+            assertNull(screen.qrCode(), "a link of 600 characters is not drawn")
+            assertEquals("JBSW Y3DP EHPK 3PXP", screen.authenticatorKey())
+            assertEquals("JBSWY3DPEHPK3PXP", screen.authenticatorKeyToCopy())
+        }
+
+    @Test
+    fun theStepUpAsksForNoPasskeyWhenTheBrowserHasNone() =
+        runFacadeTest {
+            val screen = stepUpAccount(credentials = FakeCredentials(supportsPasskeys = false), passkeys = 2)
+
+            screen.stepUpWithPasskey()
+            advanceUntilIdle()
+
+            assertEquals(0, requestsTo("/v1/me/mfa/passkey/options"))
             assertFalse(
                 screen.state
                     .get()
                     .panel
-                    ?.qrAvailable == true,
+                    ?.offersPasskey == true,
             )
-            assertNull(screen.qrCode())
-            assertEquals("JBSW Y3DP EHPK 3PXP", screen.authenticatorKey(), "the key still works")
+        }
+
+    @Test
+    fun theStepUpAsksForNoPasskeyWhenTheAccountHasNone() =
+        runFacadeTest {
+            val screen = stepUpAccount(credentials = FakeCredentials(supportsPasskeys = true), passkeys = 0)
+
+            screen.stepUpWithPasskey()
+            advanceUntilIdle()
+
+            assertEquals(0, requestsTo("/v1/me/mfa/passkey/options"))
+            assertFalse(
+                screen.state
+                    .get()
+                    .panel
+                    ?.offersPasskey == true,
+            )
+        }
+
+    @Test
+    fun theStepUpAsksForAPasskeyWhenItIsOffered() =
+        runFacadeTest {
+            val screen = stepUpAccount(credentials = FakeCredentials(supportsPasskeys = true), passkeys = 1)
+
+            assertTrue(
+                screen.state
+                    .get()
+                    .panel
+                    ?.offersPasskey == true,
+            )
+            screen.stepUpWithPasskey()
+            advanceUntilIdle()
+
+            assertEquals(1, requestsTo("/v1/me/mfa/passkey/options"))
+        }
+
+    @Test
+    fun withoutTheStepUpOpenNoPasskeyIsAsked() =
+        runFacadeTest {
+            val screen = signedInAccount(passkeys = 1) { null }
+
+            screen.stepUpWithPasskey()
+            advanceUntilIdle()
+
+            assertEquals(0, requestsTo("/v1/me/mfa/passkey/options"))
         }
 
     @Test
@@ -264,7 +331,8 @@ internal class AccountScreenTest : FacadeTest() {
 
             // Another person takes the browser over without this page being told.
             user = "v"
-            signIn(app)
+            takeOver(user)
+            advanceUntilIdle()
 
             assertTrue(screen.state.get().signedOut)
         }
@@ -342,12 +410,45 @@ internal class AccountScreenTest : FacadeTest() {
         assertFalse(screen.state.get().signedOut, "the session stays")
     }
 
+    /** The Account page with its step-up open, which a change that asks for a fresh second factor leads to. */
+    private fun TestScope.stepUpAccount(
+        credentials: PlatformCredentials,
+        passkeys: Int,
+    ): AccountScreen {
+        val screen =
+            signedInAccount(credentials = credentials, passkeys = passkeys, authenticator = true) { path ->
+                when (path) {
+                    "/v1/me/mfa/recovery-codes" ->
+                        json(
+                            """{"error":{"code":"second_factor_required","message":"m","request_id":"x"}}""",
+                            HttpStatusCode.Unauthorized,
+                        )
+                    "/v1/me/mfa/passkey/options" -> json("""{"request_id":"r","public_key":{"challenge":"AAAA"}}""")
+                    else -> null
+                }
+            }
+        screen.showNewRecoveryCodes()
+        screen.newRecoveryCodes()
+        advanceUntilIdle()
+        assertEquals(
+            AccountPanelKind.StepUp,
+            screen.state
+                .get()
+                .panel
+                ?.kind,
+        )
+        return screen
+    }
+
     /** The Account page for a signed-in user, with [answer] for the routes a test cares about. */
     private fun TestScope.signedInAccount(
         identities: String = "[]",
+        credentials: PlatformCredentials = FakeCredentials(),
+        passkeys: Int = 0,
+        authenticator: Boolean = false,
         answer: MockRequestHandleScope.(path: String) -> HttpResponseData?,
     ): AccountScreen {
-        val app = signedInApp(identities, answer)
+        val app = signedInApp(identities, credentials, passkeys, authenticator, answer)
         val screen = app.openAccount().alsoDisposeLater { dispose() }
         advanceUntilIdle()
         return screen
@@ -356,14 +457,17 @@ internal class AccountScreenTest : FacadeTest() {
     /** A page signed in as user "u" through the password step. */
     private fun TestScope.signedInApp(
         identities: String = "[]",
+        credentials: PlatformCredentials = FakeCredentials(),
+        passkeys: Int = 0,
+        authenticator: Boolean = false,
         answer: MockRequestHandleScope.(path: String) -> HttpResponseData? = { null },
     ): BraindanceWeb {
         val app =
-            app { request ->
+            app(credentials = credentials) { request ->
                 val path = request.url.encodedPath
                 answer(path) ?: when (path) {
                     "/v1/auth/password" -> json(TOKENS)
-                    "/v1/me" -> json(meResponse(identities))
+                    "/v1/me" -> json(meResponse(identities, passkeys, authenticator))
                     "/v1/me/sessions" -> json(SESSIONS)
                     "/v1/me/passkeys" -> json("[]")
                     else -> json("{}")
@@ -393,9 +497,13 @@ internal class AccountScreenTest : FacadeTest() {
                 """"linked_at":"2026-12-01T00:00:00Z"},""" +
                 """{"id":"i2","provider":"email","email":"ann@example.com","linked_at":"2026-12-01T00:00:00Z"}]"""
 
-        fun meResponse(identities: String) =
-            """{"id":"u","display_name":"Ann","created_at":"2026-12-01T00:00:00Z","identities":$identities,""" +
-                """"second_factors":{"authenticator_app":false,"recovery_codes_left":0,"passkeys":0}}"""
+        fun meResponse(
+            identities: String,
+            passkeys: Int = 0,
+            authenticator: Boolean = false,
+        ) = """{"id":"u","display_name":"Ann","created_at":"2026-12-01T00:00:00Z","identities":$identities,""" +
+            """"second_factors":{"authenticator_app":$authenticator,""" +
+            """"recovery_codes_left":${if (authenticator) 3 else 0},"passkeys":$passkeys}}"""
 
         fun setup(uri: String) = """{"secret":"JBSWY3DPEHPK3PXP","otpauth_uri":"$uri"}"""
     }

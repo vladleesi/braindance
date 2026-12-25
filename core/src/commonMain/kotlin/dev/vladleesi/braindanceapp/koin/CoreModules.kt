@@ -4,21 +4,28 @@ package dev.vladleesi.braindanceapp.koin
 
 import dev.vladleesi.braindanceapp.data.api.apiFixtureEngine
 import dev.vladleesi.braindanceapp.data.api.clients.BackendClient
-import dev.vladleesi.braindanceapp.data.api.remote.GamerPowerRemote
-import dev.vladleesi.braindanceapp.data.api.remote.GamesRemote
 import dev.vladleesi.braindanceapp.data.auth.AccountCache
 import dev.vladleesi.braindanceapp.data.auth.AuthRemote
 import dev.vladleesi.braindanceapp.data.auth.AuthRepository
 import dev.vladleesi.braindanceapp.data.auth.ClientAttestation
 import dev.vladleesi.braindanceapp.data.auth.CredentialPolicy
+import dev.vladleesi.braindanceapp.data.auth.SessionEndListener
 import dev.vladleesi.braindanceapp.data.auth.SessionManager
+import dev.vladleesi.braindanceapp.data.auth.SessionReplacedListener
 import dev.vladleesi.braindanceapp.data.auth.platformAuthModule
 import dev.vladleesi.braindanceapp.data.config.AppEndpoints
-import dev.vladleesi.braindanceapp.data.repository.GameDetailsRepo
-import dev.vladleesi.braindanceapp.data.repository.GameSearchRepo
-import dev.vladleesi.braindanceapp.data.repository.GamerPowerRepo
-import dev.vladleesi.braindanceapp.data.repository.HomeRepo
+import dev.vladleesi.braindanceapp.data.games.GameDetailsRepo
+import dev.vladleesi.braindanceapp.data.games.GameSearchRepo
+import dev.vladleesi.braindanceapp.data.games.GamesRemote
+import dev.vladleesi.braindanceapp.data.games.HomeRepo
+import dev.vladleesi.braindanceapp.data.giveaways.GamerPowerRemote
+import dev.vladleesi.braindanceapp.data.giveaways.GamerPowerRepo
+import dev.vladleesi.braindanceapp.data.profile.ProfileRemote
+import dev.vladleesi.braindanceapp.data.profile.ProfileRepository
 import io.ktor.client.HttpClient
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.module
@@ -67,7 +74,27 @@ private val authModule =
         single { AccountCache() }
         single {
             val cache = get<AccountCache>()
-            SessionManager(remote = get(), store = get(), refreshLock = get(), onEnded = cache::clear)
+            val koin = getKoin()
+            SessionManager(
+                remote = get(),
+                store = get(),
+                refreshLock = get(),
+                // Whatever else holds the account's data in memory, such as the web app's library, joins in by
+                // declaring a SessionEndListener. Resolved when the session ends, since the manager is made first.
+                onEnded = {
+                    cache.clear()
+                    koin.getAll<SessionEndListener>().forEach(SessionEndListener::sessionEnded)
+                },
+                // The browser's guard joins in by declaring a SessionReplacedListener: a page whose account was
+                // replaced by another tab's hides and loads again as the account the browser now holds.
+                onReplaced = {
+                    koin.getAll<SessionReplacedListener>().forEach(
+                        SessionReplacedListener::accountReplaced,
+                    )
+                },
+                // A sign-out's revoke lives as long as the app: no screen's end cancels it.
+                revokeScope = CoroutineScope(SupervisorJob() + Dispatchers.Main),
+            )
         }
         single { AuthRepository(remote = get(), session = get(), deviceName = get(), cache = get()) }
     }
@@ -76,6 +103,7 @@ private val remoteModule =
     module {
         singleOf(::GamesRemote)
         singleOf(::GamerPowerRemote)
+        singleOf(::ProfileRemote)
     }
 
 private val repositoryModule =
@@ -84,4 +112,5 @@ private val repositoryModule =
         singleOf(::GamerPowerRepo)
         singleOf(::GameDetailsRepo)
         singleOf(::GameSearchRepo)
+        singleOf(::ProfileRepository)
     }

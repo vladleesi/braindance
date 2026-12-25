@@ -44,4 +44,19 @@ class KeychainTokenStoreTest {
             assertNull(store.read())
             store.clear()
         }
+
+    @Test
+    fun aSignOutRecordKeepsTheTokenToRevokeInTheKeychainAndGoesWhenItIsCleared() =
+        runTest {
+            if (!store.isAvailable()) {
+                println("SKIPPED: KeychainTokenStoreTest needs a Keychain, which this test process lacks")
+                return@runTest
+            }
+            val record = unconfirmedRevoke("refresh-secret", 1_800_000_000)
+            store.write(record)
+            assertEquals(record, store.read())
+
+            store.clearPendingRevoke()
+            assertNull(store.read())
+        }
 }

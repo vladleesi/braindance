@@ -10,6 +10,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.TextUnit
@@ -53,6 +54,7 @@ private val DesignLineHeightStyle =
 private const val DISPLAY_TRACKING = -0.03
 private const val HEADING_TRACKING = -0.02
 private const val CARD_TRACKING = -0.01
+private const val SCORE_TRACKING = -0.02
 
 @Immutable
 internal class ProductType(
@@ -65,7 +67,11 @@ internal class ProductType(
     val display = style(44.sp, 1.1.em, FontWeight.Bold, DISPLAY_TRACKING.em, ink)
     val title = style(32.sp, 1.15.em, FontWeight.Bold, DISPLAY_TRACKING.em, ink)
     val titleMobile = style(28.sp, 1.1.em, FontWeight.Bold, DISPLAY_TRACKING.em, ink)
-    val longTitleMobile = style(26.sp, 1.12.em, FontWeight.Bold, DISPLAY_TRACKING.em, ink)
+
+    // A game's title: 48 sp on tablets and wider, 40 sp past 40 characters, and 26 sp and 20 sp on phones.
+    val gameTitleLong = style(40.sp, 1.05.em, FontWeight.Bold, DISPLAY_TRACKING.em, ink)
+    val gameTitleMobile = style(26.sp, 1.12.em, FontWeight.Bold, DISPLAY_TRACKING.em, ink)
+    val gameTitleMobileLong = style(20.sp, 1.12.em, FontWeight.Bold, DISPLAY_TRACKING.em, ink)
     val homeTitleMobile = style(30.sp, 1.12.em, FontWeight.Bold, DISPLAY_TRACKING.em, ink)
     val pageTitleMobile = style(22.sp, 1.15.em, FontWeight.Bold, HEADING_TRACKING.em, ink)
     val h2 = style(22.sp, 1.3.em, FontWeight.Bold, HEADING_TRACKING.em, ink)
@@ -74,11 +80,14 @@ internal class ProductType(
     val h3Mobile = style(16.sp, 1.4.em, FontWeight.SemiBold, CARD_TRACKING.em, ink)
     val body = style(16.sp, 1.7.em, FontWeight.Normal)
     val bodyMobile = style(15.sp, 1.65.em, FontWeight.Normal)
+    val bodySmall = style(14.sp, 1.6.em, FontWeight.Normal)
     val label = style(14.sp, 1.4.em, FontWeight.Medium)
     val meta = style(13.sp, 1.5.em, FontWeight.Medium)
     val caption = style(12.sp, 1.4.em, FontWeight.Normal)
-    val score = style(28.sp, 1.1.em, FontWeight.Bold, DISPLAY_TRACKING.em, ink)
-    val scoreMobile = style(24.sp, 1.1.em, FontWeight.Bold, DISPLAY_TRACKING.em, ink)
+
+    // Scores are bold italic numerals, synthesised since the app has no italic font file.
+    val score = style(28.sp, 1.em, FontWeight.Bold, SCORE_TRACKING.em, ink).copy(fontStyle = FontStyle.Italic)
+    val scoreMobile = style(26.sp, 1.em, FontWeight.Bold, SCORE_TRACKING.em, ink).copy(fontStyle = FontStyle.Italic)
 
     private fun style(
         size: TextUnit,

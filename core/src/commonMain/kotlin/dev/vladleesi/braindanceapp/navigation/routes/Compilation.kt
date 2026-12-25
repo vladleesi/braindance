@@ -13,7 +13,7 @@ enum class Compilation {
     /** Most Anticipated. */
     Anticipated,
 
-    /** Latest Giveaways. */
+    /** Latest giveaways. */
     Giveaways,
 
     /** Popular of all time. */

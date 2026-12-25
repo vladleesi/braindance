@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.viewinterop.UIKitInteropProperties
 import androidx.compose.ui.viewinterop.UIKitView
 import dev.vladleesi.braindanceapp.data.config.LocalAppEndpoints
+import dev.vladleesi.braindanceapp.ui.game.GameMedia
 import dev.vladleesi.braindanceapp.utils.openExternalUrl
 import dev.vladleesi.braindanceapp.utils.toSafeExternalUrl
 import kotlinx.cinterop.ExperimentalForeignApi

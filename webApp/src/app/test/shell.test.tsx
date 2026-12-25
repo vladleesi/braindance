@@ -2,8 +2,10 @@
 
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { LoadStatus, ThemeKind } from "braindance";
+import { LoadStatus } from "braindance";
 import { describe, expect, it } from "vitest";
+import { ThemeKind } from "../bridge/preferences";
+import { settingsStrings } from "../components/settings/settingsStrings";
 import { strings } from "../strings";
 import { fakeApp, homeView } from "../testing/fakes";
 import { media } from "../testing/media";
@@ -102,10 +104,11 @@ describe("Focus", () => {
         await waitFor(() => expect(document.activeElement).toBe(heading));
     });
 
-    it("follows reading order: skip link, logo, tabs, search, notifications, account", async () => {
+    // The alpha tag sits right after the logo, as the WebHeader board has it (owner 2026-12-21).
+    it("follows reading order: skip link, logo, alpha tag, tabs, search, notifications, account", async () => {
         await renderApp("/");
         const order: string[] = [];
-        for (let step = 0; step < 10; step++) {
+        for (let step = 0; step < 11; step++) {
             await userEvent.tab();
             const element = document.activeElement as HTMLElement;
             order.push(element.getAttribute("aria-label") ?? element.textContent ?? "");
@@ -113,6 +116,7 @@ describe("Focus", () => {
         expect(order).toEqual([
             strings.skipToContent,
             strings.homeLink,
+            `${strings.alpha}${strings.alphaLabel}`,
             strings.navigation.home,
             strings.navigation.discover,
             strings.navigation.releases,
@@ -122,6 +126,32 @@ describe("Focus", () => {
             strings.notifications,
             strings.account,
         ]);
+    });
+});
+
+describe("Alpha tag", () => {
+    /**
+     * Owner 2026-12-21 ("DO ALL ONLY BY DESIGN"): the WebHeader and WebDevStatus boards put one outlined tag by the
+     * desktop logo that opens the roadmap. The phone header has no room for it. Since the WebRoadmap board (owner
+     * 2026-12-21), the roadmap is a page of the app, so the tag opens it in place.
+     */
+    it("sits right after the desktop logo and opens the app's roadmap page", async () => {
+        media.desktop = true;
+        await renderApp("/");
+        const banner = screen.getByRole("banner");
+        const home = within(banner).getByRole("link", { name: strings.homeLink });
+        const tag = within(banner).getByRole("link", { name: new RegExp(`^${strings.alphaLabel}`) });
+        expect(home.nextElementSibling).toBe(tag);
+        expect(tag.getAttribute("href")).toBe("/roadmap");
+        expect(tag.getAttribute("target")).toBeNull();
+        expect(tag.getAttribute("title")).toBe(strings.alphaTitle);
+        expect(tag.querySelector(".bd-slant--outline")?.textContent).toBe(strings.alpha);
+    });
+
+    it("is not in the phone header", async () => {
+        media.desktop = false;
+        await renderApp("/");
+        expect(within(screen.getByRole("banner")).queryByText(strings.alpha)).toBeNull();
     });
 });
 
@@ -206,17 +236,17 @@ describe("Theme", () => {
         meta.name = "theme-color";
         document.head.append(meta);
         const fake = fakeApp();
-        await renderApp("/", fake);
+        await renderApp("/settings/appearance", fake);
         expect(document.documentElement.dataset.theme).toBe("dark");
         expect(meta.content).toBe("#070A10");
 
-        const footer = screen.getByRole("contentinfo");
-        await userEvent.click(within(footer).getByRole("radio", { name: strings.themeLight }));
+        const themes = screen.getByRole("radiogroup", { name: settingsStrings.appearance });
+        await userEvent.click(within(themes).getByRole("radio", { name: strings.themeLight }));
         expect(fake.choose).toHaveBeenCalledWith(ThemeKind.Light);
         await waitFor(() => expect(document.documentElement.dataset.theme).toBe("light"));
         expect(meta.content).toBe("#FFFFFF");
 
-        await userEvent.click(within(footer).getByRole("radio", { name: strings.themeSystem }));
+        await userEvent.click(within(themes).getByRole("radio", { name: strings.themeSystem }));
         expect(document.documentElement.dataset.theme).toBe("dark");
         act(() => media.set({ systemDark: false }));
         expect(document.documentElement.dataset.theme).toBe("light");
@@ -226,7 +256,8 @@ describe("Theme", () => {
     it("moves the selection with the arrow keys", async () => {
         const fake = fakeApp();
         await renderApp("/", fake);
-        const group = within(screen.getByRole("contentinfo")).getByRole("radiogroup", { name: strings.theme });
+        await userEvent.click(screen.getByRole("button", { name: strings.account }));
+        const group = within(document.querySelector(".bd-menu") as HTMLElement).getByRole("radiogroup");
         const dark = within(group).getByRole("radio", { name: strings.themeDark });
         expect((dark as HTMLInputElement).checked).toBe(true);
 

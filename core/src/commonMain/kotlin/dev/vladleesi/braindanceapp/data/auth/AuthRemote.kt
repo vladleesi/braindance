@@ -118,7 +118,7 @@ class AuthRemote(
         val status = error.response.status.value
         // 401: expired, revoked, or reused. 400: not a token or retry the backend can read. Neither will ever work.
         if (status == UNAUTHORIZED || status == BAD_REQUEST) return RefreshOutcome.Refused
-        val code = error.errorCode()
+        val code = error.response.errorCodeOrNull()
         val failure = error.toAuth(code)
         // Read here, since AuthProblem keeps it only for rate limits.
         val retryAfter = retryAfter(error.response.headers[HttpHeaders.RetryAfter])
@@ -402,24 +402,12 @@ private suspend fun <T> call(block: suspend () -> T): T =
         throw AuthException(AuthProblem.Network, error)
     }
 
-private suspend fun ResponseException.toAuth(): AuthException = toAuth(errorCode())
+private suspend fun ResponseException.toAuth(): AuthException = toAuth(response.errorCodeOrNull())
 
 private fun ResponseException.toAuth(code: String?): AuthException {
     val retryAfter = response.headers[HttpHeaders.RetryAfter]?.toLongOrNull()
     return AuthException(AuthProblem.fromCode(response.status.value, code, retryAfter), this)
 }
-
-/** The backend's error `code`, or null when the body is not its error envelope. */
-private suspend fun ResponseException.errorCode(): String? =
-    try {
-        backendJson.decodeFromString<ErrorEnvelope>(response.bodyAsText()).error.code
-    } catch (error: CancellationException) {
-        throw error
-    } catch (
-        @Suppress("TooGenericExceptionCaught", "SwallowedException") error: Exception,
-    ) {
-        null
-    }
 
 /**
  * A `Retry-After` value in whole seconds, or null for anything else, such as a date. Values too long to read count as

@@ -1,27 +1,27 @@
 # Kotlin, Android, and Multiplatform
 
-- Keep platform APIs out of common source sets. Use small interfaces or
-  `expect`/`actual` only when shared code needs platform behavior.
-- Own structured concurrency for the work's lifetime; keep blocking I/O off UI/event
-  loops and inject dispatchers for substitution. Never bypass lifecycle cancellation
-  with unowned scopes.
-- In suspend code, do not let `runCatching` or broad `catch` blocks swallow
-  `CancellationException`; rethrow it. Catch expected recoverable exceptions,
-  propagate unexpected failures, release resources, and define overlapping
-  requests' effects on state.
-- Expose read-only state with owner-controlled, atomic updates.
-- Respect Android lifecycle, process recreation, permissions, and background limits.
-  Persist only necessary recreation state; never retain activities/views in longer-lived owners.
-- Reuse Gradle wrapper, catalog, and conventions; align plugin, Kotlin, runtime, SDK,
-  and compiler compatibility. Scope experimental opt-ins narrowly; verify migrations
-  on supported targets.
+- Keep platform APIs out of common sources. Use small interfaces or
+  `expect`/`actual` only for required platform behavior.
+- Scope structured concurrency to the work's lifetime. Preserve lifecycle
+  cancellation, inject dispatchers and keep blocking I/O off UI and event loops.
+- In suspend code, rethrow `CancellationException` even with `runCatching` or
+  broad catches. Handle expected recoverable errors, propagate unexpected ones
+  and release resources. Define how overlapping requests affect state.
+- Expose read-only state. Keep updates atomic and owner-controlled.
+- Respect Android lifecycle, permissions and background limits. Save only
+  necessary process recreation state. Never retain activities or views in
+  longer-lived owners.
+- Reuse Gradle wrapper, catalog and conventions. Align plugins, Kotlin, runtime,
+  SDK and compiler. Check library compiler versions before upgrades. Limit opt-ins
+  and verify migrations on supported targets.
 - Test portable behavior in common tests and platform contracts in platform tests.
-- Before upgrading a library, check the Kotlin version that built it. Kotlin does
-  not guarantee forward binary compatibility, so a library built by a newer
-  compiler can break native targets and raises the standard library version.
-- On Android, Java APIs newer than `minSdk`, such as `java.time` below API 26,
-  need core library desugaring. Run code that newly reaches them on a `minSdk`
-  device.
+- Name each file after its single top-level class, interface or object. Nest
+  sealed subtypes inside their parent. Private types used only in that file
+  may stay alongside the main type.
+- Negate with `!` instead of a trailing `.not()`. Give compound, null-chained
+  or multi-line conditions a named `val` before the `if` or `when`.
+- On Android, use core library desugaring for Java APIs newer than `minSdk`.
+  Exercise newly affected paths on a `minSdk` device.
 
 ## Braindance
 
@@ -30,3 +30,11 @@
 - Declare external dependencies and plugin versions only in `gradle/libs.versions.toml`; use catalog aliases in
   build files. Keep the catalog's existing grouping and naming style. Do not remove unused dependencies.
 - Use constructor injection for business dependencies.
+- Split an older file into one type per file when a change next rewrites it.
+- Keep durations as `kotlin.time.Duration` and call the `Duration` overloads, such as `delay(350.milliseconds)` and
+  `advanceTimeBy(1.seconds)`, not the `Long` millisecond ones. Convert to a number only for an API that takes one, such
+  as Compose's `tween(durationMillis)`, and name that constant with its unit (`FADE_MILLIS`). Fix deprecation warnings
+  in test code as in app code.
+- In suspending code, catch `CancellationException` in its own clause before any broad `catch` and rethrow it. Review
+  `runCatching` in suspend code by hand and test cancellation: detekt's `SuspendFunSwallowedCancellation` stays off
+  until detekt's Kotlin can read the app's standard library (1.23.8 cannot, so the rule never reports).

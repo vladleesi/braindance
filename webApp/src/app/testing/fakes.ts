@@ -4,9 +4,6 @@
 // the app gets in a browser; holders and views are plain objects with the same shape.
 
 import {
-    type AccountInfo,
-    type AccountPanelKind,
-    type AccountPanelView,
     AccountPhase,
     type AccountScreen,
     type AccountView,
@@ -41,74 +38,78 @@ import {
     type GiveawayView,
     type HomeScreen,
     type HomeView,
+    ImageSize,
     type ImageSources,
+    LibrarySection,
     type ListKind,
     type ListScreen,
     type ListView,
     LoadStatus,
     type MediaItem,
     MediaKind,
-    MethodActionKind,
-    MethodKind,
-    type MethodRow,
     MoreKind,
     PageKind,
     type PageRef,
-    PasskeyStepKind,
     PlatformKey,
+    type ProfileSettingsView,
     ProviderKind,
-    type ReleaseWeek,
+    type ReleaseDayView,
     SearchPhase,
     type SearchView,
-    SecurityActionKind,
-    type SecurityRow,
-    SecurityRowKind,
     type SessionView,
-    ShareSheetResult,
     type Shelf,
-    SignInMethodKind,
     type SignInScreen,
     SignInStageKind,
     type SignInView,
-    ThemeKind,
-    type ThemeView,
+    UserPart,
+    type UserView,
 } from "braindance";
 import { vi } from "vitest";
+import {
+    accountInfo,
+    accountView,
+    deviceRow,
+    methodRow,
+    methodRows,
+    panelView,
+    passkeyRow,
+    securityRows,
+} from "./accountViews";
+
+export { accountInfo, accountView, deviceRow, methodRow, methodRows, panelView, passkeyRow, securityRows };
+
+import { type Preferences, ThemeKind, type ThemeView } from "../bridge/preferences";
 import type { RouteTable } from "../router/router";
+import { type FakeLibrary, type FakeLibraryList, fakeGameLibrary, fakeLibraryParts } from "./libraryFakes";
+import { type FakeProfileSettings, type FakeUser, fakeProfileParts } from "./profileFakes";
 
-/** A Kotlin Observable: the same value until [set] changes it, and each listener told once per change. */
-export class FakeObservable<T> {
-    private readonly listeners = new Set<() => void>();
-    subscriptions = 0;
+export { FakeObservable } from "./observable";
 
-    constructor(private value: T) {}
+import { FakeObservable } from "./observable";
 
-    get(): T {
-        return this.value;
-    }
-
-    subscribe(listener: () => void): () => void {
-        this.subscriptions += 1;
-        const own = () => listener();
-        this.listeners.add(own);
-        return () => {
-            this.listeners.delete(own);
-        };
-    }
-
-    set(next: T): void {
-        if (next === this.value) return;
-        this.value = next;
-        for (const listener of [...this.listeners]) listener();
-    }
-
-    get listenerCount(): number {
-        return this.listeners.size;
-    }
-}
-
-export function pageRef(kind: PageKind, id: number | null = null): PageRef {
-    return { kind, id } as unknown as PageRef;
+export function pageRef(
+    kind: PageKind,
+    id: number | null = null,
+    extra: {
+        section?: LibrarySection;
+        listId?: string;
+        version?: string;
+        settings?: string;
+        handle?: string;
+        userPart?: UserPart;
+    } = {},
+): PageRef {
+    return {
+        kind,
+        id,
+        section: null,
+        listId: null,
+        version: null,
+        settings: null,
+        handle: null,
+        userPart: null,
+        ...extra,
+    } as unknown as PageRef;
 }
 
 const fixed: Record<string, PageKind> = {
@@ -122,9 +123,26 @@ const fixed: Record<string, PageKind> = {
     "/releases": PageKind.Releases,
     "/news": PageKind.News,
     "/library": PageKind.Library,
-    "/profile": PageKind.Profile,
+    "/library/playing": PageKind.Library,
+    "/library/completed": PageKind.Library,
+    "/library/backlog": PageKind.Library,
+    "/library/paused": PageKind.Library,
+    "/library/dropped": PageKind.Library,
+    "/library/wishlist": PageKind.Library,
+    "/library/lists": PageKind.Library,
+    "/settings": PageKind.Settings,
+    "/settings/profile": PageKind.Settings,
+    "/settings/security": PageKind.Settings,
+    "/settings/appearance": PageKind.Settings,
     "/sign-in": PageKind.SignIn,
-    "/account": PageKind.Account,
+    "/about": PageKind.About,
+    "/changelog": PageKind.Changelog,
+    "/roadmap": PageKind.Roadmap,
+};
+// The earlier addresses of Profile and Account, which the table reads as the pages that replaced them.
+const legacy: Record<string, { path: string; settings: string | null }> = {
+    "/profile": { path: "/settings", settings: null },
+    "/account": { path: "/settings/security", settings: "Security" },
 };
 const withId: Record<string, PageKind> = {
     games: PageKind.Game,
@@ -137,8 +155,36 @@ const withId: Record<string, PageKind> = {
 export class FakeRoutes implements RouteTable {
     resolve(appPath: string): PageRef | null {
         const path = appPath.length > 1 ? appPath.replace(/\/$/, "") : appPath;
+        const earlier = legacy[path];
+        if (earlier) return pageRef(PageKind.Settings, null, earlier.settings ? { settings: earlier.settings } : {});
         const kind = fixed[path];
-        if (kind) return pageRef(kind);
+        if (kind) {
+            if (kind === PageKind.Settings) {
+                const part = /^\/settings\/([a-z]+)$/.exec(path)?.[1];
+                return pageRef(kind, null, part ? { settings: part.charAt(0).toUpperCase() + part.slice(1) } : {});
+            }
+            const part = /^\/library\/([a-z]+)$/.exec(path)?.[1];
+            const section = part
+                ? LibrarySection.valueOf(part.charAt(0).toUpperCase() + part.slice(1))
+                : LibrarySection.All;
+            return kind === PageKind.Library ? pageRef(kind, null, { section }) : pageRef(kind);
+        }
+        const version = /^\/changelog\/((?:0|[1-9][0-9]{0,3})(?:\.(?:0|[1-9][0-9]{0,3})){2})$/.exec(path)?.[1];
+        if (version) return pageRef(PageKind.Changelog, null, { version });
+        const user = /^\/u\/([A-Za-z0-9_]{3,30})(?:\/(games|wishlist|lists)(?:\/([0-9a-f-]{36}))?)?$/.exec(path);
+        if (user?.[1]) {
+            const part = user[2]
+                ? UserPart.valueOf(user[2].charAt(0).toUpperCase() + user[2].slice(1))
+                : UserPart.Overview;
+            if (user[3] && part !== UserPart.Lists) return null;
+            return pageRef(PageKind.User, null, {
+                handle: user[1],
+                userPart: part,
+                ...(user[3] ? { listId: user[3] } : {}),
+            });
+        }
+        const list = /^\/lists\/([0-9a-f-]{36})$/.exec(path)?.[1];
+        if (list) return pageRef(PageKind.LibraryList, null, { listId: list });
         const match = /^\/([a-z-]+)\/([1-9][0-9]*)$/.exec(path);
         const detail = match?.[1] ? withId[match[1]] : undefined;
         return detail ? pageRef(detail, Number(match?.[2])) : null;
@@ -153,6 +199,19 @@ export class FakeRoutes implements RouteTable {
                 return `/giveaway/${id}`;
             case "Event":
                 return `/events/${id}`;
+            case "LibraryList":
+                return `/lists/${page.listId}`;
+            case "Library":
+                return this.librarySection(page.section ?? LibrarySection.All);
+            case "Changelog":
+                return this.changelog(page.version);
+            case "Settings":
+                return page.settings ? this.settingsPart(page.settings) : this.settings();
+            case "User": {
+                const part = page.userPart ?? UserPart.Overview;
+                if (page.listId) return this.userList(page.handle ?? "", page.listId);
+                return this.userPart(page.handle ?? "", part);
+            }
             default:
                 return Object.entries(fixed).find(([, kind]) => kind.name === page.kind.name)?.[0] ?? "/";
         }
@@ -165,12 +224,22 @@ export class FakeRoutes implements RouteTable {
     giveaway = (id: number) => `/giveaway/${id}`;
     events = () => "/events";
     event = (id: number) => `/events/${id}`;
-    profile = () => "/profile";
+    settings = () => "/settings";
+    settingsPart = (part: string) => `/settings/${part.toLowerCase()}`;
     signIn = () => "/sign-in";
-    account = () => "/account";
     releases = () => "/releases";
     news = () => "/news";
     library = () => "/library";
+    librarySection = (section: { name: string }) =>
+        section.name === "All" ? "/library" : `/library/${section.name.toLowerCase()}`;
+    libraryList = (id: string) => `/lists/${id}`;
+    user = (handle: string) => `/u/${handle}`;
+    userPart = (handle: string, part: UserPart) =>
+        part === UserPart.Overview ? `/u/${handle}` : `/u/${handle}/${part.name.toLowerCase()}`;
+    userList = (handle: string, listId: string) => `/u/${handle}/lists/${listId}`;
+    about = () => "/about";
+    changelog = (version: string | null | undefined) => (version ? `/changelog/${version}` : "/changelog");
+    roadmap = () => "/roadmap";
 }
 
 /** A shelf in [status] with [items], failed for [error]. */
@@ -178,15 +247,22 @@ export function shelf<T>(status: LoadStatus = LoadStatus.Loading, items: T[] = [
     return { status, items, error } as unknown as Shelf<T>;
 }
 
-/** An IGDB cover as Kotlin gives one: the 720p size with the smaller sizes in the full list and the compact list. */
+/** An image as Kotlin gives one: its address and, for an IGDB image, its address at each size, smallest first. */
+export function image(src: string, variants: [ImageSize, string][] = []): ImageSources {
+    return {
+        src,
+        variants: variants.map(([size, url]) => ({ size, url })),
+    } as unknown as ImageSources;
+}
+
+/** An IGDB cover as Kotlin gives one: the 720p size with the addresses of the two smaller sizes before it. */
 export function igdbCover(id: string): ImageSources {
     const size = (name: string) => `https://images.igdb.com/igdb/image/upload/${name}/${id}.webp`;
-    const compactSrcSet = `${size("t_cover_small_2x")} 180w, ${size("t_cover_big")} 264w`;
-    return {
-        src: size("t_720p"),
-        srcSet: `${compactSrcSet}, ${size("t_720p")} 540w`,
-        compactSrcSet,
-    } as unknown as ImageSources;
+    return image(size("t_720p"), [
+        [ImageSize.CoverSmall2x, size("t_cover_small_2x")],
+        [ImageSize.CoverBig, size("t_cover_big")],
+        [ImageSize.CoverP720, size("t_720p")],
+    ]);
 }
 
 /** A game card that opens /games/[id]. */
@@ -195,17 +271,13 @@ export function game(
     title = `Game ${id}`,
     label: CardLabelKind | null = CardLabelKind.NewRelease,
     labelValue: string | null = null,
-    image: ImageSources = {
-        src: `https://images.igdb.com/igdb/image/upload/t_720p/cover${id}.webp`,
-        srcSet: null,
-        compactSrcSet: null,
-    },
+    cover: ImageSources = image(`https://images.igdb.com/igdb/image/upload/t_720p/cover${id}.webp`),
 ): GameCard {
     return {
         id,
         title,
         path: `/games/${id}`,
-        image,
+        image: cover,
         labelKind: label,
         labelValue,
     } as unknown as GameCard;
@@ -239,7 +311,6 @@ export function eventCard(
         status,
         dateKind: EventDateKind.InDays,
         dateValue: "",
-        dayValue: "",
         daysAway: 2,
         startDay: "Dec 1, 2026",
         endDay: null,
@@ -259,8 +330,27 @@ export function homeView(status: LoadStatus = LoadStatus.Loading): HomeView {
         giveaways: shelf(status),
         events: shelf(status),
         refreshing: false,
-        heroCovers: [],
+        coverSeed: 1,
+        outThisWeek: null,
+        freeGiveaways: null,
     } as unknown as HomeView;
+}
+
+const WEEKDAYS = ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"];
+
+/**
+ * A day of Releasing this week in December 2026, [daysFromToday] after Friday the 11th, with [games] and [more] games
+ * it does not show.
+ */
+export function releaseDay(daysFromToday: number, games: GameCard[], more = 0): ReleaseDayView {
+    return {
+        date: `2026-12-${11 + daysFromToday}`,
+        weekday: WEEKDAYS[(4 + daysFromToday) % 7],
+        daysFromToday,
+        games,
+        more,
+        gameCount: games.length + more,
+    } as unknown as ReleaseDayView;
 }
 
 export interface FakeHome {
@@ -328,11 +418,10 @@ export interface FakeList {
 
 export function eventsView(
     phase: LoadStatus = LoadStatus.Loading,
-    liveAndUpcoming: EventCard[] = [],
-    past: EventCard[] = [],
+    events: EventCard[] = [],
     error: ErrorKind | null = null,
 ): EventsView {
-    return { phase, liveAndUpcoming, past, error, shareUrl: "https://app.test/events" } as unknown as EventsView;
+    return { phase, events, error, shareUrl: "https://app.test/events" } as unknown as EventsView;
 }
 
 export interface FakeEvents {
@@ -343,7 +432,7 @@ export interface FakeEvents {
 
 function themeView(kind: ThemeKind): ThemeView {
     const lightOverride = kind === ThemeKind.Light ? true : kind === ThemeKind.Dark ? false : null;
-    return { mode: kind, lightOverride } as unknown as ThemeView;
+    return { mode: kind, lightOverride };
 }
 
 /** A search view in [phase] for [text], with [games] as results. */
@@ -374,7 +463,7 @@ export function mediaItem(number: number, kind: MediaKind = MediaKind.Screenshot
         kind,
         key: `${video ? "video" : "shot"}-${number}`,
         thumb: `https://images.test/thumb-${number}.jpg`,
-        preview: { src: `https://images.test/preview-${number}.jpg`, srcSet: null, compactSrcSet: null },
+        preview: image(`https://images.test/preview-${number}.jpg`),
         hdPoster: video ? `https://images.test/poster-${number}.jpg` : null,
         original: video ? null : `https://images.test/original-${number}.jpg`,
         embedUrl: video ? `https://www.youtube-nocookie.com/embed/vid${number}?autoplay=1` : null,
@@ -389,14 +478,14 @@ export function gamePage(
     name = "Phantom Blade Zero",
     overrides: Partial<Record<keyof GamePage, unknown>> = {},
 ): GamePage {
-    return {
+    const page = {
         id: 42,
         releaseId: 42,
         name,
         summary: "A swordsman has sixty-six days to live.",
         storyline: null,
-        cover: { src: "https://images.test/cover.jpg", srcSet: null, compactSrcSet: null },
-        backdrop: { src: "https://images.test/backdrop.jpg", srcSet: null, compactSrcSet: null },
+        cover: image("https://images.test/cover.jpg"),
+        backdrop: image("https://images.test/backdrop.jpg"),
         releaseDate: "Oct 29, 2026",
         platforms: [PlatformKey.PC],
         platformNames: ["PC", "PlayStation 5"],
@@ -428,6 +517,10 @@ export function gamePage(
         shareUrl: "https://app.test/games/42",
         ...overrides,
     } as unknown as GamePage;
+    // Kotlin folds a long row of versions (ChoiceFoldingTest). A test that gives only the versions has none folded.
+    const fold = page as unknown as { foldedVersions?: () => unknown };
+    fold.foldedVersions ??= () => page.versions;
+    return page;
 }
 
 /** The two-version chips of game 42: the base game and its deluxe edition, with [selected] chosen. */
@@ -453,7 +546,7 @@ export function gameView(
     } as unknown as GameView;
 }
 
-export interface FakeGame {
+export interface FakeGame extends ReturnType<typeof fakeGameLibrary> {
     id: number;
     state: FakeObservable<GameView>;
     dispose: ReturnType<typeof vi.fn>;
@@ -466,7 +559,7 @@ export interface FakeGame {
 export function giveawayPage(overrides: Partial<Record<keyof GiveawayPage, unknown>> = {}): GiveawayPage {
     return {
         title: "Untitled Goose Game (Epic Games) Giveaway",
-        image: { src: "https://api.test/images/giveaway.png", srcSet: null, compactSrcSet: null },
+        image: image("https://api.test/images/giveaway.png"),
         worth: "$19.99",
         type: "Game",
         claimedCount: 12480,
@@ -650,102 +743,6 @@ function fakeSignIn(returnTo: string | null): FakeSignIn {
     };
 }
 
-export function accountInfo(overrides: Partial<Record<keyof AccountInfo, unknown>> = {}): AccountInfo {
-    return {
-        label: "player@example.com",
-        signedInWith: SignInMethodKind.Password,
-        authenticatorOn: false,
-        recoveryCodesLeft: 0,
-        hasPassword: true,
-        passkeyCount: 0,
-        ...overrides,
-    } as unknown as AccountInfo;
-}
-
-export function methodRows(): MethodRow[] {
-    return [
-        {
-            kind: MethodKind.Email,
-            connected: true,
-            hasPassword: true,
-            detail: "player@example.com",
-            action: MethodActionKind.ChangePassword,
-        },
-        {
-            kind: MethodKind.Google,
-            connected: false,
-            hasPassword: false,
-            detail: null,
-            action: MethodActionKind.Connect,
-        },
-    ] as unknown as MethodRow[];
-}
-
-export function securityRows(on = false): SecurityRow[] {
-    const rows = [
-        {
-            kind: SecurityRowKind.Authenticator,
-            on,
-            recoveryCodesLeft: null,
-            action: on ? SecurityActionKind.TurnOff : SecurityActionKind.SetUp,
-        },
-    ];
-    if (on) {
-        rows.push({
-            kind: SecurityRowKind.RecoveryCodes,
-            on: true,
-            recoveryCodesLeft: 8,
-            action: SecurityActionKind.NewCodes,
-        } as never);
-    }
-    return rows as unknown as SecurityRow[];
-}
-
-export function panelView(
-    kind: AccountPanelKind,
-    overrides: Partial<Record<keyof AccountPanelView, unknown>> = {},
-): AccountPanelView {
-    return {
-        kind,
-        changing: false,
-        codeSentTo: null,
-        withAuthenticator: false,
-        offersPasskey: false,
-        qrAvailable: false,
-        recoveryCodeCount: 0,
-        ...overrides,
-    } as unknown as AccountPanelView;
-}
-
-/** A loaded Account page for player@example.com on this one device; [overrides] change any field. */
-export function accountView(
-    phase: AccountPhase = AccountPhase.Ready,
-    overrides: Partial<Record<keyof AccountView, unknown>> = {},
-): AccountView {
-    const ready = phase === AccountPhase.Ready;
-    return {
-        phase,
-        loadProblem: null,
-        account: ready ? accountInfo() : null,
-        methods: ready ? methodRows() : [],
-        security: ready ? securityRows() : [],
-        passkeys: [],
-        passkeysUnread: false,
-        addPasskeyOffered: ready,
-        passkeysUnsupported: false,
-        passkeyStep: PasskeyStepKind.Idle,
-        sessions: ready
-            ? [{ id: "s1", name: "Chrome on macOS", current: true, activeNow: true, lastActiveOn: null }]
-            : [],
-        panel: null,
-        busy: false,
-        problem: null,
-        notice: null,
-        signedOut: false,
-        ...overrides,
-    } as unknown as AccountView;
-}
-
 export type FakeAccount = Record<
     | "reload"
     | "dismissPanel"
@@ -824,7 +821,6 @@ export function sessionView(
     overrides: Partial<{
         signedIn: boolean;
         label: string | null;
-        initial: string | null;
         resolving: boolean;
         signingOut: boolean;
     }> = {},
@@ -832,7 +828,6 @@ export function sessionView(
     return {
         signedIn: false,
         label: null,
-        initial: null,
         resolving: false,
         signingOut: false,
         ...overrides,
@@ -851,6 +846,10 @@ export interface FakeApp {
     };
     theme: FakeObservable<ThemeView>;
     choose: ReturnType<typeof vi.fn>;
+    /** The version whose What's new page was opened last. Null shows the New tag, as on a first visit. */
+    changelogSeen: FakeObservable<string | null>;
+    /** The look preferences, which the page keeps in the browser: here a dark theme the test can drive. */
+    preferences: Preferences;
     homes: FakeHome[];
     discovers: FakeDiscover[];
     lists: FakeList[];
@@ -860,6 +859,17 @@ export interface FakeApp {
     eventPages: FakeEvent[];
     signIns: FakeSignIn[];
     accounts: FakeAccount[];
+    libraries: FakeLibrary[];
+    libraryLists: FakeLibraryList[];
+    users: FakeUser[];
+    profileSettings: FakeProfileSettings[];
+    /** What the next Public profile screen starts with. */
+    profileSeed: { view: ProfileSettingsView; user: UserView | null };
+    /** Where Your profile goes. */
+    ownProfile: FakeObservable<string | null>;
+    ownProfileRefresh: ReturnType<typeof vi.fn>;
+    notices: ReturnType<typeof fakeLibraryParts>["notices"];
+    libraryChoice: ReturnType<typeof fakeLibraryParts>["view"];
 }
 
 /** A started app with Kotlin's shape: a guest, an idle search, the dark theme, and Home holders the test can drive. */
@@ -869,15 +879,14 @@ export function fakeApp(): FakeApp {
     const signOut = vi.fn(() => {
         const current = session.get();
         if (current.signedIn && !current.signingOut) {
-            const { signedIn, label, initial, resolving } = current;
-            session.set(
-                sessionView({ signedIn, label: label ?? null, initial: initial ?? null, resolving, signingOut: true }),
-            );
+            const { signedIn, label, resolving } = current;
+            session.set(sessionView({ signedIn, label: label ?? null, resolving, signingOut: true }));
         }
     });
     const searchState = new FakeObservable(searchView("")) as FakeObservable<SearchView> & { text: string };
     const theme = new FakeObservable(themeView(ThemeKind.Dark));
     const choose = vi.fn((kind: ThemeKind) => theme.set(themeView(kind)));
+    const changelogSeen = new FakeObservable<string | null>(null);
     const homes: FakeHome[] = [];
     const discovers: FakeDiscover[] = [];
     const lists: FakeList[] = [];
@@ -887,6 +896,11 @@ export function fakeApp(): FakeApp {
     const eventPages: FakeEvent[] = [];
     const signIns: FakeSignIn[] = [];
     const accounts: FakeAccount[] = [];
+    const library = fakeLibraryParts();
+    const profile = fakeProfileParts();
+    // Where Your profile goes: null until Kotlin knows the username.
+    const ownProfile = new FakeObservable<string | null>(null);
+    const ownProfileRefresh = vi.fn();
     const searchCalls = {
         setText: vi.fn((text: string) => searchState.set(searchView(text))),
         submit: vi.fn(),
@@ -897,11 +911,12 @@ export function fakeApp(): FakeApp {
         routes: new FakeRoutes(),
         session: { state: session, signOut },
         search: { state: searchState, maxLength: 128, ...searchCalls, loadMore: vi.fn(), retry: vi.fn() },
-        theme: { state: theme, choose },
         links: {
             repository: "https://github.com/example/braindance",
+            developerGithub: "https://github.com/example",
             releaseNotes: "https://github.com/example/braindance/releases",
             discord: "https://discord.example",
+            youtube: "https://youtube.example",
             reddit: "https://reddit.example",
             x: "https://x.example",
             bluesky: "https://bsky.example",
@@ -909,23 +924,29 @@ export function fakeApp(): FakeApp {
             privacyPolicy: "https://example.com/privacy",
             terms: "https://example.com/terms",
             licenses: "https://example.com/licenses",
+            thirdPartyNotices: "https://example.com/notices",
             igdb: "https://igdb.example",
             gamerPower: "https://gamerpower.example",
             supportEmail: "support@example.com",
             supportMail: "mailto:support@example.com",
         },
-        share: {
-            // No share sheet unless a test opens one, as in a desktop browser without Web Share.
-            openSheet: vi.fn((_url: string, _text: string, onResult: (result: ShareSheetResult) => void) =>
-                onResult(ShareSheetResult.Unavailable),
-            ),
-            targets: vi.fn((url: string, text: string) => [
-                { kind: { name: "Email" }, url: `mailto:?subject=${text}&body=${url}` },
-                { kind: { name: "X" }, url: `https://x.example/post?url=${url}` },
-            ]),
-        },
         build: { version: "0.39.0", staging: false, sourceCommit: null },
         authRules: fakeAuthRules(),
+        profileRules: {
+            maxDisplayName: 40,
+            maxBio: 160,
+            maxHandle: 30,
+            // As Kotlin counts: after trim and NFC, and a bio after folding its blank lines.
+            displayNameLength: (text: string) => text.trim().normalize("NFC").trim().length,
+            bioLength: (text: string) =>
+                text
+                    .trim()
+                    .replace(/\r\n/g, "\n")
+                    .replace(/\n{3,}/g, "\n\n")
+                    .normalize("NFC")
+                    .trim().length,
+        },
+        ownProfile: { state: ownProfile, refresh: ownProfileRefresh },
         openSignIn: vi.fn((returnTo: string | null): SignInScreen => {
             const screen = fakeSignIn(returnTo);
             signIns.push(screen);
@@ -970,6 +991,7 @@ export function fakeApp(): FakeApp {
         }),
         openGame: vi.fn((id: number): GameScreen => {
             const screen: FakeGame = {
+                ...fakeGameLibrary(id),
                 id,
                 state: new FakeObservable(gameView()),
                 dispose: vi.fn(),
@@ -995,18 +1017,8 @@ export function fakeApp(): FakeApp {
             eventPages.push(screen);
             return screen as unknown as EventScreen;
         }),
-        releaseWeek: vi.fn(
-            (): ReleaseWeek =>
-                ({
-                    month: "December 2026",
-                    days: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((weekday, index) => ({
-                        weekday,
-                        narrowWeekday: weekday.charAt(0),
-                        dayOfMonth: 7 + index,
-                        today: index === 1,
-                    })),
-                }) as unknown as ReleaseWeek,
-        ),
+        ...library.parts,
+        ...profile.parts,
     } as unknown as BraindanceWeb;
     return {
         app,
@@ -1016,6 +1028,12 @@ export function fakeApp(): FakeApp {
         searchCalls,
         theme,
         choose,
+        changelogSeen,
+        preferences: {
+            theme: { state: theme, choose },
+            libraryView: library.view,
+            changelogSeen: { state: changelogSeen, markSeen: (version) => changelogSeen.set(version) },
+        },
         homes,
         discovers,
         lists,
@@ -1025,5 +1043,14 @@ export function fakeApp(): FakeApp {
         eventPages,
         signIns,
         accounts,
+        libraries: library.libraries,
+        libraryLists: library.libraryLists,
+        users: profile.users,
+        profileSettings: profile.profileSettings,
+        profileSeed: profile.seed,
+        ownProfile,
+        ownProfileRefresh,
+        notices: library.notices,
+        libraryChoice: library.view,
     };
 }

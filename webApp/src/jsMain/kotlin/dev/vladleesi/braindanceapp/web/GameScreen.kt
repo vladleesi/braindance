@@ -3,38 +3,49 @@
 package dev.vladleesi.braindanceapp.web
 
 import androidx.lifecycle.viewModelScope
-import dev.vladleesi.braindanceapp.data.models.games.GameKind
-import dev.vladleesi.braindanceapp.data.repository.GameDetailsRepo
-import dev.vladleesi.braindanceapp.domain.games.OverviewHighlight
+import dev.vladleesi.braindanceapp.data.games.GameDetailsRepo
+import dev.vladleesi.braindanceapp.data.games.GameKind
+import dev.vladleesi.braindanceapp.data.library.LibraryRepository
 import dev.vladleesi.braindanceapp.navigation.AppPage
 import dev.vladleesi.braindanceapp.navigation.toWebPath
-import dev.vladleesi.braindanceapp.ui.components.home.GameCardModel
-import dev.vladleesi.braindanceapp.ui.components.media.GameMedia
-import dev.vladleesi.braindanceapp.ui.components.media.MediaGallery
-import dev.vladleesi.braindanceapp.ui.components.media.MediaPosition
-import dev.vladleesi.braindanceapp.ui.components.media.webEmbedUrl
-import dev.vladleesi.braindanceapp.ui.viewmodels.BackdropImage
-import dev.vladleesi.braindanceapp.ui.viewmodels.FactLabel
-import dev.vladleesi.braindanceapp.ui.viewmodels.GameBadge
-import dev.vladleesi.braindanceapp.ui.viewmodels.GameDetails
-import dev.vladleesi.braindanceapp.ui.viewmodels.GameDetailsState
-import dev.vladleesi.braindanceapp.ui.viewmodels.GameDetailsViewModel
-import dev.vladleesi.braindanceapp.ui.viewmodels.GameFact
-import dev.vladleesi.braindanceapp.ui.viewmodels.GameOrigin
-import dev.vladleesi.braindanceapp.ui.viewmodels.GameWebsite
-import dev.vladleesi.braindanceapp.ui.viewmodels.OriginRelation
-import dev.vladleesi.braindanceapp.ui.viewmodels.PlayTime
-import dev.vladleesi.braindanceapp.ui.viewmodels.PlayTimeLabel
-import dev.vladleesi.braindanceapp.ui.viewmodels.RecommendationsState
-import dev.vladleesi.braindanceapp.ui.viewmodels.RelatedCategory
-import dev.vladleesi.braindanceapp.ui.viewmodels.RelatedGame
-import dev.vladleesi.braindanceapp.ui.viewmodels.RelatedGroup
-import dev.vladleesi.braindanceapp.ui.viewmodels.ScoreLabel
-import dev.vladleesi.braindanceapp.ui.viewmodels.VersionSelector
+import dev.vladleesi.braindanceapp.ui.common.GameCardModel
+import dev.vladleesi.braindanceapp.ui.game.BackdropImage
+import dev.vladleesi.braindanceapp.ui.game.FactLabel
+import dev.vladleesi.braindanceapp.ui.game.GameBadge
+import dev.vladleesi.braindanceapp.ui.game.GameDetails
+import dev.vladleesi.braindanceapp.ui.game.GameDetailsState
+import dev.vladleesi.braindanceapp.ui.game.GameDetailsViewModel
+import dev.vladleesi.braindanceapp.ui.game.GameFact
+import dev.vladleesi.braindanceapp.ui.game.GameMedia
+import dev.vladleesi.braindanceapp.ui.game.GameOrigin
+import dev.vladleesi.braindanceapp.ui.game.GameWebsite
+import dev.vladleesi.braindanceapp.ui.game.MediaGallery
+import dev.vladleesi.braindanceapp.ui.game.MediaPosition
+import dev.vladleesi.braindanceapp.ui.game.OriginRelation
+import dev.vladleesi.braindanceapp.ui.game.OverviewHighlight
+import dev.vladleesi.braindanceapp.ui.game.PlayTime
+import dev.vladleesi.braindanceapp.ui.game.PlayTimeLabel
+import dev.vladleesi.braindanceapp.ui.game.RecommendationsState
+import dev.vladleesi.braindanceapp.ui.game.RelatedCategory
+import dev.vladleesi.braindanceapp.ui.game.RelatedGame
+import dev.vladleesi.braindanceapp.ui.game.RelatedGroup
+import dev.vladleesi.braindanceapp.ui.game.ScoreLabel
+import dev.vladleesi.braindanceapp.ui.game.VersionSelector
+import dev.vladleesi.braindanceapp.ui.game.webEmbedUrl
+import dev.vladleesi.braindanceapp.ui.library.CollectionPickerViewModel
+import dev.vladleesi.braindanceapp.ui.library.GameLibraryState
+import dev.vladleesi.braindanceapp.ui.library.GameLibraryViewModel
+import dev.vladleesi.braindanceapp.ui.library.GameOnList
+import dev.vladleesi.braindanceapp.utils.COMPACT_SHOWN_EDITIONS
 import dev.vladleesi.braindanceapp.utils.CoverSize
+import dev.vladleesi.braindanceapp.utils.WIDE_SHOWN_EDITIONS
+import dev.vladleesi.braindanceapp.utils.foldedChoices
 import dev.vladleesi.braindanceapp.utils.toSafeExternalUrl
 import dev.vladleesi.braindanceapp.utils.withThousandsSeparators
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlin.js.JsExport
 
 /** How a page that shows one item stands. */
@@ -225,9 +236,12 @@ class VersionChip internal constructor(
     val id: Int,
     val label: String?,
     val kind: GameKindKey,
+    /** The year to show after the name, when another version has the same one. */
+    val year: Int?,
     val selected: Boolean,
-    val path: String,
-)
+) {
+    val path: String = AppPage.Game(id).toWebPath()
+}
 
 @JsExport
 class RelatedRow internal constructor(
@@ -237,7 +251,7 @@ class RelatedRow internal constructor(
     val title: String = game.title
     val kind: GameKindKey = game.kind.toKey()
     val year: Int? = game.year
-    val cover: ImageSources? = game.coverUrl.toSafeExternalUrl()?.let { ImageSources(fixtureOr(it), null) }
+    val cover: ImageSources? = game.coverUrl.toSafeExternalUrl()?.let { ImageSources(it) }
     val path: String = AppPage.Game(game.id).toWebPath()
 }
 
@@ -262,24 +276,26 @@ class MediaItem internal constructor(
     val key: String = item.key
     val thumb: String =
         when (item) {
-            is GameMedia.YouTubeVideo -> FixtureImages.videoStillOrNull(item.youTubeId) ?: item.thumbnailUrl
-            is GameMedia.Screenshot -> fixtureOr(item.thumbnailUrl)
+            is GameMedia.YouTubeVideo -> item.thumbnailUrl
+            is GameMedia.Screenshot -> item.thumbnailUrl
         }
     val preview: ImageSources =
         when (item) {
-            is GameMedia.YouTubeVideo ->
-                ImageSources(FixtureImages.videoStillOrNull(item.youTubeId) ?: item.fallbackPosterUrl, null)
+            is GameMedia.YouTubeVideo -> ImageSources(item.fallbackPosterUrl)
             is GameMedia.Screenshot -> {
                 val hd = item.previewUrl(P_720_WIDTH)
-                FixtureImages.dataUrlOrNull(hd)?.let { ImageSources(it, null) }
-                    ?: ImageSources(src = hd, srcSet = "$hd 1280w, ${item.previewUrl(P_1080_WIDTH)} 1920w")
+                ImageSources(
+                    src = hd,
+                    variants =
+                        arrayOf(
+                            ImageVariant(ImageSize.ScreenshotP720, hd),
+                            ImageVariant(ImageSize.ScreenshotP1080, item.previewUrl(P_1080_WIDTH)),
+                        ),
+                )
             }
         }
-    val hdPoster: String? =
-        (item as? GameMedia.YouTubeVideo)?.let {
-            FixtureImages.videoStillOrNull(it.youTubeId) ?: it.posterUrl(HD_POSTER_WIDTH)
-        }
-    val original: String? = (item as? GameMedia.Screenshot)?.originalUrl?.let(::fixtureOr)
+    val hdPoster: String? = (item as? GameMedia.YouTubeVideo)?.posterUrl(HD_POSTER_WIDTH)
+    val original: String? = (item as? GameMedia.Screenshot)?.originalUrl
     val embedUrl: String? = (item as? GameMedia.YouTubeVideo)?.webEmbedUrl(pageOrigin)
     val watchUrl: String? = (item as? GameMedia.YouTubeVideo)?.watchUrl
     val number: Int = position.number
@@ -324,7 +340,7 @@ class HighlightView internal constructor(
 @JsExport
 class GamePage internal constructor(
     details: GameDetails,
-    context: ViewContext,
+    origins: WebOrigins,
 ) {
     val id: Int = details.id
     val releaseId: Int = details.releaseId
@@ -347,11 +363,23 @@ class GamePage internal constructor(
         details.selectedVariant?.let { SelectedVariantView(it.id, it.name, it.kind.toKey()) }
     val origin: OriginLink? = details.relations.origin?.toLink()
     val versions: Array<VersionChip> = details.relations.versions?.toChips() ?: emptyArray()
+
+    /**
+     * The [versions] a folded row shows, as the apps fold it: on a [phone] two, wider four, the chosen one among
+     * them, and all of them when at most one would be hidden.
+     */
+    fun foldedVersions(phone: Boolean): Array<VersionChip> =
+        foldedChoices(
+            versions.asList(),
+            if (phone) COMPACT_SHOWN_EDITIONS else WIDE_SHOWN_EDITIONS,
+            versions.indexOfFirst { it.selected },
+        ).toTypedArray()
+
     val related: Array<RelatedGroupView> =
         details.relations.related
             .map { it.toView() }
             .toTypedArray()
-    val media: Array<MediaItem> = mediaItems(details.media, context.pageOrigin)
+    val media: Array<MediaItem> = mediaItems(details.media, origins.pageOrigin)
     val facts: Array<FactRow> =
         details.facts.rows
             .map { it.toRow() }
@@ -372,7 +400,7 @@ class GamePage internal constructor(
 
     /** The address of the shown release; it replaces the current entry after a version switch. */
     val path: String = AppPage.Game(details.releaseId).toWebPath()
-    val shareUrl: String? = context.shareUrl(AppPage.Game(details.releaseId))
+    val shareUrl: String? = origins.shareUrl(AppPage.Game(details.releaseId))
 }
 
 /**
@@ -383,7 +411,7 @@ class GamePage internal constructor(
 class GameView internal constructor(
     details: GameDetailsState,
     similar: RecommendationsState,
-    context: ViewContext,
+    origins: WebOrigins,
 ) {
     val phase: DetailPhase =
         when (details) {
@@ -393,7 +421,7 @@ class GameView internal constructor(
             is GameDetailsState.Error -> DetailPhase.Failed
         }
     val error: ErrorKind? = (details as? GameDetailsState.Error)?.error?.toKind()
-    val game: GamePage? = (details as? GameDetailsState.Success)?.gameDetails?.let { GamePage(it, context) }
+    val game: GamePage? = (details as? GameDetailsState.Success)?.gameDetails?.let { GamePage(it, origins) }
     val switchingVersion: Boolean = (details as? GameDetailsState.Success)?.isSwitchingVersion == true
     val similar: Shelf<GameCard> =
         when (similar) {
@@ -411,15 +439,61 @@ class GameView internal constructor(
     val title: String? = game?.name?.takeIf(String::isNotBlank)
 }
 
-/** A game's page: its details, its versions switched in place, and similar games. */
+/** What a game page's library buttons show. [status] is the status of a game in the collection. */
+@JsExport
+class GameLibraryView internal constructor(
+    state: GameLibraryState,
+) {
+    val kind: GameLibraryKind =
+        when (state) {
+            GameLibraryState.Unknown -> GameLibraryKind.Unknown
+            GameLibraryState.SignedOut -> GameLibraryKind.SignedOut
+            GameLibraryState.Failed -> GameLibraryKind.Failed
+            GameLibraryState.NotInLibrary -> GameLibraryKind.NotInLibrary
+            GameLibraryState.OnWishlist -> GameLibraryKind.OnWishlist
+            is GameLibraryState.InCollection -> GameLibraryKind.InCollection
+        }
+    val status: LibraryStatusKey? = (state as? GameLibraryState.InCollection)?.status?.toKey()
+}
+
+/** One of the player's lists a game is on, as a link to the list's page. */
+@JsExport
+class GameListLink internal constructor(
+    list: GameOnList,
+) {
+    val id: String = list.id
+    val name: String = list.name
+    val path: String = AppPage.LibraryList(list.id).toWebPath()
+}
+
+/**
+ * A game's page: its details, its versions switched in place, similar games, and the library buttons of the version
+ * that shows. The [picker] belongs to this page.
+ */
 @JsExport
 class GameScreen internal constructor(
     id: Int,
     repo: GameDetailsRepo,
-    private val context: ViewContext,
+    libraryRepository: LibraryRepository,
+    private val origins: WebOrigins,
 ) {
     private val scope = HolderScope()
     private val viewModel = scope.viewModel("game") { GameDetailsViewModel(id, repo) }
+    private val shownGameId =
+        viewModel.gameDetailsState
+            .map { details ->
+                val shown =
+                    (details as? GameDetailsState.Success)
+                        ?.gameDetails
+                        ?.relations
+                        ?.versions
+                        ?.selectedId
+                (shown ?: id).toLong()
+            }.stateIn(viewModel.viewModelScope, SharingStarted.Eagerly, id.toLong())
+    private val libraryModel = scope.viewModel("game-library") { GameLibraryViewModel(shownGameId, libraryRepository) }
+    private val libraryView = DerivedView(libraryModel.state.value, ::GameLibraryView)
+    private val listsView =
+        DerivedView(libraryModel.lists.value) { lists -> lists.map(::GameListLink).toTypedArray() }
     private val view =
         DerivedView(viewModel.gameDetailsState.value to viewModel.recommendations.value) { (details, similar) ->
             toView(details, similar)
@@ -427,10 +501,37 @@ class GameScreen internal constructor(
 
     val state: Observable<GameView> = view.observable
 
+    /** The library buttons: placeholders until the session is known, sign-in for a guest. */
+    val library: Observable<GameLibraryView> = libraryView.observable
+
+    /** The player's lists the game is on, for "On your lists": empty for a game on none, and until they are read. */
+    val lists: Observable<Array<GameListLink>> = listsView.observable
+    val picker: CollectionPicker =
+        CollectionPicker(
+            scope.viewModel("game-picker") { CollectionPickerViewModel(libraryRepository) },
+            isDisposed = { scope.disposed },
+        )
+
     init {
         viewModel.load()
+        libraryModel.load()
         view.follow(viewModel.viewModelScope, combine(viewModel.gameDetailsState, viewModel.recommendations, ::Pair))
+        libraryView.follow(viewModel.viewModelScope, libraryModel.state)
+        listsView.follow(viewModel.viewModelScope, libraryModel.lists)
     }
+
+    /** Adds the game to the wishlist, or takes it off. Does nothing for a game in the collection or a guest. */
+    fun toggleWishlist() {
+        if (!scope.disposed) libraryModel.toggleWishlist()
+    }
+
+    /** Reads the game's standing again after it could not be read. */
+    fun retryLibrary() {
+        if (!scope.disposed) libraryModel.retry()
+    }
+
+    /** The game the library buttons act on now, which follows a version switch. */
+    val libraryGameId: Int get() = shownGameId.value.toInt()
 
     /** Shows the version [id] in place, as the version chips switch them. */
     fun showVersion(id: Int) {
@@ -450,7 +551,7 @@ class GameScreen internal constructor(
     private fun toView(
         details: GameDetailsState,
         similar: RecommendationsState,
-    ): GameView = GameView(details, similar, context)
+    ): GameView = GameView(details, similar, origins)
 }
 
 internal fun GameKind.toKey(): GameKindKey = GameKindKey.valueOf(name)
@@ -476,8 +577,8 @@ private fun VersionSelector.toChips(): Array<VersionChip> =
                 id = option.id,
                 label = option.label,
                 kind = option.kind.toKey(),
+                year = yearToTellApart(option),
                 selected = option.id == selectedId,
-                path = AppPage.Game(option.id).toWebPath(),
             )
         }.toTypedArray()
 
@@ -548,25 +649,26 @@ private fun OverviewHighlight.toView(): HighlightView =
         is OverviewHighlight.Perspective -> HighlightView(HighlightKind.Perspective, null, null, name)
     }
 
-// The widths of IGDB's screenshot sizes: 569 (med), 889 (big), 1280 (720p), 1920 (1080p), and 3840 (1080p at IGDB's
-// documented double density, `_2x`), which a large or high-density window needs to show the backdrop sharp.
+// The sizes of IGDB's screenshot addresses: 569 wide (med), 889 (big), 1280 (720p), 1920 (1080p), and 3840 (1080p at
+// IGDB's documented double density, `_2x`), which a large or high-density window needs to show the backdrop sharp.
 private fun BackdropImage.toSources(): ImageSources =
-    FixtureImages.dataUrlOrNull(wideUrl)?.let { ImageSources(it, null) }
-        ?: ImageSources(
-            src = wideUrl,
-            srcSet =
-                "$compactUrl 569w, $wideUrl 889w, $hdUrl 1280w, $fullHdUrl 1920w" +
-                    fullHdUrl.doubleDensityOrNull()?.let { ", $it 3840w" }.orEmpty(),
-        )
+    ImageSources(
+        src = wideUrl,
+        variants =
+            listOfNotNull(
+                ImageVariant(ImageSize.ScreenshotMed, compactUrl),
+                ImageVariant(ImageSize.ScreenshotBig, wideUrl),
+                ImageVariant(ImageSize.ScreenshotP720, hdUrl),
+                ImageVariant(ImageSize.ScreenshotP1080, fullHdUrl),
+                fullHdUrl.doubleDensityOrNull()?.let { ImageVariant(ImageSize.ScreenshotP1080Double, it) },
+            ).toTypedArray(),
+    )
 
 /** IGDB's double-density form of a 1080p image address, or null when [this] is not one. */
 private fun String.doubleDensityOrNull(): String? {
     val size = "/${CoverSize.P_1080.size}/"
     return takeIf { size in it }?.replace(size, "/${CoverSize.P_1080.size}_2x/")
 }
-
-/** A fixture build's drawn sample for [url], or [url] itself in any other build. */
-private fun fixtureOr(url: String): String = FixtureImages.dataUrlOrNull(url) ?: url
 
 private fun mediaItems(
     gallery: MediaGallery,

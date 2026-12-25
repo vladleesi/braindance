@@ -5,7 +5,113 @@ what changed.
 History begins with the introduction of shared version tracking in `version.xcconfig`.
 The Braindance API is versioned and released separately.
 
+## 0.40.0 — 2026-12-24
+
+**Your library, your lists, your profile.** Keep track of what you play, want to play, and have finished, and make your
+own lists. Share a public profile if you want one. On Android and iOS your library works offline.
+
+### Highlights
+
+- **Your library.** Add games to your collection or your wishlist, and make your own lists. On Android and iOS changes
+  you make offline sync when you are back online.
+- **Public profiles.** Choose a username and decide what others can see. Everything is off until you turn it on.
+- **A new game page.** The picture spans the top, and one button shows where the game is in your library.
+
+### Android, iOS, and Web
+
+- Your library is here. Add a game to your collection as Playing, Completed, Backlog, Paused, or Dropped, or save it to
+  your wishlist. A game is in one or the other, never both. A game you move out of the part you're viewing leaves it at
+  once, and Undo brings it back.
+- Make your own lists, such as Co-op nights. A list is private until you make it public, and deleting one can't be
+  undone. A game's page names the lists it is on.
+- Search and sort your library, and view it as covers or as a list. Each row of the list shows the game's status and
+  when you added it, such as "Playing · Added Dec 14". Your choice is remembered.
+- Public profiles. Choose a username, a name, and a bio, then turn on what others can see: your profile, your games,
+  your wishlist, and each list on its own. All of it is off until you do. Anyone with the link can open a public
+  profile without an account. Ratings, hours, dates, and notes are never shown, and adult games are left out. Share
+  sends your link, and More on someone else's profile has Report.
+- Settings replaces Profile and Account. It holds your public profile, Sign-in and security, and the theme. What's new
+  has a New tag there until you open it after an update.
+- Signing out takes effect at once, even when Braindance can't be reached. The app tells Braindance in the background
+  and tries again if it has to. Sign out on all devices still waits for an answer.
+- A game's page has a new look. The picture spans the top, and one white button names where the game is for you, with
+  Wishlist and Add to list beside it. "+N more" shows the rest of its platforms, editions, and lists. Very long titles
+  are cut short.
+- Releasing this week on Home is a timeline of days, with up to four games a day. A tile counts the rest and opens
+  Releases.
+- A cover that can't load shows plain artwork with the game's name. Event logos are sharper and no longer cropped.
+- Error text and Delete buttons use a red that is easier to read in both themes.
+
+### Android and iOS
+
+- Your library works offline. Changes stay on your device and sync as soon as it is back online. A game or list you
+  deleted stays deleted when another device syncs an older change later.
+- Signing out saves your library changes first. If they can't be saved, you're asked what to do. If your session ends
+  and changes on this device can't be checked, you're told.
+- Press and hold a cover to change its status or lists, or use your screen reader's actions menu. At larger text sizes
+  the library's covers get wider.
+- When Google sign-in, connecting Google, or saving a passkey fails, the app says what went wrong, with a short error
+  code to quote to support.
+- If your session ends while your account settings are open, they close as soon as the app learns of it. The app learns
+  of it the next time it syncs or contacts your account.
+- The app no longer closes when it can't read your sign-in on this device.
+- Screen readers say which passkey or device a Remove or Sign out button is for.
+
+### Android
+
+- Links to Settings and to public profiles open the app.
+- The art of game, giveaway, and event pages reaches the top of the screen, under the status bar.
+- The app no longer installs on a 32-bit x86 emulator or device. Use an x86_64 or arm64 one.
+
+### iOS
+
+- On game, giveaway, and event pages, the status bar's icons turn light over the art, so they stay readable.
+- Known limitation: after iOS closes the app in the background, it opens at the start again, not on the screen you were
+  on. Your library and the changes waiting to sync are kept.
+
+### Web
+
+- The web app keeps your library only while the page is open, not in your browser's storage. The browser remembers how
+  you view it, and which version's What's new you have opened.
+- The browser holds one account at a time. Signing in or out on one tab loads your other tabs again, so they never show
+  the previous account. Anything you were typing on them is not kept. Tabs you use as a guest stay as they are when
+  you sign out. To use a second account, sign out first.
+- Pressing Back after you sign out, or after another account signs in, no longer shows the previous account's pages.
+- Starting Sign in with Google ends any session this browser still holds. One case is not closed: if you start it in
+  one tab and sign in as someone else in another, Google can still finish afterwards, and the newer sign-in wins.
+- If Braindance can't be reached when you sign out, the browser keeps a note of the time until it confirms.
+- Your old Profile and Account links and bookmarks open Settings. Sign out and the theme are in the account menu, and
+  the footer no longer has a theme switch.
+- Link previews of a public profile show nothing about it, and search engines are asked to skip it.
+- New About, Changelog, and Roadmap pages say what Braindance is, what changed in every release, and what comes next.
+  Open them from the footer.
+- Home's banner now says what Braindance is for, with this week's releases, free giveaways, and live events.
+- On a computer the library's list view is a table, and a game page's side column stays in view while you scroll.
+- Giveaway images are no longer cropped, and the authenticator QR code is larger and easier to scan.
+- The page no longer jumps while your library loads or sorts, and the header no longer moves sideways for a moment when
+  you reload a short page.
+
+### Website and documentation
+
+- The privacy policy describes public profiles: what each switch shows and never shows, and that a username you give up
+  stays reserved for you for 30 days.
+- The privacy policy says the Android and iOS apps keep a copy of your library on the device, delete it when you sign
+  out or your session ends, and leave it out of device backups. It also covers the settings the apps keep.
+- The web app is no longer called experimental. It is a full platform alongside Android and iOS.
+
 ## 0.39.0 — 2026-12-12
+
+**A faster, rebuilt web app.** The web app has a new design and downloads about a tenth of the data it did on Home.
+Links work like any other link, so you can open a game in a new tab, and Share opens your device's share sheet.
+
+### Highlights
+
+- **New shelves on Home and Discover.** Home shows the games releasing this week. Discover ranks the best rated games
+  of the year and the most scored of all time.
+- **A dropped connection no longer signs you out.** The app tries again first. If the server is down, it says so
+  within about 3 seconds.
+- **Links work like links.** Open a game in a new tab, copy its address, or select text. Pages follow your browser's
+  text size.
 
 ### Android, iOS, and Web
 
@@ -48,6 +154,9 @@ The Braindance API is versioned and released separately.
   sign it, so testers who have not updated since 0.37 get these changes now.
 
 ## 0.38.0 — 2026-12-08
+
+**Sign in to Braindance.** Create an account with your email, or continue with Google or a passkey. Add two-step
+verification and manage your signed-in devices from Profile.
 
 ### Android, iOS, and Web
 

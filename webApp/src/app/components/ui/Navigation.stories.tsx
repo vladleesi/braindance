@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import preview from "#storybook/preview";
-import { Breadcrumb } from "./Breadcrumb";
+import { Breadcrumb, CrumbRow } from "./Breadcrumb";
+import { Button } from "./Button";
 import { Icon } from "./Icon";
 import { SectionHeader } from "./SectionHeader";
 import { ExternalTextLink, TextButton, TextLink } from "./TextLink";
@@ -16,11 +17,26 @@ export const Breadcrumbs = meta.story({
     render: () => <Breadcrumb items={[{ label: "Home", to: "/" }, { label: "Cyberpunk 2077: Collector's Edition" }]} />,
 });
 
-/** A section's title, with See all when the section has a page of its own. */
+/** The row a page shows its trail in, first on the page, with Share or another action at its end. */
+export const CrumbRows = meta.story({
+    render: () => (
+        <CrumbRow
+            items={[{ label: "Library", to: "/library" }, { label: "Co-op nights" }]}
+            action={
+                <Button variant="secondary" icon="share">
+                    Share
+                </Button>
+            }
+        />
+    ),
+});
+
+/** A section's title, with See all when the section has a page of its own and a short note beside it on wide screens. */
 export const SectionHeaders = meta.story({
     render: () => (
         <div className="sb-stack">
             <SectionHeader title="Popular right now" seeAll="/popular" />
+            <SectionHeader title="Releasing this week" note="Dec 11 – 17 · 10 games" seeAll="/releases" />
             <SectionHeader title="Storyline" />
         </div>
     ),

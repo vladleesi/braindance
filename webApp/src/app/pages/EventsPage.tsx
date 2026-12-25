@@ -6,6 +6,7 @@ import { useApp } from "../bridge/AppContext";
 import { useObservable } from "../bridge/useObservable";
 import { EventArt } from "../components/browse/cards";
 import { CardGrid, GridSkeleton } from "../components/browse/collections";
+import { groupEvents } from "../components/browse/groupEvents";
 import { BackBar, PageTitleRow, usePhoneLayout } from "../components/browse/PageParts";
 import { ShareButton } from "../components/browse/ShareButton";
 import { FailedPage } from "../components/browse/StatusBlock";
@@ -24,6 +25,7 @@ export default function EventsPage(_: PageProps) {
     const title = strings.gamingEvents;
     usePageTitle(title);
     if (view.phase.name === "Failed") return <FailedPage error={view.error} onRetry={() => events.retry()} />;
+    const { current, past } = groupEvents(view.events);
     const share = view.shareUrl ? <ShareButton url={view.shareUrl} title={title} /> : undefined;
     return (
         <div className="bd-page bd-list-page bd-events-page">
@@ -49,10 +51,10 @@ export default function EventsPage(_: PageProps) {
                 <>
                     <EventSection
                         title={strings.events.liveAndUpcoming}
-                        events={view.liveAndUpcoming}
+                        events={current}
                         emptyMessage={strings.events.noLiveOrUpcoming}
                     />
-                    {view.past.length > 0 && <EventSection title={strings.events.past} events={view.past} />}
+                    {past.length > 0 && <EventSection title={strings.events.past} events={past} />}
                 </>
             )}
         </div>

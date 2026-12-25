@@ -1,57 +1,20 @@
 // SPDX-License-Identifier: MPL-2.0
 
+import "../ui/shimmer.css";
 import "./detail.css";
-import type { ImageSources } from "braindance";
 import { type ReactNode, useId } from "react";
 import { strings } from "../../strings";
 import { BackLink, usePhoneLayout } from "../browse/PageParts";
-import { Breadcrumb, type Crumb } from "../ui/Breadcrumb";
+import { type Crumb, CrumbRow } from "../ui/Breadcrumb";
 import { classes } from "../ui/classes";
 import { Icon } from "../ui/Icon";
 import { Skeleton } from "../ui/Skeleton";
 import { ExternalLink } from "../ui/TextLink";
 
-/**
- * The Ink band at the top of a detail page, the same in both themes. With [backdrop] the image fills it behind a scrim;
- * with [coverBackdrop] the cover fades in from the side instead, for a game without key art.
- */
-export function DetailHero({
-    backdrop,
-    coverBackdrop,
-    className,
-    children,
-}: {
-    backdrop?: ImageSources | null | undefined;
-    coverBackdrop?: ImageSources | null | undefined;
-    className?: string;
-    children: ReactNode;
-}) {
-    const image = backdrop ?? coverBackdrop;
+/** The Ink band at the top of a giveaway's or an event's page, the same in both themes. */
+export function DetailHero({ className, children }: { className?: string; children: ReactNode }) {
     return (
-        <div
-            className={classes(
-                "bd-detail-hero",
-                backdrop && "bd-detail-hero--backdrop",
-                !backdrop && coverBackdrop && "bd-detail-hero--cover",
-                className,
-            )}
-        >
-            {image && (
-                <>
-                    <img
-                        className="bd-detail-hero__backdrop"
-                        src={image.src}
-                        srcSet={image.srcSet ?? undefined}
-                        sizes={image.srcSet ? "100vw" : undefined}
-                        alt=""
-                        aria-hidden="true"
-                        // The page's largest image, so the browser fetches it first.
-                        fetchPriority={backdrop ? "high" : "auto"}
-                        decoding="async"
-                    />
-                    <span className="bd-detail-hero__scrim" aria-hidden="true" />
-                </>
-            )}
+        <div className={classes("bd-detail-hero", className)}>
             <div className="bd-detail-hero__inner">{children}</div>
         </div>
     );
@@ -60,9 +23,10 @@ export function DetailHero({
 /** The hero's top row: the trail and Share on desktop, Back and Share on phones. */
 export function HeroTop({ crumbs, share }: { crumbs: Crumb[]; share?: ReactNode }) {
     const phone = usePhoneLayout();
+    if (!phone) return <CrumbRow className="bd-detail-top" items={crumbs} onHero action={share} />;
     return (
         <div className="bd-detail-top">
-            {phone ? <BackLink /> : <Breadcrumb items={crumbs} onHero />}
+            <BackLink />
             {share}
         </div>
     );
@@ -82,10 +46,6 @@ export interface Fact {
     key: string;
     label: string;
     value: ReactNode;
-    /** "wide" takes the whole row on phones; "clip" keeps one line with an ellipsis on desktop. */
-    shape?: "wide" | "clip";
-    /** The whole value, for a value cut to one line. */
-    title?: string;
 }
 
 /** Small labelled facts under a hero's title, such as the release date and the platforms. */
@@ -93,12 +53,9 @@ export function HeroFacts({ facts, ruled = false }: { facts: Fact[]; ruled?: boo
     return (
         <dl className={classes("bd-detail-facts", ruled && "bd-detail-facts--ruled")}>
             {facts.map((fact) => (
-                <div
-                    key={fact.key}
-                    className={classes("bd-detail-fact", fact.shape && `bd-detail-fact--${fact.shape}`)}
-                >
+                <div key={fact.key} className="bd-detail-fact">
                     <dt>{fact.label}</dt>
-                    <dd title={fact.title}>{fact.value}</dd>
+                    <dd>{fact.value}</dd>
                 </div>
             ))}
         </dl>

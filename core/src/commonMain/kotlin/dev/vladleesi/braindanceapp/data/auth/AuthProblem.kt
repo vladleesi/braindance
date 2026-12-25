@@ -62,6 +62,12 @@ sealed interface AuthProblem {
 
     data object Cancelled : AuthProblem
 
+    /**
+     * Another page of this browser holds an account, so nothing was sent and this page follows it (the session guard).
+     * It is not a failure to show: the page loads again as that account.
+     */
+    data object AccountChanged : AuthProblem
+
     /** The platform cannot do this here, such as no passkey provider or no Google account. */
     data object Unsupported : AuthProblem
 
@@ -73,6 +79,31 @@ sealed interface AuthProblem {
     data object NotFound : AuthProblem
 
     data object Unexpected : AuthProblem
+
+    /**
+     * A failure the device's own Google or passkey sheet reported before the backend was asked. Only the apps raise
+     * these. [detail] is a fixed code for support, such as "NoCredential", never text from the platform.
+     */
+    sealed interface OnDevice : AuthProblem {
+        val detail: String?
+    }
+
+    data class GoogleFailed(
+        override val detail: String,
+    ) : OnDevice
+
+    /** Android's Google sheet closed with no answer: the person closed it, or Android reports a refusal as a close. */
+    data object GoogleClosed : OnDevice {
+        override val detail: String? get() = null
+    }
+
+    /** The device could not save a passkey. [reason] picks the words, and [detail] says what the platform reported. */
+    data class PasskeyNotSaved(
+        val reason: Reason,
+        override val detail: String,
+    ) : OnDevice {
+        enum class Reason { ScreenLock, DeviceNotSetUp, NotSupportedHere, Interrupted, Other }
+    }
 
     companion object {
         @Suppress("CyclomaticComplexMethod")

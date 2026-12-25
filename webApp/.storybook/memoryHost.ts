@@ -50,6 +50,7 @@ export function memoryHost(onNavigate: (address: string) => void): RouterHost {
         removeEventListener: (_type, listener) => listeners.delete(listener),
         scrollTo: () => {},
         scrollY: 0,
+        document,
     };
 }
 

@@ -3,12 +3,12 @@
 package dev.vladleesi.braindanceapp.web
 
 import androidx.lifecycle.viewModelScope
-import dev.vladleesi.braindanceapp.data.repository.GamerPowerRepo
+import dev.vladleesi.braindanceapp.data.giveaways.GamerPowerRepo
 import dev.vladleesi.braindanceapp.navigation.AppPage
-import dev.vladleesi.braindanceapp.ui.viewmodels.GiveawayDetails
-import dev.vladleesi.braindanceapp.ui.viewmodels.GiveawayDetailsState
-import dev.vladleesi.braindanceapp.ui.viewmodels.GiveawayDetailsViewModel
-import dev.vladleesi.braindanceapp.ui.viewmodels.GiveawayEnding
+import dev.vladleesi.braindanceapp.ui.giveaways.GiveawayDetails
+import dev.vladleesi.braindanceapp.ui.giveaways.GiveawayDetailsState
+import dev.vladleesi.braindanceapp.ui.giveaways.GiveawayDetailsViewModel
+import dev.vladleesi.braindanceapp.ui.giveaways.GiveawayEnding
 import dev.vladleesi.braindanceapp.utils.formatShortDate
 import dev.vladleesi.braindanceapp.utils.toSafeExternalUrl
 import dev.vladleesi.braindanceapp.utils.withThousandsSeparators
@@ -35,10 +35,10 @@ enum class GiveawayEndingKind {
 class GiveawayPage internal constructor(
     id: Int,
     details: GiveawayDetails,
-    context: ViewContext,
+    origins: WebOrigins,
 ) {
     val title: String = details.title
-    val image: ImageSources? = context.singleImage(details.imageUrl)
+    val image: ImageSources? = origins.singleImage(details.imageUrl)
     val worth: String? = details.worth.ifEmpty { null }
     val type: String? = details.type.ifEmpty { null }
     val claimedCount: Int = details.claimedCount
@@ -65,7 +65,7 @@ class GiveawayPage internal constructor(
     val addedOn: String? = details.addedOn?.formatShortDate()
     val openUrl: String? = details.openUrl.toSafeExternalUrl()
     val sourceUrl: String? = details.sourceUrl.toSafeExternalUrl()
-    val shareUrl: String? = context.shareUrl(AppPage.Giveaway(id))
+    val shareUrl: String? = origins.shareUrl(AppPage.Giveaway(id))
 }
 
 @JsExport
@@ -81,7 +81,7 @@ class GiveawayView internal constructor(
 class GiveawayScreen internal constructor(
     private val id: Int,
     repo: GamerPowerRepo,
-    private val context: ViewContext,
+    private val origins: WebOrigins,
 ) {
     private val scope = HolderScope()
     private val viewModel = scope.viewModel("giveaway") { GiveawayDetailsViewModel(id, repo) }
@@ -117,5 +117,5 @@ class GiveawayScreen internal constructor(
         )
     }
 
-    private fun page(details: GiveawayDetails): GiveawayPage = GiveawayPage(id, details, context)
+    private fun page(details: GiveawayDetails): GiveawayPage = GiveawayPage(id, details, origins)
 }

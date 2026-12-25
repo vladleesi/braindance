@@ -1,0 +1,13 @@
+{
+  "format": 1,
+  "backend_version": "0.26.0",
+  "contract_version": "1.4.1",
+  "files": {
+    "sync-entry.json": "fbdb7a425fc10ad819c27e52da91a3c689b3ea80afbcf0f95287560f607df253",
+    "sync-list.json": "a7343248618cb7511ec93f5857f2116cb3a381b9aacaaa8a4746e1a57ae62997",
+    "sync-item.json": "e7a553e8590b26cdcce8dcf11b82cacc1aaadda09323219e992b9131949ae470",
+    "sync-batch.json": "40ac8cff24774852d90d227207bcf328a2aa3283e79a59aa9671aec97993abff",
+    "feed.json": "f4cbeb04b675430f3e70b7106255a9a7473acb2beef0541f241de806fdcafac4",
+    "overview.json": "ebd1463de079fae85da2c35b02a932997256a028407df4ca8c539c8b2af0f294"
+  }
+}

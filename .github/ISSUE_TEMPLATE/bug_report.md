@@ -25,7 +25,7 @@ If it only happens sometimes or you cannot reproduce it, tell us what you rememb
 
 ## Where did it happen?
 
-- Platform: Web preview, Android developer build, or iOS developer build
+- Platform: web app, Android developer build, or iOS developer build
 - Browser and version (Web):
 - Device and operating system:
 - App version, if known (shown at the bottom of Profile):

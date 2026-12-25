@@ -1,0 +1,13 @@
+// SPDX-License-Identifier: MPL-2.0
+
+package dev.vladleesi.braindanceapp.data.library
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+@Serializable
+data class ShelfPage(
+    val items: List<ShelfItem>,
+    val total: Long,
+    @SerialName("next_cursor") val nextCursor: String? = null,
+)

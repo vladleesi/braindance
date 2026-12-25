@@ -2,8 +2,8 @@
 
 package dev.vladleesi.braindanceapp.utils
 
-import dev.vladleesi.braindanceapp.data.models.games.WebsiteType
-import dev.vladleesi.braindanceapp.data.models.games.Websites
+import dev.vladleesi.braindanceapp.data.games.WebsiteType
+import dev.vladleesi.braindanceapp.data.games.Websites
 
 data class StoreTypeModel(
     val name: String,

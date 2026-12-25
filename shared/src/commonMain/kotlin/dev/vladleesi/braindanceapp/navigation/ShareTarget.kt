@@ -8,6 +8,9 @@ import dev.vladleesi.braindanceapp.navigation.routes.CompilationRoute
 import dev.vladleesi.braindanceapp.navigation.routes.EventsRoute
 import dev.vladleesi.braindanceapp.navigation.routes.GameDetailsRoute
 import dev.vladleesi.braindanceapp.navigation.routes.GiveawayDetailsRoute
+import dev.vladleesi.braindanceapp.navigation.routes.LibraryListRoute
+import dev.vladleesi.braindanceapp.navigation.routes.UserRoute
+import dev.vladleesi.braindanceapp.navigation.routes.UserSection
 
 /**
  * Content people can share. Each one links to its screen in the Web app, whose address the Android app also opens as
@@ -51,6 +54,30 @@ sealed interface ShareTarget {
         override val name: String,
     ) : ShareTarget {
         override val route: NavKey get() = CompilationRoute(compilation)
+    }
+
+    /**
+     * One of the player's lists. A private list's link opens the list only for its owner, as on the web. A public list
+     * on a public profile has the address anyone can open, which needs the player's [publicHandle].
+     */
+    data class LibraryList(
+        val listId: String,
+        override val name: String,
+        val publicHandle: String? = null,
+    ) : ShareTarget {
+        override val route: NavKey
+            get() =
+                publicHandle?.let { UserRoute(it, UserSection.Lists, listId) } ?: LibraryListRoute(listId)
+    }
+
+    /** Someone's public profile, one of its parts, or one of its lists. [name] is the profile's or the list's. */
+    data class UserProfile(
+        val handle: String,
+        val section: UserSection,
+        val listId: String?,
+        override val name: String,
+    ) : ShareTarget {
+        override val route: NavKey get() = UserRoute(handle, section, listId)
     }
 }
 

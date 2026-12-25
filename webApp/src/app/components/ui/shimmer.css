@@ -1,0 +1,16 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+
+/*
+ * The light that sweeps across content about to change, such as the game page's sections while another version loads
+ * and the library's games while a new sort or search reads them again. Each page draws the sweep over its own parts
+ * with a gradient in --bd-shimmer moved by this animation. Reduced motion stops it, as it stops every animation.
+ */
+@keyframes bd-shimmer {
+    from {
+        background-position: 100% 0;
+    }
+
+    to {
+        background-position: 0 0;
+    }
+}

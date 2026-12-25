@@ -39,6 +39,20 @@ Throughout the week add user-visible changes to that first changelog section. Gr
 unchanged platforms, and put notable site or documentation changes under `### Website and documentation`.
 Use actual changes as the source. Each candidate keeps one version and build number across Android, iOS, and Web.
 
+The web app's Changelog page reads `CHANGELOG.md` when it builds, so its format is part of the page:
+
+- `## X.Y.Z — YYYY-MM-DD` opens a release. `## Unreleased` and other undated headings never reach the page.
+- A big release starts with `**Title.** Lead`: the title becomes the release's heading, and the lead the text under it
+  and the release page's description. A line of plain text there is a lead without a title.
+- `### Highlights` holds `- **Title.** Text` items that repeat changes listed below them. The page lays them out three
+  to a row on desktop, and leaves them out of the change count.
+- Each other `###` heading names the platforms it covers, such as `### Android, iOS, and Web`, and the platform filter
+  reads those names. `### Website and documentation` belongs to no platform.
+
+The Roadmap page's milestones are in `webApp/src/app/components/about/roadmap.ts`. An item with `shippedIn: "X.Y.Z"`
+reads as done once that release is dated in `CHANGELOG.md`, so set it when the work lands on the weekly branch. Move
+`current` to the next milestone when one is finished, and keep its `teaser` to one short sentence for the Up next card.
+
 ## Weekly review
 
 1. Review changes, contributor PRs, and notes, including the intended API breaks recorded in
@@ -73,11 +87,12 @@ requires the **Staging deployment** check next to **Validation** and **Productio
   to; no Git branch is involved. Hotfix branches deploy to the alias `hotfix` instead, so they never replace the
   release's staging build. Only the branch tip deploys, a newer push cancels an older deployment, and the job then
   checks the alias with [verify_web_deploy.py](../.github/scripts/verify_web_deploy.py): it serves this build's
-  `build-info.json` commit, page, entry module, headers, sign-in page, game page through the edge worker, 404 page and
-  App Links file, keeps Pages' own files private, sends the staging `noindex` header with a `robots.txt` that disallows
-  everything, and Cloudflare Access refuses requests without its service token. A release deployment then runs the same
-  checks on the staging host, which testers open and which must serve the same build. The production web app is built
-  separately on master with production settings, so its content security policy allows only the production API.
+  `build-info.json` commit, page, entry module, headers, sign-in page, legal pages and email logo, game page through the
+  edge worker, 404 page and App Links file, keeps Pages' own files private, sends the staging `noindex` header with a
+  `robots.txt` that disallows everything, and Cloudflare Access refuses requests without its service token. A release
+  deployment then runs the same checks on the staging host, which testers open and which must serve the same build. The
+  production web app is built separately on master with production settings, so its content security policy allows only
+  the production API.
 - **Live journey:** after a release deployment, the **Live Read-only Journey** job walks the staging host in headless
   Chrome (`./gradlew :webApp:webE2eLive`): Home and its shelves, a game, the giveaways, one search, an invalid sign-in
   address and the 404 page. The staging API answers browsers only on the staging host, never on a `pages.dev` alias, so
@@ -132,9 +147,11 @@ A Pages rollback can restore the previous Web deployment immediately while the c
 
 After the deploy, [verify_web_deploy.py](../.github/scripts/verify_web_deploy.py) checks the production address for up
 to five minutes while the edge catches up. The served `build-info.json` commit, page, entry module and headers must
-equal the distribution's. A fixed page, a game page through the edge worker, the 404 page and the App Links file must
-answer as built, Pages' own files must stay private, and production must not send `noindex`. It sends only GET
-requests, never signs in, and uses no account. The log names failed checks by ID, never an address.
+equal the distribution's. A fixed page, the privacy policy, the services list and the terms (200 at their addresses with
+a trailing slash, with the distribution's titles, never a redirect), the email logo (the distribution's bytes), a game
+page through the edge worker, the 404 page and the App Links file must answer as built, Pages' own files must stay
+private, and production must not send `noindex`. It sends only GET requests, never signs in, and uses no account. The
+log names failed checks by ID, never an address.
 
 The message in the operations channel names the failed checks, the short commit, and what is live now, then the two
 ways to recover. Recover with a hotfix first. Roll back by hand while it is prepared:
@@ -168,7 +185,8 @@ again, and stays failed either way. The message then says "Rolled back and healt
 
 It needs the API token's **Cloudflare Pages: Edit** permission, which covers listing and rolling back. A verification
 that cannot finish within its five minutes counts as failed, so an edge that takes longer than that to serve a healthy
-deployment is rolled back too. Web staging has no rollback, since the next push replaces the alias.
+deployment is rolled back too. The check after a rollback leaves out the legal pages and the logo, since the deployment
+it restored can be older than they are. Web staging has no rollback, since the next push replaces the alias.
 <!-- [D3] end -->
 
 ## Hotfixes

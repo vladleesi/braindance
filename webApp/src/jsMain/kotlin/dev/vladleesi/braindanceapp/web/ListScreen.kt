@@ -3,18 +3,18 @@
 package dev.vladleesi.braindanceapp.web
 
 import androidx.lifecycle.viewModelScope
-import dev.vladleesi.braindanceapp.data.repository.GamerPowerRepo
-import dev.vladleesi.braindanceapp.data.repository.HomeRepo
+import dev.vladleesi.braindanceapp.data.games.HomeRepo
+import dev.vladleesi.braindanceapp.data.giveaways.GamerPowerRepo
 import dev.vladleesi.braindanceapp.navigation.AppPage
-import dev.vladleesi.braindanceapp.ui.components.giveaways.GiveawayItemModel
-import dev.vladleesi.braindanceapp.ui.components.home.GameCardModel
-import dev.vladleesi.braindanceapp.ui.viewmodels.AllTimeGamesViewModel
-import dev.vladleesi.braindanceapp.ui.viewmodels.AnticipatedGamesViewModel
-import dev.vladleesi.braindanceapp.ui.viewmodels.GiveawaysListViewModel
-import dev.vladleesi.braindanceapp.ui.viewmodels.MoreResults
-import dev.vladleesi.braindanceapp.ui.viewmodels.PagedListState
-import dev.vladleesi.braindanceapp.ui.viewmodels.PagedListViewModel
-import dev.vladleesi.braindanceapp.ui.viewmodels.PopularGamesViewModel
+import dev.vladleesi.braindanceapp.ui.common.GameCardModel
+import dev.vladleesi.braindanceapp.ui.common.MoreResults
+import dev.vladleesi.braindanceapp.ui.common.PagedListState
+import dev.vladleesi.braindanceapp.ui.common.PagedListViewModel
+import dev.vladleesi.braindanceapp.ui.compilation.AllTimeGamesViewModel
+import dev.vladleesi.braindanceapp.ui.compilation.AnticipatedGamesViewModel
+import dev.vladleesi.braindanceapp.ui.compilation.GiveawaysListViewModel
+import dev.vladleesi.braindanceapp.ui.compilation.PopularGamesViewModel
+import dev.vladleesi.braindanceapp.ui.giveaways.GiveawayItemModel
 import dev.vladleesi.braindanceapp.utils.withThousandsSeparators
 import kotlin.js.JsExport
 
@@ -26,7 +26,7 @@ import kotlin.js.JsExport
 class ListView internal constructor(
     val kind: ListKind,
     state: PagedListState<*>,
-    context: ViewContext,
+    origins: WebOrigins,
 ) {
     val phase: LoadStatus =
         when (state) {
@@ -45,7 +45,7 @@ class ListView internal constructor(
         state
             .items()
             .filterIsInstance<GiveawayItemModel>()
-            .map(context::giveawayCard)
+            .map(origins::giveawayCard)
             .toTypedArray()
     val more: MoreKind = state.moreResults().toKind()
     val moreError: ErrorKind? = state.moreResults().errorKind()
@@ -54,7 +54,7 @@ class ListView internal constructor(
         (state is PagedListState.Loaded<*> && state.more == MoreResults.None) || state == PagedListState.Empty
     val loadedCount: Int = state.items().size
     val loadedCountText: String = loadedCount.withThousandsSeparators()
-    val shareUrl: String? = context.shareUrl(AppPage.List(kind.compilation()))
+    val shareUrl: String? = origins.shareUrl(AppPage.List(kind.compilation()))
 }
 
 private fun PagedListState<*>.items(): List<Any?> = (this as? PagedListState.Loaded<*>)?.items.orEmpty()
@@ -67,7 +67,7 @@ class ListScreen internal constructor(
     private val kind: ListKind,
     homeRepo: HomeRepo,
     gamerPowerRepo: GamerPowerRepo,
-    private val context: ViewContext,
+    private val origins: WebOrigins,
 ) {
     private val scope = HolderScope()
     private val viewModel: PagedListViewModel<*> =
@@ -98,5 +98,5 @@ class ListScreen internal constructor(
 
     fun dispose() = scope.dispose()
 
-    private fun toView(state: PagedListState<*>): ListView = ListView(kind, state, context)
+    private fun toView(state: PagedListState<*>): ListView = ListView(kind, state, origins)
 }

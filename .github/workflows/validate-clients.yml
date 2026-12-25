@@ -70,7 +70,7 @@ jobs:
 
       # The shared and core modules hold most app code; :androidApp:build lints only its own module.
       - name: Lint Shared Module
-        run: ./gradlew :shared:ktlintCheck :shared:detekt :core:ktlintCheck :core:detekt --stacktrace
+        run: ./gradlew :shared:ktlintCheck :shared:detekt :core:ktlintCheck :core:detekt :persistence:ktlintCheck :persistence:detekt --stacktrace
 
       - name: Run Android Unit Tests
         run: ./gradlew :androidApp:testDebugUnitTest :shared:testAndroidHostTest :core:testAndroidHostTest --stacktrace
@@ -155,6 +155,32 @@ jobs:
               | grep -q 'rel="modulepreload" crossorigin href="[^"]*assets/[^"]*\.js"' || fail "$page names no code."
           done
           grep -q '<meta name="robots" content="noindex">' 404.html || fail "404.html must not be indexed."
+          # The legal pages are folders, which the loops above do not see. They load nothing from the app: a policy
+          # that allows no script, one stylesheet, no inline style, and no script. The logo is the one every account
+          # email loads, so its bytes stay as they were.
+          for file in privacy/index.html privacy/services/index.html terms/index.html legal.css \
+            email/braindance-wordmark.png; do
+            [ -f "$file" ] || fail "$file is missing."
+          done
+          legal_policy="default-src 'none'; img-src 'self'; style-src 'self'; base-uri 'self'; form-action 'none'"
+          for page in privacy/index.html privacy/services/index.html terms/index.html; do
+            [ "$(grep -c '<title>' "$page")" -eq 1 ] || fail "$page must have exactly one title."
+            grep -qF "content=\"$legal_policy\"" "$page" ||
+              fail "$page must carry the legal pages' content security policy."
+            grep -qF '<link rel="stylesheet" href="/legal.css">' "$page" || fail "$page must load legal.css."
+            if grep -Eq '<script|<style| style=' "$page"; then fail "$page must have no script or inline style."; fi
+          done
+          [ "$(sha256sum email/braindance-wordmark.png | cut -d ' ' -f 1)" \
+            = b0184bc43bc7977abb864d12b26fd8216087ba91f1d52464cdde07e3fe77e0cf ] \
+            || fail "The email logo must stay byte for byte what past emails loaded."
+          if grep -q 'privacy/services' sitemap.xml robots.txt; then fail "The services list must stay out of both."; fi
+          # One file for Android on this host: opening links, and sign-in with the credentials the app shares.
+          jq -e 'length == 1 and .[0].target.namespace == "android_app"
+            and .[0].target.package_name == "dev.vladleesi.braindanceapp"
+            and (.[0].target.sha256_cert_fingerprints | length) >= 1
+            and (.[0].relation | sort) == ["delegate_permission/common.get_login_creds",
+              "delegate_permission/common.handle_all_urls"]' .well-known/assetlinks.json > /dev/null \
+            || fail "assetlinks.json must grant link opening and sign-in to the release app, and nothing else."
 
       # The page's content security policy and the Cloudflare Pages headers are the browser's main defenses. Fail when
       # a change weakens them; a deliberate change updates this check together with the policy.
@@ -210,13 +236,15 @@ jobs:
           retention-days: 1
 
       # The main journeys on the app's sample data. The fixtures build replaces the production one in the build
-      # directory, so it runs after the production build was stored.
+      # directory, so it runs after the production build was stored. Its staging web origin is a placeholder: a list
+      # page offers Share only on a build that knows where the web app is served, as the Android job's builds do.
       - name: Test Web Journeys
         env:
           ORG_GRADLE_PROJECT_API_FIXTURES: 'true'
           ORG_GRADLE_PROJECT_WEB_ENVIRONMENT: staging
           ORG_GRADLE_PROJECT_BACKEND_BASE_URL: ''
           ORG_GRADLE_PROJECT_WEB_APP_URL: ''
+          ORG_GRADLE_PROJECT_STAGING_WEB_APP_URL: https://app.example.test
         run: ./gradlew :webApp:webE2e --stacktrace
 
       - name: Store Web Journey Failures
@@ -233,9 +261,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
+      # Each level reports its own result, so one failing level does not hide another.
+      fail-fast: false
       matrix:
-        # Cover the minimum supported version and a modern Android runtime.
-        api-level: [24, 35]
+        # The minimum supported version, then each version where the app or its tests behave differently: Android 9
+        # (API 28) turns on passkeys and the encrypted backup includes, Android 12 (API 31) reads the data extraction
+        # rules and verifies App Links its own way, Android 14 (API 34) moves Credential Manager into the system, and
+        # 37.0 is the target SDK, the only one where behavior the target SDK switches on applies. 35 and 36 cover each
+        # recent runtime on the way to it.
+        api-level: [24, 28, 31, 34, 35, 36, '37.0']
 
     steps:
       - name: Checkout Code
@@ -268,6 +302,25 @@ jobs:
         with:
           cache-disabled: ${{ inputs.production || inputs.candidate }}
 
+      # The app and test APKs are built before the emulator starts, so Gradle's configuration and compilation never
+      # compete with the emulator's boot for the runner's CPUs. When they did, System UI on the API 36 image failed to
+      # finish starting, and its "isn't responding" dialog covered the app in every UI test. The emulator step below
+      # then only installs and runs the tests.
+      - name: Build Android Test APKs
+        run: >-
+          ./gradlew -PAPI_FIXTURES=true -PSTAGING_WEB_APP_URL=https://app.example.test
+          :androidApp:assembleDebug :androidApp:assembleDebugAndroidTest :persistence:assembleAndroidDeviceTest
+          --stacktrace
+
+      # The build leaves a Gradle and a Kotlin daemon, each allowed 8 GB, on a runner with 16 GB that the emulator needs
+      # too. The tests below start a new Gradle daemon and compile nothing.
+      - name: Stop Build Daemons
+        run: |
+          ./gradlew --stop
+          pkill -f org.jetbrains.kotlin.daemon.KotlinCompileDaemon || true
+          free -m
+
+      # adb waits forever for an emulator that has gone offline, so reading the device log has a time limit.
       - name: Run Android Instrumented Tests
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
@@ -275,9 +328,34 @@ jobs:
           target: default
           arch: x86_64
           profile: Nexus 6
+          # All four of the runner's vCPUs, since the build above has finished and nothing else runs while it boots.
+          cores: 4
+          # The action's defaults, but with the ANGLE renderer. With the older SwiftShader one, the emulators of API 35
+          # and 36 often stopped without a message while the first test opened a game page.
+          emulator-options: -no-window -gpu swangle -no-snapshot -noaudio -no-boot-anim
           script: >-
-            ./gradlew -PAPI_FIXTURES=true -PSTAGING_WEB_APP_URL=https://app.example.test :androidApp:connectedCheck
-            --stacktrace
+            ./gradlew -PAPI_FIXTURES=true -PSTAGING_WEB_APP_URL=https://app.example.test :androidApp:connectedCheck :persistence:connectedAndroidDeviceTest
+            --stacktrace || { timeout 60 adb logcat -d > device-logcat.txt; exit 1; }
+
+      # An emulator that the kernel killed or that crashed leaves no message in its own log.
+      - name: Report the Runner's Memory
+        if: failure()
+        run: |
+          free -m
+          sudo dmesg --ctime | grep -iE 'out of memory|oom|killed process|segfault|traps:|general protection|invalid opcode' || echo "No kernel kill or crash."
+
+      - name: Upload Android Instrumented Test Results
+        # Gradle names only the failed task, so the results and the device log say which test failed and why. The
+        # emulator holds fixture data only.
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: android-device-tests-api-${{ matrix.api-level }}-${{ github.run_attempt }}
+          path: |
+            */build/outputs/androidTest-results/connected/**/*.xml
+            device-logcat.txt
+          if-no-files-found: ignore
+          retention-days: 3
 
   ios-framework-validation:
     name: iOS Framework Validation
@@ -290,11 +368,14 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Set up JDK 21
-        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
-        with:
-          distribution: temurin
-          java-version: '21'
+      # The JDK 21 that comes with the runner image. setup-java does not find it and downloads another one, so an
+      # outage of the download service would stop this job.
+      - name: Use the Runner's JDK 21
+        run: |
+          jdk="${JAVA_HOME_21_arm64:?The runner image has no JDK 21}"
+          "$jdk/bin/java" -version
+          echo "JAVA_HOME=$jdk" >> "$GITHUB_ENV"
+          echo "$jdk/bin" >> "$GITHUB_PATH"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
@@ -304,10 +385,15 @@ jobs:
       - name: Build Shared iOS Framework
         run: ./gradlew :shared:linkDebugFrameworkIosSimulatorArm64 --stacktrace
 
+      # The platform compilations each see their own actual declarations, so only this compiles the code that every
+      # target shares, such as the database constructor's expect object, before a library depends on it.
+      - name: Compile Persistence Common Metadata
+        run: ./gradlew :persistence:compileCommonMainKotlinMetadata :persistence:compileIosMainKotlinMetadata --stacktrace
+
       # Uses an iPhone simulator that exists on this runner's Xcode, rather than a fixed model name.
       - name: Run Shared iOS Tests
         run: |
           # awk reads the whole list, so xcrun never sees a closed pipe.
           simulator="$(xcrun simctl list devices available | awk '/iPhone/ && !found { sub(/^ +/, ""); sub(/ \(.*/, ""); print; found = 1 }')"
           test -n "$simulator"
-          ./gradlew :shared:iosSimulatorArm64Test :core:iosSimulatorArm64Test -PiosTestSimulator="$simulator" --stacktrace
+          ./gradlew :shared:iosSimulatorArm64Test :core:iosSimulatorArm64Test :persistence:iosSimulatorArm64Test -PiosTestSimulator="$simulator" --stacktrace

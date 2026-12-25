@@ -5,7 +5,7 @@ import preview from "#storybook/preview";
 import { iconNames } from "../../design/iconNames";
 import { Button, ButtonLink, type ButtonVariant, ExternalButtonLink, IconButton, IconButtonLink } from "./Button";
 
-const variants: ButtonVariant[] = ["primary", "secondary", "ink", "ghost", "outline", "text"];
+const variants: ButtonVariant[] = ["primary", "inverse", "secondary", "ink", "ghost", "outline", "text", "danger"];
 
 const meta = preview.meta({
     title: "UI/Button",

@@ -7,11 +7,11 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runCurrent
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Clock
 
 /**
  * What the detail pages read: event dates as the web design writes them, and a fixture build's game images and video
@@ -20,7 +20,7 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class DetailPagesTest : FacadeTest() {
     @Test
-    fun anEventDatedByItsDayDropsTheTimeTheAppsAdd() =
+    fun anEventDatedByItsDayHasItsStartDayWithoutTheTimeTheAppsAdd() =
         runFacadeTest {
             val screen = app { json(EVENTS) }.openEvents().alsoDisposeLater { dispose() }
             runCurrent()
@@ -28,16 +28,15 @@ internal class DetailPagesTest : FacadeTest() {
             val ended =
                 screen.state
                     .get()
-                    .past
-                    .single()
+                    .events
+                    .single { it.status == EventStatusKey.Ended }
             assertEquals(EventDateKind.Absolute, ended.dateKind)
-            assertEquals(ended.startDay, ended.dayValue)
-            assertTrue(ended.dateValue.length > ended.dayValue.length, "${ended.dateValue} | ${ended.dayValue}")
-            assertTrue(ended.dateValue.startsWith(ended.dayValue), "${ended.dateValue} | ${ended.dayValue}")
+            assertTrue(ended.dateValue.length > ended.startDay.length, "${ended.dateValue} | ${ended.startDay}")
+            assertTrue(ended.dateValue.startsWith(ended.startDay), "${ended.dateValue} | ${ended.startDay}")
         }
 
     @Test
-    fun anEventDatedRelativelyKeepsItsLabel() =
+    fun anEventDatedRelativelyIsNotDatedByItsDay() =
         runFacadeTest {
             val screen = app { json(EVENTS) }.openEvents().alsoDisposeLater { dispose() }
             runCurrent()
@@ -45,10 +44,9 @@ internal class DetailPagesTest : FacadeTest() {
             val upcoming =
                 screen.state
                     .get()
-                    .liveAndUpcoming
-                    .single()
+                    .events
+                    .single { it.status != EventStatusKey.Ended }
             assertNotEquals(EventDateKind.Absolute, upcoming.dateKind)
-            assertEquals(upcoming.dateValue, upcoming.dayValue)
         }
 
     @Test
@@ -60,37 +58,36 @@ internal class DetailPagesTest : FacadeTest() {
             val ended =
                 screen.state
                     .get()
-                    .past
-                    .single()
+                    .events
+                    .single { it.status == EventStatusKey.Ended }
             val end = assertNotNull(ended.endTime)
             assertEquals(eventTimeRange(ended.startTime, end), ended.timeRange)
             val upcoming =
                 screen.state
                     .get()
-                    .liveAndUpcoming
-                    .single()
+                    .events
+                    .single { it.status != EventStatusKey.Ended }
             assertNull(upcoming.endTime)
             assertEquals(upcoming.startTime, upcoming.timeRange)
         }
 
     @Test
-    fun aFixtureBuildDrawsEveryGameImageAndNoOtherBuildDoes() =
+    fun everyGameImageReachesTypeScriptAsItsRealAddressInAFixtureBuildToo() =
         runFacadeTest {
+            // Drawing a sample for a fixture build's addresses is TypeScript's (fixtureImages.test.ts).
             val fixtures =
                 app(config = testConfig(apiBaseUrl = "https://fixtures.invalid")) { request ->
                     if (request.url.encodedPath == "/v1/games/details") json(FIXTURE_GAME) else json("[]")
                 }.openGame(42).alsoDisposeLater { dispose() }
             runCurrent()
-            val drawn = assertNotNull(fixtures.state.get().game)
-            val images =
-                listOfNotNull(drawn.backdrop?.src, drawn.cover?.src) +
-                    drawn.media.flatMap { listOfNotNull(it.thumb, it.preview.src, it.original, it.hdPoster) } +
-                    drawn.related.flatMap { group -> group.games.mapNotNull { it.cover?.src } }
+            val fixtureGame = assertNotNull(fixtures.state.get().game)
+            val fixtureImages =
+                listOfNotNull(fixtureGame.backdrop?.src, fixtureGame.cover?.src) +
+                    fixtureGame.media.flatMap { listOfNotNull(it.thumb, it.preview.src, it.original, it.hdPoster) } +
+                    fixtureGame.related.flatMap { group -> group.games.mapNotNull { it.cover?.src } }
             // Two images of the game, three of the screenshot, three stills of the video, and the related cover.
-            assertEquals(9, images.size, images.toString())
-            assertTrue(images.all { it.startsWith("data:image/svg+xml,") }, images.toString())
-            assertNull(drawn.backdrop?.srcSet)
-            assertTrue(drawn.media.all { it.preview.srcSet == null })
+            assertEquals(9, fixtureImages.size, fixtureImages.toString())
+            assertTrue(fixtureImages.none { it.startsWith("data:") }, fixtureImages.toString())
 
             val real =
                 app { request ->
@@ -111,9 +108,20 @@ internal class DetailPagesTest : FacadeTest() {
             assertTrue(addresses.all { it.startsWith("https://fixtures.invalid/igdb/") }, addresses.toString())
             assertTrue(addresses[0].contains("screenshot-3."), addresses[0])
             assertTrue(addresses[3].contains("cover-7."), addresses[3])
-            assertNotNull(loaded.backdrop?.srcSet)
-            assertNotNull(screenshot.preview.srcSet)
-            assertFalse(screenshot.preview.src.startsWith("data:"))
+            assertEquals(
+                listOf(
+                    ImageSize.ScreenshotMed,
+                    ImageSize.ScreenshotBig,
+                    ImageSize.ScreenshotP720,
+                    ImageSize.ScreenshotP1080,
+                    ImageSize.ScreenshotP1080Double,
+                ),
+                loaded.backdrop?.variants?.map { it.size },
+            )
+            assertEquals(
+                listOf(ImageSize.ScreenshotP720, ImageSize.ScreenshotP1080),
+                screenshot.preview.variants.map { it.size },
+            )
             assertEquals("https://i.ytimg.com/vi/fx000042v01/mqdefault.jpg", video.thumb)
             assertEquals("https://i.ytimg.com/vi/fx000042v01/hqdefault.jpg", video.preview.src)
             assertEquals("https://i.ytimg.com/vi/fx000042v01/maxresdefault.jpg", video.hdPoster)
@@ -123,7 +131,7 @@ internal class DetailPagesTest : FacadeTest() {
         // Dec 1, 2025 at noon UTC: ended, four hours long. Upcoming: a day from the real clock, without an end.
         const val PAST_START = 1_764_590_400L
         val upcomingStart =
-            kotlin.time.Clock.System
+            Clock.System
                 .now()
                 .epochSeconds + 2 * 24 * 60 * 60
 

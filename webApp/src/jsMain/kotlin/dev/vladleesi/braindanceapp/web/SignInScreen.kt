@@ -17,10 +17,11 @@ import dev.vladleesi.braindanceapp.navigation.toWebPath
 import dev.vladleesi.braindanceapp.ui.auth.BROWSER_SIGN_IN_RETURN
 import dev.vladleesi.braindanceapp.ui.auth.BrowserAuthReturn
 import dev.vladleesi.braindanceapp.ui.auth.PlatformCredentials
-import dev.vladleesi.braindanceapp.ui.viewmodels.SignInNotice
-import dev.vladleesi.braindanceapp.ui.viewmodels.SignInStage
-import dev.vladleesi.braindanceapp.ui.viewmodels.SignInUiState
-import dev.vladleesi.braindanceapp.ui.viewmodels.SignInViewModel
+import dev.vladleesi.braindanceapp.ui.auth.SignInNotice
+import dev.vladleesi.braindanceapp.ui.auth.SignInStage
+import dev.vladleesi.braindanceapp.ui.auth.SignInUiState
+import dev.vladleesi.braindanceapp.ui.auth.SignInViewModel
+import dev.vladleesi.braindanceapp.utils.asClock
 import kotlin.js.JsExport
 
 /** The step of the sign-in flow on screen. Each step names itself in the page title. */
@@ -321,9 +322,3 @@ private fun SecondFactorKind.toMethod(): SecondFactorMethod =
         SecondFactorKind.RecoveryCode -> SecondFactorMethod.RecoveryCode
         SecondFactorKind.Passkey -> SecondFactorMethod.Passkey
     }
-
-private const val SECONDS_PER_MINUTE = 60
-
-/** Seconds as `m:ss`, like the countdown on the other platforms. */
-internal fun Int.asClock(): String =
-    "${this / SECONDS_PER_MINUTE}:${(this % SECONDS_PER_MINUTE).toString().padStart(2, '0')}"

@@ -2,7 +2,7 @@
 
 package dev.vladleesi.braindanceapp.data
 
-import dev.vladleesi.braindanceapp.data.repository.SearchQuery
+import dev.vladleesi.braindanceapp.data.games.SearchQuery
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull

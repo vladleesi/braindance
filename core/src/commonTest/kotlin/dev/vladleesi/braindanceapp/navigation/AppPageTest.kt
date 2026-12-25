@@ -3,6 +3,9 @@
 package dev.vladleesi.braindanceapp.navigation
 
 import dev.vladleesi.braindanceapp.navigation.routes.Compilation
+import dev.vladleesi.braindanceapp.navigation.routes.LibrarySection
+import dev.vladleesi.braindanceapp.navigation.routes.SettingsSection
+import dev.vladleesi.braindanceapp.navigation.routes.UserSection
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -22,16 +25,27 @@ class AppPageTest {
             AppPage.Discover,
             AppPage.Releases,
             AppPage.News,
-            AppPage.Library,
-            AppPage.Profile,
+            AppPage.LibraryList(LIST_ID),
+            AppPage.Settings(),
+            AppPage.Settings(SettingsSection.Profile),
+            AppPage.Settings(SettingsSection.Security),
+            AppPage.Settings(SettingsSection.Appearance),
+            AppPage.User("ann_plays"),
+            AppPage.User("Ann_Plays", UserSection.Games),
+            AppPage.User("ann_plays", UserSection.Wishlist),
+            AppPage.User("ann_plays", UserSection.Lists),
+            AppPage.User("ann_plays", UserSection.Lists, LIST_ID),
             AppPage.SignIn,
-            AppPage.Account,
             AppPage.Events(),
             AppPage.Events(1),
             AppPage.Game(7),
             AppPage.Game(Int.MAX_VALUE),
             AppPage.Giveaway(12),
-        ) + Compilation.entries.map(AppPage::List)
+            AppPage.About,
+            AppPage.Changelog(),
+            AppPage.Changelog("0.39.0"),
+            AppPage.Roadmap,
+        ) + Compilation.entries.map(AppPage::List) + LibrarySection.entries.map { AppPage.Library(it) }
 
     @Test
     fun everyPageIsReadBackFromItsAddressAndItsLink() {
@@ -49,6 +63,87 @@ class AppPageTest {
         assertEquals(origin + "/all-time", AppPage.List(Compilation.AllTime).shareUrl(origin))
         assertNull(webPathToPage("/all-time/"))
         assertNull(webPathToPage("/alltime"))
+    }
+
+    @Test
+    fun aReleaseIsReadOnlyByAVersionOfThreeNumbersWithoutLeadingZeros() {
+        assertEquals("/changelog", AppPage.Changelog().toWebPath())
+        assertEquals("/changelog/0.39.0", AppPage.Changelog("0.39.0").toWebPath())
+        assertEquals(AppPage.Changelog("10.0.12"), webPathToPage("/changelog/10.0.12"))
+        for (
+        path in
+        listOf(
+            "/changelog/",
+            "/changelog/0.39",
+            "/changelog/0.39.0.1",
+            "/changelog/v0.39.0",
+            "/changelog/0.039.0",
+            "/changelog/0.39.0/",
+            "/changelog/0.39.0-beta",
+            "/changelog/12345.0.0",
+            "/changelog/0.39.0/notes",
+        )
+        ) {
+            assertNull(webPathToPage(path), path)
+            assertNull(appLinkPage(origin + path, origin), path)
+        }
+    }
+
+    @Test
+    fun everyPartOfTheLibraryHasItsOwnAddressAndAListIsReadOnlyByACanonicalUuid() {
+        assertEquals("/library", AppPage.Library().toWebPath())
+        assertEquals("/library/paused", AppPage.Library(LibrarySection.Paused).toWebPath())
+        assertEquals(AppPage.Library(LibrarySection.Lists), webPathToPage("/library/lists"))
+        assertEquals("/lists/$LIST_ID", AppPage.LibraryList(LIST_ID).toWebPath())
+        assertEquals(AppPage.LibraryList(LIST_ID), webPathToPage("/lists/$LIST_ID"))
+        for (
+        path in
+        listOf(
+            "/lists",
+            "/lists/",
+            "/lists/abc",
+            "/lists/${LIST_ID.uppercase()}",
+            "/lists/00000000-0000-0000-0000-000000000000",
+            "/lists/$LIST_ID/",
+            "/lists/${LIST_ID.dropLast(1)}",
+            "/library/other",
+            "/library/lists/$LIST_ID",
+            "/library/Playing",
+        )
+        ) {
+            assertNull(webPathToPage(path), path)
+            assertNull(appLinkPage(origin + path, origin), path)
+        }
+    }
+
+    @Test
+    fun settingsAndItsPartsHaveTheirOwnAddressesAndTheEarlierPagesOpenThem() {
+        assertEquals("/settings", AppPage.Settings().toWebPath())
+        assertEquals("/settings/profile", AppPage.Settings(SettingsSection.Profile).toWebPath())
+        assertEquals("/settings/security", AppPage.Settings(SettingsSection.Security).toWebPath())
+        assertEquals("/settings/appearance", AppPage.Settings(SettingsSection.Appearance).toWebPath())
+        // The pages Settings replaced still open it, and a page is only ever written with its current address.
+        assertEquals(AppPage.Settings(), webPathToPage("/profile"))
+        assertEquals(AppPage.Settings(SettingsSection.Security), webPathToPage("/account"))
+        assertEquals(AppPage.Settings(), appLinkPage(origin + "/profile", origin))
+        assertEquals(AppPage.Settings(SettingsSection.Security), appLinkPage(origin + "/account?linked=google", origin))
+        assertEquals("$origin/settings", AppPage.Settings().shareUrl(origin))
+        for (
+        path in
+        listOf(
+            "/settings/",
+            "/settings/profile/",
+            "/settings/Profile",
+            "/settings/other",
+            "/settings/security/x",
+            "/settingsx",
+            "/profile/",
+            "/account/x",
+        )
+        ) {
+            assertNull(webPathToPage(path), path)
+            assertNull(appLinkPage(origin + path, origin), path)
+        }
     }
 
     @Test
@@ -82,6 +177,56 @@ class AppPageTest {
         }
     }
 
+    @Test
+    fun aProfileIsReadFromItsHandleAndItsPartsAndNothingElse() {
+        assertEquals(AppPage.User("ann_plays"), webPathToPage("/u/ann_plays"))
+        // The letter case stays as the link wrote it. The profile is the same in any case.
+        assertEquals(AppPage.User("Ann_Plays"), webPathToPage("/u/Ann_Plays"))
+        assertEquals("/u/Ann_Plays", AppPage.User("Ann_Plays").toWebPath())
+        assertEquals(AppPage.User("ann_plays", UserSection.Games), webPathToPage("/u/ann_plays/games"))
+        assertEquals(
+            AppPage.User("ann_plays", UserSection.Lists, LIST_ID),
+            webPathToPage("/u/ann_plays/lists/$LIST_ID"),
+        )
+        for (
+        path in
+        listOf(
+            "/u",
+            "/u/",
+            "/u/ab",
+            "/u/${"a".repeat(31)}",
+            "/u/ann-plays",
+            "/u/ann.plays",
+            "/u/ann%2Fx",
+            "/u/ann_plays/",
+            "/u/ann_plays/other",
+            "/u/ann_plays/Games",
+            "/u/ann_plays/games/$LIST_ID",
+            "/u/ann_plays/lists/",
+            "/u/ann_plays/lists/${LIST_ID.uppercase()}",
+            "/u/ann_plays/lists/00000000-0000-0000-0000-000000000000",
+            "/u/ann_plays/lists/$LIST_ID/",
+            "/u/ann_plays/lists/$LIST_ID/games",
+            "/u/\u0430nn_plays",
+            "/U/ann_plays",
+        )
+        ) {
+            assertNull(webPathToPage(path), path)
+        }
+    }
+
+    @Test
+    fun aListLinkNeedsItsListsPartAndAValidId() {
+        // A page the table could not read back has no link: a broken link is never shared.
+        assertNull(AppPage.User("ann_plays", UserSection.Games, LIST_ID).shareUrl(origin))
+        assertNull(AppPage.User("ann_plays", UserSection.Lists, "not-an-id").shareUrl(origin))
+        assertNull(AppPage.User("an", UserSection.Overview).shareUrl(origin))
+        assertEquals(
+            "$origin/u/ann_plays/lists/$LIST_ID",
+            AppPage.User("ann_plays", UserSection.Lists, LIST_ID).shareUrl(origin),
+        )
+    }
+
     /** An address built from route prefixes and pieces of IDs, valid or not, so a good share of them open a page. */
     private fun randomPath(random: Random): String =
         buildString {
@@ -91,10 +236,22 @@ class AppPageTest {
         }
 
     private companion object {
+        const val LIST_ID = "4b1f3a2e-0c5d-4e6f-8a7b-9c0d1e2f3a4b"
         const val SEED = 20261208
         const val ATTEMPTS = 3000
         val prefixes =
-            listOf("/games/", "/game/", "/events/", "/giveaway/", "/events", "/", "/popular", "/Games/", "//games/")
+            listOf(
+                "/games/",
+                "/game/",
+                "/events/",
+                "/giveaway/",
+                "/events",
+                "/",
+                "/popular",
+                "/Games/",
+                "//games/",
+                "/u/",
+            )
         val idParts =
             listOf(
                 "0",

@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import type { ImageSources } from "braindance";
-import type { ImgHTMLAttributes, ReactNode } from "react";
+import type { ImgHTMLAttributes, ReactNode, SyntheticEvent } from "react";
 import { Link } from "../../router/Link";
 import { classes } from "./classes";
+import { useImageFailures } from "./FallbackImage";
+import { FallbackPlate, type PlateShape } from "./FallbackPlate";
+import { compactImageSrcSet, imageSrc, imageSrcSet } from "./images";
 
 /** Below this width the layout is the compact one, where the browser takes a cover from the compact list. */
 const COMPACT_LAYOUT = "(width < 48em)";
@@ -20,27 +23,58 @@ export interface CoverPictureProps
      * rest of the app lets a phone's cover fall to about 2x density.
      */
     fullSizeOnPhones?: boolean;
+    /** The shape of the plate shown when the picture cannot be loaded. */
+    plate?: PlateShape;
+    /** What picks the plate's version, such as the game's path. */
+    plateSeed?: string;
 }
 
 /**
  * A cover from Kotlin's sources. On compact layouts the browser picks from the compact list, which stops at IGDB's
  * 264 px cover, so a phone never downloads the 540 px size its density would otherwise ask for. A cover without a
  * compact list is a plain image.
+ *
+ * A picture that fails to load is asked for once more, and after that the {@link FallbackPlate} takes its place, in its
+ * box and with its text, so the browser's broken-picture icon never shows.
  */
-export function CoverPicture({ image, alt, sizes, fullSizeOnPhones = false, ...imageProps }: CoverPictureProps) {
+export function CoverPicture({
+    image,
+    alt,
+    sizes,
+    fullSizeOnPhones = false,
+    plate = "cover",
+    plateSeed,
+    onError,
+    ...imageProps
+}: CoverPictureProps) {
+    const src = imageSrc(image);
+    const tries = useImageFailures(src);
+    const count = tries.attempt;
+    if (tries.failed) {
+        return <FallbackPlate shape={plate} seed={plateSeed ?? src} label={alt} className={imageProps.className} />;
+    }
+    const failed = (event: SyntheticEvent<HTMLImageElement>) => {
+        tries.fail();
+        onError?.(event);
+    };
+    const srcSet = imageSrcSet(image);
+    const compactSrcSet = compactImageSrcSet(image);
+    // A new key after a failure makes a new element, which asks for the picture again.
     const coverImage = (
         <img
+            key={count}
             {...imageProps}
             alt={alt}
-            src={image.src}
-            srcSet={image.srcSet ?? undefined}
-            sizes={image.srcSet ? sizes : undefined}
+            src={src}
+            srcSet={srcSet}
+            sizes={srcSet ? sizes : undefined}
+            onError={failed}
         />
     );
-    if (fullSizeOnPhones || !image.compactSrcSet) return coverImage;
+    if (fullSizeOnPhones || !compactSrcSet) return coverImage;
     return (
-        <picture className="bd-picture">
-            <source media={COMPACT_LAYOUT} srcSet={image.compactSrcSet} sizes={sizes} />
+        <picture key={count} className="bd-picture">
+            <source media={COMPACT_LAYOUT} srcSet={compactSrcSet} sizes={sizes} />
             {coverImage}
         </picture>
     );
@@ -65,8 +99,6 @@ export interface CoverCardProps {
     badges?: ReactNode;
     /** Loads the image in CORS mode, as giveaway images from the API's image proxy need. */
     corsImage?: boolean;
-    /** What the media shows when there is no image, such as an event's name over its icon. */
-    placeholder?: ReactNode;
     /** Wraps the title onto two lines and keeps room for both, so cards in a row line up. */
     twoLineTitle?: boolean;
     /** Keeps phones on the cover's full list of sizes, as {@link CoverPicture} does. */
@@ -90,22 +122,24 @@ export function CoverCard({
     lazy = true,
     badges,
     corsImage = false,
-    placeholder,
     twoLineTitle = false,
     fullSizeOnPhones = false,
     className,
 }: CoverCardProps) {
+    const plate = aspect === "art" ? "wide" : "cover";
     return (
         <Link
             to={to}
             className={classes("bd-card", `bd-card--${aspect}`, twoLineTitle && "bd-card--two-lines", className)}
         >
             <span className="bd-card__media">
-                {!image && placeholder}
+                {!image && <FallbackPlate shape={plate} seed={to} label={alt} className="bd-card__image" />}
                 {image && (
                     <CoverPicture
                         image={image}
                         sizes={sizes}
+                        plate={plate}
+                        plateSeed={to}
                         fullSizeOnPhones={fullSizeOnPhones}
                         className="bd-card__image"
                         alt={alt}

@@ -5,12 +5,14 @@ import CryptoKit
 import FirebaseAppCheck
 import FirebaseCore
 import GoogleSignIn
+import LocalAuthentication
 import shared
 import UIKit
 
 /// The iOS pieces of sign-in that the shared code calls through `IosCredentialBridge`: the Google Sign-In SDK, Sign in
 /// with Apple, passkeys (iOS 16 and later), and Firebase App Check. Errors reach Kotlin as "cancelled",
-/// "unsupported", or "failed"; nothing else about them leaves this file.
+/// "unsupported", or "failed:<Domain>:<code>" with an optional ":nolock" (see `errorCode`). Nothing else about an
+/// error leaves this file: its description and user info can hold personal data.
 final class NativeAuth: NSObject, IosCredentialBridge {
 	/// The iOS OAuth client ID from Info.plist (`GIDClientID`, set by `GOOGLE_IOS_CLIENT_ID`); empty hides Google.
 	private let googleClientID = (Bundle.main.object(forInfoDictionaryKey: "GIDClientID") as? String) ?? ""
@@ -39,12 +41,12 @@ final class NativeAuth: NSObject, IosCredentialBridge {
 		}
 		GIDSignIn.sharedInstance.configuration = GIDConfiguration(clientID: googleClientID)
 		GIDSignIn.sharedInstance.signIn(withPresenting: presenter, hint: nil, additionalScopes: nil, nonce: nonce) { result, error in
-			if let error = error as? NSError, error.code == GIDSignInError.canceled.rawValue {
-				completion(nil, nil, "cancelled")
+			if let error {
+				completion(nil, nil, Self.errorCode(error))
 				return
 			}
 			guard let token = result?.user.idToken?.tokenString else {
-				completion(nil, nil, "failed")
+				completion(nil, nil, "failed:Response:0")
 				return
 			}
 			completion(token, result?.user.profile?.name, nil)
@@ -67,7 +69,7 @@ final class NativeAuth: NSObject, IosCredentialBridge {
 					let data = credential.identityToken,
 					let token = String(data: data, encoding: .utf8)
 				else {
-					completion(nil, nil, "failed")
+					completion(nil, nil, "failed:Response:0")
 					return
 				}
 				// Apple sends the name only on the first sign-in.
@@ -108,11 +110,16 @@ final class NativeAuth: NSObject, IosCredentialBridge {
 	}
 
 	func createPasskey(optionsJson: String, completion: @escaping (String?, String?) -> Void) {
-		guard #available(iOS 16.0, *), let options = Self.json(optionsJson), let challenge = Self.data(options["challenge"]),
+		guard #available(iOS 16.0, *) else {
+			completion(nil, "unsupported")
+			return
+		}
+		// Options the app cannot read are a failure to report, not a device that lacks passkeys.
+		guard let options = Self.json(optionsJson), let challenge = Self.data(options["challenge"]),
 		      let user = options["user"] as? [String: Any], let userID = Self.data(user["id"]),
 		      let rpID = ((options["rp"] as? [String: Any])?["id"] as? String) ?? relyingParty
 		else {
-			completion(nil, "unsupported")
+			completion(nil, "failed:Options:0")
 			return
 		}
 		let provider = ASAuthorizationPlatformPublicKeyCredentialProvider(relyingPartyIdentifier: rpID)
@@ -122,7 +129,7 @@ final class NativeAuth: NSObject, IosCredentialBridge {
 			userID: userID
 		)
 		request.userVerificationPreference = .required
-		runPasskey(request, completion: completion) { credential in
+		runPasskey(request, namesMissingPasscode: true, completion: completion) { credential in
 			guard let registration = credential as? ASAuthorizationPlatformPublicKeyCredentialRegistration,
 			      let attestation = registration.rawAttestationObject
 			else { return nil }
@@ -139,6 +146,7 @@ final class NativeAuth: NSObject, IosCredentialBridge {
 
 	private func runPasskey(
 		_ request: ASAuthorizationRequest,
+		namesMissingPasscode: Bool = false,
 		completion: @escaping (String?, String?) -> Void,
 		encode: @escaping (ASAuthorizationCredential) -> String?
 	) {
@@ -146,9 +154,9 @@ final class NativeAuth: NSObject, IosCredentialBridge {
 			self?.passkeyRequest = nil
 			switch result {
 			case .success(let authorization):
-				if let json = encode(authorization.credential) { completion(json, nil) } else { completion(nil, "failed") }
+				if let json = encode(authorization.credential) { completion(json, nil) } else { completion(nil, "failed:Response:0") }
 			case .failure(let error):
-				completion(nil, Self.errorCode(error))
+				completion(nil, Self.errorCode(error, namesMissingPasscode: namesMissingPasscode))
 			}
 		}
 		passkeyRequest?.start()
@@ -171,9 +179,28 @@ final class NativeAuth: NSObject, IosCredentialBridge {
 
 	// MARK: Helpers
 
-	private static func errorCode(_ error: Error) -> String {
-		if let error = error as? ASAuthorizationError, error.code == .canceled { return "cancelled" }
-		return "failed"
+	/// The error as the bridge reports it: "cancelled" when the person closed the sheet, otherwise
+	/// "failed:<Domain>:<code>" with a domain from a fixed list and only the numeric code. With `namesMissingPasscode`,
+	/// ":nolock" is added when the device has no passcode, which stops iOS from saving a passkey.
+	private static func errorCode(_ error: Error, namesMissingPasscode: Bool = false) -> String {
+		let nsError = error as NSError
+		let domain: String
+		switch nsError.domain {
+		case ASAuthorizationError.errorDomain:
+			if nsError.code == ASAuthorizationError.canceled.rawValue { return "cancelled" }
+			domain = "ASAuthorization"
+		case GIDSignInError.errorDomain:
+			if nsError.code == GIDSignInError.canceled.rawValue { return "cancelled" }
+			domain = "GIDSignIn"
+		case NSURLErrorDomain:
+			domain = "NSURL"
+		default:
+			domain = "Other"
+		}
+		// The parser in Kotlin takes up to six digits.
+		let code = nsError.code.magnitude <= 999_999 ? nsError.code : 0
+		let noPasscode = namesMissingPasscode && !LAContext().canEvaluatePolicy(.deviceOwnerAuthentication, error: nil)
+		return "failed:\(domain):\(code)" + (noPasscode ? ":nolock" : "")
 	}
 
 	private static func json(_ text: String) -> [String: Any]? {

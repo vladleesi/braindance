@@ -3,7 +3,7 @@
 package dev.vladleesi.braindanceapp.ui.components
 
 import androidx.compose.runtime.Composable
-import dev.vladleesi.braindanceapp.data.models.games.GameKind
+import dev.vladleesi.braindanceapp.data.games.GameKind
 import dev.vladleesi.braindanceapp.resources.Res
 import dev.vladleesi.braindanceapp.resources.game_kind_bundle
 import dev.vladleesi.braindanceapp.resources.game_kind_dlc

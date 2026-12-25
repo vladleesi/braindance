@@ -1,5 +1,5 @@
 # Braindance
-[![Development status: in development](https://img.shields.io/badge/status-in%20development-FFEE0A?style=flat-square&labelColor=0A0D14)](#-platforms) [![Platforms: Android, iOS, and experimental Web](https://img.shields.io/badge/platforms-Android%20%C2%B7%20iOS%20%C2%B7%20Web%20%28experimental%29-22ECFF?style=flat-square&labelColor=0A0D14)](#-platforms) [![Kotlin Multiplatform](https://img.shields.io/badge/Kotlin-Multiplatform-7F52FF?logo=kotlin&logoColor=white&style=flat-square&labelColor=0A0D14)](https://kotlinlang.org/docs/multiplatform.html) [![App source release](https://img.shields.io/github/v/release/vladleesi/braindance?filter=app-v%2A&label=source&color=22ECFF&labelColor=0A0D14&style=flat-square)](https://github.com/vladleesi/braindance/releases) [![Production CI on master](https://img.shields.io/github/actions/workflow/status/vladleesi/braindance/build-test-push.yml?branch=master&event=push&label=CI&labelColor=0A0D14&style=flat-square)](https://github.com/vladleesi/braindance/actions/workflows/build-test-push.yml?query=branch%3Amaster+event%3Apush) [![Web publication checks on master](https://img.shields.io/github/check-runs/vladleesi/braindance/master?nameFilter=Publish%20Validated%20Master%20Web%20App%20%2F%20Deploy%20Web%20App%20to%20Cloudflare%20Pages&label=Web%20publication&labelColor=0A0D14&style=flat-square)](https://github.com/vladleesi/braindance/actions/workflows/build-test-push.yml?query=branch%3Amaster+event%3Apush) [![License: MPL-2.0](https://img.shields.io/badge/license-MPL--2.0-FF2E88?style=flat-square&labelColor=0A0D14)](#-license)
+[![Development status: in development](https://img.shields.io/badge/status-in%20development-FFEE0A?style=flat-square&labelColor=0A0D14)](#-platforms) [![Platforms: Android, iOS, and Web](https://img.shields.io/badge/platforms-Android%20%C2%B7%20iOS%20%C2%B7%20Web-22ECFF?style=flat-square&labelColor=0A0D14)](#-platforms) [![Kotlin Multiplatform](https://img.shields.io/badge/Kotlin-Multiplatform-7F52FF?logo=kotlin&logoColor=white&style=flat-square&labelColor=0A0D14)](https://kotlinlang.org/docs/multiplatform.html) [![App source release](https://img.shields.io/github/v/release/vladleesi/braindance?filter=app-v%2A&label=source&color=22ECFF&labelColor=0A0D14&style=flat-square)](https://github.com/vladleesi/braindance/releases) [![Production CI on master](https://img.shields.io/github/actions/workflow/status/vladleesi/braindance/build-test-push.yml?branch=master&event=push&label=CI&labelColor=0A0D14&style=flat-square)](https://github.com/vladleesi/braindance/actions/workflows/build-test-push.yml?query=branch%3Amaster+event%3Apush) [![Web publication checks on master](https://img.shields.io/github/check-runs/vladleesi/braindance/master?nameFilter=Publish%20Validated%20Master%20Web%20App%20%2F%20Deploy%20Web%20App%20to%20Cloudflare%20Pages&label=Web%20publication&labelColor=0A0D14&style=flat-square)](https://github.com/vladleesi/braindance/actions/workflows/build-test-push.yml?query=branch%3Amaster+event%3Apush) [![License: MPL-2.0](https://img.shields.io/badge/license-MPL--2.0-FF2E88?style=flat-square&labelColor=0A0D14)](#-license)
 
 <div align="center">
 
@@ -42,21 +42,22 @@ the web.
 **Your account**
 - **Sign in your way.** Use email and password, a passkey, or Google.
 - **Stay in control.** Add two-step verification, review signed-in devices, or delete your account.
+- **Your library.** Keep a private library with statuses, a wishlist, and your own lists. On Android and iOS it works
+  offline and syncs when you are back online.
 
-Accounts are part of this checkout. The [public web preview](https://app.braindancegg.com/) follows published
-releases.
+Accounts are part of this checkout. The [web app](https://app.braindancegg.com/) follows published releases.
 
-**Coming next:** a wishlist, a personal library, store library sync, a release calendar, tag filters, and a news
-feed you can customize. See the [roadmap](https://braindancegg.com/#roadmap).
+**Coming next:** store library sync, a release calendar, tag filters, and a news feed you can customize. See the
+[roadmap](https://braindancegg.com/#roadmap).
 
 ## 📱 Platforms
 
 | Platform | Availability |
 | --- | --- |
-| **Web (experimental)** | [Open the preview](https://app.braindancegg.com/) in an up-to-date browser. |
+| **Web** | [Open the web app](https://app.braindancegg.com/) in an up-to-date browser. |
 | **Android and iOS** | Build from source. Store releases are planned. |
 
-The version of this checkout is [0.39.0](https://github.com/vladleesi/braindance/releases/tag/app-v0.39.0).
+The version of this checkout is [0.40.0](https://github.com/vladleesi/braindance/releases/tag/app-v0.40.0).
 [GitHub releases](https://github.com/vladleesi/braindance/releases) provide source code. See
 [CHANGELOG.md](CHANGELOG.md) for changes by version.
 

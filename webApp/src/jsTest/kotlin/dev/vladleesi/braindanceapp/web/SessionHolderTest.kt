@@ -49,7 +49,6 @@ internal class SessionHolderTest : FacadeTest() {
             val view = app.session.state.get()
             assertTrue(view.signedIn)
             assertEquals("Ann", view.label)
-            assertEquals("A", view.initial)
             assertFalse(view.resolving)
             assertFalse(view.signingOut)
         }
@@ -62,7 +61,6 @@ internal class SessionHolderTest : FacadeTest() {
 
             val view = app.session.state.get()
             assertEquals("ann@example.com", view.label)
-            assertEquals("A", view.initial)
         }
 
     @Test
@@ -82,7 +80,6 @@ internal class SessionHolderTest : FacadeTest() {
             val reading = app.session.state.get()
             assertTrue(reading.signedIn)
             assertNull(reading.label)
-            assertNull(reading.initial)
             assertTrue(reading.resolving, "a bar shows while the name is read")
 
             advanceUntilIdle()
@@ -115,11 +112,10 @@ internal class SessionHolderTest : FacadeTest() {
             val other = app.session.state.get()
             assertTrue(other.signedIn)
             assertNull(other.label, "Ann is not the new account's name")
-            assertNull(other.initial)
         }
 
     @Test
-    fun twoPressesSendOneRequestAndTheViewNeverShowsTheOldAccountAgain() =
+    fun theViewSaysSignedOutAtOnceWhileTheBackendIsStillAnswering() =
         runFacadeTest {
             logout = {
                 delay(1_000)
@@ -135,26 +131,26 @@ internal class SessionHolderTest : FacadeTest() {
 
             app.session.signOut()
             app.session.signOut()
-            advanceTimeBy(500)
             runCurrent()
 
             val during = app.session.state.get()
-            assertTrue(during.signingOut)
-            assertTrue(during.signedIn, "the account stays until the sign-out is done")
-            app.session.signOut()
+            assertFalse(during.signedIn, "signed out before the backend answers")
+            assertEquals(1, requestsTo("/v1/auth/logout"), "two presses send one request")
+            assertEquals(
+                setOf("braindance.signOutPending", "braindance.theme"),
+                window.localStorage.keys(),
+                "until it answers, the marker keeps a reload signed out",
+            )
 
             advanceUntilIdle()
 
-            assertEquals(1, requestsTo("/v1/auth/logout"), "$requests")
             val after = app.session.state.get()
             assertFalse(after.signedIn)
             assertFalse(after.signingOut)
             assertNull(after.label)
-            assertNull(after.initial)
-            assertEquals("true/true", seen.first(), "$seen")
-            assertEquals("false/false", seen.last(), "$seen")
-            assertFalse("true/false" in seen, "the old account never shows without the sign-out running: $seen")
-            assertEquals(setOf("braindance.theme"), window.localStorage.keys(), "only the theme is kept")
+            assertFalse("true/false" in seen, "the old account never shows again: $seen")
+            assertEquals(1, requestsTo("/v1/auth/logout"))
+            assertEquals(setOf("braindance.theme"), window.localStorage.keys(), "answered: only the theme is kept")
         }
 
     @Test
@@ -171,54 +167,74 @@ internal class SessionHolderTest : FacadeTest() {
 
     @Test
     fun aBackendThatNoLongerKnowsTheSessionLeavesTheBrowserSignedOut() =
-        endsSignedOut { failure(HttpStatusCode.Unauthorized) }
+        endsSignedOut(markerStays = false) { failure(HttpStatusCode.Unauthorized) }
 
     @Test
-    fun aSessionTheBackendAlreadyEndedLeavesTheBrowserSignedOut() = endsSignedOut { failure(HttpStatusCode.NotFound) }
-
-    @Test
-    fun aBackendTellingUsToWaitLeavesTheBrowserSignedOut() = endsSignedOut { failure(HttpStatusCode.TooManyRequests) }
-
-    @Test
-    fun aBackendThatIsDownLeavesTheBrowserSignedOut() = endsSignedOut { failure(HttpStatusCode.ServiceUnavailable) }
-
-    @Test
-    fun aDroppedConnectionLeavesTheBrowserSignedOut() = endsSignedOut { error("The connection dropped") }
-
-    /** Signs out against a logout that answers with [answer], then signs in and out once more. */
-    private fun endsSignedOut(answer: suspend MockRequestHandleScope.() -> HttpResponseData) =
-        runFacadeTest {
-            logout = answer
-            val app = signedInApp()
-            window.localStorage.setItem("braindance.theme", "dark")
-
-            app.session.signOut()
-            advanceUntilIdle()
-
-            assertGuest(app)
-            assertEquals(setOf("braindance.theme"), window.localStorage.keys())
-            assertEquals(1, requestsTo("/v1/auth/logout"))
-
-            logout = { json("{}") }
-            signIn(app)
-            assertTrue(
-                app.session.state
-                    .get()
-                    .signedIn,
-                "signing in works again",
-            )
-            app.session.signOut()
-            advanceUntilIdle()
-
-            assertGuest(app)
-            assertEquals(2, requestsTo("/v1/auth/logout"), "and so does signing out")
+    fun aSessionTheBackendAlreadyEndedLeavesTheBrowserSignedOut() =
+        endsSignedOut(markerStays = false) {
+            failure(HttpStatusCode.NotFound)
         }
+
+    @Test
+    fun aBackendTellingUsToWaitLeavesTheBrowserSignedOut() =
+        endsSignedOut(markerStays = true) {
+            failure(HttpStatusCode.TooManyRequests)
+        }
+
+    @Test
+    fun aBackendThatIsDownLeavesTheBrowserSignedOut() =
+        endsSignedOut(markerStays = true) {
+            failure(HttpStatusCode.ServiceUnavailable)
+        }
+
+    @Test
+    fun aDroppedConnectionLeavesTheBrowserSignedOut() =
+        endsSignedOut(markerStays = true) {
+            error("The connection dropped")
+        }
+
+    /**
+     * Signs out against a logout that answers with [answer], then signs in and out once more. The browser is signed
+     * out either way. An answer that is not final keeps the marker of the unconfirmed sign-out, which the next sign-in
+     * removes ([markerStays]).
+     */
+    private fun endsSignedOut(
+        markerStays: Boolean,
+        answer: suspend MockRequestHandleScope.() -> HttpResponseData,
+    ) = runFacadeTest {
+        logout = answer
+        val app = signedInApp()
+        window.localStorage.setItem("braindance.theme", "dark")
+
+        app.session.signOut()
+        runCurrent()
+
+        assertGuest(app)
+        val kept = setOf("braindance.theme") + if (markerStays) setOf("braindance.signOutPending") else emptySet()
+        assertEquals(kept, window.localStorage.keys())
+        assertEquals(1, requestsTo("/v1/auth/logout"))
+
+        logout = { json("{}") }
+        signIn(app)
+        assertTrue(
+            app.session.state
+                .get()
+                .signedIn,
+            "signing in works again",
+        )
+        assertEquals(setOf("braindance.signedIn", "braindance.theme"), window.localStorage.keys(), "the marker is gone")
+        app.session.signOut()
+        advanceUntilIdle()
+
+        assertGuest(app)
+        assertTrue(requestsTo("/v1/auth/logout") >= 2, "and so does signing out")
+        assertEquals(setOf("braindance.theme"), window.localStorage.keys(), "answered, so nothing of it stays")
+    }
 
     private fun assertGuest(app: BraindanceWeb) {
         val view = app.session.state.get()
         assertFalse(view.signedIn)
         assertNull(view.label)
-        assertNull(view.initial)
         assertFalse(view.resolving)
         assertFalse(view.signingOut)
     }

@@ -6,7 +6,10 @@ import org.jetbrains.kotlin.gradle.targets.js.nodejs.NodeJsPlugin.Companion.kotl
 import java.io.StringReader
 import java.net.URI
 import java.security.MessageDigest
+import java.time.Month
+import java.time.format.TextStyle
 import java.util.Base64
+import java.util.Locale
 import java.util.Properties
 
 plugins {
@@ -118,6 +121,46 @@ data class WebPage(
 // Popular, Most anticipated, Popular of all time, and Giveaways are one page module with four lists.
 val webListPageModule = "src/app/pages/ListPage.tsx"
 
+// The library and its parts, and a list by its ID, are one page module with several addresses.
+val webLibraryPageModule = "src/app/pages/LibraryPage.tsx"
+
+// Settings and each of its parts are one page module, which also opens the earlier Profile and Account addresses.
+val webSettingsPageModule = "src/app/pages/SettingsPage.tsx"
+
+// The changelog and each release's page are one page module.
+val webChangelogPageModule = "src/app/pages/ChangelogPage.tsx"
+
+// The releases in CHANGELOG.md, newest first, for the changelog's page of each one: its version, its date, and the
+// title and lead a big release opens with ("**Title.** Lead"). Unreleased notes have no page.
+data class ChangelogRelease(
+    val version: String,
+    val date: String,
+    val title: String?,
+    val lead: String?,
+)
+
+// A dated heading, then a big release's bold title and the lead after it, up to the blank line.
+val changelogReleaseHeading =
+    Regex(
+        """^## (\d+\.\d+\.\d+) — (\d{4})-(\d{2})-(\d{2})\n\n(?:\*\*(.+?)\.\*\* ((?:.+\n)+))?""",
+        RegexOption.MULTILINE,
+    )
+
+val changelogReleases: List<ChangelogRelease> =
+    changelogReleaseHeading
+        .findAll(providers.fileContents(rootProject.layout.projectDirectory.file("CHANGELOG.md")).asText.get())
+        .map { match ->
+            val (version, year, month, day, title, lead) = match.destructured
+            val monthName = Month.of(month.toInt()).getDisplayName(TextStyle.SHORT, Locale.ENGLISH)
+            ChangelogRelease(
+                version = version,
+                date = "$monthName ${day.toInt()}, $year",
+                title = title.ifEmpty { null },
+                lead = lead.trim().replace('\n', ' ').ifEmpty { null },
+            )
+        }.toList()
+        .also { releases -> require(releases.isNotEmpty()) { "CHANGELOG.md names no dated release" } }
+
 // Every fixed address the app opens (see fixedPaths in AppPage.kt). Pages with real public content are indexed
 // and listed in the sitemap; placeholders for planned features and personal pages are not. Game and giveaway pages
 // are written at the edge by _worker.js.
@@ -204,15 +247,106 @@ val webPages =
         WebPage(
             path = "/library",
             file = "library.html",
-            pageModule = "src/app/pages/LibraryPage.tsx",
+            pageModule = webLibraryPageModule,
             title = "Your library | Braindance",
             description = "Track the games you are playing, have finished, and plan to play.",
             indexed = false,
         ),
         WebPage(
+            path = "/library/playing",
+            file = "library/playing.html",
+            pageModule = webLibraryPageModule,
+            title = "Playing | Your library | Braindance",
+            description = "The games you are playing now.",
+            indexed = false,
+        ),
+        WebPage(
+            path = "/library/completed",
+            file = "library/completed.html",
+            pageModule = webLibraryPageModule,
+            title = "Completed | Your library | Braindance",
+            description = "The games you have finished.",
+            indexed = false,
+        ),
+        WebPage(
+            path = "/library/backlog",
+            file = "library/backlog.html",
+            pageModule = webLibraryPageModule,
+            title = "Backlog | Your library | Braindance",
+            description = "The games you own and have not started.",
+            indexed = false,
+        ),
+        WebPage(
+            path = "/library/paused",
+            file = "library/paused.html",
+            pageModule = webLibraryPageModule,
+            title = "Paused | Your library | Braindance",
+            description = "The games you put on hold for now.",
+            indexed = false,
+        ),
+        WebPage(
+            path = "/library/dropped",
+            file = "library/dropped.html",
+            pageModule = webLibraryPageModule,
+            title = "Dropped | Your library | Braindance",
+            description = "The games you are not going back to.",
+            indexed = false,
+        ),
+        WebPage(
+            path = "/library/wishlist",
+            file = "library/wishlist.html",
+            pageModule = webLibraryPageModule,
+            title = "Wishlist | Your library | Braindance",
+            description = "The games you want to play later.",
+            indexed = false,
+        ),
+        WebPage(
+            path = "/library/lists",
+            file = "library/lists.html",
+            pageModule = webLibraryPageModule,
+            title = "Your lists | Your library | Braindance",
+            description = "Your own lists of games.",
+            indexed = false,
+        ),
+        WebPage(
+            path = "/settings",
+            file = "settings.html",
+            pageModule = webSettingsPageModule,
+            title = "Settings | Braindance",
+            description = "Your Braindance profile, sign-in and security, and appearance.",
+            indexed = false,
+        ),
+        WebPage(
+            path = "/settings/profile",
+            file = "settings/profile.html",
+            pageModule = webSettingsPageModule,
+            title = "Public profile | Settings | Braindance",
+            description = "What other people see when they open your Braindance profile.",
+            indexed = false,
+        ),
+        WebPage(
+            path = "/settings/security",
+            file = "settings/security.html",
+            pageModule = webSettingsPageModule,
+            title = "Sign-in and security | Settings | Braindance",
+            description = "Your Braindance sign-in methods, two-step verification, and devices.",
+            indexed = false,
+        ),
+        WebPage(
+            path = "/settings/appearance",
+            file = "settings/appearance.html",
+            pageModule = webSettingsPageModule,
+            title = "Appearance | Settings | Braindance",
+            description = "Choose the Braindance theme.",
+            indexed = false,
+        ),
+        // The earlier Profile and Account addresses. The app opens the page that replaced each and rewrites the
+        // address, so links, bookmarks, installed apps, and a connect started before the change keep working.
+        // Deprecated since 0.40.0, and removed with the other places the comment on legacyPaths in AppPage.kt lists.
+        WebPage(
             path = "/profile",
             file = "profile.html",
-            pageModule = "src/app/pages/ProfilePage.tsx",
+            pageModule = webSettingsPageModule,
             title = "Profile | Braindance",
             description = "Your Braindance profile, community links, and app information.",
             indexed = false,
@@ -228,12 +362,51 @@ val webPages =
         WebPage(
             path = "/account",
             file = "account.html",
-            pageModule = "src/app/pages/AccountPage.tsx",
+            pageModule = webSettingsPageModule,
             title = "Account | Braindance",
             description = "Your Braindance sign-in methods, security settings, and devices.",
             indexed = false,
         ),
-    )
+        WebPage(
+            path = "/about",
+            file = "about.html",
+            pageModule = "src/app/pages/AboutPage.tsx",
+            title = "About Braindance",
+            description =
+                "What Braindance is, who makes it, where its community meets, and answers to common questions.",
+            indexed = true,
+        ),
+        WebPage(
+            path = "/roadmap",
+            file = "roadmap.html",
+            pageModule = "src/app/pages/RoadmapPage.tsx",
+            title = "Roadmap | Braindance",
+            description = "What Braindance does today, what comes next, and the road to version 1.0.",
+            indexed = true,
+        ),
+        WebPage(
+            path = "/changelog",
+            file = "changelog.html",
+            pageModule = webChangelogPageModule,
+            title = "Changelog | Braindance",
+            description = "Every release of Braindance on Android, iOS, and the web, newest first.",
+            indexed = true,
+        ),
+    ) +
+        // One page for each release. They are left out of search results, where the changelog itself stands for them.
+        changelogReleases.map { release ->
+            WebPage(
+                path = "/changelog/${release.version}",
+                file = "changelog/${release.version}.html",
+                pageModule = webChangelogPageModule,
+                title =
+                    listOfNotNull("Braindance ${release.version}", release.title).joinToString(": ") +
+                        " | Changelog | Braindance",
+                description =
+                    release.lead ?: "What changed in Braindance ${release.version}, released ${release.date}.",
+                indexed = false,
+            )
+        }
 
 fun canonicalUrl(
     page: WebPage,
@@ -280,16 +453,26 @@ fun escapeHtml(value: String): String =
 // Rendered while configuring, so the distribution task only splices strings into the page.
 val webPageMetaBlocks: Map<String, String> = webPages.associate { page -> page.file to pageMeta(page, webSiteUrl) }
 val webPageModules: Map<String, String> = webPages.associate { page -> page.file to page.pageModule }
+
+// The privacy policy and the terms are static files in src/jsMain/resources, not app pages. Their canonical links name
+// the production domain in every build, so the sitemap lists them only for a site served there. The services list is
+// never listed: it asks not to be indexed.
+val legalOrigin = "https://braindancegg.com"
+val legalSitemapAddresses: List<String> =
+    if (webPublicOrigin == legalOrigin && webBasePath == "/") {
+        listOf("$legalOrigin/privacy/", "$legalOrigin/terms/")
+    } else {
+        emptyList()
+    }
 val webSitemap: String =
-    webPages
-        .filter(WebPage::indexed)
+    (webPages.filter(WebPage::indexed).map { page -> canonicalUrl(page, webSiteUrl) } + legalSitemapAddresses)
         .joinToString(
             separator = "\n",
             prefix =
                 "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n" +
                     "<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n",
             postfix = "\n</urlset>\n",
-        ) { page -> "  <url><loc>${escapeHtml(canonicalUrl(page, webSiteUrl))}</loc></url>" }
+        ) { address -> "  <url><loc>${escapeHtml(address)}</loc></url>" }
 
 kotlin {
     // The library the TypeScript web app imports: the exported facade over the core module, with its typings.
@@ -299,6 +482,9 @@ kotlin {
                 useKarma {
                     useChromeHeadless()
                 }
+                // As in the core module: one zone for every machine, so the tests of the browser's own day are sharp
+                // on a CI runner in UTC too.
+                environment("TZ", "Asia/Kolkata")
             }
         }
         binaries.library()
@@ -520,6 +706,8 @@ val viteEnvironment: Map<String, String> =
         "VITE_APP_VERSION" to version.toString(),
         "VITE_SOURCE_COMMIT" to webSourceCommit,
         "VITE_CSP" to webContentSecurityPolicy,
+        // Whether the build bundles the sample images of API fixtures (see vite.config.ts).
+        "BRAINDANCE_API_FIXTURES" to webApiFixtures.toString(),
     )
 
 val nodeExecutable: Provider<String> = kotlinNodeJsEnvSpec.executable
@@ -630,7 +818,7 @@ val webStatic =
             } else {
                 releaseCertificate
                     .takeIf(String::isNotEmpty)
-                    ?.let { assetLinks("dev.vladleesi.braindanceapp", it, passkeys = false) } ?: "[]\n"
+                    ?.let { assetLinks("dev.vladleesi.braindanceapp", it, passkeys = true) } ?: "[]\n"
             }
         val appleTeamId = webProperty("APPLE_TEAM_ID").takeIf { Regex("^[A-Z0-9]{10}$").matches(it) }
         val appleAssociation =
@@ -703,6 +891,8 @@ val viteBuild =
             inputs.dir(layout.buildDirectory.dir("dist/js/productionLibrary"))
             inputs.dir(layout.buildDirectory.dir("web/static"))
             inputs.dir(rootProject.layout.projectDirectory.dir("docs/branding/logo/svg"))
+            // The changelog pages bundle the release notes.
+            inputs.file(rootProject.layout.projectDirectory.file("CHANGELOG.md"))
             inputs.files("index.html", "vite.config.ts", "tsconfig.json", "package-lock.json")
             outputs.dir(layout.buildDirectory.dir("web/vite"))
         }
@@ -726,6 +916,7 @@ val webDistribution =
         val policy = webContentSecurityPolicy
         val scriptProblem = webThemeScriptProblem
         val basePath = webBasePath
+        val fixturesBuild = webApiFixtures
         val manifestFile = layout.buildDirectory.file("web/vite/.vite/manifest.json")
         val hashedModule = """(assets/[A-Za-z0-9_.-]+-[A-Za-z0-9_-]{8,}\.js)">"""
         inputs.property("webPageMetaBlocks", metaBlocks)
@@ -798,7 +989,7 @@ val webDistribution =
                 check(pageWithMeta.split(closingHead).size == 2 && "<!-- page-code:" !in pageWithMeta) {
                     "$file needs one closing head tag and no page-code markers of its own"
                 }
-                destinationDir.resolve(file).writeText(
+                destinationDir.resolve(file).also { it.parentFile.mkdirs() }.writeText(
                     pageWithMeta.replace(
                         closingHead,
                         pageCodeBlocks.getValue(file) + closingHead,
@@ -807,22 +998,37 @@ val webDistribution =
             }
             destinationDir.resolve("sitemap.xml").writeText(sitemap)
 
+            // The sample images of API fixtures stay out of every other build, their source maps included.
+            if (!fixturesBuild) {
+                val fixturesHost = "fixtures.invalid"
+                destinationDir
+                    .walkTopDown()
+                    .filter { it.isFile && it.extension in setOf("js", "map", "html", "css", "json") }
+                    .forEach { file ->
+                        check(fixturesHost !in file.readText()) {
+                            "${file.name} names the fixtures API, so this build ships its samples"
+                        }
+                    }
+            }
+
             // Every page carries the policy's one inline script, and no other, unchanged by the steps above.
             val allowedHash = Regex("script-src 'self' 'sha256-([A-Za-z0-9+/]{43}=)'").find(policy)?.groupValues?.get(1)
             val inlineScript = Regex("<script>(.*?)</script>", RegexOption.DOT_MATCHES_ALL)
-            destinationDir.listFiles { file -> file.extension == "html" }.orEmpty().forEach { writtenPage ->
+            val writtenPages = destinationDir.walkTopDown().filter { it.isFile && it.extension == "html" }.toList()
+            writtenPages.forEach { writtenPage ->
                 val text = writtenPage.readText()
-                check(Regex("<title>").findAll(text).count() == 1) { "${writtenPage.name} needs exactly one title" }
-                if (writtenPage.name !in metaBlocks) return@forEach
+                val pageName = writtenPage.relativeTo(destinationDir).invariantSeparatorsPath
+                check(Regex("<title>").findAll(text).count() == 1) { "$pageName needs exactly one title" }
+                if (pageName !in metaBlocks) return@forEach
                 val inlineScripts = inlineScript.findAll(text).toList()
                 val scriptCount = Regex("<script\\b").findAll(text).count()
                 check(inlineScripts.size == 1 && entryTag.findAll(text).count() == 1 && scriptCount == 2) {
-                    "${writtenPage.name} needs exactly the inline theme script and the module entry, no other script"
+                    "$pageName needs exactly the inline theme script and the module entry, no other script"
                 }
                 val normalized = inlineScripts.single().groupValues[1].replace(Regex("\r\n?"), "\n")
                 val digest = MessageDigest.getInstance("SHA-256").digest(normalized.toByteArray(Charsets.UTF_8))
                 check(Base64.getEncoder().encodeToString(digest) == allowedHash) {
-                    "${writtenPage.name}'s inline script does not match the content security policy's hash"
+                    "$pageName's inline script does not match the content security policy's hash"
                 }
             }
         }
@@ -838,20 +1044,41 @@ val webBudget =
         *webPageModules.map { (file, module) -> "$file=$module" }.toTypedArray(),
     ).apply { configure { dependsOn(webDistribution) } }
 
+// The words the web app shares with the apps are generated from the apps' string resources and checked in. This fails
+// when the strings or the manifest changed and the modules were not generated again.
+val checkWebStrings =
+    tasks.register<Exec>("checkWebStrings") {
+        group = "web"
+        description = "Checks that the generated web strings match the apps' string resources."
+        workingDir = rootProject.projectDir
+        executable = "python3"
+        args("-I", ".github/scripts/generate-web-strings.py", "--check")
+        inputs.files(
+            rootProject.file(".github/scripts/generate-web-strings.py"),
+            rootProject.file("shared/src/commonMain/composeResources/values/strings.xml"),
+            file("web-strings.json"),
+        )
+        inputs.dir("src/app/generated")
+        outputs.upToDateWhen { false }
+    }
+
 tasks.register("webCheck") {
     group = "web"
     description =
         "Type-checks, lints, and tests the web app and its stories, and checks its production distribution's budget."
-    dependsOn(webTypecheck, webTypecheckStorybook, webLint, webTest, webBudget)
+    dependsOn(checkWebStrings, webTypecheck, webTypecheckStorybook, webLint, webTest, webBudget)
 }
 
 // The browser smoke test in src/e2eTest, on the distribution this build makes: with the app's sample data when
 // API_FIXTURES=true, otherwise offline, with this build's API out of reach. It needs Chrome (CHROME_BIN or its usual
 // place) and leaves a failed journey's screenshot, DOM, and log in build/e2e.
+// Node's own test runner, which the browser tests below run under.
+val nodeTestFlag = provider { "--test" }
+
 registerNodeTask(
     "webE2e",
     "Walks the built web app's main journeys in headless Chrome.",
-    provider { "--test" },
+    nodeTestFlag,
     "src/e2eTest/smoke.test.mjs",
 ).apply {
     configure {
@@ -868,6 +1095,26 @@ registerNodeTask(
     }
 }
 
+// Opens every story of the built Storybook in headless Chrome and fails on one that cannot render
+// (src/e2eTest/stories.test.mjs).
+registerNodeTask(
+    "webStorybookCheck",
+    "Renders every Storybook story in headless Chrome and fails on any that shows an error.",
+    nodeTestFlag,
+    "src/e2eTest/stories.test.mjs",
+).apply {
+    configure {
+        dependsOn("webStorybookBuild")
+        environment(
+            "WEB_STORYBOOK_DIR",
+            layout.buildDirectory
+                .dir("storybook")
+                .get()
+                .asFile.absolutePath,
+        )
+    }
+}
+
 // The smoke test's live mode on a deployed staging site, which CI's Live Read-only Journey runs after a staging
 // deployment. It builds nothing. WEB_E2E_BASE_URL names the site, and WEB_E2E_ACCESS_ID and WEB_E2E_ACCESS_SECRET its
 // Access service token. The task inherits them from its environment, so they never enter Gradle's caches. It reaches
@@ -875,7 +1122,7 @@ registerNodeTask(
 registerNodeTask(
     "webE2eLive",
     "Walks a deployed staging web app's read-only journeys in headless Chrome.",
-    provider { "--test" },
+    nodeTestFlag,
     "src/e2eTest/smoke.test.mjs",
 ).apply {
     configure {

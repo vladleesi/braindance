@@ -7,6 +7,9 @@ import dev.vladleesi.braindanceapp.navigation.routes.CompilationRoute
 import dev.vladleesi.braindanceapp.navigation.routes.EventsRoute
 import dev.vladleesi.braindanceapp.navigation.routes.GameDetailsRoute
 import dev.vladleesi.braindanceapp.navigation.routes.GiveawayDetailsRoute
+import dev.vladleesi.braindanceapp.navigation.routes.LibraryListRoute
+import dev.vladleesi.braindanceapp.navigation.routes.UserRoute
+import dev.vladleesi.braindanceapp.navigation.routes.UserSection
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -26,6 +29,26 @@ class ShareTargetTest {
             ),
             Compilation.entries.map { ShareTarget.CompilationList(it, "List").shareUrl(ORIGIN) },
         )
+        assertEquals(
+            "https://app.example.com/lists/$LIST_ID",
+            ShareTarget.LibraryList(LIST_ID, "Co-op").shareUrl(ORIGIN),
+        )
+    }
+
+    @Test
+    fun aPublicListIsSharedByItsPublicAddressAndAPrivateOneByItsOwnersAddress() {
+        assertEquals(
+            "https://app.example.com/u/Ann_Plays/lists/$LIST_ID",
+            ShareTarget.LibraryList(LIST_ID, "Co-op", publicHandle = "Ann_Plays").shareUrl(ORIGIN),
+        )
+        assertEquals(
+            UserRoute("Ann_Plays", UserSection.Lists, LIST_ID),
+            appLinkRoute("https://app.example.com/u/Ann_Plays/lists/$LIST_ID", ORIGIN),
+        )
+        assertEquals(
+            "https://app.example.com/lists/$LIST_ID",
+            ShareTarget.LibraryList(LIST_ID, "Co-op", publicHandle = null).shareUrl(ORIGIN),
+        )
     }
 
     @Test
@@ -35,10 +58,11 @@ class ShareTargetTest {
                 ShareTarget.Game(42, "Game"),
                 ShareTarget.Giveaway(7, "Giveaway"),
                 ShareTarget.Event(19, "Showcase"),
+                ShareTarget.LibraryList(LIST_ID, "Co-op"),
             ) +
                 Compilation.entries.map { ShareTarget.CompilationList(it, "List") }
         val expected =
-            listOf(GameDetailsRoute(42), GiveawayDetailsRoute(7), EventsRoute(19)) +
+            listOf(GameDetailsRoute(42), GiveawayDetailsRoute(7), EventsRoute(19), LibraryListRoute(LIST_ID)) +
                 Compilation.entries.map(::CompilationRoute)
         assertEquals(expected, targets.map { appLinkRoute(it.shareUrl(ORIGIN), ORIGIN) })
     }
@@ -50,6 +74,7 @@ class ShareTargetTest {
         assertNull(ShareTarget.Game(-1, "Game").shareUrl(ORIGIN))
         assertNull(ShareTarget.Giveaway(0, "Giveaway").shareUrl(ORIGIN))
         assertNull(ShareTarget.Event(-1, "Showcase").shareUrl(ORIGIN))
+        assertNull(ShareTarget.LibraryList("not-a-list", "Co-op").shareUrl(ORIGIN))
     }
 
     @Test
@@ -61,3 +86,4 @@ class ShareTargetTest {
 }
 
 private const val ORIGIN = "https://app.example.com"
+private const val LIST_ID = "333b5d9e-3314-4bf8-a301-a97167b94107"

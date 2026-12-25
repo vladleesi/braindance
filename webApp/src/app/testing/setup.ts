@@ -2,6 +2,7 @@
 
 import { cleanup } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, vi } from "vitest";
+import { forgetMeasuredPinned } from "../components/library/usePopoverPlacement";
 import { media } from "./media";
 
 // Each page is a chunk the app loads when it first opens. On a cold CI runner compiling one took longer than the one
@@ -22,5 +23,6 @@ beforeEach(() => {
 
 afterEach(() => {
     cleanup();
+    forgetMeasuredPinned();
     vi.unstubAllGlobals();
 });

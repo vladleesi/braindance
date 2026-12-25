@@ -15,27 +15,24 @@ import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.CornerShapes
 import dev.vladleesi.braindanceapp.ui.style.Dimens
 import dev.vladleesi.braindanceapp.ui.style.foreground
-import dev.vladleesi.braindanceapp.ui.style.heroLine
-import dev.vladleesi.braindanceapp.ui.style.heroText
 import dev.vladleesi.braindanceapp.ui.style.line
 import dev.vladleesi.braindanceapp.ui.style.productType
 
-/** A neutral outlined status for a game, the app, or a placeholder. */
+/** A neutral outlined status, such as a "Coming soon" label or the app's version status. */
 @Composable
 fun StatusBadge(
     text: String,
     modifier: Modifier = Modifier,
-    onHero: Boolean = false,
     small: Boolean = false,
 ) {
     Text(
         text = text,
         style = productType.caption.copy(fontWeight = FontWeight.Medium, fontSize = if (small) 11.sp else 12.sp),
-        color = if (onHero) heroText else foreground,
+        color = foreground,
         maxLines = 1,
         modifier =
             modifier
-                .border(Dimens.one, if (onHero) heroLine else line, CornerShapes.pill)
+                .border(Dimens.one, line, CornerShapes.pill)
                 .padding(
                     horizontal = if (small) Dimens.space2 + Dimens.micro / 2 else Dimens.space3 - Dimens.micro,
                     vertical = if (small) Dimens.micro else Dimens.space1 - Dimens.micro / 2,

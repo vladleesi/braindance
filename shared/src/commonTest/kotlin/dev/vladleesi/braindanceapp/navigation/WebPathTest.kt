@@ -3,6 +3,7 @@
 package dev.vladleesi.braindanceapp.navigation
 
 import androidx.navigation3.runtime.NavKey
+import dev.vladleesi.braindanceapp.navigation.routes.AccountRoute
 import dev.vladleesi.braindanceapp.navigation.routes.BottomBarRoute
 import dev.vladleesi.braindanceapp.navigation.routes.Compilation
 import dev.vladleesi.braindanceapp.navigation.routes.CompilationRoute
@@ -10,6 +11,7 @@ import dev.vladleesi.braindanceapp.navigation.routes.EventsRoute
 import dev.vladleesi.braindanceapp.navigation.routes.GameDetailsRoute
 import dev.vladleesi.braindanceapp.navigation.routes.GiveawayDetailsRoute
 import dev.vladleesi.braindanceapp.navigation.routes.ProfileRoute
+import dev.vladleesi.braindanceapp.navigation.routes.SettingsProfileRoute
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -31,7 +33,16 @@ class WebPathTest {
     @Test
     fun everyRouteRoundTripsThroughItsPath() {
         val compilations = Compilation.entries.map(::CompilationRoute)
-        val routes = tabs + listOf(ProfileRoute, GameDetailsRoute(42), GiveawayDetailsRoute(7)) + compilations
+        val routes =
+            buildList<NavKey> {
+                addAll(tabs)
+                add(ProfileRoute)
+                add(SettingsProfileRoute)
+                add(AccountRoute)
+                add(GameDetailsRoute(42))
+                add(GiveawayDetailsRoute(7))
+                addAll(compilations)
+            }
         for (route in routes) {
             assertEquals(route, webPathToRoute(route.toWebPath()), route.toWebPath())
         }
@@ -40,7 +51,7 @@ class WebPathTest {
             compilations.map { it.toWebPath() },
         )
         assertEquals(
-            listOf("/", "/discover", "/releases", "/news", "/library", "/profile"),
+            listOf("/", "/discover", "/releases", "/news", "/library", "/settings"),
             (BottomBarRoute.routes + ProfileRoute).map { it.toWebPath() },
         )
         assertEquals(EventsRoute(), webPathToRoute("/events"))

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { EventCard } from "braindance";
 import {
@@ -9,13 +9,14 @@ import {
     EventDateKind,
     EventPhase,
     EventStatusKey,
+    GameKindKey,
     GiveawayEndingKind,
     LoadStatus,
-    ShareSheetResult,
 } from "braindance";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "../App";
 import { cardSizes, eventDate } from "../components/browse/cards";
+import { libraryStrings } from "../components/library/libraryStrings";
 import { Router } from "../router/router";
 import { strings } from "../strings";
 import {
@@ -32,6 +33,7 @@ import {
     giveawayPage,
     giveawayView,
     igdbCover,
+    image,
     shelf,
     versionChips,
 } from "../testing/fakes";
@@ -73,7 +75,7 @@ describe("Game page", () => {
         await renderLoading("/games/42", fake);
         expect(fake.app.openGame).toHaveBeenCalledWith(42);
         expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
-        expect(document.querySelector(".bd-detail-hero--skeleton")).toBeTruthy();
+        expect(document.querySelector(".bd-game-hero--skeleton")).toBeTruthy();
     });
 
     it("shows the loaded game with links from Kotlin and names the tab", async () => {
@@ -99,8 +101,9 @@ describe("Game page", () => {
         expect(screen.getByText("Based on 2 players")).toBeTruthy();
     });
 
-    it("shares the Kotlin link from a menu where the browser has no share sheet", async () => {
+    it("shares the page's link from a menu where the browser has no share sheet", async () => {
         const writeText = vi.fn(() => Promise.resolve());
+        vi.stubEnv("VITE_WEB_ORIGIN", "https://app.test");
         vi.stubGlobal("navigator", { ...navigator, share: undefined, clipboard: { writeText } });
         const fake = fakeApp();
         startWith(fake, "openGame", gameView(DetailPhase.Ready, gamePage()));
@@ -108,12 +111,11 @@ describe("Game page", () => {
         const share = screen.getByRole("button", { name: "Share Phantom Blade Zero" });
         await userEvent.click(share);
         expect(share.getAttribute("aria-expanded")).toBe("true");
-        expect(fake.app.share.targets).toHaveBeenCalledWith(
-            "https://app.test/games/42",
-            strings.shareMessage("Phantom Blade Zero"),
-        );
         const menu = document.getElementById(share.getAttribute("aria-controls") ?? "") as HTMLElement;
-        expect(within(menu).getByRole("link", { name: /Email/ }).getAttribute("href")).toMatch(/^mailto:/);
+        const message = encodeURIComponent(strings.shareMessage("Phantom Blade Zero")).replaceAll("'", "%27");
+        expect(within(menu).getByRole("link", { name: /Email/ }).getAttribute("href")).toBe(
+            `mailto:?subject=${message}&body=https%3A%2F%2Fapp.test%2Fgames%2F42`,
+        );
         expect(within(menu).getByRole("link", { name: /^X/ }).getAttribute("rel")).toBe("noopener noreferrer");
         await userEvent.keyboard("{Escape}");
         expect(share.getAttribute("aria-expanded")).toBe("false");
@@ -123,40 +125,42 @@ describe("Game page", () => {
         await userEvent.click(screen.getByRole("button", { name: strings.copyLink }));
         expect(writeText).toHaveBeenCalledWith("https://app.test/games/42");
         expect(share.getAttribute("aria-expanded")).toBe("false");
+        vi.unstubAllEnvs();
     });
 
-    it("opens the system's share sheet through Kotlin on a large screen where the browser has one", async () => {
+    it("opens the system's share sheet on a large screen where the browser has one", async () => {
+        const sheet = vi.fn(() => Promise.resolve());
+        vi.stubEnv("VITE_WEB_ORIGIN", "https://app.test");
+        vi.stubGlobal("navigator", { ...navigator, share: sheet });
         const fake = fakeApp();
-        vi.mocked(fake.app.share.openSheet).mockImplementation((_url, _text, onResult) =>
-            onResult(ShareSheetResult.Shared),
-        );
         startWith(fake, "openGame", gameView(DetailPhase.Ready, gamePage()));
         await renderApp("/games/42", fake);
         const share = screen.getByRole("button", { name: "Share Phantom Blade Zero" });
         await userEvent.click(share);
-        expect(fake.app.share.openSheet).toHaveBeenCalledWith(
-            "https://app.test/games/42",
-            strings.shareMessage("Phantom Blade Zero"),
-            expect.any(Function),
-        );
+        expect(sheet).toHaveBeenCalledWith({
+            title: strings.shareMessage("Phantom Blade Zero"),
+            url: "https://app.test/games/42",
+        });
         expect(share.getAttribute("aria-expanded")).toBe("false");
-        expect(fake.app.share.targets).not.toHaveBeenCalled();
+        expect(screen.queryByRole("link", { name: /Email/ })).toBeNull();
+        vi.unstubAllEnvs();
     });
 
     it("stays quiet when the share sheet is closed without sharing", async () => {
         const writeText = vi.fn(() => Promise.resolve());
-        vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
+        const sheet = vi.fn(() => Promise.reject(new DOMException("closed", "AbortError")));
+        vi.stubEnv("VITE_WEB_ORIGIN", "https://app.test");
+        vi.stubGlobal("navigator", { ...navigator, share: sheet, clipboard: { writeText } });
         const fake = fakeApp();
-        vi.mocked(fake.app.share.openSheet).mockImplementation((_url, _text, onResult) =>
-            onResult(ShareSheetResult.Cancelled),
-        );
         startWith(fake, "openGame", gameView(DetailPhase.Ready, gamePage()));
         await renderApp("/games/42", fake);
         const share = screen.getByRole("button", { name: "Share Phantom Blade Zero" });
         await userEvent.click(share);
+        expect(sheet).toHaveBeenCalled();
         expect(share.getAttribute("aria-expanded")).toBe("false");
         expect(writeText).not.toHaveBeenCalled();
         expect(screen.queryByRole("status", { name: strings.linkCopied })).toBeNull();
+        vi.unstubAllEnvs();
     });
 
     it("says what failed and retries through Kotlin, with the offline message for no connection", async () => {
@@ -195,7 +199,7 @@ describe("Game page", () => {
         );
         const { router } = await renderApp("/games/42", fake);
         const length = window.history.length;
-        const group = screen.getByRole("group", { name: strings.game.versions });
+        const group = screen.getByRole("radiogroup", { name: strings.game.versions });
         expect(within(group).getByRole("radio", { name: strings.game.baseGame })).toHaveProperty("checked", true);
         await userEvent.click(within(group).getByRole("radio", { name: "Deluxe Edition" }));
         expect(last(fake.games).showVersion).toHaveBeenCalledWith(43);
@@ -203,6 +207,163 @@ describe("Game page", () => {
         expect(window.history.length).toBe(length);
         expect(router.getLocation().cause).toBe("address");
         expect(fake.app.openGame).toHaveBeenCalledTimes(1);
+    });
+
+    describe("folds a long row of editions as the apps do", () => {
+        /** Kotlin's foldedChoices for editions: [shown] in order, the chosen one in the last place when beyond them. */
+        function folded<T>(chips: T[], shown: number, selected: number): T[] {
+            if (chips.length <= shown + 1) return chips;
+            const first = chips.slice(0, shown);
+            return selected < shown ? first : [...first.slice(0, shown - 1), chips[selected] as T];
+        }
+
+        /** Eight versions, the one at [selected] chosen, folded as Kotlin folds them for each layout. */
+        function eightVersions(selected = 0) {
+            const chips = [42, 43, 44, 45, 46, 47, 48, 49].map((id, index) => ({
+                id,
+                label: id === 42 ? null : `Edition ${id}`,
+                kind: id === 42 ? GameKindKey.GAME : id === 47 ? GameKindKey.UPDATE : GameKindKey.EDITION,
+                selected: index === selected,
+                path: `/games/${id}`,
+            }));
+            return {
+                versions: chips,
+                foldedVersions: (phone: boolean) => folded(chips, phone ? 2 : 4, selected),
+            };
+        }
+
+        async function openGame(selected = 0) {
+            const fake = fakeApp();
+            startWith(
+                fake,
+                "openGame",
+                gameView(DetailPhase.Ready, gamePage("Phantom Blade Zero", eightVersions(selected))),
+            );
+            await renderApp("/games/42", fake);
+            return screen.getByRole("radiogroup", { name: strings.game.versions });
+        }
+
+        it("shows a phone two and +6 more, which opens the rest in place and folds them again", async () => {
+            media.desktop = false;
+            const group = await openGame();
+            expect(within(group).getAllByRole("radio")).toHaveLength(2);
+            expect(within(group).getByRole("radio", { name: strings.game.baseGame })).toHaveProperty("checked", true);
+            const more = within(group).getByRole("button", { name: libraryStrings.hero.moreEditions(6) });
+            expect(more.textContent).toBe(libraryStrings.hero.more(6));
+            expect(more.getAttribute("aria-expanded")).toBe("false");
+            await userEvent.click(more);
+            expect(within(group).getAllByRole("radio")).toHaveLength(8);
+            const revealed = [...group.querySelectorAll(".bd-game-edition")].map((pill) =>
+                pill.classList.contains("bd-game-edition--revealed"),
+            );
+            expect(revealed, "only the pills +6 more opened fade in").toEqual([false, false, ...Array(6).fill(true)]);
+            const less = within(group).getByRole("button", { name: libraryStrings.hero.less });
+            expect(less.getAttribute("aria-expanded")).toBe("true");
+            expect(document.activeElement).toBe(less);
+            expect(group.lastElementChild, "Show less is the last pill").toBe(less);
+            await userEvent.click(less);
+            expect(within(group).getAllByRole("radio")).toHaveLength(2);
+        });
+
+        it("shows a computer four and +4 more", async () => {
+            const group = await openGame();
+            expect(within(group).getAllByRole("radio")).toHaveLength(4);
+            expect(within(group).getByRole("button", { name: libraryStrings.hero.moreEditions(4) })).toBeTruthy();
+        });
+
+        it("keeps the edition in view among the pills, in the last place, when it is beyond the fold", async () => {
+            const group = await openGame(6);
+            const names = within(group)
+                .getAllByRole("radio")
+                .map((radio) => radio.closest("label")?.textContent);
+            expect(names).toEqual([strings.game.baseGame, "Edition 43", "Edition 44", "Edition 48"]);
+            expect(within(group).getByRole("radio", { name: "Edition 48" })).toHaveProperty("checked", true);
+        });
+
+        it("says Update after an update's name, and nothing after a plain edition", async () => {
+            const group = await openGame();
+            await userEvent.click(within(group).getByRole("button", { name: libraryStrings.hero.moreEditions(4) }));
+            const labels = within(group)
+                .getAllByRole("radio")
+                .map((radio) => radio.closest("label")?.textContent);
+            expect(labels).toContain(`Edition 47${strings.game.kinds.UPDATE}`);
+            expect(labels).toContain("Edition 46");
+            expect(
+                within(group)
+                    .getByRole("radio", { name: /Edition 47/ })
+                    .closest("label")?.title,
+            ).toBe(`Edition 47, ${strings.game.kinds.UPDATE}`);
+        });
+
+        it("shows the year after two editions of one name, and after no other", async () => {
+            const fake = fakeApp();
+            const chips = [
+                { id: 42, label: null, kind: GameKindKey.GAME, year: null, selected: true, path: "/games/42" },
+                {
+                    id: 43,
+                    label: "Deluxe Edition",
+                    kind: GameKindKey.EDITION,
+                    year: 2023,
+                    selected: false,
+                    path: "/g/43",
+                },
+                {
+                    id: 44,
+                    label: "Deluxe Edition",
+                    kind: GameKindKey.EDITION,
+                    year: 2024,
+                    selected: false,
+                    path: "/g/44",
+                },
+                { id: 45, label: "Final Draft", kind: GameKindKey.UPDATE, year: null, selected: false, path: "/g/45" },
+            ];
+            startWith(
+                fake,
+                "openGame",
+                gameView(DetailPhase.Ready, gamePage("Phantom Blade Zero", { versions: chips })),
+            );
+            await renderApp("/games/42", fake);
+            const group = screen.getByRole("radiogroup", { name: strings.game.versions });
+            const labels = within(group)
+                .getAllByRole("radio")
+                .map((radio) => radio.closest("label")?.textContent);
+            expect(labels).toEqual([
+                strings.game.baseGame,
+                "Deluxe Edition2023",
+                "Deluxe Edition2024",
+                `Final Draft${strings.game.kinds.UPDATE}`,
+            ]);
+        });
+
+        it("keeps the row open through an edition switch", async () => {
+            const fake = fakeApp();
+            startWith(fake, "openGame", gameView(DetailPhase.Ready, gamePage("Phantom Blade Zero", eightVersions())));
+            await renderApp("/games/42", fake);
+            const group = screen.getByRole("radiogroup", { name: strings.game.versions });
+            await userEvent.click(within(group).getByRole("button", { name: libraryStrings.hero.moreEditions(4) }));
+            await userEvent.click(within(group).getByRole("radio", { name: "Edition 44" }));
+            act(() =>
+                last(fake.games).state.set(
+                    gameView(DetailPhase.Ready, gamePage("Phantom Blade Zero", eightVersions(2))),
+                ),
+            );
+            expect(
+                within(screen.getByRole("radiogroup", { name: strings.game.versions })).getAllByRole("radio"),
+            ).toHaveLength(8);
+        });
+
+        it("has no button when nothing is folded", async () => {
+            const fake = fakeApp();
+            startWith(
+                fake,
+                "openGame",
+                gameView(DetailPhase.Ready, gamePage("Phantom Blade Zero", { versions: versionChips() })),
+            );
+            await renderApp("/games/42", fake);
+            const group = screen.getByRole("radiogroup", { name: strings.game.versions });
+            expect(within(group).getAllByRole("radio")).toHaveLength(2);
+            expect(within(group).queryByRole("button")).toBeNull();
+        });
     });
 
     it("marks the page busy once a version takes a moment to load in place", async () => {
@@ -392,7 +553,7 @@ describe("Game page", () => {
         expect(within(screen.getByRole("tabpanel")).getAllByRole("link")).toHaveLength(1);
     });
 
-    it("shows similar games as a shelf across the page, after the rail, and hides it when Kotlin has none", async () => {
+    it("shows similar games as a shelf at the end of the main column, and hides it when Kotlin has none", async () => {
         const fake = fakeApp();
         startWith(
             fake,
@@ -402,8 +563,9 @@ describe("Game page", () => {
         await renderApp("/games/42", fake);
         expect(screen.getByRole("link", { name: /Time Soul/ }).getAttribute("href")).toBe("/games/7");
         const similar = screen.getByRole("region", { name: strings.game.similar });
-        expect(similar.closest(".bd-detail-after")).toBeTruthy();
-        expect(similar.closest(".bd-detail-main")).toBeNull();
+        // The shelf is in the main column, beside the rail, since Q7: no longer across the page after it.
+        expect(similar.closest(".bd-detail-main")).toBeTruthy();
+        expect(similar.closest(".bd-detail-after")).toBeNull();
         expect(similar.querySelector(".bd-shelf__row--coverSmall")).toBeTruthy();
         act(() =>
             last(fake.games).state.set(gameView(DetailPhase.Ready, gamePage(), { similar: shelf(LoadStatus.Failed) })),
@@ -463,10 +625,10 @@ describe("Game page", () => {
         expectCompactPicture(
             screen.getByRole("img", { name: "Phantom Blade Zero cover" }),
             cover,
-            "(width < 48em) 112px, 204px",
+            "(width < 22.5em) 96px, (width < 48em) 112px, (width < 56.25em) 150px, (width < 80em) 180px, 204px",
         );
         expect(screen.getByRole("img", { name: "Phantom Blade Zero cover" }).getAttribute("class")).toBe(
-            "bd-detail-cover",
+            "bd-game-cover",
         );
         expectCompactPicture(
             screen.getByRole("link", { name: /Time Soul/ }).querySelector("img"),
@@ -476,7 +638,7 @@ describe("Game page", () => {
         expect(document.querySelectorAll(".bd-picture")).toHaveLength(2);
     });
 
-    it("keeps the cover that stands in for a missing backdrop a plain image", async () => {
+    it("closes the hero up on plain Ink without key art, and the cover stays the cover alone", async () => {
         const fake = fakeApp();
         const cover = igdbCover("hero");
         startWith(
@@ -486,10 +648,26 @@ describe("Game page", () => {
         );
         await renderApp("/games/42", fake);
 
-        const backdrop = document.querySelector(".bd-detail-hero__backdrop");
-        expect(backdrop).toBeTruthy();
-        expectPlainImage(backdrop, cover, "100vw");
+        // The cover no longer stands in as the picture (LIB-058): the hero has no picture and no fade.
+        expect(document.querySelector(".bd-game-hero__art")).toBeNull();
+        expect(document.querySelector(".bd-game-hero--picture")).toBeNull();
         expect(document.querySelectorAll(".bd-picture")).toHaveLength(1);
+        expect(screen.getByRole("img", { name: "Phantom Blade Zero cover" })).toBeTruthy();
+    });
+
+    it("draws the key art behind the title, and closes up on Ink once it cannot load after one more try", async () => {
+        const fake = fakeApp();
+        startWith(fake, "openGame", gameView(DetailPhase.Ready, gamePage()));
+        await renderApp("/games/42", fake);
+        const art = () => document.querySelector(".bd-game-hero__art") as HTMLImageElement | null;
+        expect(art()?.getAttribute("src")).toBe("https://images.test/backdrop.jpg");
+        expect(document.querySelector(".bd-game-hero--picture")).toBeTruthy();
+        fireEvent.error(art() as HTMLImageElement);
+        expect(art(), "asked for once more").toBeTruthy();
+        fireEvent.error(art() as HTMLImageElement);
+        expect(art()).toBeNull();
+        expect(document.querySelector(".bd-game-hero--picture")).toBeNull();
+        expect(screen.getByRole("heading", { level: 1, name: "Phantom Blade Zero" })).toBeTruthy();
     });
 
     it("on phones draws Back and Share over the hero, without the bars", async () => {
@@ -499,7 +677,8 @@ describe("Game page", () => {
         await renderApp("/games/42", fake);
         expect(screen.getByRole("link", { name: strings.back })).toBeTruthy();
         expect(screen.queryByRole("navigation", { name: strings.mainNavigation })).toBeNull();
-        expect(screen.getByRole("button", { name: strings.game.addToWishlist })).toBeTruthy();
+        // A guest's library buttons lead to sign-in.
+        expect(screen.getByRole("link", { name: strings.game.wishlist }).getAttribute("href")).toBe("/sign-in");
     });
 });
 
@@ -692,7 +871,7 @@ describe("Event page", () => {
         ...eventCard(1, EventStatusKey.Ended, "INDIE Live Expo"),
         dateKind: EventDateKind.Absolute,
         dateValue: "Dec 1, 2026, 4:00 AM",
-        dayValue: "Dec 1, 2026",
+        startDay: "Dec 1, 2026",
     } as unknown as EventCard;
 
     it("shows an ended event with its day, time, stream, and featured games", async () => {
@@ -709,6 +888,22 @@ describe("Event page", () => {
         expect(screen.getByText("2")).toBeTruthy();
         const trail = screen.getByRole("navigation", { name: strings.breadcrumb });
         expect(within(trail).getByRole("link", { name: strings.gamingEvents }).getAttribute("href")).toBe("/events");
+    });
+
+    // Owner 2026-12-21: event art keeps the board's fixed 16:9 frame, and a square logo shows whole inside it.
+    it("keeps its 16:9 art when a square logo loads, the logo whole inside it", async () => {
+        const fake = fakeApp();
+        const logo = "https://images.igdb.com/igdb/image/upload/t_original/el1.webp";
+        startWith(fake, "openEvent", eventView(EventPhase.Ready, { ...ended, logo: image(logo) } as EventCard));
+        await renderApp("/events/1", fake);
+        const art = document.querySelector(".bd-detail-art") as HTMLElement;
+        const img = art.querySelector("img") as HTMLImageElement;
+        Object.defineProperty(img, "naturalWidth", { value: 554, configurable: true });
+        Object.defineProperty(img, "naturalHeight", { value: 554, configurable: true });
+        fireEvent.load(img);
+
+        expect(art.classList.contains("bd-detail-art--logo")).toBe(true);
+        expect(art.getAttribute("style")).toBeNull();
     });
 
     it("keeps its games' covers at full size on phones, since two fill the screen", async () => {
@@ -783,7 +978,7 @@ describe("Event dates on cards", () => {
             ...eventCard(1, EventStatusKey.Ended),
             dateKind: EventDateKind.Absolute,
             dateValue: "Dec 1, 2026, 12:54 PM",
-            dayValue: "Dec 1, 2026",
+            startDay: "Dec 1, 2026",
         } as unknown as Parameters<typeof eventDate>[0];
     }
 });

@@ -2,23 +2,50 @@
 
 package dev.vladleesi.braindanceapp.data.auth
 
-import dev.vladleesi.braindanceapp.data.api.backendJson
 import dev.vladleesi.braindanceapp.data.config.ApiConfig.AuthEndpoints
 import io.ktor.client.call.HttpClientCall
 import io.ktor.client.call.save
 import io.ktor.client.plugins.api.Send
 import io.ktor.client.plugins.api.createClientPlugin
 import io.ktor.client.request.HttpRequestBuilder
-import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
-import kotlinx.coroutines.CancellationException
 
-/** Hands out access tokens; [SessionManager] in the app, a fake in tests. */
+/**
+ * Hands out access tokens. [SessionManager] is the source in the app, and a fake in tests.
+ *
+ * A request is bound to the session that was current when it began: it reads [sessionKey] first, before it waits for
+ * anything, and asks for tokens with that key. A token is never handed to a key of an earlier session, whoever signed
+ * in since. The calls without a key are bound to the session of the moment they are made.
+ */
 interface AccessTokenSource {
+    /** The identity of the session now. Never suspends. A source with no sessions of its own has one for all. */
+    fun sessionKey(): SessionKey = SessionKey.UNBOUND
+
+    /**
+     * A usable access token of the session of this moment, refreshed first when it is about to expire, or null when
+     * nobody is signed in. Throws [AuthException] when a needed refresh cannot reach the backend. A request that may
+     * wait before it sends uses the bound form instead, so that a sign-in meanwhile never lends it the new token.
+     */
     suspend fun accessToken(): String?
 
+    /**
+     * As [accessToken], for the session [boundTo] names only: null when that session has ended or another has begun
+     * since. The default, for a source with no sessions of its own, ignores the key.
+     */
+    suspend fun accessToken(boundTo: SessionKey): String? = accessToken()
+
+    /**
+     * Called when the backend refused [rejected] as expired or revoked: a new token, refreshed unless another caller
+     * already replaced [rejected], or null when the session has ended.
+     */
     suspend fun refreshAfterRejection(rejected: String): String?
+
+    /** As [refreshAfterRejection], for the session [boundTo] names only: a session that changed since gets null. */
+    suspend fun refreshAfterRejection(
+        rejected: String,
+        boundTo: SessionKey,
+    ): String? = refreshAfterRejection(rejected)
 }
 
 /**
@@ -68,17 +95,21 @@ val AuthPlugin =
                 with(credentials) { request.allowCookies() }
                 request.csrfHeader()
             }
+            // The session this request belongs to is fixed now, before attestation (which suspends on the apps) or any
+            // other wait. It goes out with a token of that session or none, never one of a session that began later.
+            val source = tokens().takeIf { AuthEndpoints.needsAccessToken(path) }
+            val key = source?.sessionKey()
             attestation.token(limitedUse = AuthEndpoints.spendsAttestation(path))?.let {
                 request.headers[ClientAttestation.HEADER] = it
             }
-            val source = tokens().takeIf { AuthEndpoints.needsAccessToken(path) } ?: return@on proceed(request)
-            val token = source.accessToken() ?: return@on proceed(request)
+            if (source == null || key == null) return@on proceed(request)
+            val token = source.accessToken(key) ?: return@on proceed(request)
             request.headers[HttpHeaders.Authorization] = "Bearer $token"
             val call = proceed(request)
             if (call.response.status != HttpStatusCode.Unauthorized) return@on call
             val saved = call.save()
             if (!saved.isTokenRejection()) return@on saved
-            val fresh = source.refreshAfterRejection(token) ?: return@on saved
+            val fresh = source.refreshAfterRejection(token, key) ?: return@on saved
             request.headers[HttpHeaders.Authorization] = "Bearer $fresh"
             proceed(request)
         }
@@ -89,16 +120,7 @@ val AuthPlugin =
  * carry their own code and must reach the caller without a refresh.
  */
 private suspend fun HttpClientCall.isTokenRejection(): Boolean {
-    val code =
-        try {
-            backendJson.decodeFromString<ErrorEnvelope>(response.bodyAsText()).error.code
-        } catch (error: CancellationException) {
-            throw error
-        } catch (
-            @Suppress("TooGenericExceptionCaught", "SwallowedException") error: Exception,
-        ) {
-            null
-        }
+    val code = response.errorCodeOrNull()
     return code == null || code == TOKEN_REJECTED_CODE
 }
 

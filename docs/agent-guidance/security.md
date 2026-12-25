@@ -1,14 +1,18 @@
 # Security and dependencies
 
-- Match browser defenses to threats: safe DOM sinks, restricted content policy,
-  secure cookie attributes, CSRF protection, and deliberate authenticated-response
-  caching. Browser storage is not a secret vault.
-- Record provenance, licenses, and required notices for copied code, fonts, icons,
-  assets, and data using existing project mechanisms. Verify intended use and
-  redistribution permissions; the project license need not cover third-party work.
-- Prioritize exploitable vulnerabilities and affected deployment paths; scope,
-  justify, and revisit exceptions. Reuse checks; propose scanners only for concrete
-  risks or coverage gaps without overlapping checks/config noise.
+- Use safe DOM sinks, a restrictive content security policy, secure cookie
+  attributes and CSRF defenses where appropriate. Decide whether and where
+  authenticated responses may be cached. Never rely on browser storage to
+  protect secrets.
+- Verify rights to use and redistribute copied code, assets and data separately
+  from the project license. Record provenance, licenses and required notices
+  through project mechanisms.
+- Generate data derived from external standards with a checked-in script from
+  a pinned, hash-verified source, and check it for drift in the project's
+  automated checks where it has them.
+- Prioritize exploitable vulnerabilities and affected deployments. Reuse
+  existing checks. Propose a new scanner only for a specific risk or coverage
+  gap. Avoid duplicate checks and unnecessary configuration.
 
 ## Braindance licensing and future development
 - First-party code uses MPL-2.0. Add appropriate SPDX notices to new eligible source files; use the README's

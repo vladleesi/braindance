@@ -52,7 +52,11 @@
                 <data android:path="/releases" />
                 <data android:path="/news" />
                 <data android:path="/library" />
+                <!-- Deprecated since 0.40.0: goes with legacyPaths in AppPage.kt. -->
                 <data android:path="/profile" />
+                <data android:path="/settings" />
+                <data android:pathPrefix="/settings/" />
+                <data android:pathPrefix="/u/" />
             </intent-filter>
         </activity>
     </application>

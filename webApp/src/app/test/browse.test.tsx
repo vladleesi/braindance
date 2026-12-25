@@ -3,32 +3,36 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
-    CardLabelKind,
     DiscoverSection,
     ErrorKind,
     EventStatusKey,
     HomeSection,
+    ImageSize,
     ListKind,
     LoadStatus,
     MoreKind,
+    type ReleaseDayView,
     SearchPhase,
 } from "braindance";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cardSizes } from "../components/browse/cards";
+import { weekOf } from "../components/browse/ReleasingThisWeek";
+import { weekStrings } from "../components/browse/releasingThisWeekStrings";
+import { libraryStrings } from "../components/library/libraryStrings";
 import { strings } from "../strings";
 import {
     discoverView,
     eventCard,
     eventsView,
-    type FakeApp,
     fakeApp,
     game,
     giveaway,
     homeView,
     igdbCover,
+    image,
     listView,
+    releaseDay,
     searchView,
-    sessionView,
     shelf,
 } from "../testing/fakes";
 import { media } from "../testing/media";
@@ -123,6 +127,9 @@ describe("Home", () => {
             const previous = within(popular).getByRole("button", { name: strings.scrollRow.previous });
             const next = within(popular).getByRole("button", { name: strings.scrollRow.next });
             expect(previous.closest(".bd-section-header")).toBeTruthy();
+            // The full 44px round button, not the small variant a dialog's Close uses.
+            expect(previous.className).not.toContain("bd-icon-button--sm");
+            expect(next.className).not.toContain("bd-icon-button--sm");
             expect(previous.getAttribute("aria-disabled")).toBe("true");
             expect(next.getAttribute("aria-disabled")).toBeNull();
 
@@ -163,15 +170,14 @@ describe("Home", () => {
         });
     });
 
-    it("links See all to each full list, and View all of the week to Releases", async () => {
+    it("links See all to each full list, and the week's See all to Releases", async () => {
         await renderApp("/");
         const seeAll = screen.getAllByRole("link", { name: /^See all/ }).map((link) => link.getAttribute("href"));
-        expect(seeAll).toEqual(["/popular", "/anticipated", "/giveaways", "/events"]);
-        const viewAll = within(section(strings.releasingThisWeek)).getByRole("link", {
-            name: strings.viewAllOf(strings.releasingThisWeek),
+        expect(seeAll).toEqual(["/popular", "/releases", "/anticipated", "/giveaways", "/events"]);
+        const week = within(section(strings.releasingThisWeek)).getByRole("link", {
+            name: strings.seeAllOf(strings.releasingThisWeek),
         });
-        expect(viewAll.getAttribute("href")).toBe("/releases");
-        expect(viewAll.textContent).toContain(strings.viewAll);
+        expect(week.textContent).toContain(strings.seeAll);
     });
 
     it("lays the shelves out in order, and leaves Discover's evergreen shelves to Discover", async () => {
@@ -220,28 +226,96 @@ describe("Home", () => {
         expect(home.retry).toHaveBeenCalledWith(HomeSection.ReleasingThisWeek);
     });
 
-    it("shows the day each game releases, without places", async () => {
-        const fake = fakeApp();
-        await renderApp("/", fake);
-        act(() =>
-            only(fake.homes).state.set({
-                ...homeView(LoadStatus.Ready),
-                releasingThisWeek: shelf(LoadStatus.Ready, [
-                    game(1, "Today game", CardLabelKind.ReleasesToday),
-                    game(2, "Next game", CardLabelKind.ReleasesTomorrow),
-                    game(3, "Later game", CardLabelKind.ReleasesOn, "FRIDAY"),
-                ]),
-            } as never),
-        );
-        const week = section(strings.releasingThisWeek);
-        expect(within(week).getByRole("link", { name: /Today game/ }).textContent).toContain(
-            strings.cardLabels.ReleasesToday,
-        );
-        expect(within(week).getByRole("link", { name: /Next game/ }).textContent).toContain(
-            strings.cardLabels.ReleasesTomorrow,
-        );
-        expect(within(week).getByRole("link", { name: /Later game/ }).textContent).toContain("Friday");
-        expect(week.querySelector(".bd-card__badge--rank")).toBeNull();
+    describe("the week", () => {
+        async function showWeek(days: ReleaseDayView[], total: number) {
+            const fake = fakeApp();
+            await renderApp("/", fake);
+            act(() =>
+                only(fake.homes).state.set({
+                    ...homeView(LoadStatus.Ready),
+                    releasingThisWeek: shelf(LoadStatus.Ready, days),
+                    outThisWeek: total,
+                } as never),
+            );
+            return section(strings.releasingThisWeek);
+        }
+
+        it("groups the games under their days, today first with Out today, and no label on a card", async () => {
+            const week = await showWeek(
+                [
+                    releaseDay(0, [game(1, "Today game", null), game(2, "Second", null)]),
+                    releaseDay(1, [game(3, "Next game", null)]),
+                    releaseDay(3, [game(4, "Later game", null)]),
+                ],
+                4,
+            );
+            const headings = within(week).getAllByRole("heading", { level: 3 });
+            expect(headings.map((heading) => heading.textContent)).toEqual([
+                "Today, Friday December 11, 2 games",
+                "Saturday December 12, 1 game",
+                "Monday December 14, 1 game",
+            ]);
+            const [today, tomorrow, later] = headings.map((heading) => heading.closest("li") as HTMLElement) as [
+                HTMLElement,
+                HTMLElement,
+                HTMLElement,
+            ];
+            expect(today.textContent).toContain(weekStrings.outToday);
+            expect(
+                within(today)
+                    .getAllByRole("link")
+                    .map((link) => link.getAttribute("href")),
+            ).toEqual(["/games/1", "/games/2"]);
+            expect(tomorrow.textContent).toContain("Saturday");
+            expect(tomorrow.textContent).toContain(weekStrings.tomorrow);
+            expect(later.textContent).toContain("Monday");
+            expect(later.textContent).toContain("In 3 days");
+            expect(week.querySelector(".bd-card__meta")).toBeNull();
+            expect(week.querySelector(".bd-card__badge--rank")).toBeNull();
+            expect(within(week).getByText("Dec 11 – 17 · 4 games")).toBeTruthy();
+        });
+
+        it("counts a day's games past its first four in a tile that opens Releases", async () => {
+            const four = [1, 2, 3, 4].map((id) => game(id, `Game ${id}`, null));
+            const week = await showWeek([releaseDay(0, four, 6), releaseDay(2, [game(5, "Sunday game", null)], 1)], 12);
+
+            const today = within(week).getByRole("link", { name: "6 more games today" });
+            expect(today.getAttribute("href")).toBe("/releases");
+            expect(today.textContent).toBe("+6more today");
+            const sunday = within(week).getByRole("link", { name: "1 more game on Sunday" });
+            expect(sunday.textContent).toBe("+1more on Sunday");
+        });
+
+        it("ends with the week's total and a link to the most anticipated", async () => {
+            const week = await showWeek(
+                [releaseDay(0, [game(1, "Only", null)]), releaseDay(5, [game(2, "Late", null)])],
+                2,
+            );
+
+            expect(within(week).getByText(weekStrings.endTitle)).toBeTruthy();
+            expect(within(week).getByText("2 releases through Dec 17.")).toBeTruthy();
+            const anticipated = within(week).getByRole("link", { name: /See most anticipated/ });
+            expect(anticipated.getAttribute("href")).toBe("/anticipated");
+        });
+
+        it("names the week across a month and a year", () => {
+            const day = { date: "2026-12-30", daysFromToday: 1 } as ReleaseDayView;
+            expect(weekOf(day)).toEqual({ range: "Dec 29 – Jan 4", lastDay: "Jan 4" });
+            expect(weekOf({ date: "2026-12-11", daysFromToday: 0 } as ReleaseDayView)).toEqual({
+                range: "Dec 11 – 17",
+                lastDay: "Dec 17",
+            });
+        });
+
+        it("draws days and covers while it loads, busy and hidden from screen readers, as Home says it loads", async () => {
+            await renderApp("/");
+            const week = section(strings.releasingThisWeek);
+            expect(week.getAttribute("aria-busy")).toBe("true");
+            expect(week.querySelectorAll(".bd-this-week__day")).toHaveLength(4);
+            expect(week.querySelector('.bd-this-week__row[aria-hidden="true"]')).not.toBeNull();
+            expect(within(week).queryByText("Dec 11 – 17 · 4 games")).toBeNull();
+            expect(screen.getByText(strings.home.loading)).toBeTruthy();
+        });
     });
 
     it("says it is loading until every one of the five shelves has left its first load", async () => {
@@ -601,7 +675,7 @@ describe("Events", () => {
         const events = only(fake.eventLists);
         act(() =>
             events.state.set(
-                eventsView(LoadStatus.Ready, [eventCard(1, EventStatusKey.Live)], [eventCard(2, EventStatusKey.Ended)]),
+                eventsView(LoadStatus.Ready, [eventCard(1, EventStatusKey.Live), eventCard(2, EventStatusKey.Ended)]),
             ),
         );
         const current = section(strings.events.liveAndUpcoming);
@@ -616,11 +690,9 @@ describe("Events", () => {
     it("says when nothing is live or upcoming, and leaves Past out when nothing ended", async () => {
         const fake = fakeApp();
         await renderApp("/events", fake);
-        act(() =>
-            only(fake.eventLists).state.set(eventsView(LoadStatus.Ready, [], [eventCard(2, EventStatusKey.Ended)])),
-        );
+        act(() => only(fake.eventLists).state.set(eventsView(LoadStatus.Ready, [eventCard(2, EventStatusKey.Ended)])));
         expect(within(section(strings.events.liveAndUpcoming)).getByText(strings.events.noLiveOrUpcoming)).toBeTruthy();
-        act(() => only(fake.eventLists).state.set(eventsView(LoadStatus.Ready, [eventCard(1)], [])));
+        act(() => only(fake.eventLists).state.set(eventsView(LoadStatus.Ready, [eventCard(1)])));
         expect(screen.queryByRole("heading", { level: 2, name: strings.events.past })).toBeNull();
     });
 
@@ -631,7 +703,7 @@ describe("Events", () => {
         expect(screen.getByText(strings.events.loading)).toBeTruthy();
         act(() => events.state.set(eventsView(LoadStatus.Empty)));
         expect(screen.getByText(strings.sectionEmpty)).toBeTruthy();
-        act(() => events.state.set(eventsView(LoadStatus.Failed, [], [], ErrorKind.Unknown)));
+        act(() => events.state.set(eventsView(LoadStatus.Failed, [], ErrorKind.Unknown)));
         await userEvent.click(screen.getByRole("button", { name: strings.tryAgain }));
         expect(events.retry).toHaveBeenCalledTimes(1);
     });
@@ -646,6 +718,33 @@ describe("Cover pictures", () => {
             .getByRole("link", { name: new RegExp(`Game ${id}`) })
             .querySelector("img");
 
+    it("holds Home's hero as one placeholder until its sections answer, then keeps it through a refresh", async () => {
+        const fake = fakeApp();
+        await renderApp("/", fake);
+        const covers = () => document.querySelectorAll(".bd-hero__cover").length;
+        const games = [coverGame(1), coverGame(2), coverGame(3)];
+        const home = (popular: LoadStatus, anticipated: LoadStatus) =>
+            ({
+                ...homeView(LoadStatus.Ready),
+                popular: shelf(popular, games),
+                anticipated: shelf(anticipated, games),
+                coverSeed: 9,
+            }) as Record<string, unknown>;
+        act(() => only(fake.homes).state.set(home(LoadStatus.Ready, LoadStatus.Loading) as never));
+        expect(covers()).toBe(0);
+        expect(document.querySelector(".bd-hero-placeholder")).not.toBeNull();
+        act(() => only(fake.homes).state.set(home(LoadStatus.Ready, LoadStatus.Ready) as never));
+        expect(covers()).toBe(3);
+        expect(document.querySelector(".bd-hero-placeholder")).toBeNull();
+        const first = [...document.querySelectorAll(".bd-hero__image")].map((image) => image.getAttribute("src"));
+        act(() =>
+            only(fake.homes).state.set({ ...home(LoadStatus.Loading, LoadStatus.Loading), refreshing: true } as never),
+        );
+        expect([...document.querySelectorAll(".bd-hero__image")].map((image) => image.getAttribute("src"))).toEqual(
+            first,
+        );
+    });
+
     it("gives Home's three game shelves and its hero collage the compact list for phones", async () => {
         const fake = fakeApp();
         await renderApp("/", fake);
@@ -653,24 +752,25 @@ describe("Cover pictures", () => {
         act(() =>
             only(fake.homes).state.set({
                 ...homeView(LoadStatus.Ready),
-                popular: shelf(LoadStatus.Ready, [first]),
-                releasingThisWeek: shelf(LoadStatus.Ready, [second]),
+                popular: shelf(LoadStatus.Ready, [first, second]),
+                releasingThisWeek: shelf(LoadStatus.Ready, [releaseDay(0, [second])]),
                 anticipated: shelf(LoadStatus.Ready, [third]),
-                heroCovers: [cover(1), cover(2), cover(3)],
+                coverSeed: 5,
             } as never),
         );
 
         expectCompactPicture(coverOf(section(strings.popularRightNow), 1), cover(1), cardSizes.shelfCover);
-        expectCompactPicture(coverOf(section(strings.releasingThisWeek), 2), cover(2), cardSizes.shelfCover);
+        expectCompactPicture(coverOf(section(strings.releasingThisWeek), 2), cover(2), cardSizes.weekCover);
         expectCompactPicture(coverOf(section(strings.mostAnticipated), 3), cover(3), cardSizes.shelfCoverSmall);
-        const collage = [...document.querySelectorAll(".bd-hero__cover")];
+        const collage = [...document.querySelectorAll(".bd-hero__image")];
         expect(collage).toHaveLength(3);
         for (const image of collage) {
             expect(image.tagName).toBe("IMG");
             expect(image.getAttribute("alt")).toBe("");
         }
-        expectCompactPicture(collage[0] ?? null, cover(3), "(width < 48em) 94px, 168px");
-        expectCompactPicture(collage[2] ?? null, cover(1), "(width < 48em) 94px, 168px");
+        // The seed orders each row's covers, so each one is looked up by what it shows.
+        const shown = (id: number) => collage.find((image) => image.getAttribute("src") === cover(id).src) ?? null;
+        for (const id of [1, 2, 3]) expectCompactPicture(shown(id), cover(id), "(width < 48em) 33vw, 176px");
         // A shelf card keeps what its image had without a picture.
         const image = coverOf(section(strings.releasingThisWeek), 2);
         expect(image?.getAttribute("class")).toBe("bd-card__image");
@@ -710,8 +810,8 @@ describe("Cover pictures", () => {
     it("draws a plain image for a cover without a compact list", async () => {
         const fake = fakeApp();
         await renderApp("/popular", fake);
-        const sampleCover = { src: "https://images.test/sample.webp", srcSet: null, compactSrcSet: null };
-        const withoutCompact = { ...cover(2), compactSrcSet: null };
+        const sampleCover = image("https://images.test/sample.webp");
+        const withoutCompact = image(cover(2).src, [[ImageSize.CoverP720, cover(2).src]]);
         act(() =>
             only(fake.lists).state.set(
                 listView(
@@ -736,7 +836,7 @@ describe("Cover pictures", () => {
     it("leaves a giveaway's art and an event's logo as plain images", async () => {
         const fake = fakeApp();
         await renderApp("/", fake);
-        const art = { src: "https://images.test/art.png", srcSet: null, compactSrcSet: null };
+        const art = image("https://images.test/art.png");
         act(() =>
             only(fake.homes).state.set({
                 ...homeView(LoadStatus.Ready),
@@ -752,65 +852,42 @@ describe("Cover pictures", () => {
 });
 
 describe("Planned tabs", () => {
-    it("draws this week from Kotlin on Releases, with today marked", async () => {
-        const fake = fakeApp();
-        await renderApp("/releases", fake);
-        // Read once per render of the page; React's development checks render it twice.
-        expect(fake.app.releaseWeek).toHaveBeenCalled();
-        expect(screen.getByText("December 2026")).toBeTruthy();
+    it("draws this week on Releases, named in the browser's language, with today marked", async () => {
+        vi.useFakeTimers({ toFake: ["Date"], now: new Date(2026, 11, 8, 12) });
+        try {
+            await renderApp("/releases");
+        } finally {
+            vi.useRealTimers();
+        }
+        expect(screen.getByText(/December 2026/)).toBeTruthy();
         expect(document.querySelector(".bd-week__date.is-today")?.textContent).toBe("8");
+        expect([...document.querySelectorAll(".bd-week__date")].map((day) => day.textContent)).toEqual([
+            "7",
+            "8",
+            "9",
+            "10",
+            "11",
+            "12",
+            "13",
+        ]);
         await userEvent.click(screen.getByRole("button", { name: strings.releases.wishlist }));
         expect(document.querySelector(".bd-toast")?.textContent).toContain(strings.releases.filterComingSoon);
     });
 
-    it("says News and Library are coming, with their actions enabled", async () => {
+    it("says News is coming, with its action enabled", async () => {
         await renderApp("/news");
         expect(screen.getByText(strings.soon.pageComingSoon)).toBeTruthy();
         await userEvent.click(screen.getByRole("button", { name: strings.news.customizeSources }));
         expect(document.querySelector(".bd-toast")?.textContent).toContain(strings.news.sourcesComingSoon);
     });
 
-    it("gives the phone's tab bar the large title and Profile", async () => {
+    it("gives the phone's tab bar the large title, Settings, and New list", async () => {
         media.desktop = false;
-        await renderApp("/library");
+        const fake = fakeApp();
+        await renderApp("/library", fake);
         expect(screen.getByRole("heading", { level: 1, name: strings.pages.Library })).toBeTruthy();
-        expect(screen.getByRole("link", { name: strings.profile }).getAttribute("href")).toBe("/profile");
-        expect(screen.getByRole("button", { name: strings.library.createListComingSoon })).toBeTruthy();
-    });
-});
-
-describe("Profile", () => {
-    it("invites a guest to sign in", async () => {
-        await renderApp("/profile");
-        expect(screen.getByRole("heading", { level: 2, name: strings.guest })).toBeTruthy();
-        expect(screen.getByRole("link", { name: strings.signIn }).getAttribute("href")).toBe("/sign-in");
-    });
-
-    it("names the signed-in person and links to Account", async () => {
-        const fake = fakeApp();
-        await renderApp("/profile", fake);
-        act(() => fake.session.set(sessionView({ signedIn: true, label: "Ada", initial: "A" })));
-        expect(screen.getByRole("heading", { level: 2, name: "Ada" })).toBeTruthy();
-        expect(screen.getByRole("link", { name: strings.accountAndSecurity }).getAttribute("href")).toBe("/account");
-    });
-
-    it("chooses the theme through Kotlin", async () => {
-        const fake = fakeApp();
-        await renderApp("/profile", fake);
-        const group = screen.getByRole("radiogroup", { name: strings.profilePage.appearance });
-        await userEvent.click(within(group).getByRole("radio", { name: strings.themeLight }));
-        expect(fake.choose).toHaveBeenCalledTimes(1);
-    });
-
-    it("links the community and legal pages from Kotlin, opening in a new tab", async () => {
-        const fake: FakeApp = fakeApp();
-        await renderApp("/profile", fake);
-        const main = within(screen.getByRole("main"));
-        const discord = main.getByRole("link", { name: new RegExp(strings.discord) });
-        expect(discord.getAttribute("href")).toBe(fake.app.links.discord);
-        expect(discord.getAttribute("rel")).toBe("noopener noreferrer");
-        const support = main.getByRole("link", { name: new RegExp(strings.contactSupport) });
-        expect(support.getAttribute("href")).toBe(fake.app.links.supportMail);
+        expect(screen.getByRole("link", { name: strings.settings }).getAttribute("href")).toBe("/settings");
+        expect(screen.getByRole("button", { name: libraryStrings.newList })).toBeTruthy();
     });
 });
 

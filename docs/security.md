@@ -40,6 +40,31 @@ To report a vulnerability, see the [security policy](../SECURITY.md).
   `object-src 'none'`, and `base-uri 'self'`, allows no `unsafe-eval` or wildcard source, and `_headers` sends
   `frame-ancestors 'none'`, `X-Frame-Options`, `nosniff`, and HSTS for every page. The web app's npm packages install
   from `webApp/package-lock.json` with `npm ci --ignore-scripts`.
+- **Sessions across tabs:** a browser holds one account, and a request never carries the token of an account other
+  than the one it began under. The session manager binds every request to the session that was current when it began,
+  hands a token only to that session, and sends a sign-in completion, a sign-out or a refresh only while the signed-in
+  flag names no account, or this page's account. The checks run under the session mutex and the cross-tab Web Lock, and
+  `SessionGuardTest` and `TwoPagesTest` cover them. One race stays that the web app alone cannot block, and it is an
+  accepted exception: a tab that sent a Sign in with Google request as account A while another tab signed in as B can
+  have the server switch the browser's refresh cookie to A when Google finishes, after the page last looked. The newer
+  sign-in wins. The other tab, the one that was signed in as B, is the one that learns: its next refresh is answered for
+  another account, hands that token to nobody, ends that tab's session, and loads the page again as the account the
+  cookie now holds. Tabs that are open follow a sign-in at once, through the account message and the browser's storage
+  event. Nothing of the first account is shown or sent under the second. Closing this window would need the server to
+  bind the provider's callback to the page that started it, which is a backend change that was not chosen.
+- **Signing out:** the device ends the session at once and revokes it on the backend afterwards, so no screen waits
+  for the network. A record of the revoke is kept and retried a few times in the background, and at every start
+  before anything is restored, until the backend confirms the session is over or 30 days pass, which is how long an
+  idle session lasts. The record is never a
+  session. On Android and iOS it is the refresh token, kept like the session was (Keystore-sealed file or Keychain,
+  excluded from backups). In a browser, where the token is the HttpOnly cookie, it is only the time of the sign-out,
+  and while it is set no tab restores, refreshes or adopts a session. A new sign-in, in any tab, waits for a revoke on
+  the wire and clears the record first, so an old revoke never ends the new session. Starting a provider sign-in also
+  ends the browser's previous session on the backend. A store that fails at the tap still signs the person out in
+  memory. Limits: until the revoke lands or the session expires, the backend still holds the session. A store that can
+  neither remove nor write restores the session at the next start, until its first refresh is refused or for up to 15
+  minutes. A sign-out on all devices waits for the backend and shows progress. The mechanics are in `SessionManager`
+  and the token stores.
 - **zizmor:** checks workflows against [the policy](../.github/zizmor.yml); external Actions are pinned to full commit SHAs. Version comments identify the releases.
 
 ## Repository settings
@@ -55,5 +80,16 @@ pushes.
 - Keep credentials, private databases, and device-specific state outside it.
 - Cloud backup requires client-side encryption on Android 9+; Android 7–8.1 exclude all app data.
 - Review the legacy and Android 12+ rules before adding persistent user data.
+- The on-device library database (`databases/braindance.db` and its `-wal`, `-shm`, and `-journal` files) is
+  outside the allowlist on purpose, so neither cloud backup nor device transfer carries it. `BackupPolicyTest` guards
+  the rules, and `PersistenceDeviceTest` checks where the file lives.
+
+## iOS backups
+
+- The iOS app keeps its on-device database in `Application Support/persistence/`. The app creates that directory and
+  sets `NSURLIsExcludedFromBackupKey` on it before the first open, so iCloud and iTunes backups leave the database out.
+  `IosBackupExclusionTest` reads the mark back.
+- File protection stays at the iOS default, which keeps the files unreadable until the device is first unlocked.
+  The database holds no tokens or secrets: session storage stays in the Keychain.
 
 See the [development guide](development.md#validation) for local validation commands.

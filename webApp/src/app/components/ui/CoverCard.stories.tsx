@@ -1,18 +1,23 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import type { ImageSources } from "braindance";
+import { ImageSize, type ImageSources } from "braindance";
 import preview from "#storybook/preview";
 import { CardBadge, CoverCard } from "./CoverCard";
-import { Icon } from "./Icon";
 
 /**
- * An IGDB cover, as Kotlin gives one: the 720p size with IGDB's smaller sizes, and the compact list that stops at the
- * 264 px size, which narrow screens use. ImageSources has a private constructor, so a plain object stands in.
+ * An IGDB cover, as Kotlin gives one: the 720p size with the addresses of IGDB's smaller sizes, from which the card
+ * lists the compact sizes narrow screens use. ImageSources has a private constructor, so a plain object stands in.
  */
 function igdbCover(id: string): ImageSources {
     const size = (name: string) => `https://images.igdb.com/igdb/image/upload/${name}/${id}.webp`;
-    const compactSrcSet = `${size("t_cover_small_2x")} 180w, ${size("t_cover_big")} 264w`;
-    return { src: size("t_720p"), srcSet: `${compactSrcSet}, ${size("t_720p")} 540w`, compactSrcSet } as ImageSources;
+    return {
+        src: size("t_720p"),
+        variants: [
+            { size: ImageSize.CoverSmall2x, url: size("t_cover_small_2x") },
+            { size: ImageSize.CoverBig, url: size("t_cover_big") },
+            { size: ImageSize.CoverP720, url: size("t_720p") },
+        ],
+    } as ImageSources;
 }
 
 const meta = preview.meta({
@@ -57,7 +62,7 @@ export const TwoLineTitle = meta.story({
     args: { twoLineTitle: true },
 });
 
-/** Without an image the card shows its placeholder, such as an event's name over its icon. */
+/** Without an image the card shows the plate: the wide one for art, and one of three for covers. */
 export const WithoutImage = meta.story({
     args: {
         image: null,
@@ -65,12 +70,6 @@ export const WithoutImage = meta.story({
         meta: "Jun 5",
         aspect: "art",
         className: "bd-card--event",
-        placeholder: (
-            <span className="bd-card__placeholder" aria-hidden="true">
-                <Icon name="calendar" size={26} strokeWidth={1.6} />
-                <span className="bd-card__placeholder-name">Summer Game Fest</span>
-            </span>
-        ),
     },
     decorators: [
         (Story) => (

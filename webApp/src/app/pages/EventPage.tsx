@@ -11,7 +11,9 @@ import { FailedPage, GoneBlock } from "../components/browse/StatusBlock";
 import { DetailHero, type Fact, HeroFacts, HeroSkeleton, HeroTag, HeroTop } from "../components/detail/DetailParts";
 import { ExternalButtonLink } from "../components/ui/Button";
 import { CardSkeleton } from "../components/ui/CardSkeleton";
+import { FallbackImage } from "../components/ui/FallbackImage";
 import { Icon } from "../components/ui/Icon";
+import { imageSrc } from "../components/ui/images";
 import { EmptySection, FailedSection } from "../components/ui/SectionNotice";
 import { Skeleton } from "../components/ui/Skeleton";
 import { PageHeading } from "../router/PageHeading";
@@ -105,13 +107,24 @@ function EventContent({ view, holder }: { view: EventView; holder: EventScreen }
     );
 }
 
-/** The event's logo as its art, or its name over a calendar when it has none. */
+/**
+ * The event's logo as its art, or its name over a calendar when it has none. The art is 16:9, as the event cards are,
+ * and a logo of another shape shows whole inside it.
+ */
 function EventLogo({ event, name }: { event: EventCard | null | undefined; name: string }) {
+    const src = event?.logo ? imageSrc(event.logo) : undefined;
+    const placeholder = (
+        <span className="bd-detail-art__placeholder" aria-hidden="true">
+            <Icon name="calendar" size={26} strokeWidth={1.6} />
+            <span className="bd-detail-art__name">{name}</span>
+        </span>
+    );
     return (
-        <div className="bd-detail-art">
-            {event?.logo ? (
-                <img
-                    src={event.logo.src}
+        <div className="bd-detail-art bd-detail-art--logo">
+            {src ? (
+                <FallbackImage
+                    src={src}
+                    fallback={placeholder}
                     alt={`${name} key art`}
                     width={448}
                     height={252}
@@ -119,10 +132,7 @@ function EventLogo({ event, name }: { event: EventCard | null | undefined; name:
                     fetchPriority="high"
                 />
             ) : (
-                <span className="bd-detail-art__placeholder" aria-hidden="true">
-                    <Icon name="calendar" size={26} strokeWidth={1.6} />
-                    <span className="bd-detail-art__name">{name}</span>
-                </span>
+                placeholder
             )}
         </div>
     );

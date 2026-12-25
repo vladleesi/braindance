@@ -18,10 +18,10 @@ import dev.vladleesi.braindanceapp.data.config.AppEndpoints
 import dev.vladleesi.braindanceapp.data.config.LocalAppEndpoints
 import dev.vladleesi.braindanceapp.navigation.ShareTarget
 import dev.vladleesi.braindanceapp.navigation.routes.Compilation
-import dev.vladleesi.braindanceapp.ui.components.home.GameCardModel
-import dev.vladleesi.braindanceapp.ui.screens.CompilationContent
+import dev.vladleesi.braindanceapp.ui.common.GameCardModel
+import dev.vladleesi.braindanceapp.ui.common.PagedListState
+import dev.vladleesi.braindanceapp.ui.compilation.CompilationContent
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
-import dev.vladleesi.braindanceapp.ui.viewmodels.PagedListState
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

@@ -10,7 +10,7 @@ import { AvatarFace } from "../shell/AvatarFace";
 import { Mark } from "../shell/Logo";
 import { useToast } from "../shell/Toast";
 import { DESKTOP_QUERY, useMediaQuery } from "../shell/useMediaQuery";
-import { Breadcrumb } from "../ui/Breadcrumb";
+import { CrumbRow } from "../ui/Breadcrumb";
 import { Button, IconButton, IconButtonLink } from "../ui/Button";
 import { Icon, type IconName } from "../ui/Icon";
 import { Tag } from "../ui/Tag";
@@ -20,11 +20,11 @@ export function usePhoneLayout(): boolean {
     return !useMediaQuery(DESKTOP_QUERY);
 }
 
-/** The phone's link to the Profile page, as the round avatar in the top bars. */
+/** The phone's link to Settings, as the round avatar in the top bars. */
 export function AvatarLink() {
     const app = useApp();
     return (
-        <Link to={app.routes.profile()} className="bd-avatar" aria-label={strings.profile}>
+        <Link to={app.routes.settings()} className="bd-avatar" aria-label={strings.settings}>
             <AvatarFace />
         </Link>
     );
@@ -105,7 +105,7 @@ export function PageTitleRow({
 }) {
     return (
         <div className="bd-title-block">
-            {crumbs && <Breadcrumb items={crumbs} />}
+            {crumbs && <CrumbRow items={crumbs} />}
             <div className="bd-title-row">
                 <div className="bd-title-row__main">
                     <PageHeading className="bd-title">{title}</PageHeading>

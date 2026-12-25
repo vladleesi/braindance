@@ -45,6 +45,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
 import dev.vladleesi.braindanceapp.navigation.LocalNavigator
@@ -55,14 +56,18 @@ import dev.vladleesi.braindanceapp.navigation.routes.CompilationRoute
 import dev.vladleesi.braindanceapp.navigation.routes.EventsRoute
 import dev.vladleesi.braindanceapp.navigation.routes.GameDetailsRoute
 import dev.vladleesi.braindanceapp.navigation.routes.GiveawayDetailsRoute
+import dev.vladleesi.braindanceapp.navigation.routes.LibraryListRoute
 import dev.vladleesi.braindanceapp.navigation.routes.ProfileRoute
+import dev.vladleesi.braindanceapp.navigation.routes.Route
+import dev.vladleesi.braindanceapp.navigation.routes.SettingsProfileRoute
 import dev.vladleesi.braindanceapp.navigation.routes.SignInRoute
+import dev.vladleesi.braindanceapp.navigation.routes.UserRoute
 import dev.vladleesi.braindanceapp.navigation.routes.registerNestedRoute
 import dev.vladleesi.braindanceapp.navigation.routes.registerTopLevelRoute
 import dev.vladleesi.braindanceapp.navigation.toEntries
 import dev.vladleesi.braindanceapp.system.isLargeWindow
-import dev.vladleesi.braindanceapp.ui.components.search.LocalSearchQuery
-import dev.vladleesi.braindanceapp.ui.components.search.SearchQueryState
+import dev.vladleesi.braindanceapp.ui.search.LocalSearchQuery
+import dev.vladleesi.braindanceapp.ui.search.SearchQueryState
 import dev.vladleesi.braindanceapp.ui.style.Dimens
 import dev.vladleesi.braindanceapp.ui.style.background
 import dev.vladleesi.braindanceapp.ui.style.brandTrail
@@ -78,9 +83,17 @@ private val BottomBarStripeWidth = 6.dp
 private val BottomBarMarkGap = 3.dp
 private val NavStripeGap = Dimens.micro
 
+/**
+ * The app's frame: the canvas, the bottom bar or rail, and the screens. [messages] is what shows over every screen,
+ * such as the dialog for changes lost when a session ended. [toasts] is what shows over the screens just above the
+ * bottom bar, such as the Library's notices, stacked over the coming-soon message. The root passes both in, so the
+ * scaffold needs no Koin.
+ */
 @Composable
 internal fun NavigationScaffold(
     modifier: Modifier = Modifier,
+    messages: @Composable () -> Unit = {},
+    toasts: @Composable () -> Unit = {},
     content: @Composable (modifier: Modifier) -> Unit,
 ) {
     val useRail = isLargeWindow()
@@ -95,7 +108,12 @@ internal fun NavigationScaffold(
     // Discover's search, kept across recreation.
     val search = rememberSaveable(saver = SearchQueryState.Saver) { SearchQueryState() }
     val snackbar = remember { SnackbarHostState() }
-    CompositionLocalProvider(LocalSearchQuery provides search, LocalComingSoonSnackbar provides snackbar) {
+    val modalCover = remember { ModalCover() }
+    CompositionLocalProvider(
+        LocalSearchQuery provides search,
+        LocalComingSoonSnackbar provides snackbar,
+        LocalModalCover provides modalCover,
+    ) {
         NavigationSuiteScaffold(
             modifier =
                 modifier
@@ -143,9 +161,18 @@ internal fun NavigationScaffold(
                         WindowInsets.systemBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Bottom),
                     ).padding(Dimens.space4),
             ) {
-                ComingSoonToastHost(state = snackbar, modifier = Modifier.align(Alignment.BottomCenter))
+                Column(
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(Dimens.space2),
+                ) {
+                    toasts()
+                    ComingSoonToastHost(state = snackbar)
+                }
             }
         }
+        // Over every screen, from the app's root: the scaffold knows nothing of Koin, so a test can compose it alone.
+        messages()
     }
 }
 
@@ -243,30 +270,32 @@ private fun DrawScope.drawNavMarker(
     }
 }
 
+/** Every screen the app can show, so a route that is saved and restored always finds its screen. */
+internal fun EntryProviderScope<in Route>.registerRoutes() {
+    // Bottom bar
+    registerTopLevelRoute<BottomBarRoute.HomeRoute>()
+    registerTopLevelRoute<BottomBarRoute.DiscoverRoute>()
+    registerTopLevelRoute<BottomBarRoute.ReleasesRoute>()
+    registerTopLevelRoute<BottomBarRoute.NewsRoute>()
+    registerTopLevelRoute<BottomBarRoute.LibraryRoute>()
+    // Nested routes
+    registerNestedRoute<ProfileRoute>()
+    registerNestedRoute<SignInRoute>()
+    registerNestedRoute<AccountRoute>()
+    registerNestedRoute<SettingsProfileRoute>()
+    registerNestedRoute<GameDetailsRoute>()
+    registerNestedRoute<GiveawayDetailsRoute>()
+    registerNestedRoute<EventsRoute>()
+    registerNestedRoute<CompilationRoute>()
+    registerNestedRoute<LibraryListRoute>()
+    registerNestedRoute<UserRoute>()
+}
+
 @Composable
 fun NavigationGraph(modifier: Modifier) {
     val navigator = LocalNavigator.current
     NavDisplay(
-        entries =
-            navigator.state.toEntries(
-                entryProvider =
-                    entryProvider {
-                        // Bottom bar
-                        registerTopLevelRoute<BottomBarRoute.HomeRoute>()
-                        registerTopLevelRoute<BottomBarRoute.DiscoverRoute>()
-                        registerTopLevelRoute<BottomBarRoute.ReleasesRoute>()
-                        registerTopLevelRoute<BottomBarRoute.NewsRoute>()
-                        registerTopLevelRoute<BottomBarRoute.LibraryRoute>()
-                        // Nested routes
-                        registerNestedRoute<ProfileRoute>()
-                        registerNestedRoute<SignInRoute>()
-                        registerNestedRoute<AccountRoute>()
-                        registerNestedRoute<GameDetailsRoute>()
-                        registerNestedRoute<GiveawayDetailsRoute>()
-                        registerNestedRoute<EventsRoute>()
-                        registerNestedRoute<CompilationRoute>()
-                    },
-            ),
+        entries = navigator.state.toEntries(entryProvider = entryProvider { registerRoutes() }),
         modifier = modifier,
         onBack = { navigator.goBack() },
     )

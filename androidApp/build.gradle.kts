@@ -95,6 +95,9 @@ android {
         versionName = mobileVersionProperties.getProperty("MARKETING_VERSION")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         manifestPlaceholders["crashlyticsCollectionEnabled"] = "true"
+        // The native libraries of Room's bundled SQLite, Compose, and DataStore for each ABI add to the app. Players'
+        // phones are 64-bit or 32-bit ARM, and x86_64 covers emulators on PCs and CI. 32-bit x86 images are not kept.
+        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
     }
     signingConfigs {
         mapOf(stagingBuildType to stagingSigning, releaseBuildType to releaseSigning)

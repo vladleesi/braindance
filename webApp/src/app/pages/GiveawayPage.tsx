@@ -20,6 +20,9 @@ import {
 } from "../components/detail/DetailParts";
 import { ButtonLink, ExternalButtonLink } from "../components/ui/Button";
 import { classes } from "../components/ui/classes";
+import { FallbackImage } from "../components/ui/FallbackImage";
+import { FallbackPlate } from "../components/ui/FallbackPlate";
+import { imageSrc } from "../components/ui/images";
 import { Skeleton } from "../components/ui/Skeleton";
 import { PageHeading } from "../router/PageHeading";
 import type { PageProps } from "../router/pages";
@@ -73,7 +76,7 @@ function GiveawayContent({ giveaway }: { giveaway: GiveawayDetails }) {
     if (ends) facts.push({ key: "ends", label: ends.label, value: ends.value });
     facts.push({ key: "price", label: strings.giveaway.price, value: <Price worth={giveaway.worth} /> });
     if (!phone && giveaway.platformNames.length > 0) {
-        facts.push({ key: "platforms", label: strings.detail.platforms, value: giveaway.platformNames.join(", ") });
+        facts.push({ key: "platforms", label: strings.giveaway.platforms, value: giveaway.platformNames.join(", ") });
     }
     const details = <GiveawayDetailsCard giveaway={giveaway} ends={ends} />;
     const about = giveaway.description && (
@@ -111,13 +114,16 @@ function GiveawayContent({ giveaway }: { giveaway: GiveawayDetails }) {
                     share={share}
                 />
                 <div className="bd-detail-lead bd-detail-lead--art">
-                    <div className={classes("bd-detail-art", ended && "bd-detail-art--ended")}>
+                    <div
+                        className={classes("bd-detail-art", "bd-detail-art--giveaway", ended && "bd-detail-art--ended")}
+                    >
                         {giveaway.image && (
-                            <img
-                                src={giveaway.image.src}
+                            <FallbackImage
+                                src={imageSrc(giveaway.image)}
+                                fallback={<FallbackPlate shape="wide" seed={giveaway.title} label={giveaway.title} />}
                                 alt={giveaway.title}
-                                width={448}
-                                height={252}
+                                width={460}
+                                height={215}
                                 crossOrigin="anonymous"
                                 decoding="async"
                                 fetchPriority="high"
@@ -273,7 +279,7 @@ function GiveawayDetailsCard({ giveaway, ends }: { giveaway: GiveawayDetails; en
     }
     if (giveaway.addedOn) rows.push({ key: "added", label: strings.giveaway.added, value: giveaway.addedOn });
     if (giveaway.platformNames.length > 0) {
-        rows.push({ key: "platforms", label: strings.detail.platforms, value: giveaway.platformNames.join(", ") });
+        rows.push({ key: "platforms", label: strings.giveaway.platforms, value: giveaway.platformNames.join(", ") });
     }
     return (
         <RailCard title={strings.giveaway.details} className="bd-rail-card--rows">

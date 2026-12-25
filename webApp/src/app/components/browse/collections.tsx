@@ -70,14 +70,17 @@ export function Shelf<T>({
                 controls={controls}
             />
             {status.name === "Loading" && (
-                <div className={classes("bd-shelf__row", `bd-shelf__row--${size}`)} aria-hidden="true">
+                <div
+                    className={classes("bd-shelf__row", "bd-edge-scroll", `bd-shelf__row--${size}`)}
+                    aria-hidden="true"
+                >
                     <Placeholders shape={shape} count={placeholders} />
                 </div>
             )}
             {status.name === "Failed" && <FailedSection error={error} onRetry={onRetry} />}
             {status.name === "Empty" && <EmptySection />}
             {status.name === "Ready" && (
-                <ul ref={rowRef} className={classes("bd-shelf__row", `bd-shelf__row--${size}`)}>
+                <ul ref={rowRef} className={classes("bd-shelf__row", "bd-edge-scroll", `bd-shelf__row--${size}`)}>
                     {items.map((item, index) => (
                         <li key={itemKey(item)} className="bd-shelf__item">
                             {children(item, index)}

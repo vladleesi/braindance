@@ -3,6 +3,7 @@
 package dev.vladleesi.braindanceapp.ui.auth
 
 import dev.vladleesi.braindanceapp.data.auth.AuthProblem
+import dev.vladleesi.braindanceapp.navigation.routes.SettingsSection
 import kotlinx.browser.window
 import org.w3c.dom.events.Event
 import org.w3c.dom.url.URL
@@ -13,20 +14,25 @@ private const val AUTH_ERROR = "auth_error"
 private const val COMPLETE = "complete"
 private const val LINKED = "linked"
 private const val LINK_ERROR = "link_error"
-private const val ACCOUNT_PATH = "/account"
+
+// Where a browser returns from connecting a provider: Security, and the earlier Account address that a connect
+// started before the change, or a tab still running the earlier version, sends it back to. /account is deprecated
+// since 0.40.0 and goes with legacyPaths in AppPage.kt.
+private val connectReturnPaths = setOf("/account", SettingsSection.Security.path)
 
 /**
  * Reads the return marker from the query, then drops it from the address without a reload. Sign-in markers are read
- * anywhere. The connect markers (`linked`, `link_error`) are read only on the Account page, which they return to.
+ * anywhere. The connect markers (`linked`, `link_error`) are read only on the pages they return to
+ * ([connectReturnPaths]).
  */
 actual fun consumeBrowserAuthReturn(): BrowserAuthReturn? = consumeBrowserAuthReturn(URL(window.location.href))
 
 internal fun consumeBrowserAuthReturn(url: URL): BrowserAuthReturn? {
     val params = url.searchParams
     val authError = params.get(AUTH_ERROR)
-    val onAccount = url.pathname == ACCOUNT_PATH
-    val linked = params.get(LINKED).takeIf { onAccount }
-    val linkError = params.get(LINK_ERROR).takeIf { onAccount }
+    val onConnectReturn = url.pathname in connectReturnPaths
+    val linked = params.get(LINKED).takeIf { onConnectReturn }
+    val linkError = params.get(LINK_ERROR).takeIf { onConnectReturn }
     val secondFactor = params.get(MFA_REQUIRED) == "1"
     val methods = parseSecondFactorMethods(params.get(MFA_METHODS))
     val marker =

@@ -1,6 +1,7 @@
-# Search engines, AI search, and link previews may read every page. Game and giveaway pages are for link previews and
-# ask not to be indexed in their own head; the pages.dev preview address stays out of search results through the
-# X-Robots-Tag header in _headers.
+# This file allows crawling and names the sitemap. Behind Cloudflare's managed robots.txt it is not the whole answer:
+# that service puts its own rules above this file and turns some crawlers away. Game and giveaway pages are for link
+# previews and ask not to be indexed in their own head. The pages.dev preview address stays out of search results
+# through the X-Robots-Tag header in _headers.
 User-agent: *
 Allow: /
 

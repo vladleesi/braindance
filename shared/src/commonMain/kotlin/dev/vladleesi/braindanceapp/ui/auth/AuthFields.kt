@@ -62,6 +62,7 @@ import dev.vladleesi.braindanceapp.data.auth.MAX_EMAIL_LENGTH
 import dev.vladleesi.braindanceapp.data.auth.MAX_NAME_LENGTH
 import dev.vladleesi.braindanceapp.data.auth.MAX_RECOVERY_CODE_LENGTH
 import dev.vladleesi.braindanceapp.data.auth.MAX_SECRET_LENGTH
+import dev.vladleesi.braindanceapp.data.profile.ProfileRules
 import dev.vladleesi.braindanceapp.resources.Res
 import dev.vladleesi.braindanceapp.resources.auth_code
 import dev.vladleesi.braindanceapp.resources.auth_hide_password
@@ -84,6 +85,8 @@ private val FieldHeight = 52.dp
 private val FieldOutline = 2.dp
 private val RevealIconSize = 20.dp
 private const val CODE_LETTER_SPACING = 0.4f
+private const val BIO_MIN_LINES = 3
+private const val BIO_MAX_LINES = 6
 
 /** What a field holds, which sets its keyboard, autofill hint, length limit, and whether it hides its text. */
 enum class AuthField(
@@ -96,6 +99,15 @@ enum class AuthField(
     Code(CODE_LENGTH),
     RecoveryCode(MAX_RECOVERY_CODE_LENGTH),
     Name(MAX_NAME_LENGTH),
+
+    /** The public profile's display name, shown to other people. Autofill never offers a real name for it. */
+    DisplayName(ProfileRules.MAX_DISPLAY_NAME_LENGTH),
+
+    /** The public profile's username, after an @. */
+    Handle(ProfileRules.MAX_HANDLE_LENGTH),
+
+    /** The public profile's bio: a few lines. */
+    Bio(ProfileRules.MAX_BIO_LENGTH),
 }
 
 /**
@@ -122,6 +134,7 @@ internal fun AuthTextField(
     hint: String? = null,
     autofocus: Boolean = false,
     labelAction: (@Composable () -> Unit)? = null,
+    leading: String? = null,
 ) {
     val secret = kind == AuthField.Password || kind == AuthField.NewPassword
     var revealed by rememberSaveable { mutableStateOf(false) }
@@ -151,7 +164,7 @@ internal fun AuthTextField(
         }
         val fieldModifier =
             Modifier.fillMaxWidth().focusRequester(focusRequester).semantics {
-                contentType = kind.contentType()
+                kind.contentType()?.let { contentType = it }
             }
         val inputTransformation = remember(kind) { AuthInput(kind) }
         val textStyle = kind.textStyle().copy(color = textColor)
@@ -166,8 +179,8 @@ internal fun AuthTextField(
             TextFieldDecorator { inner ->
                 FieldBox(
                     outline = outline,
-                    placeholder = placeholder?.takeIf { state.text.isEmpty() },
-                    placeholderStyle = kind.textStyle(),
+                    words = FieldWords(placeholder = placeholder?.takeIf { state.text.isEmpty() }, leading = leading),
+                    kind = kind,
                     trailing = if (secret) ({ RevealButton(revealed) { revealed = !revealed } }) else null,
                     inner = inner,
                 )
@@ -191,7 +204,7 @@ internal fun AuthTextField(
                 state = state,
                 enabled = enabled,
                 inputTransformation = inputTransformation,
-                lineLimits = TextFieldLineLimits.SingleLine,
+                lineLimits = kind.lineLimits(),
                 interactionSource = interactionSource,
                 textStyle = textStyle,
                 cursorBrush = cursorBrush,
@@ -205,15 +218,24 @@ internal fun AuthTextField(
     }
 }
 
+/** What a field says around its text: [placeholder] while it is empty, and [leading] before it, such as an @. */
+private data class FieldWords(
+    val placeholder: String?,
+    val leading: String?,
+)
+
 /** The field's filled box: [outline] around it, [placeholder] while it is empty, and an optional [trailing] button. */
 @Composable
 private fun FieldBox(
     outline: Color?,
-    placeholder: String?,
-    placeholderStyle: TextStyle,
+    words: FieldWords,
+    kind: AuthField,
     trailing: (@Composable () -> Unit)?,
     inner: @Composable () -> Unit,
 ) {
+    val placeholderStyle = kind.textStyle()
+    val multiline = kind == AuthField.Bio
+    val (placeholder, leading) = words
     Row(
         modifier =
             Modifier
@@ -221,9 +243,18 @@ private fun FieldBox(
                 .heightIn(min = FieldHeight)
                 .background(control, CornerShapes.row)
                 .then(if (outline != null) Modifier.border(FieldOutline, outline, CornerShapes.row) else Modifier)
-                .padding(start = Dimens.space4, end = if (trailing != null) Dimens.space1 else Dimens.space4),
-        verticalAlignment = Alignment.CenterVertically,
+                .padding(start = Dimens.space4, end = if (trailing != null) Dimens.space1 else Dimens.space4)
+                .padding(vertical = if (multiline) Dimens.space3 else 0.dp),
+        verticalAlignment = if (multiline) Alignment.Top else Alignment.CenterVertically,
     ) {
+        if (leading != null) {
+            Text(
+                text = leading,
+                style = placeholderStyle,
+                color = textMuted,
+                modifier = Modifier.padding(end = Dimens.space1 + Dimens.micro),
+            )
+        }
         Box(Modifier.weight(1f)) {
             if (placeholder != null) Text(text = placeholder, style = placeholderStyle, color = textMuted)
             inner()
@@ -256,6 +287,14 @@ private fun RevealButton(
     }
 }
 
+/** A bio takes a few lines and grows to a few more. Every other field is one line. */
+private fun AuthField.lineLimits(): TextFieldLineLimits =
+    if (this == AuthField.Bio) {
+        TextFieldLineLimits.MultiLine(minHeightInLines = BIO_MIN_LINES, maxHeightInLines = BIO_MAX_LINES)
+    } else {
+        TextFieldLineLimits.SingleLine
+    }
+
 /** Codes read as spaced digits, like the guide's `0 3 7 8 2 2`; everything else is body text. */
 @Composable
 private fun AuthField.textStyle(): TextStyle =
@@ -279,10 +318,20 @@ private fun AuthField.keyboardOptions(imeAction: ImeAction): KeyboardOptions =
                 keyboardType = KeyboardType.Ascii,
                 imeAction = imeAction,
             )
-        AuthField.Name -> KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = imeAction)
+        AuthField.Name, AuthField.DisplayName ->
+            KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = imeAction)
+        AuthField.Handle ->
+            KeyboardOptions(
+                capitalization = KeyboardCapitalization.None,
+                autoCorrectEnabled = false,
+                keyboardType = KeyboardType.Ascii,
+                imeAction = imeAction,
+            )
+        AuthField.Bio -> KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = imeAction)
     }
 
-private fun AuthField.contentType(): ContentType =
+// The profile's fields name no autofill content: a password manager has no username or name to offer for them.
+private fun AuthField.contentType(): ContentType? =
     when (this) {
         AuthField.Email -> ContentType.EmailAddress + ContentType.Username
         AuthField.Password -> ContentType.Password
@@ -290,6 +339,7 @@ private fun AuthField.contentType(): ContentType =
         AuthField.Code -> ContentType.SmsOtpCode
         AuthField.RecoveryCode -> ContentType.SmsOtpCode
         AuthField.Name -> ContentType.PersonFullName
+        AuthField.DisplayName, AuthField.Handle, AuthField.Bio -> null
     }
 
 /**
@@ -302,7 +352,8 @@ private class AuthInput(
     override fun TextFieldBuffer.transformInput() {
         val text = asCharSequence()
         val digits = if (kind == AuthField.Code) text.filter(Char::isDigit) else text
-        val kept = digits.take(kind.maxLength)
+        // A name or a bio is never cut: the backend counts after NFC, so what is typed may count less than it measures.
+        val kept = if (kind == AuthField.DisplayName || kind == AuthField.Bio) digits else digits.take(kind.maxLength)
         if (kept.length != length) replace(0, length, kept)
     }
 }

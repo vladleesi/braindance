@@ -1,4 +1,6 @@
-# Keep this pass focused while Detekt's Kotlin compiler is older than the app's.
+# Keep this pass focused while Detekt's Kotlin compiler is older than the app's. It cannot resolve the standard
+# library of the app's Kotlin, so `SuspendFunSwallowedCancellation`, which looks for `runCatching`, never reports and
+# stays off. See docs/agent-guidance/kotlin.md.
 potential-bugs:
   active: true
   Deprecation:
@@ -8,3 +10,10 @@ potential-bugs:
     active: true
     excludes:
       - '**/ui/style/icons/**'
+# `InjectDispatcher` needs type resolution to tell a dispatcher from another property, so it runs only in the Android
+# tasks, which check the common and Android sources of core, persistence and shared. It is inert in the syntax pass.
+# It flags a dispatcher used directly in a body, and passes one that is a parameter's default.
+coroutines:
+  active: true
+  InjectDispatcher:
+    active: true

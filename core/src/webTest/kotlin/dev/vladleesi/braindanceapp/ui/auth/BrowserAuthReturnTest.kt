@@ -32,6 +32,23 @@ class BrowserAuthReturnTest {
     }
 
     @Test
+    fun securityReadsTheSameMarkersAsTheEarlierAccountAddress() {
+        open("/settings/security?linked=google")
+
+        assertEquals(BrowserAuthReturn.AccountReturn.Linked("google"), consumeBrowserAuthReturn())
+        assertEquals("/settings/security", address())
+        assertNull(consumeBrowserAuthReturn(), "a reload at the cleaned address finds nothing")
+
+        open("/settings/security?link_error=identity_in_use")
+
+        assertEquals(
+            BrowserAuthReturn.AccountReturn.LinkFailed(AuthProblem.IdentityInUse),
+            consumeBrowserAuthReturn(),
+        )
+        assertEquals("/settings/security", address())
+    }
+
+    @Test
     fun aLinkErrorBecomesAProblemTheAccountPageShows() {
         mapOf(
             "identity_in_use" to AuthProblem.IdentityInUse,
@@ -51,8 +68,17 @@ class BrowserAuthReturnTest {
     }
 
     @Test
-    fun theConnectMarkersAreIgnoredAnywhereButTheAccountPage() {
-        listOf("/?linked=google", "/sign-in?linked=google", "/profile?link_error=identity_in_use").forEach {
+    fun theConnectMarkersAreIgnoredAnywhereButWhereAConnectReturns() {
+        listOf(
+            "/?linked=google",
+            "/sign-in?linked=google",
+            "/profile?link_error=identity_in_use",
+            "/settings?linked=google",
+            "/settings/profile?link_error=identity_in_use",
+            "/settings/appearance?linked=google",
+            "/u/ann?linked=google",
+            "/accounts?linked=google",
+        ).forEach {
             open(it)
 
             assertNull(consumeBrowserAuthReturn(), it)

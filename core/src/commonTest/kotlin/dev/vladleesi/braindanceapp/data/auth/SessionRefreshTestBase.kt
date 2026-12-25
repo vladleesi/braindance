@@ -218,11 +218,23 @@ abstract class SessionRefreshTestBase {
         backend: FakeBackend,
         tokenStore: TokenStore = store,
         retryDelay: () -> Duration = { FIXED_DELAY },
+        onEnded: () -> Unit = {},
+        refreshLock: RefreshLock = RefreshLock.None,
+        onReplaced: () -> Unit = {},
     ): Pair<SessionManager, AuthRemote> {
         lateinit var manager: SessionManager
         val client = mockBackendClient(dispatcher, auth = { tokens = { manager } }) { with(backend) { handle(it) } }
         val remote = AuthRemote(client)
-        manager = SessionManager(remote, tokenStore, clock = clock, retryDelay = retryDelay)
+        manager =
+            SessionManager(
+                remote,
+                tokenStore,
+                refreshLock,
+                clock,
+                onEnded = onEnded,
+                retryDelay = retryDelay,
+                onReplaced = onReplaced,
+            )
         return manager to remote
     }
 

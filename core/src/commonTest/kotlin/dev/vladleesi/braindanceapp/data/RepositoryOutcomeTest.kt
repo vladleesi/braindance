@@ -3,13 +3,13 @@
 package dev.vladleesi.braindanceapp.data
 
 import dev.vladleesi.braindanceapp.data.api.REQUEST_TIMEOUT
-import dev.vladleesi.braindanceapp.data.api.remote.GamerPowerRemote
-import dev.vladleesi.braindanceapp.data.api.remote.GamesRemote
-import dev.vladleesi.braindanceapp.data.models.games.TrendingGameItem
-import dev.vladleesi.braindanceapp.data.models.giveaways.GiveawayResponse
-import dev.vladleesi.braindanceapp.data.repository.GameDetailsRepo
-import dev.vladleesi.braindanceapp.data.repository.GamerPowerRepo
-import dev.vladleesi.braindanceapp.data.repository.HomeRepo
+import dev.vladleesi.braindanceapp.data.games.GameDetailsRepo
+import dev.vladleesi.braindanceapp.data.games.GamesRemote
+import dev.vladleesi.braindanceapp.data.games.HomeRepo
+import dev.vladleesi.braindanceapp.data.games.TrendingGameItem
+import dev.vladleesi.braindanceapp.data.giveaways.GamerPowerRemote
+import dev.vladleesi.braindanceapp.data.giveaways.GamerPowerRepo
+import dev.vladleesi.braindanceapp.data.giveaways.GiveawayResponse
 import dev.vladleesi.braindanceapp.testing.mockBackendClient
 import dev.vladleesi.braindanceapp.testing.respondJson
 import io.ktor.client.engine.mock.MockRequestHandleScope

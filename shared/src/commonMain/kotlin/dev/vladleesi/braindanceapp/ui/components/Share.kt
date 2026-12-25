@@ -5,6 +5,7 @@ package dev.vladleesi.braindanceapp.ui.components
 import Check
 import Share
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -18,6 +19,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerIcon
@@ -41,7 +43,9 @@ import dev.vladleesi.braindanceapp.resources.share_event_message
 import dev.vladleesi.braindanceapp.resources.share_game_message
 import dev.vladleesi.braindanceapp.resources.share_giveaway_message
 import dev.vladleesi.braindanceapp.resources.share_link_copied
+import dev.vladleesi.braindanceapp.resources.share_profile_message
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
+import dev.vladleesi.braindanceapp.ui.style.Dimens
 import dev.vladleesi.braindanceapp.ui.style.background
 import dev.vladleesi.braindanceapp.ui.style.foreground
 import dev.vladleesi.braindanceapp.ui.style.overlayBlackWith70Alpha
@@ -139,7 +143,7 @@ internal fun rememberShareAction(message: String): ShareAction {
  * The share button for [target]: it shares a short message with the content's link ([shareUrl]), or copies it where
  * there is no share sheet and shows a check mark for a moment. It belongs in a screen's top bar, not on cards or list
  * rows. It renders only when [visible], and not at all for content without a valid link. [backgroundColor] gives the
- * icon a circular backdrop, as over artwork.
+ * icon a circular backdrop, as over artwork, 44 dp inside the 48 dp touch target when [circle] is set.
  */
 @Composable
 fun ShareButton(
@@ -148,6 +152,7 @@ fun ShareButton(
     backgroundColor: Color = Color.Transparent,
     visible: Boolean = true,
     iconColor: Color = foreground,
+    circle: Boolean = false,
 ) {
     if (!visible) return
     val webOrigin = LocalAppEndpoints.current.webOrigin
@@ -169,7 +174,7 @@ fun ShareButton(
             else -> stringResource(Res.string.share_copy_link_description, target.name)
         }
     val hasBackdrop = backgroundColor != Color.Transparent
-    val backdrop = if (hasBackdrop) Modifier.background(backgroundColor, CircleShape) else Modifier
+    val backdrop = if (hasBackdrop && !circle) Modifier.background(backgroundColor, CircleShape) else Modifier
     IconButton(
         onClick = { copied = action.share() == ShareResult.Copied },
         modifier =
@@ -179,13 +184,24 @@ fun ShareButton(
                 // Screen readers announce the change to "Link copied".
                 .semantics { liveRegion = LiveRegionMode.Polite },
     ) {
-        Icon(
-            imageVector = if (copied) Check else Share,
-            contentDescription = description,
-            tint = iconColor,
-            // Both icons at the share icon's size, so the button does not change when it shows the check mark.
-            modifier = Modifier.size(Share.defaultWidth),
-        )
+        // With [circle] the backdrop is a 44 dp circle inside the button's 48 dp touch target.
+        Box(
+            modifier =
+                if (circle && hasBackdrop) {
+                    Modifier.size(Dimens.touchMin).background(backgroundColor, CircleShape)
+                } else {
+                    Modifier
+                },
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = if (copied) Check else Share,
+                contentDescription = description,
+                tint = iconColor,
+                // Both icons at the share icon's size, so the button does not change when it shows the check mark.
+                modifier = Modifier.size(Share.defaultWidth),
+            )
+        }
     }
 }
 
@@ -196,6 +212,9 @@ private val ShareTarget.shareMessageResource: StringResource
             is ShareTarget.Event -> Res.string.share_event_message
             is ShareTarget.Giveaway -> Res.string.share_giveaway_message
             is ShareTarget.CompilationList -> Res.string.share_compilation_message
+            // A list's name, then its link, as for Home's lists.
+            is ShareTarget.LibraryList -> Res.string.share_compilation_message
+            is ShareTarget.UserProfile -> Res.string.share_profile_message
         }
 
 @Preview

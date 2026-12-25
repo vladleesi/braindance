@@ -68,6 +68,10 @@ kotlin {
                 useKarma {
                     useChromeHeadless()
                 }
+                // Chrome takes its time zone from here, so the tests of the browser's own zone behave the same on a
+                // developer's machine and on a CI runner in UTC. Kolkata has no daylight saving time and is a
+                // half-hour zone (UTC+5:30), which a whole-hour mistake would miss.
+                environment("TZ", "Asia/Kolkata")
             }
         }
     }

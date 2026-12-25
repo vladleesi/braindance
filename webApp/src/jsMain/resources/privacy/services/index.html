@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'none'; img-src 'self'; style-src 'self'; base-uri 'self'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Services I use | Braindance</title>
+  <meta name="description" content="The outside services Braindance uses, what each one does, and where it runs.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0A0D14">
+  <meta name="color-scheme" content="dark">
+  <link rel="icon" href="/favicon.ico" sizes="48x48">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon-180.png">
+  <link rel="stylesheet" href="/legal.css">
+</head>
+<body>
+  <main>
+    <header>
+      <a href="/"><img src="/favicon.svg" alt="" width="36" height="36">Braindance</a>
+    </header>
+
+    <h1>Services I use</h1>
+    <p class="updated">Last updated: December 8, 2026</p>
+
+    <p class="lead">These services help run Braindance. The <a href="/privacy/">privacy policy</a> explains
+      what information they receive and how to make a privacy request.</p>
+
+    <h2>Hosting and security</h2>
+    <ul>
+      <li><strong>GitHub Pages</strong> hosts this website. <strong>Cloudflare</strong> delivers and protects the
+        web app and its server, and tells the server which country a request comes from. Both receive IP addresses
+        when you connect.</li>
+      <li><strong>Google Cloud</strong> hosts the server. <strong>Neon</strong> stores accounts, sessions and game
+        libraries.
+        <strong>Upstash</strong> briefly stores sign-in checks and the data used to limit requests, including
+        hashed IP addresses.</li>
+    </ul>
+
+    <h2>Games and media</h2>
+    <ul>
+      <li><strong>IGDB</strong> supplies game data and may receive search terms. Its image servers receive your IP
+        address when you load game art.</li>
+      <li><strong>GamerPower</strong> supplies giveaway listings and receives your request when you follow its links.</li>
+      <li><strong>YouTube</strong> delivers trailer thumbnails and videos. These requests include your IP
+        address.</li>
+    </ul>
+
+    <h2>Accounts and mobile apps</h2>
+    <ul>
+      <li><strong>Google</strong> and <strong>Apple</strong> handle sign-in. <strong>Resend</strong> delivers
+        account security emails and sign-up and password reset codes. <strong>Have I Been Pwned</strong> receives
+        the first 5 characters of a hash of a new password to check it against known breaches.</li>
+      <li><strong>Firebase App Check</strong>, with <strong>Google Play Integrity</strong> on Android and
+        <strong>Apple App Attest</strong> on iOS, checks that requests come from the genuine app on a genuine device.
+      </li>
+      <li><strong>Firebase Crashlytics</strong> receives mobile crash reports and installation IDs.
+        <strong>Firebase App Distribution</strong> uses tester names, emails and device IDs to deliver test builds and
+        collect feedback. <strong>Apple</strong> handles iOS test device registration.</li>
+    </ul>
+
+    <footer>
+      <p class="contact"><span>Questions? Email me</span>
+        <a href="mailto:support@braindancegg.com">support@braindancegg.com</a></p>
+      <a class="home" href="/">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+             stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+        Back to Braindance
+      </a>
+    </footer>
+  </main>
+</body>
+</html>

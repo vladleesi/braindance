@@ -501,8 +501,8 @@
         "@type": "FAQPage",
         "mainEntity": [
           { "@type": "Question", "name": "What is Braindance?", "acceptedAnswer": { "@type": "Answer", "text": "It's an app for finding your next game. You can see what's popular and what's coming out, look up games similar to ones you like, and keep an eye on free game giveaways." } },
-          { "@type": "Question", "name": "When will Braindance be released?", "acceptedAnswer": { "@type": "Answer", "text": "Braindance is still in development. Version 1.0 is planned for Q2 2027, but that's a target, not a fixed date, and work continues after it. You can already use the web app at app.braindancegg.com as an experimental version." } },
-          { "@type": "Question", "name": "Can I use Braindance on my phone?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. The web app works in an up-to-date Chrome, Edge, Firefox or Safari, on a phone or a computer. Older browser versions can't run it. It is still an experimental version. The Android and iOS apps already work too. The Android alpha is open to testers now, so join the Discord to get it. iOS testing comes after Android." } },
+          { "@type": "Question", "name": "When will Braindance be released?", "acceptedAnswer": { "@type": "Answer", "text": "Braindance is still in development. Version 1.0 is planned for Q2 2027, but that's a target, not a fixed date, and work continues after it. You can already use the web app at app.braindancegg.com." } },
+          { "@type": "Question", "name": "Can I use Braindance on my phone?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. The web app works in an up-to-date Chrome, Edge, Firefox or Safari, on a phone or a computer. Older browser versions can't run it. The Android and iOS apps already work too. The Android alpha is open to testers now, so join the Discord to get it. iOS testing comes after Android." } },
           { "@type": "Question", "name": "Where does the game and giveaway data come from?", "acceptedAnswer": { "@type": "Answer", "text": "Game data is powered by IGDB, and giveaways come from GamerPower." } },
           { "@type": "Question", "name": "Is Braindance open source?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. The Android, iOS and Web apps are open source under the MPL-2.0 license, and their code is on GitHub." } },
           { "@type": "Question", "name": "How can I help improve Braindance?", "acceptedAnswer": { "@type": "Answer", "text": "Join the Braindance Discord or r/BraindanceGG on Reddit to try early versions, share feedback and suggest features. You don't need any technical knowledge. You can also report bugs on GitHub, and developers are welcome to contribute code." } }
@@ -578,7 +578,7 @@
               Join the Android alpha
             </a>
           </div>
-          <p class="fine">You can use the experimental web app in your browser right now. The Android alpha is open to testers on Discord. iOS comes after Android.</p>
+          <p class="fine">You can use the web app in your browser right now. The Android alpha is open to testers on Discord. iOS comes after Android.</p>
         </div>
         <div class="reel-wrap">
           <div class="reel" aria-hidden="true">
@@ -617,7 +617,7 @@
           <div class="avail">
             <p class="label" id="platforms-title">One app, every platform</p>
             <ol aria-labelledby="platforms-title">
-              <li class="live"><b>Web</b> <span>Available now, experimental</span></li>
+              <li class="live"><b>Web</b> <span>Available now</span></li>
               <li class="live"><b>Android</b> <span>Alpha open on Discord</span></li>
               <li class="next"><b>iOS</b> <span>After Android</span></li>
             </ol>
@@ -651,8 +651,7 @@
               <li>Sign-in</li>
               <li>Personal profiles</li>
               <li>Sync your game libraries from stores</li>
-              <li>Wishlist</li>
-              <li>Personal library to track games you're playing or have finished</li>
+              <li>A private library with statuses, a wishlist, and your own lists</li>
             </ul>
           </li>
           <li>
@@ -699,24 +698,24 @@
         <!-- The three latest meaningful product updates from CHANGELOG.md: add the newest first, then drop the oldest. -->
         <ol class="log">
           <li>
+            <p class="label"><time datetime="2026-12-24">Dec 24, 2026</time> &middot; 0.40.0</p>
+            <div>
+              <h3>Your library and your lists</h3>
+              <p>Keep track of what you play, want to play, and have finished, and make your own lists. On Android and iOS your library works offline and syncs when you are back online.</p>
+            </div>
+          </li>
+          <li>
+            <p class="label"><time datetime="2026-12-24">Dec 24, 2026</time> &middot; 0.40.0</p>
+            <div>
+              <h3>Public profiles</h3>
+              <p>Choose a username and share your games, your wishlist, or a list. Everything is off until you turn it on.</p>
+            </div>
+          </li>
+          <li>
             <p class="label"><time datetime="2026-12-12">Dec 12, 2026</time> &middot; 0.39.0</p>
             <div>
               <h3>A faster, rebuilt web app</h3>
               <p>The web app has a new design and downloads about a tenth of the data it did on Home. Links work like any other link, so you can open a game in a new tab, and Share opens your device's share sheet.</p>
-            </div>
-          </li>
-          <li>
-            <p class="label"><time datetime="2026-12-12">Dec 12, 2026</time> &middot; 0.39.0</p>
-            <div>
-              <h3>New shelves on Home and Discover</h3>
-              <p>Home shows the games releasing this week. Discover ranks the best rated games of the year and the games with the most scores of all time.</p>
-            </div>
-          </li>
-          <li>
-            <p class="label"><time datetime="2026-12-08">Dec 8, 2026</time> &middot; 0.38.0</p>
-            <div>
-              <h3>Sign in to Braindance</h3>
-              <p>Create an account with your email, or continue with Google or a passkey. Add two-step verification and manage your signed-in devices from Profile.</p>
             </div>
           </li>
         </ol>
@@ -765,8 +764,8 @@
         </div>
         <div>
           <details name="faq"><summary>What is Braindance?</summary><p>It's an app for finding your next game. You can see what's popular and what's coming out, look up games similar to ones you like, and keep an eye on free game giveaways.</p></details>
-          <details name="faq"><summary>When will Braindance be released?</summary><p>Braindance is still in development. Version 1.0 is planned for Q2 2027, but that's a target, not a fixed date, and work continues after it. You can already use the web app at <a href="https://app.braindancegg.com/" rel="noopener" target="_blank">app.braindancegg.com</a> as an experimental version.</p></details>
-          <details name="faq"><summary>Can I use Braindance on my phone?</summary><p>Yes. The web app works in an up-to-date Chrome, Edge, Firefox or Safari, on a phone or a computer. Older browser versions can't run it. It is still an experimental version. The Android and iOS apps already work too. The Android alpha is open to testers now, so join the Discord to get it. iOS testing comes after Android.</p></details>
+          <details name="faq"><summary>When will Braindance be released?</summary><p>Braindance is still in development. Version 1.0 is planned for Q2 2027, but that's a target, not a fixed date, and work continues after it. You can already use the web app at <a href="https://app.braindancegg.com/" rel="noopener" target="_blank">app.braindancegg.com</a>.</p></details>
+          <details name="faq"><summary>Can I use Braindance on my phone?</summary><p>Yes. The web app works in an up-to-date Chrome, Edge, Firefox or Safari, on a phone or a computer. Older browser versions can't run it. The Android and iOS apps already work too. The Android alpha is open to testers now, so join the Discord to get it. iOS testing comes after Android.</p></details>
           <details name="faq"><summary>Where does the game and giveaway data come from?</summary><p>Game data is powered by <a href="https://www.igdb.com/" rel="noopener" target="_blank">IGDB</a>, and giveaways come from <a href="https://www.gamerpower.com/" rel="noopener" target="_blank">GamerPower</a>.</p></details>
           <details name="faq"><summary>Is Braindance open source?</summary><p>Yes. The Android, iOS and Web apps are open source under the <a href="https://www.mozilla.org/MPL/2.0/" rel="noopener" target="_blank">MPL-2.0</a> license, and their code is on <a href="https://github.com/vladleesi/braindance" rel="noopener" target="_blank">GitHub</a>.</p></details>
           <details name="faq"><summary>How can I help improve Braindance?</summary><p>Join the <a href="https://discord.gg/XawnYAVdzj" rel="noopener" target="_blank">Braindance Discord</a> or <a href="https://www.reddit.com/r/BraindanceGG/" rel="noopener" target="_blank">r/BraindanceGG</a> on Reddit to try early versions, share feedback and suggest features. You don't need any technical knowledge. You can also <a href="https://github.com/vladleesi/braindance/issues/new?template=bug_report.md" rel="noopener" target="_blank">report bugs</a> on GitHub, and developers are welcome to <a href="https://github.com/vladleesi/braindance/blob/master/CONTRIBUTING.md" rel="noopener" target="_blank">contribute code</a>.</p></details>

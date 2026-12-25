@@ -82,11 +82,13 @@ jobs:
       # _routes.json, with _redirects as the fallback when it does not run), and 404.html with status 404 for every
       # other address. The page must load one content-hashed module script from assets/, which _headers lets browsers
       # cache forever. Android verifies App Links against .well-known/assetlinks.json, which an artifact without hidden
-      # files would lose.
+      # files would lose. The privacy policy, the services list, the terms and the logo that account emails load are
+      # files at addresses that released apps and old emails link to.
       - name: Check Web App Files
         run: |
           cd "$DIST_DIR"
-          for file in index.html 404.html _headers _redirects _worker.js _routes.json .well-known/assetlinks.json; do
+          for file in index.html 404.html _headers _redirects _worker.js _routes.json .well-known/assetlinks.json \
+            privacy/index.html privacy/services/index.html terms/index.html legal.css email/braindance-wordmark.png; do
             test -f "$file" || { echo "$file is missing." >&2; exit 1; }
           done
           scripts="$(grep -o '<script type="module" crossorigin src="[^"]*"' index.html | sed 's/.*src="//; s/"$//')"

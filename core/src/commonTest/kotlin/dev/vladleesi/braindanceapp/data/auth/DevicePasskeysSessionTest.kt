@@ -169,7 +169,15 @@ class DevicePasskeysSessionTest : ViewModelTest() {
 
             remembered().also {
                 it.repository.signOut()
-                assertNull(it.store.session, "sign-out")
+                // What stays is the record of the revoke, which is no session and holds no passkey ID.
+                assertNull(it.store.session?.takeIf { stored -> stored.revokeSince == null }, "sign-out")
+                assertEquals(
+                    emptyList(),
+                    it.store.session
+                        ?.passkeyIds
+                        .orEmpty(),
+                    "sign-out",
+                )
             }
             remembered().also {
                 it.repository.signOutEverywhere()

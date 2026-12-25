@@ -1,38 +1,34 @@
 # Compose UI
 
-- Render state and emit events; hoist state to the lowest owner needing control.
-  Pass values/callbacks to reusable components rather than ViewModels or screen
-  dependencies.
-- Keep external side effects out of composable bodies. Key effects by restart
-  inputs; dispose listeners/resources and use updated callbacks without restarting.
-- Match state lifetime: `remember` for composition, saveable state for suitable
-  recreation needs, scoped holders for screen/business work. Collect with lifecycle
-  awareness where supported. Preserve back navigation, restoration, and deep links.
-- Lay out by available constraints; account for text scaling, localization, input
-  methods, and window insets rather than device labels/assumed sizes.
-- Verify affected semantics, actions, focus, and interaction targets. Exercise
-  relevant input methods and assistive technology when semantics or announcements change.
-- Use lazy layouts where collections need virtualization. Use stable unique keys
-  for moving items and content types for heterogeneous structures. Scope opt-ins narrowly.
-- Move costly repeated work out of composition or cache it with correct inputs.
-  Check compiler settings before adding memoization. Honor stability contracts.
-- Defer scroll/animation/pointer reads to layout/draw lambdas (`Modifier.offset { }`,
-  `graphicsLayer { }`, `drawBehind { }`) when composition does not need them. Use derived
-  state when composition decisions change less often than their inputs.
-- When simplifying layouts, keep containers that provide semantics, clipping,
-  insets, or touch targets. Size image requests for the display and preserve the
-  loader's variant, freshness, and cache key contracts.
-- Prefer existing modifiers; implement custom behavior with `Modifier.Node` over
-  `Modifier.composed`. Avoid unnecessary offscreen rendering in scrolling content
-  (large translucent layers, blur, shadows, `CompositingStrategy.Offscreen`).
-- During Android rendering investigations, use matched runs and traces to attribute
-  slow frames. Use overdraw as a diagnostic. Remove redundant fills only when visual
-  coverage remains correct through startup, transitions, and insets.
-- When a changed application journey affects the existing Baseline Profile
-  workflow, update its coverage and regenerate the profile or report the gap.
-- Where screenshot tests exist, cover the supported themes, font scales, and
-  window size classes for changed shared components or screens. Update baselines
-  only for intended changes after reviewing the image diffs.
+- Render state and emit events. Hoist to the lowest owner needing control.
+  Pass reusable components values and callbacks instead of screen dependencies.
+- Keep side effects outside composable bodies. Key effects by restart inputs,
+  dispose resources and listeners, and refresh callbacks without restarting.
+- Use `remember` within composition, saveable state for suitable recreation
+  needs and scoped holders for screen or business work. Keep state that must
+  outlive a background action in the holder. Preserve back navigation,
+  restoration and deep links.
+- Design for available space, text scaling, localization, input methods and insets.
+  Verify semantics, actions, focus and targets. Exercise relevant inputs and
+  assistive technology when semantics or announcements change.
+- Virtualize with lazy layouts when needed. Give heterogeneous items content
+  types. Scope opt-ins narrowly.
+- Keep containers needed for semantics, clipping, insets or touch targets.
+  Size image requests for display. Preserve variant, freshness and cache keys.
+- Prefer existing modifiers. For custom behavior prefer `Modifier.Node` over
+  `Modifier.composed`. Avoid unnecessary offscreen rendering while scrolling.
+- For expensive recomposition, move work out or cache by input. Check compiler
+  settings before memoizing. Verify declared stability. Defer scroll, animation
+  and pointer reads to layout or draw where possible. Use derived state for
+  decisions changing less often than inputs.
+- Attribute slow frames with matched Android runs and traces. Use overdraw
+  diagnostically. Remove fills only with correct visual coverage through
+  startup, transitions and insets.
+- When journeys affect existing Baseline Profiles, update coverage and regenerate
+  or report the gap.
+- With screenshot tests, cover supported themes, font scales and window classes
+  for changed shared components and screens. Review image diffs before accepting
+  intentional changes only.
 
 ## Braindance
 
@@ -42,8 +38,8 @@
   with their screens.
 - Use `Dimens.space*` for general Compose padding and spacing. Keep named dimensions for component sizes and other
   specific roles. Add a shared dimension only when it represents a reusable design-system value.
-- Name `Modifier` parameters `modifier`. Put an optional `modifier` after required parameters and before other
-  optional parameters. A trailing lambda can come last. Use layout slots or data parameters for child elements.
+- Use layout slots or data parameters for child elements. Detekt's `ModifierNaming` and `ComposableParamOrder` check
+  the `modifier` parameter's name and place.
 - Keep `BraindanceTheme` focused on applying the theme. Put typography and color definitions in their style files and
   reusable calculations such as line-height conversion in `utils`.
 - Lay out screen content in the page column (`ui/components/PageColumn.kt`) with `pageGutter()` instead of fixed side
@@ -61,7 +57,7 @@
   bar over the hero on screen, filling as the page scrolls.
 - Keep decorative motion, such as parallax and layout transitions, still when `prefersReducedMotion()` is true, and
   shift scroll-driven effects while drawing or placing, never through recomposition.
-- Keep legal links, support, and the data credits in Profile's About. Do not add a footer bar to the Compose app. A
+- Keep legal links, support, and the data credits in Settings' About. Do not add a footer bar to the Compose app. A
   bar that stays on screen needs live state worth watching. See `docs/development.md#top-bars`.
 - Follow the product design rules in `docs/design/README.md`. In the app, use `CornerShapes`
   (`ui/style/CornerShapes.kt`): `small` for imagery, tiles, and rows, `large` for cards and panels, `pill` for

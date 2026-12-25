@@ -1,0 +1,9 @@
+// SPDX-License-Identifier: MPL-2.0
+
+package dev.vladleesi.braindanceapp.persistence.library
+
+/** What hiding a list for its delete left: its name, and the dates of every game that was on it. */
+internal class DeletedList(
+    val name: String?,
+    val changed: ChangedDates,
+)

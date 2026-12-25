@@ -2,11 +2,15 @@
 
 package dev.vladleesi.braindanceapp.web
 
+import dev.vladleesi.braindanceapp.data.library.LibraryRules
 import dev.vladleesi.braindanceapp.navigation.AppPage
 import dev.vladleesi.braindanceapp.navigation.routes.Compilation
+import dev.vladleesi.braindanceapp.navigation.routes.UserSection
 import dev.vladleesi.braindanceapp.navigation.toWebPath
 import dev.vladleesi.braindanceapp.navigation.webPathToPage
 import kotlin.js.JsExport
+import dev.vladleesi.braindanceapp.navigation.routes.LibrarySection as CoreLibrarySection
+import dev.vladleesi.braindanceapp.navigation.routes.SettingsSection as CoreSettingsSection
 
 /** A full list behind a Home section. */
 @JsExport
@@ -15,6 +19,22 @@ enum class ListKind {
     Anticipated,
     Giveaways,
     AllTime,
+}
+
+/** A part of the library that has an address, in the order the side column lists them. */
+@JsExport
+enum class LibrarySection {
+    /** Every game in the collection. */
+    All,
+    Playing,
+    Completed,
+    Backlog,
+    Paused,
+    Dropped,
+    Wishlist,
+
+    /** The overview of the player's own lists. */
+    Lists,
 }
 
 /** Which page an address opens: one entry per page the web app draws. */
@@ -33,16 +53,39 @@ enum class PageKind {
     Releases,
     News,
     Library,
-    Profile,
+
+    /** One of the player's own lists, named by [PageRef.listId]. */
+    LibraryList,
+
+    /** Someone's public profile: [PageRef.handle], its part [PageRef.userPart], and for one list [PageRef.listId]. */
+    User,
+
+    /** Settings, or the part [PageRef.settings] names. It replaces the earlier Profile and Account pages. */
+    Settings,
     SignIn,
-    Account,
+    About,
+
+    /** The release notes: the latest release, or the one named by [PageRef.version]. */
+    Changelog,
+    Roadmap,
 }
 
-/** A page with its [id] for the pages of one game, giveaway, or event, else null. */
+/**
+ * A page with its [id] for the pages of one game, giveaway, or event, its [section] for a library page, its [listId]
+ * for one list, its [version] for one release in the changelog, and its [settings] for a part of Settings (Profile,
+ * Security, or Appearance, as the names of Settings' parts), or null for Settings itself. A profile page has its
+ * [handle] and [userPart]. Each other value is null.
+ */
 @JsExport
 class PageRef internal constructor(
     val kind: PageKind,
     val id: Int?,
+    val section: LibrarySection? = null,
+    val listId: String? = null,
+    val version: String? = null,
+    val settings: String? = null,
+    val handle: String? = null,
+    val userPart: UserPart? = null,
 )
 
 /**
@@ -81,17 +124,54 @@ class Routes internal constructor() {
 
     fun event(id: Int): String = AppPage.Events(id).toWebPath()
 
-    fun profile(): String = AppPage.Profile.toWebPath()
+    /** Settings. A phone shows its list of parts, a computer its first part. */
+    fun settings(): String = AppPage.Settings().toWebPath()
+
+    /** The address of the part of Settings that [part] names, or of Settings itself when it names none. */
+    fun settingsPart(part: String): String = AppPage.Settings(part.toSettingsSection()).toWebPath()
 
     fun signIn(): String = AppPage.SignIn.toWebPath()
 
-    fun account(): String = AppPage.Account.toWebPath()
+    /** The profile of [handle], or Home when [handle] is not a username. */
+    fun user(handle: String): String = userPart(handle, UserPart.Overview)
+
+    /** One part of [handle]'s profile, or Home when [handle] is not a username. */
+    fun userPart(
+        handle: String,
+        part: UserPart,
+    ): String = userPage(AppPage.User(handle, part.toCore()))
+
+    /** The list [listId] of [handle]'s profile, or Home when either is not valid. */
+    fun userList(
+        handle: String,
+        listId: String,
+    ): String = userPage(AppPage.User(handle, UserSection.Lists, listId))
+
+    // A page the table would not read back is no address: Home stands in, as for a bad list ID.
+    private fun userPage(page: AppPage.User): String = page.toWebPath().takeIf { webPathToPage(it) == page } ?: home()
 
     fun releases(): String = AppPage.Releases.toWebPath()
 
     fun news(): String = AppPage.News.toWebPath()
 
-    fun library(): String = AppPage.Library.toWebPath()
+    fun library(): String = AppPage.Library().toWebPath()
+
+    /** The address of one part of the library. */
+    fun librarySection(section: LibrarySection): String = AppPage.Library(section.toCore()).toWebPath()
+
+    fun about(): String = AppPage.About.toWebPath()
+
+    /**
+     * The notes of the release [version], such as "0.39.0", or the latest release's notes when [version] is null or
+     * not a version.
+     */
+    fun changelog(version: String?): String = (version?.toRelease() ?: AppPage.Changelog()).toWebPath()
+
+    fun roadmap(): String = AppPage.Roadmap.toWebPath()
+
+    /** The address of the list [id], or the library when [id] is not a list ID. */
+    fun libraryList(id: String): String =
+        (id.takeIf(LibraryRules::isListId)?.let(AppPage::LibraryList) ?: AppPage.Library()).toWebPath()
 
     private companion object {
         // The same bound the page table applies to links.
@@ -113,10 +193,15 @@ internal fun AppPage.toRef(): PageRef =
         AppPage.Discover -> PageRef(PageKind.Discover, null)
         AppPage.Releases -> PageRef(PageKind.Releases, null)
         AppPage.News -> PageRef(PageKind.News, null)
-        AppPage.Library -> PageRef(PageKind.Library, null)
-        AppPage.Profile -> PageRef(PageKind.Profile, null)
+        is AppPage.Library -> PageRef(PageKind.Library, null, section = section.toFacade())
+        is AppPage.LibraryList -> PageRef(PageKind.LibraryList, null, listId = id)
+        is AppPage.User ->
+            PageRef(PageKind.User, null, listId = listId, handle = handle, userPart = section.toFacade())
+        is AppPage.Settings -> PageRef(PageKind.Settings, null, settings = section?.name)
         AppPage.SignIn -> PageRef(PageKind.SignIn, null)
-        AppPage.Account -> PageRef(PageKind.Account, null)
+        AppPage.About -> PageRef(PageKind.About, null)
+        is AppPage.Changelog -> PageRef(PageKind.Changelog, null, version = version)
+        AppPage.Roadmap -> PageRef(PageKind.Roadmap, null)
         is AppPage.List ->
             when (compilation) {
                 Compilation.Popular -> PageRef(PageKind.Popular, null)
@@ -145,9 +230,27 @@ internal fun PageRef.toAppPage(): AppPage? {
         PageKind.Event -> positiveId?.let { AppPage.Events(it) }
         PageKind.Releases -> AppPage.Releases
         PageKind.News -> AppPage.News
-        PageKind.Library -> AppPage.Library
-        PageKind.Profile -> AppPage.Profile
+        PageKind.Library -> AppPage.Library(section?.toCore() ?: CoreLibrarySection.All)
+        PageKind.LibraryList -> listId?.takeIf(LibraryRules::isListId)?.let(AppPage::LibraryList)
+        PageKind.User ->
+            handle?.let { AppPage.User(it, (userPart ?: UserPart.Overview).toCore(), listId) }?.takeIf { page ->
+                webPathToPage(page.toWebPath()) == page
+            }
+        PageKind.Settings -> AppPage.Settings(settings?.toSettingsSection())
         PageKind.SignIn -> AppPage.SignIn
-        PageKind.Account -> AppPage.Account
+        PageKind.About -> AppPage.About
+        PageKind.Changelog -> version?.let { it.toRelease() ?: return null } ?: AppPage.Changelog()
+        PageKind.Roadmap -> AppPage.Roadmap
     }
 }
+
+/** The changelog page of the release [this] names, or null when it is not a version the route table reads. */
+private fun String.toRelease(): AppPage.Changelog? =
+    AppPage.Changelog(this).takeIf { page -> webPathToPage(page.toWebPath()) == page }
+
+internal fun CoreLibrarySection.toFacade(): LibrarySection = LibrarySection.valueOf(name)
+
+internal fun LibrarySection.toCore(): CoreLibrarySection = CoreLibrarySection.valueOf(name)
+
+private fun String.toSettingsSection(): CoreSettingsSection? =
+    CoreSettingsSection.entries.firstOrNull { section -> section.name == this }

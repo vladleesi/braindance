@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: MPL-2.0
 
+import { type RefObject, useLayoutEffect, useRef } from "react";
+
 import { useApp } from "../../bridge/AppContext";
 import { Link } from "../../router/Link";
 import type { PageFrame } from "../../router/pages";
 import { useLocation } from "../../router/RouterContext";
 import { strings } from "../../strings";
+import { AlphaLabel } from "../ui/AlphaLabel";
 import { IconButton } from "../ui/Button";
 import { classes } from "../ui/classes";
 import { Icon } from "../ui/Icon";
@@ -29,7 +32,7 @@ function NotificationsButton() {
 }
 
 /**
- * The desktop header: the wordmark, the five tabs with the current one marked by the trail stripes, search,
+ * The desktop header: the wordmark and the alpha tag, the five tabs with the current one marked by the trail stripes, search,
  * notifications, and the account menu. The minimal form, for sign-in, has only the wordmark and a way out: back to the
  * page before, or the end of a page's focused step when [onClose] is given.
  */
@@ -42,6 +45,7 @@ export function DesktopHeader({ frame, onClose }: { frame: PageFrame; onClose?: 
                 <Link to={app.routes.home()} className="bd-header__logo" aria-label={strings.homeLink}>
                     <HeaderLogo />
                 </Link>
+                <AlphaLabel to={app.routes.roadmap()} />
                 {frame.chrome === "minimal" ? (
                     <>
                         <span className="bd-header__spacer" />
@@ -88,7 +92,7 @@ export function DesktopHeader({ frame, onClose }: { frame: PageFrame; onClose?: 
     );
 }
 
-/** The phone header: the mark, search, notifications, and Profile. */
+/** The phone header: the mark, search, notifications, and Settings. */
 export function MobileHeader({ frame }: { frame: PageFrame }) {
     const app = useApp();
     return (
@@ -99,9 +103,9 @@ export function MobileHeader({ frame }: { frame: PageFrame }) {
             <SearchField variant="mobile" />
             <NotificationsButton />
             <Link
-                to={app.routes.profile()}
+                to={app.routes.settings()}
                 className={classes("bd-avatar", frame.account && "is-current")}
-                aria-label={strings.profile}
+                aria-label={strings.settings}
                 aria-current={frame.account ? "page" : undefined}
             >
                 <AvatarFace />
@@ -113,8 +117,10 @@ export function MobileHeader({ frame }: { frame: PageFrame }) {
 /** The phone's bottom bar with the five tabs. A list opened from Home keeps Home selected. */
 export function BottomNav({ frame }: { frame: PageFrame }) {
     const app = useApp();
+    const nav = useRef<HTMLElement>(null);
+    useBarClearance(nav);
     return (
-        <nav className="bd-bottom-nav" aria-label={strings.mainNavigation}>
+        <nav ref={nav} className="bd-bottom-nav" aria-label={strings.mainNavigation}>
             {navItems(app.routes).map((item) => {
                 const exact = frame.tab === item.tab;
                 const selected = frame.mobileTab === item.tab;
@@ -134,3 +140,26 @@ export function BottomNav({ frame }: { frame: PageFrame }) {
         </nav>
     );
 }
+
+/**
+ * Publishes the bar's height as `--bd-bottom-nav-height`, so the toast stays clear of it at every text size. The bar
+ * grows with the root font size, which a fixed offset in the style sheet cannot follow. CSSOM only, so the strict
+ * content security policy allows it.
+ */
+function useBarClearance(bar: RefObject<HTMLElement | null>) {
+    useLayoutEffect(() => {
+        const element = bar.current;
+        if (!element) return;
+        const root = document.documentElement;
+        const publish = () => root.style.setProperty(BAR_HEIGHT_PROPERTY, `${element.offsetHeight}px`);
+        publish();
+        const watch = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(publish);
+        watch?.observe(element);
+        return () => {
+            watch?.disconnect();
+            root.style.removeProperty(BAR_HEIGHT_PROPERTY);
+        };
+    }, [bar]);
+}
+
+const BAR_HEIGHT_PROPERTY = "--bd-bottom-nav-height";

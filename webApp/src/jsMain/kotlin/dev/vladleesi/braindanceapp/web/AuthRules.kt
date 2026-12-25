@@ -88,12 +88,15 @@ private fun AuthProblem.code(): AuthProblemCode =
         is AuthProblem.StepUpRequired -> AuthProblemCode.StepUpRequired
         is AuthProblem.TooManyAttempts -> AuthProblemCode.TooManyAttempts
         AuthProblem.ClientCheckFailed -> AuthProblemCode.ClientCheckFailed
-        AuthProblem.Cancelled -> AuthProblemCode.Cancelled
+        // Another tab holds an account: the page follows it, so this screen shows nothing, as when a person cancels.
+        AuthProblem.Cancelled, AuthProblem.AccountChanged -> AuthProblemCode.Cancelled
         AuthProblem.Unsupported -> AuthProblemCode.Unsupported
         AuthProblem.Network -> AuthProblemCode.Network
         AuthProblem.Unavailable -> AuthProblemCode.Unavailable
         AuthProblem.NotFound -> AuthProblemCode.NotFound
         AuthProblem.Unexpected -> AuthProblemCode.Unexpected
+        // Only the apps raise these, from their own Google and passkey sheets, so the web never shows them.
+        is AuthProblem.OnDevice -> AuthProblemCode.Unexpected
     }
 
 /** A sign-in or account field, by the limit and input rule it follows. */

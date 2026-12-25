@@ -2,6 +2,9 @@
 
 package dev.vladleesi.braindanceapp.ui.components.media
 
+import dev.vladleesi.braindanceapp.ui.game.GameMedia
+import dev.vladleesi.braindanceapp.ui.game.YOUTUBE_EMBED_ORIGIN
+
 /*
  * YouTube's privacy-enhanced player, as the gallery's preview embeds it. Every address and page here is built from a
  * video ID that toYouTubeIdOrNull validated, so nothing from the API is interpolated into a URL, HTML, or script.

@@ -34,14 +34,37 @@ const mode = process.env.WEB_E2E_MODE;
 const dist = process.env.WEB_E2E_DIST ?? join(here, "../../build/dist/web");
 const artifacts = join(process.env.WEB_E2E_ARTIFACTS ?? join(here, "../../build/e2e"), mode ?? "unknown");
 const vectors = JSON.parse(readFileSync(join(here, "../edgeTest/route-vectors.json"), "utf8"));
+// Every page file the site serves: the fixed addresses and the earlier ones the app rewrites to their replacements.
+const pageFiles = [...vectors.fixed, ...Object.keys(vectors.legacy)];
 
 // Records from the fixture data (core/src/apiFixtures): a game with videos, a giveaway, and an event.
 const GAME = "/games/101";
 const HOME_HEADING = "Discover your next obsession.";
 // The only keys the app may keep in browser storage.
-const STORAGE_KEYS = ["braindance.theme", "braindance.signedIn", "braindance.passkeys", "braindance.returnTo"];
+const STORAGE_KEYS = [
+    "braindance.theme",
+    "braindance.signedIn",
+    "braindance.passkeys",
+    "braindance.returnTo",
+    "braindance.signOutPending",
+    "braindance.changelogSeen",
+    "braindance.libraryView",
+];
 
-const SHELVES_WITH_CARDS = `[...document.querySelectorAll('main section')]
+// The privacy policy, the services list, and the terms are folders of static files, and every account email loads the
+// logo. They load nothing from the app, so their policy allows only the site's own images and stylesheet.
+const LEGAL_PAGES = {
+    "/privacy/": "Privacy Policy | Braindance",
+    "/privacy/services/": "Services I use | Braindance",
+    "/terms/": "Terms of Use | Braindance",
+};
+const LEGAL_POLICY = "default-src 'none'; img-src 'self'; style-src 'self'; base-uri 'self'; form-action 'none'";
+const EMAIL_LOGO = "/email/braindance-wordmark.png";
+const EMAIL_LOGO_SHA256 = "b0184bc43bc7977abb864d12b26fd8216087ba91f1d52464cdde07e3fe77e0cf";
+
+// Home's banner is a section with game links too, but it is not a shelf.
+const SHELF = "main section:not(.bd-hero)";
+const SHELVES_WITH_CARDS = `[...document.querySelectorAll('${SHELF}')]
     .filter((s) => s.querySelector('a[href^="/games/"], a[href^="/giveaway/"], a[href^="/events/"]')).length`;
 const LOAD_MORE = `[...document.querySelectorAll('main button')].some((b) => b.textContent.trim() === 'Load more')`;
 const TRY_AGAIN_COUNT = `[...document.querySelectorAll('main button')]
@@ -173,12 +196,18 @@ describe(`web app in ${mode} mode`, () => {
     }
 
     it("answers every route vector and serves the site's files", async () => {
-        for (const path of vectors.fixed) assert.equal((await get(path)).status, 200, path);
+        for (const path of pageFiles) assert.equal((await get(path)).status, 200, path);
         for (const path of Object.keys(vectors.ids)) assert.equal((await get(path)).status, 200, path);
         for (const path of vectors.rejected) assert.equal((await get(path)).status, 404, path);
+        // A connect that started before Settings returns to /account with a marker in the query. The edge must serve
+        // the page itself, since a redirect that dropped the query would lose the result before the app reads it once.
+        for (const path of ["/account?linked=google", "/account?link_error=identity_in_use"]) {
+            assert.equal((await get(path)).status, 200, `${path} is answered, not redirected`);
+        }
+        await assertRedirected();
         const titles = new Set();
-        for (const path of vectors.fixed) titles.add((await get(path)).text.match(/<title>([^<]*)<\/title>/)?.[1]);
-        assert.equal(titles.size, vectors.fixed.length, "every fixed page file has its own title");
+        for (const path of pageFiles) titles.add((await get(path)).text.match(/<title>([^<]*)<\/title>/)?.[1]);
+        assert.equal(titles.size, pageFiles.length, "every fixed page file has its own title");
         for (const path of ["/sitemap.xml", "/robots.txt", "/.well-known/assetlinks.json", "/404.html"]) {
             assert.equal((await get(path)).status, 200, path);
         }
@@ -188,7 +217,7 @@ describe(`web app in ${mode} mode`, () => {
     });
 
     it("gives every page one inline script that its policy allows by hash, and no separate theme file", async () => {
-        for (const path of [...vectors.fixed, ...Object.keys(vectors.ids)]) {
+        for (const path of [...pageFiles, ...Object.keys(vectors.ids)]) {
             const { text } = await get(path);
             const policy = text.match(/<meta http-equiv="Content-Security-Policy"\s+content="([^"]*)"/)?.[1] ?? "";
             const hash = policy.match(/(?:^|; )script-src 'self' 'sha256-([A-Za-z0-9+/]{43}=)'(?:;|$)/)?.[1];
@@ -208,7 +237,7 @@ describe(`web app in ${mode} mode`, () => {
         const block = /<!-- page-code:start -->([\s\S]*?)<!-- page-code:end -->\s*<\/head>/;
         const codeLink = /<link rel="modulepreload" crossorigin href="(\/assets\/[^"]+\.js)">/g;
         const links = (text) => [...text.matchAll(codeLink)];
-        for (const path of vectors.fixed) {
+        for (const path of pageFiles) {
             const { text } = await get(path);
             assert.equal(text.split("<!-- page-code:start -->").length, 2, `${path}: one block`);
             const inBlock = links(text.match(block)?.[1] ?? "").map((match) => match[1]);
@@ -217,10 +246,11 @@ describe(`web app in ${mode} mode`, () => {
             for (const file of inBlock) assert.equal((await get(file)).status, 200, `${path}: ${file} exists`);
             const names = (name) => inBlock.some((file) => file.includes(`/${name}-`));
             assert.equal(names("SignInPage"), path === "/sign-in", `${path}: SignInPage`);
-            assert.equal(names("AccountPage"), path === "/account", `${path}: AccountPage`);
-            assert.equal(names("AuthParts"), path === "/sign-in" || path === "/account", `${path}: AuthParts`);
-            if (path !== "/sign-in" && path !== "/account") {
-                assert.doesNotMatch(text, /SignInPage-|AccountPage-|AuthParts-/, `${path} carries no sign-in code`);
+            assert.equal(names("SettingsPage"), path.startsWith("/settings") || path === "/profile" || path === "/account");
+            // Sign-in and security loads its own chunk when it opens, so no page file names its code.
+            assert.equal(names("AuthParts"), path === "/sign-in", `${path}: AuthParts`);
+            if (path !== "/sign-in") {
+                assert.doesNotMatch(text, /SignInPage-|SecurityPage-|AuthParts-/, `${path} carries no sign-in code`);
             }
         }
         for (const path of Object.keys(vectors.ids)) {
@@ -232,18 +262,231 @@ describe(`web app in ${mode} mode`, () => {
         assert.equal((await get("/.vite/")).status, 404, "nor its folder");
     });
 
+    legalPages();
     themeJourney();
     pictureJourney();
-    if (mode === "fixtures") fixtureJourneys();
-    else offlineJourneys();
+    libraryGuestJourney();
+    if (mode === "fixtures") {
+        fixtureJourneys();
+        profileJourneys();
+    } else {
+        offlineJourneys();
+        profileOfflineJourney();
+    }
 });
+
+/** The legal pages and the email logo: their answers, their policy, and how they look under it. */
+function legalPages() {
+    it("serves the legal pages as folders, with their stylesheet, no script, and the unchanged email logo", async () => {
+        const answer = async (path) => {
+            const response = await fetch(base + path, { redirect: "manual" });
+            return { response, bytes: Buffer.from(await response.arrayBuffer()) };
+        };
+        for (const [path, pageTitle] of Object.entries(LEGAL_PAGES)) {
+            const { response, bytes } = await answer(path);
+            const text = bytes.toString("utf8");
+            assert.equal(response.status, 200, path);
+            assert.match(response.headers.get("content-type") ?? "", /^text\/html/, `${path} is HTML`);
+            assert.equal(text.match(/<title>([^<]*)<\/title>/)?.[1], pageTitle, `${path}: its title`);
+            const policies = [...text.matchAll(/<meta http-equiv="Content-Security-Policy"\s+content="([^"]*)"/g)];
+            assert.deepEqual(
+                policies.map((match) => match[1]),
+                [LEGAL_POLICY],
+                `${path}: one policy, the one that allows no script`,
+            );
+            for (const token of ["<script", "<style", " style=", "<link rel=\"modulepreload\""]) {
+                assert.ok(!text.includes(token), `${path} has no ${token}`);
+            }
+            assert.ok(text.includes('<link rel="stylesheet" href="/legal.css">'), `${path} names its stylesheet`);
+            const canonical = text.match(/<link rel="canonical" href="([^"]*)">/)?.[1];
+            const robots = text.match(/<meta name="robots" content="([^"]*)">/)?.[1];
+            if (path === "/privacy/services/") {
+                assert.equal(robots, "noindex", "the services list asks not to be indexed");
+                assert.equal(canonical, undefined, "and has no canonical link");
+            } else {
+                assert.equal(robots, "index, follow", `${path}: indexable`);
+                assert.equal(canonical, `https://braindancegg.com${path}`, `${path}: its canonical link`);
+            }
+            // Every address the page names on this site answers, so no icon, image, or link is broken.
+            for (const [, address] of text.matchAll(/(?:href|src)="(\/[^"]*)"/g)) {
+                const target = address.replace(/[?#].*$/, "");
+                assert.equal((await answer(target)).response.status, 200, `${path} names ${address}`);
+            }
+            // Pages sends the address without its slash to the one with it, keeping the query.
+            const bare = await answer(`${path.slice(0, -1)}?x=1`);
+            assert.equal(bare.response.status, 308, `${path} without its slash`);
+            assert.equal(new URL(bare.response.headers.get("location") ?? "", base).pathname, path);
+            assert.equal(new URL(bare.response.headers.get("location") ?? "", base).search, "?x=1");
+            // And its index.html to the folder's address, so the page has one address.
+            const indexFile = await answer(`${path}index.html?x=1`);
+            assert.equal(indexFile.response.status, 308, `${path}index.html`);
+            assert.equal(new URL(indexFile.response.headers.get("location") ?? "", base).pathname, path);
+            assert.equal(new URL(indexFile.response.headers.get("location") ?? "", base).search, "?x=1");
+        }
+        const stylesheet = await answer("/legal.css");
+        assert.equal(stylesheet.response.status, 200);
+        assert.match(stylesheet.response.headers.get("content-type") ?? "", /^text\/css/);
+        const logo = await answer(EMAIL_LOGO);
+        assert.equal(logo.response.status, 200);
+        assert.equal(logo.response.headers.get("content-type"), "image/png");
+        assert.equal(createHash("sha256").update(logo.bytes).digest("hex"), EMAIL_LOGO_SHA256, "the logo's bytes");
+        const sitemap = (await get("/sitemap.xml")).text;
+        const robotsFile = (await get("/robots.txt")).text;
+        assert.doesNotMatch(sitemap + robotsFile, /privacy\/services/, "the services list is never advertised");
+        assert.doesNotMatch(sitemap, /lastmod/, "the sitemap carries no dates");
+    });
+
+    for (const [path, pageTitle] of Object.entries(LEGAL_PAGES)) {
+        for (const width of [1440, 390]) {
+            journey(
+                `LG. ${path} opens at ${width} px with its own styles, under a policy that allows no script`,
+                async (page) => {
+                    await page.open(path);
+                    assert.equal(await page.evaluate("document.title"), pageTitle);
+                    // The dark page colour comes from legal.css, so a blocked stylesheet shows here.
+                    assert.equal(
+                        await page.evaluate("getComputedStyle(document.body).backgroundColor"),
+                        "rgb(10, 13, 20)",
+                    );
+                    assert.equal(await page.evaluate("document.querySelector('header img').naturalWidth > 0"), true);
+                    assert.equal(
+                        await page.evaluate("document.querySelector('footer a.home')?.getAttribute('href')"),
+                        "/",
+                    );
+                    assert.equal(page.scripts.length, 0, "no script file is requested");
+                },
+                { width },
+            );
+        }
+    }
+}
+
+/**
+ * Public profiles on the sample data: pages, tabs that page, a list inside the profile, and the states of a failure.
+ */
+function profileJourneys() {
+    const cards = "document.querySelectorAll('main .bd-lib-grid a[href^=\"/games/\"]').length";
+    const click = (selector) => `document.querySelector(${q(selector)}).click()`;
+    journey("U1. A public profile shows its header, tabs, shelves, and lists, and is noindex with no handle in a tag", async (page) => {
+        await page.open("/u/pixel_moth", "document.querySelector('h1')?.textContent === 'Pixel Moth'");
+        const state = await page.state();
+        assert.equal(state.title, "Pixel Moth on Braindance | Braindance");
+        const tabs = await page.evaluate(
+            "[...document.querySelectorAll('nav[aria-label=\"Profile sections\"] a')].map((a) => a.textContent.trim() + '|' + (a.getAttribute('aria-current') ?? ''))",
+        );
+        assert.deepEqual(tabs, ["Overview|page", "Games60|", "Wishlist14|", "Lists3|"]);
+        assert.equal(await page.evaluate("document.querySelectorAll('main h2').length >= 4"), true);
+        assert.equal(await page.evaluate("document.querySelector('meta[name=robots]')?.content"), "noindex");
+        assert.equal(await page.evaluate("document.querySelector('link[rel=canonical]')"), null);
+        assert.doesNotMatch(await page.evaluate("document.head.innerHTML"), /pixel_moth/i);
+        // WebUser and WebMUser: a shelf's heading text ends 23px (computer) or 20px (phone) above the covers, and the
+        // Previous and Next buttons are 44px round.
+        const gap = await page.evaluate(
+            "(() => { const h = [...document.querySelectorAll('main h2')].find((e) => /Playing now/.test(e.textContent)); const r = document.createRange(); r.selectNodeContents(h); const cover = h.closest('section').querySelector('.bd-shelf__item'); return Math.round(cover.getBoundingClientRect().top - r.getBoundingClientRect().bottom); })()",
+        );
+        assert.ok(gap >= 22 && gap <= 24, `the heading is ${gap}px above the covers`);
+        const sizes = await page.evaluate(
+            "[...document.querySelectorAll('main .bd-scroll-buttons button')].map((b) => b.getBoundingClientRect()).filter((r) => r.width > 0).map((r) => Math.round(r.width) + 'x' + Math.round(r.height))",
+        );
+        assert.ok(sizes.every((size) => size === "44x44"), `shelf buttons are ${sizes}`);
+    });
+
+    journey(
+        "U7. On a phone a shelf's heading ends 20px above its covers and the profile draws no shelf arrows",
+        async (page) => {
+            await page.open("/u/pixel_moth", "document.querySelector('main .bd-shelf__item') !== null");
+            const gap = await page.evaluate(
+                "(() => { const h = [...document.querySelectorAll('main h2')].find((e) => /Playing now/.test(e.textContent)); const r = document.createRange(); r.selectNodeContents(h); const cover = h.closest('section').querySelector('.bd-shelf__item'); return Math.round(cover.getBoundingClientRect().top - r.getBoundingClientRect().bottom); })()",
+            );
+            assert.ok(gap >= 19 && gap <= 21, `the heading is ${gap}px above the covers`);
+            assert.equal(
+                await page.evaluate(
+                    "[...document.querySelectorAll('main .bd-scroll-buttons button')].every((b) => b.getBoundingClientRect().width === 0)",
+                ),
+                true,
+            );
+        },
+        { width: 390 },
+    );
+
+    journey(
+        "U8. On a phone someone else's list has its title and Share in the toolbar and the games in a grid",
+        async (page) => {
+            await page.open("/u/pixel_moth/lists/3f2a1c4e-8b7d-4e21-9a55-0c1d2e3f4a51", "document.querySelector('.bd-page-bar') !== null");
+            assert.equal(await page.evaluate("document.querySelectorAll('button[aria-label^=Share]').length"), 1);
+            assert.equal(await page.evaluate("document.querySelectorAll('.bd-page-bar button[aria-label^=Share]').length"), 1);
+            assert.equal(await page.evaluate("document.querySelectorAll('.bd-lib-grid__item').length > 0"), true);
+        },
+        { width: 390 },
+    );
+
+    journey("U2. The Games tab pages 50 at a time, filters by status, and counts what it shows", async (page) => {
+        await page.open("/u/pixel_moth/games", `${cards} > 0`);
+        assert.equal(await page.evaluate(cards), 50);
+        assert.match(await page.evaluate("document.querySelector('main .bd-more__count').textContent"), /Showing 50 of 60/);
+        await page.evaluate(click("main .bd-more__button"));
+        await page.settle(`${cards} === 60`);
+        assert.match(await page.evaluate("document.querySelector('main .bd-more__count').textContent"), /Showing 60 of 60/);
+        await page.evaluate(
+            "[...document.querySelectorAll('main [role=radiogroup] input')].find((input) => input.value === 'Playing').click()",
+        );
+        await page.settle("document.querySelector('main .bd-more__count')?.textContent.includes('of 10')");
+        assert.equal(await page.evaluate(cards), 10);
+    });
+
+    journey("U3. A list opens as a page of its own, and Back returns to the profile's lists", async (page) => {
+        await page.open("/u/pixel_moth/lists", "document.querySelectorAll('main .bd-user-list').length === 3");
+        await page.evaluate(click("main .bd-user-list"));
+        await page.settle("location.pathname.toLowerCase().startsWith('/u/pixel_moth/lists/')");
+        await page.settle("document.querySelector('h1')?.textContent === 'Cozy weekends'");
+        assert.equal(await page.evaluate("document.querySelectorAll('h1').length"), 1);
+        // No profile header or tabs around it, and the trail leads back to the profile.
+        assert.equal(await page.evaluate("document.querySelector('nav[aria-label=\"Profile sections\"]')"), null);
+        assert.equal(await page.evaluate("document.querySelector('.bd-breadcrumb a')?.getAttribute('href')?.toLowerCase()"), "/u/pixel_moth");
+        assert.match(await page.evaluate("document.querySelector('main .bd-ulp__read-only').textContent"), /Only Pixel Moth can change/);
+        await page.back("location.pathname.toLowerCase() === '/u/pixel_moth/lists'");
+    });
+
+    journey("U4. A profile that is off, unknown, or partly off answers without naming anything", async (page) => {
+        await page.open("/u/nobody_here", "document.querySelector('h1')?.textContent === 'This page is not available'");
+        assert.doesNotMatch(await page.evaluate("document.body.innerText"), /nobody_here/);
+        await page.open("/u/quiet_owl", "document.querySelector('h1')?.textContent === 'Quiet_Owl'");
+        const tabs = await page.evaluate(
+            "[...document.querySelectorAll('nav[aria-label=\"Profile sections\"] a')].map((a) => a.textContent.trim())",
+        );
+        assert.deepEqual(tabs, ["Overview", "Lists0"], "no Games or Wishlist tab when they are off");
+    }, { allowedErrors: null });
+
+    journey("U5. A rate limit and a busy server each say so with Try again, and never look private", async (page) => {
+        await page.open("/u/busy_bee", "!!document.querySelector('main .bd-notice')");
+        assert.match(await page.evaluate("document.querySelector('main .bd-notice').textContent"), /Too many requests|Try again/);
+        assert.equal(await page.evaluate("[...document.querySelectorAll('main button')].some((b) => b.textContent.trim() === 'Try again')"), true);
+        assert.doesNotMatch(await page.evaluate("document.body.innerText"), /not available/);
+    }, { allowedErrors: /429|503|Failed to load resource/ });
+
+    journey("U6. Profiles are out of the sitemap, and the earlier addresses do not claim /u", async (page) => {
+        await page.open("/");
+        const sitemap = (await get("/sitemap.xml")).text;
+        assert.doesNotMatch(sitemap, /\/u\//);
+    });
+}
+
+/** With no API, a profile keeps its shell and offers Try again. */
+function profileOfflineJourney() {
+    journey("U1. A profile keeps its shell and offers Try again when the API cannot be reached", async (page) => {
+        await page.open("/u/pixel_moth", "[...document.querySelectorAll('main button')].some((b) => b.textContent.trim() === 'Try again')");
+        assert.ok((await page.state()).header);
+    }, { allowedErrors: API_FAILURE });
+}
 
 function fixtureJourneys() {
     journey("1. Home shows five shelves with cards, in order", async (page) => {
         await page.open("/", `${SHELVES_WITH_CARDS} === 5`);
         const titles = await page.evaluate(
-            `[...document.querySelectorAll('main section h2')].map((h) => h.textContent.trim())`,
+            `[...document.querySelectorAll('${SHELF} h2')].map((h) => h.textContent.trim())`,
         );
+        // The banner shows three covers: two from Popular and one from Most anticipated.
+        assert.equal(await page.evaluate(`document.querySelectorAll('main .bd-hero__cover').length`), 3);
         assert.deepEqual(titles, [
             "Popular right now",
             "Releasing this week",
@@ -259,9 +502,9 @@ function fixtureJourneys() {
         async (page) => {
             await page.open("/");
             const href = await page.evaluate(
-                `document.querySelector('main section a[href^="/games/"]').getAttribute('href')`,
+                `document.querySelector('${SHELF} a[href^="/games/"]').getAttribute('href')`,
             );
-            await page.evaluate(`document.querySelector('main section a[href="${href}"]').click()`);
+            await page.evaluate(`document.querySelector('${SHELF} a[href="${href}"]').click()`);
             await page.settle(
                 `location.pathname === "${href}" && document.querySelector('h1')?.textContent !== ${q(HOME_HEADING)}`,
             );
@@ -375,15 +618,16 @@ function fixtureJourneys() {
 
     journey("6c. Releasing this week opens the Releases page from Home", async (page) => {
         await page.open("/", `${SHELVES_WITH_CARDS} === 5`);
-        await page.evaluate(`document.querySelector('a[aria-label="View all Releasing this week"]').click()`);
+        await page.evaluate(`document.querySelector('a[aria-label="See all Releasing this week"]').click()`);
         await page.settle(`location.pathname === "/releases"`);
     });
 
     journey("7. The theme choice survives a reload, and storage holds only the app's keys", async (page) => {
-        await page.open("/");
+        // A guest's Settings has the theme, and nothing else of Settings.
+        await page.open("/settings", `!!document.querySelector('.bd-theme-card')`);
         const other = (await page.evaluate("document.documentElement.dataset.theme")) === "light" ? "Dark" : "Light";
         await page.evaluate(
-            `[...document.querySelectorAll('footer label')].find((l) => l.textContent.trim() === "${other}").click()`,
+            `[...document.querySelectorAll('.bd-theme-card')].find((l) => l.textContent.trim() === "${other}").click()`,
         );
         await page.settle(`document.documentElement.dataset.theme === "${other.toLowerCase()}"`);
         await page.reload();
@@ -451,6 +695,30 @@ function fixtureJourneys() {
             await page.settle(`location.pathname === "/news" && document.querySelector('h1')?.textContent === "News"`);
         },
         { allowedErrors: /ERR_BLOCKED_BY_CLIENT|could not be drawn|Failed to fetch dynamically imported module/ },
+    );
+
+    journey(
+        "13. The earlier Profile and Account addresses are rewritten in place, and a connect marker is taken at once",
+        async (page) => {
+            await page.open("/profile", `location.pathname === "/settings"`);
+            const length = await page.evaluate("history.length");
+            // A connect that started before Settings returns to /account with its result in the query. The app reads
+            // the marker at startup, removes it, and then writes the new address over the entry, never beside it.
+            await page.open("/account?linked=google", `location.pathname === "/settings"`);
+            assert.equal(await page.evaluate("location.search"), "", "the marker is gone from the address");
+            assert.equal(await page.evaluate("history.length"), length + 1, "one entry for the visit, none for the rewrite");
+            // The browser's own Back (DevTools' navigateToHistoryEntry), not a script's. No entry holds /account.
+            const { entries, currentIndex } = await page.send("Page.getNavigationHistory");
+            assert.ok(
+                entries.every((entry) => !entry.url.includes("/account")),
+                `no entry holds /account: ${entries.map((entry) => entry.url).join(" ")}`,
+            );
+            const previous = entries[currentIndex - 1];
+            assert.ok(previous, "the visit has an entry before it");
+            await page.send("Page.navigateToHistoryEntry", { entryId: previous.id });
+            await page.settle(`location.pathname === "/settings" && !!document.querySelector('h1')`);
+        },
+        { allowedErrors: API_FAILURE },
     );
 }
 
@@ -615,7 +883,7 @@ function offlineJourneys() {
         async (page) => {
             for (const width of [1440, 390]) {
                 await page.resize(width);
-                for (const path of vectors.fixed) {
+                for (const path of pageFiles) {
                     await page.open(path);
                     await loadsOnlyTheCodeItsPageNames(width, path);
                 }
@@ -623,6 +891,122 @@ function offlineJourneys() {
         },
         { allowedErrors: API_FAILURE },
     );
+
+    journey(
+        "5. A page showing an account loads again when another tab signs out, and the tab that signed out does not",
+        async (first) => {
+            // Two tabs of one browser context share storage. The flag alone makes a page that account's page, and its
+            // refresh fails as the network being down, not as the session being refused, so the session stays.
+            const FLAG = "braindance.signedIn";
+            const setFlag = (value) => `localStorage.setItem(${q(FLAG)}, ${q(value)})`;
+            const second = await openPage(1440, API_FAILURE, first);
+            try {
+                await first.open("/");
+                await first.evaluate(setFlag("e2e-ann"));
+                await first.open("/library");
+                await openAccountMenu(first);
+                await first.settle(menuHasButton("Sign out"));
+                await second.open("/");
+                await openAccountMenu(second);
+                await second.settle(menuHasButton("Sign out"));
+                const marked = (page, name) => page.evaluate(`window.__tab = ${q(name)}`);
+                await marked(first, "first");
+                await marked(second, "second");
+                // The harness step must still hold right before the action it prepares.
+                for (const page of [first, second]) {
+                    assert.equal(await page.evaluate(`localStorage.getItem(${q(FLAG)})`), "e2e-ann", "the flag holds");
+                }
+                const loadsOf = (page) => page.evaluate("performance.getEntriesByType('navigation')[0].type");
+                const stays = async (page, name, why) => {
+                    await sleep(1200);
+                    assert.equal(await page.evaluate("window.__tab"), name, why);
+                };
+
+                // Another key in the shared storage is none of the page's business: the flag still names its account.
+                await second.evaluate(`localStorage.setItem("braindance.theme", "light")`);
+                await stays(first, "first", "a storage change that leaves the flag alone");
+
+                await clickInMenu(second, "Sign out");
+                // The sign-out forgot the session, offline too. Whether a "Signed out" note shows depends on the build.
+                await second.waitFor(`localStorage.getItem(${q(FLAG)}) === null`);
+                await first.waitFor("window.__tab === undefined", 15_000);
+                await first.settle("!!document.querySelector('h1')");
+                assert.equal(await loadsOf(first), "reload", "the page that stayed open loaded again");
+                await openAccountMenu(first);
+                await first.settle(
+                    `[...document.querySelectorAll('.bd-menu a')].some((a) => a.textContent.trim() === "Sign in")`,
+                );
+                assert.equal(await second.evaluate("window.__tab"), "second", "the tab that signed out stays as it is");
+                assert.notEqual(await loadsOf(second), "reload", "and did not load again");
+
+                // One account per browser: a guest page follows an account that signs in elsewhere, and shows it.
+                await marked(first, "guest");
+                await second.evaluate(setFlag("e2e-bob"));
+                await first.waitFor("window.__tab === undefined", 15_000);
+                await first.settle("!!document.querySelector('h1')");
+                assert.equal(await loadsOf(first), "reload", "a guest page loaded again for the account that signed in");
+                await openAccountMenu(first);
+                await first.settle(menuHasButton("Sign out"));
+
+                // A page that shows an account loads again as a guest when the flag is gone. The page loaded for bob
+                // carries no mark yet, so mark it first: the wait is then for this document to be replaced, and not
+                // already true, which would let the checks below run on the old page while it reloads.
+                await marked(first, "bob's page");
+                await second.evaluate(`localStorage.removeItem(${q(FLAG)})`);
+                await first.waitFor("window.__tab === undefined", 15_000);
+                await first.settle("!!document.querySelector('h1')");
+                assert.equal(await loadsOf(first), "reload", "the account's page loaded again as a guest");
+                // A guest page whose flag is gone stays: there is no account to follow.
+                await marked(first, "guest again");
+                await second.evaluate(`localStorage.setItem("braindance.theme", "light")`);
+                await stays(first, "guest again", "a guest page ignores a storage change that leaves the flag gone");
+
+                // A sign-in screen opened while an account is signed in leaves for Home, in place of itself.
+                await second.evaluate(setFlag("e2e-bob"));
+                await first.waitFor("window.__tab === undefined", 15_000);
+                await first.settle("!!document.querySelector('h1')");
+                await first.open("/sign-in");
+                await first.waitFor("location.pathname === '/'", 15_000);
+                assert.equal(await first.evaluate("location.pathname"), "/", "the sign-in screen left for Home");
+
+                // Once it shows bob, a change to anyone else makes it leave.
+                await first.open("/");
+                await openAccountMenu(first);
+                await first.settle(menuHasButton("Sign out"));
+                assert.equal(await first.evaluate(`localStorage.getItem(${q(FLAG)})`), "e2e-bob", "the flag holds");
+                await marked(first, "bob's");
+                await second.evaluate(setFlag("e2e-cy"));
+                await first.waitFor("window.__tab === undefined", 15_000);
+                await first.settle("!!document.querySelector('h1')");
+                assert.equal(await loadsOf(first), "reload");
+            } finally {
+                await second.close();
+            }
+        },
+        { allowedErrors: API_FAILURE },
+    );
+}
+
+/** Opens the header's account menu. */
+function openAccountMenu(page) {
+    return page.evaluate(`(() => {
+        const button = document.querySelector('button[aria-label="Account"]');
+        if (button.getAttribute('aria-expanded') !== 'true') button.click();
+    })()`);
+}
+
+/** Whether the account menu has a button named [label]. */
+const menuHasButton = (label) =>
+    `[...document.querySelectorAll('.bd-menu button')].some((b) => b.textContent.trim() === ${q(label)})`;
+
+/** Presses the button named [label] in the open account menu. */
+function clickInMenu(page, label) {
+    return page.evaluate(`(() => {
+        const button = [...document.querySelectorAll('.bd-menu button')]
+            .find((b) => b.textContent.trim() === ${q(label)});
+        if (!button) throw new Error('No menu button ' + ${q(label)});
+        button.click();
+    })()`);
 }
 
 /**
@@ -631,10 +1015,11 @@ function offlineJourneys() {
  */
 function liveJourneys() {
     it(
-        "L1. Fixed addresses answer 200 and rejected ones 404",
+        "L1. Fixed addresses answer 200, a page's trailing slash redirects, and rejected ones 404",
         redacting(async () => {
-            for (const path of vectors.fixed) assert.equal((await get(path)).status, 200, path);
+            for (const path of pageFiles) assert.equal((await get(path)).status, 200, path);
             for (const path of vectors.rejected) assert.equal((await get(path)).status, 404, path);
+            await assertRedirected();
         }),
     );
 
@@ -646,11 +1031,11 @@ function liveJourneys() {
 
     journey("L3. The first game card opens its page with a heading and title", async (page) => {
         await page.open("/");
-        await page.settle(`!!document.querySelector('main section a[href^="/games/"]')`, LIVE_WAIT);
+        await page.settle(`!!document.querySelector('${SHELF} a[href^="/games/"]')`, LIVE_WAIT);
         const href = await page.evaluate(
-            `document.querySelector('main section a[href^="/games/"]').getAttribute('href')`,
+            `document.querySelector('${SHELF} a[href^="/games/"]').getAttribute('href')`,
         );
-        await page.evaluate(`document.querySelector('main section a[href="${href}"]').click()`);
+        await page.evaluate(`document.querySelector('${SHELF} a[href="${href}"]').click()`);
         await page.settle(
             `(() => {
                 const heading = document.querySelector('h1')?.textContent;
@@ -755,6 +1140,47 @@ async function signInWithInvalidAddress(page) {
     assert.deepEqual(page.requests.slice(before), [], "nothing was sent");
 }
 
+/** A guest at any library address sees the invitation, sends no request, and the page stores no library data. */
+function libraryGuestJourney() {
+    journey("G1. A guest at every library address sees the invitation, and nothing is requested or stored", async (page) => {
+        const list = "/lists/4b1f3a2e-0c5d-4e6f-8a7b-9c0d1e2f3a4b";
+        for (const path of ["/library", "/library/playing", "/library/wishlist", "/library/lists", list]) {
+            const before = page.requests.length;
+            await page.open(path);
+            await page.settle(
+                "[...document.querySelectorAll('main h2')].some((h) => h.textContent.trim() === 'Sign in to start your library')",
+            );
+            const state = await page.state();
+            assert.ok(state.header, `${path}: the shell`);
+            assert.equal(
+                await page.evaluate("document.querySelector('main a[href=\"/sign-in\"]')?.textContent.trim()"),
+                "Sign in",
+                path,
+            );
+            assert.equal(
+                await page.evaluate("document.querySelector('meta[name=robots]')?.content"),
+                "noindex",
+                `${path}: noindex`,
+            );
+            assert.deepEqual(
+                page.requests.slice(before).filter((host) => host === "API"),
+                [],
+                `${path}: no API request`,
+            );
+        }
+        const keys = await page.evaluate("[...Object.keys(localStorage), ...Object.keys(sessionStorage)]");
+        assert.deepEqual(
+            keys.filter((key) => !STORAGE_KEYS.includes(key)),
+            [],
+        );
+        // The list's page names its own address, on the site's public origin, and no preview of its content.
+        assert.ok(
+            (await page.evaluate("document.querySelector('link[rel=canonical]')?.href")).endsWith(list),
+            "the list's canonical address",
+        );
+    });
+}
+
 const q = (value) => JSON.stringify(value);
 /** What the live mode's request summary calls a host, which it never names. */
 const liveHostName = (host) =>
@@ -764,7 +1190,17 @@ const apiHost = () => (apiOrigin ? new URL(apiOrigin).host : null);
 async function get(path) {
     if (live) return liveGet(base + path);
     const response = await fetch(base + path, { redirect: "manual" });
-    return { status: response.status, text: await response.text() };
+    return { status: response.status, location: response.headers.get("location"), text: await response.text() };
+}
+
+/** Pages answers a page's address with a trailing slash with a 308 to the address without it, on the same site. */
+async function assertRedirected() {
+    for (const [path, target] of Object.entries(vectors.redirected)) {
+        const answer = await get(path);
+        assert.equal(answer.status, 308, path);
+        const location = new URL(answer.location ?? "", base + path);
+        assert.equal(location.origin + location.pathname + location.search, new URL(target, base).href, path);
+    }
 }
 
 /**
@@ -786,7 +1222,11 @@ function liveGet(url) {
                 const chunks = [];
                 response.on("data", (chunk) => chunks.push(chunk));
                 response.on("end", () =>
-                    resolve({ status: response.statusCode, text: Buffer.concat(chunks).toString("utf8") }),
+                    resolve({
+                        status: response.statusCode,
+                        location: response.headers.location ?? null,
+                        text: Buffer.concat(chunks).toString("utf8"),
+                    }),
                 );
                 response.on("error", reject);
             },
@@ -826,8 +1266,9 @@ function journey(name, body, { width = 1440, allowedErrors = null } = {}) {
     });
 }
 
-async function openPage(width, allowedErrors) {
-    const page = await chrome.newPage({ width, height: 900 });
+/** A page in a browser context of its own, or, with [sameContextAs], another tab of that page's context. */
+async function openPage(width, allowedErrors, sameContextAs = null) {
+    const page = await chrome.newPage({ width, height: 900, sameContextAs });
     const siteHost = new URL(base).host;
     const allowedHosts = new Set([siteHost, apiHost(), ...policyHosts].filter(Boolean));
     const log = [];

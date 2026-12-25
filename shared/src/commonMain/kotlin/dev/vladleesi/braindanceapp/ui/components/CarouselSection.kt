@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -22,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -35,15 +37,13 @@ import dev.vladleesi.braindanceapp.resources.home_see_all
 import dev.vladleesi.braindanceapp.resources.home_see_all_description
 import dev.vladleesi.braindanceapp.resources.home_view_all
 import dev.vladleesi.braindanceapp.resources.home_view_all_description
-import dev.vladleesi.braindanceapp.ui.components.home.GameCard
-import dev.vladleesi.braindanceapp.ui.components.home.GameCardModel
-import dev.vladleesi.braindanceapp.ui.components.home.GameCardSkeleton
+import dev.vladleesi.braindanceapp.ui.common.GameCardModel
+import dev.vladleesi.braindanceapp.ui.common.SectionState
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.Dimens
 import dev.vladleesi.braindanceapp.ui.style.background
 import dev.vladleesi.braindanceapp.ui.style.productType
 import dev.vladleesi.braindanceapp.ui.style.text
-import dev.vladleesi.braindanceapp.ui.viewmodels.SectionState
 import org.jetbrains.compose.resources.stringResource
 
 // The chevron icon points left; turned around it is the forward arrow.
@@ -67,6 +67,8 @@ enum class SectionLink {
  * [onSeeAll], the header links to the section's full list in every state, so it never shifts the layout when the items
  * arrive. The title, the cards, and any message are inset by
  * [horizontalPadding], usually the page gutter: the row scrolls through it, so cards slide out at the row's edge.
+ * [itemSpacing] is the gap between items. [rowState], when given, is the loaded row's scroll state, for items that
+ * follow the scrolling, such as a header that stays at the row's start.
  */
 @Suppress("LongParameterList")
 @Composable
@@ -80,11 +82,14 @@ fun <T> CarouselSection(
     onSeeAll: (() -> Unit)? = null,
     sectionLink: SectionLink = SectionLink.SeeAll,
     horizontalPadding: Dp = Dimens.space4,
+    itemSpacing: Dp = Dimens.space3,
+    rowState: LazyListState? = null,
     content: LazyListScope.(items: List<T>) -> Unit,
 ) {
     Crossfade(targetState = state, modifier = modifier) { target ->
         // Each state has its own list state. Before success it is attached to nothing.
-        val listState = rememberLazyListState()
+        val ownListState = rememberLazyListState()
+        val listState = rowState ?: ownListState
         Column(verticalArrangement = Arrangement.spacedBy(HeaderToRowGap)) {
             CarouselHeader(
                 title = title,
@@ -97,7 +102,7 @@ fun <T> CarouselSection(
                 SectionState.Loading ->
                     LazyRow(
                         horizontalArrangement =
-                            Arrangement.spacedBy(Dimens.space3),
+                            Arrangement.spacedBy(itemSpacing),
                         contentPadding =
                             PaddingValues(
                                 start = horizontalPadding,
@@ -117,7 +122,7 @@ fun <T> CarouselSection(
                         LazyRow(
                             state = listState,
                             horizontalArrangement =
-                                Arrangement.spacedBy(Dimens.space3),
+                                Arrangement.spacedBy(itemSpacing),
                             contentPadding =
                                 PaddingValues(
                                     start = horizontalPadding,
@@ -181,6 +186,7 @@ fun SeeAllButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     sectionLink: SectionLink = SectionLink.SeeAll,
+    color: Color = text,
 ) {
     val viewAll = sectionLink == SectionLink.ViewAll
     val description =
@@ -191,13 +197,14 @@ fun SeeAllButton(
     InlineAction(
         label = AnnotatedString(stringResource(if (viewAll) Res.string.home_view_all else Res.string.home_see_all)),
         onClick = onClick,
+        color = color,
         modifier =
             modifier.semantics { contentDescription = description },
     ) {
         Icon(
             imageVector = ChevronLeft,
             contentDescription = null,
-            tint = text,
+            tint = color,
             modifier = Modifier.size(Dimens.space4).rotate(SEE_ALL_CHEVRON_ROTATION),
         )
     }

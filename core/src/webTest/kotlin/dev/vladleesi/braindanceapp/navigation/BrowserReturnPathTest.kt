@@ -36,7 +36,11 @@ class BrowserReturnPathTest {
     fun everyKindOfAppPageIsKeptInItsCanonicalForm() {
         mapOf(
             "/" to "/",
-            "/account" to "/account",
+            "/settings" to "/settings",
+            "/settings/security" to "/settings/security",
+            // A page saved before the change, or by a tab still running the earlier version, returns to its successor.
+            "/account" to "/settings/security",
+            "/profile" to "/settings",
             "/events" to "/events",
             "/events/3" to "/events/3",
             "/giveaway/2147483647" to "/giveaway/2147483647",
@@ -123,7 +127,7 @@ class BrowserReturnPathTest {
 
     @Test
     fun clearForgetsTheSavedPage() {
-        BrowserReturnPath().save("/profile")
+        BrowserReturnPath().save("/settings")
 
         BrowserReturnPath().clear()
 

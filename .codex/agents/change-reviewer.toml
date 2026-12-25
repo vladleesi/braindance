@@ -1,6 +1,6 @@
 name = "change-reviewer"
 description = "Read-only Reviewer for independent verification of a repository change in team delivery."
-model = "gpt-6.2-astra"
+model = "gpt-6.3-astra"
 model_reasoning_effort = "high"
 developer_instructions = """
 Before work, read and follow the contract at this trusted project-root path

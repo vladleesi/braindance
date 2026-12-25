@@ -9,8 +9,11 @@ import dev.vladleesi.braindanceapp.navigation.routes.CompilationRoute
 import dev.vladleesi.braindanceapp.navigation.routes.EventsRoute
 import dev.vladleesi.braindanceapp.navigation.routes.GameDetailsRoute
 import dev.vladleesi.braindanceapp.navigation.routes.GiveawayDetailsRoute
+import dev.vladleesi.braindanceapp.navigation.routes.LibraryListRoute
 import dev.vladleesi.braindanceapp.navigation.routes.ProfileRoute
+import dev.vladleesi.braindanceapp.navigation.routes.SettingsProfileRoute
 import dev.vladleesi.braindanceapp.navigation.routes.SignInRoute
+import dev.vladleesi.braindanceapp.navigation.routes.UserRoute
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
 import kotlinx.serialization.modules.subclass
@@ -30,10 +33,13 @@ internal val navSerializersModule =
             subclass(ProfileRoute::class)
             subclass(SignInRoute::class)
             subclass(AccountRoute::class)
+            subclass(SettingsProfileRoute::class)
             subclass(GameDetailsRoute::class)
             subclass(GiveawayDetailsRoute::class)
             subclass(EventsRoute::class)
             subclass(CompilationRoute::class)
+            subclass(LibraryListRoute::class)
+            subclass(UserRoute::class)
         }
     }
 

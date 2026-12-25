@@ -100,6 +100,68 @@ class BrowserTokenStoreTest {
         }
 
     @Test
+    fun aSignInWithNoIdsKeepsTheSameAccountsHintsAndAnUpdateThatCarriesThemKeepsThem() =
+        runTest {
+            window.localStorage.setItem("braindance.passkeys", """{"u":"bob","ids":["p1"]}""")
+            val store = BrowserTokenStore()
+
+            store.write(StoredSession("bob", null, "a", 1_800_000_000))
+            assertEquals("""{"u":"bob","ids":["p1"]}""", window.localStorage.getItem("braindance.passkeys"))
+
+            // The session manager hands the store the IDs it knows, which after such a sign-in are the kept ones.
+            store.update(StoredSession("bob", null, "b", 1_800_000_000, passkeyIds = listOf("p1")))
+            assertEquals(listOf("p1"), BrowserTokenStore().read()?.passkeyIds)
+        }
+
+    @Test
+    fun aSignInWithNoIdsForAnotherAccountDropsTheHintsOfTheFirst() =
+        runTest {
+            window.localStorage.setItem("braindance.passkeys", """{"u":"bob","ids":["p1"]}""")
+            val store = BrowserTokenStore()
+
+            store.write(StoredSession("ann", null, "a", 1_800_000_000))
+            store.update(StoredSession("ann", null, "b", 1_800_000_000))
+
+            assertNull(window.localStorage.getItem("braindance.passkeys"))
+        }
+
+    @Test
+    fun aSignOutMarkerIsARecordNotASessionAndOnlyASignInOrItsOwnClearingRemovesIt() =
+        runTest {
+            val store = BrowserTokenStore()
+            store.write(unconfirmedRevoke(null, 1_800_000_000))
+
+            assertEquals("1800000000", window.localStorage.getItem("braindance.signOutPending"))
+            assertNull(window.localStorage.getItem("braindance.signedIn"), "no flag: nobody is signed in")
+            val read = BrowserTokenStore().read()
+            assertEquals(1_800_000_000L, read?.revokeSince)
+            assertEquals("", read?.userId)
+
+            store.clear()
+            assertEquals("1800000000", window.localStorage.getItem("braindance.signOutPending"), "clear leaves it")
+
+            store.write(StoredSession("user", null, "a", 1_800_000_000))
+            assertNull(window.localStorage.getItem("braindance.signOutPending"), "a sign-in removes it")
+
+            store.clear()
+            store.write(unconfirmedRevoke(null, 1_800_000_000))
+            store.clearPendingRevoke()
+            assertNull(window.localStorage.getItem("braindance.signOutPending"))
+            assertNull(BrowserTokenStore().read())
+        }
+
+    @Test
+    fun aSignOutMarkerThatIsNotAPlainNumberIsIgnoredAndRemoved() =
+        runTest {
+            for (bad in listOf("", "-1", "1.5", "abc", "1".repeat(40), "<script>")) {
+                window.localStorage.setItem("braindance.signOutPending", bad)
+
+                assertNull(BrowserTokenStore().read(), "ignored: ${bad.take(20)}")
+                assertNull(window.localStorage.getItem("braindance.signOutPending"), "removed: ${bad.take(20)}")
+            }
+        }
+
+    @Test
     fun aValueForAnotherUserIsIgnoredAndRemoved() =
         runTest {
             window.localStorage.setItem("braindance.signedIn", "user")
@@ -146,5 +208,90 @@ class BrowserTokenStoreTest {
     fun theLockRunsItsBlock() =
         runTest {
             assertEquals(42, BrowserRefreshLock().withLock { 42 })
+        }
+
+    // One account per browser (D24): the shared flag is read fresh, and a page writes it only for its own account.
+
+    @Test
+    fun theSharedAccountIsReadFreshFromTheFlagWhateverThePageRemembers() =
+        runTest {
+            val store = BrowserTokenStore()
+            assertEquals(SharedAccount.None, store.sharedAccount())
+
+            store.write(StoredSession("ann", null, "a", 1_800_000_000))
+            assertEquals("ann", (store.sharedAccount() as SharedAccount.Named).userId)
+
+            // Another tab signs in as bob: this page's memory still says ann, and the flag is what counts.
+            window.localStorage.setItem("braindance.signedIn", "bob")
+            assertEquals("bob", (store.sharedAccount() as SharedAccount.Named).userId)
+
+            window.localStorage.removeItem("braindance.signedIn")
+            assertEquals(SharedAccount.None, store.sharedAccount())
+        }
+
+    @Test
+    fun updatingASessionNeverChangesWhichAccountTheFlagNames() =
+        runTest {
+            val store = BrowserTokenStore()
+            store.write(StoredSession("ann", null, "a", 1_800_000_000))
+            window.localStorage.setItem("braindance.signedIn", "bob")
+
+            store.update(StoredSession("ann", null, "b", 1_800_000_000, label = "Ann", passkeyIds = listOf("p1")))
+
+            assertEquals("bob", window.localStorage.getItem("braindance.signedIn"), "the flag stays bob's")
+            assertNull(window.localStorage.getItem("braindance.passkeys"), "and ann's passkey IDs are not written")
+            assertEquals("b", store.read()?.accessToken, "this page still holds its own token")
+        }
+
+    @Test
+    fun updatingASessionOfTheAccountTheFlagNamesKeepsItsPasskeyIds() =
+        runTest {
+            val store = BrowserTokenStore()
+            store.write(StoredSession("ann", null, "a", 1_800_000_000))
+
+            store.update(StoredSession("ann", null, "b", 1_800_000_000, passkeyIds = listOf("p1")))
+
+            assertEquals("ann", window.localStorage.getItem("braindance.signedIn"))
+            assertEquals("""{"u":"ann","ids":["p1"]}""", window.localStorage.getItem("braindance.passkeys"))
+        }
+
+    @Test
+    fun clearingForAnAccountLeavesAnotherAccountsFlagAlone() =
+        runTest {
+            val store = BrowserTokenStore()
+            store.write(StoredSession("ann", null, "a", 1_800_000_000))
+            window.localStorage.setItem("braindance.signedIn", "bob")
+            window.localStorage.setItem("braindance.passkeys", """{"u":"bob","ids":["p9"]}""")
+
+            store.clearIfAccount("ann")
+
+            assertEquals("bob", window.localStorage.getItem("braindance.signedIn"))
+            assertEquals("""{"u":"bob","ids":["p9"]}""", window.localStorage.getItem("braindance.passkeys"))
+            assertNull(store.read()?.accessToken, "this page forgot its own session")
+
+            store.clearIfAccount("bob")
+            assertNull(window.localStorage.getItem("braindance.signedIn"))
+            assertNull(window.localStorage.getItem("braindance.passkeys"))
+        }
+
+    @Test
+    fun aSignInThatBringsNoIdsKeepsTheOnesRememberedForTheSameAccount() =
+        runTest {
+            window.localStorage.setItem("braindance.signedIn", "bob")
+            window.localStorage.setItem("braindance.passkeys", """{"u":"bob","ids":["p1"]}""")
+
+            BrowserTokenStore().write(StoredSession("bob", null, null, 0))
+
+            assertEquals("""{"u":"bob","ids":["p1"]}""", window.localStorage.getItem("braindance.passkeys"))
+        }
+
+    @Test
+    fun aSignInThatBringsNoIdsDropsTheOnesOfAnotherAccount() =
+        runTest {
+            window.localStorage.setItem("braindance.passkeys", """{"u":"ann","ids":["p1"]}""")
+
+            BrowserTokenStore().write(StoredSession("bob", null, null, 0))
+
+            assertNull(window.localStorage.getItem("braindance.passkeys"))
         }
 }

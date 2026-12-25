@@ -3,11 +3,14 @@
 package dev.vladleesi.braindanceapp.web
 
 import dev.vladleesi.braindanceapp.data.api.clients.BackendClient
+import dev.vladleesi.braindanceapp.data.auth.BrowserTokenStore
 import dev.vladleesi.braindanceapp.data.auth.CredentialPolicy
 import dev.vladleesi.braindanceapp.data.auth.NativeProvider
 import dev.vladleesi.braindanceapp.data.auth.ProviderCredential
 import dev.vladleesi.braindanceapp.data.auth.RefreshLock
 import dev.vladleesi.braindanceapp.data.auth.SessionManager
+import dev.vladleesi.braindanceapp.data.auth.SignedInMarker
+import dev.vladleesi.braindanceapp.data.auth.TokenResponse
 import dev.vladleesi.braindanceapp.navigation.BrowserReturnPath
 import dev.vladleesi.braindanceapp.ui.auth.BrowserAuthReturn
 import dev.vladleesi.braindanceapp.ui.auth.PlatformCredentials
@@ -31,6 +34,8 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import org.koin.core.Koin
+import org.koin.core.module.Module
 import org.koin.dsl.module
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -84,6 +89,18 @@ internal abstract class FacadeTest {
         opened.clear()
     }
 
+    private var appKoin: Koin? = null
+
+    /**
+     * Signs [userId] in on the page's session manager without the sign-in screen, as another sign-in the page was not
+     * told about would. The screen refuses one while an account is signed in (one account per browser), so only the
+     * manager can say what a later sign-in does to what the page holds.
+     */
+    protected suspend fun takeOver(userId: String) {
+        val tokens = TokenResponse(accessToken = "a", expiresIn = 900, sessionId = "s", userId = userId)
+        checkNotNull(appKoin) { "the page has not started its client yet" }.get<SessionManager>().signedIn(tokens)
+    }
+
     /** Disposes [dispose] at the end of the test, so no holder outlives it. */
     protected fun <T> T.alsoDisposeLater(dispose: T.() -> Unit): T = also { opened += { it.dispose() } }
 
@@ -91,8 +108,10 @@ internal abstract class FacadeTest {
         credentials: PlatformCredentials = FakeCredentials(),
         browserReturn: BrowserAuthReturn? = null,
         restored: PageRestore = PageRestore(),
-        preferences: PreferenceStorage = BrowserPreferenceStorage,
+        signedInMarker: () -> SignedInMarker = BrowserTokenStore::signedInMarker,
+        extraModules: List<Module> = emptyList(),
         config: WebConfig = testConfig(),
+        restoreNow: Boolean = true,
         handler: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData,
     ): BraindanceWeb {
         val services =
@@ -100,7 +119,7 @@ internal abstract class FacadeTest {
                 credentials = credentials,
                 returnPath = BrowserReturnPath(),
                 onPageRestored = restored::listen,
-                preferences = preferences,
+                signedInMarker = signedInMarker,
                 pageOrigin = TEST_WEB,
             )
         val engine =
@@ -119,6 +138,7 @@ internal abstract class FacadeTest {
                 single<RefreshLock> { RefreshLock.None }
                 single<HttpClient> {
                     val koin = getKoin()
+                    appKoin = koin
                     val credentialPolicy = get<CredentialPolicy>()
                     BackendClient.build(debugHttpLogging = false, baseUrl = TEST_API, engine = engine) {
                         tokens = { koin.get<SessionManager>() }
@@ -126,7 +146,10 @@ internal abstract class FacadeTest {
                     }
                 }
             }
-        val app = createBraindance(config, services, browserReturn, overrides = listOf(client))
+        val app = createBraindance(config, services, browserReturn, overrides = listOf(client) + extraModules)
+        // The stored session is read as the app starts. A sign-in screen waits for that read and takes no command
+        // before it, so a test that opens the screen at once finds the session known, as a person does.
+        if (restoreNow) dispatcher.scheduler.runCurrent()
         return app.alsoDisposeLater { close() }
     }
 

@@ -1,0 +1,894 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+
+/*
+ * Settings, from the WebSettings boards and the WebM boards beside them. Sizes are the boards' own, text is in rem.
+ * It loads with the Settings page, which holds the public profile, sign-in and security, and appearance.
+ */
+
+/* Layout: the page's title and parts at the left, the part at the right. */
+
+.bd-settings {
+    --bd-page-top: 40px;
+
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 56px;
+}
+
+.bd-settings__aside {
+    position: sticky;
+    top: calc(var(--bd-sticky-top) + 24px);
+    flex: none;
+    width: 224px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.bd-settings__nav {
+    margin: 0 -12px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.bd-settings__nav-link {
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 10px;
+    color: var(--bd-muted);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 0.875rem;
+    font-weight: 500;
+    transition: background-color var(--bd-motion) ease;
+}
+
+.bd-settings__nav-link:hover {
+    background: var(--bd-control);
+    color: var(--bd-text);
+}
+
+.bd-settings__nav-link.is-current {
+    background: var(--bd-control);
+    color: var(--bd-text);
+    font-weight: 600;
+}
+
+.bd-settings__content {
+    flex: 1;
+    min-width: 0;
+    max-width: var(--bd-reading-width);
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+}
+
+/* A part that is one heading and one body, which sit closer than the blocks of a longer part. */
+.bd-settings__section {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.bd-settings__head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.bd-settings__head-text {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.bd-settings__title {
+    font-size: 1.375rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+}
+
+.bd-settings__intro {
+    font-size: 0.875rem;
+    line-height: 1.5;
+    color: var(--bd-muted);
+}
+
+/* Groups and cards */
+
+.bd-settings__group {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.bd-settings__group-title {
+    font-size: 1.0625rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+}
+
+.bd-settings__card {
+    padding: 24px;
+    border-radius: var(--bd-radius-card);
+    background: var(--bd-surface);
+}
+
+.bd-settings__card--rows {
+    padding: 4px 24px;
+}
+
+.bd-settings__note {
+    font-size: 0.8125rem;
+    color: var(--bd-muted);
+}
+
+/* The public profile's form, and the words that say it does not save yet. */
+
+.bd-settings__soon {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 10px;
+    font-size: 0.8125rem;
+    color: var(--bd-muted);
+}
+
+.bd-settings__form {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.bd-settings__photo {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.bd-settings__avatar {
+    width: 72px;
+    height: 72px;
+    font-size: 1.75rem;
+    font-weight: 600;
+}
+
+.bd-settings__avatar--small {
+    width: 52px;
+    height: 52px;
+    font-size: 1.25rem;
+}
+
+.bd-settings__photo-body {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.bd-settings__photo-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.bd-settings__photo-note {
+    font-size: 0.75rem;
+    color: var(--bd-muted);
+}
+
+.bd-settings__counter {
+    font-size: 0.75rem;
+    color: var(--bd-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.bd-settings__prefix {
+    position: absolute;
+    inset: 0 auto 0 16px;
+    display: flex;
+    align-items: center;
+    color: var(--bd-muted);
+    pointer-events: none;
+}
+
+.bd-settings__handle {
+    padding-left: 34px;
+}
+
+.bd-settings__textarea {
+    min-height: 96px;
+    padding: 12px 16px;
+    line-height: 1.5;
+    resize: vertical;
+    display: block;
+}
+
+.bd-settings__actions {
+    padding: 0 6px 6px 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--bd-button-gap);
+}
+
+/* Rows: a name, what it does under it, and a control at the end. */
+
+.bd-settings__row,
+.bd-account-row {
+    box-sizing: border-box;
+    min-height: 76px;
+    padding: 14px 0;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.bd-settings__row + .bd-settings__row,
+.bd-account-row + .bd-account-row {
+    border-top: 1px solid var(--bd-line);
+}
+
+.bd-settings__row-text,
+.bd-account-row__text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.bd-settings__row-title,
+.bd-account-row__title {
+    font-size: 0.9375rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.bd-settings__row-detail,
+.bd-account-row__detail {
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    color: var(--bd-muted);
+    overflow-wrap: anywhere;
+}
+
+.bd-account-row__detail:empty {
+    display: none;
+}
+
+.bd-settings__row-link {
+    flex: none;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--bd-text);
+}
+
+/* Sign-in and security */
+
+.bd-account {
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+}
+
+.bd-account-section {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.bd-account-row .bd-account-row__action.bd-button {
+    flex: none;
+    max-width: 100%;
+    min-height: 40px;
+    padding: 0 16px;
+    font-size: 0.875rem;
+    white-space: nowrap;
+}
+
+.bd-account-row__action--danger {
+    color: var(--bd-danger);
+}
+
+.bd-account-row__tag {
+    flex: none;
+    padding: 3px 10px;
+    font-size: 0.75rem;
+    font-weight: 500;
+}
+
+.bd-account-sign-out {
+    margin-top: -12px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.bd-account-sign-out .bd-button {
+    padding: 0 20px;
+    font-size: 0.875rem;
+}
+
+.bd-account-delete {
+    padding-top: 24px;
+    border-top: 1px solid var(--bd-line);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 24px;
+}
+
+.bd-account-delete__text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.bd-account-delete__title {
+    font-size: 0.9375rem;
+    font-weight: 600;
+}
+
+.bd-account-failed {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+}
+
+.bd-account-failed__icon {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: var(--bd-control);
+    color: var(--bd-muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* A guest's invitation to sign in */
+
+.bd-settings__guest {
+    padding: 24px;
+    border-radius: var(--bd-radius-card);
+    background: var(--bd-surface);
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.bd-settings__guest-who {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.bd-settings__guest-text {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.bd-settings__guest .bd-settings__avatar {
+    width: 64px;
+    height: 64px;
+}
+
+.bd-settings__card-name {
+    min-width: 0;
+    font-size: 1.0625rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.bd-settings__guest .bd-settings__card-name {
+    font-size: 1.25rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+}
+
+.bd-settings__account-note {
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    color: var(--bd-muted);
+}
+
+.bd-settings__guest .bd-settings__account-note {
+    font-size: 0.875rem;
+}
+
+.bd-settings__guest-action {
+    align-self: flex-start;
+}
+
+/* Appearance: the three theme previews. Each preview draws its own theme's colours, whatever theme shows. */
+
+.bd-theme-cards {
+    padding: 0 6px 6px 0;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.bd-theme-card {
+    position: relative;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.bd-theme-card__input {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+}
+
+.bd-theme-card__preview {
+    width: 100%;
+    height: 120px;
+    border-radius: var(--bd-radius-row);
+    outline: 1px solid var(--bd-line);
+    overflow: hidden;
+    display: flex;
+    transition: box-shadow var(--bd-motion) ease;
+}
+
+.bd-theme-card:hover .bd-theme-card__preview {
+    outline-color: var(--bd-muted);
+}
+
+/* The chosen theme wears the trail a primary button rests with, static and with no hover change. */
+.bd-theme-card.is-checked .bd-theme-card__preview {
+    outline-color: var(--bd-line);
+    box-shadow: var(--bd-trail-sm);
+}
+
+/* Forced colours drop shadows, so the chosen preview is outlined instead. */
+@media (forced-colors: active) {
+    .bd-theme-card.is-checked .bd-theme-card__preview {
+        outline: 2px solid CanvasText;
+    }
+}
+
+.bd-theme-card__input:focus-visible + .bd-theme-card__preview {
+    outline: 2px solid var(--bd-focus);
+    outline-offset: 3px;
+}
+
+.bd-theme-card__label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.875rem;
+    font-weight: 500;
+}
+
+.bd-theme-card.is-checked .bd-theme-card__label {
+    font-weight: 600;
+}
+
+.bd-theme-card__dot {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    border: 2px solid var(--bd-line);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.bd-theme-card__dot::after {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--bd-text);
+    opacity: 0;
+}
+
+.bd-theme-card.is-checked .bd-theme-card__dot {
+    border-color: var(--bd-text);
+}
+
+.bd-theme-card.is-checked .bd-theme-card__dot::after {
+    opacity: 1;
+}
+
+/* Forced colours drop backgrounds, so the chosen dot is drawn in the system's text colour. */
+@media (forced-colors: active) {
+    .bd-theme-card__dot::after {
+        forced-color-adjust: none;
+        background: CanvasText;
+    }
+}
+
+.bd-mini {
+    flex: 1;
+    min-width: 0;
+    padding: 10px;
+    display: flex;
+    gap: 6px;
+    overflow: hidden;
+    --mini-bg: #0a0d14;
+    --mini-side: #070a10;
+    --mini-fill: #1b202b;
+
+    background: var(--mini-bg);
+}
+
+.bd-mini--light {
+    --mini-bg: #f4f6fa;
+    --mini-side: #e1e5ec;
+    --mini-fill: #e8ebf1;
+}
+
+.bd-mini__side {
+    flex: none;
+    width: 14px;
+    border-radius: 4px;
+    background: var(--mini-side);
+}
+
+.bd-mini__main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.bd-mini__line {
+    width: 70%;
+    height: 8px;
+    border-radius: 4px;
+    background: var(--mini-fill);
+}
+
+.bd-mini__hero {
+    flex: 1;
+    border-radius: 6px;
+    background: #0a0d14;
+    outline: 1px solid var(--mini-fill);
+}
+
+.bd-mini__tiles {
+    display: flex;
+    gap: 5px;
+}
+
+.bd-mini__tiles span {
+    flex: 1;
+    height: 22px;
+    border-radius: 3px;
+    background: var(--mini-fill);
+}
+
+/* Phones: the list of parts, then a part below its bar. */
+
+.bd-settings--phone {
+    --bd-page-top: 8px;
+    --bd-page-gap: 24px;
+    --bd-after-bar: 8px;
+
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--bd-page-gap);
+}
+
+.bd-settings--phone .bd-settings__guest {
+    padding: 16px;
+}
+
+.bd-settings--phone .bd-settings__guest-action {
+    align-self: stretch;
+    margin-right: 6px;
+    min-height: 52px;
+    font-size: 1rem;
+}
+
+.bd-settings--phone .bd-settings__form {
+    padding: 0;
+    background: none;
+    gap: 20px;
+}
+
+.bd-settings--phone .bd-settings__avatar {
+    width: 64px;
+    height: 64px;
+    font-size: 1.625rem;
+}
+
+/* WebMSettingsProfile: Change photo is 40px tall with 16px of padding, and Remove is a text button with 8px. */
+.bd-settings--phone .bd-settings__photo-actions .bd-button {
+    min-height: 40px;
+    padding-inline: 16px;
+}
+
+.bd-settings--phone .bd-settings__photo-actions .bd-button--ghost {
+    padding-inline: 8px;
+}
+
+/*
+ * The account and guest cards (WebMSettings, WebMSettingsGuest) keep the 52px picture of the board, and the guest's
+ * name is 18px.
+ */
+.bd-settings--phone .bd-settings__avatar--small,
+.bd-settings--phone .bd-settings__guest .bd-settings__avatar {
+    width: 52px;
+    height: 52px;
+    font-size: 1.25rem;
+}
+
+.bd-settings--phone .bd-settings__guest .bd-settings__card-name {
+    font-size: 1.125rem;
+}
+
+.bd-settings--phone .bd-settings__card--rows {
+    padding: 4px 16px;
+}
+
+.bd-settings--phone .bd-settings__actions {
+    flex-direction: column;
+    gap: 12px;
+}
+
+.bd-settings--phone .bd-settings__actions .bd-button {
+    width: 100%;
+    min-height: 52px;
+    font-size: 1rem;
+}
+
+.bd-settings--phone .bd-settings__actions .bd-button--primary {
+    width: calc(100% - 6px);
+}
+
+/* With nothing typed, Discard has nothing to undo: a phone leaves it out, as WebMSettingsProfile draws the page. */
+.bd-settings--phone .bd-settings__discard--idle {
+    display: none;
+}
+
+.bd-settings--phone .bd-account {
+    gap: 24px;
+}
+
+.bd-settings--phone .bd-account-delete {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px 16px;
+}
+
+/* The list of parts */
+
+.bd-settings__root {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+.bd-settings__account {
+    padding: 16px;
+    border-radius: var(--bd-radius-card);
+    background: var(--bd-surface);
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.bd-settings__account-text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.bd-settings__chevron,
+.bd-settings__external {
+    flex: none;
+    color: var(--bd-muted);
+}
+
+.bd-settings__list-section {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.bd-settings__label {
+    padding: 0 4px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--bd-muted);
+}
+
+.bd-settings__part {
+    box-sizing: border-box;
+    min-height: 64px;
+    padding: 10px 0;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.bd-settings__part + .bd-settings__part {
+    border-top: 1px solid var(--bd-line);
+}
+
+.bd-settings__tile {
+    flex: none;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: var(--bd-control);
+    color: var(--bd-muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.bd-settings__part-text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.bd-settings__part-title {
+    font-size: 0.9375rem;
+    font-weight: 600;
+}
+
+.bd-settings__segments .bd-theme {
+    width: 100%;
+    padding: 3px;
+}
+
+.bd-settings__segments .bd-theme__slot {
+    flex: 1;
+}
+
+.bd-settings__segments .bd-theme__option {
+    flex: 1;
+    min-height: 48px;
+    padding-inline: 12px;
+    justify-content: center;
+    gap: 8px;
+    font-size: 0.875rem;
+}
+
+.bd-settings__segments .bd-theme__option.is-checked {
+    font-weight: 600;
+}
+
+.bd-settings__list {
+    padding: 4px 16px;
+}
+
+.bd-settings__link {
+    min-height: 52px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 0.9375rem;
+    font-weight: 500;
+}
+
+.bd-settings__link + .bd-settings__link {
+    border-top: 1px solid var(--bd-line);
+}
+
+.bd-settings__link-label {
+    flex: 1;
+    min-width: 0;
+}
+
+.bd-settings__link-detail {
+    font-size: 0.8125rem;
+    font-weight: 400;
+    color: var(--bd-muted);
+}
+
+.bd-settings__youtube {
+    min-height: 48px;
+    padding: 0 16px;
+    border-radius: var(--bd-radius-pill);
+    background: var(--bd-control);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    transition: background-color var(--bd-motion) ease;
+}
+
+.bd-settings__youtube:hover {
+    background: var(--bd-control-hover);
+}
+
+.bd-settings__youtube-name {
+    flex: 1;
+}
+
+.bd-settings__pills {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.bd-settings__pill {
+    min-height: 38px;
+    padding: 0 14px;
+    border: 1px solid var(--bd-line);
+    border-radius: var(--bd-radius-pill);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    transition: background-color var(--bd-motion) ease;
+}
+
+.bd-settings__pill:hover {
+    background: var(--bd-control);
+}
+
+.bd-settings__pill .bd-arrow {
+    color: var(--bd-muted);
+}
+
+.bd-settings__sign-out.bd-button {
+    min-height: 48px;
+    font-size: 0.9375rem;
+}
+
+.bd-settings__version {
+    text-align: center;
+    font-size: 0.8125rem;
+    color: var(--bd-muted);
+}
+
+/* What a switch says when it did not save, and what a failed save says about the form as a whole. */
+.bd-settings__row-problem {
+    color: var(--bd-danger);
+    font-size: 0.8125rem;
+}
+
+.bd-settings__row-problem:empty {
+    display: none;
+}
+
+.bd-settings__form-error {
+    margin: 0;
+    color: var(--bd-danger);
+    font-size: 0.875rem;
+}
+
+/*
+ * The way from Settings to the profile others see: "View profile" at the end of the heading on a computer, "View" in
+ * the phone's top bar (WebSettings, WebMSettingsProfile).
+ */
+.bd-settings__view {
+    flex: none;
+    min-block-size: 44px;
+    margin-block-end: -10px;
+    color: var(--bd-text);
+    font-weight: 600;
+}
+
+.bd-settings--phone .bd-settings__view {
+    margin-block-end: 0;
+    padding-inline: 4px;
+}

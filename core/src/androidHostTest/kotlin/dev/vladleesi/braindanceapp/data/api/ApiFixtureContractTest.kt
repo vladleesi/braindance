@@ -5,8 +5,9 @@ package dev.vladleesi.braindanceapp.data.api
 import dev.vladleesi.braindanceapp.data.api.clients.BackendClient
 import dev.vladleesi.braindanceapp.data.api.fixtures.API_FIXTURES_BASE_URL
 import dev.vladleesi.braindanceapp.data.api.fixtures.createApiFixtureEngine
-import dev.vladleesi.braindanceapp.data.repository.GameSearchRepo
-import dev.vladleesi.braindanceapp.data.repository.HomeRepo
+import dev.vladleesi.braindanceapp.data.games.GameSearchRepo
+import dev.vladleesi.braindanceapp.data.games.HomeRepo
+import dev.vladleesi.braindanceapp.data.profile.ProfileRepository
 import io.ktor.client.plugins.expectSuccess
 import io.ktor.client.request.get
 import io.ktor.client.request.parameter
@@ -16,6 +17,7 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -62,6 +64,7 @@ class ApiFixtureContractTest {
             gameIds += LINK_ONLY_GAME_IDS
             openEveryGame(gameIds)
             for (giveaway in get("v1/giveaways").jsonArray) get("v1/giveaways/${giveaway.idText()}")
+            openEveryProfile()
 
             val gameAndGiveawayOperations =
                 contract.operations.filter {
@@ -98,6 +101,14 @@ class ApiFixtureContractTest {
                     "v1/games/this-week" to listOf("page" to "1"),
                     "v1/games/anticipated" to listOf("page" to "2", "pageSize" to "21"),
                     "v1/events/games" to listOf("id" to "0"),
+                    "v1/profiles/nobody_here" to emptyList(),
+                    "v1/profiles/pixel_moth/games" to listOf("status" to "wishlist"),
+                    "v1/profiles/pixel_moth/games" to listOf("cursor" to "abc"),
+                    "v1/profiles/pixel_moth/games" to listOf("limit" to "101"),
+                    "v1/profiles/pixel_moth/wishlist" to listOf("sort" to "list"),
+                    "v1/profiles/pixel_moth/lists/3f2a1c4e-8b7d-4e21-9a55-0c1d2e3f4a99" to emptyList(),
+                    "v1/profiles/busy_bee" to emptyList(),
+                    "v1/profiles/broken_lamp" to emptyList(),
                     "v1/giveaways/abc" to emptyList(),
                     "v1/giveaways/$UNKNOWN_ID" to emptyList(),
                 )
@@ -116,6 +127,40 @@ class ApiFixtureContractTest {
                 )
             }
         }
+
+    /** Reads every tab of the sample profile page by page, with the page size the client sends. */
+    private suspend fun openEveryProfile() {
+        val limit = "${ProfileRepository.PAGE_SIZE}"
+        val overview = get("v1/profiles/pixel_moth").jsonObject
+        val listId =
+            overview
+                .getValue("lists")
+                .jsonObject
+                .getValue("items")
+                .jsonArray
+                .first()
+                .idText()
+        walk("v1/profiles/pixel_moth/games", listOf("sort" to "added", "limit" to limit))
+        walk("v1/profiles/pixel_moth/games", listOf("status" to "playing", "sort" to "name", "limit" to limit))
+        walk("v1/profiles/pixel_moth/wishlist", listOf("sort" to "release", "limit" to limit))
+        walk("v1/profiles/pixel_moth/lists", listOf("limit" to limit))
+        walk("v1/profiles/pixel_moth/lists/$listId", listOf("sort" to "list", "limit" to limit))
+        get("v1/profiles/quiet_owl")
+    }
+
+    /** Follows `next_cursor` until the last page. */
+    private suspend fun walk(
+        path: String,
+        query: List<Pair<String, String>>,
+    ) {
+        var cursor: String? = null
+        var pages = 0
+        do {
+            val body = get(path, query + listOfNotNull(cursor?.let { "cursor" to it })).jsonObject
+            cursor = body.getValue("next_cursor").let { if (it is JsonNull) null else it.jsonPrimitive.content }
+            pages++
+        } while (cursor != null && pages <= MAX_PAGES)
+    }
 
     /** Opens every game and what its page links to: recommendations, family members, and the canonical game. */
     private suspend fun openEveryGame(start: Set<Int>) {

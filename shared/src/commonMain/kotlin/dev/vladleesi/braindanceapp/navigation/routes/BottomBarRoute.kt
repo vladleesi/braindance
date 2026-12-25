@@ -18,11 +18,11 @@ import dev.vladleesi.braindanceapp.resources.navigation_home
 import dev.vladleesi.braindanceapp.resources.navigation_library
 import dev.vladleesi.braindanceapp.resources.navigation_news
 import dev.vladleesi.braindanceapp.resources.navigation_releases
-import dev.vladleesi.braindanceapp.ui.screens.DiscoverScreen
-import dev.vladleesi.braindanceapp.ui.screens.HomeScreen
-import dev.vladleesi.braindanceapp.ui.screens.LibraryScreen
-import dev.vladleesi.braindanceapp.ui.screens.NewsScreen
-import dev.vladleesi.braindanceapp.ui.screens.ReleasesScreen
+import dev.vladleesi.braindanceapp.ui.discover.DiscoverScreen
+import dev.vladleesi.braindanceapp.ui.home.HomeScreen
+import dev.vladleesi.braindanceapp.ui.library.LibraryScreen
+import dev.vladleesi.braindanceapp.ui.news.NewsScreen
+import dev.vladleesi.braindanceapp.ui.releases.ReleasesScreen
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 import org.jetbrains.compose.resources.StringResource

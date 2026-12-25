@@ -3,6 +3,7 @@
 package dev.vladleesi.braindanceapp
 
 import android.content.Intent
+import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -16,24 +17,40 @@ import dev.vladleesi.kmpsharekit.ShareKit
 
 class MainActivity : ComponentActivity() {
     private val appLinks = AppLinkInbox()
+    private var lightTheme = false
+    private var lightStatusBarIcons = true
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        applySystemBarTheme(lightTheme = false)
+        applySystemBars()
         // A recreated activity keeps its launch intent but restores its own navigation, so only a fresh start opens
         // the link it was launched with.
         val launchLink = if (savedInstanceState == null) intent.appLink() else null
         setContent {
-            BraindanceApp(launchLink = launchLink, appLinks = appLinks, onLightThemeChanged = ::applySystemBarTheme)
+            BraindanceApp(
+                launchLink = launchLink,
+                appLinks = appLinks,
+                onLightThemeChanged = { light ->
+                    lightTheme = light
+                    applySystemBars()
+                },
+                onLightStatusBarIconsChanged = { light ->
+                    lightStatusBarIcons = light
+                    applySystemBars()
+                },
+            )
         }
         // The Compose root paints every pixel opaque, so the theme's window background would be one more hidden
         // full-screen fill each frame. The starting window still shows the theme background during launch.
         window.setBackgroundDrawable(null)
     }
 
-    private fun applySystemBarTheme(lightTheme: Boolean) {
+    // The screens draw under the status bar, as on iOS, so a hero's art reaches the top of the screen. A status bar
+    // background would hide it, so only the icons change: light in the dark theme and over a hero's art. The
+    // navigation bar keeps the chrome color.
+    private fun applySystemBars() {
         val chrome = if (lightTheme) LightAppColors.navBar.toArgb() else DarkAppColors.navBar.toArgb()
-        val style =
+        val navigationBarStyle =
             if (lightTheme) {
                 SystemBarStyle.light(
                     chrome,
@@ -42,7 +59,13 @@ class MainActivity : ComponentActivity() {
             } else {
                 SystemBarStyle.dark(chrome)
             }
-        enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+        val statusBarStyle =
+            if (lightStatusBarIcons) {
+                SystemBarStyle.dark(Color.TRANSPARENT)
+            } else {
+                SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+            }
+        enableEdgeToEdge(statusBarStyle = statusBarStyle, navigationBarStyle = navigationBarStyle)
     }
 
     // A link opened while this activity is on top of its task, including from the background, keeps the running app

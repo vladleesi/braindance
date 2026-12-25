@@ -144,6 +144,30 @@ class ApiContractCompatibilityTest {
         )
     }
 
+    @Test
+    fun aLowerBodyLimitIsANarrowedRequest() {
+        val document = read(working)
+        val syncBody = arrayOf("paths", "/v1/me/library/sync", "post", "requestBody")
+        val syncFinding = "request-constraint-narrowed POST /v1/me/library/sync $MAX_BODY_BYTES_KEY"
+        val listsFinding = "request-constraint-narrowed POST /v1/me/lists $MAX_BODY_BYTES_KEY"
+
+        fun withSyncLimit(bytes: Long) = document.edit(*syncBody) { it.with(MAX_BODY_BYTES_KEY, JsonPrimitive(bytes)) }
+
+        // The working contract is the baseline: a sync limit of 256 KiB there, and any lower one is narrowed.
+        assertEquals(listOf(syncFinding), ContractCompatibility(document, withSyncLimit(131_072)).findings())
+        assertEquals(emptyList(), ContractCompatibility(document, withSyncLimit(524_288)).findings())
+        val lowerRoot = ContractCompatibility(document, document.with(MAX_BODY_BYTES_KEY, JsonPrimitive(8_192)))
+        val lowerRootFindings = lowerRoot.findings()
+        assertTrue(listsFinding in lowerRootFindings, "$lowerRootFindings")
+        assertTrue(syncFinding !in lowerRootFindings, "sync names its own limit: $lowerRootFindings")
+        // A baseline that names no limit has nothing to narrow, as the released 1.2.0 contract.
+        val unlimited = document.edit(*syncBody) { JsonObject(it - MAX_BODY_BYTES_KEY) }
+        assertEquals(
+            emptyList(),
+            ContractCompatibility(JsonObject(unlimited - MAX_BODY_BYTES_KEY), document).findings(),
+        )
+    }
+
     private fun read(file: File) = Json.parseToJsonElement(file.readText()).jsonObject
 
     private fun JsonObject.with(
@@ -214,6 +238,7 @@ class ContractCompatibility(
             add("security-added", at)
         }
         parameters(at, before, after)
+        bodyLimit(at, before, after)
         val oldBody = before["requestBody"]?.jsonObject
         val newBody = after["requestBody"]?.jsonObject
         when {
@@ -240,6 +265,29 @@ class ContractCompatibility(
             }
         }
     }
+
+    /** A lower limit refuses a body an installed app could send. A baseline that names none has nothing to narrow. */
+    private fun bodyLimit(
+        at: Operation,
+        before: JsonObject,
+        after: JsonObject,
+    ) {
+        val oldLimit = bodyLimitOf(old, before)
+        val newLimit = bodyLimitOf(new, after)
+        if (oldLimit != null && newLimit != null && newLimit < oldLimit) {
+            add("request-constraint-narrowed", at, pointer = MAX_BODY_BYTES_KEY)
+        }
+    }
+
+    /** The limit [operation]'s requestBody sets, else [document]'s, in bytes. */
+    private fun bodyLimitOf(
+        document: JsonObject,
+        operation: JsonObject,
+    ): Long? =
+        (operation["requestBody"]?.jsonObject?.get(MAX_BODY_BYTES_KEY) ?: document[MAX_BODY_BYTES_KEY])
+            ?.jsonPrimitive
+            ?.content
+            ?.toLong()
 
     private fun parameters(
         at: Operation,

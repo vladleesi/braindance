@@ -26,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
@@ -58,16 +59,18 @@ const val COVER_ASPECT_RATIO = 3f / 4f
 
 private const val HOVER_IMAGE_SCALE = 1.04f
 private const val HOVER_ANIMATION_MILLIS = 150
-private const val MISSING_COVER_TITLE_LINES = 4
+private const val PLATE_TITLE_LINES = 2
 
 /**
  * Card artwork at a fixed [aspectRatio], decoded at its displayed size and memory-cached under [memoryCacheKey]. It
  * shows the card's [interactionSource] state: the theme ripple for press, a slight zoom on mouse hover unless
- * [withEcho] is set, and the focus ring for keyboard focus. [overlay] draws over the image.
+ * [withEcho] is set, and the focus ring for keyboard focus. [overlay] draws over the image. The corners are [shape].
  *
- * Some games have no cover, and an image can fail to load; the tile then shows [contentDescription], the card's
- * title, so it never looks as if it were still loading. A failed load is tried again up to twice first
- * ([CoverRetries]), and the tile keeps its neutral placeholder meanwhile.
+ * Some games have no cover, and an image can fail to load. The tile then shows the [FallbackPlate], wide for art wider
+ * than tall and a cover's version picked by [memoryCacheKey] otherwise, with [contentDescription] as its text, so it
+ * never looks as if it were still loading. With [titleOnPlate], for a card that shows no title beside its art, the
+ * plate carries the title too. A failed load is tried again up to twice first ([CoverRetries]), and the
+ * tile keeps its neutral placeholder meanwhile.
  */
 @Composable
 fun CardCover(
@@ -77,8 +80,10 @@ fun CardCover(
     aspectRatio: Float,
     interactionSource: MutableInteractionSource,
     modifier: Modifier = Modifier,
+    shape: Shape = CornerShapes.small,
     contentScale: ContentScale = ContentScale.Crop,
     withEcho: Boolean = false,
+    titleOnPlate: Boolean = false,
     overlay: @Composable BoxScope.() -> Unit = {},
 ) {
     val hovered by interactionSource.collectIsHoveredAsState()
@@ -94,13 +99,19 @@ fun CardCover(
             modifier
                 .fillMaxWidth()
                 .aspectRatio(aspectRatio)
-                .focusRing(focused, CornerShapes.small)
-                .clip(CornerShapes.small)
+                .focusRing(focused, shape)
+                .clip(shape)
                 .background(secondary)
                 .indication(interactionSource, LocalIndication.current),
     ) {
         if (imageUrl.isBlank() || retries.failed) {
-            MissingCoverTitle(title = contentDescription)
+            FallbackPlate(
+                seed = memoryCacheKey,
+                contentDescription = contentDescription.toContentDescription(),
+                wide = aspectRatio > 1f,
+                modifier = Modifier.fillMaxSize(),
+            )
+            if (titleOnPlate) PlateTitle(title = contentDescription)
         } else {
             AsyncImage(
                 model =
@@ -122,17 +133,20 @@ fun CardCover(
     }
 }
 
-/** The title in place of missing artwork: quiet, centered, and cut short when the tile is small. */
+/**
+ * The title on the plate of a card that shows none beside its art: quiet, at the foot clear of the slashes, and cut
+ * short when the tile is small.
+ */
 @Composable
-private fun BoxScope.MissingCoverTitle(title: String) {
+private fun BoxScope.PlateTitle(title: String) {
     Text(
         text = title,
         style = MaterialTheme.typography.caption,
         color = secondaryText,
         textAlign = TextAlign.Center,
-        maxLines = MISSING_COVER_TITLE_LINES,
+        maxLines = PLATE_TITLE_LINES,
         overflow = TextOverflow.Ellipsis,
-        modifier = Modifier.align(Alignment.Center).padding(Dimens.space2),
+        modifier = Modifier.align(Alignment.BottomCenter).padding(Dimens.space3),
     )
 }
 

@@ -1,17 +1,21 @@
 # Git operations
 
-- Use a concise, descriptive subject in the repository's adopted style. Consult
-  local instructions, tooling, or relevant history when the style is unclear.
-- If a change is large and the project reviews commits or pull requests
-  individually, propose splitting it along dependency boundaries. Every commit
-  must build and pass the checks the project runs per commit. Do not split one
-  logical change only to meet a size target; report when a split is impractical.
-- Commit regenerated artifacts (profiles, snapshot baselines, generated code) apart
-  from hand-written changes and name the generator, unless the hand-written commit
-  needs them to build or pass checks. Keep a lockfile with the manifest change
-  that requires it.
-- Under Conventional Commits, classify the whole diff. Split independent types
-  where practical and mark and describe incompatible changes.
+- Write concise, descriptive subjects in project style. Check instructions,
+  tooling or history if unclear.
+- For large changes reviewed per commit or PR, propose splits by dependency,
+  never by size alone. Explain impractical splits. Each commit must build and
+  pass its required checks.
+- Commit regenerated artifacts separately and name the generator unless needed
+  for the hand-written commit to build or pass checks. Keep lockfiles with
+  corresponding manifest changes.
+- Before rebuilding commits from snapshots or partial staging, replay them in
+  a disposable clone. Compare the final tree with the intended tree, including
+  deletions, modes and symlinks.
+- Under Conventional Commits, classify the whole diff, split independent types
+  where practical and mark and describe breaking changes.
+- Make commits and PRs self-contained. State limitations directly. Link only
+  accessible material, never ignored, local or private notes. Reserve risks
+  headings for risks and rollout steps.
 
 ## Braindance
 
@@ -19,7 +23,7 @@
   behavior or generator change. Reference the journey and source commit; both can ship in the same weekly release.
 - On push-only tasks, stop after reporting the result. Fetch remote refs only by request or under an agreed workflow.
 - Local commands for the CI checks a build skips:
-  - Android: `connectedCheck` on the API 24 and API 35 emulators with CI's Nexus 6 profile.
+  - Android: `connectedCheck` on the API 24, 28, 31, 34, 35, 36 and 37.0 emulators with CI's Nexus 6 profile.
   - Workflows: `uvx zizmor --offline --min-severity medium .` and
     `docker run --rm -v "$PWD":/repo -w /repo rhysd/actionlint:1.7.12 -no-color`.
   - Changed packages in `kotlin-js-store/yarn.lock` or `webApp/package-lock.json`:

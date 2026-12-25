@@ -5,10 +5,11 @@
 
 `site` compares what the address serves with the distribution: the commit in build-info.json, the shell's asset
 references and content security policy, the entry module's bytes and headers, the `_headers` rules for every page, a
-fixed page, a game page through the edge worker, the 404 page, the App Links file, Pages' private files, and the robots
-rules. On staging it also checks that Cloudflare Access refuses a request without the service token (ACCESS_ID and
-ACCESS_SECRET, which are sent to the site and nowhere else). With `--after-rollback FILE` it checks instead that the
-site serves the deployment that FILE recorded before this one, with the checks that need no distribution.
+fixed page, the legal pages and the email logo, a game page through the edge worker, the 404 page, the App Links file,
+Pages' private files, and the robots rules. On staging it also checks that Cloudflare Access refuses a request without
+the service token (ACCESS_ID and ACCESS_SECRET, which are sent to the site and nowhere else). With
+`--after-rollback FILE` it checks instead that the site serves the deployment that FILE recorded before this one, with
+the checks that need no distribution.
 
 `api-version` reads the API origin from the distribution's content security policy (or the served page's, with
 `--site`), asks the API's /health for its version, and compares it with `x-min-backend-version` in the API contract. An
@@ -57,7 +58,15 @@ NO_INDEX_META = '<meta name="robots" content="noindex">'
 STYLESHEET = re.compile(r'<link rel="stylesheet" href="([^"]+)">')
 # The checks that compare the served deployment with this one. The others hold for any healthy deployment.
 PROPAGATION_CHECKS = ("build-info", "shell", "entry-asset")
-GENERIC_CHECKS = ("headers", "pages", "worker", "not-found", "assetlinks", "private-files", "robots")
+GENERIC_CHECKS = ("headers", "pages", "legal", "worker", "not-found", "assetlinks", "private-files", "robots")
+# The privacy policy, the services list and the terms, by the address they are served at and their file in the
+# distribution, and the logo that every account email loads. Released apps and old emails link to these addresses.
+LEGAL_PAGES = {
+    "/privacy/": "privacy/index.html",
+    "/privacy/services/": "privacy/services/index.html",
+    "/terms/": "terms/index.html",
+}
+EMAIL_LOGO = "/email/braindance-wordmark.png"
 
 # Replaced by the tests, which do not wait.
 sleep = time.sleep
@@ -234,6 +243,8 @@ class Expected:
     entry_headers: list = field(default_factory=list)
     root_headers: list = field(default_factory=list)
     sign_in_title: str = None
+    legal_titles: dict = None
+    logo_sha256: str = None
     not_found_title: str = None
     not_found_stylesheet: str = None
     assetlinks: object = None
@@ -268,6 +279,13 @@ def from_distribution(dist, commit):
     not_found_title = title(not_found)
     if not sign_in_title or not not_found_title or NO_INDEX_META not in not_found:
         raise UsageError("sign-in.html needs a title, and 404.html a title and noindex.")
+    legal_titles = {address: title(read_text(dist / file, file)) for address, file in LEGAL_PAGES.items()}
+    if not all(legal_titles.values()):
+        raise UsageError("Each legal page needs a title.")
+    try:
+        logo_bytes = (dist / EMAIL_LOGO.lstrip("/")).read_bytes()
+    except OSError as error:
+        raise UsageError("The distribution has no email logo.") from error
     return Expected(
         commit=commit,
         assets=asset_references(shell),
@@ -277,6 +295,8 @@ def from_distribution(dist, commit):
         entry_headers=rules.get("/assets/*", []),
         root_headers=rules.get("/*", []),
         sign_in_title=sign_in_title,
+        legal_titles=legal_titles,
+        logo_sha256=hashlib.sha256(logo_bytes).hexdigest(),
         not_found_title=not_found_title,
         not_found_stylesheet=stylesheet.group(1) if stylesheet else None,
         assetlinks=assetlinks,
@@ -373,6 +393,22 @@ def check_pages(site, expected):
     return Result("pages", "PASS", "a fixed page is served with its own title")
 
 
+def check_legal(site, expected):
+    """The three legal pages answer 200 with the distribution's titles, and the email logo has the built bytes."""
+    for address, expected_title in expected.legal_titles.items():
+        answer, failed = asked("legal", site, address)
+        if failed:
+            return failed
+        if answer.status != 200 or title(answer.text()) != expected_title:
+            return Result("legal", "FAIL", f"{address} answered HTTP {answer.status} without its title")
+    answer, failed = asked("legal", site, EMAIL_LOGO)
+    if failed:
+        return failed
+    if answer.status != 200 or hashlib.sha256(answer.body).hexdigest() != expected.logo_sha256:
+        return Result("legal", "FAIL", f"the email logo answered HTTP {answer.status} without the built bytes")
+    return Result("legal", "PASS", "the legal pages are served with their titles, and the email logo is unchanged")
+
+
 def is_not_found_page(answer, expected, exact_title):
     text = answer.text()
     if answer.status != 404 or NO_INDEX_META not in text:
@@ -456,6 +492,7 @@ CHECKS = {
     "entry-asset": check_entry_asset,
     "headers": check_headers,
     "pages": check_pages,
+    "legal": check_legal,
     "worker": check_worker,
     "not-found": check_not_found,
     "assetlinks": check_assetlinks,

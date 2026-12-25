@@ -10,6 +10,7 @@ import { strings } from "../../strings";
 import { type FocusedStep, FocusedStepContext } from "./FocusedStep";
 import { Footer } from "./Footer";
 import { BottomNav, DesktopHeader, MobileHeader } from "./Headers";
+import { LibraryNoticeBridge } from "./LibraryNoticeBridge";
 import { useToast } from "./Toast";
 import { DESKTOP_QUERY, useMediaQuery } from "./useMediaQuery";
 
@@ -29,6 +30,7 @@ export function Shell() {
             <div className="bd-app">
                 <SkipLink />
                 <SignedOutNotice />
+                <LibraryNoticeBridge />
                 {desktop ? (
                     <DesktopHeader frame={frame} onClose={step?.close} />
                 ) : (

@@ -2,20 +2,19 @@
 
 package dev.vladleesi.braindanceapp.web
 
-import dev.vladleesi.braindanceapp.ui.components.home.GameCardLabel
-import dev.vladleesi.braindanceapp.ui.components.home.GameCardModel
+import dev.vladleesi.braindanceapp.ui.common.GameCardModel
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runCurrent
-import kotlinx.datetime.DayOfWeek
-import kotlinx.datetime.LocalDate
+import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
-import kotlinx.datetime.number
+import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
@@ -111,13 +110,18 @@ internal class BrowsePagesTest : FacadeTest() {
         }
 
     @Test
-    fun homeLabelsTheWeeksGamesFromKotlin() =
+    fun homeGroupsTheWeeksGamesByDayInKotlin() =
         runFacadeTest {
             val releaseSeconds = today.atStartOfDayIn(TimeZone.UTC).epochSeconds
+            val laterSeconds = today.plus(3, DateTimeUnit.DAY).atStartOfDayIn(TimeZone.UTC).epochSeconds
+            val todays =
+                (1..6).joinToString(
+                    ",",
+                ) { """{"id":$it,"name":"Today $it","first_release_date":$releaseSeconds}""" }
             val screen =
                 app { request ->
                     if (request.url.encodedPath == "/v1/games/this-week") {
-                        json("""[{"id":7,"name":"Today game","first_release_date":$releaseSeconds}]""")
+                        json("""[$todays,{"id":7,"name":"Later","first_release_date":$laterSeconds}]""")
                     } else {
                         json("[]")
                     }
@@ -127,9 +131,15 @@ internal class BrowsePagesTest : FacadeTest() {
 
             val view = screen.state.get()
             assertTrue(view.showReleasingThisWeek)
-            val card = view.releasingThisWeek.items.single()
-            assertEquals(CardLabelKind.ReleasesToday, card.labelKind)
-            assertNull(card.labelValue)
+            val days = view.releasingThisWeek.items
+            assertEquals(listOf(today.toString(), today.plus(3, DateTimeUnit.DAY).toString()), days.map { it.date })
+            assertEquals(listOf(0, 3), days.map { it.daysFromToday })
+            assertEquals(listOf(listOf(1, 2, 3, 4), listOf(7)), days.map { day -> day.games.map { it.id } })
+            assertEquals(listOf(2, 0), days.map { it.more })
+            assertEquals(listOf(6, 1), days.map { it.gameCount })
+            assertTrue(days.flatMap { it.games.toList() }.all { it.labelKind == null }, "the day says when")
+            assertEquals(today.dayOfWeek.name, days.first().weekday)
+            assertEquals(7, view.outThisWeek)
         }
 
     @Test
@@ -154,16 +164,6 @@ internal class BrowsePagesTest : FacadeTest() {
             assertTrue(view.showReleasingThisWeek)
             assertEquals(LoadStatus.Failed, view.releasingThisWeek.status)
         }
-
-    @Test
-    fun aWeekdayLabelCarriesItsDayAsAnUpperCaseName() {
-        val card = GameCard(GameCardModel(1, "G", "", GameCardLabel.ReleasesOn(DayOfWeek.FRIDAY)))
-
-        assertEquals(CardLabelKind.ReleasesOn, card.labelKind)
-        assertEquals("FRIDAY", card.labelValue)
-        val tomorrow = GameCard(GameCardModel(2, "G", "", GameCardLabel.ReleasesTomorrow))
-        assertEquals(CardLabelKind.ReleasesTomorrow, tomorrow.labelKind)
-    }
 
     @Test
     fun popularOfAllTimeOpensAsAListThatPages() =
@@ -202,89 +202,29 @@ internal class BrowsePagesTest : FacadeTest() {
         }
 
     @Test
-    fun theWeekStartsOnMondayAndMarksToday() {
-        val week = releaseWeek(LocalDate(2026, 12, 8), PlainNames)
-
-        assertEquals(listOf(7, 8, 9, 10, 11, 12, 13), week.days.map { it.dayOfMonth })
-        assertEquals(listOf(8), week.days.filter { it.today }.map { it.dayOfMonth })
-        assertEquals("2026-12", week.month)
-        assertEquals("2026-12-07 short", week.days.first().weekday)
-        assertEquals("2026-12-07 narrow", week.days.first().narrowWeekday)
-    }
-
-    @Test
-    fun aWeekRunsAcrossTheEndOfAMonthAndAYear() {
-        val week = releaseWeek(LocalDate(2026, 12, 31), PlainNames)
-
-        assertEquals(listOf(28, 29, 30, 31, 1, 2, 3), week.days.map { it.dayOfMonth })
-        assertEquals("2026-12", week.month)
-        assertTrue(week.days[3].today)
-    }
-
-    @Test
-    fun onSundayTheWeekIsTheOneEndingToday() {
-        val week = releaseWeek(LocalDate(2026, 12, 13), PlainNames)
-
-        assertEquals(listOf(7, 8, 9, 10, 11, 12, 13), week.days.map { it.dayOfMonth })
-        assertTrue(week.days.last().today)
-    }
-
-    @Test
-    fun theBrowserNamesTheMonthAndTheDays() {
-        val week = releaseWeek(LocalDate(2026, 12, 8))
-
-        assertTrue(week.month.contains("2026"), week.month)
-        assertTrue(week.days.all { it.weekday.isNotBlank() && it.narrowWeekday.isNotBlank() })
-        assertEquals(
-            7,
-            week.days
-                .map { it.weekday }
-                .toSet()
-                .size,
-        )
-    }
-
-    @Test
-    fun aCardsCoverOffersCompactPhonesOnlyTheTwoSmallerSizes() {
+    fun aCardsCoverCarriesTheAddressesOfIgdbsThreeCoverSizes() {
         val cover = "https://images.igdb.com/igdb/image/upload/t_720p/c3.jpg"
-        val image = GameCard(GameCardModel(3, "G", cover)).image
+        val image = assertNotNull(GameCard(GameCardModel(3, "G", cover)).image)
 
+        assertEquals(cover, image.src)
         assertEquals(
-            "https://images.igdb.com/igdb/image/upload/t_cover_small_2x/c3.jpg 180w, " +
-                "https://images.igdb.com/igdb/image/upload/t_cover_big/c3.jpg 264w",
-            image?.compactSrcSet,
+            listOf(
+                ImageSize.CoverSmall2x to "https://images.igdb.com/igdb/image/upload/t_cover_small_2x/c3.jpg",
+                ImageSize.CoverBig to "https://images.igdb.com/igdb/image/upload/t_cover_big/c3.jpg",
+                ImageSize.CoverP720 to cover,
+            ),
+            image.variants.map { it.size to it.url },
         )
-        assertEquals("${image?.compactSrcSet}, $cover 540w", image?.srcSet)
         assertNull(GameCard(GameCardModel(4, "G", "")).image)
     }
 
     @Test
-    fun aFixtureBuildDrawsSampleImagesAndNoOtherBuildDoes() {
+    fun aFixtureBuildsSampleAddressReachesTypeScriptUnchanged() {
+        // The sample image drawn for such an address is TypeScript's (fixtureImages.test.ts); Kotlin only passes it on.
         val sample = "https://fixtures.invalid/igdb/image/upload/t_720p/cover-102.webp"
-        try {
-            FixtureImages.configure("https://fixtures.invalid/")
-            val drawn = FixtureImages.dataUrlOrNull(sample)
-            assertTrue(drawn?.startsWith("data:image/svg+xml,") == true, drawn)
-            assertEquals(drawn, coverSources(sample)?.src)
-            assertNull(coverSources(sample)?.srcSet)
-            assertNull(coverSources(sample)?.compactSrcSet)
-            assertNull(FixtureImages.dataUrlOrNull("https://images.igdb.com/igdb/image/upload/t_720p/cover-102.webp"))
-            assertNull(FixtureImages.dataUrlOrNull("https://fixtures.invalid.example.com/cover-102.webp"))
+        val image = assertNotNull(coverSources(sample))
 
-            FixtureImages.configure(TEST_API)
-            assertNull(FixtureImages.dataUrlOrNull(sample))
-            assertEquals(sample, coverSources(sample)?.src)
-        } finally {
-            FixtureImages.configure(TEST_API)
-        }
-    }
-
-    private object PlainNames : CalendarNames {
-        override fun month(date: LocalDate): String = "${date.year}-${date.month.number}"
-
-        override fun weekday(
-            date: LocalDate,
-            narrow: Boolean,
-        ): String = "$date ${if (narrow) "narrow" else "short"}"
+        assertEquals(sample, image.src)
+        assertTrue(image.variants.all { it.url.startsWith("https://fixtures.invalid/") })
     }
 }

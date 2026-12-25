@@ -4,6 +4,7 @@ package dev.vladleesi.braindanceapp
 
 import android.content.Intent
 import android.net.Uri
+import android.os.SystemClock
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -15,9 +16,11 @@ import androidx.test.uiautomator.Until
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.ByteArrayOutputStream
 
 /**
  * The app's main journeys on a device: start, app links, and a recreated activity. They read the fixture data and
@@ -79,8 +82,42 @@ class AppJourneyTest {
     private fun link(url: String) =
         Intent(Intent.ACTION_VIEW, Uri.parse(url)).setClass(instrumentation.targetContext, MainActivity::class.java)
 
+    // Waits for [selector]. A slow emulator sometimes reports that one of the system's own apps, such as the launcher,
+    // is not responding, and its dialog covers the app. Only such a dialog is answered with Wait, as a person would.
+    // The app's own not responding dialog is never dismissed: the wait then runs out and the test fails.
     private fun await(selector: BySelector) {
-        assertTrue("Not shown: $selector", device.wait(Until.hasObject(selector), CONTENT_TIMEOUT_MILLIS))
+        val deadline = SystemClock.uptimeMillis() + CONTENT_TIMEOUT_MILLIS
+        while (true) {
+            val left = deadline - SystemClock.uptimeMillis()
+            if (left <= 0) fail("Not shown: $selector. ${screen()}")
+            if (device.wait(Until.hasObject(selector), minOf(left, POLL_MILLIS))) return
+            dismissSystemNotResponding()
+        }
+    }
+
+    private fun dismissSystemNotResponding() {
+        val wait = device.findObject(SYSTEM_WAIT) ?: return
+        val title = device.findObject(By.res(SYSTEM_PACKAGE, "alertTitle"))?.text.orEmpty()
+        if (title.contains(appLabel)) return
+        wait.click()
+    }
+
+    private val appLabel: String
+        get() =
+            instrumentation.targetContext.applicationInfo
+                .loadLabel(instrumentation.targetContext.packageManager)
+                .toString()
+
+    // The app in front and the first labels on screen, to tell a slow start from a dialog or a crash.
+    private fun screen(): String {
+        val hierarchy = ByteArrayOutputStream().also { device.dumpWindowHierarchy(it) }.toString()
+        val labels =
+            LABEL
+                .findAll(hierarchy)
+                .map { it.groupValues[1] }
+                .distinct()
+                .take(SHOWN_LABELS)
+        return "In front: ${device.currentPackageName}, showing: ${labels.joinToString(" | ")}"
     }
 
     private companion object {
@@ -93,6 +130,13 @@ class AppJourneyTest {
         const val GAME_NAME = "Sample Game One"
         const val CONTENT_TIMEOUT_MILLIS = 15_000L
         const val NOTHING_OPENS_MILLIS = 2_000L
+        const val POLL_MILLIS = 1_000L
+        const val SYSTEM_PACKAGE = "android"
+
+        // The Wait button of the system's "isn't responding" dialog.
+        val SYSTEM_WAIT: BySelector = By.res(SYSTEM_PACKAGE, "aerr_wait")
+        const val SHOWN_LABELS = 30
+        val LABEL = Regex("""(?:text|content-desc)="([^"]+)"""")
 
         val home: BySelector = By.text("Discover your next obsession.")
         val game: BySelector = By.desc("Share $GAME_NAME")

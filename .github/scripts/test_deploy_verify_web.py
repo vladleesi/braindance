@@ -4,6 +4,7 @@
 
 import json
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import unittest
@@ -17,8 +18,8 @@ from web_deploy_test_support import (
 
 
 SCRIPT = Path(__file__).with_name("verify_web_deploy.py")
-ALL_PRODUCTION = ["build-info", "shell", "entry-asset", "headers", "pages", "worker", "not-found", "assetlinks",
-                  "private-files", "robots"]
+ALL_PRODUCTION = ["build-info", "shell", "entry-asset", "headers", "pages", "legal", "worker", "not-found",
+                  "assetlinks", "private-files", "robots"]
 
 
 def build_info(commit=COMMIT, environment="production"):
@@ -126,6 +127,7 @@ class SiteTest(WebDeployTestCase):
             "entry-asset": ({"/assets/index-AbCdEfGh.js": (200, entry + b"// changed\n", immutable)}, None),
             "headers": ({"/": (200, index, {k: v for k, v in headers.items() if k != "X-Frame-Options"})}, None),
             "pages": ({"/sign-in": (404, not_found, headers)}, None),
+            "legal": ({"/terms/": (404, not_found, headers)}, None),
             "worker": ({"/games/1942": (500, "error", headers)}, None),
             "not-found": ({}, None),
             "assetlinks": ({"/.well-known/assetlinks.json": (200, "[]", headers)}, None),
@@ -146,6 +148,54 @@ class SiteTest(WebDeployTestCase):
                 self.assertEqual([check], failed, text)
                 self.assertEqual(check, self.outputs()["failed"])
                 self.output.write_text("", encoding="utf-8")
+
+    def test_each_legal_page_and_the_logo_must_be_served_as_built(self):
+        not_found = (self.dist / "404.html").read_bytes()
+        privacy = (self.dist / "privacy/index.html").read_text(encoding="utf-8")
+        app_page = (self.dist / "index.html").read_bytes()
+        cases = {
+            "a missing page": ({"/privacy/services/": (404, not_found, {})}, "/privacy/services/ answered HTTP 404"),
+            "another title": ({"/privacy/": (200, privacy.replace("Privacy Policy", "Old landing"), {})},
+                              "/privacy/ answered HTTP 200 without its title"),
+            "the app instead of a page": ({"/terms/": (200, app_page, {})}, "/terms/ answered HTTP 200 without"),
+            "a redirect instead of a page": ({"/terms/": (308, "", {"Location": "/terms"})},
+                                             "/terms/ answered HTTP 308 without its title"),
+            "other logo bytes": ({"/email/braindance-wordmark.png": (200, b"\x89PNG changed", {})},
+                                 "the email logo answered HTTP 200 without the built bytes"),
+            "a missing logo": ({"/email/braindance-wordmark.png": (404, not_found, {})},
+                               "the email logo answered HTTP 404"),
+        }
+        for name, (override, message) in cases.items():
+            with self.subTest(name):
+                fake = self.pages()
+                fake.override = override
+                code, text = self.site(fake)
+                self.assertEqual(1, code, text)
+                self.assertIn(f"FAIL legal: {message}", text)
+                self.assertEqual("legal", self.outputs()["failed"])
+                self.output.write_text("", encoding="utf-8")
+
+    def test_legal_pages_are_reached_by_their_slash_addresses_only(self):
+        fake = self.pages()
+        code, text = self.site(fake)
+        self.assertEqual(0, code, text)
+        self.assertEqual(["/privacy/", "/privacy/services/", "/terms/", "/email/braindance-wordmark.png"],
+                         [path for path in fake.http.paths() if "privacy" in path or "terms" in path or "email" in path])
+        self.assertIn("PASS legal:", text)
+        # The address without its slash is a redirect in the fake, as it is on Pages, so a check that asked for it
+        # would fail here.
+        answer = verify.request(f"{fake.url}/privacy")
+        self.assertEqual((308, "/privacy/"), (answer.status, answer.headers["location"]))
+
+    def test_a_distribution_without_a_legal_page_or_the_logo_is_wrong_usage(self):
+        for missing in ("privacy/index.html", "terms/index.html", "email/braindance-wordmark.png"):
+            with self.subTest(missing):
+                dist = write_dist(self.temp / f"without-{missing.replace('/', '-')}")
+                (dist / missing).unlink()
+                fake = self.pages(dist=dist)
+                code, text = self.site(fake, dist=dist)
+                self.assertEqual(2, code, text)
+                self.assertEqual([], fake.http.requests)
 
     def test_entry_asset_needs_its_immutable_header(self):
         fake = self.pages()
@@ -188,7 +238,7 @@ class SiteTest(WebDeployTestCase):
         self.assertEqual("FAIL", statuses["build-info"])
         for check in ALL_PRODUCTION[3:]:
             self.assertEqual("FAIL", statuses[check])
-        self.assertEqual(7, text.count(": no answer in time"))
+        self.assertEqual(len(ALL_PRODUCTION[3:]), text.count(": no answer in time"))
         self.assertEqual(",".join(ALL_PRODUCTION[:1] + ALL_PRODUCTION[3:]), self.outputs()["failed"])
 
     def test_a_silent_site_fails_by_id(self):
@@ -282,6 +332,19 @@ class AfterRollbackTest(WebDeployTestCase):
         for check in ("build-info", "shell", "entry-asset", "not-found", "private-files", "robots"):
             self.assertIn(f"PASS {check}:", text)
         self.assertNotIn("headers", text)
+        self.assertNotIn("legal", text)
+
+    def test_the_legal_pages_are_not_asked_for_after_a_rollback(self):
+        # The deployment served before may predate the legal pages, so a missing page must not fail the rollback.
+        shutil.rmtree(self.dist / "privacy")
+        (self.dist / "terms/index.html").unlink()
+        (self.dist / "email/braindance-wordmark.png").unlink()
+        fake = self.serve(FakePages(self.dist, build_info(OLD_COMMIT)))
+        code, text = self.after(fake)
+        self.assertEqual(0, code, text)
+        self.assertNotIn("legal", text)
+        for path in fake.http.paths():
+            self.assertNotIn(path, ("/privacy/", "/privacy/services/", "/terms/", "/email/braindance-wordmark.png"))
 
     def test_another_deployment_still_serving_fails(self):
         fake = self.serve(FakePages(self.dist, build_info(COMMIT)))

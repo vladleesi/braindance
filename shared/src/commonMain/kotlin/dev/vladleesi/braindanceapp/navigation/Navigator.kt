@@ -138,6 +138,18 @@ class Navigator(
         searchFocusRequest.value = false
     }
 
+    /**
+     * For a screen that needs an account when the person has none, whether a link opened it or the session ended under
+     * it: shows [fallback] in its place. If [fallback] is the screen right under it, that screen simply shows, as with
+     * Back, so a guest never sees the screen they could not use, and never lands on whatever happened to be below it.
+     */
+    fun fallBackTo(fallback: NavKey) {
+        val stack = state.backStacks[state.topLevelRoute] ?: return
+        val current = stack.lastOrNull()
+        if (current != null && current !in state.backStacks.keys) stack.removeLastOrNull()
+        navigate(fallback)
+    }
+
     fun goBack() {
         val currentStack = state.backStacks[state.topLevelRoute] ?: error("Stack for ${state.topLevelRoute} not found")
         val currentRoute = currentStack.last()

@@ -6,11 +6,11 @@ package dev.vladleesi.braindanceapp.web
 
 import dev.vladleesi.braindanceapp.navigation.AppPage
 import dev.vladleesi.braindanceapp.navigation.toWebPath
-import dev.vladleesi.braindanceapp.ui.components.giveaways.GiveawayItemModel
-import dev.vladleesi.braindanceapp.ui.components.home.GameCardLabel
-import dev.vladleesi.braindanceapp.ui.components.home.GameCardModel
-import dev.vladleesi.braindanceapp.ui.viewmodels.EventCardModel
-import dev.vladleesi.braindanceapp.ui.viewmodels.EventDateLabel
+import dev.vladleesi.braindanceapp.ui.common.GameCardLabel
+import dev.vladleesi.braindanceapp.ui.common.GameCardModel
+import dev.vladleesi.braindanceapp.ui.events.EventCardModel
+import dev.vladleesi.braindanceapp.ui.events.EventDateLabel
+import dev.vladleesi.braindanceapp.ui.giveaways.GiveawayItemModel
 import dev.vladleesi.braindanceapp.utils.eventTimeRange
 import dev.vladleesi.braindanceapp.utils.toSafeExternalUrl
 import kotlin.js.JsExport
@@ -65,16 +65,14 @@ class Shelf<T> internal constructor(
 )
 
 /**
- * An image as `src` and, where the image host serves several sizes, a `srcset` of width descriptors from the smallest.
- * [compactSrcSet] is that list up to IGDB's 264 px cover, for compact phone layouts where the web app lets a cover's
- * density fall to about 2x, and is null whenever [srcSet] is null. Every address is HTTPS, or the configured API's own
- * origin.
+ * An image as [src] and, where the image host serves several sizes, its addresses at each size, from the smallest.
+ * Every address is HTTPS, or the configured API's own origin, and was checked and derived here. TypeScript only
+ * formats them: it lists them as `srcset` width descriptors and never builds an address of its own.
  */
 @JsExport
 class ImageSources internal constructor(
     val src: String,
-    val srcSet: String?,
-    val compactSrcSet: String? = null,
+    val variants: Array<ImageVariant> = emptyArray(),
 )
 
 /** Why a game card stands out, shown under its title. */
@@ -89,15 +87,6 @@ enum class CardLabelKind {
 
     /** The year of its first release; the label value is the year. */
     ReleaseYear,
-
-    /** It releases on the device's date. */
-    ReleasesToday,
-
-    /** It releases the day after. */
-    ReleasesTomorrow,
-
-    /** It releases later this week; the label value is the weekday as its upper-case English name, such as FRIDAY. */
-    ReleasesOn,
 }
 
 /** A game as a card that opens its page at [path]. */
@@ -117,15 +106,11 @@ class GameCard internal constructor(
             GameCardLabel.Showcased -> CardLabelKind.Showcased
             is GameCardLabel.NewPlatform -> CardLabelKind.NewPlatform
             is GameCardLabel.ReleaseYear -> CardLabelKind.ReleaseYear
-            GameCardLabel.ReleasesToday -> CardLabelKind.ReleasesToday
-            GameCardLabel.ReleasesTomorrow -> CardLabelKind.ReleasesTomorrow
-            is GameCardLabel.ReleasesOn -> CardLabelKind.ReleasesOn
         }
     val labelValue: String? =
         when (val label = model.label) {
             is GameCardLabel.NewPlatform -> label.platform
             is GameCardLabel.ReleaseYear -> label.year.toString()
-            is GameCardLabel.ReleasesOn -> label.weekday.name
             else -> null
         }
 }
@@ -148,12 +133,12 @@ enum class PlatformKey {
 @JsExport
 class GiveawayCard internal constructor(
     model: GiveawayItemModel,
-    context: ViewContext,
+    origins: WebOrigins,
 ) {
     val id: Int = model.id
     val title: String = model.title
     val path: String = AppPage.Giveaway(model.id).toWebPath()
-    val image: ImageSources? = context.singleImage(model.image)
+    val image: ImageSources? = origins.singleImage(model.image)
 
     /** The original price, such as "$4.99". */
     val worth: String? = model.worth.ifEmpty { null }
@@ -199,7 +184,7 @@ class EventCard internal constructor(
         model.logoUrl
             .takeIf(String::isNotEmpty)
             ?.toSafeExternalUrl()
-            ?.let { ImageSources(FixtureImages.dataUrlOrNull(it) ?: it, null) }
+            ?.let { ImageSources(it) }
     val status: EventStatusKey = model.status.toKey()
     val dateKind: EventDateKind =
         when (model.cardDate) {
@@ -217,15 +202,13 @@ class EventCard internal constructor(
         }
     val daysAway: Int? = (model.cardDate as? EventDateLabel.InDays)?.days
 
-    /**
-     * [dateValue] as the web design writes it: an [EventDateKind.Absolute] date is the day alone, such as
-     * "Dec 1, 2026", without the time the apps add. The other kinds are the same as [dateValue].
-     */
-    val dayValue: String = if (model.cardDate is EventDateLabel.Absolute) model.startDay else dateValue
     val startDate: String = model.startDate
     val endDate: String? = model.endDate
 
-    /** The day it starts, and the day it ends when that is another day. */
+    /**
+     * The day it starts, and the day it ends when that is another day. An [EventDateKind.Absolute] card shows the start
+     * day alone, such as "Dec 1, 2026", where [dateValue] adds the time the apps show.
+     */
     val startDay: String = model.startDay
     val endDay: String? = model.endDay
 

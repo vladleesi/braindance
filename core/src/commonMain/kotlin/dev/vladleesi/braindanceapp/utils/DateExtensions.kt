@@ -76,11 +76,46 @@ private val ShortDateFormat =
 /** This date as "Dec 31, 2026". */
 fun LocalDate.formatShortDate(): String = format(ShortDateFormat)
 
+// A date without its year, as "Dec 31".
+private val DayOfYearFormat =
+    LocalDate.Format {
+        monthName(MonthNames.ENGLISH_ABBREVIATED)
+        char(' ')
+        day(padding = Padding.NONE)
+    }
+
+/** This date as "Dec 31", without its year. */
+fun LocalDate.formatMonthDay(): String = format(DayOfYearFormat)
+
+// A date as "December 31", with the month in full.
+private val LongMonthDayFormat =
+    LocalDate.Format {
+        monthName(MonthNames.ENGLISH_FULL)
+        char(' ')
+        day(padding = Padding.NONE)
+    }
+
+/** This date as "December 31", with the month in full and without its year. */
+fun LocalDate.formatLongMonthDay(): String = format(LongMonthDayFormat)
+
+/**
+ * This date as "Dec 14" when it is in [today]'s year, and as "Dec 14, 2026" in any other. Both are days in the
+ * device's zone, which the caller applies, so the year rule follows the day the player sees.
+ */
+fun LocalDate.formatDateOmittingThisYear(today: LocalDate): String =
+    if (year == today.year) format(DayOfYearFormat) else formatShortDate()
+
 /**
  * The date of a GamerPower timestamp such as "2026-12-31 23:59:00", or null for "N/A", an empty value, or anything
  * else it cannot read.
  */
 fun String.gamerPowerDateOrNull(): LocalDate? = LocalDateTime.parseOrNull(trim().replace(" ", "T"))?.date
 
-/** Today in the device's time zone. */
-fun currentLocalDate(): LocalDate = Clock.System.todayIn(TimeZone.currentSystemDefault())
+/** The calendar day of this moment in [zone]. */
+fun Instant.dayIn(zone: TimeZone): LocalDate = toLocalDateTime(zone).date
+
+/** Today in the device's time zone. The clock and the zone are the device's unless a test gives its own. */
+fun currentLocalDate(
+    clock: Clock = Clock.System,
+    zone: TimeZone = TimeZone.currentSystemDefault(),
+): LocalDate = clock.todayIn(zone)

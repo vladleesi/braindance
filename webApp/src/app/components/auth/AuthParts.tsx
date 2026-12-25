@@ -23,14 +23,11 @@ export function AuthLayout({
     title,
     step,
     onBack,
-    wide = false,
     children,
 }: {
     title: string;
     step: string;
     onBack: () => void;
-    /** Account's 720 px column; sign-in and the focused steps use 440 px. */
-    wide?: boolean;
     children: ReactNode;
 }) {
     const phone = usePhoneLayout();
@@ -44,7 +41,7 @@ export function AuthLayout({
     );
     // One tree for both layouts, so a step keeps what was typed when the window crosses the phone width.
     return (
-        <div className={classes("bd-auth", phone && "bd-auth--phone", wide && "bd-auth--wide")}>
+        <div className={classes("bd-auth", phone && "bd-auth--phone")}>
             <div className="bd-auth__column">
                 <div className={phone ? "bd-auth-bar" : "bd-auth__head"}>
                     {back}

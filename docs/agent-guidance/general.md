@@ -1,27 +1,36 @@
 # General engineering
 
-- When the user makes or rejects a project-level decision and the project keeps a
-  decision record, add it there with the reason. Create no record unasked.
-- Before adding a dependency, service, or abstraction, identify the concrete
-  constraint the existing implementation cannot meet.
-- Preserve distinctions callers rely on between absent, empty, invalid, and
-  failed results. Give shared resources a cleanup owner and define what happens
-  when operations overlap or are cancelled.
-- Measure optimizations on the affected workload. Define cache lifetime, keys
-  and invalidation. Get approval for material architecture, dependency, or
-  operational risk.
-- When reverting a change, remove code used only by that change and validate
-  the restored behavior.
-- Name parameters, properties, locals, and test helpers for the value they hold.
-  Name a collection for its elements, and when a scope holds several values of
-  one kind, name each for its role. Never reuse a domain term for a different
-  kind of value. Check every name you add or change before handing work back.
-- In code comments and API docs, state why the code exists or departs from the
-  obvious, such as the failure it prevents or the platform behavior it works
-  around. Describe how only where the code cannot show it.
-- Match project prose to its audience and established voice. Keep prerequisites
-  near the steps that need them and use examples you have run. Update generated
-  specifications at their source and check affected links, anchors, and examples.
+- Record user decisions and rejected directions with reasons in the project's
+  existing decision record. Create none unasked.
+- Minimize security and performance risks. Resolve conflicts against project
+  requirements and explain the trade-off.
+- Justify new dependencies, services and abstractions with unmet constraints.
+  Reuse an existing abstraction before adding one, and extract the third copy
+  of the same code.
+- Leave no new compiler, linter or IDE warnings in changed code, such as unused
+  parameters or conditions that are always true. Prefer enabling a matching rule
+  in a tool the project already runs.
+- Mark compatibility code, such as old addresses, kept names or legacy formats,
+  deprecated with the version and a removal condition. Record its removal in
+  the project's plans where it keeps them.
+- Keep absent, empty, invalid and failed results distinct where callers rely
+  on them. Define cleanup ownership, overlap and cancellation behavior.
+- Measure optimizations on the affected workload. Specify cache keys, lifetime
+  and invalidation.
+- On revert, remove code used only by that change and verify restored behavior.
+- Name parameters, properties, locals and test helpers by value, collections by
+  element and similar values by role. Keep domain terms distinct. Review new
+  and changed names before handoff.
+- Name files for their type or shared purpose. Keep feature-independent helpers
+  in generically named files at the lowest level using them, outside feature files.
+- Explain intent and surprises in comments and API docs. Document public
+  functions' results, failures and what null means. Comment non-obvious wiring
+  where it happens. Describe mechanics only where the code cannot show them.
+- Keep overview docs, such as security docs, to guarantees and limits. Leave
+  mechanics to code docs.
+- Match project prose to audience and voice. Place prerequisites near use.
+  Run examples, edit generated specs at their source and check affected links
+  and anchors.
 
 ## Braindance
 
@@ -36,3 +45,6 @@
   `docs/openapi.json`, the client models and `ApiConfig`, and the fixtures in `core/src/apiFixtures` in the
   same change. Fixtures must match the contract's endpoints, fields, and status codes; `ApiContractTest` checks the
   contract against the client.
+- Apply the file-naming rule above as in `persistence/JsonColumns.kt`, not `LibraryJson.kt`.
+- Place Kotlin code by the package rule in the code-style section of `docs/development.md`: feature packages first,
+  shared code in `ui.common`, `ui.components`, and the app-wide packages, and no layer packages.

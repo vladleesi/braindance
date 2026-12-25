@@ -1,0 +1,498 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+
+/*
+ * A public profile (WebUser and the boards beside it). Colours and sizes come from the tokens and the library's own
+ * parts.
+ */
+
+.bd-user {
+    --bd-page-top: 40px;
+    gap: 40px;
+}
+
+.bd-user__header {
+    display: grid;
+    gap: 16px;
+}
+
+.bd-user__bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.bd-user__bar-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.bd-user__identity {
+    display: flex;
+    align-items: center;
+    gap: 28px;
+}
+
+.bd-user__avatar {
+    inline-size: 96px;
+    block-size: 96px;
+    font-size: 2.25rem;
+    font-weight: 600;
+}
+
+.bd-user__avatar--placeholder {
+    background: var(--bd-skeleton);
+}
+
+.bd-user__who {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+    display: grid;
+    gap: 6px;
+    align-content: center;
+}
+
+.bd-user__name-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+}
+
+.bd-user__name {
+    margin: 0;
+    font-size: 2rem;
+    line-height: 1.15;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    overflow-wrap: anywhere;
+}
+
+.bd-user__name-placeholder {
+    block-size: 2rem;
+}
+
+/* The owner's Public or Private tag: muted words, and on a computer an icon 6px before them (WebUser, WebMUser). */
+.bd-user__visibility {
+    gap: 6px;
+}
+
+.bd-user__meta {
+    margin: 0;
+    color: var(--bd-muted);
+    font-size: 0.875rem;
+    line-height: 20px;
+    overflow-wrap: anywhere;
+}
+
+.bd-user__bio {
+    margin: 5px 0 0;
+    max-inline-size: 560px;
+    font-size: 0.9375rem;
+    line-height: 24px;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+.bd-user__actions {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+/* Share (WebUser): 16px icon, 16px before it and 20px after it. */
+.bd-user__actions .bd-button {
+    padding-inline: 16px 20px;
+}
+
+.bd-user__actions .bd-button svg {
+    inline-size: 16px;
+    block-size: 16px;
+}
+
+/* Tabs: each a pill, the current one inverse with a check. They scroll sideways where they do not fit. */
+/* The track scrolls with the edge-to-edge utility, bd-edge-scroll. */
+.bd-user__tabs-track {
+    scrollbar-width: none;
+}
+
+.bd-user__tabs-set {
+    inline-size: max-content;
+    display: flex;
+    gap: 8px;
+}
+
+.bd-user__tab-link {
+    box-sizing: border-box;
+    min-block-size: 40px;
+    padding: 0 18px;
+    border-radius: var(--bd-radius-pill);
+    background: var(--bd-control);
+    color: var(--bd-text);
+    font-size: 0.875rem;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.bd-user__tab-link:hover {
+    background: var(--bd-control-hover);
+}
+
+.bd-user__tab-link.is-current {
+    padding-inline-start: 14px;
+    background: var(--bd-inverse);
+    color: var(--bd-inverse-text);
+    font-weight: 600;
+}
+
+.bd-user__tab-count {
+    color: var(--bd-muted);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+}
+
+.bd-user__tab-link.is-current .bd-user__tab-count {
+    color: inherit;
+}
+
+.bd-user__tabs-placeholder {
+    display: flex;
+    gap: 8px;
+}
+
+.bd-user__tab-placeholder {
+    block-size: 40px;
+    border-radius: var(--bd-radius-pill);
+}
+
+.bd-user__sections {
+    display: grid;
+    gap: 40px;
+}
+
+/* WebUser: the cover, 10px, and its name on one line. */
+.bd-user .bd-card {
+    gap: 10px;
+}
+
+.bd-user__tab {
+    display: grid;
+    gap: 20px;
+}
+
+.bd-user__controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.bd-user__controls--end {
+    justify-content: flex-end;
+}
+
+.bd-user__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.bd-user__placeholder {
+    display: block;
+    aspect-ratio: 3 / 4;
+    border-radius: var(--bd-radius-image);
+    background: var(--bd-skeleton);
+}
+
+/* A state in place of the page: an icon tile, a title, a line, and a way on. */
+.bd-user__state {
+    box-sizing: border-box;
+    padding: 56px 24px;
+    border-radius: var(--bd-radius-card);
+    background: var(--bd-surface);
+    display: grid;
+    justify-items: center;
+    gap: 12px;
+    text-align: center;
+}
+
+.bd-user__state-tile {
+    inline-size: 64px;
+    block-size: 64px;
+    border-radius: var(--bd-radius-row);
+    background: var(--bd-control);
+    display: grid;
+    place-items: center;
+}
+
+.bd-user__state-title {
+    margin: 8px 0 0;
+    font-size: 1.25rem;
+    font-weight: 700;
+}
+
+.bd-user__state-body {
+    margin: 0 0 8px;
+    max-inline-size: 28rem;
+    color: var(--bd-muted);
+    line-height: 1.5;
+}
+
+@media (width < 48em) {
+    .bd-user {
+        --bd-page-top: 10px;
+        gap: 28px;
+    }
+
+    /* WebMUser: the bar, 18px, the picture, 14px, the bio, 28px, the tabs. */
+    .bd-user__header {
+        gap: 14px;
+    }
+
+    .bd-user__bar {
+        margin-block-end: 4px;
+    }
+
+    .bd-user__identity {
+        gap: 16px;
+    }
+
+    .bd-user__who {
+        gap: 2px;
+    }
+
+    .bd-user__meta {
+        font-size: 0.8125rem;
+        line-height: normal;
+    }
+
+    .bd-user__avatar {
+        inline-size: 72px;
+        block-size: 72px;
+        font-size: 1.75rem;
+    }
+
+    .bd-user__name {
+        font-size: 1.5rem;
+    }
+
+    .bd-user__name-row {
+        gap: 4px 10px;
+    }
+
+    /*
+     * A shelf's list has no margin of its own here, so the header and the covers sit 12px apart as WebMUser draws them.
+     */
+    .bd-user .bd-shelf__row {
+        margin-block: 0;
+    }
+
+    /* The smaller shelves are 116px wide there, not the 118px other pages use. */
+    .bd-user .bd-shelf__row--coverSmall > .bd-shelf__item {
+        flex-basis: 116px;
+    }
+
+    /* WebMUser sets See all and its chevron 2px apart. */
+    .bd-user .bd-section-header .bd-text-link {
+        gap: 2px;
+    }
+
+    /* WebMUser draws no shelf arrows: a phone scrolls the rows with a thumb. */
+    .bd-user .bd-scroll-buttons {
+        display: none;
+    }
+
+    .bd-user__bio {
+        margin: 0;
+    }
+
+    .bd-user__sections {
+        gap: 28px;
+    }
+
+    .bd-user .bd-card__title {
+        font-size: 0.8125rem;
+        line-height: normal;
+    }
+
+    .bd-user__state {
+        padding-block: 40px;
+    }
+}
+
+/*
+ * The Lists shelf keeps a shelf's header row of 44px and its gap to the cards: 16px, 12px on phones (WebUser,
+ * WebMUser).
+ */
+.bd-user__lists {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.bd-user__lists .bd-section-header {
+    min-block-size: 44px;
+}
+
+/* A list on a profile (WebUser, WebMUser): a card in a grid of 300px columns, one column on phones, with the covers
+   stacked 84x112 and offset 56 (60x80 and 44 on phones), then the name and how many games. */
+.bd-user-lists {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 16px;
+}
+
+.bd-user-list {
+    --bd-ring: var(--bd-surface);
+    min-inline-size: 0;
+    padding: 16px;
+    border-radius: 16px;
+    background: var(--bd-surface);
+    color: var(--bd-text);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    text-decoration: none;
+}
+
+.bd-user-list:hover {
+    --bd-ring: var(--bd-control);
+    background: var(--bd-control);
+}
+
+/* The covers are the library's ListStack, at the profile's larger size. */
+.bd-user-list .bd-lib-stack {
+    --bd-stack-width: 84px;
+    --bd-stack-height: 112px;
+    --bd-stack-step: 56px;
+    --bd-stack-ring: 3px;
+}
+
+.bd-user-list:hover .bd-lib-stack__empty {
+    background: var(--bd-surface);
+}
+
+.bd-user-list__text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-inline-size: 0;
+}
+
+.bd-user-list__name {
+    font-size: 1.0625rem;
+    line-height: 26px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.bd-user-list__count {
+    color: var(--bd-muted);
+    font-size: 0.8125rem;
+    line-height: 20px;
+}
+
+@media (width < 48em) {
+    .bd-user__lists {
+        gap: 12px;
+    }
+
+    .bd-user-lists {
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+
+    .bd-user-list .bd-lib-stack {
+        --bd-stack-width: 60px;
+        --bd-stack-height: 80px;
+        --bd-stack-step: 44px;
+    }
+}
+
+/* Someone else's list as a page of its own (WebListUser, WebMListUser). */
+.bd-ulp {
+    --bd-crumb-top: 32px;
+    display: grid;
+    gap: 16px;
+    align-content: start;
+}
+
+/* WebListUser: a smaller Share. */
+.bd-ulp .bd-button {
+    min-block-size: 40px;
+    padding-inline: 14px 16px;
+}
+
+.bd-ulp .bd-button svg {
+    inline-size: 16px;
+    block-size: 16px;
+}
+
+.bd-ulp__note {
+    margin: 0 0 -2px;
+    max-inline-size: 640px;
+    color: var(--bd-muted);
+    font-size: 0.9375rem;
+    line-height: 24px;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+.bd-ulp__by {
+    margin: 0 0 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--bd-muted);
+    font-size: 0.8125rem;
+}
+
+.bd-ulp__avatar {
+    inline-size: 32px;
+    block-size: 32px;
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+.bd-ulp__owner {
+    color: var(--bd-text);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.bd-ulp__read-only {
+    margin: 0;
+    color: var(--bd-muted);
+    font-size: 0.8125rem;
+    line-height: 1.6;
+}
+
+@media (width < 48em) {
+    .bd-ulp {
+        --bd-page-gap: 16px;
+
+        gap: 16px;
+    }
+
+    .bd-ulp__note {
+        margin-block-end: -2px;
+    }
+
+    .bd-ulp__by {
+        margin-block-end: 12px;
+    }
+}

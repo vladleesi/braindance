@@ -3,8 +3,10 @@
 pluginManagement {
     repositories {
         google()
-        gradlePluginPortal()
+        // Before the Plugin Portal, which only redirects to Maven Central for plugins published there, such as KSP.
+        // CI's dependency snapshot intermittently failed to resolve KSP's marker through that redirect.
         mavenCentral()
+        gradlePluginPortal()
     }
 }
 
@@ -17,6 +19,7 @@ dependencyResolutionManagement {
 
 rootProject.name = "braindance"
 include(":core")
+include(":persistence")
 include(":shared")
 include(":androidApp")
 include(":baselineprofile")

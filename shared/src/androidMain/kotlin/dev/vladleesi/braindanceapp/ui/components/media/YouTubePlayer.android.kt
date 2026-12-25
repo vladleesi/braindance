@@ -27,6 +27,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import dev.vladleesi.braindanceapp.data.config.LocalAppEndpoints
+import dev.vladleesi.braindanceapp.ui.game.GameMedia
 import dev.vladleesi.braindanceapp.utils.openExternalUrl
 import dev.vladleesi.braindanceapp.utils.toSafeExternalUrl
 

@@ -1,0 +1,8 @@
+// SPDX-License-Identifier: MPL-2.0
+
+package dev.vladleesi.braindanceapp.persistence.library
+
+/** The feed answered with something its contract does not allow, such as a live list without a name. */
+internal class FeedContractException(
+    message: String,
+) : Exception(message)

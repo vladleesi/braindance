@@ -37,25 +37,60 @@ import dev.vladleesi.braindanceapp.data.auth.TotpSetupResponse
 import dev.vladleesi.braindanceapp.data.auth.WebStartRequest
 import dev.vladleesi.braindanceapp.data.auth.WebStartResponse
 import dev.vladleesi.braindanceapp.data.config.ApiConfig
-import dev.vladleesi.braindanceapp.data.models.games.Cover
-import dev.vladleesi.braindanceapp.data.models.games.FamilyGame
-import dev.vladleesi.braindanceapp.data.models.games.GameFamily
-import dev.vladleesi.braindanceapp.data.models.games.GameItem
-import dev.vladleesi.braindanceapp.data.models.games.GameKind
-import dev.vladleesi.braindanceapp.data.models.games.GameRating
-import dev.vladleesi.braindanceapp.data.models.games.GamingEvent
-import dev.vladleesi.braindanceapp.data.models.games.Genre
-import dev.vladleesi.braindanceapp.data.models.games.NamedItem
-import dev.vladleesi.braindanceapp.data.models.games.Platform
-import dev.vladleesi.braindanceapp.data.models.games.ReleaseDate
-import dev.vladleesi.braindanceapp.data.models.games.Screenshot
-import dev.vladleesi.braindanceapp.data.models.games.SimilarGame
-import dev.vladleesi.braindanceapp.data.models.games.TimeToBeat
-import dev.vladleesi.braindanceapp.data.models.games.TopGamesResponse
-import dev.vladleesi.braindanceapp.data.models.games.TrendingGameItem
-import dev.vladleesi.braindanceapp.data.models.games.Video
-import dev.vladleesi.braindanceapp.data.models.games.Websites
-import dev.vladleesi.braindanceapp.data.models.giveaways.GiveawayResponse
+import dev.vladleesi.braindanceapp.data.games.Cover
+import dev.vladleesi.braindanceapp.data.games.FamilyGame
+import dev.vladleesi.braindanceapp.data.games.GameFamily
+import dev.vladleesi.braindanceapp.data.games.GameItem
+import dev.vladleesi.braindanceapp.data.games.GameKind
+import dev.vladleesi.braindanceapp.data.games.GameRating
+import dev.vladleesi.braindanceapp.data.games.GamingEvent
+import dev.vladleesi.braindanceapp.data.games.Genre
+import dev.vladleesi.braindanceapp.data.games.NamedItem
+import dev.vladleesi.braindanceapp.data.games.Platform
+import dev.vladleesi.braindanceapp.data.games.ReleaseDate
+import dev.vladleesi.braindanceapp.data.games.Screenshot
+import dev.vladleesi.braindanceapp.data.games.SimilarGame
+import dev.vladleesi.braindanceapp.data.games.TimeToBeat
+import dev.vladleesi.braindanceapp.data.games.TopGamesResponse
+import dev.vladleesi.braindanceapp.data.games.TrendingGameItem
+import dev.vladleesi.braindanceapp.data.games.Video
+import dev.vladleesi.braindanceapp.data.games.Websites
+import dev.vladleesi.braindanceapp.data.giveaways.GiveawayResponse
+import dev.vladleesi.braindanceapp.data.library.AddListGame
+import dev.vladleesi.braindanceapp.data.library.GameRelease
+import dev.vladleesi.braindanceapp.data.library.GameState
+import dev.vladleesi.braindanceapp.data.library.GameStateEntry
+import dev.vladleesi.braindanceapp.data.library.LibraryChanges
+import dev.vladleesi.braindanceapp.data.library.LibraryEntry
+import dev.vladleesi.braindanceapp.data.library.LibraryEntryChange
+import dev.vladleesi.braindanceapp.data.library.LibraryGame
+import dev.vladleesi.braindanceapp.data.library.LibraryLimits
+import dev.vladleesi.braindanceapp.data.library.LibraryList
+import dev.vladleesi.braindanceapp.data.library.LibraryOverview
+import dev.vladleesi.braindanceapp.data.library.LibraryRules
+import dev.vladleesi.braindanceapp.data.library.ListChange
+import dev.vladleesi.braindanceapp.data.library.ListGame
+import dev.vladleesi.braindanceapp.data.library.ListGameAdded
+import dev.vladleesi.braindanceapp.data.library.ListGamesPage
+import dev.vladleesi.braindanceapp.data.library.ListItem
+import dev.vladleesi.braindanceapp.data.library.NewList
+import dev.vladleesi.braindanceapp.data.library.OverviewList
+import dev.vladleesi.braindanceapp.data.library.ShelfItem
+import dev.vladleesi.braindanceapp.data.library.ShelfPage
+import dev.vladleesi.braindanceapp.data.library.StatusCounts
+import dev.vladleesi.braindanceapp.data.library.SyncChange
+import dev.vladleesi.braindanceapp.data.library.SyncChangeResult
+import dev.vladleesi.braindanceapp.data.library.SyncRequest
+import dev.vladleesi.braindanceapp.data.library.SyncResponse
+import dev.vladleesi.braindanceapp.data.profile.MyProfile
+import dev.vladleesi.braindanceapp.data.profile.ProfileChange
+import dev.vladleesi.braindanceapp.data.profile.PublicGame
+import dev.vladleesi.braindanceapp.data.profile.PublicGamesPage
+import dev.vladleesi.braindanceapp.data.profile.PublicList
+import dev.vladleesi.braindanceapp.data.profile.PublicListCard
+import dev.vladleesi.braindanceapp.data.profile.PublicListPage
+import dev.vladleesi.braindanceapp.data.profile.PublicListsPage
+import dev.vladleesi.braindanceapp.data.profile.PublicProfile
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -80,6 +115,14 @@ class ApiContractTest {
             ApiConfig.AuthEndpoints::class.java.declaredFields
                 .filter { field -> Modifier.isStatic(field.modifiers) && field.type == String::class.java }
                 .map { field -> "/${field.get(null)}" }
+        val library =
+            ApiConfig.LibraryEndpoints::class.java.declaredFields
+                .filter { field -> Modifier.isStatic(field.modifiers) && field.type == String::class.java }
+                .map { field -> "/${field.get(null)}" }
+        val profile =
+            ApiConfig.ProfileEndpoints::class.java.declaredFields
+                .filter { field -> Modifier.isStatic(field.modifiers) && field.type == String::class.java }
+                .map { field -> "/${field.get(null)}" }
         // Paths the client builds from a provider or an ID.
         val templated =
             listOf(
@@ -90,9 +133,21 @@ class ApiContractTest {
                 "v1/me/identities/{id}",
                 "v1/me/sessions/{id}",
                 "v1/me/passkeys/{id}",
+                // LibraryEndpoints builds these from a game ID and a list ID, which it validates, so they are listed.
+                "v1/me/library/{gameId}",
+                "v1/me/games/{gameId}",
+                "v1/me/lists/{listId}",
+                "v1/me/lists/{listId}/games",
+                "v1/me/lists/{listId}/games/{gameId}",
+                // ProfileEndpoints builds these from a handle and a list ID, which it validates.
+                "v1/profiles/{handle}",
+                "v1/profiles/{handle}/games",
+                "v1/profiles/{handle}/wishlist",
+                "v1/profiles/{handle}/lists",
+                "v1/profiles/{handle}/lists/{listId}",
             ).map { "/$it" }
         // GamerPowerRemote.giveaway appends the ID to the list path.
-        val expected = endpoints + auth + templated + "/${ApiConfig.Endpoints.GIVEAWAYS}/{id}"
+        val expected = endpoints + auth + library + profile + templated + "/${ApiConfig.Endpoints.GIVEAWAYS}/{id}"
         assertEquals(expected.toSortedSet(), contract.paths.toSortedSet())
     }
 
@@ -153,13 +208,53 @@ class ApiContractTest {
                 "PasskeyRegistrationRequest" to PasskeyRegistrationRequest.serializer().descriptor,
                 "RenameRequest" to RenameRequest.serializer().descriptor,
                 "CodeRequest" to CodeRequest.serializer().descriptor,
-            )
+                // The library and lists.
+                "LibraryEntry" to LibraryEntry.serializer().descriptor,
+                "LibraryEntryChange" to LibraryEntryChange.serializer().descriptor,
+                "GameRelease" to GameRelease.serializer().descriptor,
+                "LibraryGame" to LibraryGame.serializer().descriptor,
+                "LibraryList" to LibraryList.serializer().descriptor,
+                "OverviewList" to OverviewList.serializer().descriptor,
+                "ListItem" to ListItem.serializer().descriptor,
+                "StatusCounts" to StatusCounts.serializer().descriptor,
+                "LibraryLimits" to LibraryLimits.serializer().descriptor,
+                "LibraryOverview" to LibraryOverview.serializer().descriptor,
+                "ShelfItem" to ShelfItem.serializer().descriptor,
+                "ShelfPage" to ShelfPage.serializer().descriptor,
+                "ListGame" to ListGame.serializer().descriptor,
+                "ListGamesPage" to ListGamesPage.serializer().descriptor,
+                "GameStateEntry" to GameStateEntry.serializer().descriptor,
+                "GameState" to GameState.serializer().descriptor,
+                "ListGameAdded" to ListGameAdded.serializer().descriptor,
+                "LibraryChanges" to LibraryChanges.serializer().descriptor,
+                "NewList" to NewList.serializer().descriptor,
+                "ListChange" to ListChange.serializer().descriptor,
+                "AddListGame" to AddListGame.serializer().descriptor,
+                "SyncChange" to SyncChange.serializer().descriptor,
+                "SyncRequest" to SyncRequest.serializer().descriptor,
+                "SyncChangeResult" to SyncChangeResult.serializer().descriptor,
+                "SyncResponse" to SyncResponse.serializer().descriptor,
+            ) + profileModels()
         assertEquals(models.keys.toSortedSet(), contract.schemas.keys.toSortedSet())
         models.forEach { (name, descriptor) ->
             val fields = (0 until descriptor.elementsCount).map(descriptor::getElementName)
             assertEquals(fields.toSortedSet(), contract.propertyNames(name).toSortedSet(), name)
         }
     }
+
+    // The player's own settings and anyone's public profile.
+    private fun profileModels(): Map<String, SerialDescriptor> =
+        mapOf(
+            "MyProfile" to MyProfile.serializer().descriptor,
+            "ProfileChange" to ProfileChange.serializer().descriptor,
+            "PublicProfile" to PublicProfile.serializer().descriptor,
+            "PublicGame" to PublicGame.serializer().descriptor,
+            "PublicGamesPage" to PublicGamesPage.serializer().descriptor,
+            "PublicList" to PublicList.serializer().descriptor,
+            "PublicListCard" to PublicListCard.serializer().descriptor,
+            "PublicListsPage" to PublicListsPage.serializer().descriptor,
+            "PublicListPage" to PublicListPage.serializer().descriptor,
+        )
 
     @Test
     fun gameKindsMatchTheContract() {
@@ -203,6 +298,40 @@ class ApiContractTest {
         assertTrue(
             minimum != null && minimum.isString && Regex("""\d+\.\d+\.\d+""").matches(minimum.content),
             "info.$MIN_BACKEND_VERSION must be a MAJOR.MINOR.PATCH string, not $minimum",
+        )
+    }
+
+    @Test
+    fun listTextLimitsAreTheContractsMaxLength() {
+        fun maxLength(
+            schema: String,
+            vararg property: String,
+        ): Int? {
+            val leaf =
+                property.fold(contract.schemas.getValue(schema)) { parent, name ->
+                    parent
+                        .getValue("properties")
+                        .jsonObject
+                        .getValue(name)
+                        .jsonObject
+                }
+            return leaf["maxLength"]?.jsonPrimitive?.content?.toInt()
+        }
+        assertEquals(
+            List(3) { LibraryRules.MAX_NAME_LENGTH },
+            listOf(
+                maxLength("NewList", "name"),
+                maxLength("ListChange", "name"),
+                maxLength("SyncChange", "fields", "name"),
+            ),
+        )
+        assertEquals(
+            List(3) { LibraryRules.MAX_DESCRIPTION_LENGTH },
+            listOf(
+                maxLength("NewList", "description"),
+                maxLength("ListChange", "description"),
+                maxLength("SyncChange", "fields", "description"),
+            ),
         )
     }
 }
