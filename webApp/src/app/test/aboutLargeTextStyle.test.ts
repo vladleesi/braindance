@@ -32,6 +32,16 @@ describe("About, Changelog and Roadmap with very large text", () => {
         }
     });
 
+    it("wrap the channel card and let a long video title break inside its words, at every width", () => {
+        for (const width of [223, 320, 390, 1440]) {
+            expect(about(width, ".bd-youtube", "flex-flow"), `${width}`).toBe("row wrap");
+            expect(about(width, ".bd-youtube__main", "flex"), `${width}`).toBe("1 1 360px");
+            expect(about(width, ".bd-youtube__latest", "flex"), `${width}`).toBe("0 1 400px");
+            expect(about(width, ".bd-youtube__latest", "min-width"), `${width}`).toBe("0");
+            expect(about(width, ".bd-youtube__caption", "overflow-wrap"), `${width}`).toBe("anywhere");
+        }
+    });
+
     it("leave the normal text size as it was", () => {
         expect(about(390, ".bd-strap", "flex-wrap")).toBeUndefined();
         expect(about(390, ".bd-release-part__head", "flex-wrap")).toBeUndefined();

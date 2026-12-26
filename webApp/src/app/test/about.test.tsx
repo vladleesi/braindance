@@ -2,7 +2,7 @@
 
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { screen, within } from "@testing-library/react";
+import { act, fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { aboutStrings as text } from "../components/about/aboutStrings";
@@ -10,7 +10,9 @@ import { changeCount, parseChangelog, platformsOfRelease } from "../components/a
 import { latestRelease, releases } from "../components/about/releases";
 import { isDone } from "../components/about/roadmap";
 import { strings } from "../strings";
-import { fakeApp } from "../testing/fakes";
+import { cssAt } from "../testing/cssAt";
+import { fakeApp, latestVideoView } from "../testing/fakes";
+import { intersection } from "../testing/intersection";
 import { renderApp } from "../testing/render";
 
 const CHANGELOG = `# Changelog
@@ -182,5 +184,141 @@ describe("The modal's style", () => {
         expect(about).toMatch(/\.bd-modal__panel--sheet\.bd-release-sheet \{[^}]*background: var\(--bd-surface\);/);
         expect(about).toMatch(/\.bd-release-sheet \.bd-switcher__list \{[^}]*overflow-y: auto;/);
         expect(about).toMatch(/\.bd-release-sheet \.bd-switcher__list > \* \{[^}]*flex-shrink: 0;/);
+    });
+});
+
+describe("The newest video beside the YouTube channel", () => {
+    const channelCard = () => {
+        const card = document.querySelector(".bd-youtube");
+        if (!card) throw new Error("About has no channel card");
+        return card as HTMLElement;
+    };
+    const latest = () => channelCard().querySelector(".bd-youtube__latest");
+
+    async function openAbout() {
+        const fake = fakeApp();
+        await renderApp("/about", fake);
+        const about = fake.abouts[0];
+        if (!about) throw new Error("About did not open its holder");
+        return { fake, about };
+    }
+
+    it("keeps today's card while the video is not known, and asks for it once", async () => {
+        const { fake } = await openAbout();
+        expect(within(channelCard()).getByRole("link", { name: new RegExp(text.watchOnYoutube) })).toBeTruthy();
+        expect(within(channelCard()).getByText(text.handle)).toBeTruthy();
+        expect(latest()).toBeNull();
+        expect(channelCard().textContent).not.toMatch(/error|unavailable|try again/i);
+        expect(fake.app.openAbout).toHaveBeenCalledTimes(1);
+    });
+
+    it("draws the whole page at once and sends no request for the video until the card comes near the window", async () => {
+        const { about } = await openAbout();
+        expect(screen.getByRole("heading", { level: 1, name: text.heroTitleLines.join(" ") })).toBeTruthy();
+        expect(screen.getByRole("region", { name: text.faqTitle })).toBeTruthy();
+        expect(within(channelCard()).getByRole("heading", { name: text.youtubeTitle })).toBeTruthy();
+        expect(about.loadLatestVideo).not.toHaveBeenCalled();
+        // Nothing stands in for the video: no spinner, no placeholder, no room kept for it.
+        expect(within(channelCard()).queryByRole("status")).toBeNull();
+        expect(within(channelCard()).queryByRole("progressbar")).toBeNull();
+        expect(latest()).toBeNull();
+        // The card is watched with a margin of a window's height above and below the window.
+        const watcher = intersection.observers.find((observer) => observer.watched.has(channelCard()));
+        expect(watcher?.options.rootMargin).toBe("100% 0px");
+    });
+
+    it("asks for the video once when the card comes near, never when it moves away, and stops watching", async () => {
+        const { about } = await openAbout();
+        act(() => intersection.show(false));
+        expect(about.loadLatestVideo).not.toHaveBeenCalled();
+        act(() => intersection.show());
+        expect(about.loadLatestVideo).toHaveBeenCalledTimes(1);
+        act(() => intersection.show());
+        act(() => intersection.show(false));
+        expect(about.loadLatestVideo).toHaveBeenCalledTimes(1);
+        expect(intersection.observers.every((observer) => observer.watched.size === 0)).toBe(true);
+    });
+
+    it("keeps the page drawn while the answer is pending", async () => {
+        const { about } = await openAbout();
+        act(() => intersection.show());
+        expect(about.loadLatestVideo).toHaveBeenCalledTimes(1);
+        expect(latest()).toBeNull();
+        expect(within(channelCard()).getByRole("link", { name: new RegExp(text.watchOnYoutube) })).toBeTruthy();
+        expect(screen.getByRole("region", { name: text.faqTitle })).toBeTruthy();
+    });
+
+    it("stops watching the card when the page goes, so a card that was never near asks for nothing", async () => {
+        const fake = fakeApp();
+        const view = await renderApp("/about", fake);
+        view.unmount();
+        expect(intersection.observers.length).toBeGreaterThan(0);
+        expect(intersection.observers.every((observer) => observer.disconnected)).toBe(true);
+        intersection.show();
+        expect(fake.abouts[0]?.loadLatestVideo).not.toHaveBeenCalled();
+    });
+
+    it("adds the picture and one line under it when the video arrives, without opening the holder again", async () => {
+        const { fake, about } = await openAbout();
+        act(() => about.latestVideo.set(latestVideoView("Release roundup")));
+        const link = within(channelCard()).getByRole("link", {
+            // The hidden words after the picture's text are joined with or without a space, by how the engine reads names.
+            name: new RegExp(`^${text.latestVideo}: Release roundup ?\\(${strings.opensInNewTab}\\)$`),
+        });
+        expect(link.getAttribute("href")).toBe("https://www.youtube.com/watch?v=vid1");
+        expect(link.getAttribute("target")).toBe("_blank");
+        expect(link.getAttribute("rel")).toBe("noopener noreferrer");
+        expect(link.getAttribute("data-link-kind")).toBe("youtube");
+        const picture = within(link).getByRole("img");
+        expect(picture.getAttribute("width")).toBe("400");
+        expect(picture.getAttribute("height")).toBe("225");
+        expect(picture.getAttribute("loading")).toBe("lazy");
+        const caption = latest()?.querySelector(".bd-youtube__caption");
+        expect(caption?.getAttribute("aria-hidden")).toBe("true");
+        expect(caption?.textContent).toBe(`${text.latestVideo} · Release roundup`);
+        expect(caption?.querySelector("b")?.textContent).toBe(text.latestVideo);
+        expect(fake.app.openAbout).toHaveBeenCalledTimes(1);
+        expect(within(channelCard()).getByRole("link", { name: new RegExp(text.watchOnYoutube) })).toBeTruthy();
+    });
+
+    it("shows the title as plain text, not as markup", async () => {
+        const { about } = await openAbout();
+        act(() => about.latestVideo.set(latestVideoView("<b>Big</b> & <i>loud</i>")));
+        expect(latest()?.querySelector(".bd-youtube__caption")?.textContent).toBe(
+            `${text.latestVideo} · <b>Big</b> & <i>loud</i>`,
+        );
+        expect(latest()?.querySelectorAll("i")).toHaveLength(0);
+    });
+
+    it("falls back from a missing HD still to the one every video has, and keeps the link when no still loads", async () => {
+        const { about } = await openAbout();
+        act(() => about.latestVideo.set(latestVideoView("Release roundup")));
+        const link = () => within(channelCard()).getByRole("link", { name: /Release roundup/ });
+        const picture = () => within(link()).getByRole("img");
+        expect(picture().getAttribute("src")).toBe("https://images.test/poster-1.jpg");
+        fireEvent.error(picture());
+        expect(picture().getAttribute("src")).toBe("https://images.test/preview-1.jpg");
+        fireEvent.error(picture());
+        fireEvent.error(picture());
+        expect(picture().tagName.toLowerCase()).toBe("svg");
+        expect(link().getAttribute("href")).toBe("https://www.youtube.com/watch?v=vid1");
+        expect(link().getAttribute("data-link-kind")).toBe("youtube");
+    });
+
+    it("lays out as the design does: a wrapping row of 32 px padding, and a 400 px column of 16:9 under 600 px", () => {
+        const card = cssAt("components/about/about.css");
+        expect(card(1440, ".bd-youtube", "flex-flow")).toBe("row wrap");
+        expect(card(1440, ".bd-youtube", "align-items")).toBe("center");
+        expect(card(1440, ".bd-youtube", "padding")).toBe("32px");
+        expect(card(1440, ".bd-youtube", "gap")).toBe("32px 56px");
+        expect(card(1440, ".bd-youtube__main", "flex")).toBe("1 1 360px");
+        expect(card(1440, ".bd-youtube__latest", "flex")).toBe("0 1 400px");
+        expect(card(1440, ".bd-youtube__latest", "gap")).toBe("10px");
+        expect(card(1440, ".bd-youtube__still", "aspect-ratio")).toBe("16 / 9");
+        expect(card(1440, ".bd-youtube__still", "overflow")).toBe("hidden");
+        expect(card(1440, ".bd-youtube__still", "border-radius")).toBeUndefined();
+        expect(card(1440, ".bd-youtube__caption", "font-size")).toBe("0.8125rem");
+        expect(card(390, ".bd-youtube", "padding")).toBe("20px");
+        expect(card(390, ".bd-youtube", "gap")).toBe("20px");
     });
 });

@@ -226,14 +226,14 @@ export function NextCard({
     action: string;
 }) {
     return (
-        <Link to={to} className="bd-info-next">
+        <Link to={to} className="bd-info-card bd-info-next">
             <span className="bd-info-next__top">
                 <span className="bd-info-eyebrow">{eyebrow}</span>
                 {tag}
             </span>
             <span className="bd-info-next__text">
-                <span className="bd-info-next__title">{title}</span>
-                <span className="bd-info-next__body">{body}</span>
+                <span className="bd-info-heading">{title}</span>
+                <span className="bd-info-card__body">{body}</span>
             </span>
             <span className="bd-info-next__action">
                 {action}

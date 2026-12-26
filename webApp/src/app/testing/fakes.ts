@@ -4,6 +4,7 @@
 // the app gets in a browser; holders and views are plain objects with the same shape.
 
 import {
+    type AboutScreen,
     AccountPhase,
     type AccountScreen,
     type AccountView,
@@ -40,6 +41,7 @@ import {
     type HomeView,
     ImageSize,
     type ImageSources,
+    type LatestVideoView,
     LibrarySection,
     type ListKind,
     type ListScreen,
@@ -426,6 +428,17 @@ export function eventsView(
     error: ErrorKind | null = null,
 ): EventsView {
     return { phase, events, error, shareUrl: "https://app.test/events" } as unknown as EventsView;
+}
+
+/** The newest video of the channel as About shows it: [title], and a video item with its stills and watch address. */
+export function latestVideoView(title = "Release roundup: the week's games"): LatestVideoView {
+    return { title, media: mediaItem(1, MediaKind.Video, 1) } as unknown as LatestVideoView;
+}
+
+export interface FakeAbout {
+    latestVideo: FakeObservable<LatestVideoView | null>;
+    loadLatestVideo: ReturnType<typeof vi.fn>;
+    dispose: ReturnType<typeof vi.fn>;
 }
 
 export interface FakeEvents {
@@ -861,6 +874,8 @@ export interface FakeApp {
     discovers: FakeDiscover[];
     lists: FakeList[];
     eventLists: FakeEvents[];
+    /** The About pages opened so far. A test sets the video on one, as Kotlin does when the answer arrives. */
+    abouts: FakeAbout[];
     games: FakeGame[];
     giveawayPages: FakeGiveaway[];
     eventPages: FakeEvent[];
@@ -901,6 +916,7 @@ export function fakeApp(): FakeApp {
     const discovers: FakeDiscover[] = [];
     const lists: FakeList[] = [];
     const eventLists: FakeEvents[] = [];
+    const abouts: FakeAbout[] = [];
     const games: FakeGame[] = [];
     const giveawayPages: FakeGiveaway[] = [];
     const eventPages: FakeEvent[] = [];
@@ -996,6 +1012,15 @@ export function fakeApp(): FakeApp {
             lists.push(list);
             return list as unknown as ListScreen;
         }),
+        openAbout: vi.fn((): AboutScreen => {
+            const about: FakeAbout = {
+                latestVideo: new FakeObservable<LatestVideoView | null>(null),
+                loadLatestVideo: vi.fn(),
+                dispose: vi.fn(),
+            };
+            abouts.push(about);
+            return about as unknown as AboutScreen;
+        }),
         openEvents: vi.fn((): EventsScreen => {
             const events: FakeEvents = { state: new FakeObservable(eventsView()), dispose: vi.fn(), retry: vi.fn() };
             eventLists.push(events);
@@ -1054,6 +1079,7 @@ export function fakeApp(): FakeApp {
         discovers,
         lists,
         eventLists,
+        abouts,
         games,
         giveawayPages,
         eventPages,

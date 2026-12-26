@@ -23,6 +23,8 @@ import dev.vladleesi.braindanceapp.data.giveaways.GamerPowerRemote
 import dev.vladleesi.braindanceapp.data.giveaways.GamerPowerRepo
 import dev.vladleesi.braindanceapp.data.profile.ProfileRemote
 import dev.vladleesi.braindanceapp.data.profile.ProfileRepository
+import dev.vladleesi.braindanceapp.data.videos.ChannelVideoRemote
+import dev.vladleesi.braindanceapp.data.videos.ChannelVideoRepo
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -114,6 +116,7 @@ private val remoteModule =
         singleOf(::GamesRemote)
         singleOf(::GamerPowerRemote)
         singleOf(::ProfileRemote)
+        singleOf(::ChannelVideoRemote)
     }
 
 private val repositoryModule =
@@ -123,4 +126,5 @@ private val repositoryModule =
         singleOf(::GameDetailsRepo)
         singleOf(::GameSearchRepo)
         singleOf(::ProfileRepository)
+        singleOf(::ChannelVideoRepo)
     }

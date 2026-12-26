@@ -64,6 +64,7 @@ class ApiFixtureContractTest {
             gameIds += LINK_ONLY_GAME_IDS
             openEveryGame(gameIds)
             for (giveaway in get("v1/giveaways").jsonArray) get("v1/giveaways/${giveaway.idText()}")
+            get("v1/videos/latest")
             openEveryProfile()
 
             val gameAndGiveawayOperations =
@@ -109,6 +110,7 @@ class ApiFixtureContractTest {
                     "v1/profiles/pixel_moth/lists/3f2a1c4e-8b7d-4e21-9a55-0c1d2e3f4a99" to emptyList(),
                     "v1/profiles/busy_bee" to emptyList(),
                     "v1/profiles/broken_lamp" to emptyList(),
+                    "v1/videos/latest" to listOf("channel" to "other"),
                     "v1/giveaways/abc" to emptyList(),
                     "v1/giveaways/$UNKNOWN_ID" to emptyList(),
                 )

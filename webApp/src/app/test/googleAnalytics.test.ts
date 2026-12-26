@@ -18,7 +18,7 @@ class FakePages implements PageSource {
 
     at(key: number, path: string, cause: NavigationCause, overlay: string | null = null): RouterLocation {
         const page = { kind: { name: path === "/" ? "Home" : path.slice(1) } } as unknown as PageRef;
-        return { key, path, page, overlay, from: null, cause };
+        return { key, pageKey: key, path, page, overlay, from: null, cause };
     }
 
     getLocation = () => this.current;
@@ -418,6 +418,7 @@ describe("Google Analytics with the compiled Kotlin rules", () => {
         const pages = new FakePages();
         pages.startAt({
             key: 1,
+            pageKey: 1,
             path: "/",
             page: app.routes.resolve("/") ?? null,
             overlay: null,
@@ -445,7 +446,15 @@ describe("Google Analytics with the compiled Kotlin rules", () => {
         ]) {
             const page = app.routes.resolve(path);
             key += 1;
-            pages.moveTo({ key, path, page: page ?? null, overlay: null, from: null, cause: "push" });
+            pages.moveTo({
+                key,
+                pageKey: key,
+                path,
+                page: page ?? null,
+                overlay: null,
+                from: null,
+                cause: "push",
+            });
             addresses.push((sets().at(-1)?.[1] as { page_location: string } | undefined)?.page_location ?? "none");
         }
         counting.stop();

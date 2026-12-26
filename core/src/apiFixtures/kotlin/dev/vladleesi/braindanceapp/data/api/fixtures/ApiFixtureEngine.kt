@@ -117,6 +117,7 @@ private fun MockRequestHandleScope.respondApi(
                     ?.positiveIntOrNull("id")
                     ?.let(ApiFixtureData::eventGamesJson)
             path == ApiConfig.Endpoints.GIVEAWAYS -> ApiFixtureData.giveawaysJson
+            path == ApiConfig.Endpoints.LATEST_VIDEO -> ApiFixtureData.latestVideoJson.takeIf { parameters.isEmpty() }
             path == ApiConfig.Endpoints.MOST_ANTICIPATED -> anticipatedJsonOrNull(parameters)
             path == ApiConfig.Endpoints.GAME_DETAILS ->
                 parameters.positiveIntOrNull("id")?.let(ApiFixtureData::gameDetailsJson)

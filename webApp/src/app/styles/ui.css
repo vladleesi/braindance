@@ -357,20 +357,15 @@
     font-weight: 600;
 }
 
-/* Radio and tab chips: the radio's focus ring sits on its chip, and a tab's count is quieter than its name. */
+/* Radio chips: the radio's focus ring sits on its chip. A choice's count is a quiet numeral after its name. */
 .bd-choice:has(input:focus-visible) {
     outline: 2px solid var(--bd-focus);
     outline-offset: 3px;
 }
 
 .bd-choice__count {
-    color: var(--bd-muted);
-}
-
-.bd-choice.is-selected .bd-choice__count {
-    color: inherit;
-    font-weight: 500;
-    opacity: 0.6;
+    font-size: 0.9375rem;
+    opacity: 0.7;
 }
 
 @media (width < 37.5em) {

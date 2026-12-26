@@ -2,9 +2,9 @@
     "openapi": "3.1.0",
     "info": {
         "title": "Braindance API (client contract)",
-        "version": "1.4.1",
+        "version": "1.5.0",
         "x-min-backend-version": "0.26.0",
-        "description": "JSON API that serves game data from IGDB and giveaways from GamerPower, the sign-in and account routes, and the library and lists the clients use. Sign-in requests are never retried, except a refresh, up to twice, with its retry key. Responses may contain fields not listed here, which clients ignore. Clients retry 502, 503, and 504 and treat 429 as rate limiting. A 429 or 503 may carry Retry-After in seconds, which browsers can read on the sign-in, account, and public profile routes. A request body may hold at most x-max-body-bytes bytes: 16,384 (16 KiB) as the document sets it, or what its operation's requestBody sets. A longer one is refused with 413 payload_too_large, and nothing in it applies. Text lengths (minLength, maxLength) count UTF-16 code units, as Kotlin and JavaScript strings do, so a character outside the Basic Multilingual Plane, such as most emoji, counts as two.",
+        "description": "JSON API that serves game data from IGDB, giveaways from GamerPower, the newest video of the Braindance YouTube channel, the sign-in and account routes, and the library and lists the clients use. Sign-in requests are never retried, except a refresh, up to twice, with its retry key. Responses may contain fields not listed here, which clients ignore. Clients retry 502, 503, and 504 and treat 429 as rate limiting. A 429 or 503 may carry Retry-After in seconds, which browsers can read on the sign-in, account, and public profile routes. A request body may hold at most x-max-body-bytes bytes: 16,384 (16 KiB) as the document sets it, or what its operation's requestBody sets. A longer one is refused with 413 payload_too_large, and nothing in it applies. Text lengths (minLength, maxLength) count UTF-16 code units, as Kotlin and JavaScript strings do, so a character outside the Basic Multilingual Plane, such as most emoji, counts as two.",
         "license": {
             "name": "All rights reserved"
         }
@@ -433,6 +433,41 @@
                     },
                     "404": {
                         "description": "No giveaway has this ID, or the ID is not a positive integer.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/videos/latest": {
+            "get": {
+                "summary": "The newest video of the Braindance YouTube channel.",
+                "operationId": "latestVideo",
+                "responses": {
+                    "200": {
+                        "description": "A list of at most one video: the newest full video, or the newest Short when the recent uploads hold no other kind. The list is empty when the channel has no video yet. The route takes no parameters.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "maxItems": 1,
+                                    "items": {
+                                        "$ref": "#/components/schemas/ChannelVideo"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "A query parameter was sent; the route takes none.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -4024,6 +4059,27 @@
                     },
                     "status": {
                         "type": "string"
+                    }
+                }
+            },
+            "ChannelVideo": {
+                "type": "object",
+                "required": [
+                    "id",
+                    "title"
+                ],
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "description": "The YouTube video ID: 11 letters, digits, - and _.",
+                        "minLength": 11,
+                        "maxLength": 11
+                    },
+                    "title": {
+                        "type": "string",
+                        "description": "The title as plain text, without control characters.",
+                        "minLength": 1,
+                        "maxLength": 200
                     }
                 }
             },

@@ -76,10 +76,10 @@ describe("The heroes of the detail pages", () => {
     });
 });
 
-describe("A game's overview", () => {
+describe("A game's overview and storyline", () => {
     it("stands on the hero's two columns from 600px, with its text at most 720px wide, and stacks on phones", () => {
         const hero = cssAt("components/detail/gameHero.css");
-        const overview = ".bd-detail-main > .bd-game-overview";
+        const overview = ".bd-detail-main > .bd-game-text";
         for (const width of [600, 820, 1180, 1440, 2560]) {
             expect(hero(width, overview, "grid-template-columns"), `${width}`).toBe(
                 "minmax(var(--bd-game-cover-width), max-content) minmax(0, var(--bd-reading-width))",
@@ -97,6 +97,20 @@ describe("A game's overview", () => {
         ] as const) {
             expect(hero(width, ".bd-game-page", "--bd-game-cover-width"), `${width}`).toBe(cover);
             expect(hero(width, ".bd-game-page", "--bd-game-gap"), `${width}`).toBe(gap);
+        }
+    });
+
+    it("are cut to four lines, five on phones, and run as one block until they open", () => {
+        const detail = cssAt("components/detail/detail.css");
+        for (const [width, lines] of [
+            [1440, "4"],
+            [600, "4"],
+            [599, "5"],
+            [320, "5"],
+        ] as const) {
+            expect(detail(width, ".bd-detail-prose--clamped", "-webkit-line-clamp"), `${width}`).toBe(lines);
+            expect(detail(width, ".bd-detail-prose--clamped", "white-space"), `${width}`).toBe("normal");
+            expect(detail(width, ".bd-detail-prose", "white-space"), `${width}`).toBe("pre-line");
         }
     });
 });

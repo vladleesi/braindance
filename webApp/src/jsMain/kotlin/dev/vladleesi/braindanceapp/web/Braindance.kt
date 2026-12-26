@@ -16,6 +16,7 @@ import dev.vladleesi.braindanceapp.data.library.LibraryRepository
 import dev.vladleesi.braindanceapp.data.library.LibraryRules
 import dev.vladleesi.braindanceapp.data.library.RemoteLibraryRepository
 import dev.vladleesi.braindanceapp.data.profile.ProfileRepository
+import dev.vladleesi.braindanceapp.data.videos.ChannelVideoRepo
 import dev.vladleesi.braindanceapp.koin.coreModules
 import dev.vladleesi.braindanceapp.logger.BLogger
 import dev.vladleesi.braindanceapp.navigation.AppPage
@@ -201,6 +202,8 @@ class BraindanceWeb internal constructor(
         )
 
     fun openGiveaway(id: Int): GiveawayScreen = GiveawayScreen(id.checkedId(), koin.get<GamerPowerRepo>(), origins)
+
+    fun openAbout(): AboutScreen = AboutScreen(koin.get<ChannelVideoRepo>(), origins)
 
     fun openEvents(): EventsScreen = EventsScreen(koin.get<HomeRepo>(), origins)
 

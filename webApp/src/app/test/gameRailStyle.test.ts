@@ -143,3 +143,20 @@ describe("The About card's labels with large text", () => {
         expect(detailAt(390, ".bd-about-facts__row", "flex-direction")).toBeUndefined();
     });
 });
+
+describe("Related", () => {
+    const at = cssAt("components/detail/detail.css");
+    it("lists its games in two columns, and in one on a phone, with 15px names over 13px kinds", () => {
+        expect(at(1440, ".bd-related__rows", "grid-template-columns")).toBe("repeat(2, minmax(0, 1fr))");
+        expect(at(390, ".bd-related__rows", "grid-template-columns")).toBe("minmax(0, 1fr)");
+        expect(at(1440, ".bd-related-row__title", "font-size")).toBe("0.9375rem");
+        expect(at(1440, ".bd-related-row__meta", "font-size")).toBe("0.8125rem");
+    });
+
+    it("draws its kinds without a button's own border, and the chosen one as a ring", () => {
+        const hero = cssAt("components/detail/gameHero.css");
+        expect(hero(1440, ".bd-game-option", "border")).toBe("0");
+        expect(hero(1440, ".bd-game-option.is-selected", "background")).toBe("transparent");
+        expect(hero(1440, ".bd-game-option.is-selected", "box-shadow")).toBe("inset 0 0 0 1.5px var(--bd-text)");
+    });
+});

@@ -49,6 +49,9 @@ internal class ProfileHarness(
     /** A gate for the GETs of the own settings: they wait until the test completes it. */
     var getGate: CompletableDeferred<Unit>? = null
 
+    /** A gate for the answers of public profiles: one that is already decided waits until the test completes it. */
+    var profileGate: CompletableDeferred<Unit>? = null
+
     private lateinit var session: SessionManager
 
     val auth: AuthRepository
@@ -93,6 +96,7 @@ internal class ProfileHarness(
                             ]
                                 ?: answers[path]
                         val (status, body) = answer?.invoke(request) ?: (HttpStatusCode.NotFound to NOT_FOUND)
+                        profileGate?.await()
                         respond(body, status, json)
                     }
                     else -> respond("{}", HttpStatusCode.NotFound, json)

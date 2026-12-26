@@ -163,6 +163,7 @@ export function UserTabs({ view, current, handle }: { view: UserView; current: U
             <Link
                 key={part.name}
                 to={app.routes.userPart(handle, part)}
+                keepPlace
                 className={classes("bd-user__tab-link", isCurrent && "is-current")}
                 aria-current={isCurrent ? "page" : undefined}
                 {...(count != null ? { "aria-label": userStrings.tabName(label, count) } : {})}

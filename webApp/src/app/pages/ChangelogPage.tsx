@@ -248,7 +248,7 @@ function ReleasePicker({ current }: { current: Release }) {
                     className="bd-release-sheet"
                 >
                     <div className="bd-release-sheet__head">
-                        <h2 id={titleId} className="bd-release-sheet__title">
+                        <h2 id={titleId} className="bd-info-heading">
                             {text.releases}
                         </h2>
                         <IconButton icon="close" tone="filled" label={strings.close} onClick={() => setOpen(false)} />
@@ -286,7 +286,7 @@ function ReleaseNotes({
                         {release.title ? (
                             <>
                                 <span className="bd-release-hero__version">{release.version}</span>
-                                <h2 id="release-title" className="bd-release-hero__title">
+                                <h2 id="release-title" className="bd-info-section__title">
                                     {release.title}
                                 </h2>
                             </>
@@ -313,7 +313,7 @@ function ReleaseNotes({
             </section>
             {release.highlights.length > 0 && platform === "All" && (
                 <section className="bd-release-part" aria-labelledby="highlights-title">
-                    <h2 id="highlights-title" className="bd-release-part__title">
+                    <h2 id="highlights-title" className="bd-info-heading">
                         {text.highlights}
                     </h2>
                     <ol className="bd-info-grid bd-info-grid--three">
@@ -337,7 +337,7 @@ function ReleaseNotes({
                         <Icon name="square" size={20} />
                     </span>
                     <span className="bd-release-empty__text">
-                        <h2 id="release-empty-title" className="bd-release-empty__title">
+                        <h2 id="release-empty-title" className="bd-info-heading">
                             {text.nothingChangedOn(platform, release.version)}
                         </h2>
                         <p className="bd-info-card__body">
@@ -398,7 +398,7 @@ function ChangeSection({ section }: { section: ReleaseSection }) {
     return (
         <section className="bd-release-part" aria-labelledby={headingId}>
             <div className="bd-release-part__head">
-                <h2 id={headingId} className="bd-release-part__title">
+                <h2 id={headingId} className="bd-info-heading">
                     {section.heading}
                 </h2>
                 <span className="bd-release-part__count">{text.changes(section.changes.length)}</span>

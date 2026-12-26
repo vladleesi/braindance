@@ -31,6 +31,8 @@ export type NavigationCause = "start" | "push" | "replace" | "address" | "pop" |
 export interface RouterLocation {
     /** The page entry. Back and Forward to the same entry show the same holders. */
     readonly key: number;
+    /** The page itself. The tabs of one page are entries with the same page key, so the page stays while they change. */
+    readonly pageKey: number;
     /** The app path, without the base path. */
     readonly path: string;
     /** The page the path names, or null for an address the app does not serve. */
@@ -47,9 +49,11 @@ export const MAX_CACHED_ENTRIES = 10;
 
 interface Entry {
     readonly key: number;
+    readonly pageKey: number;
     path: string;
     page: PageRef | null;
     readonly from: string | null;
+    /** One map for all entries of a page with tabs. */
     readonly holders: Map<string, Disposable>;
     scrollY: number;
     lastSeen: number;
@@ -74,6 +78,11 @@ function isEntryState(value: unknown): value is EntryState {
         typeof state.slot === "number" &&
         (state.overlay === undefined || typeof state.overlay === "string")
     );
+}
+
+/** Names a page whose tabs have addresses of their own, which is a profile. Null for a page that is whole. */
+function tabbedPage(page: PageRef | null): string | null {
+    return page?.kind.name === "User" && !page.listId ? `user:${page.handle?.toLowerCase()}` : null;
 }
 
 /**
@@ -117,7 +126,15 @@ export class Router {
         this.index = 0;
         const url = page || startPath !== null ? this.href(path) + suffix : location.href;
         host.history.replaceState(this.stateFor(slot), "", url);
-        this.current = { key: entry.key, path, page, overlay: null, from: null, cause: "start" };
+        this.current = {
+            key: entry.key,
+            pageKey: entry.pageKey,
+            path,
+            page,
+            overlay: null,
+            from: null,
+            cause: "start",
+        };
         const startFragment = startPath === null ? fragmentId(location.hash) : null;
         if (page && startFragment) this.anchorFor = { key: entry.key, id: startFragment };
     }
@@ -159,9 +176,10 @@ export class Router {
 
     /**
      * Opens [appPath] in a new history entry, or in place of the current one with [options.replace]. While the router
-     * handles Back or Forward, every navigation replaces instead, so the browser's forward entries survive.
+     * handles Back or Forward, every navigation replaces instead, so the browser's forward entries survive. With
+     * [options.keepPlace], another tab of the open page leaves the scroll and the focus where they are.
      */
-    navigate(appPath: string, options: { replace?: boolean } = {}): void {
+    navigate(appPath: string, options: { replace?: boolean; keepPlace?: boolean } = {}): void {
         const replace = options.replace === true || this.popping;
         // A #fragment names a part of the page, such as /about#faq. Only the path before it names the page.
         const fragmentStart = appPath.indexOf("#");
@@ -180,6 +198,7 @@ export class Router {
                 this.host.document.getElementById(fragment)?.scrollIntoView();
                 return;
             }
+            if (options.keepPlace) return;
             // The page that is open already: start it again from the top, as a fresh visit would.
             this.scrollFor = { key: this.current.key, y: 0 };
             this.host.scrollTo(0, 0);
@@ -198,11 +217,20 @@ export class Router {
             this.index = this.order.length - 1;
             this.host.history.pushState(this.stateFor(slot), "", this.href(path) + suffix);
         }
-        this.focusFor = entry.key;
-        this.scrollFor = { key: entry.key, y: 0 };
+        const staysInPlace = options.keepPlace === true && entry.pageKey === this.current.pageKey;
+        this.focusFor = staysInPlace ? null : entry.key;
+        this.scrollFor = staysInPlace ? null : { key: entry.key, y: 0 };
         this.anchorFor = suffix && fragment ? { key: entry.key, id: fragment } : null;
-        this.host.scrollTo(0, 0);
-        this.show({ key: entry.key, path, page, overlay: null, from, cause: replace ? "replace" : "push" });
+        if (!staysInPlace) this.host.scrollTo(0, 0);
+        this.show({
+            key: entry.key,
+            pageKey: entry.pageKey,
+            path,
+            page,
+            overlay: null,
+            from,
+            cause: replace ? "replace" : "push",
+        });
         // The replaced page leaves the history, so its holders go once the new page is current.
         if (replaced !== undefined) this.forgetSlot(replaced);
     }
@@ -364,7 +392,7 @@ export class Router {
         this.scrollFor = { key, y: entry.scrollY };
         this.anchorFor = null;
         this.evict();
-        this.show({ key, path, page, overlay, from: entry.from, cause: "pop" });
+        this.show({ key, pageKey: entry.pageKey, path, page, overlay, from: entry.from, cause: "pop" });
     }
 
     private show(next: RouterLocation): void {
@@ -372,8 +400,21 @@ export class Router {
         for (const listener of [...this.listeners]) listener();
     }
 
+    /** A new entry. Another tab of the page that is open joins that page and its holders. */
     private createEntry(key: number, path: string, page: PageRef | null, from: string | null): Entry {
-        const entry: Entry = { key, path, page, from, holders: new Map(), scrollY: 0, lastSeen: ++this.visits };
+        const open = this.current && this.entries.get(this.current.key);
+        const tabs = tabbedPage(page);
+        const samePage = open && tabs !== null && tabs === tabbedPage(open.page) ? open : null;
+        const entry: Entry = {
+            key,
+            pageKey: samePage?.pageKey ?? key,
+            path,
+            page,
+            from,
+            holders: samePage?.holders ?? new Map(),
+            scrollY: 0,
+            lastSeen: ++this.visits,
+        };
         this.entries.set(key, entry);
         this.evict(key);
         return entry;
@@ -437,6 +478,8 @@ export class Router {
 
     private disposeEntry(entry: Entry): void {
         this.entries.delete(entry.key);
+        // Another tab of the same page still needs the holders.
+        if ([...this.entries.values()].some((other) => other.holders === entry.holders)) return;
         const holders = [...entry.holders.values()];
         entry.holders.clear();
         for (const holder of holders) {

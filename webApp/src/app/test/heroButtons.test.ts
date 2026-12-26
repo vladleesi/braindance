@@ -26,7 +26,7 @@ describe("The detail hero's buttons", () => {
         expect(frame).toContain("inset: -10px -4px;");
         // Editions' pill is the edition pill's height instead: 36px on a computer and 40px on a phone.
         expect(hero).toMatch(/\.bd-game-more--edition \{[^}]*height: 36px;/);
-        expect(hero).toMatch(/\.bd-game-edition,\n\s+\.bd-game-more--edition \{[^}]*height: 40px;/);
+        expect(hero).toMatch(/\.bd-game-option,\n\s+\.bd-game-more--edition \{[^}]*height: 40px;/);
     });
 
     it("clamps a title at three lines, and on a phone at five only past forty characters", () => {

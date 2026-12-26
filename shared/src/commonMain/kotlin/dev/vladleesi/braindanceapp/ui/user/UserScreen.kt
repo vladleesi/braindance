@@ -633,13 +633,14 @@ private fun LazyListScope.gamesItems(
     onLoadMore: () -> Unit,
     onRetry: () -> Unit,
 ) {
+    val games = if (route.section == UserSection.Wishlist) state.wishlist else state.games
     if (route.section == UserSection.Games) statusChipsItem(state, onStatus)
     item {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = pageGutter()),
             horizontalArrangement = Arrangement.End,
         ) {
-            SortMenu(current = state.games.sort, onSort = onSort)
+            SortMenu(current = games.sort, onSort = onSort)
         }
     }
     val empty =
@@ -649,7 +650,7 @@ private fun LazyListScope.gamesItems(
             else -> Res.string.user_empty_games
         }
     pageItems(
-        state.games,
+        games,
         onLoadMore,
         onRetry,
         emptyText = empty,

@@ -343,11 +343,11 @@ internal class WebAnalyticsTest : FacadeTest() {
             val app = page()
             app.listen()
 
-            for (kind in listOf("giveaway", "store", "game_site", "event")) {
+            for (kind in listOf("giveaway", "store", "game_site", "event", "youtube")) {
                 app.analytics.linkOpened("https://store.example/anything?id=1", kind)
             }
-            // A marker that is none of the four is ignored, and the address then decides, as for any other link.
-            for (word in listOf("discord", "Giveaway", "", "x", "github")) {
+            // A marker that is none of the five is ignored, and the address then decides, as for any other link.
+            for (word in listOf("discord", "Giveaway", "", "x", "github", "Youtube")) {
                 app.analytics.linkOpened("https://store.example/anything", word)
             }
             val addresses =
@@ -373,7 +373,7 @@ internal class WebAnalyticsTest : FacadeTest() {
             app.analytics.linkOpened(ProjectUrls.DISCORD, "store")
 
             assertEquals(
-                listOf("giveaway", "store", "game_site", "event", "store"),
+                listOf("giveaway", "store", "game_site", "event", "youtube", "store"),
                 heard.map { it.second.getValue("destination") },
             )
         }

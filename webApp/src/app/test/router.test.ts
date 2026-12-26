@@ -130,6 +130,60 @@ describe("Router navigation", () => {
     });
 });
 
+describe("Router with the tabs of one page", () => {
+    it("keeps the page and its holders on another tab, and scrolls and focuses unless the tab keeps its place", () => {
+        router = start("/u/pixel_moth");
+        const first = router.getLocation();
+        const create = vi.fn(holder);
+        const profile = router.holder(first.key, "user", create);
+        const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => undefined);
+
+        router.navigate("/u/Pixel_Moth/games", { keepPlace: true });
+        const games = router.getLocation();
+        expect(games.key).not.toBe(first.key);
+        expect(games.pageKey).toBe(first.pageKey);
+        expect(router.holder(games.key, "user", create)).toBe(profile);
+        expect(scrollTo).not.toHaveBeenCalled();
+        expect(router.takeFocus(games.key)).toBe(false);
+        expect(router.takeScroll(games.key)).toBeNull();
+
+        router.navigate("/u/pixel_moth/wishlist");
+        const wishlist = router.getLocation();
+        expect(wishlist.pageKey).toBe(first.pageKey);
+        expect(scrollTo).toHaveBeenCalledWith(0, 0);
+        expect(router.takeFocus(wishlist.key)).toBe(true);
+        scrollTo.mockRestore();
+    });
+
+    it("gives another profile, a list, and any other page a page of their own, whatever the link asks", () => {
+        router = start("/u/pixel_moth");
+        for (const path of [
+            "/u/quiet_owl",
+            "/u/quiet_owl/lists/3f2a1c4e-8b7d-4e21-9a55-0c1d2e3f4a51",
+            "/discover",
+            "/u/quiet_owl",
+        ]) {
+            const before = router.getLocation();
+            router.navigate(path, { keepPlace: true });
+            const now = router.getLocation();
+            expect(now.pageKey, path).toBe(now.key);
+            expect(now.pageKey, path).not.toBe(before.pageKey);
+            expect(router.takeFocus(now.key), path).toBe(true);
+        }
+    });
+
+    it("disposes the shared holder once, when the last of the tabs leaves the cache", () => {
+        router = start("/");
+        router.navigate("/u/pixel_moth");
+        const profile = router.holder(router.getLocation().key, "user", holder);
+        router.navigate("/u/pixel_moth/games", { keepPlace: true });
+        for (let id = 1; id < MAX_CACHED_ENTRIES; id += 1) router.navigate(`/games/${id}`);
+        expect(profile.dispose, "the Games tab still holds it").not.toHaveBeenCalled();
+        router.navigate("/games/99");
+        expect(profile.dispose).toHaveBeenCalledTimes(1);
+    });
+});
+
 describe("Router with Back and Forward", () => {
     it("returns to a cached entry with its holder and scroll position, and creates nothing new", async () => {
         router = start("/");

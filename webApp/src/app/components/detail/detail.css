@@ -247,6 +247,7 @@
 }
 
 .bd-detail-prose--clamped {
+    white-space: normal;
     display: -webkit-box;
     -webkit-line-clamp: 4;
     -webkit-box-orient: vertical;
@@ -270,12 +271,6 @@
 
 .bd-detail-toggle[aria-expanded="true"] svg {
     transform: rotate(180deg);
-}
-
-.bd-choices {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
 }
 
 /* Media */
@@ -492,33 +487,20 @@
 
 /* Related releases */
 
-.bd-related {
-    max-width: 900px;
-    padding-top: 12px;
-}
-
+/* Eight pixels past the column on each side, so the covers stand on its edge and a hovered row fills around them. */
 .bd-related__rows {
-    margin: 0;
+    margin: 0 -8px;
     padding: 0;
     list-style: none;
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr));
-    gap: 4px 24px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px 8px;
 }
 
 .bd-related-row {
-    margin: 0 -8px;
     padding: 8px;
     border-radius: var(--bd-radius-row);
-    min-width: 0;
-    display: flex;
-    align-items: center;
     gap: 14px;
-    transition: background-color var(--bd-motion) ease;
-}
-
-.bd-related-row:hover {
-    background: var(--bd-control);
 }
 
 .bd-related-row__cover {
@@ -539,7 +521,7 @@
 }
 
 .bd-related-row__title {
-    font-size: 0.875rem;
+    font-size: 0.9375rem;
     font-weight: 600;
     white-space: nowrap;
     overflow: hidden;
@@ -547,13 +529,13 @@
 }
 
 .bd-related-row__meta {
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
+    font-weight: 400;
     color: var(--bd-muted);
 }
 
-.bd-related-row__chevron {
-    flex: none;
-    color: var(--bd-muted);
+.bd-related .bd-detail-toggle {
+    margin-top: -8px;
 }
 
 /* Side rail cards */
@@ -958,8 +940,8 @@
         line-height: 1.65;
     }
 
-    .bd-choices--tabs {
-        gap: 10px;
+    .bd-detail-prose--clamped {
+        -webkit-line-clamp: 5;
     }
 
     .bd-play {
@@ -991,34 +973,8 @@
         opacity: 0.65;
     }
 
-    .bd-related {
-        padding-top: 8px;
-    }
-
     .bd-related__rows {
-        display: flex;
-        flex-direction: column;
-        gap: 0;
-        margin-top: 4px;
-    }
-
-    .bd-related__rows > li + li {
-        border-top: 1px solid var(--bd-line);
-    }
-
-    .bd-related-row {
-        margin: 0;
-        padding: 8px 0;
-        border-radius: 0;
-    }
-
-    .bd-related-row:hover {
-        background: transparent;
-    }
-
-    .bd-related-row__title {
-        white-space: normal;
-        line-height: 1.35;
+        grid-template-columns: minmax(0, 1fr);
     }
 
     .bd-rail {

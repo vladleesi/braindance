@@ -6,8 +6,8 @@ import { report } from "../errors/errorReports";
 /** What a link whose address comes from an API answer is marked with, so that the shared code knows what it leads to. */
 export const LINK_KIND_ATTRIBUTE = "data-link-kind";
 
-/** The kinds of such links. The shared code accepts only these four words and ignores any other. */
-export type LinkKind = "giveaway" | "store" | "game_site" | "event";
+/** The kinds of such links. The shared code accepts only these five words and ignores any other. */
+export type LinkKind = "giveaway" | "store" | "game_site" | "event" | "youtube";
 
 /** The attribute that marks a link as [kind], to spread into the link's props. */
 export function linkKind(kind: LinkKind): { "data-link-kind": LinkKind } {

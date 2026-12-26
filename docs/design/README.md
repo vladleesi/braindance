@@ -228,7 +228,14 @@ every page without a hero.
   capitals strap, a rule, and the four colour squares (`Strap`). Numerals are large italic `muted` figures, and tags are
   slanted (`SlantTag`). A release strip draws one bar per release, the shown one yellow. Phones keep the four road
   steps in a row and name the current one under them, and pick a release from a bottom sheet. Android and iOS open
-  these pages in an in-app browser.
+  these pages in an in-app browser. About's Main channel card is a wrapping row with 32 px padding and a 32 px by 56 px
+  gap: the channel's words and button, and the newest video of the channel once the API has answered. The video is a
+  link, 400 by 225 with square corners and nothing over the still, and one 13 px line under it: "Latest video" in 600
+  and then the title. On phones the card has 20 px padding and gap, and the picture is as wide as the card's text in
+  16 to 9. With no video, or while it loads, the card is the channel's words and button alone. The page never waits for
+  the video: the card asks for it when it comes within a window's height of the window (an `IntersectionObserver` with a
+  `100% 0px` margin, so the picture is usually there before the card is), and a visit that stops higher up asks for
+  nothing. The card then grows by the picture's row, and the picture keeps its 16 to 9 box while the image loads.
 - **Web breadcrumb.** Only a page with a picture hero (Game, Event and Giveaway details) has one: a small trail above
   the title, inside the hero's text column, 13 px in `textMuted` (`Breadcrumb.tsx`, placed by `ArtHero` and
   the game hero). It names the parents only ("Home / Gaming events"), with the page itself as hidden text, and its links
@@ -239,9 +246,10 @@ every page without a hero.
   a rail that stuck did so for some games and windows only. From 1360 px (85em) it stands beside the hero's text: 284 px
   wide, 32 px from the text's column, level with the trail and 20 px under the picture. The hero's text keeps its 720 px
   there. From 1012 px (63.25em) it is 300 px wide and starts under the hero. From 600 to 1011 px it is under the main
-  column, full width, its cards in a wrapping row of at least 200 px each. Phones and the apps' narrow layouts use one
-  column: Overview, Media, the rail's cards, Storyline and Related, Similar games. The media thumbnails sit beside the
-  preview when its section is 880 px wide or more, and under it otherwise.
+  column, full width, its cards in a wrapping row of at least 200 px each. The web's phones use one column: Overview,
+  Media, Storyline, the rail's cards, Related, Similar games. The apps' narrow layouts keep the rail's cards before
+  Storyline. The media thumbnails sit beside the preview when its section is 880 px wide or more, and under it
+  otherwise.
 - **Control heights.** `controlSm` 36, `controlLg` 48 (regular buttons), `controlXl` 52 (phone primary button),
   `touchMin` 44 minimum for anything tappable. The pills of a game's hero row are 44 tall, the editions 36 (40 on
   phones), and the "+N more" pill 24.
@@ -254,10 +262,12 @@ for everything pressable or labelling. Icon buttons and the avatar are circles. 
 it is a slanted tag (Tags, web only), so print reads and round presses.
 
 Cards use a `surface` fill. Tags and badges have a 1 dp `line` border and no fill. Unselected chips use a neutral fill.
-The selected Related tab uses the inverse colors and a checkmark. The current edition is a ring and a heavier label on
-the game page's hero. The trail marks the primary action of a screen. On Android and iOS it is never on the game page's
-white button. On the web the white "Add to collection" is the game page's one sliced button until the game is in the
-collection, and the status that replaces it is plain.
+A selected chip uses the inverse colors and a checkmark. On the web's game page a choice is an option pill
+(`.bd-game-option`) instead: the hero's editions and the kinds under Related. The chosen one is a ring and a heavier
+label with no checkmark, because the page's one white fill belongs to its main button. The apps draw the editions so
+too, and keep the chip for their Related tabs. The trail marks the primary action of a screen. On Android and iOS it is
+never on the game page's white button. On the web the white "Add to collection" is the game page's one sliced button
+until the game is in the collection, and the status that replaces it is plain.
 
 ## Patterns
 
@@ -336,10 +346,12 @@ Share on a phone keep their dark glass, and so does the plate of a game without 
 the yellow tags keep their colours. The heart has 2.9:1 on its light pill, so the words "On wishlist" carry the state.
 In the light theme `text` on the page has 18:1, `textMuted` 5.7:1, and 5.2:1 on a pill.
 
-**Overview (web only).** The first section under the game's hero stands on the hero's two columns: its heading in the
-cover's column, and its text from the title's edge, at most 720 px wide. On phones the heading is above the text. It has
-no tags: the About card names the modes, the perspective and every theme, and Time to beat has the hours. The apps keep
-their chips.
+**Overview and Storyline (web only).** One part used twice: Overview is the first section under the game's hero, and
+Storyline follows Media when the game has one that does not repeat the overview. Both stand on the hero's two columns:
+the heading in the cover's column, and the text from the title's edge, at most 720 px wide. On phones the heading is
+above the text. Each is cut to four lines, five on phones, runs as one block while closed, and opens on its own with
+Read more. Overview has no tags: the About card names the modes, the perspective and every theme, and Time to beat has
+the hours. The apps keep their chips.
 
 Your row on the web: pills 44 tall, 8 apart. "Add to collection" is `inverse` and sliced (the trail at rest, lifting on
 hover, pressed flat, 6 px of room for it) before a choice, also while the game is on the wishlist, and for a guest,
@@ -538,7 +550,9 @@ strap line and is cut after it. Platforms show three, then a 24 dp "+N more" pil
 phone a finger may press anywhere on the fact, or on the web a 44 px frame around the pill. Editions and updates fold
 by one rule from `core` (`ChoiceFolding.kt`): a phone shows two and a wider layout four, the one in view always among
 them, then "+N more", and nothing folds when only one would be hidden. The Related tabs keep their own rule: the
-selected tab and "Show N more". Missing data is hidden, never "Unknown" or "—". With one score, show one.
+selected tab and "Show N more". On the web Related lists its games in two columns, one on a phone, the first four and
+then "Show all N", and a game with one kind of related game has no pills. Missing data is hidden, never "Unknown" or
+"—". With one score, show one.
 
 **Sideways scrollers.** Every sideways scroller runs edge to edge on Android, iOS, and phone web: a shelf, the filter
 and status chips, the media strip, the library's chips. The row leaves the gutter, takes it back as padding, and its
@@ -659,7 +673,9 @@ a button before Share on a computer, and on a phone a round pencil of 44 dp in t
 (WebMUser draws the owner's bar as Back, then the pencil and Share). On the web it also has a Public or Private outline
 tag, the word alone at every width. The tabs are pills on `control`, the current one filled inverse with a check, each
 with its count, and they scroll sideways where they do not fit. On the web a count on a tab or a status chip is a 15 px
-italic numeral at 70% opacity, so a tab's text runs "Games60" together, and its accessible name is "Games 60". Overview
+italic numeral at 70% opacity, so a tab's text runs "Games60" together, and its accessible name is "Games 60". On the web
+the tabs are one page: a tab changes only what is under it, the header, the scroll and the focus stay, and a tab shown
+again has its games at once. Overview
 shows Playing now, Recently completed, Lists, and Wishlist, each leaving the page when its part is off or empty. Games
 is a grid of seven covers with status chips as a radio group, Sort, "Showing N of M" and Load more, and the Wishlist is
 the same grid without chips. Someone else's list is a page of its own (WebListUser, WebMListUser), with no profile
@@ -797,7 +813,7 @@ With reduced motion on (`prefersReducedMotion()`), keep every state and drop the
   ring with a 3 dp offset (`focusRing`).
 - Use real semantics: radio roles for pickers, tab roles for Related, a selected state on the current navigation
   item, and a description on every icon-only button.
-- Never use color alone for state. A Related selection shows a checkmark, an edition pill shows a ring and a heavier
+- Never use color alone for state. A chip's selection shows a checkmark, an option pill shows a ring and a heavier
   label (and says it in its radio state), and radios show a dot.
 
 ## Writing

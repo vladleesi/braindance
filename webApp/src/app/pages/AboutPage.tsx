@@ -1,13 +1,16 @@
 // SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import { ListKind } from "braindance";
-import { type ReactNode, useId, useState } from "react";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { linkKind } from "../analytics/linkOpens";
 import { useApp } from "../bridge/AppContext";
+import { useObservable } from "../bridge/useObservable";
 import { InfoPage, InfoSection, ReleaseStrip, SlantTag, Strap } from "../components/about/AboutParts";
 import { type FaqId, faqQuestions, aboutStrings as text } from "../components/about/aboutStrings";
 import { dayLabel } from "../components/about/changelog";
 import { LatestReleaseCard, UpNextCard } from "../components/about/NextCards";
 import { latestRelease, releases } from "../components/about/releases";
+import { MediaStill } from "../components/media/MediaStill";
 import { ButtonLink, ExternalButtonLink } from "../components/ui/Button";
 import { Icon, type IconName } from "../components/ui/Icon";
 import { LastScene } from "../components/ui/LastScene";
@@ -15,6 +18,7 @@ import { PosterHeading } from "../components/ui/PosterHeading";
 import { ExternalLink } from "../components/ui/TextLink";
 import { Link } from "../router/Link";
 import type { PageProps } from "../router/pages";
+import { usePageHolder } from "../router/RouterContext";
 import { strings } from "../strings";
 
 /**
@@ -145,7 +149,7 @@ function WhoMakesIt() {
                             {text.developerInitial}
                         </span>
                         <span className="bd-developer__name-block">
-                            <span className="bd-developer__name">{text.developerName}</span>
+                            <span className="bd-info-heading">{text.developerName}</span>
                             <span className="bd-developer__role">{text.developerRole}</span>
                         </span>
                     </div>
@@ -163,7 +167,7 @@ function WhoMakesIt() {
                     </ul>
                 </div>
                 <div className="bd-developer-note">
-                    <h3 className="bd-developer-note__title">{text.noteTitle}</h3>
+                    <h3 className="bd-info-heading">{text.noteTitle}</h3>
                     {text.note.map((paragraph) => (
                         <p key={paragraph} className="bd-developer-note__paragraph">
                             {paragraph}
@@ -177,7 +181,27 @@ function WhoMakesIt() {
 }
 
 function Community() {
-    const { links } = useApp();
+    const app = useApp();
+    const { links } = app;
+    const about = usePageHolder("about", () => app.openAbout());
+    const video = useObservable(about.latestVideo);
+    const channelCard = useRef<HTMLDivElement>(null);
+    // The page never waits for the video: it is asked for once, when the card comes within a window's height of the
+    // window, so a visit that stops higher up asks for nothing. Asking again does nothing, in Kotlin.
+    useEffect(() => {
+        const card = channelCard.current;
+        if (!card) return;
+        const watcher = new IntersectionObserver(
+            (entries) => {
+                if (!entries.some((entry) => entry.isIntersecting)) return;
+                about.loadLatestVideo();
+                watcher.disconnect();
+            },
+            { rootMargin: "100% 0px" },
+        );
+        watcher.observe(card);
+        return () => watcher.disconnect();
+    }, [about]);
     const elsewhere: Array<{ label: string; href: string }> = [
         { label: strings.x, href: links.x },
         { label: strings.bluesky, href: links.bluesky },
@@ -187,18 +211,42 @@ function Community() {
     return (
         <InfoSection strap={text.community} title={text.communityTitle} lead={text.communityLead}>
             <div className="bd-community-block">
-                <div className="bd-info-card bd-youtube">
-                    <SlantTag>{text.mainChannel}</SlantTag>
-                    <div className="bd-youtube__text">
-                        <h3 className="bd-youtube__title">{text.youtubeTitle}</h3>
-                        <p className="bd-info-card__body">{text.youtubeBody}</p>
+                <div ref={channelCard} className="bd-info-card bd-youtube">
+                    <div className="bd-youtube__main">
+                        <SlantTag>{text.mainChannel}</SlantTag>
+                        <div className="bd-youtube__text">
+                            <h3 className="bd-info-section__title">{text.youtubeTitle}</h3>
+                            <p className="bd-info-card__body">{text.youtubeBody}</p>
+                        </div>
+                        <div className="bd-youtube__actions">
+                            <ExternalButtonLink href={links.youtube} variant="inverse" trailingIcon="external">
+                                {text.watchOnYoutube}
+                            </ExternalButtonLink>
+                            <span className="bd-developer__role">{text.handle}</span>
+                        </div>
                     </div>
-                    <div className="bd-youtube__actions">
-                        <ExternalButtonLink href={links.youtube} variant="inverse" trailingIcon="external">
-                            {text.watchOnYoutube}
-                        </ExternalButtonLink>
-                        <span className="bd-youtube__handle">{text.handle}</span>
-                    </div>
+                    {video?.media.watchUrl && (
+                        <div className="bd-youtube__latest">
+                            <ExternalLink
+                                href={video.media.watchUrl}
+                                arrow={false}
+                                className="bd-youtube__still"
+                                {...linkKind("youtube")}
+                            >
+                                <MediaStill
+                                    item={video.media}
+                                    sizes="400px"
+                                    alt={`${text.latestVideo}: ${video.title}`}
+                                    width={400}
+                                    height={225}
+                                    lazy
+                                />
+                            </ExternalLink>
+                            <div className="bd-youtube__caption" aria-hidden="true">
+                                <b>{text.latestVideo}</b> · {video.title}
+                            </div>
+                        </div>
+                    )}
                 </div>
                 <ul className="bd-info-grid bd-info-grid--three">
                     <CommunityCard
@@ -260,9 +308,9 @@ function CommunityCard({
 }) {
     return (
         <li className="bd-info-card bd-community-card">
-            <span className="bd-community-card__text">
+            <span className="bd-feature__text">
                 <span className="bd-info-eyebrow">{eyebrow}</span>
-                <h3 className="bd-community-card__title">{title}</h3>
+                <h3 className="bd-info-heading">{title}</h3>
                 <p className="bd-info-card__body">{body}</p>
             </span>
             {action}

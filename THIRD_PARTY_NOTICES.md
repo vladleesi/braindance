@@ -160,8 +160,9 @@ do not determine the licenses of platform logos or mascot artwork.
 ## External data
 
 Game covers, screenshots, giveaway images, descriptions, metadata, and brands supplied by IGDB/Twitch or GamerPower,
-and the videos and video thumbnails that YouTube serves for game trailers, remain subject to their rightsholders' and
-service terms, not this repository's license. API access does not establish ownership of that content. Follow
+and the videos and video thumbnails that YouTube serves for game trailers and for the newest video on Braindance's
+channel, remain subject to their rightsholders' and service terms, not this repository's license. API access does
+not establish ownership of that content. Follow
 [IGDB's commercial and attribution requirements](https://api-docs.igdb.com/#business-related-faq) and
 [GamerPower's API terms](https://www.gamerpower.com/api-read), including attribution and the restriction on selling
 its data without permission.

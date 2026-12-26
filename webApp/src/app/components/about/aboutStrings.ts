@@ -78,6 +78,7 @@ export const aboutStrings = {
     youtubeTitle: "Braindance on YouTube",
     youtubeBody: "Game news, release roundups and compilations. This is the main place to follow Braindance.",
     watchOnYoutube: "Watch on YouTube",
+    latestVideo: "Latest video",
     handle: "@braindancegg",
     discordEyebrow: "Android alpha and chat",
     discordTitle: "Discord",

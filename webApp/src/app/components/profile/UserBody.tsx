@@ -366,7 +366,7 @@ export function WishlistTab({
     onLoadMore: () => void;
     onRetry: () => void;
 }) {
-    const results = view.results;
+    const results = view.wishlistResults;
     return (
         <div className="bd-user__tab">
             {results && (

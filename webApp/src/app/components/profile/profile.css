@@ -167,13 +167,9 @@
     font-weight: 600;
 }
 
-/* The counts on the tabs and the status chips are quiet numerals: 15px, at 70% of the label's colour. */
-.bd-user__tab-count,
-.bd-user .bd-choice .bd-choice__count,
-.bd-user .bd-choice.is-selected .bd-choice__count {
-    color: inherit;
+/* The counts on the tabs are quiet numerals, as a choice's: 15px, at 70% of the label's colour. */
+.bd-user__tab-count {
     font-size: 0.9375rem;
-    font-weight: 700;
     opacity: 0.7;
 }
 

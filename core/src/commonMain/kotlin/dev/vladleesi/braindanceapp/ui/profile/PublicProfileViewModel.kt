@@ -32,9 +32,11 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /**
- * One page of someone's public profile: its overview, one of its tabs, or one of its lists. Every page reads the
- * overview, which gives the header and the tab counts, and the page's own part, both at once. Nothing is kept after the
- * page: another person's profile never reaches storage, and a page that opens again reads again.
+ * Someone's public profile with its tabs, or one of its lists. The overview, which gives the header and the tab counts,
+ * is read once, together with the part that opens first. [show] switches the tab: each one is read the first time it
+ * shows, and the header and what the other tabs loaded stay. A tab that is not found reads the overview again, since
+ * the profile may have been turned off meanwhile. Nothing is kept after the page: another person's profile never
+ * reaches storage, and a page that opens again reads again.
  *
  * Other people's pages read with no sign-in. When the player is signed in it also reads their own settings, which says
  * whether this is their own profile (Edit profile, the Public tag) and lets a private one show its notice instead of
@@ -42,7 +44,7 @@ import kotlinx.coroutines.launch
  */
 class PublicProfileViewModel(
     val handle: String,
-    val tab: UserSection,
+    firstTab: UserSection,
     val listId: String?,
     private val profiles: ProfileRepository,
     private val auth: AuthRepository,
@@ -50,30 +52,36 @@ class PublicProfileViewModel(
     private val overview = MutableStateFlow<OverviewRead>(OverviewRead.Loading)
     private val mine = MutableStateFlow<MineRead>(MineRead.NotRead)
     private val status = MutableStateFlow<LibraryStatus?>(null)
+    private val tab = MutableStateFlow(firstTab)
+    private val startedTabs = mutableSetOf<UserSection>()
     private val openList = MutableStateFlow<OpenList>(if (listId == null) OpenList.None else OpenList.Loading)
     private var mineUser: String? = null
     private var mineJob: Job? = null
+    private var overviewJob: Job? = null
 
     private val games =
         LibraryPager(viewModelScope, LibrarySort.Added, ProfileGame::gameId) { sort, _, cursor ->
-            when {
-                listId != null -> readList(listId, sort, cursor)
-                tab == UserSection.Games -> profiles.games(handle, status.value, sort, cursor).toRead()
-                tab == UserSection.Wishlist -> profiles.wishlist(handle, sort, cursor).toRead()
-                else -> LibraryRead.Dropped
+            if (listId != null) {
+                readList(listId, sort, cursor)
+            } else {
+                readTab(profiles.games(handle, status.value, sort, cursor))
             }
+        }
+    private val wishlist =
+        LibraryPager(viewModelScope, LibrarySort.Added, ProfileGame::gameId) { sort, _, cursor ->
+            readTab(profiles.wishlist(handle, sort, cursor))
         }
     private val lists =
         LibraryPager(viewModelScope, LibrarySort.Added, ProfileList::id) { _, _, cursor ->
-            profiles.lists(handle, cursor).toRead()
+            readTab(profiles.lists(handle, cursor))
         }
 
     val state: StateFlow<PublicProfileState> =
-        combine(overview, mine, auth.state, status, games.state) { overviewRead, mineRead, account, chip, gamePage ->
-            Inputs(overviewRead, mineRead, account, chip, gamePage)
-        }.combine(combine(lists.state, openList) { listPage, list -> listPage to list }) { inputs, (listPage, list) ->
-            toState(inputs, listPage, list)
-        }.stateIn(viewModelScope, SharingStarted.Eagerly, PublicProfileState.Loading)
+        combine(overview, mine, auth.state, ::Inputs)
+            .combine(
+                combine(tab, status, combine(games.state, wishlist.state, lists.state, ::Pages), openList, ::Parts),
+                ::toState,
+            ).stateIn(viewModelScope, SharingStarted.Eagerly, PublicProfileState.Loading)
 
     override fun onLoad() {
         viewModelScope.launch {
@@ -83,57 +91,90 @@ class PublicProfileViewModel(
                 .collect(::followAccount)
         }
         loadOverview()
-        startPart()
+        startShownPart()
     }
 
     override fun onRefresh() {
         loadOverview()
-        startPart(reload = true)
+        shownPager()?.reload()
+    }
+
+    /**
+     * Shows [section] of the same profile. Its first show reads it, and after that it shows at once with what it had
+     * loaded. The owner may have changed their library or their profile in between, so for them the overview and the
+     * tab are also read again behind what shows, unless they come [back], which leaves the page as they left it.
+     */
+    fun show(
+        section: UserSection,
+        back: Boolean = false,
+    ) {
+        if (listId != null) return
+        val isOwn = (state.value as? PublicProfileState.Ready)?.isOwn == true
+        val isFirst = section !in startedTabs
+        tab.value = section
+        if (isFirst) startShownPart()
+        if (back) return
+        if (isOwn) loadOverview()
+        if (!isFirst) shownPager()?.run { if (isOwn) reload() else retry() }
     }
 
     /** Reads again what failed. */
     fun retry() {
         if (overview.value is OverviewRead.Failed) loadOverview()
-        when {
-            showsGames -> games.retry()
-            tab == UserSection.Lists -> lists.retry()
-        }
+        shownPager()?.retry()
     }
 
-    fun setSort(sort: LibrarySort) = games.setSort(sort)
+    fun setSort(sort: LibrarySort) {
+        shownPager()?.setSort(sort)
+    }
 
     /** Narrows the Games tab to one status, or to every status with null. */
     fun setStatus(status: LibraryStatus?) {
-        if (tab != UserSection.Games || this.status.value == status) return
+        if (listId != null || tab.value != UserSection.Games || this.status.value == status) return
         this.status.value = status
         games.reload()
     }
 
     fun loadMore() {
-        when {
-            showsGames -> games.loadMore()
-            tab == UserSection.Lists -> lists.loadMore()
-        }
+        shownPager()?.loadMore()
     }
 
-    // The Games and Wishlist tabs and an open list all show games. The Lists tab, with no list open, shows lists.
-    private val showsGames: Boolean get() = listId != null || tab == UserSection.Games || tab == UserSection.Wishlist
-
-    private fun startPart(reload: Boolean = false) {
+    /** What pages on the part that shows: nothing on the overview, which comes whole. */
+    private fun shownPager(): LibraryPager<*>? =
         when {
-            showsGames -> if (reload) games.reload() else games.start()
-            tab == UserSection.Lists -> if (reload) lists.reload() else lists.start()
+            listId != null || tab.value == UserSection.Games -> games
+            tab.value == UserSection.Wishlist -> wishlist
+            tab.value == UserSection.Lists -> lists
+            else -> null
         }
+
+    private fun startShownPart() {
+        if (startedTabs.add(tab.value)) shownPager()?.start()
     }
 
     private fun loadOverview() {
-        viewModelScope.launch {
-            overview.value =
-                when (val result = profiles.overview(handle)) {
-                    is ProfileResult.Done -> OverviewRead.Done(result.value)
-                    is ProfileResult.Failed -> result.problem.toOverviewRead()
+        overviewJob?.cancel()
+        overviewJob =
+            viewModelScope.launch {
+                val read =
+                    when (val result = profiles.overview(handle)) {
+                        is ProfileResult.Done -> OverviewRead.Done(result.value)
+                        is ProfileResult.Failed -> result.problem.toOverviewRead()
+                    }
+                // The owner may have just turned it off, which their settings from before do not say.
+                if (read == OverviewRead.NotAvailable && overview.value != OverviewRead.Loading) {
+                    mineUser?.let { readMine(it) }
                 }
-        }
+                // A failure to read it again leaves the profile that shows. One that is not available any more goes.
+                if (read !is OverviewRead.Failed || overview.value !is OverviewRead.Done) overview.value = read
+            }
+    }
+
+    /** What a tab read. When it is not found, the whole profile may be gone, so the overview is read again. */
+    private fun <T> readTab(result: ProfileResult<LibraryPage<T>>): LibraryRead<LibraryPage<T>> {
+        val isNotFound = result is ProfileResult.Failed && result.problem == ProfileProblem.NotAvailable
+        if (isNotFound && overview.value is OverviewRead.Done) loadOverview()
+        return result.toRead()
     }
 
     private suspend fun readList(
@@ -160,19 +201,24 @@ class PublicProfileViewModel(
             return
         }
         mine.value = MineRead.Reading
-        mineJob =
-            viewModelScope.launch {
-                val read = profiles.mine()
-                // A read that finishes after another account signed in is for nobody.
-                if (mineUser != userId) return@launch
-                mine.value = if (read is ProfileResult.Done) MineRead.Done(read.value) else MineRead.Failed
-            }
+        mineJob = viewModelScope.launch { readMine(userId) }
+    }
+
+    /** Reads the settings of [userId], who is signed in. A failure keeps the ones that are known already. */
+    private suspend fun readMine(userId: String) {
+        val read = profiles.mine()
+        // A read that finishes after another account signed in is for nobody.
+        if (mineUser != userId) return
+        if (read is ProfileResult.Done) {
+            mine.value = MineRead.Done(read.value)
+        } else if (mine.value !is MineRead.Done) {
+            mine.value = MineRead.Failed
+        }
     }
 
     private fun toState(
         inputs: Inputs,
-        listPage: PagerState<ProfileList>,
-        list: OpenList,
+        parts: Parts,
     ): PublicProfileState {
         val own = (inputs.mine as? MineRead.Done)?.profile
         return when (val read = inputs.overview) {
@@ -183,10 +229,12 @@ class PublicProfileViewModel(
                 PublicProfileState.Ready(
                     overview = read.overview,
                     isOwn = own?.handle.equals(read.overview.header.handle, ignoreCase = true),
-                    status = inputs.status,
-                    games = inputs.games,
-                    lists = listPage,
-                    list = list,
+                    tab = parts.tab,
+                    status = parts.status,
+                    games = parts.pages.games,
+                    wishlist = parts.pages.wishlist,
+                    lists = parts.pages.lists,
+                    list = parts.list,
                 )
         }
     }
@@ -211,8 +259,19 @@ class PublicProfileViewModel(
         val overview: OverviewRead,
         val mine: MineRead,
         val account: AuthState,
-        val status: LibraryStatus?,
+    )
+
+    private class Pages(
         val games: PagerState<ProfileGame>,
+        val wishlist: PagerState<ProfileGame>,
+        val lists: PagerState<ProfileList>,
+    )
+
+    private class Parts(
+        val tab: UserSection,
+        val status: LibraryStatus?,
+        val pages: Pages,
+        val list: OpenList,
     )
 }
 
@@ -238,27 +297,27 @@ private fun ProfileProblem.toOverviewRead(): OverviewRead =
     }
 
 private sealed interface OverviewRead {
-    data object Loading : OverviewRead
+    object Loading : OverviewRead
 
-    data object NotAvailable : OverviewRead
+    object NotAvailable : OverviewRead
 
-    data class Failed(
+    class Failed(
         val failure: LibraryReadFailure,
     ) : OverviewRead
 
-    data class Done(
+    class Done(
         val overview: ProfileOverview,
     ) : OverviewRead
 }
 
 private sealed interface MineRead {
-    data object NotRead : MineRead
+    object NotRead : MineRead
 
-    data object Reading : MineRead
+    object Reading : MineRead
 
-    data object Failed : MineRead
+    object Failed : MineRead
 
-    data class Done(
+    class Done(
         val profile: OwnProfile,
     ) : MineRead
 }

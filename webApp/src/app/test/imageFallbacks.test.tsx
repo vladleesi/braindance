@@ -5,6 +5,7 @@ import { join, relative, resolve } from "node:path";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { DetailPhase, MediaKind } from "braindance";
 import { describe, expect, it, vi } from "vitest";
+import { gameStrings } from "../components/detail/detailStrings";
 import { MediaStill } from "../components/media/MediaStill";
 import { FallbackImage } from "../components/ui/FallbackImage";
 import { type FakeApp, fakeApp, gamePage, gameView, igdbCover, mediaItem } from "../testing/fakes";
@@ -107,7 +108,7 @@ describe("Pictures that cannot be shown", () => {
         startGame(fake, { related, media: [mediaItem(1), mediaItem(2)] });
         await renderApp("/games/42", fake);
 
-        const rows = within(screen.getByRole("tabpanel")).getAllByRole("link");
+        const rows = within(screen.getByRole("region", { name: gameStrings.related })).getAllByRole("link");
         failTwice(() => (rows[0] as HTMLElement).querySelector("img"));
         for (const row of rows) {
             const plate = row.querySelector("svg.bd-plate");

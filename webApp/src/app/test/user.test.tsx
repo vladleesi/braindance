@@ -10,7 +10,7 @@ import { getCount } from "../testing/counts";
 import { fakeApp, sessionView } from "../testing/fakes";
 import { media } from "../testing/media";
 import { USER_LIST_ID, userCard, userListCard, userListResults, userResults, userView } from "../testing/profileFakes";
-import { renderApp } from "../testing/render";
+import { nextPopState, renderApp } from "../testing/render";
 
 function main() {
     return within(screen.getByRole("main"));
@@ -166,6 +166,31 @@ describe("A public profile", () => {
 });
 
 describe("The Games, Wishlist, and Lists tabs", () => {
+    it("change only what is under them: the header, the tabs, and the focus stay, and nothing opens again", async () => {
+        const fake = await open("/u/pixel_moth");
+        const heading = screen.getByRole("heading", { level: 1 });
+        const nav = screen.getByRole("navigation", { name: userStrings.tabsNav });
+        const games = within(nav).getByRole("link", { name: /Games/ });
+
+        await userEvent.click(games);
+        await waitFor(() => expect(games.getAttribute("aria-current")).toBe("page"));
+        expect(window.location.pathname).toBe("/u/pixel_moth/games");
+        expect(main().getByRole("list", { name: userStrings.gamesHeading })).toBeTruthy();
+        expect(screen.getByRole("heading", { level: 1 })).toBe(heading);
+        expect(screen.getByRole("navigation", { name: userStrings.tabsNav })).toBe(nav);
+        expect(document.activeElement).toBe(games);
+        expect(document.title).toBe(`${userStrings.pageTitle("Pixel Moth")}${strings.titleSuffix}`);
+        expect(fake.app.openUser).toHaveBeenCalledTimes(1);
+        expect(fake.users[0]?.show.mock.lastCall?.map((value) => value?.name ?? value)).toEqual(["Games", false]);
+
+        const popped = nextPopState();
+        act(() => window.history.back());
+        await popped;
+        await waitFor(() => expect(games.getAttribute("aria-current")).toBeNull());
+        expect(fake.users[0]?.show.mock.lastCall?.map((value) => value?.name ?? value)).toEqual(["Overview", true]);
+        expect(fake.users[0]?.dispose).not.toHaveBeenCalled();
+    });
+
     it("filters by status with radios, and leaves the page to Kotlin to reload", async () => {
         const fake = await open(
             "/u/pixel_moth/games",
@@ -213,7 +238,7 @@ describe("The Games, Wishlist, and Lists tabs", () => {
     });
 
     it("says so when a status or the wishlist has no games, and offers Try again when a read failed", async () => {
-        await open("/u/pixel_moth/wishlist", userView({ results: userResults([]) }));
+        await open("/u/pixel_moth/wishlist", userView({ wishlistResults: userResults([]) }));
         expect(main().getByText(userStrings.emptyWishlist)).toBeTruthy();
         cleanup();
         const fake = await open(
@@ -226,7 +251,7 @@ describe("The Games, Wishlist, and Lists tabs", () => {
 
     it("says where a game stands only on the Games tab, never on the wishlist or a list", async () => {
         const standing = userCard(1, { status: { name: "Playing" }, releaseText: "2025" });
-        await open("/u/pixel_moth/wishlist", userView({ results: userResults([standing]) }));
+        await open("/u/pixel_moth/wishlist", userView({ wishlistResults: userResults([standing]) }));
         expect(main().queryByText(strings.libraryNotice.status.Playing)).toBeNull();
         cleanup();
         await open("/u/pixel_moth/games", userView({ results: userResults([standing]) }));
@@ -234,7 +259,7 @@ describe("The Games, Wishlist, and Lists tabs", () => {
     });
 
     it("sorts the wishlist with no status chips", async () => {
-        const fake = await open("/u/pixel_moth/wishlist", userView({ results: userResults([userCard(1)]) }));
+        const fake = await open("/u/pixel_moth/wishlist", userView({ wishlistResults: userResults([userCard(1)]) }));
         expect(main().queryByRole("radiogroup")).toBeNull();
         await userEvent.click(main().getByRole("button", { name: /Sort/ }));
         await userEvent.click(screen.getByRole("option", { name: userStrings.sortName }));

@@ -21,6 +21,7 @@ import dev.vladleesi.braindanceapp.data.library.ShelfOrder
 import dev.vladleesi.braindanceapp.data.library.SyncChange
 import dev.vladleesi.braindanceapp.data.profile.ProfileChange
 import dev.vladleesi.braindanceapp.data.profile.ProfileRemote
+import dev.vladleesi.braindanceapp.data.videos.ChannelVideoRemote
 import dev.vladleesi.braindanceapp.testing.mockBackendClient
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.request.HttpRequestData
@@ -70,6 +71,7 @@ class ApiClientConformanceTest {
         }
     private val games = GamesRemote(client)
     private val giveaways = GamerPowerRemote(client)
+    private val channelVideos = ChannelVideoRemote(client)
     private val auth = AuthRemote(client)
     private val library = LibraryRemote(client)
     private val profiles = ProfileRemote(client)
@@ -89,6 +91,7 @@ class ApiClientConformanceTest {
             "eventGames" to { games.eventGames(GAME_ID) },
             "giveaways" to { giveaways.giveaways() },
             "giveaway" to { giveaways.giveaway(GAME_ID) },
+            "latestVideo" to { channelVideos.latestVideos() },
             "nonce" to { auth.nonce() },
             "nativeSignIn" to { auth.nativeSignIn(NativeProvider.Apple, "id-token", "nonce", "Sam", DEVICE) },
             "webStart" to { auth.webStart(NativeProvider.Google, "/account") },

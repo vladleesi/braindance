@@ -185,8 +185,8 @@ function GameContent({ game, view, holder }: { game: GameDetails; view: GameView
                         )}
                         {overview}
                         {media}
-                        {phone && rail && <div className="bd-rail">{rail}</div>}
                         {game.storyline && <Storyline text={game.storyline} />}
+                        {phone && rail && <div className="bd-rail">{rail}</div>}
                         {game.related.length > 0 && <Related key={game.releaseId} groups={game.related} />}
                         <SimilarGames similar={view.similar} />
                     </>

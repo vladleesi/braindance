@@ -20,7 +20,7 @@ export function useDocumentTitle(title: string): void {
     }, [title]);
 }
 
-/** Rendered once per history entry before the page, so a page that has not named itself shows "Braindance". */
+/** Rendered once per page before the page, so a page that has not named itself shows "Braindance". */
 export function TitleReset() {
     useEffect(() => {
         document.title = strings.appName;

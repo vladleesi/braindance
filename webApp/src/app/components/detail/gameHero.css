@@ -394,19 +394,21 @@
     inset: -4px 0;
 }
 
-/* Editions: pills. The selected one is a ring, the others fill. */
-.bd-game-editions {
+/* Option pills: the hero's editions and the kinds under Related. The chosen one is a ring with no check, because on the
+   game page a white fill is the main control's. Other pages pick with the filled chip, .bd-chip. */
+.bd-game-options {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
     min-width: 0;
 }
 
-.bd-game-edition {
+.bd-game-option {
     position: relative;
     max-width: 100%;
     height: 36px;
     padding: 0 14px;
+    border: 0;
     border-radius: var(--bd-radius-pill);
     background: var(--bd-control);
     color: var(--bd-text);
@@ -418,23 +420,23 @@
     cursor: pointer;
 }
 
-.bd-game-edition:hover {
+.bd-game-option:hover {
     background: var(--bd-control-hover);
 }
 
-.bd-game-edition.is-selected {
+.bd-game-option.is-selected {
     background: transparent;
     box-shadow: inset 0 0 0 1.5px var(--bd-text);
     font-weight: 600;
     cursor: default;
 }
 
-.bd-game-edition:has(:focus-visible) {
+.bd-game-option:has(:focus-visible) {
     outline: 2px solid var(--bd-focus);
     outline-offset: 3px;
 }
 
-.bd-game-edition__name {
+.bd-game-option__name {
     min-width: 0;
     max-width: 240px;
     overflow: hidden;
@@ -442,7 +444,7 @@
     white-space: nowrap;
 }
 
-.bd-game-edition__detail {
+.bd-game-option__detail {
     flex: none;
     font-weight: 400;
     color: var(--bd-muted);
@@ -631,7 +633,7 @@
 
 /* Pills that "+N more" opens fade in, so the row grows without a jump. */
 @media (prefers-reduced-motion: no-preference) {
-    .bd-game-edition--revealed {
+    .bd-game-option--revealed {
         animation: bd-game-reveal calc(2 * var(--bd-motion)) ease-out both;
     }
 }
@@ -727,7 +729,7 @@
         max-width: none;
     }
 
-    .bd-game-edition,
+    .bd-game-option,
     .bd-game-more--edition {
         height: 40px;
         font-size: 0.875rem;
@@ -779,7 +781,7 @@
 }
 
 /* The pills stay clear of the sweep: they never shimmer. */
-.bd-detail-page--switching .bd-game-editions,
+.bd-detail-page--switching .bd-game-hero .bd-game-options,
 .bd-detail-page--switching .bd-game-row {
     position: relative;
     z-index: 2;
@@ -792,22 +794,19 @@
     }
 }
 
-/* Overview, the first section under the hero, on the hero's two columns: the heading in the cover's column and the text
-   from the title's edge. The heading's column widens for large text. On phones the heading is above the text. The
-   section's own class sets a flex column in detail.css, which may load after this file, so the selector outranks it. */
-.bd-detail-main > .bd-game-overview {
-    gap: 10px;
-}
-
+/* Overview and Storyline on the hero's two columns: the heading in the cover's column and the text from the title's
+   edge. The heading's column widens for large text. On phones the heading is above the text. The section's own classes
+   set a narrower flex column in detail.css, which may load after this file, so the selector outranks them. */
 @media (width >= 37.5em) {
-    .bd-detail-main > .bd-game-overview {
+    .bd-detail-main > .bd-game-text {
+        max-width: none;
         display: grid;
         grid-template-columns: minmax(var(--bd-game-cover-width), max-content) minmax(0, var(--bd-reading-width));
         align-items: baseline;
         gap: 12px var(--bd-game-gap);
     }
 
-    .bd-game-overview > :not(.bd-detail-section__header) {
+    .bd-game-text > :not(.bd-detail-section__header) {
         grid-column: 2;
         justify-self: start;
     }

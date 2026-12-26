@@ -8,6 +8,7 @@ import dev.vladleesi.braindanceapp.data.profile.OwnProfile
 import dev.vladleesi.braindanceapp.data.profile.ProfileGame
 import dev.vladleesi.braindanceapp.data.profile.ProfileList
 import dev.vladleesi.braindanceapp.data.profile.ProfileOverview
+import dev.vladleesi.braindanceapp.navigation.routes.UserSection
 import dev.vladleesi.braindanceapp.ui.common.PagerState
 
 /** What a public profile page shows. */
@@ -33,15 +34,18 @@ sealed interface PublicProfileState {
 
     /**
      * The profile. [isOwn] is true when the signed-in player is looking at their own, which adds Edit profile and the
-     * Public tag. [games] holds the Games tab, the Wishlist tab, or the open list's games, whichever the page is, and
-     * [lists] the Lists tab. [list] is the open list's own part.
+     * Public tag. [tab] is the one that shows. [games] holds the Games tab or the open list's games, [wishlist] the
+     * Wishlist tab, and [lists] the Lists tab. A tab that has not shown yet is loading. [list] is the open list's own
+     * part.
      */
     data class Ready(
         val overview: ProfileOverview,
         val isOwn: Boolean,
+        val tab: UserSection,
         /** The Games tab's chip, or null for every status. */
         val status: LibraryStatus?,
         val games: PagerState<ProfileGame>,
+        val wishlist: PagerState<ProfileGame>,
         val lists: PagerState<ProfileList>,
         val list: OpenList,
     ) : PublicProfileState

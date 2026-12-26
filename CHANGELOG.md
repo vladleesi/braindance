@@ -32,7 +32,9 @@ The Braindance API is versioned and released separately.
   width too.
 - Typing in the header's search no longer scrolls the page up.
 - In the light theme, the top of a game, event, or giveaway page is light too. A thin line now ends it in both themes.
-- A game's Overview starts right under its title. The game's themes are listed in About.
+- A game's Overview starts right under its title, and Storyline looks the same. The game's themes are listed in About.
+- Related games come in two columns with larger names, and a game with only one kind of them skips the buttons.
+- A profile's tabs open in place: the top of the page stays, and a tab you already opened shows at once.
 - Event pictures load at the size your screen needs, so Home and Events use much less data.
 - Giveaway cards say what kind each one is and when it ends tomorrow. A giveaway that has ended links to the current
   ones, and an event without a picture shows its date as a large number.
@@ -51,6 +53,8 @@ The Braindance API is versioned and released separately.
   typed.
 - The Google button on the sign-in page has Google's logo.
 - The account menu starts with one row for you, with your name and email. It opens your profile.
+- The YouTube card on About shows the picture and title of the channel's newest video, and opens it on YouTube. The page
+  does not wait for it: it loads when you scroll near the card.
 
 ### Android and iOS
 
@@ -63,6 +67,7 @@ The Braindance API is versioned and released separately.
 - The Terms of Use now cover your library, your lists, and what you share, and say how to report a profile or a list.
 - The privacy policy explains the two ways to delete an account: in the app or on the web, which keeps it for 30 days,
   or by email.
+- The privacy policy and the list of services say that About shows the picture of the channel's newest video.
 - The code of Braindance stays readable on GitHub, but it is no longer open source: all rights are reserved. Older
   versions keep the licenses they were published with.
 

@@ -157,6 +157,24 @@ internal class ProfileFacadeTest : FacadeTest() {
         }
 
     @Test
+    fun anotherTabOfTheSameScreenKeepsTheProfileAndLinksToItself() =
+        runFacadeTest {
+            val screen = profileApp().openUser("ann_plays", UserPart.Overview, null)
+            advanceUntilIdle()
+            screen.show(UserPart.Games, back = false)
+
+            assertEquals(UserPhase.Ready, screen.state.get().phase)
+            advanceUntilIdle()
+
+            val view = screen.state.get()
+            assertEquals("Ann", view.name)
+            assertEquals(2, view.results?.cards?.size)
+            assertEquals(LoadStatus.Loading, view.wishlistResults?.phase, "a tab that was not shown is not read")
+            assertTrue(view.shareUrl?.endsWith("/u/Ann_Plays/games") == true)
+            assertEquals(1, requests.count { it == "GET /v1/profiles/ann_plays" })
+        }
+
+    @Test
     fun theGamesTabPagesAndKeepsItsSort() =
         runFacadeTest {
             val screen = profileApp().openUser("ann_plays", UserPart.Games, null)

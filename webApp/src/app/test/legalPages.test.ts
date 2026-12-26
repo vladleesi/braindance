@@ -17,6 +17,7 @@ const termsHtml = raw(resolve(resources, "terms/index.html"));
 const privacyHtml = raw(resolve(resources, "privacy/index.html"));
 const terms = words(resolve(resources, "terms/index.html"));
 const privacy = words(resolve(resources, "privacy/index.html"));
+const services = words(resolve(resources, "privacy/services/index.html"));
 
 /** The commits that mark where each license of the repository starts and ends. LICENSE and the README say the same. */
 const LICENSE_COMMITS = [
@@ -101,6 +102,15 @@ describe("The privacy policy", () => {
 
     it("link Google's page on how it uses data from sites that use its services", () => {
         expect(privacyHtml).toContain('<a href="https://policies.google.com/technologies/partner-sites">');
+    });
+
+    it("say that About shows the picture of the channel's newest video, and that it reaches Google like a trailer's", () => {
+        expect(privacy).toContain(
+            "Braindance uses YouTube API Services for trailers. The About page also shows the picture of the newest video on Braindance’s YouTube channel. Loading a thumbnail sends Google your IP address and the image URL.",
+        );
+        expect(services).toContain(
+            "YouTube delivers trailer thumbnails and videos, and the picture of the newest Braindance video on the About page. These requests include your IP address.",
+        );
     });
 });
 

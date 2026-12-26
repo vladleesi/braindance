@@ -19,6 +19,8 @@ enum class LinkDestination(
 
     /** An event's stream. */
     Event("event"),
+
+    /** The channel's page, and the channel's newest video on About. */
     Youtube("youtube"),
     Discord("discord"),
     Reddit("reddit"),
@@ -31,7 +33,7 @@ enum class LinkDestination(
 
     companion object {
         /**
-         * The destination of a link that the page marked with [kind], or null for any other word. Only the four kinds
+         * The destination of a link that the page marked with [kind], or null for any other word. Only the five kinds
          * whose address comes from an API answer are marked, since their address is no name of ours.
          */
         fun ofMarked(kind: String?): LinkDestination? =
@@ -40,6 +42,7 @@ enum class LinkDestination(
                 Store.value -> Store
                 GameSite.value -> GameSite
                 Event.value -> Event
+                Youtube.value -> Youtube
                 else -> null
             }
 

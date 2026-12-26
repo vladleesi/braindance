@@ -8,6 +8,8 @@ export interface LinkProps extends Omit<AnchorHTMLAttributes<HTMLAnchorElement>,
     to: string;
     /** Replaces the current history entry instead of adding one. */
     replace?: boolean;
+    /** For another tab of the open page: the scroll and the focus stay where they are. */
+    keepPlace?: boolean;
     ref?: Ref<HTMLAnchorElement>;
 }
 
@@ -15,7 +17,7 @@ export interface LinkProps extends Omit<AnchorHTMLAttributes<HTMLAnchorElement>,
  * A real link to an app page. A plain click opens the page in place. Clicks with Ctrl, Meta, Shift, or Alt, other
  * buttons, and links with a target stay with the browser, so new tabs, windows, and downloads work as for any link.
  */
-export function Link({ to, replace, onClick, ref, ...rest }: LinkProps) {
+export function Link({ to, replace = false, keepPlace = false, onClick, ref, ...rest }: LinkProps) {
     const router = useRouter();
     const handleClick = (event: MouseEvent<HTMLAnchorElement>) => {
         onClick?.(event);
@@ -23,7 +25,7 @@ export function Link({ to, replace, onClick, ref, ...rest }: LinkProps) {
         if (rest.target && rest.target !== "_self") return;
         if (rest.download !== undefined) return;
         event.preventDefault();
-        router.navigate(to, replace ? { replace: true } : {});
+        router.navigate(to, { replace, keepPlace });
     };
     return <a {...rest} ref={ref} href={router.href(to)} onClick={handleClick} />;
 }

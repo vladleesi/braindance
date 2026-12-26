@@ -91,6 +91,7 @@ import dev.vladleesi.braindanceapp.data.profile.PublicListCard
 import dev.vladleesi.braindanceapp.data.profile.PublicListPage
 import dev.vladleesi.braindanceapp.data.profile.PublicListsPage
 import dev.vladleesi.braindanceapp.data.profile.PublicProfile
+import dev.vladleesi.braindanceapp.data.videos.ChannelVideo
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -173,6 +174,7 @@ class ApiContractTest {
                 "Screenshot" to Screenshot.serializer().descriptor,
                 "Video" to Video.serializer().descriptor,
                 "GiveawayResponse" to GiveawayResponse.serializer().descriptor,
+                "ChannelVideo" to ChannelVideo.serializer().descriptor,
                 "TokenResponse" to TokenResponse.serializer().descriptor,
                 "MfaRequiredResponse" to MfaRequiredResponse.serializer().descriptor,
                 "NonceResponse" to NonceResponse.serializer().descriptor,

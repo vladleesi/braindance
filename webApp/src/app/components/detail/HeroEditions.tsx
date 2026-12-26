@@ -45,7 +45,7 @@ export function HeroEditions({
     const shown = open || hidden === 0 ? versions : folded;
     const foldedIds = new Set(folded.map((chip) => chip.id));
     return (
-        <div role="radiogroup" aria-label={gameStrings.versions} className="bd-game-editions">
+        <div role="radiogroup" aria-label={gameStrings.versions} className="bd-game-options">
             {shown.map((chip) => {
                 const label = chip.label ?? gameStrings.baseGame;
                 const detail = detailWords(chip);
@@ -53,9 +53,9 @@ export function HeroEditions({
                     <label
                         key={chip.id}
                         className={classes(
-                            "bd-game-edition",
+                            "bd-game-option",
                             chip.selected && "is-selected",
-                            hidden > 0 && !foldedIds.has(chip.id) && "bd-game-edition--revealed",
+                            hidden > 0 && !foldedIds.has(chip.id) && "bd-game-option--revealed",
                         )}
                         title={detail ? `${label}, ${detail}` : label}
                     >
@@ -67,8 +67,8 @@ export function HeroEditions({
                             checked={chip.selected}
                             onChange={() => onSelect(chip)}
                         />
-                        <span className="bd-game-edition__name">{label}</span>
-                        {detail && <span className="bd-game-edition__detail">{detail}</span>}
+                        <span className="bd-game-option__name">{label}</span>
+                        {detail && <span className="bd-game-option__detail">{detail}</span>}
                     </label>
                 );
             })}

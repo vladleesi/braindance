@@ -15,6 +15,8 @@ import dev.vladleesi.braindanceapp.data.games.HomeRepo
 import dev.vladleesi.braindanceapp.data.games.SearchPage
 import dev.vladleesi.braindanceapp.data.giveaways.GamerPowerRemote
 import dev.vladleesi.braindanceapp.data.giveaways.GamerPowerRepo
+import dev.vladleesi.braindanceapp.data.videos.ChannelVideoRemote
+import dev.vladleesi.braindanceapp.data.videos.ChannelVideoRepo
 import dev.vladleesi.braindanceapp.ui.game.mediaGallery
 import dev.vladleesi.braindanceapp.utils.CoverSize
 import dev.vladleesi.braindanceapp.utils.imageHttpClient
@@ -55,6 +57,7 @@ class ApiFixtureEngineTest {
     private val detailsRepo = GameDetailsRepo(GamesRemote(client))
     private val giveawaysRepo = GamerPowerRepo(GamerPowerRemote(client))
     private val searchRepo = GameSearchRepo(GamesRemote(client))
+    private val channelVideoRepo = ChannelVideoRepo(ChannelVideoRemote(client))
 
     @Test
     fun everyListedGameOpensWithRecommendations() =
@@ -232,6 +235,14 @@ class ApiFixtureEngineTest {
         }
 
     @Test
+    fun theChannelHasOneSampleVideoWithAWellFormedMadeUpId() =
+        runTest(dispatcher) {
+            val video = channelVideoRepo.latestVideo() ?: fail("No sample video")
+            assertEquals("fxchannel01", video.id)
+            assertTrue(video.title.isNotBlank())
+        }
+
+    @Test
     fun unknownItemsAreNotFound() =
         runTest(dispatcher) {
             assertEquals(DataError.NotFound, detailsRepo.gameDetails(UNKNOWN_ID).failureError())
@@ -269,6 +280,7 @@ class ApiFixtureEngineTest {
             assertEquals(HttpStatusCode.BadRequest, status("v1/games/all-time?page=2&page=3"))
             assertEquals(HttpStatusCode.BadRequest, status("v1/games/top-of-year?year=2025"))
             assertEquals(HttpStatusCode.BadRequest, status("v1/games/this-week?page=1"))
+            assertEquals(HttpStatusCode.BadRequest, status("v1/videos/latest?channel=other"))
             assertEquals(HttpStatusCode.NotFound, status("v1/unknown"))
             assertEquals(HttpStatusCode.MethodNotAllowed, client.post("v1/giveaways") { expectSuccess = false }.status)
         }

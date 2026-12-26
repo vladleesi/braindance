@@ -111,6 +111,7 @@ export function userView(overrides: Partial<Record<keyof UserView, unknown>> = {
         statuses: [],
         status: null,
         results: userResults([userCard(5, { status: { name: "Playing" } })]),
+        wishlistResults: userResults([userCard(4)]),
         listResults: userListResults([userListCard(USER_LIST_ID, "Detective stories")]),
         listPhase: UserListPhase.None,
         listName: null,

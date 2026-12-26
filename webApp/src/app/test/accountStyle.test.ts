@@ -7,6 +7,7 @@ const auth = cssAt("components/auth/auth.css");
 const settings = cssAt("components/settings/settings.css");
 const profile = cssAt("components/profile/profile.css");
 const browse = cssAt("styles/browse.css");
+const ui = cssAt("styles/ui.css");
 
 // jsdom lays nothing out, so these hold the measures the sheets state at each screen class, which Chrome then shows.
 describe("Sign-in's column", () => {
@@ -142,13 +143,12 @@ describe("A profile's measures", () => {
     });
 
     it("draws the counts as 15px numerals at 70% of the label's colour", () => {
-        for (const selector of [
-            ".bd-user__tab-count",
-            ".bd-user .bd-choice .bd-choice__count",
-            ".bd-user .bd-choice.is-selected .bd-choice__count",
-        ]) {
-            expect(profile(1440, selector, "font-size")).toBe("0.9375rem");
-            expect(profile(1440, selector, "opacity")).toBe("0.7");
+        for (const [sheet, selector] of [
+            [profile, ".bd-user__tab-count"],
+            [ui, ".bd-choice__count"],
+        ] as const) {
+            expect(sheet(1440, selector, "font-size")).toBe("0.9375rem");
+            expect(sheet(1440, selector, "opacity")).toBe("0.7");
         }
     });
 });

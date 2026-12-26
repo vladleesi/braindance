@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { fn } from "storybook/test";
 import preview from "#storybook/preview";
-import { Chip, RadioChip, TabChip } from "./Chip";
+import { Chip, RadioChip } from "./Chip";
 import { Tag } from "./Tag";
 
 const meta = preview.meta({
@@ -57,32 +57,6 @@ export const Radios = meta.story({
                     >
                         {edition}
                     </RadioChip>
-                ))}
-            </div>
-        );
-    },
-});
-
-/** Tabs drawn as chips, with a count, as a game's related releases. */
-export const Tabs = meta.story({
-    render: function Tabs() {
-        const groups = [
-            { name: "DLCs", count: 3 },
-            { name: "Expansions", count: 1 },
-            { name: "Remasters", count: 2 },
-        ];
-        const [shown, setShown] = useState(0);
-        return (
-            <div className="sb-row" role="tablist" aria-label="Related">
-                {groups.map((group, index) => (
-                    <TabChip
-                        key={group.name}
-                        selected={index === shown}
-                        count={group.count}
-                        onClick={() => setShown(index)}
-                    >
-                        {group.name}
-                    </TabChip>
                 ))}
             </div>
         );

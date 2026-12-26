@@ -17,6 +17,7 @@ object ApiConfig {
         const val EVENTS = "v1/events"
         const val EVENT_GAMES = "v1/events/games"
         const val GIVEAWAYS = "v1/giveaways"
+        const val LATEST_VIDEO = "v1/videos/latest"
     }
 
     /**

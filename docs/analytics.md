@@ -46,14 +46,14 @@ its events would hold raw addresses and would count some actions twice.
 | `status` | `playing`, `completed`, `backlog`, `paused`, `dropped`, `wishlist` |
 | `content_type` of `share` | `game`, `giveaway`, `event`, `games` (a full list, such as Popular), `events`, `list`, `profile` |
 | `content_type` of `make_public` | `profile`, `list` |
-| `destination` | `giveaway`, `store`, `game_site`, `event`, `youtube`, `discord`, `reddit`, `x`, `bluesky`, `threads`, `github`, `email` |
+| `destination` | `giveaway`, `store`, `game_site`, `event`, `youtube`, `discord`, `reddit`, `x`, `bluesky`, `threads`, `github`, `email`. `youtube` covers the channel link and the newest video on About. |
 
 `results` is a range because the exact number says little more. Many answers of `0` mean that games or spellings are
 missing, which is worth fixing.
 
 ### What an event does not count
 
-- `sign_up`: a new account made with Google in a browser counts as `login` when the backend is older than 0.26.1, whose
+- `sign_up`: a new account made with Google in a browser counts as `login` when the backend is older than 0.27.0, whose
   first refresh does not say that the account is new, or when the account was made more than a minute before the browser
   came back. The number of accounts in the backend is exact.
 - `library_add`: a change of status, a removal, Undo, a game that another device had added, and an add whose answer was

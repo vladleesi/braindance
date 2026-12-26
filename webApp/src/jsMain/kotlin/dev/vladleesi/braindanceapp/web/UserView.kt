@@ -38,14 +38,14 @@ class UserStatusChip internal constructor(
 /**
  * Someone's public profile, or one part of it. The header and the tab counts come with every page. [gamesCount] and
  * [wishlistCountText] are null when the owner keeps that part off, and the page leaves out the tab. [shareUrl] is the
- * link to this page. A profile that is not available gives no name, so nothing of it can leak.
+ * link to this page. [results] holds the Games tab or the open list, [wishlistResults] and [listResults] the other
+ * tabs, so each keeps its own while another shows. A profile that is not available gives no name, so nothing of it can
+ * leak.
  */
 @JsExport
 class UserView internal constructor(
     state: PublicProfileState,
-    handle: String,
-    part: UserPart,
-    listId: String?,
+    page: AppPage.User,
     origins: WebOrigins,
 ) {
     private val ready = state as? PublicProfileState.Ready
@@ -63,7 +63,7 @@ class UserView internal constructor(
     val error: ErrorKind? = (state as? PublicProfileState.Failed)?.failure?.toErrorKind()
 
     /** The handle as the profile spells it. Until it is read, the link's. */
-    val handle: String = overview?.header?.handle ?: own?.handle ?: handle
+    val handle: String = overview?.header?.handle ?: own?.handle ?: page.handle
     val name: String? = overview?.header?.name ?: own?.let { it.displayName ?: it.handle }
     val bio: String? = overview?.header?.bio ?: own?.bio
     val joinedText: String? = overview?.header?.joined
@@ -97,7 +97,7 @@ class UserView internal constructor(
         overview
             ?.lists
             .orEmpty()
-            .map { UserListCard(this.handle, it) }
+            .map { UserListCard(handle, it) }
             .toTypedArray()
     val statuses: Array<UserStatusChip> =
         overview?.games?.counts?.let { counts ->
@@ -117,7 +117,8 @@ class UserView internal constructor(
         } ?: emptyArray()
     val status: LibraryStatusKey? = ready?.status?.toKey()
     val results: UserResults? = ready?.let { UserResults(it.games) }
-    val listResults: UserListResults? = ready?.let { UserListResults(this.handle, it.lists) }
+    val wishlistResults: UserResults? = ready?.let { UserResults(it.wishlist) }
+    val listResults: UserListResults? = ready?.let { UserListResults(handle, it.lists) }
 
     /** The open list's header: [listPhase] is None when no list is open. */
     val listPhase: UserListPhase =
@@ -135,7 +136,7 @@ class UserView internal constructor(
     val listUpdatedText: String? = list?.updatedOn?.formatShortDate()
 
     /** The link to this page: the profile, a part of it, or the open list. Null when it would not open it again. */
-    val shareUrl: String? = origins.shareUrl(AppPage.User(this.handle, part.toCore(), listId))
+    val shareUrl: String? = origins.shareUrl(AppPage.User(handle, ready?.tab ?: page.section, page.listId))
 }
 
 /** The state of the list a profile page has open. */

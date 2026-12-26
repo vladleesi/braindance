@@ -204,13 +204,18 @@ describe("A game's hero", () => {
             expect(document.querySelector(".bd-game-top")).toBeNull();
         });
 
-        it("keeps the sections in the design's order: overview, media, rail on a phone, storyline, related, similar", async () => {
+        it("keeps the sections in the design's order: overview, media, storyline, then the cards on a phone", async () => {
             media.desktop = false;
             await openGame({ summary: "A swordsman has sixty-six days to live.", storyline: "Sixty-six days." });
             const headings = [...document.querySelectorAll(".bd-detail-main h2")].map((heading) => heading.textContent);
-            expect(headings.slice(0, 2)).toEqual([gameStrings.overview, gameStrings.media]);
-            expect(headings.slice(2, 5)).toEqual([gameStrings.timeToBeat, gameStrings.whereToBuy, gameStrings.about]);
-            expect(headings[5]).toBe(gameStrings.storyline);
+            expect(headings.slice(0, 6)).toEqual([
+                gameStrings.overview,
+                gameStrings.media,
+                gameStrings.storyline,
+                gameStrings.timeToBeat,
+                gameStrings.whereToBuy,
+                gameStrings.about,
+            ]);
         });
 
         it("keeps the rail beside the main column on a computer, in the order time to beat, where to buy, about", async () => {
@@ -220,6 +225,16 @@ describe("A game's hero", () => {
             );
             expect(headings).toEqual([gameStrings.timeToBeat, gameStrings.whereToBuy, gameStrings.about]);
             expect(document.querySelector(".bd-detail-main .bd-rail-card")).toBeNull();
+        });
+
+        it("draws Overview and Storyline as one part used twice", async () => {
+            await openGame({ summary: "A swordsman has sixty-six days to live.", storyline: "Sixty-six days." });
+            const parts = [...document.querySelectorAll(".bd-game-text")];
+            expect(parts.map((part) => part.querySelector("h2")?.textContent)).toEqual([
+                gameStrings.overview,
+                gameStrings.storyline,
+            ]);
+            expect(parts[0]?.className).toBe(parts[1]?.className);
         });
     });
 });
@@ -234,15 +249,15 @@ describe("The page body's labels and numbers", () => {
                 { label: { name: "Themes" }, value: "Action, Open world" },
             ],
         });
-        expect(document.querySelector(".bd-game-overview")?.textContent).toContain("sixty-six days");
-        expect(document.querySelector(".bd-game-overview .bd-tag")).toBeNull();
+        expect(document.querySelector(".bd-game-text")?.textContent).toContain("sixty-six days");
+        expect(document.querySelector(".bd-game-text .bd-tag")).toBeNull();
         const rows = [...document.querySelectorAll(".bd-about-facts__row")].map((row) => row.textContent);
         expect(rows).toEqual(["ModesSingle player", "PerspectiveThird person", "ThemesAction, Open world"]);
     });
 
     it("has no overview for a game without a description", async () => {
         await openGame({ summary: null });
-        expect(document.querySelector(".bd-game-overview")).toBeNull();
+        expect(document.querySelector(".bd-game-text")).toBeNull();
     });
 
     it("marks a video's still with an Ink YouTube tag that screen readers skip, and a screenshot with none", async () => {

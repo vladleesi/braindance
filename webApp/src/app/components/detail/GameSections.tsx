@@ -11,7 +11,6 @@ import { usePhoneLayout } from "../browse/PageParts";
 import { MediaStill } from "../media/MediaStill";
 import { useMediaQuery } from "../shell/useMediaQuery";
 import { Button, ExternalButtonLink } from "../ui/Button";
-import { TabChip } from "../ui/Chip";
 import { CoverPicture } from "../ui/CoverCard";
 import { classes } from "../ui/classes";
 import { FallbackImage } from "../ui/FallbackImage";
@@ -52,7 +51,10 @@ function rovingIndex(event: KeyboardEvent, current: number, count: number): numb
     }
 }
 
-/** Text cut to four lines with Read more, which opens and closes it in place. The button shows only when it is cut. */
+/**
+ * Text cut to four lines, five on phones, with Read more, which opens and closes it in place. The button shows only when
+ * it is cut. Closed, the text runs as one block, so a blank line in it takes none of the lines.
+ */
 export function ClampedText({ text }: { text: string }) {
     const paragraph = useRef<HTMLParagraphElement>(null);
     const [open, setOpen] = useState(false);
@@ -90,16 +92,17 @@ export function ClampedText({ text }: { text: string }) {
 /** The overview, on the hero's two columns: the summary, and the note that an adult game hides its description. */
 export function Overview({ game }: { game: GamePage }) {
     return (
-        <DetailSection title={gameStrings.overview} className="bd-game-overview">
+        <DetailSection title={gameStrings.overview} className="bd-detail-section--text bd-game-text">
             {game.adult && <p className="bd-detail-prose">{gameStrings.adultHidden}</p>}
             {game.summary && <ClampedText text={game.summary} />}
         </DetailSection>
     );
 }
 
+/** The storyline, under Media, on the same two columns as the overview. */
 export function Storyline({ text }: { text: string }) {
     return (
-        <DetailSection title={gameStrings.storyline} className="bd-detail-section--text">
+        <DetailSection title={gameStrings.storyline} className="bd-detail-section--text bd-game-text">
             <ClampedText text={text} />
         </DetailSection>
     );
@@ -251,7 +254,10 @@ export function MediaThumb({
     );
 }
 
-/** The releases linked to the game, one category at a time as tabs, the first four with Show all for the rest. */
+/**
+ * The releases linked to the game, one category at a time as option pills, the first four with Show all for the rest.
+ * A game with one category has no pills, since there is nothing to choose.
+ */
 export function Related({ groups }: { groups: RelatedGroupView[] }) {
     const [category, setCategory] = useState(0);
     const [expanded, setExpanded] = useState(false);
@@ -260,6 +266,7 @@ export function Related({ groups }: { groups: RelatedGroupView[] }) {
     const group = groups[category] ?? groups[0];
     if (!group) return null;
     const shown = groups.indexOf(group);
+    const hasTabs = groups.length > 1;
     const choose = (index: number) => {
         setCategory(index);
         setExpanded(false);
@@ -272,74 +279,82 @@ export function Related({ groups }: { groups: RelatedGroupView[] }) {
         choose(next);
     };
     const games = expanded ? group.games : group.games.slice(0, RELATED_SHOWN);
+    const rows = (
+        <ul id={`${baseId}-rows`} className="bd-related__rows">
+            {games.map((game) => (
+                <li key={game.id}>
+                    <Link to={game.path} className="bd-row bd-related-row">
+                        {game.cover ? (
+                            <CoverPicture
+                                image={game.cover}
+                                sizes="48px"
+                                plateSeed={String(game.id)}
+                                className="bd-related-row__cover"
+                                alt=""
+                                width={48}
+                                height={64}
+                                loading="lazy"
+                                decoding="async"
+                            />
+                        ) : (
+                            <FallbackPlate seed={String(game.id)} className="bd-related-row__cover" />
+                        )}
+                        <span className="bd-related-row__text">
+                            <span className="bd-related-row__title">{game.title}</span>
+                            <span className="bd-related-row__meta">
+                                {[gameStrings.kinds[game.kind.name], game.year].filter(Boolean).join(" · ")}
+                            </span>
+                        </span>
+                        <Icon className="bd-arrow" name="chevronRight" size={16} strokeWidth={2} />
+                    </Link>
+                </li>
+            ))}
+        </ul>
+    );
     return (
         <DetailSection title={gameStrings.related} className="bd-related">
-            <div
-                role="tablist"
-                aria-label={gameStrings.relatedGroup}
-                className="bd-choices bd-choices--tabs"
-                onKeyDown={onKeyDown}
-            >
-                {groups.map((item, index) => (
-                    <TabChip
-                        key={item.category.name}
-                        ref={(element) => {
-                            tabs.current[index] = element;
-                        }}
-                        id={`${baseId}-tab-${index}`}
-                        selected={index === shown}
-                        count={item.games.length}
-                        aria-controls={`${baseId}-panel`}
-                        onClick={() => choose(index)}
-                    >
-                        {gameStrings.relatedCategories[item.category.name]}
-                    </TabChip>
-                ))}
-            </div>
-            <div id={`${baseId}-panel`} role="tabpanel" aria-labelledby={`${baseId}-tab-${shown}`}>
-                <ul className="bd-related__rows">
-                    {games.map((game) => (
-                        <li key={game.id}>
-                            <Link to={game.path} className="bd-related-row">
-                                {game.cover ? (
-                                    <CoverPicture
-                                        image={game.cover}
-                                        sizes="48px"
-                                        plateSeed={String(game.id)}
-                                        className="bd-related-row__cover"
-                                        alt=""
-                                        width={48}
-                                        height={64}
-                                        loading="lazy"
-                                        decoding="async"
-                                    />
-                                ) : (
-                                    <FallbackPlate seed={String(game.id)} className="bd-related-row__cover" />
-                                )}
-                                <span className="bd-related-row__text">
-                                    <span className="bd-related-row__title">{game.title}</span>
-                                    <span className="bd-related-row__meta">
-                                        {[gameStrings.kinds[game.kind.name], game.year].filter(Boolean).join(" · ")}
-                                    </span>
-                                </span>
-                                <Icon
-                                    className="bd-related-row__chevron"
-                                    name="chevronRight"
-                                    size={18}
-                                    strokeWidth={2}
-                                />
-                            </Link>
-                        </li>
+            {hasTabs && (
+                <div
+                    role="tablist"
+                    aria-label={gameStrings.relatedGroup}
+                    className="bd-game-options"
+                    onKeyDown={onKeyDown}
+                >
+                    {groups.map((item, index) => (
+                        <button
+                            key={item.category.name}
+                            ref={(element) => {
+                                tabs.current[index] = element;
+                            }}
+                            type="button"
+                            role="tab"
+                            id={`${baseId}-tab-${index}`}
+                            aria-selected={index === shown}
+                            aria-controls={`${baseId}-panel`}
+                            tabIndex={index === shown ? 0 : -1}
+                            className={classes("bd-game-option", index === shown && "is-selected")}
+                            onClick={() => choose(index)}
+                        >
+                            {gameStrings.relatedCategories[item.category.name]}{" "}
+                            <span className="bd-numeral bd-choice__count">{item.games.length}</span>
+                        </button>
                     ))}
-                </ul>
-            </div>
+                </div>
+            )}
+            {hasTabs ? (
+                <div id={`${baseId}-panel`} role="tabpanel" aria-labelledby={`${baseId}-tab-${shown}`}>
+                    {rows}
+                </div>
+            ) : (
+                rows
+            )}
             {group.games.length > RELATED_SHOWN && (
                 <Button
                     variant="text"
                     trailingIcon="chevronDown"
                     className="bd-detail-toggle"
                     aria-expanded={expanded}
-                    aria-controls={`${baseId}-panel`}
+                    aria-controls={`${baseId}-rows`}
                     onClick={() => setExpanded(!expanded)}
                 >
                     {expanded ? gameStrings.showFewer : gameStrings.showAll(group.games.length)}

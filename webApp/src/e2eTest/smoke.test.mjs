@@ -492,6 +492,38 @@ function profileJourneys() {
         assert.equal(await page.evaluate(cards), 10);
     });
 
+    journey(
+        "U2b. A profile's tab changes only what is under the tabs, and a tab shown again is there at once",
+        async (page) => {
+            await page.open("/u/pixel_moth", "document.querySelector('main .bd-shelf__item') !== null");
+            const tab = (name) => `[...document.querySelectorAll('.bd-user__tab-link')].find((link) => link.textContent.startsWith('${name}'))`;
+            await page.evaluate("window.scrollTo(0, 60)");
+            // Marks the header, and notes any moment it is not on the page.
+            await page.evaluate(`(() => {
+                const header = document.querySelector('.bd-user__header');
+                window.headerGone = 0;
+                new MutationObserver(() => { if (!header.isConnected) window.headerGone += 1; })
+                    .observe(document.querySelector('main'), { childList: true, subtree: true });
+            })()`);
+            const y = await page.evaluate("window.scrollY");
+            await page.evaluate(`(() => { const link = ${tab("Games")}; link.focus(); link.click(); })()`);
+            await page.settle(`${cards} === 50`);
+            await page.evaluate(`${tab("Wishlist")}.click()`);
+            await page.settle("location.pathname.endsWith('/wishlist') && document.querySelector('main .bd-lib-grid__item a') !== null");
+            // The games are still there: they show in the same frame, with no placeholders.
+            assert.equal(
+                await page.evaluate(`(async () => {
+                    ${tab("Games")}.click();
+                    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+                    return document.querySelectorAll('main .bd-lib-grid__item a').length;
+                })()`),
+                50,
+            );
+            assert.equal(await page.evaluate("window.scrollY"), y, "the page stays where it was");
+            assert.equal(await page.evaluate("window.headerGone"), 0, "the header never leaves the page");
+        },
+    );
+
     journey("U3. A list opens as a page of its own, and Back returns to the profile's lists", async (page) => {
         await page.open("/u/pixel_moth/lists", "document.querySelectorAll('main .bd-user-list').length === 3");
         await page.evaluate(click("main .bd-user-list"));
@@ -831,6 +863,66 @@ function fixtureJourneys() {
         }
     });
 
+    journey("6e. About shows the channel's newest video beside the channel card, and under its button on a phone", async (page) => {
+        const still = "document.querySelector('.bd-youtube__still')";
+        const loaded = `${still} !== null && ${still}.querySelector('img')?.complete === true && ${still}.querySelector('img').naturalWidth > 0`;
+        // The page draws without the video. It is asked for once the card is within a window's height of the window.
+        const cardTop = "document.querySelector('.bd-youtube').getBoundingClientRect().top + scrollY";
+        const goToCard = "document.querySelector('.bd-youtube').scrollIntoView({ block: 'center' })";
+        const boxes = `(() => {
+            const box = (selector) => {
+                const rect = document.querySelector(selector).getBoundingClientRect();
+                return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom, width: rect.width, height: rect.height };
+            };
+            const card = getComputedStyle(document.querySelector('.bd-youtube'));
+            return {
+                still: box('.bd-youtube__still'),
+                main: box('.bd-youtube__main'),
+                actions: box('.bd-youtube__actions'),
+                caption: box('.bd-youtube__caption'),
+                padding: card.paddingLeft,
+                rowGap: card.rowGap,
+                columnGap: card.columnGap,
+            };
+        })()`;
+        await page.resize(1440);
+        await page.open("/about", "document.querySelector('.bd-youtube__actions') !== null");
+        assert.ok(
+            (await page.evaluate(cardTop)) > 2 * (await page.evaluate("innerHeight")),
+            "the card is further down than a window and its margin, so the video is not asked for at once",
+        );
+        await sleep(500);
+        assert.equal(await page.evaluate(`${still}`), null, "no video before the card is near");
+        await page.evaluate(goToCard);
+        await page.settle(loaded);
+        const link = await page.evaluate(`(() => { const a = ${still}; return { href: a.href, target: a.target, rel: a.rel, kind: a.dataset.linkKind, alt: a.querySelector('img').alt }; })()`);
+        assert.equal(link.href, "https://www.youtube.com/watch?v=fxchannel01");
+        assert.equal(link.target, "_blank");
+        assert.equal(link.rel, "noopener noreferrer");
+        assert.equal(link.kind, "youtube");
+        assert.equal(link.alt, "Latest video: Sample channel video: a roundup");
+        assert.equal(await page.evaluate("document.querySelector('.bd-youtube__caption').textContent"), "Latest video · Sample channel video: a roundup");
+        const wide = await page.evaluate(boxes);
+        assert.deepEqual([wide.still.width, wide.still.height], [400, 225], "1440: the picture is 400 by 225");
+        assert.ok(wide.still.left >= wide.main.right, "1440: the picture is beside the text, not under it");
+        assert.ok(wide.still.top < wide.main.bottom && wide.still.bottom > wide.main.top, "1440: they share a row");
+        assert.ok(wide.caption.top >= wide.still.bottom, "1440: the line is under the picture");
+        assert.deepEqual([wide.padding, wide.rowGap, wide.columnGap], ["32px", "32px", "56px"]);
+
+        for (const width of [390, 320]) {
+            await page.resize(width);
+            await page.open("/about", "document.querySelector('.bd-youtube__actions') !== null");
+            await page.evaluate(goToCard);
+            await page.settle(loaded);
+            const narrow = await page.evaluate(boxes);
+            assert.ok(narrow.still.top >= narrow.actions.bottom, `${width}: the picture is under the button`);
+            assert.ok(Math.abs(narrow.still.width / narrow.still.height - 16 / 9) < 0.02, `${width}: it is 16 to 9`);
+            assert.deepEqual([narrow.padding, narrow.rowGap], ["20px", "20px"]);
+            if (width === 390) assert.deepEqual([Math.round(narrow.still.width), Math.round(narrow.still.height)], [318, 179]);
+            assert.ok(narrow.still.left >= 0 && narrow.still.right <= width, `${width}: the picture stays on the screen`);
+        }
+    });
+
     journey("6c. Releasing this week opens the Releases page from Home", async (page) => {
         await page.open("/", `${SHELVES_WITH_CARDS} === 5`);
         await page.evaluate(`document.querySelector('a[aria-label="See all Releasing this week"]').click()`);
@@ -1148,6 +1240,20 @@ function offlineJourneys() {
             await page.open("/discover");
             await page.settle(`${TRY_AGAIN_COUNT} >= 2`);
             assert.ok((await page.state()).header);
+        },
+        { allowedErrors: API_FAILURE },
+    );
+
+    journey(
+        "1c. About keeps the channel card as it is, with no video and no error, when the API cannot be reached",
+        async (page) => {
+            await page.open("/about", "document.querySelector('.bd-youtube__actions') !== null");
+            await sleep(500);
+            assert.equal(await page.evaluate("document.querySelector('.bd-youtube__latest')"), null);
+            assert.deepEqual(
+                await page.evaluate("[...document.querySelectorAll('.bd-youtube a')].map((a) => a.textContent.trim().replace(/ \\(.*\\)$/, ''))"),
+                ["Watch on YouTube"],
+            );
         },
         { allowedErrors: API_FAILURE },
     );

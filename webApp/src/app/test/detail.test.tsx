@@ -255,8 +255,8 @@ describe("Game page", () => {
             expect(more.getAttribute("aria-expanded")).toBe("false");
             await userEvent.click(more);
             expect(within(group).getAllByRole("radio")).toHaveLength(8);
-            const revealed = [...group.querySelectorAll(".bd-game-edition")].map((pill) =>
-                pill.classList.contains("bd-game-edition--revealed"),
+            const revealed = [...group.querySelectorAll(".bd-game-option")].map((pill) =>
+                pill.classList.contains("bd-game-option--revealed"),
             );
             expect(revealed, "only the pills +6 more opened fade in").toEqual([false, false, ...Array(6).fill(true)]);
             const less = within(group).getByRole("button", { name: libraryStrings.hero.less });
@@ -551,8 +551,33 @@ describe("Game page", () => {
         const tabs = screen.getAllByRole("tab");
         tabs[0]?.focus();
         await userEvent.keyboard("{ArrowRight}");
-        expect(screen.getByRole("tab", { name: /Bundles/ }).getAttribute("aria-selected")).toBe("true");
+        const bundles = screen.getByRole("tab", { name: "Bundles 1" });
+        expect(bundles.getAttribute("aria-selected")).toBe("true");
         expect(within(screen.getByRole("tabpanel")).getAllByRole("link")).toHaveLength(1);
+        // The kinds are the hero's option pills: the chosen one is a ring, with no check.
+        expect(bundles.className).toBe("bd-game-option is-selected");
+        expect(tabs[0]?.className).toBe("bd-game-option");
+        expect(bundles.querySelector("svg")).toBeNull();
+        expect(bundles.querySelector(".bd-numeral")?.textContent).toBe("1");
+        await userEvent.click(tabs[0] as HTMLElement);
+        expect(within(screen.getByRole("tabpanel")).getAllByRole("link"), "another kind starts closed").toHaveLength(4);
+    });
+
+    it("draws no pills for a game with one kind of related release", async () => {
+        const row = { id: 100, title: "Hearts of Stone", kind: { name: "Expansion" }, year: 2015, cover: null };
+        const related = [{ category: { name: "Extras" }, games: [{ ...row, path: "/games/100" }] }];
+        const fake = fakeApp();
+        startWith(fake, "openGame", gameView(DetailPhase.Ready, gamePage("Witcher", { related })));
+        await renderApp("/games/42", fake);
+        const section = screen.getByRole("region", { name: gameStrings.related });
+        expect(
+            within(section)
+                .getByRole("link", { name: /Hearts of Stone/ })
+                .getAttribute("href"),
+        ).toBe("/games/100");
+        expect(within(section).queryByRole("tablist")).toBeNull();
+        expect(within(section).queryByRole("tabpanel")).toBeNull();
+        expect(within(section).queryByRole("button")).toBeNull();
     });
 
     it("shows similar games as a shelf at the end of the main column, and hides it when Kotlin has none", async () => {
