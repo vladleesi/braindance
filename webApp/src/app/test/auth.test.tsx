@@ -225,6 +225,8 @@ describe("Sign-in", () => {
     it("starts Google and a passkey once each, and keeps the other buttons off while one runs", async () => {
         const { holder } = await openSignIn(SignInStageKind.Options);
         const google = main().getByRole("button", { name: authStrings.auth.continueWithGoogle });
+        // Google's branding asks for its logo. It is decoration, so the button's name stays its label.
+        expect(google.querySelector("img[alt='']")?.getAttribute("src")).toMatch(/ic_google_g/);
         await userEvent.dblClick(google);
         expect(holder.signInWithGoogle).toHaveBeenCalledTimes(1);
         act(() => holder.state.set(signInView(SignInStageKind.Options, { busy: true })));

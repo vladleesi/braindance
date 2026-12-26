@@ -458,8 +458,7 @@ sealed interface GameBadge {
 }
 
 /**
- * The API's backdrop at the sizes the hero draws it: IGDB's small size on phones, where it sits dimmed and the data
- * matters more, and a ladder up to 1080p for wide layouts, which pick by the window's width.
+ * The API's backdrop as a ladder of IGDB's sizes up to 1080p, from which a layout takes the one its picture needs.
  */
 private fun String.toBackdropImage() =
     BackdropImage(
@@ -561,8 +560,8 @@ data class GameWebsiteLinks(
 }
 
 /**
- * The backdrop at a small size for compact layouts, and at IGDB's larger sizes for wide ones: 889 px wide
- * ([wideUrl]), 720p ([hdUrl]), and 1080p ([fullHdUrl]).
+ * The backdrop at IGDB's sizes: 569 px wide ([compactUrl]), 889 px wide ([wideUrl]), 720p ([hdUrl]), and 1080p
+ * ([fullHdUrl]).
  */
 data class BackdropImage(
     val compactUrl: String,
@@ -571,18 +570,20 @@ data class BackdropImage(
     val fullHdUrl: String,
 ) {
     /**
-     * The wide layout's image for a backdrop drawn up to [widthPx] pixels wide: the smallest size that fills it, so a
-     * large or high-density screen gets the sharpest file IGDB resizes to, and a small window no more than it shows.
+     * The image for a backdrop drawn up to [widthPx] pixels wide: the smallest size that fills it, so a large or
+     * high-density screen gets the sharpest file IGDB resizes to, and a small window no more than it shows.
      */
-    fun wideUrlFor(widthPx: Int): String =
+    fun urlFor(widthPx: Int): String =
         when {
+            widthPx <= SCREENSHOT_MED_WIDTH_PX -> compactUrl
             widthPx <= SCREENSHOT_BIG_WIDTH_PX -> wideUrl
             widthPx <= P_720_WIDTH_PX -> hdUrl
             else -> fullHdUrl
         }
 }
 
-// The widths of IGDB's screenshot_big and 720p sizes.
+// The widths of IGDB's screenshot_med, screenshot_big and 720p sizes.
+private const val SCREENSHOT_MED_WIDTH_PX = 569
 private const val SCREENSHOT_BIG_WIDTH_PX = 889
 private const val P_720_WIDTH_PX = 1280
 

@@ -172,9 +172,15 @@ describe("The Home banner by screen class", () => {
         }
     });
 
-    it("keeps the counts' room while loading, unseen, and gives the link its own line on phones only", () => {
+    it("shows a pulsing plate for each count while loading, never its words, and gives the link its own line on phones only", () => {
         for (const width of [...PHONE, ...STACKED_TABLET, ...TWO_COLUMNS_NARROW, ...TWO_COLUMNS, ...WIDE]) {
-            expect(at(width, ".bd-hero__today--loading", "visibility"), `${width}`).toBe("hidden");
+            for (const part of ["number", "count-label"]) {
+                const plate = `.bd-hero__today--loading .bd-hero__${part}`;
+                expect(at(width, plate, "color"), `${width}`).toBe("transparent");
+                expect(at(width, plate, "background"), `${width}`).toBe("var(--bd-ink-control)");
+                expect(at(width, plate, "animation"), `${width}`).toMatch(/^bd-pulse /);
+            }
+            expect(at(width, ".bd-hero__today--loading", "visibility"), `${width}`).toBeUndefined();
             expect(at(width, ".bd-hero__today--loading", "display"), `${width}`).toBeUndefined();
             expect(at(width, ".bd-hero__today--loading .bd-hero__counts", "flex-wrap"), `${width}`).toBe("nowrap");
         }

@@ -54,6 +54,13 @@ class HeroScaleTest {
     }
 
     @Test
+    fun thePictureIsAsWideAsItsTallBandNeedsAndNeverNarrowerThanTheWindow() {
+        // A phone's band with its status bar needs more of a 16:9 picture than the window is wide.
+        assertEquals(533.3f, heroPictureWidth(windowWidth = 390.dp, height = 300.dp).value, 0.1f)
+        assertEquals(1440.dp, heroPictureWidth(windowWidth = 1440.dp, height = 440.dp))
+    }
+
+    @Test
     fun theScreenDecidesThePhoneLayoutAndTheWidthPicksAmongTheWideClasses() {
         // A narrow pane in a wide window still takes the phone's measures, as the rest of its screen does.
         assertEquals(HeroWidthClass.Compact, heroScale(DpSize(1024.dp, 768.dp), compact = true).widthClass)

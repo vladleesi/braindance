@@ -280,11 +280,10 @@ footer, and phone bars follow the [product design guide](design/README.md). The 
   of the screen. Its icons follow the theme, except over dark art. `HeroTopAppBar` asks for light icons with
   `LightStatusBarIcons` until its bar is half full, and the hosts color the icons as `BraindanceApp` tells them.
 - Heroes with artwork (game and giveaway pages) leave a band of it between the bar and their content: 16 dp on phones
-  and 32 dp on large screens. On large screens the game backdrop is the smallest IGDB size that fills the window's pixel
-  width, up to 1080p (`BackdropImage.wideUrlFor`), chosen by the window rather than the page. Phones keep the small
-  size, where the backdrop sits dimmed and data matters more. The artwork moves with a parallax as the page scrolls
-  (`HeroBackdrop`), shifted while drawing, so scrolling never recomposes. Decorative motion like this stays still when
-  the system asks for less motion (`prefersReducedMotion()`).
+  and 32 dp on large screens. The game's picture is the smallest IGDB size that fills its band in the screen's own
+  pixels, up to 1080p (`BackdropImage.urlFor`, `heroPictureWidth`), on phones too, where it shows in full color. The
+  artwork moves with a parallax as the page scrolls (`HeroBackdrop`), shifted while drawing, so scrolling never
+  recomposes. Decorative motion like this stays still when the system asks for less motion (`prefersReducedMotion()`).
 - Discover's search (`SearchQueryState`) is held by `NavigationScaffold` and provided as `LocalSearchQuery`, so the
   typed text outlives Discover's screen. `Navigator.openSearch`, which every search button calls, opens Discover and
   focuses its field.

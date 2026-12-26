@@ -71,6 +71,7 @@ export default defineConfig({
                 root,
                 resolve(root, "../docs/branding/logo/svg"),
                 resolve(root, "../docs/branding/mascot/svg"),
+                resolve(root, "../shared/src/commonMain/composeResources/drawable/ic_google_g.png"),
                 resolve(root, "../CHANGELOG.md"),
             ],
         },

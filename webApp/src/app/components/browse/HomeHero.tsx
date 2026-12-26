@@ -61,7 +61,7 @@ function HeroLead() {
     );
 }
 
-/** The room of "On Braindance today" with its three counts, unseen until the sections answer. */
+/** "On Braindance today" with a pulsing plate in the size of each number and label, until the sections answer. */
 function TodayPlaceholder() {
     const labels = [strings.home.outThisWeek, strings.home.freeGiveaways(0), strings.home.liveEvents(0)];
     return (

@@ -2,9 +2,12 @@
 
 package dev.vladleesi.braindanceapp.ui.components
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
@@ -13,8 +16,10 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.collapse
 import androidx.compose.ui.semantics.expand
@@ -62,12 +67,19 @@ internal fun MorePill(
     edition: EditionSize? = null,
 ) {
     val height = edition?.height ?: PillHeight
+    val interactionSource = remember { MutableInteractionSource() }
     Row(
         modifier =
             modifier
                 .heightIn(min = Dimens.touchMin)
-                .clickable(role = Role.Button, onClickLabel = actionLabel, onClick = onClick)
-                .semantics {
+                .clickable(
+                    interactionSource = interactionSource,
+                    // The taller frame only takes the press. The pill inside shows it, in its own shape.
+                    indication = null,
+                    role = Role.Button,
+                    onClickLabel = actionLabel,
+                    onClick = onClick,
+                ).semantics {
                     // Screen readers say whether it is open, through the action it offers.
                     if (expanded) {
                         collapse {
@@ -88,6 +100,8 @@ internal fun MorePill(
                 Modifier
                     .height(height)
                     .defaultMinSize(minWidth = Dimens.space8)
+                    .clip(CornerShapes.pill)
+                    .indication(interactionSource, LocalIndication.current)
                     .border(Dimens.one, heroLine, CornerShapes.pill)
                     .padding(horizontal = if (edition != null) Dimens.space3 + Dimens.micro else PillSidePadding),
             horizontalArrangement = Arrangement.Center,

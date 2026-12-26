@@ -107,11 +107,6 @@
     gap: 12px;
 }
 
-/* The counts' room while the sections load. */
-.bd-hero__today--loading {
-    visibility: hidden;
-}
-
 .bd-hero__today-title {
     font-size: 0.75rem;
     font-weight: 600;
@@ -176,6 +171,23 @@
     font-size: 0.8125rem;
     line-height: 1.3;
     color: var(--bd-muted);
+}
+
+/* While the sections load, each number and label is a pulsing plate in its own size. Its words are never seen. */
+.bd-hero__today--loading .bd-hero__number,
+.bd-hero__today--loading .bd-hero__count-label {
+    border-radius: 4px;
+    background: var(--bd-ink-control);
+    color: transparent;
+    user-select: none;
+    animation: bd-pulse 1.4s ease-in-out infinite;
+}
+
+/* High contrast would color the words again. */
+@media (forced-colors: active) {
+    .bd-hero__today--loading {
+        visibility: hidden;
+    }
 }
 
 /*

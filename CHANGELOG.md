@@ -44,6 +44,11 @@ The Braindance API is versioned and released separately.
   bottom of the page or in Settings on a phone. Braindance asks again 6 months after a no and 12 months after a yes.
 - When something breaks, the web app sends an error report without your account, the page's address, or anything you
   typed.
+- The Google button on the sign-in page has Google's logo.
+
+### Android and iOS
+
+- The picture at the top of a game's page is sharp on phones.
 
 ### Website and documentation
 

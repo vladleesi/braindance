@@ -953,6 +953,12 @@ val viteBuild =
             inputs.dir(layout.buildDirectory.dir("web/static"))
             inputs.dir(rootProject.layout.projectDirectory.dir("docs/branding/logo/svg"))
             inputs.dir(rootProject.layout.projectDirectory.dir("docs/branding/mascot/svg"))
+            // The sign-in page's Google button uses the app's own copy of the logo.
+            inputs.file(
+                rootProject.layout.projectDirectory.file(
+                    "shared/src/commonMain/composeResources/drawable/ic_google_g.png",
+                ),
+            )
             // The changelog pages bundle the release notes.
             inputs.file(rootProject.layout.projectDirectory.file("CHANGELOG.md"))
             inputs.files("index.html", "vite.config.ts", "tsconfig.json", "package-lock.json")
