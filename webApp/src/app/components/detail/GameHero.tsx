@@ -2,7 +2,7 @@
 
 import "./gameHero.css";
 import type { GameBadgeView, GamePage, GameScreen, VersionChip } from "braindance";
-import { type ReactNode, type SyntheticEvent, useLayoutEffect, useRef, useState } from "react";
+import { type CSSProperties, type ReactNode, type SyntheticEvent, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "../../router/Link";
 import { PageHeading } from "../../router/PageHeading";
 import { strings } from "../../strings";
@@ -20,7 +20,14 @@ import { Tag } from "../ui/Tag";
 import { gameStrings } from "./detailStrings";
 import { GameRow } from "./GameRow";
 import { HeroEditions } from "./HeroEditions";
-import { type HeroMeasures, type PicturePlacement, placePicture } from "./heroPicture";
+import {
+    type HeroMeasures,
+    ownSize,
+    PICTURE_MAX_WIDTH,
+    type PicturePlacement,
+    placePicture,
+    plateRoom,
+} from "./heroPicture";
 import { MoreToggle } from "./MoreToggle";
 
 /** How many platforms show before "+N more" opens the rest. */
@@ -83,7 +90,14 @@ export function GameHero({
         </div>
     );
     return (
-        <div className={classes("bd-game-hero", picture && "bd-game-hero--picture")}>
+        <div
+            className={classes("bd-game-hero", picture && "bd-game-hero--picture")}
+            style={
+                placement?.plateWidth
+                    ? ({ "--bd-game-plate": `${placement.plateWidth}px` } as CSSProperties)
+                    : undefined
+            }
+        >
             {art && (
                 <div
                     ref={band}
@@ -104,7 +118,7 @@ export function GameHero({
                             className="bd-game-hero__art"
                             src={imageSrc(art)}
                             srcSet={srcSet}
-                            sizes={srcSet ? "min(100vw, 1920px)" : undefined}
+                            sizes={srcSet ? `min(100vw, ${PICTURE_MAX_WIDTH}px)` : undefined}
                             alt=""
                             // The page's largest image, so the browser fetches it first.
                             fetchPriority="high"
@@ -168,7 +182,12 @@ const MEASURE_QUERIES = ["(width < 80em)", "(width < 56.25em)", "(width < 37.5em
 function readMeasures(band: HTMLElement): HeroMeasures {
     const style = getComputedStyle(band);
     const read = (name: string) => Number.parseFloat(style.getPropertyValue(name)) || 0;
-    return { padding: read("--bd-game-pad"), coverWidth: read("--bd-game-cover-width"), gap: read("--bd-game-gap") };
+    return {
+        padding: read("--bd-game-pad"),
+        coverWidth: read("--bd-game-cover-width"),
+        gap: read("--bd-game-gap"),
+        grows: style.getPropertyValue("--bd-game-grows").trim() === "1",
+    };
 }
 
 /**
@@ -181,7 +200,12 @@ function readMeasures(band: HTMLElement): HeroMeasures {
 function usePicturePlacement(source: string, phone: boolean) {
     const band = useRef<HTMLDivElement>(null);
     const [natural, setNatural] = useState<{ source: string; width: number; height: number } | null>(null);
-    const [size, setSize] = useState<{ width: number; height: number; measures: HeroMeasures } | null>(null);
+    const [size, setSize] = useState<{
+        width: number;
+        height: number;
+        room: number;
+        measures: HeroMeasures;
+    } | null>(null);
     const hasArt = source !== "";
     useLayoutEffect(() => {
         const element = band.current;
@@ -191,11 +215,14 @@ function usePicturePlacement(source: string, phone: boolean) {
                 const next = {
                     width: element.clientWidth,
                     height: element.clientHeight,
+                    room: plateRoom(window.innerHeight),
                     measures: readMeasures(element),
                 };
                 const same =
                     before?.width === next.width &&
                     before.height === next.height &&
+                    before.room === next.room &&
+                    before.measures.grows === next.measures.grows &&
                     before.measures.padding === next.measures.padding &&
                     before.measures.coverWidth === next.measures.coverWidth &&
                     before.measures.gap === next.measures.gap;
@@ -207,14 +234,21 @@ function usePicturePlacement(source: string, phone: boolean) {
         observer?.observe(element);
         const lists = MEASURE_QUERIES.map((query) => window.matchMedia(query));
         for (const list of lists) list.addEventListener("change", measure);
+        // A taller window can give the picture more room without changing the band it has now.
+        window.addEventListener("resize", measure);
         return () => {
             observer?.disconnect();
             for (const list of lists) list.removeEventListener("change", measure);
+            window.removeEventListener("resize", measure);
         };
     }, [hasArt]);
     const onLoad = (event: SyntheticEvent<HTMLImageElement>) => {
         const image = event.currentTarget;
-        setNatural({ source, width: image.naturalWidth, height: image.naturalHeight });
+        const drawnFor = Math.min(window.innerWidth, PICTURE_MAX_WIDTH);
+        const { width, height } = image.srcset
+            ? ownSize(image.naturalWidth, image.naturalHeight, drawnFor)
+            : { width: image.naturalWidth, height: image.naturalHeight };
+        setNatural({ source, width, height });
     };
     const loaded = natural?.source === source ? natural : null;
     const placement: PicturePlacement | null =
@@ -222,6 +256,7 @@ function usePicturePlacement(source: string, phone: boolean) {
             ? placePicture({
                   width: size.width,
                   band: size.height,
+                  room: size.room,
                   pictureWidth: loaded.width,
                   pictureHeight: loaded.height,
                   phone,

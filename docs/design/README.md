@@ -311,15 +311,17 @@ differ in these ways. The picture is a plate: hard edges, no shade, fade or scri
 cover stands on it, with a 4 px Ink edge, and on phones Back and Share, each on its own 44 px glass circle. Every word
 starts under the plate, on Ink: the text starts half the side padding under it (20, 16, 12, 8) and the cover reaches
 136, 120, 100 and 80 px into it. On a computer the band is also never taller than the window less 349 px (at least 200),
-so the title and the buttons stay on the first screen: 1280 × 650 gives 301 and 844 × 390 gives 200. A picture that
-spans the band does so up to 1920 px, and past it is centred with hard sides and rounded bottom corners. One that is too
-small to span it (at least a third in view, enlarged at most 1.5 times) is a frame from 600 px: as wide as the text
-block (the cover, the gap and 720 px), a side padding under the header's edge and at the content's left edge, with 8 px
-corners, cropped at the middle and 30% down. Otherwise the hero closes up on plain Ink, and a picture that does not fit
-shows nowhere. The frame is placed from the stylesheet's own padding, cover and gap, read from the band's custom
-properties. The title balances its lines. Status tags are outline Tags in the hero's text colour and genres in its muted
-colour, since the Tag's own outline colour is unreadable on Ink in the light theme. The scores are 28 px italic numerals
-(26 on phones) with -0.02em, one alone when only one is known.
+so the title and the buttons stay on the first screen: 1280 × 650 gives 301 and 844 × 390 gives 200. Past 1920 px the
+band keeps the shape of 1920 × 520, so a 2560 px window gives 693, or 601 when it is 950 px tall. The picture spans the
+window up to 1.5 times its image, 2880 px for a 1920 px one, and past that is centred with hard sides and rounded bottom
+corners. The text, the cover and the controls do not grow, and neither does the band of a framed picture. One that is
+too small to span the band (at least a third in view, enlarged at most 1.5 times, judged by its 1080p file) is a frame
+from 600 px: as wide as the text block (the cover, the gap and 720 px), a side padding under the header's edge and at
+the content's left edge, with 8 px corners, cropped at the middle and 30% down. Otherwise the hero closes up on plain
+Ink, and a picture that does not fit shows nowhere. The frame is placed from the stylesheet's own padding, cover and
+gap, read from the band's custom properties. The title balances its lines. Status tags are outline Tags in the hero's
+text colour and genres in its muted colour, since the Tag's own outline colour is unreadable on Ink in the light theme.
+The scores are 28 px italic numerals (26 on phones) with -0.02em, one alone when only one is known.
 
 Your row on the web: pills 44 tall, 8 apart. "Add to collection" is white and sliced (the trail at rest, lifting on
 hover, pressed flat, 6 px of room for it) before a choice, also while the game is on the wishlist, and for a guest,

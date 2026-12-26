@@ -28,6 +28,7 @@ The Braindance API is versioned and released separately.
   its heart fills pink. Add to collection stays while a game is only on your wishlist.
 - The picture at the top of a game's page moves as soon as you scroll, and the column with Where to buy, Time to beat,
   and About scrolls with the page every time.
+- On monitors wider than 1920 px, that picture grows with the window.
 - Event pictures load at the size your screen needs, so Home and Events use much less data.
 - Giveaway cards say what kind each one is and when it ends tomorrow. A giveaway that has ended links to the current
   ones, and an event without a picture shows its date as a large number.
