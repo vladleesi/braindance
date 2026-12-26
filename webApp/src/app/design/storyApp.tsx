@@ -63,5 +63,12 @@ const storyProfileRules = {
 
 /** A signed-in or guest session as the account menu reads it. */
 export function sessionOf(view: Partial<Record<keyof SessionView, unknown>>): SessionView {
-    return { signedIn: false, label: null, resolving: false, signingOut: false, ...view } as unknown as SessionView;
+    return {
+        signedIn: false,
+        label: null,
+        email: null,
+        resolving: false,
+        signingOut: false,
+        ...view,
+    } as unknown as SessionView;
 }

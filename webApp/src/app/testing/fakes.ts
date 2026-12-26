@@ -824,6 +824,7 @@ export function sessionView(
     overrides: Partial<{
         signedIn: boolean;
         label: string | null;
+        email: string | null;
         resolving: boolean;
         signingOut: boolean;
     }> = {},
@@ -831,6 +832,7 @@ export function sessionView(
     return {
         signedIn: false,
         label: null,
+        email: null,
         resolving: false,
         signingOut: false,
         ...overrides,
@@ -870,7 +872,7 @@ export interface FakeApp {
     profileSettings: FakeProfileSettings[];
     /** What the next Public profile screen starts with. */
     profileSeed: { view: ProfileSettingsView; user: UserView | null };
-    /** Where Your profile goes. */
+    /** Where the account menu's profile row goes. */
     ownProfile: FakeObservable<string | null>;
     ownProfileRefresh: ReturnType<typeof vi.fn>;
     notices: ReturnType<typeof fakeLibraryParts>["notices"];
@@ -884,8 +886,10 @@ export function fakeApp(): FakeApp {
     const signOut = vi.fn(() => {
         const current = session.get();
         if (current.signedIn && !current.signingOut) {
-            const { signedIn, label, resolving } = current;
-            session.set(sessionView({ signedIn, label: label ?? null, resolving, signingOut: true }));
+            const { signedIn, label, email, resolving } = current;
+            session.set(
+                sessionView({ signedIn, label: label ?? null, email: email ?? null, resolving, signingOut: true }),
+            );
         }
     });
     const searchState = new FakeObservable(searchView("")) as FakeObservable<SearchView> & { text: string };
@@ -904,7 +908,7 @@ export function fakeApp(): FakeApp {
     const accounts: FakeAccount[] = [];
     const library = fakeLibraryParts();
     const profile = fakeProfileParts();
-    // Where Your profile goes: null until Kotlin knows the username.
+    // Where the account menu's profile row goes: null until Kotlin knows the username.
     const ownProfile = new FakeObservable<string | null>(null);
     const ownProfileRefresh = vi.fn();
     const searchCalls = {

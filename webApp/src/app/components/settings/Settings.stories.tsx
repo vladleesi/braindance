@@ -173,10 +173,33 @@ const menuApp = (session: ReturnType<typeof sessionOf>, profile: string | null) 
     links: { supportMail: "mailto:support@example.test", releaseNotes: "https://example.test/releases" },
 });
 
-/** The account menu for someone signed in: their name, Your profile, Settings, the theme, and Sign out. */
+/** The account menu for someone signed in: their row with name and address, Settings, the theme, and Sign out. */
 export const AccountMenuSignedIn = meta.story({
     render: () => (
-        <StoryApp extra={menuApp(sessionOf({ signedIn: true, label: "Pixel Moth" }), "/u/pixel_moth")}>
+        <StoryApp
+            extra={menuApp(
+                sessionOf({ signedIn: true, label: "Pixel Moth", email: "pixel.moth@example.com" }),
+                "/u/pixel_moth",
+            )}
+        >
+            <AccountMenu current={false} />
+        </StoryApp>
+    ),
+});
+
+/** The same row with an address too long for it: the address ends in an ellipsis, and its full text is the title. */
+export const AccountMenuLongAddress = meta.story({
+    render: () => (
+        <StoryApp
+            extra={menuApp(
+                sessionOf({
+                    signedIn: true,
+                    label: "Pixel Moth",
+                    email: "a.very.long.address.that.cannot.fit.in.the.menu@subdomain.example.com",
+                }),
+                "/u/pixel_moth",
+            )}
+        >
             <AccountMenu current={false} />
         </StoryApp>
     ),

@@ -450,8 +450,10 @@ A public profile is at `/u/{handle}` with `/games`, `/wishlist`, and `/lists` af
 `/lists/{id}`. The handle matches in any letter case, and `webPathToPage` accepts only a handle the backend does (3 to
 30 of `A-Z`, `a-z`, `0-9`, and `_`), so `/u`, `/u/`, and anything longer or odder is no page. The Android manifest
 claims `/u/` as a prefix (`RouteSourcesTest` checks it against the table), so a profile link opens the app. iOS claims
-nothing, as for every address. Your profile in the account menu and in Settings opens `/u/{your handle}`, and Settings'
-Public profile until you have chosen one (`OwnProfileViewModel`).
+nothing, as for every address. The signed-in row of the account menu and Settings' account card open `/u/{your handle}`,
+and Settings' Public profile until you have chosen one (`OwnProfileViewModel`). The web menu's row also shows the
+account's first address, which `ProfileAccountViewModel` takes from the last full account read of the same user and
+leaves out when it is the shown name. It is never stored.
 
 A link opens its screen on top of the current tab, and a tab's link switches to that tab, so Back returns to where
 the user was; at launch, the screen opens on top of Home. Mobile apps accept only `https` links to that exact host

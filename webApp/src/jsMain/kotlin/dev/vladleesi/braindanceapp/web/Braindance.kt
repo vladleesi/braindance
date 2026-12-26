@@ -142,7 +142,7 @@ class BraindanceWeb internal constructor(
 
     val profileRules: ProfileFormRules = ProfileFormRules()
 
-    /** Where Your profile goes: the player's own page once they have a username, otherwise null. */
+    /** Where the account menu's profile row goes: the player's own page once they have a username, otherwise null. */
     val ownProfile: OwnProfileLink =
         HolderScope().let { scope ->
             OwnProfileLink(

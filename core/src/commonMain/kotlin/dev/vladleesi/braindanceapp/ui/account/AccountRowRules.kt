@@ -7,6 +7,7 @@ import dev.vladleesi.braindanceapp.data.auth.DeviceSession
 import dev.vladleesi.braindanceapp.data.auth.IdentityProvider
 import dev.vladleesi.braindanceapp.data.auth.LinkedIdentity
 import dev.vladleesi.braindanceapp.data.auth.Passkey
+import dev.vladleesi.braindanceapp.data.auth.firstAddress
 import dev.vladleesi.braindanceapp.utils.dayIn
 import kotlinx.datetime.TimeZone
 import kotlin.time.Duration
@@ -48,9 +49,7 @@ private fun accountHeading(
             "passkey" -> AccountHeading.SignInMethod.Passkey
             else -> null
         }
-    val label =
-        account.identities.firstNotNullOfOrNull { it.email?.takeIf(String::isNotBlank) }
-            ?: account.displayName.orEmpty()
+    val label = account.firstAddress() ?: account.displayName.orEmpty()
     return AccountHeading(label, signedInWith)
 }
 

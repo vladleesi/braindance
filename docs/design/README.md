@@ -629,13 +629,15 @@ the profile, the parts, the theme as a three-segment control (Light, System, Dar
 legal pages), Community (YouTube as a wide row, the others as outlined pills), Sign out, and the version, with the
 bottom bar. A part is a screen of its own with Back and no bottom bar, and the web phone shows Appearance in the list.
 Sign out is in the account menu on a computer and at the foot of the list on a phone, and the footer holds the community
-and About links on a computer. Public profile follows the one field pattern (the label above in muted type, a counter at
-the end of its row), a primary Save changes with the trail and Discard, and below them Who can see it: a card of
-switches that save right away. Save sends only what changed, is read-only while it saves ("Saving…"), says "Saved" to a
-screen reader once, and shows a refusal as the field's own error line with focus moved to that field and the typed text
-kept. A switch shows the new state at once, and a refused one goes back with its message under it (a missing username
-also moves focus to Username). The photo row keeps its buttons off and says upload is coming soon, and nothing is ever
-filled in from a sign-in provider: the display name starts empty.
+and About links on a computer. The account menu's first row is the signed-in player: avatar, name, email and a chevron,
+one link to the profile that fills on hover like every other row. Settings and the theme share a group, so a signed-in
+menu has three dividers and a guest's has two. Public profile follows the one field pattern (the label above in muted
+type, a counter at the end of its row), a primary Save changes with the trail and Discard, and below them Who can see
+it: a card of switches that save right away. Save sends only what changed, is read-only while it saves ("Saving…"), says
+"Saved" to a screen reader once, and shows a refusal as the field's own error line with focus moved to that field and
+the typed text kept. A switch shows the new state at once, and a refused one goes back with its message under it (a
+missing username also moves focus to Username). The photo row keeps its buttons off and says upload is coming soon, and
+nothing is ever filled in from a sign-in provider: the display name starts empty.
 
 On the web the page starts 32 px under the header with the running head across both columns, and the title and links
 24 px under it. The side column (224 px, 56 px from the part, which is at most 720 px) stays in view under the header

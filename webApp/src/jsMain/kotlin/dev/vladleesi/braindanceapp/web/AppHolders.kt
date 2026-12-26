@@ -21,13 +21,15 @@ import kotlin.js.JsExport
 /**
  * Whether someone is signed in, for the header, its menu, and Profile. [label] is the account's display name, else its
  * first address, as soon as it is known. While the label is being read without one, [resolving] is true and a
- * placeholder shows instead of a guess. [signingOut]
- * is true from the moment Sign out starts until this browser is signed out.
+ * placeholder shows instead of a guess. [email] is the first address shown under the label, null for a guest, until
+ * the account is read, and when it would repeat the label. [signingOut] is true from the moment Sign out starts until
+ * this browser is signed out.
  */
 @JsExport
 class SessionView internal constructor(
     val signedIn: Boolean,
     val label: String?,
+    val email: String?,
     val resolving: Boolean,
     val signingOut: Boolean,
 )
@@ -85,6 +87,7 @@ class SessionHolder internal constructor(
                 SessionView(
                     signedIn = false,
                     label = null,
+                    email = null,
                     resolving = false,
                     signingOut = inputs.signingOut,
                 )
@@ -92,6 +95,7 @@ class SessionHolder internal constructor(
                 SessionView(
                     signedIn = true,
                     label = account.name,
+                    email = account.email,
                     resolving = account.resolving,
                     signingOut = inputs.signingOut,
                 )
@@ -99,7 +103,7 @@ class SessionHolder internal constructor(
 }
 
 /**
- * Where "Your profile" goes: the player's own page once they have a username, and Settings' Public profile part
+ * Where the profile row goes: the player's own page once they have a username, and Settings' Public profile part
  * until then. [refresh] reads the username, which the account menu and Settings do when they open.
  */
 @JsExport

@@ -575,9 +575,11 @@ private fun String.digits(): String = filter { it in '0'..'9' }
 
 private fun String.toInstantOrNull(): Instant? = runCatching { Instant.parse(this) }.getOrNull()
 
+/** The first address among the account's sign-in methods, or null when none has one. */
+fun Account.firstAddress(): String? = identities.firstNotNullOfOrNull { it.email?.takeIf(String::isNotBlank) }
+
 /** How the account is named on screen: its display name, else its first address; null when it has neither. */
-fun Account.displayLabel(): String? =
-    displayName?.takeIf(String::isNotBlank) ?: identities.firstNotNullOfOrNull { it.email?.takeIf(String::isNotBlank) }
+fun Account.displayLabel(): String? = displayName?.takeIf(String::isNotBlank) ?: firstAddress()
 
 private fun MeResponse.toAccount() =
     Account(

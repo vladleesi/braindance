@@ -49,14 +49,16 @@ describe("the Kotlin bridge", () => {
         expect(() => startBraindance(invalid)).toThrow(/API URL/);
     });
 
-    it("gives a guest's session as null and false, with a label and no name", () => {
+    it("gives a guest's session as null and false, with a label and an email and no name", () => {
         const view = app.session.state.get();
 
         expect(view.signedIn).toBe(false);
         expect(view.label).toBeNull();
+        expect(view.email).toBeNull();
         expect(view.resolving).toBe(false);
         expect(view.signingOut).toBe(false);
         expect("label" in view).toBe(true);
+        expect("email" in view).toBe(true);
         expect("name" in view).toBe(false);
     });
 

@@ -50,6 +50,7 @@ The Braindance API is versioned and released separately.
 - When something breaks, the web app sends an error report without your account, the page's address, or anything you
   typed.
 - The Google button on the sign-in page has Google's logo.
+- The account menu starts with one row for you, with your name and email. It opens your profile.
 
 ### Android and iOS
 

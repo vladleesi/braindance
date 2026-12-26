@@ -492,14 +492,6 @@
     display: none;
 }
 
-/* Who the menu is for. It is not a control, so it is never a keyboard stop. */
-.bd-menu__identity {
-    padding: 12px;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-}
-
 .bd-menu__avatar {
     width: 40px;
     height: 40px;
@@ -507,25 +499,32 @@
     font-weight: 600;
 }
 
-.bd-menu__avatar--guest {
-    color: var(--bd-muted);
-}
-
+/* The two lines of text beside the avatar. With the email at 1.4 they fit the avatar's 40px, so the row is 64px with or
+   without it. */
 .bd-menu__who {
     flex: 1;
     min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: 2px;
 }
 
-.bd-menu__label {
+.bd-menu__label,
+.bd-menu__email {
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+.bd-menu__label {
     font-size: 0.875rem;
     font-weight: 600;
+}
+
+.bd-menu__email {
+    font-size: 0.8125rem;
+    line-height: 1.4;
+    color: var(--bd-muted);
 }
 
 .bd-menu__note {
@@ -583,11 +582,15 @@
     color: var(--bd-muted);
 }
 
-/* A list row: menus, About links, related items. */
+/* A menu row, a link or a button: Copy link, Sign out. */
 .bd-row {
+    width: 100%;
     min-height: 44px;
     padding: 0 12px;
+    border: 0;
     border-radius: 10px;
+    background: transparent;
+    text-align: start;
     display: flex;
     align-items: center;
     gap: 12px;
@@ -608,15 +611,33 @@
     flex: 1;
 }
 
-.bd-row--external .bd-arrow {
-    width: 15px;
-    height: 15px;
+.bd-row .bd-arrow {
     color: var(--bd-muted);
     transition: transform var(--bd-motion) ease;
 }
 
+.bd-row--external .bd-arrow {
+    width: 15px;
+    height: 15px;
+}
+
 .bd-row:hover .bd-arrow {
     transform: translateX(2px);
+}
+
+/* The signed-in player's row, or for a guest the block that is not a row. It comes after .bd-row, which has the same
+   weight, so its padding and gap win. A short window scrolls the menu and never squeezes this row, whose least height is
+   a common row's. The avatar goes one step darker with the row, as the row fills. */
+.bd-menu__identity {
+    flex: none;
+    padding: 12px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.bd-row:hover .bd-menu__avatar {
+    background: var(--bd-control-hover);
 }
 
 /* Share's menu, under its button and aligned to its right edge, above the hero. */
@@ -1019,22 +1040,6 @@
 .bd-menu .bd-row:focus-visible {
     outline: 2px solid var(--bd-focus);
     outline-offset: -2px;
-}
-
-/* A menu row that is a button: Copy link, Sign out. */
-.bd-menu button.bd-row {
-    width: 100%;
-    border: 0;
-    background: transparent;
-    text-align: start;
-}
-
-.bd-menu button.bd-row:hover {
-    background: var(--bd-control);
-}
-
-.bd-menu button.bd-row:active {
-    background: var(--bd-control-hover);
 }
 
 .bd-menu .bd-row[aria-disabled="true"] {

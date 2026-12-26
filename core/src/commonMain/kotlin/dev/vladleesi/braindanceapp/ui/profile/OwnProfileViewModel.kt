@@ -19,7 +19,7 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 
 /**
- * The player's own username, for the links to their profile: the account menu's Your profile and the account card of
+ * The player's own username, for the links to their profile: the account menu's profile row and the account card of
  * Settings. With a username the link opens `/u/{username}`, and without one it opens the Public profile part, where
  * they choose it. Nothing is read until a screen asks with [refresh], so a page that shows neither makes no request.
  * An answer is kept for [MAX_AGE], until the settings are saved, or until the account changes, and then the next ask

@@ -19,11 +19,11 @@ import { AvatarFace } from "./AvatarFace";
 import { ThemeSwitch, themeChoice } from "./Theme";
 
 /**
- * The account button and its menu (WebAccountMenu): who is signed in, Your profile and Settings, the theme, release
- * notes, support, and Sign out, or for a guest what signing in is for, Sign in, and the rows that need no account. It
- * is a disclosure, not a modal: Tab moves through it and out of it, which closes it, as do Escape, a press outside,
- * and opening a page. The arrow keys move between its rows, and the theme's three choices are one stop. Escape
- * returns focus to the button.
+ * The account button and its menu (WebAccountMenu): one row for the signed-in player that opens their profile, then
+ * Settings, the theme, release notes, support, and Sign out, or for a guest what signing in is for, Sign in, and the
+ * rows that need no account. It is a disclosure, not a modal: Tab moves through it and out of it, which closes it, as
+ * do Escape, a press outside, and opening a page. The arrow keys move between its rows, and the theme's three choices
+ * are one stop. Escape returns focus to the button.
  */
 export function AccountMenu({ current }: { current: boolean }) {
     const app = useApp();
@@ -38,7 +38,7 @@ export function AccountMenu({ current }: { current: boolean }) {
     const close = useCallback(() => setOpen(false), []);
     useDismiss(open, close, button, panel);
 
-    // Your profile goes to the player's own page once Kotlin knows their username, so it reads it as the menu opens.
+    // The profile row goes to the player's own page once Kotlin knows the username, so it reads it as the menu opens.
     useEffect(() => {
         if (open && session.signedIn) app.ownProfile.refresh();
     }, [open, session.signedIn, app]);
@@ -95,26 +95,23 @@ export function AccountMenu({ current }: { current: boolean }) {
             >
                 {open && (
                     <>
-                        <Identity session={session} />
-                        {session.signedIn ? null : (
-                            <div className="bd-menu__action">
-                                <ButtonLink to={app.routes.signIn()} variant="primary" block>
-                                    {strings.signIn}
-                                </ButtonLink>
-                            </div>
+                        {session.signedIn ? (
+                            <ProfileRow session={session} to={ownProfile ?? app.routes.settingsPart("Profile")} />
+                        ) : (
+                            <>
+                                <GuestIdentity />
+                                <div className="bd-menu__action">
+                                    <ButtonLink to={app.routes.signIn()} variant="primary" block>
+                                        {strings.signIn}
+                                    </ButtonLink>
+                                </div>
+                            </>
                         )}
                         <Divider />
-                        {session.signedIn && (
-                            <Link to={ownProfile ?? app.routes.settingsPart("Profile")} className="bd-row">
-                                <Icon name="user" size={18} />
-                                <span className="bd-row__label">{strings.yourProfile}</span>
-                            </Link>
-                        )}
                         <Link to={app.routes.settings()} className="bd-row">
                             <Icon name="filter" size={18} />
                             <span className="bd-row__label">{strings.settings}</span>
                         </Link>
-                        <Divider />
                         <ThemeRow />
                         <Divider />
                         <Link to={app.routes.changelog(null)} className="bd-row">
@@ -151,44 +148,52 @@ function Divider() {
     return <span className="bd-menu__divider" aria-hidden="true" />;
 }
 
-/**
- * Who the menu is for. Not a control. A signed-in account shows its name first, a bar while the name is read, or just
- * "Signed in" when it cannot be read, so no wording that later becomes a name ever shows. A guest sees what signing in
- * is for.
- */
-function Identity({ session }: { session: SessionView }) {
-    if (!session.signedIn) {
-        return (
-            <div className="bd-menu__identity">
-                <span className="bd-menu__avatar bd-menu__avatar--guest" aria-hidden="true">
-                    <Icon name="user" size={20} />
-                </span>
-                <div className="bd-menu__who">
-                    <span className="bd-menu__label">{strings.guest}</span>
-                    <span className="bd-menu__note">{strings.menuGuestNote}</span>
-                </div>
-            </div>
-        );
-    }
-    const { label, resolving } = session;
+/** What a guest sees where a signed-in player sees their row: what signing in is for. Not a control. */
+function GuestIdentity() {
     return (
         <div className="bd-menu__identity">
-            <InitialAvatar name={label} className="bd-menu__avatar" iconSize={20} />
+            <InitialAvatar name={null} className="bd-menu__avatar" iconSize={20} />
             <div className="bd-menu__who">
-                {label === null ? (
-                    resolving ? (
-                        <Skeleton width="60%" />
-                    ) : (
-                        <span className="bd-menu__label">{strings.signedIn}</span>
-                    )
-                ) : (
-                    // The name, or the address while there is no name. The board adds the address under a name.
-                    <span className="bd-menu__label" title={label}>
-                        {label}
-                    </span>
-                )}
+                <span className="bd-menu__label">{strings.guest}</span>
+                <span className="bd-menu__note">{strings.menuGuestNote}</span>
             </div>
         </div>
+    );
+}
+
+/**
+ * The signed-in player's row, the menu's first stop: their picture, name and address, and a chevron. It opens their
+ * profile. It is one link in every state, so focus on it survives the name, the address and the username arriving.
+ * While the name is read a bar stands in for it, and when it cannot be read the row says "Signed in", so no wording
+ * that later becomes a name ever shows. The address line is left out when there is none, or when it is the name. The
+ * accessible name says what the link does first, then who it is for: "Your profile, Yellow Comet, you@example.com".
+ */
+function ProfileRow({ session, to }: { session: SessionView; to: string }) {
+    const { label, email, resolving } = session;
+    const name = label ?? (resolving ? null : strings.signedIn);
+    return (
+        <Link
+            to={to}
+            className="bd-row bd-menu__identity"
+            aria-label={[strings.yourProfile, name, email].filter(Boolean).join(", ")}
+        >
+            <InitialAvatar name={label} className="bd-menu__avatar" iconSize={20} />
+            <span className="bd-menu__who">
+                {name === null ? (
+                    <Skeleton width="60%" />
+                ) : (
+                    <span className="bd-menu__label" title={label ?? undefined}>
+                        {name}
+                    </span>
+                )}
+                {email !== null && (
+                    <span className="bd-menu__email" title={email}>
+                        {email}
+                    </span>
+                )}
+            </span>
+            <Icon className="bd-arrow" name="chevronRight" size={16} strokeWidth={2} />
+        </Link>
     );
 }
 
