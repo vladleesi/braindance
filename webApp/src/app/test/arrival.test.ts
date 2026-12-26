@@ -5,33 +5,111 @@ import { NO_ARRIVAL, readArrival } from "../analytics/arrival";
 
 const OWN = ["https://app.example.test", "https://api.example.test"];
 
+/** The codes our own links use. A new one is added here and in `arrival.ts` and `docs/analytics.md` together. */
+const CODES: Record<string, string[]> = {
+    utm_source: ["youtube", "discord", "reddit", "x", "bluesky", "threads", "github", "email"],
+    utm_medium: ["video", "social", "email"],
+    utm_campaign: ["launch", "release_0_41"],
+    utm_content: ["description", "pinned_comment"],
+};
+
 describe("What a visit arrived with", () => {
-    it("keeps the five campaign names with an allowed value, in a fixed order", () => {
+    it("keeps the four campaign names that carry one of our codes, in a fixed order", () => {
         const search =
-            "?utm_term=t&utm_content=c&utm_campaign=launch&utm_medium=video&utm_source=youtube&gclid=abc&email=a%40b.example";
+            "?utm_content=description&utm_campaign=launch&utm_medium=video&utm_source=youtube&gclid=abc&email=a%40b.example";
         expect(readArrival(search, "", OWN).campaign).toBe(
-            "utm_source=youtube&utm_medium=video&utm_campaign=launch&utm_content=c&utm_term=t",
+            "utm_source=youtube&utm_medium=video&utm_campaign=launch&utm_content=description",
         );
     });
 
-    it("drops a value that could be an email address or is too long, and every other name", () => {
-        const long = "x".repeat(101);
-        for (const value of ["a@b.example", "", "a/b", "a&b=c", "<script>", "a#b", "caf%C3%A9", long]) {
-            const arrival = readArrival(`?utm_source=${encodeURIComponent(value)}`, "", OWN);
-            expect(arrival.campaign, value).toBe("");
+    it("lets every code of every name through, and no other", () => {
+        for (const [name, codes] of Object.entries(CODES)) {
+            for (const code of codes) {
+                expect(readArrival(`?${name}=${code}`, "", OWN).campaign, `${name}=${code}`).toBe(`${name}=${code}`);
+            }
+        }
+    });
+
+    it("drops a name, a number, an email address or anything else that is not one of our codes", () => {
+        const everyCode = Object.values(CODES).flat();
+        const strangers = [
+            "Example Person",
+            "Example+Person",
+            "2025550139",
+            "a@b.example",
+            "a/b",
+            "a&b=c",
+            "<script>",
+            "caf%C3%A9",
+            "",
+            "constructor",
+            "__proto__",
+            "toString",
+            "hasOwnProperty",
+            "x".repeat(101),
+            "youtube.com",
+            "youtube,discord",
+        ];
+        for (const name of Object.keys(CODES)) {
+            for (const value of strangers) {
+                const arrival = readArrival(`?${name}=${encodeURIComponent(value)}`, "", OWN);
+                expect(arrival.campaign, `${name}=${value}`).toBe("");
+            }
+            for (const code of everyCode.filter((code) => !CODES[name]?.includes(code))) {
+                expect(
+                    readArrival(`?${name}=${code}`, "", OWN).campaign,
+                    `${name}=${code} is another name's code`,
+                ).toBe("");
+            }
         }
         expect(readArrival("?utm_source=y&gclid=1&fbclid=2&q=zelda&complete=1&auth_error=x", "", OWN).campaign).toBe(
-            "utm_source=y",
+            "",
         );
-        expect(readArrival(`?utm_source=${"x".repeat(100)}`, "", OWN).campaign).toBe(`utm_source=${"x".repeat(100)}`);
-        expect(readArrival("?utm_source=you+tube%20video&utm_medium=a.b_c~d-e", "", OWN).campaign).toBe(
-            "utm_source=you+tube+video&utm_medium=a.b_c%7Ed-e",
-        );
+        expect(readArrival("?UTM_SOURCE=youtube&Utm_Medium=video", "", OWN).campaign).toBe("");
+    });
+
+    it("matches a code exactly: no capitals, no padding, no extra characters", () => {
+        for (const [name, codes] of Object.entries(CODES)) {
+            for (const code of codes) {
+                const near = [
+                    code.toUpperCase(),
+                    `${code[0]?.toUpperCase()}${code.slice(1)}`,
+                    `${code} `,
+                    ` ${code}`,
+                    `${code}x`,
+                ];
+                for (const value of near.filter((value) => value !== code)) {
+                    expect(
+                        readArrival(`?${name}=${encodeURIComponent(value)}`, "", OWN).campaign,
+                        `${name}=[${value}]`,
+                    ).toBe("");
+                }
+            }
+        }
+        expect(readArrival("?utm_source=%20youtube", "", OWN).campaign).toBe("");
+        expect(readArrival("?utm_source=you+tube", "", OWN).campaign).toBe("");
+    });
+
+    it("drops one name at a time, so a good code beside a bad one still counts", () => {
+        expect(
+            readArrival("?utm_source=Example+Person&utm_medium=video&utm_campaign=2025550139", "", OWN).campaign,
+        ).toBe("utm_medium=video");
+        expect(
+            readArrival("?utm_source=youtube&utm_medium=a%40b.example&utm_content=pinned_comment", "", OWN).campaign,
+        ).toBe("utm_source=youtube&utm_content=pinned_comment");
+    });
+
+    it("never reads utm_term, whatever it holds", () => {
+        for (const value of ["launch", "youtube", "video", "description", "Example Person", "2025550139", ""]) {
+            expect(readArrival(`?utm_term=${encodeURIComponent(value)}`, "", OWN).campaign, value).toBe("");
+        }
+        expect(readArrival("?utm_source=youtube&utm_term=launch", "", OWN).campaign).toBe("utm_source=youtube");
     });
 
     it("takes the first of a repeated name, and nothing from a fragment", () => {
-        expect(readArrival("?utm_source=one&utm_source=two", "", OWN).campaign).toBe("utm_source=one");
-        expect(readArrival("#utm_source=hidden", "", OWN).campaign).toBe("");
+        expect(readArrival("?utm_source=youtube&utm_source=discord", "", OWN).campaign).toBe("utm_source=youtube");
+        expect(readArrival("?utm_source=Example+Person&utm_source=youtube", "", OWN).campaign).toBe("");
+        expect(readArrival("#utm_source=youtube", "", OWN).campaign).toBe("");
         expect(readArrival("", "", OWN)).toEqual(NO_ARRIVAL);
     });
 

@@ -10,23 +10,32 @@ export interface Arrival {
 
 export const NO_ARRIVAL: Arrival = { campaign: "", referrer: "" };
 
-const CAMPAIGN_NAMES = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"];
-/** What a campaign value may be, so that an email address or a long text never passes. */
-const CAMPAIGN_VALUE = /^[A-Za-z0-9._~ +-]{1,100}$/;
+/**
+ * The codes Braindance's own links use, a list for each name, in the order the campaign is written. Anything else is
+ * dropped, so that an email address, a name or a phone number in a link never reaches Google. A new code needs a web
+ * release, and `docs/analytics.md` says how to add one.
+ */
+const CAMPAIGN_CODES: ReadonlyArray<readonly [name: string, codes: ReadonlySet<string>]> = [
+    ["utm_source", new Set(["youtube", "discord", "reddit", "x", "bluesky", "threads", "github", "email"])],
+    ["utm_medium", new Set(["video", "social", "email"])],
+    ["utm_campaign", new Set(["launch", "release_0_41"])],
+    ["utm_content", new Set(["description", "pinned_comment"])],
+];
 /** The sites a sign-in goes through and comes back from: they are never where a visit came from. */
 const SIGN_IN_HOSTS = ["accounts.google.com", "appleid.apple.com"];
 
 /**
  * What the page was opened with, read once before the router rewrites the address, since every navigation drops the
  * query. [search] is the address's query, [referrer] the browser's, and [ownOrigins] this site's own origins and its
- * API's. Only the five `utm_*` names with an allowed value pass, and the referrer is cut to its origin.
+ * API's. Only the four `utm_*` names pass, each with one of its own codes exactly as written, and a value that is not
+ * one of them is dropped alone. The first of a repeated name decides. The referrer is cut to its origin.
  */
 export function readArrival(search: string, referrer: string, ownOrigins: readonly string[]): Arrival {
     const found = new URLSearchParams(search);
     const kept = new URLSearchParams();
-    for (const name of CAMPAIGN_NAMES) {
+    for (const [name, codes] of CAMPAIGN_CODES) {
         const value = found.get(name);
-        if (value !== null && CAMPAIGN_VALUE.test(value)) kept.set(name, value);
+        if (value !== null && codes.has(value)) kept.set(name, value);
     }
     return { campaign: kept.toString(), referrer: externalOrigin(referrer, ownOrigins) };
 }

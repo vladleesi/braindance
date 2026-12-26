@@ -28,7 +28,7 @@ COMMENT_DELIMITERS = {".py": ("#", ""), ".sh": ("#", ""), ".css": ("/*", " */"),
 # The project's own notice, the Mozilla text that earlier versions keep, and the upstream copies linked in
 # THIRD_PARTY_NOTICES.md.
 LICENSE_HASHES = {
-    "LICENSE": "d09fab93dc42d4e8bf2aeb3a2252433fa2f5fcc6ff5cc1af7cbca427cec07074",
+    "LICENSE": "f5a993f2e994380e7e781973b713c9d542f81fd80ff4760d0ac20b4cbb13e9f0",
     "LICENSES/Apache-2.0.txt": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
     "LICENSES/CC0-1.0.txt": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499",
     "LICENSES/Feather-MIT.txt": "308028e93fcf84972523cdf6e616f73168546b4953895f516d01287f16fe7bee",

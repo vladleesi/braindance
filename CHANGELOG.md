@@ -54,8 +54,11 @@ The Braindance API is versioned and released separately.
 
 - The privacy policy explains visit counting, error reports, and what the web app keeps in your browser. The list of
   services names Google Analytics and Sentry.
-- The code of Braindance stays readable on GitHub, but it is no longer open source: all rights are reserved. Versions
-  up to 0.40.1 stay under the MPL-2.0 license.
+- The Terms of Use now cover your library, your lists, and what you share, and say how to report a profile or a list.
+- The privacy policy explains the two ways to delete an account: in the app or on the web, which keeps it for 30 days,
+  or by email.
+- The code of Braindance stays readable on GitHub, but it is no longer open source: all rights are reserved. Older
+  versions keep the licenses they were published with.
 
 ## 0.40.1 — 2026-12-25
 

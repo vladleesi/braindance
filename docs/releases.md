@@ -241,9 +241,11 @@ variable is set. Set the staging ones first, try the box and the errors on stagi
 
 The privacy text and the box describe what the Google Analytics and Sentry projects are set to do, so those settings are
 steps of setting an ID, and checking them again is a step of any later change to a property or project. Before an ID is
-set, in the Google Analytics property: turn enhanced measurement off, turn Google signals off, set event data retention
-to 2 months, and register three event-scoped custom dimensions, `status`, `results`, and `destination` ([Analytics
-events](analytics.md)). In the Sentry project: turn storing IP addresses off, keep data scrubbing on, keep event
-retention at 90 days or less, and keep the project in the EU region. Then open the staging app, allow analytics and
-check the Realtime report and one Sentry test error. A property or project created later, or one whose settings are
-reset, needs the same steps before its ID is set.
+set, in the Google Analytics property: turn enhanced measurement off, turn Google signals off, set data retention to 2
+months for both event data and user data, and register three event-scoped custom dimensions, `status`, `results`, and
+`destination` ([Analytics events](analytics.md)). In the Sentry project: turn storing IP addresses off, keep data
+scrubbing on, keep event retention at 90 days or less, and keep the project in the EU region. Sentry still stores the
+city that an IP address suggests, so add an advanced data scrubbing rule too: method Remove, data type Anything, source
+`$user.geo.**`. Then open the staging app, allow analytics and check the Realtime report and one Sentry test error,
+which must show no Geography. A property or project created later, or one whose settings are reset, needs the same steps
+before its ID is set.

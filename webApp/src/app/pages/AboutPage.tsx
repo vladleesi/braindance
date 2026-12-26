@@ -372,7 +372,7 @@ function FaqAnswer({ id }: { id: FaqId }) {
                 <p>
                     Not anymore. You can read the code of the apps on{" "}
                     <ExternalLink href={links.repository}>GitHub</ExternalLink>, but all rights are reserved, so using
-                    it needs permission. Versions up to 0.40.1 stay under the MPL-2.0 license.
+                    it needs permission. Older versions keep the licenses they were published with.
                 </p>
             );
         case "help":

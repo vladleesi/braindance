@@ -942,11 +942,11 @@ no box, no link, no script, and no host for it in the policy.
 
 ## Optional independent hosting
 
-Hosting Braindance yourself needs written permission from the copyright holder. Versions up to 0.40.1 are under
-MPL-2.0 and need none. Your own Web build needs your own API that implements
-[openapi.json](openapi.json), which this repository does not include. Set its HTTPS URL as `BACKEND_BASE_URL`, run
-`./gradlew -PWEB_ENVIRONMENT=production :webApp:webDistribution`, and serve `webApp/build/dist/web` over HTTPS with
-compression. The API's CORS allowlist must include the site's exact origin.
+Hosting Braindance yourself needs written permission from the copyright holder. Older versions keep the licenses
+they were published with (MPL-2.0 for app-v0.3.3 to app-v0.40.1) and need none. Your own Web build needs your own API
+that implements [openapi.json](openapi.json), which this repository does not include. Set its HTTPS URL as
+`BACKEND_BASE_URL`, run `./gradlew -PWEB_ENVIRONMENT=production :webApp:webDistribution`, and serve
+`webApp/build/dist/web` over HTTPS with compression. The API's CORS allowlist must include the site's exact origin.
 
 Serve the fixed pages' files at their paths without the extension (`popular.html` at `/popular`), `index.html` for
 `/games/*`, `/game/*`, `/events/*`, and `/giveaway/*`, and `404.html` with status 404 for anything else; `_worker.js`,

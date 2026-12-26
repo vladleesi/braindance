@@ -13,10 +13,17 @@ This notice does not limit:
 - rights that applicable law gives and that cannot be excluded;
 - the use of the published Braindance apps under the Terms of Use at
   https://braindancegg.com/terms;
-- rights already granted for earlier versions. Versions up to and including
-  0.40.1 were published under the Mozilla Public License 2.0, whose text is in
-  LICENSES/MPL-2.0.txt, and still older ones under the licenses they were
-  published with. Those versions keep those licenses;
+- rights already granted for earlier versions. This notice applies from commit
+  85016ff468d5d0fe912fd020b59815de069efd07 on. Each earlier commit keeps the
+  license in its own LICENSE file: the Apache License 2.0 from commit
+  89f512ba7609043e6e426d4ce798c9af9bd3ec93 (2023-05-01), the GNU General Public
+  License 3.0 from 2691a48c2c74efb26ee3ef3f3b6fb832074c41bb (2023-05-25), and
+  the Mozilla Public License 2.0 from 56df76993638a9e78d83aae4afeff59fd1684ba3
+  (2026-10-13), whose text is in LICENSES/MPL-2.0.txt. The commit just before
+  this notice, de511481b69c583ba1513c4a40a0f84c25df5d19, already says 0.41.0 and
+  still carries the Mozilla Public License 2.0. The first app release that holds
+  the Mozilla Public License 2.0 is app-v0.3.3, and the last is app-v0.40.1.
+  Those versions keep those licenses;
 - third-party material, which keeps its own licenses. See
   THIRD_PARTY_NOTICES.md.
 

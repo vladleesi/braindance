@@ -55,7 +55,7 @@ Accounts are part of this checkout. The [web app](https://braindancegg.com/) fol
 | Platform | Availability |
 | --- | --- |
 | **Web** | [Open the web app](https://braindancegg.com/) in an up-to-date browser. |
-| **Android and iOS** | Build from source. Store releases are planned. |
+| **Android and iOS** | Store releases are planned. Until then, the Android alpha is on [Discord](https://discord.gg/XawnYAVdzj), and iOS follows Android. |
 
 The version of this checkout is [0.41.0](https://github.com/vladleesi/braindance/releases/tag/app-v0.41.0).
 [GitHub releases](https://github.com/vladleesi/braindance/releases) provide source code. See
@@ -92,6 +92,9 @@ credentials on the server.
 
 ## 🚀 Quick start
 
+This quick start is for the maintainer and for people with written permission from the copyright holder. The
+[license](#-license) does not allow anyone else to copy or use the code.
+
 Use JDK 21 and the checked-in Gradle wrapper. Run commands from the repository root.
 
 ```sh
@@ -126,8 +129,12 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for bug reports and ideas. Report vulnera
 [All rights reserved](LICENSE). First-party source, tests, build scripts, configuration, and documentation in this
 repository are published to be read. Using, copying, changing, or distributing them needs written permission.
 
-- Versions up to and including 0.40.1 were published under [MPL-2.0](LICENSES/MPL-2.0.txt), and still older ones under
-  the GPL. Those versions keep the rights they were published with.
+- All rights are reserved from commit 85016ff468d5d0fe912fd020b59815de069efd07 on. The commit before it,
+  de511481b69c583ba1513c4a40a0f84c25df5d19, already says 0.41.0 and still carries
+  [MPL-2.0](LICENSES/MPL-2.0.txt). Each earlier commit keeps the license in its own LICENSE file: Apache-2.0 from
+  89f512ba7609043e6e426d4ce798c9af9bd3ec93 (2023-05-01), GPL-3.0 from 2691a48c2c74efb26ee3ef3f3b6fb832074c41bb
+  (2023-05-25), and MPL-2.0 from 56df76993638a9e78d83aae4afeff59fd1684ba3 (2026-10-13). The first app release with
+  MPL-2.0 is app-v0.3.3 and the last is app-v0.40.1. Those versions keep the rights they were published with.
 - The private backend is not part of this repository. Backend source in earlier Git history keeps the terms it was
   published under and is no longer maintained here.
 - Third-party code, fonts, artwork, and external data have separate terms and exclusions in

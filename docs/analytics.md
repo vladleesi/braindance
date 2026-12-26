@@ -78,17 +78,24 @@ A link to Braindance can say where it was posted, and Google Analytics then show
 https://braindancegg.com/?utm_source=youtube&utm_medium=video&utm_campaign=launch
 ```
 
-| Part | Meaning | Examples |
-| --- | --- | --- |
-| `utm_source` | The site or app the link is on | `youtube`, `discord`, `reddit`, `x` |
-| `utm_medium` | The kind of post | `video`, `social`, `email` |
-| `utm_campaign` | What it is for, in your words | `launch`, `release_0_41` |
-| `utm_content` | Optional: which of several links | `description`, `pinned_comment` |
-| `utm_term` | Optional | |
+Only our own fixed codes pass, each name with its own list:
 
-- Use lowercase and always the same spelling. Two spellings become two rows in the reports.
-- A value may hold English letters, digits, spaces, and `.` `_` `~` `+` `-`, up to 100 characters. The app drops a
-  value with anything else, so an email address in a link never reaches Google.
+| Part | Meaning | Codes |
+| --- | --- | --- |
+| `utm_source` | The site or app the link is on | `youtube`, `discord`, `reddit`, `x`, `bluesky`, `threads`, `github`, `email` |
+| `utm_medium` | The kind of post | `video`, `social`, `email` |
+| `utm_campaign` | What it is for | `launch`, `release_0_41` |
+| `utm_content` | Optional: which of several links | `description`, `pinned_comment` |
+
+- `utm_term` is not read.
+- Write a code in lowercase, exactly as listed. A code that is not on its name's list is dropped, even when it is on
+  another name's list, and the other codes of the link still count. This keeps a name, an email address, or a phone
+  number in a link from reaching Google. The first of a repeated name decides.
+- A link with an unknown code still counts as a visit, with the site it came from when the browser says so, and without
+  that code.
+- To add a code, add it to `CAMPAIGN_CODES` in `webApp/src/app/analytics/arrival.ts`, to `CODES` in
+  `webApp/src/app/test/arrival.test.ts`, and to the table above. It needs a web release. Until it ships, a link with
+  the new code counts without it.
 - `utm_medium` decides the channel in the reports. A medium with `video` in it counts as Organic Video and `social` as
   Organic Social. Other words can end in Unassigned.
 - It works on every page, such as `https://braindancegg.com/links?utm_source=youtube&utm_medium=video&utm_campaign=launch`.
