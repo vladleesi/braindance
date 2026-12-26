@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import { FormSaveKind, ProfileSettingsPhase, type ProfileSettingsScreen } from "braindance";
 import { fn } from "storybook/test";
@@ -6,7 +6,9 @@ import preview from "#storybook/preview";
 import { fixed, StoryApp, sessionOf } from "../../design/storyApp";
 import { Link } from "../../router/Link";
 import { profileSettingsView, switchView } from "../../testing/profileViews";
+import { usePhoneLayout } from "../browse/PageParts";
 import { AccountMenu } from "../shell/AccountMenu";
+import { Icon } from "../ui/Icon";
 import { ProfileBody } from "./ProfileSection";
 import { SettingsLayout } from "./SettingsLayout";
 import { settingsApp } from "./settingsStoryApp";
@@ -31,13 +33,18 @@ const filled = {
 const meta = preview.meta({
     title: "Settings/Public profile",
     decorators: [
-        (Story) => (
+        // A part's form sits in the content column, as the page draws it. The whole page brings its own.
+        (Story, { parameters }) => (
             <StoryApp extra={settingsApp(true)}>
-                <div className="bd-page bd-settings" style={{ minHeight: 0 }}>
-                    <div className="bd-settings__content">
-                        <Story />
+                {(parameters as { wholePage?: boolean }).wholePage ? (
+                    <Story />
+                ) : (
+                    <div className="bd-page bd-settings" style={{ minHeight: 0 }}>
+                        <div className="bd-settings__content">
+                            <Story />
+                        </div>
                     </div>
-                </div>
+                )}
             </StoryApp>
         ),
     ],
@@ -130,19 +137,30 @@ export const LoadingAndFailed = meta.story({
     ),
 });
 
-/** The part's frame on a computer, with the way to the profile others see at the end of the heading. */
+/** The way to the profile as the part draws it: "View profile" and an arrow on a computer, "View" in a phone's bar. */
+function ViewProfile() {
+    const phone = usePhoneLayout();
+    return (
+        <Link to="/u/pixel_moth" className="bd-text-link bd-text-link--right bd-settings__view">
+            {phone ? settingsStrings.view : settingsStrings.viewProfile}
+            {!phone && <Icon name="chevronRight" size={16} strokeWidth={2} />}
+        </Link>
+    );
+}
+
+/**
+ * The whole part as the page draws it: the running head over the title and the parts, then the part with the way to the
+ * profile others see at the end of its heading. A phone has the bar, "Settings" as the way back, and "View" in the bar.
+ */
 export const WithViewProfile = meta.story({
+    parameters: { wholePage: true },
     render: () => (
         <SettingsLayout
             part="Profile"
             signedIn
             title={settingsStrings.publicProfile}
             intro={settingsStrings.profile.intro}
-            action={
-                <Link to="/u/pixel_moth" className="bd-text-link bd-text-link--right bd-settings__view">
-                    {settingsStrings.viewProfile}
-                </Link>
-            }
+            action={<ViewProfile />}
         >
             <ProfileBody holder={holder} view={profileSettingsView(filled)} />
         </SettingsLayout>
@@ -155,10 +173,33 @@ const menuApp = (session: ReturnType<typeof sessionOf>, profile: string | null) 
     links: { supportMail: "mailto:support@example.test", releaseNotes: "https://example.test/releases" },
 });
 
-/** The account menu for someone signed in: their name, Your profile, Settings, the theme, and Sign out. */
+/** The account menu for someone signed in: their row with name and address, Settings, the theme, and Sign out. */
 export const AccountMenuSignedIn = meta.story({
     render: () => (
-        <StoryApp extra={menuApp(sessionOf({ signedIn: true, label: "Pixel Moth" }), "/u/pixel_moth")}>
+        <StoryApp
+            extra={menuApp(
+                sessionOf({ signedIn: true, label: "Pixel Moth", email: "pixel.moth@example.com" }),
+                "/u/pixel_moth",
+            )}
+        >
+            <AccountMenu current={false} />
+        </StoryApp>
+    ),
+});
+
+/** The same row with an address too long for it: the address ends in an ellipsis, and its full text is the title. */
+export const AccountMenuLongAddress = meta.story({
+    render: () => (
+        <StoryApp
+            extra={menuApp(
+                sessionOf({
+                    signedIn: true,
+                    label: "Pixel Moth",
+                    email: "a.very.long.address.that.cannot.fit.in.the.menu@subdomain.example.com",
+                }),
+                "/u/pixel_moth",
+            )}
+        >
             <AccountMenu current={false} />
         </StoryApp>
     ),

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import { createContext, type ReactNode, useContext, useLayoutEffect } from "react";
 import { usePreferences } from "../../bridge/AppContext";

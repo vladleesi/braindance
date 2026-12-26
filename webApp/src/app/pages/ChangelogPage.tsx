@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import { useEffect, useId, useRef, useState } from "react";
 import { useApp, usePreferences } from "../bridge/AppContext";
@@ -319,7 +319,7 @@ function ReleaseNotes({
                     <ol className="bd-info-grid bd-info-grid--three">
                         {release.highlights.map((highlight, index) => (
                             <li key={highlight.title} className="bd-info-card bd-release-highlight">
-                                <span className="bd-numeral bd-numeral--small" aria-hidden="true">
+                                <span className="bd-info-numeral bd-info-numeral--small" aria-hidden="true">
                                     {String(index + 1).padStart(2, "0")}
                                 </span>
                                 <span className="bd-release-highlight__text">

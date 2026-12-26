@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import "./auth.css";
 import type { AuthProblemView } from "braindance";
@@ -11,13 +11,14 @@ import { usePhoneLayout } from "../browse/PageParts";
 import { IconButton } from "../ui/Button";
 import { classes } from "../ui/classes";
 import { Icon } from "../ui/Icon";
+import { RunningHead } from "../ui/RunningHead";
 import { ExternalLink } from "../ui/TextLink";
 import { authStrings } from "./authStrings";
 
 /**
- * The sign-in and Account column: Back and the step's h1, then the step. Desktop draws them at the top of a centred
- * column; phones draw them in a bar of their own (WebMAuth). The heading stays in place while the steps change under
- * it, and takes focus when [step] changes.
+ * The sign-in and Account column: the running head, Back and the step's h1, then the step. Desktop draws them at the
+ * top of a centred column; phones draw Back and the h1 in a bar of their own (WebMAuth) with the running head under it.
+ * The heading stays in place while the steps change under it, and takes focus when [step] changes.
  */
 export function AuthLayout({
     title,
@@ -39,14 +40,18 @@ export function AuthLayout({
             {title}
         </PageHeading>
     );
-    // One tree for both layouts, so a step keeps what was typed when the window crosses the phone width.
+    const runningHead = <RunningHead kicker={authStrings.auth.kicker} />;
+    // One tree for both layouts, so a step keeps what was typed when the window crosses the phone width. The running
+    // head has a slot on each side of the bar: the slots never move, so the body keeps its place between them.
     return (
         <div className={classes("bd-auth", phone && "bd-auth--phone")}>
             <div className="bd-auth__column">
+                {!phone && runningHead}
                 <div className={phone ? "bd-auth-bar" : "bd-auth__head"}>
                     {back}
                     {heading}
                 </div>
+                {phone && <div className="bd-auth__phone-head">{runningHead}</div>}
                 <div className="bd-auth__body">{children}</div>
             </div>
         </div>

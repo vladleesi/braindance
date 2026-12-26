@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 // Tests for the link-preview worker in webApp/src/jsMain/resources/_worker.js.
 // Run with: node --test webApp/src/edgeTest/*.test.mjs
@@ -40,7 +40,7 @@ const SHELL = `<!DOCTYPE html>
     ${HOME_CODE_LINK}
     <!-- page-code:end -->
 </head>
-<body></body>
+<body><div id="root"><!-- home-frame:start --><h1>Discover your next obsession.</h1><!-- home-frame:end --></div></body>
 </html>`;
 
 const source = await readFile(new URL("../jsMain/resources/_worker.js", import.meta.url), "utf8");
@@ -116,10 +116,16 @@ async function open(path, { method = "GET", host = PUBLIC_ORIGIN, backend } = {}
 
 const meta = (html, name) =>
     html.match(new RegExp(`<meta (?:name|property)="${name}" content="([^"]*)">`))?.[1] ?? null;
+/** A missing game's or giveaway's page keeps its earlier lead and has no giant 404 or new words. */
+const assertPlainMissingPage = (html) => {
+    assert.match(html, /<p class="lead">The link may be outdated or the address may have changed\.<\/p>/);
+    assert.doesNotMatch(html, /class="backdrop"|class="big"|>404<\/span>|rage-quit|a moment ago/);
+};
 const title = (html) => html.match(/<title>([^<]*)<\/title>/)?.[1] ?? null;
 const canonical = (html) => html.match(/<link rel="canonical" href="([^"]*)">/)?.[1] ?? null;
 const policy = (html) => html.match(/<meta http-equiv="Content-Security-Policy" content="([^"]*)">/)?.[1] ?? null;
 const inlineScript = (html) => html.match(/<script>([\s\S]*?)<\/script>/)?.[1] ?? null;
+const EMPTY_ROOT = '<div id="root"><!-- home-frame:start --><!-- home-frame:end --></div>';
 const EMPTY_PAGE_CODE = "<!-- page-code:start -->\n    <!-- page-code:end -->";
 
 /** What a page the worker serves for another page must keep of the build's shell, and must not take of Home's code. */
@@ -131,6 +137,7 @@ function assertShellsPolicyAndScriptWithoutHomeCode(html, response, label) {
     assert.equal(html.match(/<script\b/g).length, 2, `${label}: the inline script and the module entry only`);
     assert.ok(html.includes(EMPTY_PAGE_CODE), `${label}: an empty page-code block`);
     assert.doesNotMatch(html, /modulepreload|HomePage/, `${label}: no code of Home`);
+    assert.ok(html.includes(EMPTY_ROOT), `${label}: an empty root, without Home's banner`);
     assert.equal(response.headers.get("link"), null, `${label}: no Link header for Home's code`);
 }
 
@@ -371,6 +378,7 @@ describe("missing and invalid pages", () => {
         assert.equal(first.response.status, 404);
         assert.equal(title(first.html), "Game not found | Braindance");
         assert.match(first.html, /<h1>Game not found<\/h1>/);
+        assertPlainMissingPage(first.html);
         assert.match(first.html, /href="discover">Search games/);
         assert.doesNotMatch(first.html, /<script|<canvas/);
         assert.equal(meta(first.html, "robots"), "noindex");
@@ -384,7 +392,10 @@ describe("missing and invalid pages", () => {
             const { response, html } = await open(path);
 
             assert.equal(response.status, 404);
-            assert.match(html, /<h1>Page not found<\/h1>/);
+            assert.match(html, /<h1>This page rage-quit\.<\/h1>/);
+            assert.match(html, /<p class="lead">It was here a moment ago\. Probably\./);
+            assert.match(html, /<div class="backdrop" aria-hidden="true"><span class="big">404<\/span><\/div>/);
+            assert.equal(title(html), "Page not found | Braindance");
             assert.equal(meta(html, "robots"), "noindex");
             assert.equal(apiRequests.length, 0);
         });
@@ -526,6 +537,7 @@ describe("giveaway pages", () => {
 
         assert.equal(response.status, 404);
         assert.match(html, /<h1>Giveaway not found<\/h1>/);
+        assertPlainMissingPage(html);
     });
 });
 

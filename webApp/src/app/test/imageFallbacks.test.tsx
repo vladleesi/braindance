@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
@@ -22,12 +22,14 @@ function sources(directory = app): string[] {
 }
 
 /**
- * The files that may draw an `<img>` themselves. The first four handle a picture that fails. The last two draw only the
- * site's own files, which are built into it.
+ * The files that may draw an `<img>` themselves. The first four handle a picture that fails. The others draw only the
+ * site's own files, which are built into it. The development note draws BD's still pose itself, since importing
+ * `Mascot` into Home splits the shared code out of the first download. The planned pages' panel draws BD's scan strip,
+ * which `Mascot` has no pose for.
  */
 const ALLOWED = {
     handled: ["ui/CoverCard.tsx", "ui/FallbackImage.tsx", "media/MediaStill.tsx", "detail/GameHero.tsx"],
-    bundled: ["shell/Logo.tsx", "browse/StatusBlock.tsx"],
+    bundled: ["shell/Logo.tsx", "ui/Mascot.tsx", "browse/DevelopmentNote.tsx", "browse/PlannedPanel.tsx"],
 };
 
 /** Fails the picture [image] as often as a browser would before its fallback shows: once, and once more. */
@@ -120,14 +122,14 @@ describe("Pictures that cannot be shown", () => {
         expect(thumb.querySelector("svg.bd-plate")).toBeTruthy();
     });
 
-    it("in a game's hero: key art gives way to plain Ink, and the cover stays the cover", async () => {
+    it("in a game's hero: key art gives way to the page's own colour, and the cover stays the cover", async () => {
         const fake = fakeApp();
         startGame(fake, { backdrop: igdbCover("art"), cover: igdbCover("cover") });
         await renderApp("/games/42", fake);
         const hero = document.querySelector(".bd-game-hero") as HTMLElement;
-        expect(hero.className).toContain("bd-game-hero--picture");
+        expect(hero.closest(".bd-game-page--picture")).toBeTruthy();
         failTwice(() => hero.querySelector(".bd-game-hero__art"));
-        expect(hero.className).not.toContain("bd-game-hero--picture");
+        expect(hero.closest(".bd-game-page--picture")).toBeNull();
         // The cover does not stand in for the key art: the hero has one picture, the cover.
         expect(hero.querySelector(".bd-game-hero__art")).toBeNull();
         expect(hero.querySelectorAll("img")).toHaveLength(1);

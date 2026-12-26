@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 /**
  * Sample images of a build with API fixtures. The fixtures name their images on `fixtures.invalid`, which never

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import { createContext, type ReactNode, useContext, useSyncExternalStore } from "react";
 import type { Disposable, Router, RouterLocation } from "./router";

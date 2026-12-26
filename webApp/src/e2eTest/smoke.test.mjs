@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 // The browser smoke test: loads a built web distribution in headless Chrome and walks its main journeys.
 // Run through Gradle, which builds the distribution and passes the mode:
@@ -39,6 +39,7 @@ const pageFiles = [...vectors.fixed, ...Object.keys(vectors.legacy)];
 
 // Records from the fixture data (core/src/apiFixtures): a game with videos, a giveaway, and an event.
 const GAME = "/games/101";
+const FIELD = "header input[type=search]";
 const HOME_HEADING = "Discover your next obsession.";
 // The only keys the app may keep in browser storage.
 const STORAGE_KEYS = [
@@ -48,8 +49,11 @@ const STORAGE_KEYS = [
     "braindance.returnTo",
     "braindance.signOutPending",
     "braindance.changelogSeen",
+    "braindance.developmentNoteHidden",
     "braindance.libraryView",
+    "braindance.analyticsChoice",
 ];
+const CHOICE_KEY = "braindance.analyticsChoice";
 
 // The privacy policy, the services list, and the terms are folders of static files, and every account email loads the
 // logo. They load nothing from the app, so their policy allows only the site's own images and stylesheet.
@@ -69,6 +73,9 @@ const SHELVES_WITH_CARDS = `[...document.querySelectorAll('${SHELF}')]
 const LOAD_MORE = `[...document.querySelectorAll('main button')].some((b) => b.textContent.trim() === 'Load more')`;
 const TRY_AGAIN_COUNT = `[...document.querySelectorAll('main button')]
     .filter((b) => b.textContent.trim() === 'Try again').length`;
+// A page the app itself drew. Home's page file has a heading before any code arrives, under an empty bar of its own, and
+// an error or a press that early finds no app to take it.
+const APP_DRAWN = "!!document.querySelector('h1') && !document.querySelector('.bd-home-frame__bar')";
 // What the browser logs when the API cannot be reached.
 const API_FAILURE = /Failed to load resource: net::ERR_/;
 // The live mode waits longer for real data, and searches once for a fixed word.
@@ -85,8 +92,45 @@ const requestedHosts = new Map();
 // what replaces them: the site, its public address in the page's canonical link, and the API.
 let access = {};
 let policyHosts = [];
+// What the build counts and reports with, read from the distribution: the measurement ID and the Sentry host, or null.
+let reporting = { id: null, sentryHost: null };
+// Read when the journeys are registered, since which of them exist depends on it.
+if (!live && (mode === "fixtures" || mode === "offline")) reporting = readReporting();
 let liveOrigins = [];
 let redactedOrigins = [];
+
+/**
+ * Whether a connect-src origin belongs to visit counting or error reports, which the build adds beside the API: Google
+ * Analytics' two hosts, by exact text, and a Sentry project's EU ingest host. Never the API.
+ */
+function isReportingHost(origin) {
+    return (
+        origin === "https://www.google-analytics.com" ||
+        origin === "https://region1.google-analytics.com" ||
+        /^https:\/\/o[0-9]+\.ingest\.de\.sentry\.io$/.test(origin)
+    );
+}
+
+/**
+ * What the build counts visits and reports errors with. The policy names Google's script only in a build with a
+ * measurement ID and a Sentry host only in one with a DSN, and the ID itself is in the page's own code.
+ */
+function readReporting() {
+    const html = readFileSync(join(dist, "index.html"), "utf8");
+    const policy = html.match(/<meta http-equiv="Content-Security-Policy"\s+content="([^"]*)"/)?.[1] ?? "";
+    const connect = policy.split("; ").find((part) => part.startsWith("connect-src")) ?? "";
+    const sentryOrigin = connect
+        .split(" ")
+        .slice(2)
+        .find((origin) => /^https:\/\/o[0-9]+\.ingest\.de\.sentry\.io$/.test(origin));
+    let id = null;
+    if (/script-src [^;]*https:\/\/www\.googletagmanager\.com\/gtag\/js/.test(policy)) {
+        const entry = html.match(/<script type="module" crossorigin src="\/(assets\/[^"]+\.js)"/)?.[1];
+        id = readFileSync(join(dist, entry ?? ""), "utf8").match(/["'`](G-[A-Z0-9]{4,20})["'`]/)?.[1] ?? null;
+        assert.ok(id, "a build that allows Google's script has a measurement ID in the page's code");
+    }
+    return { id, sentryHost: sentryOrigin ? new URL(sentryOrigin).host : null };
+}
 
 /** The distribution's content security policy, which tells a fixtures build from one that names an API. */
 function checkMode() {
@@ -95,7 +139,10 @@ function checkMode() {
     const html = readFileSync(join(dist, "index.html"), "utf8");
     const policy = html.match(/<meta http-equiv="Content-Security-Policy"\s+content="([^"]*)"/)?.[1] ?? "";
     const connect = policy.split("; ").find((part) => part.startsWith("connect-src")) ?? "";
-    const origins = connect.split(" ").slice(2);
+    const origins = connect
+        .split(" ")
+        .slice(2)
+        .filter((origin) => !isReportingHost(origin));
     const fixtures = /img-src [^;]*data:/.test(policy) && origins.length === 0;
     if (mode === "fixtures") {
         assert.ok(fixtures, `${dist} is not a fixtures build: build it with -PAPI_FIXTURES=true and no API URL`);
@@ -141,7 +188,7 @@ async function readLivePolicy() {
             .split(/\s+/)
             .slice(1)
             .filter((source) => /^https?:\/\/[^/*]+$/.test(source));
-    const apis = sources("connect-src");
+    const apis = sources("connect-src").filter((origin) => !isReportingHost(origin));
     apiOrigin = apis[0] ?? null;
     liveOrigins = [base, ...apis];
     const canonical = page.text.match(/<link rel="canonical" href="(https?:\/\/[^/"]+)/)?.[1];
@@ -220,7 +267,10 @@ describe(`web app in ${mode} mode`, () => {
         for (const path of [...pageFiles, ...Object.keys(vectors.ids)]) {
             const { text } = await get(path);
             const policy = text.match(/<meta http-equiv="Content-Security-Policy"\s+content="([^"]*)"/)?.[1] ?? "";
-            const hash = policy.match(/(?:^|; )script-src 'self' 'sha256-([A-Za-z0-9+/]{43}=)'(?:;|$)/)?.[1];
+            // Google's measurement script is allowed by its path alone, and only in a build with a measurement ID.
+            const hash = policy.match(
+                /(?:^|; )script-src 'self' 'sha256-([A-Za-z0-9+/]{43}=)'(?: https:\/\/www\.googletagmanager\.com\/gtag\/js)?(?:;|$)/,
+            )?.[1];
             assert.ok(hash, `${path}: the policy allows 'self' and one hash for scripts`);
             assert.doesNotMatch(policy, /unsafe-|nonce-|strict-dynamic/, `${path}: nothing else loosens scripts`);
             const inlineScripts = [...text.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((match) => match[1]);
@@ -243,6 +293,9 @@ describe(`web app in ${mode} mode`, () => {
             const inBlock = links(text.match(block)?.[1] ?? "").map((match) => match[1]);
             assert.ok(inBlock.length > 0, `${path}: a block right before the end of the head, with links`);
             assert.equal(text.match(block)?.[1]?.match(/<link /g)?.length, inBlock.length, `${path}: only such links`);
+            // Only Home's own page file carries the banner it shows before the code arrives.
+            const hasBanner = /<div id="root"><!-- home-frame:start --><div/.test(text);
+            assert.equal(hasBanner, path === "/", `${path}: Home's banner`);
             for (const file of inBlock) assert.equal((await get(file)).status, 200, `${path}: ${file} exists`);
             const names = (name) => inBlock.some((file) => file.includes(`/${name}-`));
             assert.equal(names("SignInPage"), path === "/sign-in", `${path}: SignInPage`);
@@ -256,16 +309,21 @@ describe(`web app in ${mode} mode`, () => {
         for (const path of Object.keys(vectors.ids)) {
             const { text } = await get(path);
             assert.ok(text.includes("<!-- page-code:start -->\n    <!-- page-code:end -->"), `${path}: an empty block`);
-            assert.doesNotMatch(text, /HomePage-/, `${path}: none of Home's code`);
+            assert.doesNotMatch(text, /HomePage-|obsession/, `${path}: none of Home's code, nor its banner`);
         }
         assert.equal((await get("/.vite/manifest.json")).status, 404, "Vite's manifest is not deployed");
         assert.equal((await get("/.vite/")).status, 404, "nor its folder");
     });
 
     legalPages();
+    countingJourneys();
+    errorReportJourneys();
     themeJourney();
+    readyMadeBannerJourney();
+    developmentNoteJourney();
     pictureJourney();
     libraryGuestJourney();
+    libraryGuestHeadJourney();
     if (mode === "fixtures") {
         fixtureJourneys();
         profileJourneys();
@@ -442,7 +500,7 @@ function profileJourneys() {
         assert.equal(await page.evaluate("document.querySelectorAll('h1').length"), 1);
         // No profile header or tabs around it, and the trail leads back to the profile.
         assert.equal(await page.evaluate("document.querySelector('nav[aria-label=\"Profile sections\"]')"), null);
-        assert.equal(await page.evaluate("document.querySelector('.bd-breadcrumb a')?.getAttribute('href')?.toLowerCase()"), "/u/pixel_moth");
+        assert.equal(await page.evaluate("document.querySelector('nav[aria-label=\"Breadcrumb\"] a')?.getAttribute('href')?.toLowerCase()"), "/u/pixel_moth");
         assert.match(await page.evaluate("document.querySelector('main .bd-ulp__read-only').textContent"), /Only Pixel Moth can change/);
         await page.back("location.pathname.toLowerCase() === '/u/pixel_moth/lists'");
     });
@@ -528,6 +586,44 @@ function fixtureJourneys() {
         assert.equal(await page.historyLength(), entries + 1, "the earlier address leaves no entry of its own");
     });
 
+    journey("3b. A game's key art that is too small for its band shows nowhere, and the hero closes up", async (page) => {
+        await page.open(GAME);
+        // The fixtures' key art is 300 px wide: a computer's band would enlarge it more than 2 times.
+        await page.settle("document.querySelector('.bd-game-hero__picture--none') !== null");
+        assert.equal(await page.evaluate("document.querySelector('.bd-game-page--picture')"), null);
+        assert.equal(
+            await page.evaluate("getComputedStyle(document.querySelector('.bd-game-hero__art')).visibility"),
+            "hidden",
+            "a picture that does not fit stays hidden, though its band is still measured",
+        );
+    });
+
+    journey("3c. From 1360 px the side column starts beside a game's title, and under the hero below that", async (page) => {
+        const edges = async () => {
+            const read = `(() => {
+                const box = (selector) => document.querySelector(selector).getBoundingClientRect();
+                const [side, main, trail] = [box(".bd-detail-aside"), box(".bd-detail-main"), box(".bd-breadcrumb")];
+                const [hero, footer] = [box(".bd-game-hero"), box("footer")];
+                return JSON.stringify({ level: side.top - trail.top, width: side.width, gap: side.left - main.right,
+                    column: main.width, clear: footer.top - side.bottom, underHero: side.top - hero.bottom });
+            })()`;
+            return JSON.parse(await page.evaluate(read));
+        };
+        await page.open(GAME);
+        await page.settle("document.querySelector('.bd-game-hero__picture--none') !== null");
+        for (const width of [1360, 1440, 1920]) {
+            await page.resize(width);
+            const wide = await edges();
+            assert.deepEqual([wide.level, wide.width, wide.column], [0, 284, 964], `${width}`);
+            // At 1360 px a scrollbar that takes room narrows the gap, so there the column only has to clear the text.
+            if (width === 1360) assert.ok(wide.gap > 0, `${width}: the column is over the text`);
+            else assert.equal(wide.gap, 32, `${width}: the gap`);
+            assert.ok(wide.clear > 0, `${width}: the column ends above the footer`);
+        }
+        await page.resize(1359);
+        assert.ok((await edges()).underHero > 0, "under the hero");
+    });
+
     journey(
         "4. The media viewer has its own history entry, Back and Escape close it, and YouTube loads only on play",
         async (page) => {
@@ -572,6 +668,83 @@ function fixtureJourneys() {
         await page.settle("document.querySelector('main').innerText.includes('No games found')");
     });
 
+    for (const width of [1440, 820]) {
+        journey(
+            `5a. Typing in the header's search leaves a scrolled page where it is, at ${width} px`,
+            async (page) => {
+                await page.open("/", `${SHELVES_WITH_CARDS} === 5`);
+                await page.evaluate("scrollTo(0, 400)");
+                const button = `document.querySelector('header button[aria-label="Search games"]')`;
+                await page.evaluate(`${button} ? ${button}.click() : document.querySelector('${FIELD}').focus()`);
+                await page.settle(`document.activeElement?.matches('${FIELD}')`);
+                // Letters one at a time: a browser scrolls to the field again with every key.
+                for (const letter of "samp") {
+                    await page.send("Input.dispatchKeyEvent", { type: "keyDown", key: letter, text: letter });
+                    await page.send("Input.dispatchKeyEvent", { type: "keyUp", key: letter });
+                }
+                await page.settle(`document.querySelector('${FIELD}').value === "samp"`);
+                assert.equal(await page.evaluate("scrollY"), 400);
+            },
+            { width },
+        );
+    }
+
+    journey(
+        "5b. At 820 px search is a round button that opens the field, and Back returns to the results with it open",
+        async (page) => {
+            const results = `document.querySelectorAll('main a[href^="/games/"]').length`;
+            const field = "header input[type=search]";
+            await page.open("/", `${SHELVES_WITH_CARDS} === 5`);
+            assert.equal(await page.evaluate(`document.querySelector('${field}')`), null, "closed: no field");
+            assert.equal(await page.evaluate(`document.querySelectorAll('header nav a').length`), 5, "all five links");
+            await page.evaluate(`document.querySelector('header button[aria-label="Search games"]').click()`);
+            await page.settle(`document.activeElement?.matches('${field}')`);
+            assert.equal(await page.evaluate(`document.querySelector('header nav')`), null, "open: the links give way");
+            await page.type(field, "sample");
+            await page.key("Enter");
+            await page.settle(`location.pathname === "/discover" && ${results} > 0`);
+            const game = await page.evaluate(`document.querySelector('main a[href^="/games/"]').getAttribute('href')`);
+            await page.evaluate(`document.querySelector('main a[href="${game}"]').click()`);
+            await page.settle(`location.pathname === "${game}"`);
+            // The game's page shows no results, so the field is put away.
+            assert.equal(await page.evaluate(`document.querySelector('${field}')`), null);
+            await page.back(`location.pathname === "/discover" && document.querySelector('${field}')?.value === "sample"`);
+        },
+        { width: 820 },
+    );
+
+    journey("5c. The way back and Clear search return to Discover's title, empty field, no new entry", async (page) => {
+        const field = "header input[type=search]";
+        const onDiscover = `location.pathname === "/discover" && document.activeElement?.matches('h1')
+            && document.activeElement.textContent === "Discover" && document.querySelector('${field}').value === ""`;
+        await page.open("/");
+        await page.type(field, "zzzzzz");
+        await page.key("Enter");
+        await page.settle("document.querySelector('main').innerText.includes('No games found')");
+        const entries = await page.historyLength();
+        // The panel's own button, not the X of the header's field, which keeps focus in the field.
+        await page.evaluate(
+            `[...document.querySelectorAll('main .bd-panel button')].find((b) => b.textContent.trim() === "Clear search").click()`,
+        );
+        await page.settle(onDiscover);
+        assert.equal(await page.historyLength(), entries, "Clear search adds no entry");
+        await page.type(field, "sample");
+        await page.key("Enter");
+        await page.settle(
+            `document.querySelector('main .bd-count') && document.querySelectorAll('main a[href^="/games/"]').length > 0`,
+        );
+        assert.match(await page.evaluate("document.querySelector('main .bd-count').textContent"), / games$/);
+        const before = await page.historyLength();
+        // A press moves focus to the link first, as a mouse or Tab does, so the field is no longer being typed in.
+        await page.evaluate(`(() => {
+            const link = document.querySelector('main nav[aria-label="Breadcrumb"] a');
+            link.focus();
+            link.click();
+        })()`);
+        await page.settle(onDiscover);
+        assert.equal(await page.historyLength(), before, "the way back adds no entry");
+    });
+
     journey("6. A full list, a giveaway and an event open from their lists", async (page) => {
         await page.open("/popular", `document.querySelectorAll('main a[href^="/games/"]').length > 0`);
         for (const [list, prefix] of [
@@ -587,6 +760,21 @@ function fixtureJourneys() {
         }
     });
 
+    journey(
+        "6c. At 820 px the full lists draw four covers or two cards in a row, with the way back above the title",
+        async (page) => {
+            const columns = `getComputedStyle(document.querySelector('main .bd-grid')).gridTemplateColumns.split(' ').length`;
+            await page.open("/popular", `document.querySelectorAll('main a[href^="/games/"]').length > 0`);
+            assert.equal(await page.evaluate(columns), 4, "four covers");
+            assert.equal(await page.evaluate(`document.querySelector('main nav[aria-label="Breadcrumb"] a')?.textContent`), "Home");
+            await page.open("/giveaways", `document.querySelectorAll('main a[href^="/giveaway/"]').length > 0`);
+            assert.equal(await page.evaluate(columns), 2, "two giveaways");
+            await page.open("/events", `document.querySelectorAll('main a[href^="/events/"]').length > 0`);
+            assert.equal(await page.evaluate(columns), 2, "two events");
+        },
+        { width: 820 },
+    );
+
     journey("6b. Discover shows the top games and Popular of all time, which opens as a list that loads more", async (page) => {
         const gameLinkCount = `document.querySelectorAll('main a[href^="/games/"]').length`;
         await page.open("/discover", `${SHELVES_WITH_CARDS} === 2`);
@@ -599,7 +787,7 @@ function fixtureJourneys() {
             ["Top games of YYYY", "Popular of all time"],
         );
         assert.equal(
-            await page.evaluate(`document.querySelectorAll('main section:first-of-type .bd-card__badge--rank').length`),
+            await page.evaluate(`document.querySelectorAll('main section:first-of-type .bd-tag--rank').length`),
             10,
         );
         assert.equal(await page.evaluate(`document.querySelectorAll('a[aria-label^="See all Top games"]').length`), 0);
@@ -607,13 +795,40 @@ function fixtureJourneys() {
         await page.settle(
             `location.pathname === "/all-time" && document.querySelector('h1')?.textContent === "Popular of all time" && ${gameLinkCount} > 0`,
         );
-        assert.equal(await page.evaluate(`document.querySelectorAll('main .bd-card__badge--rank').length`), 0);
+        assert.equal(await page.evaluate(`document.querySelectorAll('main .bd-tag--rank').length`), 0);
         const firstCount = await page.evaluate(gameLinkCount);
         await page.settle(LOAD_MORE);
         await page.clickButton("Load more");
         await page.settle(`${gameLinkCount} > ${firstCount}`);
         // A direct load of the address, as a reload or a shared link does.
         await page.open("/all-time", `${gameLinkCount} > 0`);
+    });
+
+    journey("6d. Links lists eight places, and offers Open Braindance only under 600 px", async (page) => {
+        const rows = "document.querySelectorAll('main .bd-links__list > li > a')";
+        for (const [width, button] of [
+            [320, 1],
+            [599, 1],
+            [600, 0],
+            [1440, 0],
+        ]) {
+            await page.resize(width);
+            await page.open("/links", `${rows}.length === 8`);
+            assert.equal(
+                await page.evaluate(
+                    "[...document.querySelectorAll('main a')].filter((a) => a.textContent.trim() === 'Open Braindance').length",
+                ),
+                button,
+                `${width}: the button`,
+            );
+            assert.equal(await page.evaluate("document.title"), "Links | Braindance");
+            assert.equal(
+                await page.evaluate(`[...${rows}].filter((a) => a.target === '_blank' && a.rel === 'noopener noreferrer').length`),
+                7,
+                `${width}: seven services open in a new tab`,
+            );
+            assert.equal(await page.evaluate(`[...${rows}].at(-1).getAttribute('href').startsWith('mailto:')`), true);
+        }
     });
 
     journey("6c. Releasing this week opens the Releases page from Home", async (page) => {
@@ -643,10 +858,11 @@ function fixtureJourneys() {
         for (const path of ["/nope", "/games/0"]) {
             assert.equal(await page.open(path, undefined, 404), 404, path);
             assert.equal(await page.evaluate("document.getElementById('root')"), null, "the static page");
+            assert.equal((await page.state()).h1, "This page rage-quit.", `${path} says what the app's page says`);
         }
         await page.open("/games/99999");
         const state = await page.state();
-        assert.ok(state.header && state.h1 === "Page not found", JSON.stringify(state));
+        assert.ok(state.header && state.h1 === "This page rage-quit.", JSON.stringify(state));
     });
 
     journey(
@@ -774,7 +990,8 @@ async function checkThemeCase(page, themeCase) {
     });
     await page.send("Network.setBlockedURLs", { urls: ["*/assets/*"] });
     await page.send("Page.navigate", { url: `${base}/` });
-    await page.waitFor("document.readyState === 'complete' && !document.getElementById('root')?.hasChildNodes()");
+    // The page file's own banner is still there, so the app has not drawn.
+    await page.waitFor("document.readyState === 'complete' && !!document.querySelector('.bd-home-frame__bar')");
     const seen = await page.evaluate(`({
         theme: document.documentElement.dataset.theme ?? null,
         color: document.querySelector('meta[name="theme-color"]').content,
@@ -807,7 +1024,7 @@ function pictureJourney() {
         async (page) => {
             await page.open("/");
             const [plain, wrapped] = await page.evaluate(`(() => {
-                const image = '<img class="bd-detail-cover" alt="" width="40" height="40">';
+                const image = '<img class="bd-picture-box" alt="" width="40" height="40">';
                 const source = '<source media="not all" srcset="unused.png 1w" sizes="40px">';
                 const rows = [image, '<picture class="bd-picture">' + source + image + '</picture>'].map((html) => {
                     const row = document.createElement('div');
@@ -827,6 +1044,46 @@ function pictureJourney() {
     );
 }
 
+/**
+ * The development note on Home, in both builds: it shows while Home loads or cannot load, closes with focus on the
+ * heading, is not drawn at all on the next load, and the only thing kept is a word of the app's own.
+ */
+function developmentNoteJourney() {
+    const NOTE = `document.querySelector("main aside[aria-label='Development status']")`;
+    journey(
+        "N. The development note closes, stays closed after a reload without a frame of it, and keeps one known key",
+        async (page) => {
+            await page.open("/", `!!${NOTE}`);
+            await page.clickButton("Hide this note");
+            await page.settle(`!${NOTE}`);
+            assert.equal((await page.state()).focus, "H1");
+            assert.equal(await page.evaluate(`localStorage.getItem("braindance.developmentNoteHidden")`), "android-alpha");
+            // A probe from the first moment of the next load. React builds a subtree away from the page and then inserts
+            // its root, so a note that was drawn and removed again would pass through one of these two calls.
+            await page.send("Page.addScriptToEvaluateOnNewDocument", {
+                source: `window.__noteDrawn = false;
+                    for (const method of ['insertBefore', 'appendChild']) {
+                        const original = Node.prototype[method];
+                        Node.prototype[method] = function (node, ...rest) {
+                            if (node instanceof Element && (node.matches('aside') || node.querySelector('aside'))) window.__noteDrawn = true;
+                            return original.call(this, node, ...rest);
+                        };
+                    }`,
+            });
+            await page.reload();
+            await page.settle(`!!document.querySelector('main h1')`);
+            assert.equal(await page.evaluate(NOTE), null, "still closed");
+            assert.equal(await page.evaluate("window.__noteDrawn"), false, "and never drawn");
+            const keys = await page.evaluate("[...Object.keys(localStorage), ...Object.keys(sessionStorage)]");
+            assert.deepEqual(
+                keys.filter((key) => !STORAGE_KEYS.includes(key)),
+                [],
+            );
+        },
+        { allowedErrors: mode === "offline" ? API_FAILURE : null },
+    );
+}
+
 /** The theme journey, in both builds: the app's own scripts are blocked, and the page still paints the theme. */
 function themeJourney() {
     journey(
@@ -834,6 +1091,43 @@ function themeJourney() {
         (page) => checkThemeCases(page, THEME_CASES),
         // The blocked files are the point. Offline, the app's own start between the cases also finds no API.
         { allowedErrors: mode === "offline" ? API_FAILURE : /ERR_BLOCKED_BY_CLIENT/ },
+    );
+}
+
+/**
+ * Home's page file shows its banner before the app's code arrives, and hides it for an unfinished sign-in, which
+ * returns to the same address. Without Home's own chunk the banner gives way to the page's error.
+ */
+function readyMadeBannerJourney() {
+    journey(
+        "T2. Home's banner needs no code, never shows on an unfinished sign-in, and gives way to a failed page",
+        async (page) => {
+            const seen = "document.querySelector('.bd-hero h1')?.checkVisibility({ visibilityProperty: true }) ?? null";
+            const load = async (path, blocked) => {
+                await page.send("Network.setBlockedURLs", { urls: blocked });
+                await page.send("Page.navigate", { url: base + path });
+                await sleep(100);
+                await page.waitFor("document.readyState === 'complete'");
+            };
+            const scripts = ["*/assets/*.js"];
+            await load("/?utm_source=youtube", scripts);
+            assert.equal(await page.evaluate(seen), true, "a plain visit sees the banner");
+            for (const query of ["auth_error=account_exists", "mfa_required=1&mfa_methods=totp"]) {
+                await load(`/?${query}`, scripts);
+                assert.equal(await page.evaluate(seen), false, query);
+            }
+            await load("/?auth_error=account_exists", []);
+            await page.settle("location.pathname === '/sign-in' && !!document.querySelector('main h1')");
+            assert.equal(
+                await page.evaluate("document.querySelector('h1').checkVisibility({ visibilityProperty: true })"),
+                true,
+                "Sign in itself shows",
+            );
+            await load("/", ["*/assets/HomePage-*.js"]);
+            await page.settle("!!document.querySelector('[role=alert]') && !document.querySelector('.bd-hero')");
+        },
+        // The blocked files are the point. Offline, the API's failures add their own.
+        { allowedErrors: /Failed to load resource: net::ERR_|could not be drawn|dynamically imported module/ },
     );
 }
 
@@ -1181,6 +1475,36 @@ function libraryGuestJourney() {
     });
 }
 
+/** A guest's Library opens with its kicker above the page's one h1 and fits the window, on a tablet and on a phone. */
+function libraryGuestHeadJourney() {
+    for (const width of [820, 390]) {
+        journey(
+            `G1b. A guest's Library has its kicker and one h1, and fits the window, at ${width} px`,
+            async (page) => {
+                await page.open("/library");
+                await page.settle("!!document.querySelector('main h1')");
+                const head = JSON.parse(
+                    await page.evaluate(`JSON.stringify({
+                        kicker: document.querySelector('main .bd-running-head__strap')?.textContent,
+                        headings: [...document.querySelectorAll('main h1')].map((h) => h.textContent.trim()),
+                        fits: document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+                        phone: !!document.querySelector('main .bd-page-bar'),
+                        kickerFirst: !document.querySelector('main .bd-page-bar')
+                            || !!(document.querySelector('main .bd-running-head').compareDocumentPosition(
+                                document.querySelector('main .bd-page-bar')) & Node.DOCUMENT_POSITION_FOLLOWING),
+                    })`),
+                );
+                assert.equal(head.kicker, "Your collection and lists");
+                assert.deepEqual(head.headings, ["Library"]);
+                assert.equal(head.phone, width < 600, "only a phone has the bar");
+                assert.ok(head.kickerFirst, "the kicker is above the bar");
+                assert.ok(head.fits, "no sideways scroll");
+            },
+            { width },
+        );
+    }
+}
+
 const q = (value) => JSON.stringify(value);
 /** What the live mode's request summary calls a host, which it never names. */
 const liveHostName = (host) =>
@@ -1248,12 +1572,534 @@ function redacting(body) {
 }
 
 /**
+ * The box that asks whether visits may be counted, and the counting that follows: with Google's script and its hits
+ * answered here. A build without a measurement ID has neither the box nor its link.
+ */
+function countingJourneys() {
+    const dialog = "document.querySelector('[role=dialog][aria-labelledby]')";
+    const hasBox = `!!${dialog}`;
+    const footerLink = `[...document.querySelectorAll('footer button')].some((b) => b.textContent.trim() === 'Cookie settings')`;
+    const jar = "document.cookie.split('; ').map((c) => c.split('=')[0])";
+    const gtagCookies = () => ["_ga", `_ga_${reporting.id?.slice(2)}`];
+    // A visitor with no answer yet. The offline build has no API to answer the pages.
+    const ask = { unanswered: true, allowedErrors: mode === "offline" ? API_FAILURE : null };
+
+    if (live) return;
+    if (!reporting.id) {
+        journey("V0. A build without a measurement ID has no box, no link, and no Google script", async (page) => {
+            await page.open("/");
+            await sleep(2000);
+            assert.equal(await page.evaluate(hasBox), false);
+            assert.equal(await page.evaluate(footerLink), false);
+            assert.equal(await page.evaluate("typeof window.gtag + typeof window.dataLayer"), "undefinedundefined");
+            assert.ok(!page.scripts.some((script) => /googleAnalytics-|CookieBox-/.test(script)), page.scripts.join());
+        }, ask);
+        return;
+    }
+
+    journey("V1. A visitor with no answer is asked, and nothing from Google loads, is stored, or is sent", async (page) => {
+        await stubReporting(page);
+        for (const path of ["/", "/discover", "/news", "/about"]) {
+            await page.open(path, hasBox);
+            assert.equal(await page.evaluate(`${dialog}.getAttribute('aria-modal')`), "false", path);
+            assert.equal(await page.evaluate("typeof window.gtag + typeof window.dataLayer"), "undefinedundefined", path);
+            assert.deepEqual(await page.evaluate(`${jar}.filter((name) => name.startsWith('_ga'))`), [], path);
+            // The box holds the screen's one BD: every other is hidden, and the box's own is drawn.
+            assert.equal(
+                await page.evaluate(
+                    "[...document.querySelectorAll('.bd-mascot')].filter((m) => !m.closest('.bd-cookie') && getComputedStyle(m).visibility !== 'hidden').length",
+                ),
+                0,
+                `${path}: no other BD shows while the box asks`,
+            );
+            assert.equal(await page.evaluate(`!!${dialog}.querySelector('.bd-mascot')`), true, `${path}: the box's BD`);
+        }
+        // The box lies above the header and under the toasts, and nothing names Google before a yes.
+        const layers = await page.evaluate(
+            `[${dialog}, document.querySelector('.bd-header'), document.querySelector('.bd-toast-region')].map((el) => Number(getComputedStyle(el).zIndex))`,
+        );
+        assert.ok(layers[1] < layers[0] && layers[0] < layers[2], `the box is above the header and under toasts: ${layers}`);
+        assert.deepEqual(
+            await page.evaluate(
+                "[...document.querySelectorAll('link[rel=preconnect], link[rel=dns-prefetch], link[rel=prefetch], link[rel=preload], link[rel=modulepreload]')].map((l) => l.href).filter((h) => /google|sentry|gstatic|doubleclick/.test(h))",
+            ),
+            [],
+            "no hint to the browser names Google or Sentry",
+        );
+        assert.equal(page.scriptRequests, 0, "Google's script was never asked for");
+        assert.deepEqual(page.hits, []);
+        assert.equal(page.requests.filter((host) => host === "elsewhere").length, 0, "no request to another host");
+        assert.equal(await page.evaluate(`localStorage.getItem(${q(CHOICE_KEY)})`), null, "nothing is stored unanswered");
+        // The box does not take the focus, and leaving it alone changes nothing.
+        assert.equal(await page.evaluate(`${dialog}.contains(document.activeElement)`), false);
+        await page.key("Escape");
+        assert.equal(await page.evaluate(hasBox), true);
+    }, ask);
+
+    journey("V1b. The box comes after the first content: Home's heading is on the page before the box's chunk is asked for", async (page) => {
+        await stubReporting(page);
+        await page.open("/", hasBox);
+        const order = page.log.filter((line) => /request \/assets\/(HomePage|CookieBox)-/.test(line)).map((line) => line.match(/(HomePage|CookieBox)/)[1]);
+        assert.deepEqual([...new Set(order)], ["HomePage", "CookieBox"]);
+        for (const path of ["/", "/discover", "/settings"]) {
+            assert.ok(!(await get(path)).text.includes("CookieBox"), `${path} names no code of the box, so it is not in the first load`);
+        }
+    }, ask);
+
+    if (mode === "fixtures") {
+        journey("V2. Allow counts the page that is open with its campaign, then each search by how many results, never the words", async (page) => {
+            await stubReporting(page);
+            await page.open("/?utm_source=youtube&utm_campaign=launch&email=a%40b.example&gclid=zzz#x", hasBox);
+            await page.evaluate("document.querySelector('main a[href^=\"/games/\"]').click()");
+            await page.settle("location.pathname.startsWith('/games/')");
+            assert.deepEqual(page.hits, []);
+            const game = await page.evaluate("location.pathname");
+
+            await page.clickButton("Allow analytics");
+            await until(() => page.hits.length >= 1, "the first page view");
+
+            const [first] = page.hits;
+            assert.equal(first.en, "page_view");
+            assert.equal(first.dl, `${base}${game}?utm_source=youtube&utm_campaign=launch`, "the address, the campaign, and nothing else");
+            assert.equal(first.dt, "Game");
+            assert.equal(first.dr, "");
+            assert.equal(page.scriptRequests, 1, "Google's script was asked for once");
+            assert.equal(await page.evaluate(`localStorage.getItem(${q(CHOICE_KEY)})`), `allow-${new Date().toISOString().slice(0, 10)}-1`);
+            assert.deepEqual(await page.evaluate(jar).then((names) => names.filter((n) => n.startsWith("_ga")).sort()), gtagCookies().sort());
+            assert.equal(await page.evaluate(hasBox), false, "the box is gone and the page was not reloaded");
+            assert.ok(await page.evaluate("typeof window.gtag === 'function'"));
+
+            await page.type("header input[type=search]", "zelda breath");
+            await until(() => page.hits.some((hit) => hit.en === "search"), "the search event");
+            const search = page.hits.find((hit) => hit.en === "search");
+            assert.match(search.ep.results, /^(0|1-9|10\+)$/);
+            const everything = JSON.stringify(page.hits);
+            for (const forbidden of ["zelda", "breath", "gclid", "zzz", "a%40b", "a@b.example", "email="]) {
+                assert.ok(!everything.includes(forbidden), `no hit holds ${forbidden}`);
+            }
+            assert.ok(page.hits.every((hit) => hit.dl.startsWith(base)), "every address is this site's");
+        }, ask);
+
+        journey("V3. A list and a profile are counted without their ID or username", async (page) => {
+            await stubReporting(page);
+            await page.open("/discover", hasBox);
+            await page.clickButton("Allow analytics");
+            await until(() => page.hits.length >= 1, "the first page view");
+            const goto = async (path) => {
+                await page.evaluate(`document.body.insertAdjacentHTML('beforeend', '<a id="go" href="${path}">go</a>'); document.getElementById('go').click()`);
+                await page.settle(`location.pathname.toLowerCase() === ${q(path.toLowerCase())} && !!document.querySelector('h1')`);
+            };
+            const list = "/lists/3f2a1c4e-8b7d-4e21-9a55-0c1d2e3f4a51";
+            await goto("/u/pixel_moth");
+            await goto("/u/pixel_moth/lists/3f2a1c4e-8b7d-4e21-9a55-0c1d2e3f4a51");
+            await goto(list);
+            await until(() => page.hits.length >= 4, "the four page views");
+            const everything = JSON.stringify(page.hits);
+            assert.ok(!/pixel_moth/i.test(everything), "no username");
+            assert.ok(!everything.includes("3f2a1c4e"), "no list ID");
+            assert.deepEqual(page.hits.map((hit) => new URL(hit.dl).pathname).slice(1), ["/u/:handle", "/u/:handle/lists/:id", "/lists/:id"]);
+        }, ask);
+
+        journey("V15. A copied link, a giveaway claim and a Discord press are each sent once, with only their allowed words, and none before a yes", async (page) => {
+            await stubReporting(page);
+            await page.open("/giveaways", `document.querySelectorAll('main a[href^="/giveaway/"]').length > 0`);
+            const giveaway = await page.evaluate(`document.querySelector('main a[href^="/giveaway/"]').getAttribute('href')`);
+            await page.open(giveaway, `${hasBox} && !!document.querySelector('main a[data-link-kind="giveaway"]')`);
+            // No share sheet and a clipboard that takes the link, as on a computer without them. Nothing leaves this
+            // page: each link's own navigation is cancelled after the page's listeners have run, which are first.
+            const prepare = () =>
+                page.evaluate(`(() => {
+                    Object.defineProperty(navigator, 'share', { configurable: true, value: undefined });
+                    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: () => Promise.resolve() } });
+                    const stop = (event) => { if (event.target.closest?.('a[href]')) event.preventDefault(); };
+                    window.addEventListener('click', stop);
+                    window.addEventListener('auxclick', stop);
+                })()`);
+            await prepare();
+            const copied = "document.querySelector('.bd-toast')?.textContent.includes('Link copied')";
+            const pressAll = async () => {
+                await page.clickButton("Share this giveaway");
+                await page.clickButton("Copy link");
+                await page.settle(copied);
+                await page.evaluate("document.querySelector('main a[data-link-kind=\"giveaway\"]').click()");
+                await page.evaluate("document.querySelector('footer a[href^=\"https://discord.gg/\"]').click()");
+            };
+
+            await pressAll();
+            await sleep(600);
+            assert.deepEqual(page.hits, [], "nothing is sent before a yes");
+            assert.equal(page.scriptRequests, 0);
+
+            await page.clickButton("Allow analytics");
+            await until(() => page.hits.length >= 1, "the first page view");
+            const aux = (button, selector) =>
+                page.evaluate(`document.querySelector(${q(selector)}).dispatchEvent(new MouseEvent('auxclick', { bubbles: true, cancelable: true, button: ${button} }))`);
+            // None of these is a link that left: the right button, a legal page, a credit, and a link inside the app.
+            await aux(2, "footer a[href^=\"https://discord.gg/\"]");
+            await page.evaluate("document.querySelector('footer a[href$=\"/privacy/\"]').click()");
+            await page.evaluate("document.querySelector('footer a[href^=\"https://www.igdb.com\"]').click()");
+            await page.evaluate("document.querySelector('header a[href=\"/\"]').click()");
+            await sleep(600);
+            const events = () => page.hits.filter((hit) => hit.en !== "page_view");
+            assert.deepEqual(events(), [], "a right click, a legal page, a credit and a link inside the app report nothing");
+
+            await page.open(giveaway, "!!document.querySelector('main a[data-link-kind=\"giveaway\"]')");
+            await until(() => page.hits.length >= 1, "the first page view after the reload");
+            page.hits.length = 0;
+            await prepare();
+            await pressAll();
+            await until(() => events().length >= 3, "the three events");
+            await sleep(600);
+            assert.deepEqual(
+                events().map((hit) => [hit.en, hit.ep]),
+                [
+                    ["share", { content_type: "giveaway", method: "copy" }],
+                    ["open_link", { destination: "giveaway" }],
+                    ["open_link", { destination: "discord" }],
+                ],
+                "each once, with nothing but its allowed words",
+            );
+            const everything = JSON.stringify(page.hits);
+            for (const forbidden of ["discord.gg", "XawnYAVdzj", "https://"]) {
+                assert.ok(!everything.replaceAll(base, "").includes(forbidden), `no hit holds ${forbidden}`);
+            }
+        }, ask);
+    } else {
+        journey("V2. Allow counts the open page with its campaign and nothing else from the address", async (page) => {
+            await stubReporting(page);
+            await page.open("/?utm_source=youtube&email=a%40b.example&gclid=zzz#x", hasBox);
+            assert.deepEqual(page.hits, []);
+
+            await page.clickButton("Allow analytics");
+            await until(() => page.hits.length >= 1, "the first page view");
+
+            const [first] = page.hits;
+            assert.equal(first.en, "page_view");
+            assert.equal(first.dl, `${base}/?utm_source=youtube`);
+            assert.equal(first.dt, "Home");
+            assert.equal(page.scriptRequests, 1);
+            assert.ok(!JSON.stringify(page.hits).includes("gclid"));
+        }, ask);
+    }
+
+    if (mode === "fixtures") {
+        journey("V10. An event while Google's script is still on its way is sent with the counted address and title", async (page) => {
+            await stubReporting(page, { holdScript: true });
+            const list = "/u/pixel_moth/lists/3f2a1c4e-8b7d-4e21-9a55-0c1d2e3f4a51";
+            await page.open(`${list}?email=a%40b.example&gclid=zzz`, hasBox);
+            await page.clickButton("Allow analytics");
+            await until(() => page.scriptRequests === 1, "the script's request");
+
+            // The chunk of ours is here, the script is not: a search is answered meanwhile.
+            await page.type("header input[type=search]", "zelda");
+            await page.key("Enter");
+            await page.settle("location.pathname === '/discover'");
+            await sleep(1500);
+            assert.deepEqual(page.hits, [], "nothing is sent before the script answers");
+            page.releaseScript();
+            await until(() => page.hits.some((hit) => hit.en === "search"), "the search event");
+            await sleep(300);
+
+            assert.deepEqual(
+                page.hits.map((hit) => hit.en),
+                ["page_view", "search"],
+                "the page is counted first",
+            );
+            for (const hit of page.hits) {
+                assert.equal(hit.granted, true, `${hit.en} left with analytics storage granted`);
+                assert.equal(hit.dl, `${base}/discover`, `${hit.en}: the counted address, never the raw one`);
+                assert.equal(hit.dt, "Discover", `${hit.en}: the page's name, never the tab's title`);
+            }
+            const everything = JSON.stringify(page.hits);
+            for (const forbidden of ["email", "gclid", "zzz", "pixel_moth", "3f2a1c4e", "zelda"]) {
+                assert.ok(!everything.includes(forbidden), `no hit holds ${forbidden}`);
+            }
+        }, ask);
+    }
+
+    journey("V4. Turn off from the footer removes Google's cookies, keeps the sign-in one, stops the counting, and holds on reload", async (page) => {
+        await stubReporting(page);
+        await page.open("/", hasBox);
+        await page.clickButton("Allow analytics");
+        await until(() => page.hits.length >= 1, "the first page view");
+        await page.evaluate("document.cookie = 'braindance_session=1; Path=/'");
+        const before = page.hits.length;
+
+        await page.clickButton("Cookie settings");
+        await page.settle(hasBox);
+        assert.equal(await page.evaluate(`document.activeElement === ${dialog}`), true, "the saved answer takes the focus");
+        await page.clickButton("Turn off");
+        await page.settle(`!${dialog}`);
+
+        assert.deepEqual(await page.evaluate(`${jar}.sort()`), ["braindance_session"]);
+        assert.equal(await page.evaluate("window['ga-disable-" + reporting.id + "']"), true);
+        // Later pages, searching and a reload send nothing more.
+        await page.evaluate("document.querySelector('header a[href=\"/discover\"]').click()");
+        await page.settle("location.pathname === '/discover'");
+        await page.type("header input[type=search]", "doom");
+        await sleep(1200);
+        assert.equal(page.hits.length, before, "nothing after turning off");
+        await page.reload();
+        await sleep(1500);
+        assert.equal(await page.evaluate(hasBox), false, "a reload asks for nothing");
+        assert.equal(page.scriptRequests, 1, "and does not ask for the script again");
+        assert.equal(page.hits.length, before);
+        assert.deepEqual(await page.evaluate(`${jar}.sort()`), ["braindance_session"]);
+    }, ask);
+
+    journey("V11. Allow after turning off in the same page counts again, with new cookies and nothing sent in between", async (page) => {
+        await stubReporting(page);
+        await page.open("/", hasBox);
+        await page.clickButton("Allow analytics");
+        await until(() => page.hits.length >= 1, "the first page view");
+        await page.clickButton("Cookie settings");
+        await page.settle(hasBox);
+        await page.clickButton("Turn off");
+        await page.settle(`!${dialog}`);
+        assert.deepEqual(await page.evaluate(`${jar}.filter((name) => name.startsWith('_ga'))`), []);
+        const quiet = page.hits.length;
+        await page.evaluate("document.querySelector('header a[href=\"/discover\"]').click()");
+        await page.settle("location.pathname === '/discover'");
+        await sleep(800);
+        assert.equal(page.hits.length, quiet, "nothing is sent while it is off");
+
+        await page.clickButton("Cookie settings");
+        await page.settle(hasBox);
+        await page.clickButton("Allow analytics");
+        await page.settle(`!${dialog}`);
+        await until(() => page.hits.length > quiet, "the page view after Allow");
+
+        assert.equal(page.hits.length, quiet + 1);
+        const resumed = page.hits.at(-1);
+        assert.equal(resumed.en, "page_view");
+        assert.equal(resumed.dl, `${base}/discover`);
+        assert.equal(resumed.granted, true);
+        assert.deepEqual(
+            await page.evaluate(`${jar}.filter((name) => name.startsWith('_ga')).sort()`),
+            gtagCookies().sort(),
+            "both cookies are back",
+        );
+        assert.equal(await page.evaluate("window['ga-disable-" + reporting.id + "']"), undefined);
+        assert.equal(page.scriptRequests, 1, "the script was not asked for again");
+        assert.ok(await page.evaluate("document.querySelector('.bd-toast')?.textContent.includes('Analytics is on')"));
+    }, ask);
+
+    journey("V4b. On a phone Settings has the Cookie settings row, and Turn off there does the same", async (page) => {
+        await stubReporting(page);
+        await page.open("/settings", hasBox);
+        await page.clickButton("Allow analytics");
+        await until(() => page.hits.length >= 1, "the first page view");
+        await page.clickButton("Cookie settings");
+        await page.settle(hasBox);
+        await page.clickButton("Turn off");
+        await page.settle(`!${dialog}`);
+        assert.deepEqual(await page.evaluate(`${jar}.filter((name) => name.startsWith('_ga'))`), []);
+    }, { ...ask, width: 390 });
+
+    journey("V5. An answer in one tab holds in the other without a reload", async (page) => {
+        await stubReporting(page);
+        await page.open("/", hasBox);
+        const other = await openPage(1440, ask.allowedErrors, page, true);
+        try {
+            await stubReporting(other);
+            await other.open("/", hasBox);
+            await other.clickButton("Allow analytics");
+            await until(() => other.hits.length >= 1, "the other tab's first page view");
+            await page.settle(`!${dialog}`);
+            await until(() => page.scriptRequests === 1, "this tab asking for the script");
+            await until(() => page.hits.length >= 1, "this tab counting");
+
+            await other.clickButton("Cookie settings");
+            await other.settle(hasBox);
+            await other.clickButton("Turn off");
+            await other.settle(`!${dialog}`);
+            await sleep(500);
+            assert.equal(await page.evaluate("window['ga-disable-" + reporting.id + "']"), true, "this tab stopped too");
+        } finally {
+            await other.close();
+        }
+    }, ask);
+
+    journey("V6. A script that cannot load leaves the page working, quiet, and not counting", async (page) => {
+        await stubReporting(page, { scriptFails: true });
+        await page.open("/", hasBox);
+        await page.clickButton("Allow analytics");
+        await until(() => page.scriptRequests >= 1, "the script's request");
+        await sleep(500);
+        await page.open("/discover");
+        assert.deepEqual(page.hits, []);
+        assert.equal(await page.evaluate("document.querySelectorAll('main h1').length"), 1);
+        assert.equal(page.scriptRequests, 2, "a second load asks again, since the answer was Allow");
+    }, { ...ask, allowedErrors: mode === "offline" ? /Failed to load resource|ERR_/ : /Failed to load resource|ERR_FAILED/ });
+
+    journey("V7. Answering No thanks sends and stores nothing for Google, and the box is not asked again on a reload", async (page) => {
+        await stubReporting(page);
+        await page.open("/", hasBox);
+        await page.clickButton("No thanks");
+        await page.settle(`!${dialog}`);
+        assert.equal(await page.evaluate(`localStorage.getItem(${q(CHOICE_KEY)})`), `deny-${new Date().toISOString().slice(0, 10)}-1`);
+        await page.reload();
+        await sleep(1500);
+        assert.equal(await page.evaluate(hasBox), false);
+        assert.equal(page.scriptRequests, 0);
+        assert.deepEqual(page.hits, []);
+    }, ask);
+
+    journey("V12. At 200% text the two answers never overlap and stay inside the box, at 320, 390 and 1440 px", async (page) => {
+        for (const [width, height] of [[320, 568], [390, 844], [1440, 900]]) {
+            await page.resize(width, height);
+            await page.open("/", hasBox);
+            await page.evaluate("document.documentElement.style.fontSize = '200%'");
+            await sleep(500);
+            const answers = await page.evaluate(
+                `[...${dialog}.querySelectorAll('.bd-cookie__buttons .bd-button')].map((b) => { const r = b.getBoundingClientRect(); return { text: b.textContent.trim(), left: r.left, right: r.right, top: r.top, bottom: r.bottom }; })`,
+            );
+            const frame = await page.evaluate(`(() => { const r = ${dialog}.getBoundingClientRect(); return { left: r.left, right: r.right }; })()`);
+            const [no, yes] = answers;
+            assert.deepEqual(answers.map((a) => a.text), ["No thanks", "Allow analytics"], `${width}: No thanks first`);
+            const apart = no.right <= yes.left + 0.5 || no.bottom <= yes.top + 0.5;
+            assert.ok(apart, `${width}: the answers overlap: ${JSON.stringify(answers)}`);
+            for (const answer of answers) {
+                assert.ok(answer.left >= frame.left - 0.5 && answer.right <= frame.right + 0.5, `${width}: ${answer.text} is inside the box`);
+            }
+            // Tried, not computed: where a scrollbar takes room, the root's two widths can differ on a page that fits.
+            assert.equal(await page.evaluate("(() => { scrollTo(200, scrollY); const moved = scrollX; scrollTo(0, scrollY); return moved; })()"), 0, `${width}: no sideways scroll`);
+            // Side by side while both fit with their words on one line each, stacked with No thanks first when not: at
+            // 320 px with 200% text the two cannot share a row.
+            const sameRow = Math.abs(no.top - yes.top) < 1;
+            if (width === 320) assert.equal(sameRow, false, "at 320 px and 200% text the answers stack");
+        }
+    }, ask);
+
+    journey("V14. In a short window or with large text the question is read before the answers, and both answers can be reached", async (page) => {
+        // 320 by 256 is what a 1280 px wide window at 400% zoom gives the page, and 640 by 360 is one at 200%.
+        for (const [width, height, size] of [[320, 256, 100], [320, 568, 200], [390, 844, 200], [640, 360, 100]]) {
+            const at = `${width}x${height} at ${size}%`;
+            await page.resize(width, height);
+            await page.open("/", hasBox);
+            await page.evaluate(`document.documentElement.style.fontSize = '${size}%'`);
+            await sleep(500);
+            // How much of an element can be seen inside the box, its scrolling part and the window.
+            const seen = (selector) => page.evaluate(`(() => {
+                const box = ${dialog}; const target = box.querySelector('${selector}'); const r = target.getBoundingClientRect();
+                let top = Math.max(r.top, 0); let bottom = Math.min(r.bottom, innerHeight);
+                for (let it = target.parentElement; it && box.contains(it); it = it.parentElement) {
+                    if (getComputedStyle(it).overflowY === 'visible') continue;
+                    const frame = it.getBoundingClientRect(); top = Math.max(top, frame.top); bottom = Math.min(bottom, frame.bottom);
+                }
+                return Math.max(0, bottom - top) / r.height;
+            })()`);
+            assert.ok((await seen(".bd-cookie__title")) > 0.95, `${at}: the question is not readable`);
+            // With the wheel over the text, as a person scrolls: first the text's own scroll, then the box's.
+            const over = await page.evaluate(`(() => { const r = ${dialog}.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + 60 }; })()`);
+            const answers = [":first-child", ":last-child"].map((it) => `.bd-cookie__buttons .bd-button${it}`);
+            const reached = new Set();
+            for (let turn = 0; turn < 12 && reached.size < answers.length; turn += 1) {
+                for (const answer of answers) if ((await seen(answer)) > 0.95) reached.add(answer);
+                await page.send("Input.dispatchMouseEvent", { type: "mouseWheel", ...over, deltaX: 0, deltaY: 90 });
+                await sleep(250);
+            }
+            for (const answer of answers) assert.ok(reached.has(answer), `${at}: ${answer} cannot be reached with the wheel`);
+        }
+    }, ask);
+
+    journey("V13. On a phone a toast sits 8 px above the open box, and the box does not move under it", async (page) => {
+        await stubReporting(page);
+        await page.open("/", hasBox);
+        await sleep(500);
+        await page.evaluate("[...document.querySelectorAll('button')].find((b) => /notif/i.test(b.getAttribute('aria-label') ?? '')).click()");
+        await page.settle("!!document.querySelector('.bd-toast')");
+        await sleep(300);
+        const gap = await page.evaluate(`Math.round(${dialog}.getBoundingClientRect().top - document.querySelector('.bd-toast').getBoundingClientRect().bottom)`);
+        assert.equal(gap, 8, `the toast is ${gap}px above the box`);
+    }, { ...ask, width: 390 });
+
+    journey("V9. The first question shows on a page without a tab bar and clears the bar on one with it, on a phone", async (page) => {
+        await stubReporting(page);
+        await page.open("/", hasBox);
+        await sleep(400); // The box rises 8px for 0.2 s when it appears.
+        const bar = await page.evaluate(`(() => { const box = ${dialog}.getBoundingClientRect(); const nav = document.querySelector('nav.bd-bottom-nav, .bd-bottom-nav').getBoundingClientRect(); return Math.round(nav.top - box.bottom); })()`);
+        assert.equal(bar, 12, `the box is ${bar}px above the tab bar`);
+        await page.open("/links", hasBox);
+        await sleep(400);
+        const edge = await page.evaluate(`Math.round(innerHeight - ${dialog}.getBoundingClientRect().bottom)`);
+        assert.equal(edge, 12, `the box is ${edge}px above the edge`);
+    }, { ...ask, width: 390 });
+}
+
+/** Error reports: none from a page without an error, one per error with nothing in it that names a person. */
+function errorReportJourneys() {
+    if (live || !reporting.sentryHost) return;
+    // The offline build has no API to answer the pages.
+    const quiet = { allowedErrors: mode === "offline" ? API_FAILURE : null };
+    const report = (message, stack = true) => `(() => {
+        const error = new TypeError(${q(message)});
+        ${stack ? `error.stack = 'TypeError: ' + error.message + '\\n    at render (' + location.origin + '/assets/index-abc123.js:10:20)';` : ""}
+        window.dispatchEvent(new ErrorEvent('error', { error, message: 'x' }));
+    })()`;
+
+    journey("V8. An error is reported once without its address, query or typed words, and a page without one never asks for the reporter", async (page) => {
+        await stubReporting(page);
+        await page.open("/discover");
+        await sleep(1000);
+        assert.deepEqual(page.reports, []);
+        assert.ok(!page.scripts.some((script) => /\/sentry-/.test(script)), "no reporter chunk without an error");
+
+        await page.evaluate(report(`Failed to fetch ${base}/v1/games/search?q=zelda&email=a@b.example`));
+        await until(() => page.reports.length >= 1, "the report");
+
+        assert.equal(page.reports.length, 1);
+        assert.ok(page.scripts.some((script) => /\/sentry-/.test(script)));
+        const body = page.reports[0].body;
+        // The frames name the site's own files, which is what a report is for. The page's address is never in it.
+        for (const forbidden of ["zelda", "a@b.example", "/v1/games", "?q=", "/discover", "breadcrumbs", "\"user\"", "\"request\""]) {
+            assert.ok(!body.includes(forbidden), `the report holds ${forbidden}`);
+        }
+        assert.match(body, /"type":"TypeError"/);
+        assert.match(body, /"environment":"(staging|production)"/);
+        assert.match(body, /"release":"braindance-web@/);
+        assert.match(body, /"tags":\{"page":"Discover"/);
+    }, quiet);
+
+    journey("V8b. At most five reports leave one page load", async (page) => {
+        await stubReporting(page);
+        await page.open("/");
+        for (let index = 0; index < 8; index += 1) await page.evaluate(report(`bad ${index}`));
+        await until(() => page.reports.length >= 5, "five reports");
+        await sleep(800);
+        assert.equal(page.reports.length, 5);
+    }, quiet);
+
+    journey("V8d. An error with no frame of the site's own sends nothing, loads nothing and uses none of the five", async (page) => {
+        await stubReporting(page);
+        await page.open("/");
+        for (let index = 0; index < 8; index += 1) await page.evaluate(report(`not ours ${index}`, false));
+        await sleep(1000);
+        assert.deepEqual(page.reports, []);
+        assert.ok(!page.scripts.some((script) => /\/sentry-/.test(script)), "no reporter chunk for errors that are not ours");
+        for (let index = 0; index < 5; index += 1) await page.evaluate(report(`ours ${index}`));
+        await until(() => page.reports.length >= 5, "five reports of the site's own errors");
+        await sleep(500);
+        assert.equal(page.reports.length, 5);
+    }, quiet);
+
+    journey("V8c. Reports do not depend on the answer about counting, and store nothing", async (page) => {
+        await stubReporting(page);
+        await page.open("/", "!!document.querySelector('[role=dialog]')");
+        const before = await page.evaluate("JSON.stringify([localStorage, sessionStorage, document.cookie])");
+        await page.evaluate(report("while unanswered"));
+        await until(() => page.reports.length >= 1, "a report with no answer given");
+        assert.equal(await page.evaluate("JSON.stringify([localStorage, sessionStorage, document.cookie])"), before);
+    }, { ...quiet, unanswered: true });
+}
+
+/**
  * A journey on a fresh page. [allowedErrors] names the console errors the journey causes on purpose. When it fails,
  * its screenshot, DOM, and log are written to the artefact directory.
  */
-function journey(name, body, { width = 1440, allowedErrors = null } = {}) {
+function journey(name, body, { width = 1440, allowedErrors = null, unanswered = false } = {}) {
     it(name, async () => {
-        const page = await openPage(width, allowedErrors);
+        const page = await openPage(width, allowedErrors, null, unanswered);
         try {
             await body(page);
             await page.checkInvariants();
@@ -1267,7 +2113,7 @@ function journey(name, body, { width = 1440, allowedErrors = null } = {}) {
 }
 
 /** A page in a browser context of its own, or, with [sameContextAs], another tab of that page's context. */
-async function openPage(width, allowedErrors, sameContextAs = null) {
+async function openPage(width, allowedErrors, sameContextAs = null, unanswered = false) {
     const page = await chrome.newPage({ width, height: 900, sameContextAs });
     const siteHost = new URL(base).host;
     const allowedHosts = new Set([siteHost, apiHost(), ...policyHosts].filter(Boolean));
@@ -1334,6 +2180,14 @@ async function openPage(width, allowedErrors, sameContextAs = null) {
         await page.send("Fetch.enable", { patterns: [{ urlPattern: `${base}/*`, requestStage: "Request" }] });
     }
     for (const domain of ["Page", "Runtime", "Log", "Network"]) await page.send(`${domain}.enable`);
+    if (!unanswered) {
+        // Every journey but the ones about the question starts with a No thanks that holds, as a returning visitor
+        // has, so the box never stands over the page that a journey looks at.
+        await page.send("Page.addScriptToEvaluateOnNewDocument", {
+            source: `try { if (localStorage.getItem(${q(CHOICE_KEY)}) === null)
+                localStorage.setItem(${q(CHOICE_KEY)}, 'deny-' + new Date().toISOString().slice(0, 10) + '-1'); } catch {}`,
+        });
+    }
     await page.send("Emulation.setFocusEmulationEnabled", { enabled: true });
     await page.send("Page.addScriptToEvaluateOnNewDocument", {
         source: `window.__violations = [];
@@ -1353,13 +2207,13 @@ async function openPage(width, allowedErrors, sameContextAs = null) {
     page.open = async (path, condition = "true", status = 200) => {
         expectedStatus = new Map([[new URL(path, base).pathname, status]]);
         await page.send("Page.navigate", { url: base + path });
-        await page.settle(`!!document.querySelector('h1') && (${condition})`);
+        await page.settle(`${APP_DRAWN} && (${condition})`);
         return status;
     };
     page.reload = async () => {
         await page.send("Page.reload");
         await sleep(100);
-        await page.settle("!!document.querySelector('h1')");
+        await page.settle(APP_DRAWN);
     };
     page.back = async (condition) => {
         await page.evaluate("history.back()");
@@ -1404,6 +2258,102 @@ async function openPage(width, allowedErrors, sameContextAs = null) {
     };
     page.log = log;
     return page;
+}
+
+/**
+ * Answers the hosts that visit counting and error reports use from this computer, so nothing leaves it and the
+ * journeys can see what would have. Google's script is a stub that does what the real one does for the page: it reads
+ * the commands from `dataLayer`, writes its two cookies once analytics storage is granted, and sends a hit for each
+ * event, never after `ga-disable-<ID>`. Every hit and every report is kept in `page.hits` and `page.reports`.
+ */
+async function stubReporting(page, { scriptFails = false, holdScript = false } = {}) {
+    page.hits = [];
+    page.reports = [];
+    page.scriptRequests = 0;
+    // With [holdScript], Google's script is answered only when the journey says so, as a slow connection would.
+    let held = [];
+    page.releaseScript = () => {
+        for (const release of held) release();
+        held = [];
+    };
+    const hosts = ["www.googletagmanager.com", "www.google-analytics.com", "region1.google-analytics.com"];
+    if (reporting.sentryHost) hosts.push(reporting.sentryHost);
+    for (const host of hosts) page.allowHost(host);
+    page.on(({ method, params }) => {
+        if (method !== "Fetch.requestPaused") return;
+        const url = new URL(params.request.url);
+        const fulfill = (status, headers, body = "") =>
+            page
+                .send("Fetch.fulfillRequest", {
+                    requestId: params.requestId,
+                    responseCode: status,
+                    responseHeaders: Object.entries(headers).map(([name, value]) => ({ name, value })),
+                    body: Buffer.from(body).toString("base64"),
+                })
+                .catch(() => {});
+        if (url.host === "www.googletagmanager.com") {
+            page.scriptRequests += 1;
+            if (scriptFails) page.send("Fetch.failRequest", { requestId: params.requestId, errorReason: "Failed" }).catch(() => {});
+            else if (holdScript) held.push(() => fulfill(200, { "content-type": "application/javascript" }, GTAG_STUB));
+            else fulfill(200, { "content-type": "application/javascript" }, GTAG_STUB);
+        } else if (url.host === reporting.sentryHost) {
+            page.reports.push({ url: url.href, body: params.request.postData ?? "" });
+            fulfill(200, { "content-type": "application/json", "access-control-allow-origin": "*" }, "{}");
+        } else {
+            page.hits.push(JSON.parse(params.request.postData ?? "{}"));
+            fulfill(204, {});
+        }
+    });
+    await page.send("Fetch.enable", {
+        patterns: hosts.map((host) => ({ urlPattern: `https://${host}/*`, requestStage: "Request" })),
+    });
+}
+
+const GTAG_STUB = `(() => {
+    // Like Google's tag in what matters here: it works through the commands in order, sends an event whenever it is
+    // not disabled, even before analytics storage is granted, and fills in the browser's own address, title and
+    // referrer when no command gave them. Cookies are written once analytics storage is granted.
+    const id = new URL(document.currentScript.src).searchParams.get("id");
+    const state = {};
+    let granted = false;
+    const cookies = ["_ga", "_ga_" + id.slice(2)];
+    const process = (command) => {
+        const [name, ...rest] = command;
+        if (name === "consent" && rest[0] === "update") {
+            granted = rest[1].analytics_storage === "granted";
+            if (granted) for (const cookie of cookies) document.cookie = cookie + "=GA1.1.1; Max-Age=34128000; Path=/; SameSite=Lax";
+        } else if (name === "set") Object.assign(state, rest[0]);
+        else if (name === "event" && window["ga-disable-" + id] !== true) {
+            fetch("https://www.google-analytics.com/g/collect?v=2&tid=" + id, {
+                method: "POST",
+                mode: "no-cors",
+                body: JSON.stringify({
+                    en: rest[0],
+                    ep: rest[1] ?? {},
+                    dl: state.page_location ?? location.href,
+                    dt: state.page_title ?? document.title,
+                    dr: state.page_referrer ?? document.referrer,
+                    granted,
+                }),
+            });
+        }
+    };
+    const layer = window.dataLayer;
+    for (const command of layer) process(Array.from(command));
+    const push = layer.push.bind(layer);
+    layer.push = (...commands) => {
+        for (const command of commands) process(Array.from(command));
+        return push(...commands);
+    };
+})();`;
+
+/** Waits until [condition] holds, which runs in this process, since the hits and reports are kept here. */
+async function until(condition, what, timeout = 10_000) {
+    const end = Date.now() + timeout;
+    while (!condition()) {
+        assert.ok(Date.now() < end, `Timed out waiting for ${what}`);
+        await sleep(50);
+    }
 }
 
 // The page's own checks, as a list of problems.

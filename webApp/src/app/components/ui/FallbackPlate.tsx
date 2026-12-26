@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 /** A cover's plate is 3:4, for game covers. A wide one is 16:9, for giveaway and event art. */
 export type PlateShape = "cover" | "wide";

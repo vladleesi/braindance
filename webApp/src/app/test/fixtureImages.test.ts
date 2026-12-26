@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import { ImageSize } from "braindance";
 // The sample images of a build with API fixtures. They were Kotlin's, ported with the same cases.

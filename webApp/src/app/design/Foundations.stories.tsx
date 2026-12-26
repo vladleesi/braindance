@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import { useEffect, useState } from "react";
 import preview from "#storybook/preview";
@@ -25,7 +25,6 @@ interface TokenGroup {
 const groupTitles: Record<string, string> = {
     "--bd-bg": "Surfaces and text",
     "--bd-ink": "Ink, over artwork",
-    "--bd-scrim-fade": "Hero scrims",
     "--bd-cyan": "Brand and trail",
     "--bd-font": "Type and motion",
     "--bd-radius-thumb": "Corner radius",
@@ -126,10 +125,6 @@ export const Typography = meta.story({
             <section className="sb-group">
                 <span className="sb-label">Page title</span>
                 <h1 className="bd-title">Find what to play next</h1>
-                <span className="sb-label">Lead</span>
-                <p className="bd-lead">
-                    Plain Poppins, neutral surfaces, and spacing carry the hierarchy. The covers carry the colour.
-                </p>
             </section>
             <section className="sb-group">
                 <span className="sb-label">Section header</span>

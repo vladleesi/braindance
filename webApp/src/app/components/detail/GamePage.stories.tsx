@@ -1,14 +1,16 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import type { BraindanceWeb, GamePage, GameScreen, VersionChip } from "braindance";
-import { type ReactNode, useMemo, useState } from "react";
+import { type ComponentProps, type ReactNode, useMemo, useState } from "react";
 import preview from "#storybook/preview";
 import { AppProvider, useApp } from "../../bridge/AppContext";
 import { EntryProvider } from "../../router/RouterContext";
 import { FakeObservable } from "../../testing/observable";
 import { ShareButton } from "../browse/ShareButton";
 import { ToastProvider } from "../shell/Toast";
+import { classes } from "../ui/classes";
 import { GameHero } from "./GameHero";
+import { useHeroPicture } from "./useHeroPicture";
 import "./detail.css";
 
 const meta = preview.meta({
@@ -68,13 +70,20 @@ function screenFor(library: Library, lists: number): GameScreen {
         prefetch: () => {},
         createList: () => null,
     };
+    const state = new FakeObservable(view);
     return {
-        library: new FakeObservable(view),
+        library: state,
         lists: new FakeObservable(LISTS.slice(0, lists)),
         picker,
         libraryGameId: 1,
         retryLibrary: () => {},
-        toggleWishlist: () => {},
+        // A press flips the pill as Kotlin does, so the stories show the pill that does not move.
+        toggleWishlist: () => {
+            const name = state.get().kind.name;
+            if (name === "NotInLibrary" || name === "OnWishlist") {
+                state.set({ kind: { name: name === "OnWishlist" ? "NotInLibrary" : "OnWishlist" }, status: null });
+            }
+        },
     } as unknown as GameScreen;
 }
 
@@ -88,6 +97,8 @@ function drawn(width: number, height: number, from: string, to: string) {
 }
 
 const keyArt = drawn(1600, 600, "#8a3b52", "#1f6f6a");
+/** A small picture, which a 1440 px window enlarges 1.6 times and a 1920 px one would more than 2 times. */
+const smallArt = drawn(889, 500, "#8a3b52", "#1f6f6a");
 const coverArt = drawn(204, 272, "#c47b3b", "#3b4f8a");
 
 /** The Phantom Blade Zero of the design boards, with [overrides] on top. */
@@ -158,7 +169,7 @@ function Hero({
     const page = game({ versions: chips, ...overrides });
     return (
         <Providers>
-            <GameHero
+            <HeroPage
                 game={page}
                 crumbs={[
                     { label: "Home", to: "/" },
@@ -181,6 +192,16 @@ function Hero({
     );
 }
 
+/** The page around the hero, which holds its sizes and its picture. */
+function HeroPage(props: Omit<ComponentProps<typeof GameHero>, "picture">) {
+    const picture = useHeroPicture(props.game.backdrop);
+    return (
+        <div className={classes("bd-game-page", picture.shown && "bd-game-page--picture")} style={picture.style}>
+            <GameHero {...props} picture={picture} />
+        </div>
+    );
+}
+
 function Providers({ children }: { children: ReactNode }) {
     // The story's own app carries the toolbar's theme, which the hero's app adds its routes and rules to.
     const outer = useApp();
@@ -194,13 +215,13 @@ function Providers({ children }: { children: ReactNode }) {
     );
 }
 
-/** Before a choice: the white Add to collection, Wishlist, Add to list, and Share on a computer. */
+/** Before a choice: the sliced Add to collection, Wishlist, Add to list, and Share on a computer. */
 export const NotInLibrary = meta.story({ render: () => <Hero editions={2} /> });
 
 /** One white button names the status, and the lists the game is on come under the row. */
 export const Playing = meta.story({ render: () => <Hero library="Playing" lists={2} editions={2} /> });
 
-/** On the wishlist: "On wishlist" opens the status part, which moves the game into the collection. */
+/** On the wishlist: a pink heart and "On wishlist" in the same pill, and Add to collection is still the sliced one. */
 export const OnWishlist = meta.story({ render: () => <Hero library="OnWishlist" editions={2} /> });
 
 /** Signed out: the same pills lead to sign-in, with a line under them. */
@@ -256,6 +277,27 @@ export const LongTitle = meta.story({
     ),
 });
 
+/** A small picture fills the plate from edge to edge. In a window it is too small for, the hero shows none. */
+export const SmallPicture = meta.story({
+    render: () => <Hero library="OnWishlist" editions={2} overrides={{ backdrop: smallArt }} />,
+});
+
+/** Only one score shows, alone under the cover. */
+export const OneScore = meta.story({
+    render: () => (
+        <Hero overrides={{ badges: [{ kind: { name: "UserScore" }, score: 89, status: null }] }} editions={2} />
+    ),
+});
+
+/** No scores leaves no gap under the cover. */
+export const NoScores = meta.story({ render: () => <Hero overrides={{ badges: [] }} editions={2} /> });
+
+/** The phone layout: Back and Share on the picture, the cover beside the title, the row under the cover. */
+export const Phone = meta.story({
+    globals: { viewport: { value: "mobile2", isRotated: false } },
+    render: () => <Hero library="OnWishlist" lists={2} editions={2} />,
+});
+
 /** Early access over the title, a remake's origin under it, and a developer-less strap. */
 export const EarlyAccessRemake = meta.story({
     render: () => (
@@ -278,12 +320,12 @@ export const EarlyAccessRemake = meta.story({
     ),
 });
 
-/** Without key art the hero closes up on plain Ink, and without a cover its space holds a plate. */
+/** Without key art the hero closes up, and without a cover its space holds a plate. */
 export const NoPictureNoCover = meta.story({
     render: () => <Hero library="Playing" lists={2} editions={2} overrides={{ backdrop: null, cover: null }} />,
 });
 
-/** A cover without key art: the hero closes up on Ink and the cover keeps its place. */
+/** A cover without key art: the hero closes up and the cover keeps its place. */
 export const NoPicture = meta.story({
     render: () => <Hero library="Playing" lists={2} editions={2} overrides={{ backdrop: null }} />,
 });

@@ -1,6 +1,6 @@
-// SPDX-License-Identifier: MPL-2.0
-// The outline in MARK_PATH is Braindance brand artwork (docs/branding), which the MPL grant does not cover; see
-// THIRD_PARTY_NOTICES.md. Only the code around it is MPL-2.0.
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
+// The outline in MARK_PATH is Braindance brand artwork (docs/branding), which has its own record; see
+// THIRD_PARTY_NOTICES.md. The line above is about the code around it.
 
 package dev.vladleesi.braindanceapp.ui.style.icons
 

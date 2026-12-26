@@ -1,25 +1,27 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import { type ReactNode, type Ref, useEffect, useRef } from "react";
 import { useApp } from "../../bridge/AppContext";
 import { useObservable } from "../../bridge/useObservable";
 import { Link } from "../../router/Link";
 import { strings } from "../../strings";
+import { CookieSettingsRow } from "../cookies/CookieSettingsLinks";
 import { ThemeSwitch } from "../shell/Theme";
 import { Button, ButtonLink } from "../ui/Button";
 import { Icon, type IconName } from "../ui/Icon";
 import { InitialAvatar } from "../ui/InitialAvatar";
 import { NewTag, useNewRelease } from "../ui/NewTag";
+import { RunningHead } from "../ui/RunningHead";
 import { Skeleton } from "../ui/Skeleton";
 import { ExternalLink } from "../ui/TextLink";
 import type { SettingsPartName } from "./SettingsLayout";
 import { settingsStrings } from "./settingsStrings";
 
 /**
- * Settings on a phone (WebMSettings, WebMSettingsGuest): who is signed in with the way to the profile, the parts of
- * Settings, the theme, the pages about Braindance, the community, Sign out, and the version. Signed out it starts with
- * the invitation to sign in and has only the theme of the parts. A phone has no footer, so the pages the footer holds
- * on a computer are here.
+ * Settings on a phone (WebMSettings, WebMSettingsGuest): the running head, who is signed in with the way to the
+ * profile, the parts of Settings, the theme, the pages about Braindance, the community, Sign out, and the version.
+ * Signed out it starts with the invitation to sign in and has only the theme of the parts. A phone has no footer, so
+ * the pages the footer holds on a computer are here.
  */
 export function SettingsRoot() {
     const app = useApp();
@@ -35,6 +37,7 @@ export function SettingsRoot() {
     }, [signedIn]);
     return (
         <div className="bd-settings__root">
+            <RunningHead kicker={settingsStrings.kicker} />
             {signedIn ? <AccountCard /> : <GuestCard ref={signIn} />}
             {signedIn && (
                 <ListSection title={settingsStrings.account}>
@@ -201,6 +204,7 @@ function About() {
                 </Link>
                 <ExternalRow href={links.supportMail} label={strings.contactSupport} />
                 <ExternalRow href={links.privacyPolicy} label={strings.privacyPolicy} />
+                <CookieSettingsRow />
                 <ExternalRow href={links.terms} label={strings.termsOfUse} />
                 <ExternalRow href={links.licenses} label={strings.licenses} />
             </div>

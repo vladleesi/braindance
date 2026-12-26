@@ -1,9 +1,8 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 package dev.vladleesi.braindanceapp.data.api
 
 import dev.vladleesi.braindanceapp.data.auth.AuthException
-import dev.vladleesi.braindanceapp.logger.BLogger
 import io.ktor.client.HttpClientConfig
 import io.ktor.client.plugins.HttpRequestRetry
 import io.ktor.client.plugins.HttpRequestTimeoutException
@@ -11,9 +10,6 @@ import io.ktor.client.plugins.HttpResponseValidator
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.ResponseException
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
-import io.ktor.client.plugins.logging.LogLevel
-import io.ktor.client.plugins.logging.Logger
-import io.ktor.client.plugins.logging.Logging
 import io.ktor.http.HttpStatusCode
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.CancellationException
@@ -36,7 +32,7 @@ fun HttpClientConfig<*>.defaultConfig(debugHttpLogging: Boolean) {
     // refresh it started.
     retryConfig()
     timeoutConfig()
-    loggerConfig(debugHttpLogging)
+    if (debugHttpLogging) installHttpLogging()
     jsonConfig()
     errorHandlerConfig()
 }
@@ -71,20 +67,6 @@ private fun Throwable.isRetriableTransportFailure(): Boolean =
         this is CancellationException || this is ResponseException -> false
         else -> true
     }
-
-private fun HttpClientConfig<*>.loggerConfig(debugHttpLogging: Boolean) {
-    if (!debugHttpLogging) return
-
-    install(Logging) {
-        level = LogLevel.INFO
-        logger =
-            object : Logger {
-                override fun log(message: String) {
-                    BLogger.debug(tag = "HTTP Client", message = message)
-                }
-            }
-    }
-}
 
 /** JSON settings for backend responses; shared with tests so they decode exactly like the app. */
 internal val backendJson =

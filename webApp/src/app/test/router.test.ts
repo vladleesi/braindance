@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import { PageKind } from "braindance";
 import { beforeEach, describe, expect, it, vi } from "vitest";

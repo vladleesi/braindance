@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 // What the Settings stories give their components of the Kotlin app, besides the theme: who is signed in, the links,
 // and the build.

@@ -1,7 +1,8 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 package dev.vladleesi.braindanceapp.data.library
 
+import dev.vladleesi.braindanceapp.analytics.RecordingAnalytics
 import dev.vladleesi.braindanceapp.data.auth.AuthState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -28,6 +29,9 @@ internal abstract class RepositoryFixture {
     /** Whose session each of those asks was for. */
     protected val sessionEndedFor = mutableListOf<String>()
     protected val scope = CoroutineScope(dispatcher + SupervisorJob())
+
+    /** What the repository reported to visit counting. */
+    protected val analytics = RecordingAnalytics()
     protected val repository =
         RemoteLibraryRepository(
             remote = backend.remote,
@@ -38,6 +42,7 @@ internal abstract class RepositoryFixture {
             },
             scope = scope,
             timeSource = time,
+            analytics = analytics,
         )
 
     protected fun test(block: suspend TestScope.() -> Unit) =

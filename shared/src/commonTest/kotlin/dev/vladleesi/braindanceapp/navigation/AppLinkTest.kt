@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 package dev.vladleesi.braindanceapp.navigation
 
@@ -43,7 +43,7 @@ class AppLinkTest {
         assertEquals(GameDetailsRoute(42), appLinkRoute("https://app.example.com/games/42?utm_source=share", ORIGIN))
         assertEquals(GameDetailsRoute(42), appLinkRoute("https://app.example.com/games/42#media", ORIGIN))
         assertEquals(GameDetailsRoute(42), appLinkRoute("HTTPS://App.Example.com/games/42", ORIGIN))
-        assertEquals(home, appLinkRoute("https://app.example.com?ref=landing", ORIGIN))
+        assertEquals(home, appLinkRoute("https://app.example.com?ref=newsletter", ORIGIN))
     }
 
     @Test
@@ -178,7 +178,7 @@ class AppLinkTest {
 
     @Test
     fun aLinkToAPageOnlyTheWebAppDrawsOpensNothing() {
-        for (path in listOf("/about", "/changelog", "/changelog/0.39.0", "/roadmap")) {
+        for (path in listOf("/about", "/changelog", "/changelog/0.39.0", "/roadmap", "/links")) {
             assertNull(appLinkRoute("https://app.example.com$path", ORIGIN), path)
         }
     }

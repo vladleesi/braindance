@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 // Proves the live mode of smoke.test.mjs on this computer alone. Three local servers stand in for the deployed site
 // (site.localhost, which refuses any request without the service token, as Cloudflare Access does), its API
@@ -145,6 +145,7 @@ function copyDistribution() {
     cpSync(source, dist, { recursive: true });
     const index = readFileSync(join(dist, "index.html"), "utf8");
     const policy = index.match(/<meta http-equiv="Content-Security-Policy"\s+content="([^"]*)"/)?.[1] ?? "";
+    // The API is the first source after 'self': the build adds Google Analytics' and Sentry's hosts only after it.
     const origin = (policy.split(";").find((part) => part.trim().startsWith("connect-src ")) ?? "")
         .trim()
         .split(/\s+/)

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import { ListKind } from "braindance";
 import { type ReactNode, useId, useState } from "react";
@@ -8,12 +8,12 @@ import { type FaqId, faqQuestions, aboutStrings as text } from "../components/ab
 import { dayLabel } from "../components/about/changelog";
 import { LatestReleaseCard, UpNextCard } from "../components/about/NextCards";
 import { latestRelease, releases } from "../components/about/releases";
-import { usePhoneLayout } from "../components/browse/PageParts";
 import { ButtonLink, ExternalButtonLink } from "../components/ui/Button";
 import { Icon, type IconName } from "../components/ui/Icon";
+import { LastScene } from "../components/ui/LastScene";
+import { PosterHeading } from "../components/ui/PosterHeading";
 import { ExternalLink } from "../components/ui/TextLink";
 import { Link } from "../router/Link";
-import { PageHeading } from "../router/PageHeading";
 import type { PageProps } from "../router/pages";
 import { strings } from "../strings";
 
@@ -28,6 +28,7 @@ export default function AboutPage(_: PageProps) {
             tab="about"
             title={text.tabsLabel}
             sections
+            posterHeading
             head={<Hero />}
             aside={
                 <a href="#faq" className="bd-text-link bd-text-link--down">
@@ -41,17 +42,15 @@ export default function AboutPage(_: PageProps) {
             <Community />
             <Faq supportMail={links.supportMail} supportEmail={links.supportEmail} />
             <KeepReading />
-            <p className="bd-about-credits">{text.credits}</p>
+            <LastScene />
         </InfoPage>
     );
 }
 
 function Hero() {
     const { routes, links, build } = useApp();
-    const phone = usePhoneLayout();
     const first = releases.at(-1) ?? latestRelease;
     const since = text.releasesSince(releases.length, dayLabel(first.isoDate));
-    const Title = phone ? "h2" : PageHeading;
     return (
         <section className="bd-info-hero bd-about-hero" aria-label={text.tabsLabel}>
             <div className="bd-about-hero__main">
@@ -59,7 +58,7 @@ function Hero() {
                     <SlantTag>{strings.inDevelopment}</SlantTag>
                     <SlantTag tone="outline">{strings.version(build.version)}</SlantTag>
                 </div>
-                <Title className="bd-about-hero__title">{text.heroTitle}</Title>
+                <PosterHeading lines={text.heroTitleLines} className="bd-about-hero__title" />
                 <p className="bd-about-hero__lead">{text.heroLead}</p>
                 <div className="bd-about-hero__actions">
                     <ButtonLink to={routes.discover()} variant="primary">
@@ -113,7 +112,7 @@ function WhatItDoes() {
             <ul className="bd-info-grid bd-info-grid--four">
                 {features.map(({ number, to, copy }) => (
                     <li key={number} className="bd-info-card bd-feature">
-                        <span className="bd-numeral" aria-hidden="true">
+                        <span className="bd-info-numeral" aria-hidden="true">
                             {number}
                         </span>
                         <span className="bd-feature__text">
@@ -325,7 +324,7 @@ function Faq({ supportMail, supportEmail }: { supportMail: string; supportEmail:
     );
 }
 
-/** The answers, as the landing words them, with their links from Kotlin's project links. */
+/** The answers, with their links from Kotlin's project links. */
 function FaqAnswer({ id }: { id: FaqId }) {
     const { links, routes } = useApp();
     switch (id) {
@@ -364,14 +363,16 @@ function FaqAnswer({ id }: { id: FaqId }) {
             return (
                 <p>
                     Game data is powered by <ExternalLink href={links.igdb}>IGDB</ExternalLink>, and giveaways come from{" "}
-                    <ExternalLink href={links.gamerPower}>GamerPower</ExternalLink>.
+                    <ExternalLink href={links.gamerPower}>GamerPower</ExternalLink>. Braindance isn’t affiliated with or
+                    endorsed by IGDB, Twitch or GamerPower.
                 </p>
             );
         case "source":
             return (
                 <p>
-                    Yes. The Android, iOS and Web apps are open source under the MPL-2.0 license, and their code is on{" "}
-                    <ExternalLink href={links.repository}>GitHub</ExternalLink>.
+                    Not anymore. You can read the code of the apps on{" "}
+                    <ExternalLink href={links.repository}>GitHub</ExternalLink>, but all rights are reserved, so using
+                    it needs permission. Older versions keep the licenses they were published with.
                 </p>
             );
         case "help":
@@ -380,8 +381,7 @@ function FaqAnswer({ id }: { id: FaqId }) {
                     Join the Braindance <ExternalLink href={links.discord}>Discord</ExternalLink> or{" "}
                     <ExternalLink href={links.reddit}>r/BraindanceGG</ExternalLink> on Reddit to try early versions,
                     share feedback and suggest features. You don’t need any technical knowledge. You can also report
-                    bugs on GitHub, and developers are welcome to{" "}
-                    <ExternalLink href={links.repository}>contribute code</ExternalLink>.
+                    bugs on <ExternalLink href={links.repository}>GitHub</ExternalLink>.
                 </p>
             );
     }

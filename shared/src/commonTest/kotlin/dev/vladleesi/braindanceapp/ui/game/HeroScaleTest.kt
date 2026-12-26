@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 package dev.vladleesi.braindanceapp.ui.game
 
@@ -51,6 +51,13 @@ class HeroScaleTest {
         assertEquals(440f, laptop.band.value, 0.1f)
         assertEquals(204.dp, laptop.coverWidth)
         assertTrue(laptop.scoresUnderCover)
+    }
+
+    @Test
+    fun thePictureIsAsWideAsItsTallBandNeedsAndNeverNarrowerThanTheWindow() {
+        // A phone's band with its status bar needs more of a 16:9 picture than the window is wide.
+        assertEquals(533.3f, heroPictureWidth(windowWidth = 390.dp, height = 300.dp).value, 0.1f)
+        assertEquals(1440.dp, heroPictureWidth(windowWidth = 1440.dp, height = 440.dp))
     }
 
     @Test

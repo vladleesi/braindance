@@ -1,7 +1,8 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import { FieldKind, type SecondFactorKind, type SignInScreen, type SignInView } from "braindance";
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import googleLogo from "../../../../shared/src/commonMain/composeResources/drawable/ic_google_g.png";
 import { useApp } from "../bridge/AppContext";
 import { useObservable } from "../bridge/useObservable";
 import {
@@ -34,6 +35,7 @@ import {
 import { authStrings } from "../components/auth/authStrings";
 import { usePhoneLayout } from "../components/browse/PageParts";
 import { Button } from "../components/ui/Button";
+import { FallbackImage } from "../components/ui/FallbackImage";
 import { Loader } from "../components/ui/Loader";
 import type { PageProps } from "../router/pages";
 import { useLocation, usePageHolder, useRouter } from "../router/RouterContext";
@@ -197,12 +199,14 @@ function OptionsStep({ screen, view }: StepProps) {
                         {google && (
                             <Button
                                 variant="secondary"
+                                className="bd-google"
                                 size={phone ? "lg" : "md"}
                                 block
                                 busy={view.busy && pressed === "google"}
                                 disabled={view.busy && pressed !== "google"}
                                 onClick={() => start("google", () => screen.signInWithGoogle())}
                             >
+                                <FallbackImage className="bd-google__logo" src={googleLogo} alt="" fallback={null} />
                                 {authStrings.auth.continueWithGoogle}
                             </Button>
                         )}

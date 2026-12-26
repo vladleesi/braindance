@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 // Checks a production distribution against the web performance budget (items P1 to P5 of the web app plan), with no
 // dependencies. Sizes are gzip at level 9, as a CDN serves them at best.

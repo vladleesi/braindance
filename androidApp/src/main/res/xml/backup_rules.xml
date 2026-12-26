@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- SPDX-License-Identifier: MPL-2.0 -->
+<!-- SPDX-License-Identifier: LicenseRef-All-Rights-Reserved -->
 <!-- Android 7-8.1 cannot enforce client-side backup encryption. Exclude all app data. -->
 <full-backup-content>
     <exclude domain="root" path="." />

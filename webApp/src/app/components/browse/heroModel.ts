@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import type { EventCard, GameCard, HomeView } from "braindance";
 
@@ -11,10 +11,14 @@ export interface CoverGame {
     readonly image?: unknown;
 }
 
-/** One of the hero's covers, and whether it comes from Most anticipated rather than Popular. */
+/**
+ * One of the hero's covers, whether it comes from Most anticipated rather than Popular, and its 1-based place in that
+ * whole list, counted before games without a cover were left out.
+ */
 export interface HeroCover<G extends CoverGame = GameCard> {
     readonly game: G;
     readonly anticipated: boolean;
+    readonly rank: number;
 }
 
 /** The hero once its sections have answered: three covers, and the counts of "On Braindance today", null if unknown. */
@@ -46,10 +50,30 @@ function shuffled<G>(games: ReadonlyArray<G>, next: () => number): G[] {
     return order;
 }
 
+/** A game with its 1-based place in the list it was read from. */
+interface Ranked<G> {
+    readonly game: G;
+    readonly rank: number;
+}
+
+/**
+ * The places of a list's games, counted over the whole list so a game without a cover still takes its number. A game
+ * a list repeats keeps the place of its first appearance.
+ */
+function ranked<G extends CoverGame>(games: ReadonlyArray<G>): Ranked<G>[] {
+    const seen = new Set<number>();
+    return games.flatMap((game, index) => {
+        if (seen.has(game.id)) return [];
+        seen.add(game.id);
+        return [{ game, rank: index + 1 }];
+    });
+}
+
 /**
  * The hero's covers as the WebHome board has them: two from Popular, then one from Most anticipated, each game once
- * and only games with a cover. [seed] shuffles each row, so the covers hold still while the page lives and another
- * visit shows others. A row too short for its share leaves the rest to the other one.
+ * and only games with a cover. [seed] shuffles each row before it picks, so the covers hold still while the page lives
+ * and another visit shows others. A row too short for its share leaves the rest to the other one. The picks then show
+ * Popular first and each list in rank order, and each carries its real place in its list.
  */
 export function heroCoverPicks<G extends CoverGame>(
     popular: ReadonlyArray<G>,
@@ -57,21 +81,23 @@ export function heroCoverPicks<G extends CoverGame>(
     seed: number,
 ): HeroCover<G>[] {
     const next = sequence(seed);
-    const withCover = (games: ReadonlyArray<G>) =>
-        games.filter((game) => game.image !== null && game.image !== undefined);
-    const popularOrder = shuffled(withCover(popular), next);
-    const anticipatedOrder = shuffled(withCover(anticipated), next);
+    const withCover = (games: Ranked<G>[]) =>
+        games.filter(({ game }) => game.image !== null && game.image !== undefined);
+    const popularOrder = shuffled(withCover(ranked(popular)), next);
+    const anticipatedOrder = shuffled(withCover(ranked(anticipated)), next);
     const picked: HeroCover<G>[] = [];
-    const take = (games: G[], fromAnticipated: boolean, count: number) => {
-        for (const game of games) {
+    const take = (games: Ranked<G>[], fromAnticipated: boolean, count: number) => {
+        for (const { game, rank } of games) {
             if (picked.length >= count) return;
-            if (!picked.some((cover) => cover.game.id === game.id)) picked.push({ game, anticipated: fromAnticipated });
+            if (!picked.some((cover) => cover.game.id === game.id)) {
+                picked.push({ game, anticipated: fromAnticipated, rank });
+            }
         }
     };
     take(popularOrder, false, POPULAR_COVERS);
     take(anticipatedOrder, true, HERO_COVERS);
     take(popularOrder, false, HERO_COVERS);
-    return picked;
+    return picked.sort((a, b) => Number(a.anticipated) - Number(b.anticipated) || a.rank - b.rank);
 }
 
 const liveCount = (events: ReadonlyArray<EventCard>) => events.filter((event) => event.status.name === "Live").length;

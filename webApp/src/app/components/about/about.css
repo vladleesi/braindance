@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MPL-2.0 */
+/* SPDX-License-Identifier: LicenseRef-All-Rights-Reserved */
 
 /* The About, Changelog, and Roadmap pages (WebAbout, WebChangelog, WebRoadmap and their phone boards). Their print
    details: slanted tags, strap lines with the four colour squares, big italic numerals, and the release strip. */
@@ -21,7 +21,7 @@
     gap: 24px;
 }
 
-@media (width < 48em) {
+@media (width < 37.5em) {
     .bd-info {
         --bd-page-gap: 24px;
         --bd-after-bar: 4px;
@@ -104,7 +104,7 @@
     font-weight: 600;
 }
 
-@media (width < 48em) {
+@media (width < 37.5em) {
     .bd-info__top {
         display: block;
     }
@@ -241,7 +241,7 @@
 }
 
 /* Numerals and eyebrows */
-.bd-numeral {
+.bd-info-numeral {
     color: var(--bd-muted);
     font-size: 2.5rem;
     font-style: italic;
@@ -250,11 +250,11 @@
     letter-spacing: -0.02em;
 }
 
-.bd-numeral--large {
+.bd-info-numeral--large {
     font-size: 2.75rem;
 }
 
-.bd-numeral--small {
+.bd-info-numeral--small {
     font-size: 1.75rem;
 }
 
@@ -380,7 +380,7 @@
     }
 }
 
-@media (width < 48em) {
+@media (width < 37.5em) {
     .bd-info-grid--two,
     .bd-info-grid--four {
         grid-template-columns: minmax(0, 1fr);
@@ -457,7 +457,7 @@
     --bd-inverse-text: var(--bd-ink);
 }
 
-@media (width < 48em) {
+@media (width < 37.5em) {
     .bd-info-hero {
         padding: 24px 20px;
         gap: 20px;
@@ -515,17 +515,19 @@
 .bd-about-hero__main {
     flex: 1 1 520px;
     min-width: 0;
+    /* The poster headline sizes itself against this column. */
+    container-type: inline-size;
     display: flex;
     flex-direction: column;
     gap: 20px;
 }
 
-.bd-about-hero__title {
-    margin: 0;
-    font-size: 3.5rem;
-    line-height: 1.05;
-    font-weight: 700;
-    letter-spacing: -0.035em;
+/* The poster headline's middle sizes for About's lines: 68px under 1280px and 52px under 900px. */
+.bd-poster.bd-about-hero__title {
+    --bd-poster-mid: 4.25rem;
+    --bd-poster-narrow: 3.25rem;
+    /* "Your backlog" is 7.45 times the size. */
+    --bd-poster-fit: 13.2cqw;
 }
 
 .bd-about-hero__lead {
@@ -621,14 +623,10 @@
     transform: translateX(2px);
 }
 
-@media (width < 48em) {
+@media (width < 37.5em) {
     .bd-about-hero {
         padding: 28px 20px;
         gap: 32px;
-    }
-
-    .bd-about-hero__title {
-        font-size: 2.25rem;
     }
 
     .bd-about-hero__main {
@@ -654,7 +652,7 @@
     gap: 16px;
 }
 
-@media (width < 48em) {
+@media (width < 37.5em) {
     .bd-feature {
         padding-bottom: 20px;
     }
@@ -726,7 +724,8 @@
     font-size: 0.875rem;
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 0 12px;
+    flex-wrap: wrap;
     text-decoration: none;
     transition: background-color var(--bd-motion) ease;
 }
@@ -741,9 +740,11 @@
     color: var(--bd-muted);
 }
 
+/* A label and an address that no longer fit side by side take a line each, as at 320px or with large text, where the
+   address broke inside its words. */
 .bd-developer__row-label {
-    flex: 1;
-    min-width: 0;
+    flex: 1 1 auto;
+    min-width: min-content;
     font-weight: 500;
 }
 
@@ -841,7 +842,7 @@
     font-size: 0.875rem;
 }
 
-@media (width < 48em) {
+@media (width < 37.5em) {
     .bd-youtube {
         padding: 20px;
     }
@@ -951,7 +952,7 @@
     line-height: 1.7;
 }
 
-@media (width < 48em) {
+@media (width < 37.5em) {
     .bd-faq__toggle {
         font-size: 0.9375rem;
     }
@@ -991,7 +992,7 @@
     background: var(--bd-control);
 }
 
-@media (width < 48em) {
+@media (width < 37.5em) {
     .bd-info-next {
         padding: 20px;
     }
@@ -1090,16 +1091,20 @@
     font-weight: 600;
 }
 
+/* Four equal options in a row. Where large text makes a word wider than its share, the row wraps instead of letting
+   words run into each other, which a grid of fixed columns could not do. */
 .bd-platform-choice__track {
     padding: 3px;
     border-radius: var(--bd-radius-pill);
     background: var(--bd-control);
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    display: flex;
+    flex-wrap: wrap;
     gap: 2px;
 }
 
 .bd-platform-choice__option {
+    flex: 1 1 0;
+    min-width: min-content;
     min-height: 40px;
     border-radius: var(--bd-radius-pill);
     color: var(--bd-muted);
@@ -1331,11 +1336,6 @@
     flex: none;
     color: var(--bd-muted);
     font-size: 0.8125rem;
-}
-
-.bd-release-part__empty {
-    margin: 0;
-    color: var(--bd-muted);
 }
 
 .bd-release-part__more {
@@ -1601,6 +1601,7 @@
     }
 }
 
+/* The switcher sits above the notes under 768px, as it always has. From 768px it keeps its column beside them. */
 @media (width < 48em) {
     .bd-changelog {
         flex-direction: column;
@@ -1608,6 +1609,13 @@
         gap: 24px;
     }
 
+    .bd-switcher {
+        flex: none;
+        position: static;
+    }
+}
+
+@media (width < 37.5em) {
     .bd-changelog__release {
         gap: 24px;
     }
@@ -1643,15 +1651,6 @@
 
     .bd-info-intro__lead {
         font-size: 0.875rem;
-    }
-
-    .bd-platform-choice__legend {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        overflow: hidden;
-        clip-path: inset(50%);
-        white-space: nowrap;
     }
 
     .bd-platform-choice__option {
@@ -1766,7 +1765,7 @@
 }
 
 /* Phones keep the four steps in a row with their numbers, and name the current one under them (WebMRoadmap). */
-@media (width < 48em) {
+@media (width < 37.5em) {
     .bd-road__numeral {
         font-size: 4.5rem;
     }
@@ -1788,6 +1787,8 @@
         font-size: 1.125rem;
     }
 
+    /* The platform choice's legend and the roadmap steps' words are for screen readers only on a phone. */
+    .bd-platform-choice__legend,
     .bd-road__step-text {
         position: absolute;
         width: 1px;
@@ -1937,7 +1938,7 @@
     }
 }
 
-@media (width < 48em) {
+@media (width < 37.5em) {
     .bd-milestone {
         padding: 20px;
         gap: 20px;
@@ -1947,7 +1948,7 @@
         gap: 12px;
     }
 
-    .bd-milestone .bd-numeral--large {
+    .bd-milestone .bd-info-numeral--large {
         font-size: 2rem;
     }
 
@@ -2016,7 +2017,7 @@
     gap: var(--bd-button-gap);
 }
 
-@media (width < 48em) {
+@media (width < 37.5em) {
     .bd-suggest {
         padding: 20px;
     }
@@ -2027,13 +2028,81 @@
     }
 }
 
-/* The data credits and the trademark note that close the About page. */
-.bd-about-credits {
-    max-width: 880px;
-    margin: 0;
-    padding-top: 20px;
-    border-top: 1px solid var(--bd-line);
-    color: var(--bd-muted);
-    font-size: 0.75rem;
-    line-height: 1.7;
+/*
+ * With very large text, under 14em (no phone is that narrow at the normal size), a strap, a release's heading, a
+ * milestone's marks and a slanted tag are each wider than the window. They wrap, so these pages no longer scroll
+ * sideways. Their look at the normal text size is unchanged.
+ */
+@media (width < 14em) {
+    .bd-strap {
+        flex-wrap: wrap;
+        row-gap: 8px;
+    }
+
+    .bd-strap__label {
+        flex: 0 1 auto;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    .bd-release-part__head {
+        flex-wrap: wrap;
+    }
+
+    .bd-milestone__marks {
+        flex-wrap: wrap;
+    }
+
+    .bd-milestone__head {
+        max-width: 100%;
+    }
+
+    /* The lean of a tall tag reaches past its box, so its row keeps room at the end. */
+    .bd-info-next__top {
+        flex-wrap: wrap;
+        padding-right: 16px;
+    }
+
+    .bd-info-slant {
+        max-width: 100%;
+        height: auto;
+        min-height: 26px;
+    }
+
+    .bd-info-slant--small {
+        min-height: 22px;
+    }
+
+    .bd-info-slant__text {
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    /* A word of a heading that is wider than the window breaks, rather than widening the page. */
+    .bd-info h1,
+    .bd-info h2,
+    .bd-info h3,
+    .bd-faq__mail,
+    .bd-checklist__text {
+        overflow-wrap: anywhere;
+    }
+
+    .bd-developer__row {
+        padding-block: 8px;
+    }
+
+    /* Three tabs side by side are wider than the window, so they stack. */
+    .bd-info-tabs {
+        grid-template-columns: minmax(0, 1fr);
+        border-radius: var(--bd-radius-card);
+    }
+
+    .bd-release-hero__version {
+        font-size: min(4.5rem, 20vw);
+    }
+
+    .bd-info .bd-button {
+        max-width: 100%;
+        white-space: normal;
+    }
 }

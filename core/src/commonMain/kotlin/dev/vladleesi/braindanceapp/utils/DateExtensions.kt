@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 package dev.vladleesi.braindanceapp.utils
 
@@ -41,24 +41,31 @@ fun Long.utcYearOrNull(): Int? =
 fun Long.utcDateOrNull(): LocalDate? =
     runCatching { Instant.fromEpochSeconds(this).toLocalDateTime(TimeZone.UTC).date }.getOrNull()
 
-fun String.formatEndDate(): String? {
-    val formattedEndDate = this.replace(" ", "T")
-    val endDateTime = LocalDateTime.parseOrNull(formattedEndDate) ?: return null
-    val daysUntilEnd =
-        Clock.System
-            .now()
-            .toLocalDateTime(TimeZone.currentSystemDefault())
-            .date
-            .daysUntil(endDateTime.date)
+/**
+ * The days from today to the day a giveaway ends, counted on the calendar in [zone], so a giveaway that ends tomorrow
+ * stays one day away from midnight to midnight. Null when the API's date does not parse.
+ */
+fun String.daysUntilEnd(
+    clock: Clock = Clock.System,
+    zone: TimeZone = TimeZone.currentSystemDefault(),
+): Int? {
+    val endDateTime = LocalDateTime.parseOrNull(replace(" ", "T")) ?: return null
+    return clock
+        .now()
+        .toLocalDateTime(zone)
+        .date
+        .daysUntil(endDateTime.date)
+}
 
-    return when {
-        daysUntilEnd > DAYS_OF_MONTH -> null
-        daysUntilEnd == DAYS_OF_MONTH -> "1 month"
-        daysUntilEnd > 1 -> "$daysUntilEnd days"
-        daysUntilEnd == 1 -> "$daysUntilEnd day"
+/** How long a giveaway still runs, such as "3 days" or "Ends soon", or null when it ends more than a month away. */
+fun Int.formatDaysUntilEnd(): String? =
+    when {
+        this > DAYS_OF_MONTH -> null
+        this == DAYS_OF_MONTH -> "1 month"
+        this > 1 -> "$this days"
+        this == 1 -> "$this day"
         else -> "Ends soon"
     }
-}
 
 private fun LocalDateTime.Companion.parseOrNull(value: String): LocalDateTime? =
     runCatching { parse(value) }.getOrNull()

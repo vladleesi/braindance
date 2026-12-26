@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 // Views with the shape the profile part of the Kotlin facade gives: a profile page, its cards and results, and the
 // settings of the Public profile part. Plain data with no test runner in it, so Storybook draws them as the tests do.

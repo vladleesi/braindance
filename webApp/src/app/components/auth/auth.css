@@ -1,8 +1,9 @@
-/* SPDX-License-Identifier: MPL-2.0 */
+/* SPDX-License-Identifier: LicenseRef-All-Rights-Reserved */
 
 /* Sign-in and Account, from the WebAuth and WebMAuth artboards. Sizes are the artboards' own; text is in rem. */
 
-/* Layout: a centred column on desktop, a bar and the page below it on phones. */
+/* Layout: a centred column on desktop, a bar and the page below it on phones. The running head opens the column, and
+   on phones it is the first row under the bar. */
 
 .bd-auth {
     max-width: var(--bd-page-width);
@@ -15,7 +16,7 @@
     margin: 0 auto;
     display: flex;
     flex-direction: column;
-    gap: 32px;
+    gap: 24px;
 }
 
 .bd-auth__head {
@@ -32,7 +33,9 @@
     letter-spacing: -0.03em;
 }
 
+/* The running head is 24px above Back and the title, and the step is 32px below them. */
 .bd-auth__body {
+    margin-top: 8px;
     display: flex;
     flex-direction: column;
     gap: 24px;
@@ -68,7 +71,12 @@
     letter-spacing: -0.02em;
 }
 
+.bd-auth__phone-head {
+    padding: 16px 16px 0;
+}
+
 .bd-auth--phone .bd-auth__body {
+    margin-top: 0;
     padding: 24px 16px 40px;
 }
 
@@ -103,6 +111,24 @@
 
 .bd-auth .bd-button--lg.bd-button--primary {
     font-size: 1rem;
+}
+
+/* Google's button as its branding guidelines fix it: its own colours, and the "G" as it is, 10 px before the label. */
+.bd-auth .bd-google,
+.bd-auth .bd-google:hover {
+    background: var(--bd-google-fill);
+    color: var(--bd-google-text);
+    box-shadow: inset 0 0 0 1px var(--bd-google-stroke);
+}
+
+.bd-google .bd-button__label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.bd-google__logo {
+    height: 20px;
 }
 
 /* The phone's primary button leaves room for its trail at the right edge. */

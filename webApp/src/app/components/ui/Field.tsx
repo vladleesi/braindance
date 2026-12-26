@@ -1,8 +1,9 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import { type InputHTMLAttributes, type ReactNode, type Ref, useId } from "react";
 import { classes } from "./classes";
 import { Icon } from "./Icon";
+import "./formControls.css";
 
 /** A button inside the field that shows what is typed, such as a password. */
 export interface FieldReveal {

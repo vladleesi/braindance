@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 // Owner 2026-12-21: art cards keep a fixed frame. An event card is 16:9 whatever its logo's shape, and a giveaway card
 // takes GamerPower's own 460 x 215, set by the bd-card--event and bd-card--giveaway classes in ui.css.

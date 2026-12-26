@@ -1,17 +1,20 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import type { ErrorKind } from "braindance";
 import type { ReactNode } from "react";
-import markOnInk from "../../../../../docs/branding/logo/svg/mark-echo-on-ink.svg";
 import { useApp } from "../../bridge/AppContext";
 import { PageHeading } from "../../router/PageHeading";
 import { strings } from "../../strings";
 import { Button, ButtonLink } from "../ui/Button";
 import { Icon, type IconName } from "../ui/Icon";
+import { Mascot } from "../ui/Mascot";
 import { errorMessage } from "../ui/SectionNotice";
 import { BrandBar, usePhoneLayout } from "./PageParts";
 
-/** A whole page's message: an icon or the mark, a small label, the h1, a line, and the ways on. */
+/**
+ * A whole page's message: an icon or BD, a small label, the h1, a line, and the ways on. A [big] word, such as the
+ * numeral of a page not found, stands behind it all as decoration that screen readers skip, cropped by the block.
+ */
 function StatusBlock({
     art,
     label,
@@ -19,6 +22,7 @@ function StatusBlock({
     message,
     actions,
     alert = false,
+    big,
 }: {
     art: ReactNode;
     label: string;
@@ -27,12 +31,18 @@ function StatusBlock({
     actions: ReactNode;
     /** Announces the message, for a failure that replaces what was loading. */
     alert?: boolean;
+    big?: string;
 }) {
     const phone = usePhoneLayout();
     return (
         <div className="bd-status-page">
             {phone && <BrandBar />}
-            <div className="bd-status">
+            <div className={big ? "bd-status bd-status--big" : "bd-status"}>
+                {big && (
+                    <span className="bd-status__big" aria-hidden="true">
+                        {big}
+                    </span>
+                )}
                 {art}
                 <span className="bd-status__label">{label}</span>
                 <PageHeading className="bd-status__title">{title}</PageHeading>
@@ -145,8 +155,8 @@ export function PageLoadFailed({ onRetry }: { onRetry: () => void }) {
 }
 
 /**
- * An item that is no longer there, such as an ended giveaway the source dropped: the mark, what happened, and two ways
- * on, as the not-found page draws them.
+ * An item that is no longer there, such as an ended giveaway the source dropped: BD, what happened, and two ways on, as
+ * the not-found page draws them.
  */
 export function GoneBlock({
     label,
@@ -165,7 +175,7 @@ export function GoneBlock({
     const size = phone ? "lg" : "md";
     return (
         <StatusBlock
-            art={<img className="bd-status__mark" src={markOnInk} alt="" width={96} height={96} />}
+            art={<Mascot />}
             label={label}
             title={title}
             message={message}
@@ -190,10 +200,11 @@ export function NotFoundBlock() {
     const size = phone ? "lg" : "md";
     return (
         <StatusBlock
-            art={<img className="bd-status__mark" src={markOnInk} alt="" width={96} height={96} />}
+            art={<Mascot />}
             label={strings.status.notFoundCode}
-            title={strings.pageNotFound}
+            title={strings.status.notFoundTitle}
             message={strings.status.notFoundHint}
+            big={strings.status.notFoundCodeNumber}
             actions={
                 <>
                     <ButtonLink to={app.routes.home()} variant="primary" size={size} block={phone}>

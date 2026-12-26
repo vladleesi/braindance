@@ -34,12 +34,23 @@ To report a vulnerability, see the [security policy](../SECURITY.md).
   content security policy that `webContentSecurityPolicy` in `webApp/build.gradle.kts` writes: scripts and styles only
   from the site's own files, plus one inline script that applies the theme before the first paint, allowed by the
   hash the build computes from its text and never by `unsafe-inline`, a nonce, or `strict-dynamic`. The policy allows
-  requests only to this environment's API, and nothing else is inline. The build also fails unless every page carries
+  requests only to this environment's API, and nothing else is inline. A build with the repository variables for visit
+  counting and error reports adds, and only for them, Google's `gtag/js` script by its path (never the host, which also
+  serves `gtm.js`), Google Analytics' two collection hosts, and the Sentry project's ingest host. The build also fails unless every page carries
   exactly that one script and the module entry. The validation workflow also fails unless the production page sets
   `script-src 'self'` with one `sha256` source, `style-src 'self'`, `default-src 'self'`,
-  `object-src 'none'`, and `base-uri 'self'`, allows no `unsafe-eval` or wildcard source, and `_headers` sends
+  `object-src 'none'`, and `base-uri 'self'` (with at most Google's `gtag/js` after the hash, and `connect-src` naming the
+  API and the reporting hosts the build's values call for, and nothing else), allows no `unsafe-eval` or wildcard source,
+  and `_headers` sends
   `frame-ancestors 'none'`, `X-Frame-Options`, `nosniff`, and HSTS for every page. The web app's npm packages install
   from `webApp/package-lock.json` with `npm ci --ignore-scripts`.
+- **Visit counting and error reports (web):** the page loads Google's `gtag/js` and sends to Google Analytics only
+  after someone presses Allow analytics, with ad settings denied, no user ID and no account value, and the policy names
+  only that script path and the two collection hosts. Google's script runs on the page of someone who allowed it, which
+  may hold a signed-in session whose tokens stay in memory and an HttpOnly cookie. The script could read the page, and
+  its content can change without us, which is the cost of the allowance. The only code that writes a cookie is
+  `analytics/googleCookies.ts`, which deletes Google's two, and `sources.test.ts` holds it to that. Error reports go to
+  Sentry's EU ingest host from a report built from an allowed list, with no address, user, request or typed text.
 - **Sessions across tabs:** a browser holds one account, and a request never carries the token of an account other
   than the one it began under. The session manager binds every request to the session that was current when it began,
   hands a token only to that session, and sends a sign-in completion, a sign-out or a refresh only while the signed-in

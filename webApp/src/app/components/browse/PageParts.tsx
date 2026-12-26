@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import type { ReactNode } from "react";
 import { useApp } from "../../bridge/AppContext";
@@ -10,12 +10,13 @@ import { AvatarFace } from "../shell/AvatarFace";
 import { Mark } from "../shell/Logo";
 import { useToast } from "../shell/Toast";
 import { DESKTOP_QUERY, useMediaQuery } from "../shell/useMediaQuery";
-import { CrumbRow } from "../ui/Breadcrumb";
 import { Button, IconButton, IconButtonLink } from "../ui/Button";
-import { Icon, type IconName } from "../ui/Icon";
+import { classes } from "../ui/classes";
+import type { IconName } from "../ui/Icon";
+import { RunningHead, type WayBackLevel } from "../ui/RunningHead";
 import { Tag } from "../ui/Tag";
 
-/** Whether the phone layout shows: below 768 px at the default text size, as the shell decides. */
+/** Whether the phone layout shows: below 600 px at the default text size, as the shell decides. */
 export function usePhoneLayout(): boolean {
     return !useMediaQuery(DESKTOP_QUERY);
 }
@@ -53,12 +54,27 @@ export function BackLink() {
     );
 }
 
-/** The phone top bar of a page below Home: Back, the page's h1, and an action such as Share. */
-export function BackBar({ title, action }: { title: string; action?: ReactNode }) {
+/**
+ * The phone top bar of a page below Home: Back, the page's h1, and an action such as Share. A [name] is what someone
+ * wrote, such as a list's, which stops at two lines. A fixed title shows whole. With [heading] false the title is
+ * plain text, for a page whose hero holds the one h1.
+ */
+export function BackBar({
+    title,
+    action,
+    name = false,
+    heading = true,
+}: {
+    title: string;
+    action?: ReactNode;
+    name?: boolean;
+    heading?: boolean;
+}) {
+    const Title = heading ? PageHeading : "span";
     return (
         <div className="bd-page-bar">
             <BackLink />
-            <PageHeading className="bd-page-bar__title">{title}</PageHeading>
+            <Title className={classes("bd-page-bar__title", name && "bd-page-bar__title--name")}>{title}</Title>
             {action}
         </div>
     );
@@ -89,23 +105,32 @@ export function BrandBar() {
     );
 }
 
-/** A desktop page's title row: the h1, a quiet note after it, and an action at the end, with an optional trail. */
+/**
+ * A desktop page's title row: the h1, a quiet note after it, and an action at the end, under a running head when the
+ * page has a [kicker] or a [trail]. [children] are rows under the title row, 24px below it.
+ */
 export function PageTitleRow({
     title,
     note,
     noteLive = false,
     action,
-    crumbs,
+    kicker,
+    trail,
+    children,
 }: {
     title: string;
     note?: ReactNode;
     noteLive?: boolean;
     action?: ReactNode;
-    crumbs?: Array<{ label: string; to?: string }>;
+    kicker?: string;
+    trail?: WayBackLevel[];
+    children?: ReactNode;
 }) {
     return (
         <div className="bd-title-block">
-            {crumbs && <CrumbRow items={crumbs} />}
+            {(kicker !== undefined || trail) && (
+                <RunningHead {...(kicker === undefined ? {} : { kicker })} {...(trail ? { trail } : {})} />
+            )}
             <div className="bd-title-row">
                 <div className="bd-title-row__main">
                     <PageHeading className="bd-title">{title}</PageHeading>
@@ -117,23 +142,27 @@ export function PageTitleRow({
                 </div>
                 {action}
             </div>
+            {children}
         </div>
     );
 }
 
-/** A quiet line with a clock, such as "This page is coming soon". */
-export function SoonNote({ children }: { children: ReactNode }) {
+/**
+ * What a phone shows under the back bar of a page that has no hero: the way back as a running head, 8px below the bar,
+ * and the page's count or note 10px under it.
+ */
+export function PhoneHead({ trail, children }: { trail: WayBackLevel[]; children?: ReactNode }) {
     return (
-        <span className="bd-soon-note">
-            <Icon name="clock" size={15} strokeWidth={1.8} />
+        <div className="bd-phone-head">
+            <RunningHead trail={trail} />
             {children}
-        </span>
+        </div>
     );
 }
 
-/** The outlined "Coming soon" pill. */
+/** The outlined "Coming soon" tag. */
 export function SoonTag({ children = strings.soon.comingSoon }: { children?: ReactNode }) {
-    return <Tag size="sm">{children}</Tag>;
+    return <Tag>{children}</Tag>;
 }
 
 /**
@@ -147,6 +176,7 @@ export function SoonButton({
     round = false,
     tone = "filled",
     trailingIcon,
+    describedBy,
 }: {
     icon?: IconName;
     label: string;
@@ -154,6 +184,8 @@ export function SoonButton({
     round?: boolean;
     tone?: "filled" | "bare";
     trailingIcon?: IconName;
+    /** The id of a visible note that says what the control is, such as Discover's "Filters coming soon" tag. */
+    describedBy?: string;
 }) {
     const toast = useToast();
     if (round && icon) {
@@ -173,6 +205,7 @@ export function SoonButton({
             variant="secondary"
             {...(icon ? { icon } : {})}
             {...(trailingIcon ? { trailingIcon } : {})}
+            {...(describedBy ? { "aria-describedby": describedBy } : {})}
             onClick={() => toast(note)}
         >
             {label}

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 // How Kotlin's image addresses become `src` and `srcset`. The cases were Kotlin's, ported with the same strings.
 import { ImageSize } from "braindance";

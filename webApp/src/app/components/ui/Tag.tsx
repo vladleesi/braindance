@@ -1,28 +1,48 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import type { ReactNode } from "react";
 import { classes } from "./classes";
 
-/** A static, outlined label, such as a genre or "Coming soon". [strong] draws its text at full contrast. */
+/** Yellow stands out, an outline is a quiet state on a surface, and ink is a quiet label on a picture. */
+export type TagTone = "yellow" | "outline" | "ink";
+
+/**
+ * The one slanted label, as the Shared parts board draws it. It is never pressed. A [rank] is set a little larger, and
+ * the small size is for Alpha and New. The words are upright, so a tag whose text is only a look, such as a rank, hides
+ * it and gives screen readers its own.
+ */
 export function Tag({
     children,
+    tone = "outline",
+    rank = false,
     size = "md",
-    strong = false,
-    as: Element = "span",
+    decorative = false,
     className,
+    id,
 }: {
     children: ReactNode;
-    size?: "xs" | "sm" | "md";
-    strong?: boolean;
-    /** "li" when the tags are a list. */
-    as?: "span" | "li";
+    tone?: TagTone;
+    rank?: boolean;
+    size?: "sm" | "md";
+    /** Hides it from screen readers, for a tag whose meaning a neighbour already says. */
+    decorative?: boolean;
     className?: string;
+    /** For a control's `aria-describedby` that points at this tag. */
+    id?: string;
 }) {
     return (
-        <Element
-            className={classes("bd-tag", size !== "md" && `bd-tag--${size}`, strong && "bd-tag--strong", className)}
+        <span
+            id={id}
+            className={classes(
+                "bd-tag",
+                `bd-tag--${tone}`,
+                rank && "bd-tag--rank",
+                size === "sm" && "bd-tag--sm",
+                className,
+            )}
+            aria-hidden={decorative || undefined}
         >
-            {children}
-        </Element>
+            <span className="bd-tag__text">{children}</span>
+        </span>
     );
 }

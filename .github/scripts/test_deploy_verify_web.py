@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: MPL-2.0
+# SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 """Exercise the web deployment checks against a local fake of Cloudflare Pages and a fake API."""
 
@@ -155,7 +155,7 @@ class SiteTest(WebDeployTestCase):
         app_page = (self.dist / "index.html").read_bytes()
         cases = {
             "a missing page": ({"/privacy/services/": (404, not_found, {})}, "/privacy/services/ answered HTTP 404"),
-            "another title": ({"/privacy/": (200, privacy.replace("Privacy Policy", "Old landing"), {})},
+            "another title": ({"/privacy/": (200, privacy.replace("Privacy Policy", "Another title"), {})},
                               "/privacy/ answered HTTP 200 without its title"),
             "the app instead of a page": ({"/terms/": (200, app_page, {})}, "/terms/ answered HTTP 200 without"),
             "a redirect instead of a page": ({"/terms/": (308, "", {"Location": "/terms"})},
@@ -545,6 +545,45 @@ class ApiVersionTest(WebDeployTestCase):
                 code, text = self.run_main(argv, {})
                 self.assertEqual(2, code, text)
                 self.assertNotIn(COMMIT, text)
+        self.assertEqual([], self.api.requests)
+
+    def test_the_known_reporting_hosts_beside_the_api_are_not_the_api(self):
+        hosts = "https://www.google-analytics.com https://region1.google-analytics.com"
+        sentry = "https://o4500000000.ingest.de.sentry.io"
+        for name, extra in {"google": hosts, "sentry": sentry, "both": f"{hosts} {sentry}"}.items():
+            with self.subTest(name):
+                self.write_policy(f"{self.api.url} {extra}")
+                self.health((200, {"ok": True, "version": "0.25.0"}, {}))
+                code, text = self.gate()
+                self.assertEqual(0, code, text)
+                self.assertIn("PASS api-version: the API reports 0.25.0", text)
+
+    def test_the_known_hosts_do_not_let_a_second_unknown_origin_pass(self):
+        known = "https://www.google-analytics.com https://o4500000000.ingest.de.sentry.io"
+        cases = {
+            "another origin": "https://other.example",
+            "a lookalike of Sentry": "https://evil.ingest.de.sentry.io.example",
+            "a lookalike of Google": "https://www.google-analytics.com.example",
+            "Sentry in another region": "https://o4500000000.ingest.us.sentry.io",
+            "a Sentry host with a path": "https://o4500000000.ingest.de.sentry.io/x",
+            "a Google subdomain": "https://stats.google-analytics.com",
+        }
+        for name, other in cases.items():
+            with self.subTest(name):
+                self.write_policy(f"{self.api.url} {known} {other}")
+                code, text = self.gate()
+                self.assertEqual(2, code, text)
+                self.assertNotIn("example", text)
+        self.assertEqual([], self.api.requests)
+
+    def test_the_known_hosts_without_an_api_fail(self):
+        for known in ("https://www.google-analytics.com", "https://o4500000000.ingest.de.sentry.io",
+                      "https://www.google-analytics.com https://region1.google-analytics.com "
+                      "https://o4500000000.ingest.de.sentry.io"):
+            with self.subTest(known):
+                self.write_policy(known)
+                code, text = self.gate()
+                self.assertEqual(2, code, text)
         self.assertEqual([], self.api.requests)
 
     def test_the_served_page_policy_with_the_token_only_for_the_site(self):

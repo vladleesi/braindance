@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import { type InputHTMLAttributes, type ReactNode, type RefObject, useRef, useState } from "react";
 import { classes } from "../ui/classes";

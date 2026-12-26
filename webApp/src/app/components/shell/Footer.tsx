@@ -1,9 +1,10 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import { ListKind } from "braindance";
 import { useApp } from "../../bridge/AppContext";
 import { Link } from "../../router/Link";
 import { strings } from "../../strings";
+import { CookieSettingsButton } from "../cookies/CookieSettingsLinks";
 import { ExternalTextLink, TextLink } from "../ui/TextLink";
 import { Wordmark } from "./Logo";
 import { navItems } from "./navigation";
@@ -111,6 +112,7 @@ export function Footer() {
                         <ExternalTextLink href={links.privacyPolicy} arrow={false}>
                             {strings.privacyPolicy}
                         </ExternalTextLink>
+                        <CookieSettingsButton />
                         <ExternalTextLink href={links.terms} arrow={false}>
                             {strings.termsOfUse}
                         </ExternalTextLink>

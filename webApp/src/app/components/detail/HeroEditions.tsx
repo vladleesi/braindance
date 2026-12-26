@@ -1,11 +1,11 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import type { VersionChip } from "braindance";
 import { useId, useState } from "react";
-import { strings } from "../../strings";
 import { usePhoneLayout } from "../browse/PageParts";
 import { libraryStrings } from "../library/libraryStrings";
 import { classes } from "../ui/classes";
+import { gameStrings } from "./detailStrings";
 import { MoreToggle } from "./MoreToggle";
 
 /**
@@ -14,7 +14,7 @@ import { MoreToggle } from "./MoreToggle";
  */
 function detailWords(chip: VersionChip): string | null {
     const kind = chip.kind.name;
-    const words = [kind === "GAME" || kind === "EDITION" ? null : strings.game.kinds[kind], chip.year];
+    const words = [kind === "GAME" || kind === "EDITION" ? null : gameStrings.kinds[kind], chip.year];
     return words.filter((word) => word != null).join(" ") || null;
 }
 
@@ -45,9 +45,9 @@ export function HeroEditions({
     const shown = open || hidden === 0 ? versions : folded;
     const foldedIds = new Set(folded.map((chip) => chip.id));
     return (
-        <div role="radiogroup" aria-label={strings.game.versions} className="bd-game-editions">
+        <div role="radiogroup" aria-label={gameStrings.versions} className="bd-game-editions">
             {shown.map((chip) => {
-                const label = chip.label ?? strings.game.baseGame;
+                const label = chip.label ?? gameStrings.baseGame;
                 const detail = detailWords(chip);
                 return (
                     <label

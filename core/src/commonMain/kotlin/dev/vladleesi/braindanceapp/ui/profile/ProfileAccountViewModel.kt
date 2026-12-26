@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 package dev.vladleesi.braindanceapp.ui.profile
 
@@ -9,6 +9,7 @@ import dev.vladleesi.braindanceapp.data.auth.AuthException
 import dev.vladleesi.braindanceapp.data.auth.AuthRepository
 import dev.vladleesi.braindanceapp.data.auth.AuthState
 import dev.vladleesi.braindanceapp.data.auth.displayLabel
+import dev.vladleesi.braindanceapp.data.auth.firstAddress
 import dev.vladleesi.braindanceapp.logger.BLogger
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -28,10 +29,15 @@ sealed interface ProfileAccount {
      * [name] is the account's display name or first address, as soon as it is known: from this device's remembered
      * name or the last account read, else after one request. While that request runs without a name, [resolving] is
      * true and the card shows a placeholder instead of a wrong word. If it fails, the card says "Signed in".
+     *
+     * [email] is the account's first address, shown under the name. It comes only from the last full account read of
+     * this same user, never from this device's remembered name, and stays null until that read exists and when it
+     * would repeat [name].
      */
     data class SignedIn(
         val name: String?,
         val resolving: Boolean = false,
+        val email: String? = null,
     ) : ProfileAccount
 }
 
@@ -50,10 +56,10 @@ class ProfileAccountViewModel(
             when (state) {
                 AuthState.Unknown, AuthState.SignedOut -> ProfileAccount.Guest
                 is AuthState.SignedIn -> {
-                    val name =
-                        state.label
-                            ?: snapshot?.takeIf { it.userId == state.userId }?.account?.displayLabel()
-                    ProfileAccount.SignedIn(name = name, resolving = name == null && resolving)
+                    val readAccount = snapshot?.takeIf { it.userId == state.userId }?.account
+                    val name = state.label ?: readAccount?.displayLabel()
+                    val email = readAccount?.firstAddress()?.takeIf { it != name }
+                    ProfileAccount.SignedIn(name = name, resolving = name == null && resolving, email = email)
                 }
             }
         }.stateIn(viewModelScope, SharingStarted.Eagerly, ProfileAccount.Guest)

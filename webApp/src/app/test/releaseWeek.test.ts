@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import { describe, expect, it } from "vitest";
 import { type CalendarNames, releaseWeek } from "../components/browse/releaseWeek";
@@ -9,7 +9,7 @@ const iso = (date: Date) =>
 /** Names that show which date they were asked about. */
 const plain: CalendarNames = {
     month: (date) => iso(date).slice(0, 7),
-    weekday: (date, narrow) => `${iso(date)} ${narrow ? "narrow" : "short"}`,
+    weekday: (date) => `${iso(date)} short`,
 };
 
 describe("The release week", () => {
@@ -19,7 +19,6 @@ describe("The release week", () => {
         expect(week.days.filter((day) => day.today).map((day) => day.dayOfMonth)).toEqual([8]);
         expect(week.month).toBe("2026-12");
         expect(week.days[0]?.weekday).toBe("2026-12-07 short");
-        expect(week.days[0]?.narrowWeekday).toBe("2026-12-07 narrow");
     });
 
     it("runs across the end of a month and a year", () => {
@@ -43,7 +42,7 @@ describe("The release week", () => {
     it("is named by the browser", () => {
         const week = releaseWeek(new Date(2026, 11, 8));
         expect(week.month).toContain("2026");
-        expect(week.days.every((day) => day.weekday !== "" && day.narrowWeekday !== "")).toBe(true);
+        expect(week.days.every((day) => day.weekday !== "")).toBe(true);
         expect(new Set(week.days.map((day) => day.weekday)).size).toBe(7);
     });
 });

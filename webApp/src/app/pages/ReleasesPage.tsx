@@ -1,26 +1,62 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
-import { useState } from "react";
-import { Panel } from "../components/browse/ComingSoon";
-import { SoonButton, usePhoneLayout } from "../components/browse/PageParts";
+import { useMemo, useState } from "react";
+import { SoonButton } from "../components/browse/PageParts";
+import { PlannedPanel } from "../components/browse/PlannedPanel";
 import { releaseWeek } from "../components/browse/releaseWeek";
+import { WeekList } from "../components/browse/WeekList";
 import { useToast } from "../components/shell/Toast";
+import { IconButton } from "../components/ui/Button";
 import { Chip } from "../components/ui/Chip";
-import { classes } from "../components/ui/classes";
 import type { PageProps } from "../router/pages";
 import { strings } from "../strings";
 import { PlannedPage } from "./PlannedParts";
 
-/** The release calendar's preview: this week's dates from Kotlin, the month controls and filters to come, the agenda. */
+/**
+ * The release calendar's preview: the week of a month that its two buttons choose, the filters and the agenda to come.
+ * It opens on this week, as the device's clock read it then, and starts there again on every visit.
+ */
 export default function ReleasesPage(_: PageProps) {
-    const phone = usePhoneLayout();
     const toast = useToast();
-    // The week is read once when the page opens; the preview has nothing that changes with the day.
-    const [week] = useState(() => releaseWeek());
+    // Today is read once, so a page that stays open past midnight keeps showing the day it was opened on.
+    const [today] = useState(() => new Date());
+    const [monthsAway, setMonthsAway] = useState(0);
+    const week = useMemo(() => releaseWeek(today, undefined, monthsAway), [today, monthsAway]);
     const filters = [strings.releases.all, strings.releases.wishlist, strings.releases.events];
     return (
         <PlannedPage
             title={strings.pages.Releases}
+            kicker={week.month}
+            kickerChanges
+            headActions={
+                <>
+                    <IconButton
+                        icon="chevronLeft"
+                        label={strings.releases.previousMonth}
+                        tone="filled"
+                        iconSize={18}
+                        iconStrokeWidth={2}
+                        onClick={() => setMonthsAway((months) => months - 1)}
+                    />
+                    <IconButton
+                        icon="chevronRight"
+                        label={strings.releases.nextMonth}
+                        tone="filled"
+                        iconSize={18}
+                        iconStrokeWidth={2}
+                        onClick={() => setMonthsAway((months) => months + 1)}
+                    />
+                </>
+            }
+            chips={filters.map((label, index) => (
+                <Chip
+                    key={label}
+                    selected={index === 0}
+                    onClick={index === 0 ? undefined : () => toast(strings.releases.filterComingSoon)}
+                >
+                    {label}
+                </Chip>
+            ))}
             action={
                 <SoonButton icon="filter" label={strings.releases.filter} note={strings.releases.filterComingSoon} />
             }
@@ -33,51 +69,9 @@ export default function ReleasesPage(_: PageProps) {
                     note={strings.releases.filterComingSoon}
                 />
             }
+            lead={<WeekList week={week} />}
         >
-            <div className="bd-calendar-head">
-                <div className="bd-month">
-                    <SoonButton
-                        round
-                        icon="chevronLeft"
-                        label={strings.releases.previousMonth}
-                        note={strings.releases.previousMonth}
-                    />
-                    <div className="bd-month__label">
-                        <span className="bd-month__name">{week.month}</span>
-                        <span className="bd-month__note">{strings.releases.thisMonth}</span>
-                    </div>
-                    <SoonButton
-                        round
-                        icon="chevronRight"
-                        label={strings.releases.nextMonth}
-                        note={strings.releases.nextMonth}
-                    />
-                </div>
-                {!phone && <ReleaseFilters filters={filters} onSoon={() => toast(strings.releases.filterComingSoon)} />}
-            </div>
-            <ol className="bd-week" aria-hidden="true">
-                {week.days.map((day) => (
-                    <li key={day.dayOfMonth} className="bd-week__day">
-                        <span className="bd-week__name">{phone ? day.narrowWeekday : day.weekday}</span>
-                        <span className={classes("bd-week__date", day.today && "is-today")}>{day.dayOfMonth}</span>
-                    </li>
-                ))}
-            </ol>
-            {phone && <ReleaseFilters filters={filters} onSoon={() => toast(strings.releases.filterComingSoon)} />}
-            <Panel icon="calendar" soon title={strings.releases.title} description={strings.releases.description} />
+            <PlannedPanel title={strings.releases.title} description={strings.releases.description} />
         </PlannedPage>
-    );
-}
-
-/** All games, Wishlist, and Events: only All games works yet, so the others say they are coming. */
-function ReleaseFilters({ filters, onSoon }: { filters: string[]; onSoon: () => void }) {
-    return (
-        <div className="bd-chips">
-            {filters.map((label, index) => (
-                <Chip key={label} selected={index === 0} onClick={index === 0 ? undefined : onSoon}>
-                    {label}
-                </Chip>
-            ))}
-        </div>
     );
 }

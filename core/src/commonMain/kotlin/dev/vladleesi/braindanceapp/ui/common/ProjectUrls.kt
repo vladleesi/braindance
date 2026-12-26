@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 package dev.vladleesi.braindanceapp.ui.common
 
@@ -19,7 +19,6 @@ object ProjectUrls {
     const val PRIVACY_POLICY = "https://braindancegg.com/privacy/"
     const val TERMS = "https://braindancegg.com/terms/"
 
-    // A placeholder with the handle the design names, until the owner confirms the channel's address.
     const val YOUTUBE = "https://www.youtube.com/@braindancegg"
 
     // The README's License section explains the app's license and links the third-party notices, as the site's footer

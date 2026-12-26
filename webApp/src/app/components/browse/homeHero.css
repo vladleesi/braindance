@@ -1,33 +1,40 @@
-/* SPDX-License-Identifier: MPL-2.0 */
+/* SPDX-License-Identifier: LicenseRef-All-Rights-Reserved */
 
-/* Home's welcome banner. It loads with Home's chunk, which the banner waits for anyway. */
+/* Home's welcome banner. Home's page file links it, since it shows the banner before the code arrives. */
 
 /*
- * The welcome banner, as the WebHome board draws it: 468px tall, the text on the left and three covers stepping down
- * on the right. It follows the theme: the canvas with a surface edge in the dark theme, a white surface in the light.
+ * The welcome banner, as the WebHome board draws it: the text on the left and three covers stepping down on the right.
+ * It is an Ink plate in both themes, so the poster headline's echo never sits on a light surface: the banner takes the
+ * dark theme's colours for everything inside it, which the buttons, the tags and the counts then follow. The rules
+ * below are for 1280px and up, and each query after them steps down for a narrower window: 1100, 760 and 600px keep two
+ * columns until 760 and then stack, and phones are the last block. No board draws 600 to 759px, so the stack there is
+ * the phone's, with the tablet's cover size. No board draws 900 to 1099px either, so it keeps the 760 to 899px size.
  */
 .bd-hero {
-    --bd-hero-cover-edge: var(--bd-plate-mark);
-    /* The board's 468px. A narrower window, which no board draws, lets it grow rather than clip the counts. */
+    --bd-text: var(--bd-ink-text);
+    --bd-muted: var(--bd-ink-muted);
+    --bd-line: var(--bd-ink-rule);
+    --bd-control: var(--bd-ink-control);
+    --bd-control-hover: var(--bd-ink-control-hover);
+    --bd-inverse: var(--bd-ink-text);
+    --bd-inverse-text: var(--bd-ink);
+    --bd-hero-cover-edge: var(--bd-ink-plate-mark);
+    /* The board's 468px. Text that needs more makes it grow rather than clip the counts. */
     min-height: 468px;
     box-sizing: border-box;
-    border: 1px solid var(--bd-surface);
+    border: 1px solid var(--bd-hero-line);
     border-radius: var(--bd-radius-card);
-    background: var(--bd-bg);
-    color: var(--bd-text);
+    background: var(--bd-ink);
+    color: var(--bd-ink-text);
     overflow: hidden;
     display: flex;
     align-items: stretch;
 }
 
-:root[data-theme="light"] .bd-hero {
-    --bd-hero-cover-edge: transparent;
-    background: var(--bd-surface);
-}
-
 .bd-hero__text {
     flex: 1;
     min-width: 0;
+    container-type: inline-size;
     padding: 40px 24px 36px 56px;
     display: flex;
     flex-direction: column;
@@ -43,7 +50,6 @@
     font-weight: 600;
     letter-spacing: 0.16em;
     text-transform: uppercase;
-    white-space: nowrap;
     color: var(--bd-muted);
 }
 
@@ -57,13 +63,6 @@
     display: flex;
     flex-direction: column;
     gap: 16px;
-}
-
-.bd-hero__title {
-    font-size: 3.25rem;
-    line-height: 1.05;
-    font-weight: 700;
-    letter-spacing: -0.035em;
 }
 
 .bd-hero__lead {
@@ -121,11 +120,20 @@
     padding: 0;
     list-style: none;
     display: flex;
+    flex-wrap: wrap;
+    row-gap: 12px;
 }
 
+/* The system font shown until Poppins loads is wider, so unseen counts could wrap where the real ones do not. */
+.bd-hero__today--loading .bd-hero__counts {
+    flex-wrap: nowrap;
+}
+
+/* Each count takes the room its words need, so a long label does not run into the next count. Large text that no
+   longer fits in one row wraps the last count under the others. */
 .bd-hero__counts > li {
-    flex: 1;
-    min-width: 0;
+    flex: 1 1 auto;
+    min-width: min-content;
 }
 
 .bd-hero__counts > li + li {
@@ -146,7 +154,7 @@
     transition: background-color var(--bd-motion) ease;
 }
 
-/* The board's row hover: the control's hover fill on the dark banner, the control fill on the white one. */
+/* The board's row hover: the control's hover fill. */
 .bd-hero__count:hover {
     background: var(--bd-control-hover);
 }
@@ -155,22 +163,54 @@
     padding-left: 16px;
 }
 
-:root[data-theme="light"] .bd-hero__count:hover {
-    background: var(--bd-control);
-}
-
 .bd-hero__number {
     font-size: 2rem;
-    font-weight: 700;
-    font-style: italic;
-    letter-spacing: -0.02em;
-    line-height: 1;
 }
 
 .bd-hero__count-label {
     font-size: 0.8125rem;
     line-height: 1.3;
     color: var(--bd-muted);
+}
+
+/* While the sections load, each number and label is a pulsing plate in its own size. Its words are never seen. */
+.bd-hero__today--loading .bd-hero__number,
+.bd-hero__today--loading .bd-hero__count-label {
+    border-radius: 4px;
+    background: var(--bd-ink-control);
+    color: transparent;
+    user-select: none;
+    animation: bd-pulse 1.4s ease-in-out infinite;
+}
+
+/* High contrast would color the words again. */
+@media (forced-colors: active) {
+    .bd-hero__today--loading {
+        visibility: hidden;
+    }
+}
+
+/*
+ * The number's label goes under it from 600 to 899px, as the board says, and under 360px. From 900px it also goes
+ * under while the text column is under 28rem, which holds up to about 966px now that the covers take 400px up to
+ * 1099px. Phones from 360px keep the label beside.
+ */
+@media (37.5em <= width < 56.25em) {
+    .bd-hero__count {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 6px;
+    }
+}
+
+@media (width >= 56.25em) {
+    @container (width < 28rem) {
+        .bd-hero__count {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 6px;
+        }
+    }
 }
 
 .bd-hero__covers {
@@ -227,20 +267,22 @@
     border-radius: var(--bd-radius-image);
 }
 
-/* The place in the stack, on the design's yellow slanted tag, hanging over the cover's left edge. */
+/*
+ * The place in the stack: the yellow rank tag, hanging over the cover's left edge. The board draws it larger than on a
+ * shelf, 26px high with 13px text, and smaller on phones.
+ */
 .bd-hero__place {
     position: absolute;
-    left: -8px;
     top: 12px;
-    height: 26px;
-    padding: 0 10px;
-    background: var(--bd-yellow);
-    color: var(--bd-ink);
+    left: -8px;
+    min-height: 1.625rem;
+    margin: 0;
+    padding: 0 0.625rem;
 }
 
-.bd-hero__place .bd-slant__text {
+.bd-hero__place > .bd-tag__text {
     font-size: 0.8125rem;
-    line-height: 26px;
+    line-height: 1.625rem;
 }
 
 .bd-hero__cover-text {
@@ -276,39 +318,59 @@
     }
 }
 
-/* Keyboard focus rings the art, as on a game card. */
+/* Keyboard focus rings the art and lifts it into the trail, as on a game card. */
 .bd-hero__cover:focus-visible .bd-hero__art {
     outline: 2px solid var(--bd-focus);
     outline-offset: 3px;
+    transform: translate(-3px, -3px);
+    box-shadow: var(--bd-trail-md);
 }
 
-/* While Home's sections load, the hero is one placeholder in its own size, as the loading board has it. */
-.bd-hero-placeholder {
-    display: block;
-    height: 468px;
-    border-radius: var(--bd-radius-card);
-}
-
-/* Narrower desktops: the covers narrow and the title steps down. */
-@media (width < 64em) {
-    .bd-hero__text {
-        padding: 36px 20px 32px 40px;
+/* 1100 to 1279px: the covers are 140 wide. */
+@media (width < 80em) {
+    .bd-hero {
+        min-height: 420px;
     }
 
-    .bd-hero__title {
-        font-size: 2.5rem;
+    .bd-hero__text {
+        padding: 36px 24px 32px 40px;
     }
 
     .bd-hero__covers {
-        flex-basis: 380px;
-        padding-right: 28px;
-        gap: 12px;
+        flex-basis: 500px;
+        padding: 44px 32px 0 0;
+        gap: 16px;
+    }
+
+    .bd-hero__cover-item {
+        flex-basis: 140px;
     }
 }
 
-/* Phones */
-@media (width < 48em) {
-    /* The WebMHome board: the covers on top, then the text, two equal buttons, the link, and the counts. */
+/*
+ * 760 to 1099px: the covers are 116 wide. No board draws 900 to 1099px, where 140px covers
+ * leave the text column too narrow for its headline, so it keeps the tablet's size. Under 900px each number has its
+ * label under it.
+ */
+@media (width < 68.75em) {
+    .bd-hero__text {
+        padding: 32px 20px 28px 32px;
+    }
+
+    .bd-hero__covers {
+        flex-basis: 400px;
+        padding: 40px 24px 0 0;
+        /* Large text makes the rank tag's slanted tip reach further, so the covers keep it clear of the one before. */
+        gap: max(12px, 0.75rem);
+    }
+
+    .bd-hero__cover-item {
+        flex-basis: 116px;
+    }
+}
+
+/* 600 to 759px: no board draws it. The banner stacks, covers first, with the tablet's cover size. */
+@media (width < 47.5em) {
     .bd-hero {
         min-height: 0;
         flex-direction: column;
@@ -317,14 +379,28 @@
     .bd-hero__covers {
         order: -1;
         flex: none;
-        height: 190px;
-        padding: 20px 20px 0;
-        justify-content: flex-end;
-        gap: 12px;
+        padding: 28px 32px 0;
+        justify-content: flex-start;
     }
 
+    .bd-hero__text {
+        padding: 32px 32px 28px;
+        justify-content: flex-start;
+    }
+}
+
+/* Phones: the WebMHome board. The covers on top, then the text, two equal buttons, the link, and the counts. */
+@media (width < 37.5em) {
+    .bd-hero__covers {
+        height: 190px;
+        padding: 20px 20px 0;
+        gap: max(12px, 0.75rem);
+    }
+
+    /* A third each, but never taller than the 190px the covers have, which is 108px wide. */
     .bd-hero__cover-item {
         flex: 1 1 0;
+        max-width: 108px;
     }
 
     .bd-hero__cover-item:nth-child(2) {
@@ -336,29 +412,24 @@
     }
 
     .bd-hero__place {
-        left: -5px;
         top: 8px;
-        height: 20px;
-        padding: 0 7px;
+        left: -5px;
+        min-height: 1.25rem;
+        padding: 0 0.4375rem;
     }
 
-    .bd-hero__place .bd-slant__text {
+    .bd-hero__place > .bd-tag__text {
         font-size: 0.625rem;
-        line-height: 20px;
+        line-height: 1.25rem;
     }
 
     .bd-hero__text {
         padding: 20px;
-        justify-content: flex-start;
         gap: 24px;
     }
 
     .bd-hero__lead-block {
         gap: 12px;
-    }
-
-    .bd-hero__title {
-        font-size: 2rem;
     }
 
     .bd-hero__lead {
@@ -369,9 +440,20 @@
         padding-right: 6px;
     }
 
+    /* The link takes a line of its own under the buttons. */
+    .bd-hero__about-row {
+        flex-basis: 100%;
+    }
+
+    /*
+     * Two equal buttons when both fit on a line, as at 390px. On the narrowest phones each takes a line, as the 320px
+     * board has them.
+     */
     .bd-hero__actions .bd-button {
-        flex: 1;
-        padding: 0 14px;
+        flex: 1 1 0;
+        min-width: max-content;
+        padding: 0 10px;
+        white-space: nowrap;
     }
 
     /* Phones break each label after its first word: "out / this week". */
@@ -394,8 +476,33 @@
     .bd-hero__count-label {
         font-size: 0.6875rem;
     }
+}
 
-    .bd-hero-placeholder {
-        height: 640px;
+/* Under 360px the labels go under their numbers, 4px apart, and still break after their first word as on phones. */
+@media (width < 22.5em) {
+    .bd-hero__count {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 4px;
+    }
+}
+
+/* An unfinished sign-in returns to Home's address and opens Sign in, so the ready-made banner stays hidden. */
+:root[data-sign-in-return] .bd-app:has(.bd-home-frame__bar) {
+    visibility: hidden;
+}
+
+/* The empty header of the banner's first showing (webApp/home-frame.html): one bar for each layout. */
+.bd-home-frame__phone-bar.bd-mobile-header {
+    display: none;
+}
+
+@media (width < 37.5em) {
+    .bd-home-frame__bar {
+        display: none;
+    }
+
+    .bd-home-frame__phone-bar.bd-mobile-header {
+        display: flex;
     }
 }

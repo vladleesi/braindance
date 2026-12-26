@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -40,7 +40,7 @@ import {
     signInView,
 } from "../testing/fakes";
 import { media } from "../testing/media";
-import { renderApp } from "../testing/render";
+import { findPage, renderApp } from "../testing/render";
 
 const SECRET = "correct horse battery staple";
 
@@ -107,7 +107,7 @@ function main() {
 async function openSecurityFromTheMenu() {
     await userEvent.click(screen.getByRole("button", { name: strings.account }));
     await userEvent.click(screen.getByRole("link", { name: strings.settings }));
-    await screen.findByRole("heading", { level: 1, name: strings.pages.Settings });
+    await findPage(strings.pages.Settings);
     await userEvent.click(
         within(screen.getByRole("navigation", { name: settingsStrings.sections })).getByRole("link", {
             name: settingsStrings.security,
@@ -151,7 +151,7 @@ describe("Sign-in", () => {
         await renderApp("/popular", fake);
         await userEvent.click(screen.getByRole("button", { name: strings.account }));
         await userEvent.click(screen.getByRole("link", { name: strings.signIn }));
-        await screen.findByRole("heading", { level: 1, name: authStrings.auth.titles.Options });
+        await findPage(authStrings.auth.titles.Options);
         expect(fake.app.openSignIn).toHaveBeenCalledWith("/popular");
     });
 
@@ -225,6 +225,8 @@ describe("Sign-in", () => {
     it("starts Google and a passkey once each, and keeps the other buttons off while one runs", async () => {
         const { holder } = await openSignIn(SignInStageKind.Options);
         const google = main().getByRole("button", { name: authStrings.auth.continueWithGoogle });
+        // Google's branding asks for its logo. It is decoration, so the button's name stays its label.
+        expect(google.querySelector("img[alt='']")?.getAttribute("src")).toMatch(/ic_google_g/);
         await userEvent.dblClick(google);
         expect(holder.signInWithGoogle).toHaveBeenCalledTimes(1);
         act(() => holder.state.set(signInView(SignInStageKind.Options, { busy: true })));
@@ -596,13 +598,12 @@ describe("Sign-in and security", () => {
         expect(placeholder.querySelectorAll(".bd-account-section")).toHaveLength(3);
     });
 
-    it("shows the methods, two-step verification, devices, and the ways out, with no Sign out of its own", async () => {
+    it("shows the methods, two-step verification, devices, and the ways out", async () => {
         const { holder } = await openAccount();
         expect(main().getByRole("heading", { level: 3, name: authStrings.accountPage.methods })).toBeTruthy();
         expect(main().getByRole("heading", { level: 3, name: settingsStrings.twoStep })).toBeTruthy();
         expect(main().getByText(authStrings.accountPage.passkeyNotes.NoneYet)).toBeTruthy();
         expect(main().getByText(authStrings.accountPage.thisDevice)).toBeTruthy();
-        expect(main().queryByRole("button", { name: authStrings.accountPage.signOut })).toBeNull();
         // The account button in the header is current, and the footer is there.
         expect(screen.getByRole("button", { name: strings.account }).className).toContain("is-current");
         expect(screen.getByRole("contentinfo")).toBeTruthy();
@@ -615,6 +616,23 @@ describe("Sign-in and security", () => {
         expect(holder.addPasskey).toHaveBeenCalledTimes(1);
         await userEvent.click(main().getByRole("button", { name: authStrings.accountPage.signOutEverywhere }));
         expect(holder.signOutEverywhere).toHaveBeenCalled();
+        expect(holder.signOut).not.toHaveBeenCalled();
+    });
+
+    it("signs out this device from the button before Sign out on all devices, which waits meanwhile", async () => {
+        const { holder } = await openAccount();
+        const here = main().getByRole("button", { name: authStrings.accountPage.signOut });
+        const everywhere = main().getByRole("button", { name: authStrings.accountPage.signOutEverywhere });
+        expect(here.nextElementSibling).toBe(everywhere);
+        await userEvent.click(here);
+        expect(holder.signOut).toHaveBeenCalledTimes(1);
+        expect(holder.signOutEverywhere).not.toHaveBeenCalled();
+
+        act(() => holder.state.set(accountView(AccountPhase.Ready, { busy: true })));
+        expect(here.getAttribute("aria-busy")).toBe("true");
+        expect(everywhere.hasAttribute("disabled")).toBe(true);
+        await userEvent.click(here);
+        expect(holder.signOut).toHaveBeenCalledTimes(1);
     });
 
     it("signs out another device and removes a passkey by name, and shows passkey progress", async () => {

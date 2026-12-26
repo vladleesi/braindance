@@ -2,7 +2,7 @@
     "name": "braindance-web",
     "version": "0.0.0",
     "private": true,
-    "license": "MPL-2.0",
+    "license": "UNLICENSED",
     "type": "module",
     "imports": {
         "#storybook/preview": "./.storybook/preview.tsx"
@@ -12,6 +12,7 @@
     },
     "dependencies": {
         "@js-joda/core": "3.2.0",
+        "@sentry/browser": "11.28.0",
         "react": "19.3.1",
         "react-dom": "19.3.1"
     },

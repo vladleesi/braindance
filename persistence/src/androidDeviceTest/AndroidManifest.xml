@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- SPDX-License-Identifier: MPL-2.0 -->
+<!-- SPDX-License-Identifier: LicenseRef-All-Rights-Reserved -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!--
         Lets the network signal's device test switch Wi-Fi off and on before Android 10, where the shell user may lack

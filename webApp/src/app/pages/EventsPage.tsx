@@ -1,13 +1,14 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import type { EventCard } from "braindance";
 import { useId } from "react";
 import { useApp } from "../bridge/AppContext";
 import { useObservable } from "../bridge/useObservable";
-import { EventArt } from "../components/browse/cards";
+import { cardSizes, EventArt } from "../components/browse/cards";
 import { CardGrid, GridSkeleton } from "../components/browse/collections";
 import { groupEvents } from "../components/browse/groupEvents";
-import { BackBar, PageTitleRow, usePhoneLayout } from "../components/browse/PageParts";
+import { HeadingCount } from "../components/browse/HeadingCount";
+import { BackBar, PageTitleRow, PhoneHead, usePhoneLayout } from "../components/browse/PageParts";
 import { ShareButton } from "../components/browse/ShareButton";
 import { FailedPage } from "../components/browse/StatusBlock";
 import { EmptySection } from "../components/ui/SectionNotice";
@@ -26,17 +27,17 @@ export default function EventsPage(_: PageProps) {
     usePageTitle(title);
     if (view.phase.name === "Failed") return <FailedPage error={view.error} onRetry={() => events.retry()} />;
     const { current, past } = groupEvents(view.events);
-    const share = view.shareUrl ? <ShareButton url={view.shareUrl} title={title} /> : undefined;
+    const share = view.shareUrl ? <ShareButton url={view.shareUrl} title={title} inTitleRow /> : undefined;
+    const trail = [{ label: strings.navigation.home, to: app.routes.home() }, { label: title }];
     return (
         <div className="bd-page bd-list-page bd-events-page">
             {phone ? (
-                <BackBar title={title} action={share} />
+                <>
+                    <BackBar title={title} action={share} />
+                    <PhoneHead trail={trail} />
+                </>
             ) : (
-                <PageTitleRow
-                    title={title}
-                    action={share}
-                    crumbs={[{ label: strings.navigation.home, to: app.routes.home() }, { label: title }]}
-                />
+                <PageTitleRow title={title} action={share} trail={trail} />
             )}
             {view.phase.name === "Loading" && (
                 <>
@@ -69,11 +70,13 @@ function EventSection({ title, events, emptyMessage }: { title: string; events: 
                 <h2 id={id} className="bd-section-header__title">
                     {title}
                 </h2>
-                <span className="bd-count-header__count">{events.length}</span>
+                {events.length > 0 && (
+                    <HeadingCount count={events.length} word={strings.events.countUnit(events.length)} />
+                )}
             </div>
             {events.length > 0 ? (
                 <CardGrid items={events} itemKey={(event) => event.id} kind="art">
-                    {(event, index) => <EventArt event={event} lazy={index >= 8} />}
+                    {(event, index) => <EventArt event={event} sizes={cardSizes.eventGrid} lazy={index >= 8} />}
                 </CardGrid>
             ) : (
                 <EmptySection {...(emptyMessage ? { message: emptyMessage } : {})} />

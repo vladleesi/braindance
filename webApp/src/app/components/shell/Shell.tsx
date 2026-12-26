@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import { useEffect, useRef, useState } from "react";
 import { useApp } from "../../bridge/AppContext";
@@ -7,6 +7,8 @@ import { pageFrame } from "../../router/pages";
 import { useLocation } from "../../router/RouterContext";
 import { RouteView } from "../../router/RouteView";
 import { strings } from "../../strings";
+import { CookieSettings } from "../cookies/CookieSettings";
+import { classes } from "../ui/classes";
 import { type FocusedStep, FocusedStepContext } from "./FocusedStep";
 import { Footer } from "./Footer";
 import { BottomNav, DesktopHeader, MobileHeader } from "./Headers";
@@ -16,7 +18,7 @@ import { DESKTOP_QUERY, useMediaQuery } from "./useMediaQuery";
 
 /**
  * The frame around every page: the skip link first, the header, `main`, and the footer on desktop or the bottom bar on
- * phones. Phones get the phone layout below 768 px at the default text size, desktops the desktop one from there.
+ * phones. Phones get the phone layout below 600 px at the default text size, wider windows the wide one from there.
  * Sign-in and a page's focused step, such as deleting the account, have the minimal header and no footer.
  */
 export function Shell() {
@@ -25,9 +27,11 @@ export function Shell() {
     const pageOwn = pageFrame(location.page);
     const frame = step ? { ...pageOwn, chrome: "minimal" as const } : pageOwn;
     const desktop = useMediaQuery(DESKTOP_QUERY);
+    // The box that asks about counting visits holds the screen's one BD while it asks, so the root hides every other.
+    const [asking, setAsking] = useState(false);
     return (
         <FocusedStepContext.Provider value={setStep}>
-            <div className="bd-app">
+            <div className={classes("bd-app", asking && "bd-app--one-bd")}>
                 <SkipLink />
                 <SignedOutNotice />
                 <LibraryNoticeBridge />
@@ -36,6 +40,7 @@ export function Shell() {
                 ) : (
                     frame.mobileHeader && <MobileHeader frame={frame} />
                 )}
+                <CookieSettings aboveTabBar={!desktop && frame.bottomNav} onFirstAsk={setAsking} />
                 <main id="main" className="bd-main" tabIndex={-1}>
                     <RouteView />
                 </main>

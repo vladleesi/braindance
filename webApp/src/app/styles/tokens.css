@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MPL-2.0 */
+/* SPDX-License-Identifier: LicenseRef-All-Rights-Reserved */
 
 /*
  * The design's tokens, from the web artboards' theme objects and docs/design/README.md. Read colours through these
@@ -16,6 +16,7 @@
     --bd-control: #1b202b;
     --bd-control-hover: #262c39;
     --bd-line: #262c39;
+    --bd-outline: #39414f;
     --bd-divider: #38404e;
     --bd-text: #f4f6fa;
     --bd-muted: #a9b1c2;
@@ -33,10 +34,13 @@
     --bd-danger: #ff7a7a;
     --bd-on-danger: #0a0d14;
     --bd-success: #009f6b;
-    --bd-on-success: #0a0d14;
     --bd-menu-shadow: 0 16px 40px rgb(4 6 10 / 35%);
+    /* Google's dark sign-in button, and its light one below, whose colours its branding guidelines fix. */
+    --bd-google-fill: #131314;
+    --bd-google-stroke: #8e918f;
+    --bd-google-text: #e3e3e3;
 
-    /* The same in both themes: the hero and labels over artwork stay Ink. */
+    /* The same in both themes: the Home and About banners and what stands on artwork stay Ink. */
     --bd-ink: #0a0d14;
     --bd-ink-text: #f4f6fa;
     --bd-ink-muted: #a9b1c2;
@@ -52,11 +56,6 @@
     --bd-ink-plate-b: #202a45;
     --bd-ink-plate-c: #161a23;
     --bd-ink-plate-mark: #3d4558;
-    /* A game's hero on a phone: the fade behind the title, from clear to Ink, and the two over the picture. */
-    --bd-scrim-fade: linear-gradient(180deg, rgb(10 13 20 / 0%) 0, rgb(10 13 20 / 80%) 112px, #0a0d14 100%);
-    --bd-scrim-picture:
-        linear-gradient(180deg, rgb(10 13 20 / 55%) 0, rgb(10 13 20 / 0%) 88px),
-        linear-gradient(180deg, rgb(10 13 20 / 0%) 48%, rgb(10 13 20 / 72%) 80%, #0a0d14 100%);
 
     --bd-cyan: #22e4ff;
     --bd-magenta: #ff2e88;
@@ -77,9 +76,11 @@
     --bd-radius-pill: 999px;
 
     --bd-page-width: 1360px;
-    --bd-gutter: 40px;
-    /* How far under the header a page's breadcrumb starts, on every page that has one. */
-    --bd-crumb-top: 20px;
+    /* The page's side padding, stepped by screen class below. The phone's is the default. */
+    --bd-gutter: 16px;
+    /* Page titles, stepped by screen class. A feature page is Home, Game, Event and Giveaway details. */
+    --bd-title-feature: 1.75rem;
+    --bd-title-working: 1.75rem;
     --bd-reading-width: 720px;
 }
 
@@ -94,6 +95,7 @@
     --bd-control: #e8ebf1;
     --bd-control-hover: #dadfe8;
     --bd-line: #d5dae3;
+    --bd-outline: #bfc6d2;
     --bd-divider: #c2c8d4;
     --bd-text: #0a0d14;
     --bd-muted: #586174;
@@ -109,11 +111,30 @@
     --bd-scrim: rgb(10 13 20 / 55%);
     --bd-danger: #c42b3a;
     --bd-on-danger: #fff;
+    --bd-google-fill: #fff;
+    --bd-google-stroke: #747775;
+    --bd-google-text: #1f1f1f;
 }
 
-/* Phones and narrow windows: the phone gutter. */
-@media (width < 48em) {
+/* Each screen class steps the gutter and the titles: from a tablet upright, a tablet on its side, and a laptop. */
+@media (width >= 37.5em) {
     :root {
-        --bd-gutter: 16px;
+        --bd-gutter: 24px;
+        --bd-title-feature: 2rem;
+        --bd-title-working: 2rem;
+    }
+}
+
+@media (width >= 56.25em) {
+    :root {
+        --bd-gutter: 32px;
+        --bd-title-feature: 2.5rem;
+    }
+}
+
+@media (width >= 80em) {
+    :root {
+        --bd-gutter: 40px;
+        --bd-title-feature: 3rem;
     }
 }

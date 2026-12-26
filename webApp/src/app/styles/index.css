@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MPL-2.0 */
+/* SPDX-License-Identifier: LicenseRef-All-Rights-Reserved */
 
 @import "./fonts.css";
 @import "./tokens.css";
@@ -7,3 +7,10 @@
 @import "./ui.css";
 @import "./shell.css";
 @import "./browse.css";
+/* Small sheets that several pages use, here because a sheet of its own costs more than its rules. */
+@import "../components/ui/count.css";
+@import "../components/browse/shareButton.css";
+@import "../components/browse/eventSection.css";
+/* Home's page file shows the banner before any code arrives (home-frame.html), so its styles come first too. */
+@import "../components/ui/posterHeading.css";
+@import "../components/browse/homeHero.css";

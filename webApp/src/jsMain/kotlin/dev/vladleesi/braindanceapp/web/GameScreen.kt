@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 package dev.vladleesi.braindanceapp.web
 
@@ -22,7 +22,6 @@ import dev.vladleesi.braindanceapp.ui.game.GameWebsite
 import dev.vladleesi.braindanceapp.ui.game.MediaGallery
 import dev.vladleesi.braindanceapp.ui.game.MediaPosition
 import dev.vladleesi.braindanceapp.ui.game.OriginRelation
-import dev.vladleesi.braindanceapp.ui.game.OverviewHighlight
 import dev.vladleesi.braindanceapp.ui.game.PlayTime
 import dev.vladleesi.braindanceapp.ui.game.PlayTimeLabel
 import dev.vladleesi.braindanceapp.ui.game.RecommendationsState
@@ -106,6 +105,7 @@ enum class FactKey {
     Series,
     Modes,
     Perspective,
+    Themes,
 }
 
 @JsExport
@@ -135,25 +135,6 @@ enum class GameStatusKey {
     Cancelled,
     Rumored,
     Delisted,
-}
-
-@JsExport
-enum class HighlightKind {
-    PlayStyle,
-    MainStory,
-    Theme,
-    Perspective,
-}
-
-@JsExport
-enum class PlayStyleKey {
-    SOLO,
-    MULTIPLAYER,
-    SOLO_AND_MULTIPLAYER,
-    MMO,
-    CO_OP,
-    SPLIT_SCREEN,
-    CO_OP_AND_SPLIT_SCREEN,
 }
 
 /** A kind of game website the page links to. */
@@ -324,15 +305,6 @@ class GameBadgeView internal constructor(
     val status: GameStatusKey?,
 )
 
-/** A short fact the overview leads with: a play style, the main story's hours, a theme, or a perspective. */
-@JsExport
-class HighlightView internal constructor(
-    val kind: HighlightKind,
-    val playStyle: PlayStyleKey?,
-    val hours: Int?,
-    val name: String?,
-)
-
 /**
  * A game's page. On an edition's or update's page, [id] is its game's and [releaseId] the release's, which share links
  * and the address name. Empty text from the API is null.
@@ -381,9 +353,7 @@ class GamePage internal constructor(
             .toTypedArray()
     val media: Array<MediaItem> = mediaItems(details.media, origins.pageOrigin)
     val facts: Array<FactRow> =
-        details.facts.rows
-            .map { it.toRow() }
-            .toTypedArray()
+        (details.facts.rows.map { it.toRow() } + listOfNotNull(details.themes.toThemesRow())).toTypedArray()
     val playTimes: Array<PlayTimeRow> =
         details.playTimes
             ?.estimates
@@ -393,7 +363,6 @@ class GamePage internal constructor(
     val playTimeSamples: Int? = details.playTimes?.sampleCount
     val playTimeSamplesText: String? = details.playTimes?.sampleCount?.withThousandsSeparators()
     val badges: Array<GameBadgeView> = details.badges.map { it.toView() }.toTypedArray()
-    val highlights: Array<HighlightView> = details.overview.map { it.toView() }.toTypedArray()
     val adult: Boolean = details.isAdult
     val websites: Array<WebsiteLink> = details.websiteLinks.websites.toLinks()
     val socials: Array<WebsiteLink> = details.websiteLinks.socials.toLinks()
@@ -607,6 +576,10 @@ private fun GameFact.toRow(): FactRow =
         value = value,
     )
 
+/** The web's About card names every theme. The apps lead the overview with one instead ([GameDetails.overview]). */
+private fun List<String>.toThemesRow(): FactRow? =
+    takeIf { it.isNotEmpty() }?.let { FactRow(FactKey.Themes, it.joinToString(", ")) }
+
 private fun PlayTime.toRow(): PlayTimeRow {
     val label =
         when (labelKey) {
@@ -639,14 +612,6 @@ private fun GameBadge.toView(): GameBadgeView =
                 status = null,
             )
         is GameBadge.Status -> GameBadgeView(BadgeKind.Status, null, GameStatusKey.valueOf(name))
-    }
-
-private fun OverviewHighlight.toView(): HighlightView =
-    when (this) {
-        is OverviewHighlight.PlayStyle -> HighlightView(HighlightKind.PlayStyle, PlayStyleKey.valueOf(name), null, null)
-        is OverviewHighlight.MainStory -> HighlightView(HighlightKind.MainStory, null, hours.toHoursInt(), null)
-        is OverviewHighlight.Theme -> HighlightView(HighlightKind.Theme, null, null, name)
-        is OverviewHighlight.Perspective -> HighlightView(HighlightKind.Perspective, null, null, name)
     }
 
 // The sizes of IGDB's screenshot addresses: 569 wide (med), 889 (big), 1280 (720p), 1920 (1080p), and 3840 (1080p at

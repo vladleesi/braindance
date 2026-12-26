@@ -1,6 +1,6 @@
 # Third-party notices
 
-The root MPL license does not relicense the components and assets below. Preserve their notices when copying,
+The root [license](LICENSE) does not cover the components and assets below. Preserve their notices when copying,
 converting, bundling, or distributing them. Include the full applicable license texts with distributed copies.
 
 ## Agent guidelines
@@ -12,7 +12,7 @@ Selected modules in order: agent-workflow, general, product, testing, security, 
 kotlin, compose, python and frontend. The imported rules are reproduced verbatim.
 The copyright and permission notice is retained in the
 [MIT license](LICENSES/Agent-guidelines-MIT.txt), separate from
-first-party MPL-2.0 instructions. This is a one-time import. Agents may suggest updates under the imported
+first-party instructions, which are all rights reserved. This is a one-time import. Agents may suggest updates under the imported
 agent-workflow rules, and updating requires explicit user approval.
 
 The repository skills in [.agents/skills](.agents/skills) (`deliver-change`, `verify-change`, `ship-release`) and
@@ -25,10 +25,10 @@ instead of the release's high, and the Claude Code profiles name their models by
 
 | Material | Location | License and attribution |
 | --- | --- | --- |
-| Poppins Latin WOFF2 subsets, Google Fonts CDN v24, weights 400, 500, 600 and 700 | `landing/fonts/poppins-v24-*.woff2`, and the same files in `webApp/src/app/fonts/` | Copyright 2020 The Poppins Project Authors. [SIL OFL 1.1](landing/fonts/OFL.txt), with a copy in `webApp/src/app/fonts/OFL.txt`. The landing site and the web app serve the [Google Fonts Latin subsets](https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700) without modification. |
+| Poppins Latin WOFF2 subsets, Google Fonts CDN v24, weights 400, 500, 600 and 700 | `webApp/src/app/fonts/poppins-v24-*.woff2` | Copyright 2020 The Poppins Project Authors. [SIL OFL 1.1](webApp/src/app/fonts/OFL.txt). The web app serves the [Google Fonts Latin subsets](https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700) without modification. |
 | Poppins 4.004, four font weights, modified to keep only the characters of English and Spanish text | `shared/src/commonMain/composeResources/font/poppins_*.ttf` | Copyright 2020 The Poppins Project Authors. [SIL OFL 1.1](LICENSES/Poppins-OFL-1.1.txt), retained for the fonts and their modifications. [Upstream](https://github.com/google/fonts/tree/main/ofl/poppins). Subset with fontTools to Basic Latin, Latin-1 Supplement, and common punctuation and symbols, keeping all layout features and names: `pyftsubset <font> --unicodes="U+0020-007E,U+00A0-00FF,U+2010-2015,U+2018-201F,U+2020-2022,U+2026,U+2030,U+2032-2033,U+2039-203A,U+2044,U+20AC,U+2122" --layout-features='*' --name-IDs='*' --name-languages='*' --glyph-names --notdef-outline`. Other characters use the platform's fallback fonts. |
-| Lucide/Feather icon adaptations | `shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/style/icons/Icon*.kt`, except the logos below and the MPL-2.0 icons identified by their source headers | [Lucide ISC](LICENSES/Lucide-ISC.txt) and [Feather MIT](LICENSES/Feather-MIT.txt); both sets of notices are retained through SPDX `ISC AND MIT`. [Upstream artwork](https://github.com/lucide-icons/lucide/tree/0.468.0/icons). |
-| Social platform logos from Simple Icons 14.0.0 | Same directory, `IconBlueskyLogo.kt`, `IconDiscordLogo.kt`, `IconRedditLogo.kt`, `IconSocialLogos.kt`, and `IconThreadsLogo.kt`. The landing page also uses inline social icons. | [CC0-1.0](LICENSES/CC0-1.0.txt) covers the artwork. The icons identify outbound links to Bluesky, Discord, Reddit, Threads, and X. The logos remain trademarks of their respective owners, including Bluesky Social, PBC, Discord Inc., Reddit, Inc., Meta Platforms, Inc., and X Corp. The artwork license grants no trademark rights. [Upstream artwork](https://github.com/simple-icons/simple-icons/tree/14.0.0/icons). |
+| Lucide/Feather icon adaptations | `shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/style/icons/Icon*.kt`, except the logos below and the project's own icons identified by their source headers | [Lucide ISC](LICENSES/Lucide-ISC.txt) and [Feather MIT](LICENSES/Feather-MIT.txt); both sets of notices are retained through SPDX `ISC AND MIT`. [Upstream artwork](https://github.com/lucide-icons/lucide/tree/0.468.0/icons). |
+| Social platform logos from Simple Icons 14.0.0 | Same directory, `IconBlueskyLogo.kt`, `IconDiscordLogo.kt`, `IconRedditLogo.kt`, `IconSocialLogos.kt`, and `IconThreadsLogo.kt`. | [CC0-1.0](LICENSES/CC0-1.0.txt) covers the artwork. The icons identify outbound links to Bluesky, Discord, Reddit, Threads, and X. The logos remain trademarks of their respective owners, including Bluesky Social, PBC, Discord Inc., Reddit, Inc., Meta Platforms, Inc., and X Corp. The artwork license grants no trademark rights. [Upstream artwork](https://github.com/simple-icons/simple-icons/tree/14.0.0/icons). |
 | Unicode Character Database 16.0.0 data: the `Default_Ignorable_Code_Point` and `Extended_Pictographic` ranges | `core/unicode/refused-text-ranges.txt`, and the tables generated from it in `core/src/commonMain/kotlin/dev/vladleesi/braindanceapp/data/text/RefusedText.kt` | Copyright © 1991-2026 Unicode, Inc. [Unicode License v3](LICENSES/Unicode-3.0.txt). [Upstream](https://www.unicode.org/Public/16.0.0/ucd/): `DerivedCoreProperties.txt` and `emoji/emoji-data.txt`, read by `.github/scripts/generate-refused-text.py`, which pins each by SHA-256. |
 | Gradle wrapper | `gradlew`, `gradlew.bat`, `gradle/wrapper/gradle-wrapper.jar` | [Apache-2.0](LICENSES/Apache-2.0.txt). Existing script copyright and license headers are preserved. |
 
@@ -47,8 +47,11 @@ tool under the [MIT license](https://github.com/astral-sh/ruff/blob/0.17.8/LICEN
 The web app's JavaScript bundle includes React and React DOM 19.3.1 and Scheduler 0.28.0 (`react`, `react-dom`,
 `scheduler`) under the [MIT license](LICENSES/React-MIT.txt), and `@js-joda/core` 3.2.0, which kotlinx-datetime uses,
 under the [BSD-3-Clause license](LICENSES/js-joda-BSD-3-Clause.txt). `webApp/package-lock.json` pins them, and the
-bundle keeps their license comments. Its Kotlin part, compiled from the `core` and `webApp` modules, includes the
-Kotlin standard library, kotlinx.coroutines, kotlinx.serialization, kotlinx-datetime, kotlinx-io, atomicfu,
+bundle keeps their license comments. Its error reporter, which loads only when the page hits an error, includes
+`@sentry/browser`, `@sentry/core` and `@sentry/browser-utils` 11.28.0 and `@sentry/conventions` 0.38.0 under the [MIT
+license](LICENSES/Sentry-MIT.txt), pinned the same way. `web-vitals` 6.2.3 (Apache-2.0), which `@sentry/browser-utils`
+depends on, is installed and left out of the bundle. Its Kotlin part, compiled from the `core` and `webApp` modules,
+includes the Kotlin standard library, kotlinx.coroutines, kotlinx.serialization, kotlinx-datetime, kotlinx-io, atomicfu,
 kotlinx-browser, the Ktor client, Koin with Stately, Napier, ShareKit, and Lifecycle ViewModel with AndroidX Annotation
 and Collection, all under [Apache-2.0](LICENSES/Apache-2.0.txt).
 
@@ -117,16 +120,18 @@ The Google Services and Crashlytics Gradle plugins run only during builds and ar
 
 ## Artwork and branding
 
-The following assets are excluded from the root MPL grant. Their provenance and redistribution permissions remain
-unverified; inclusion in Git does not establish those rights. Record the original source, permission/license,
-modifications, and applicable brand guidelines before redistributing them.
+The platform and store logos, Google's "G", and the game covers below belong to others, and the root license claims
+nothing about them. Permission to redistribute them remains unverified, and inclusion in Git does not establish it.
+Record the original source, permission/license, modifications, and applicable brand guidelines before redistributing
+them. The Braindance kit and its copies in the apps, apart from those covers, are the project's own, with all rights
+reserved.
 
 - `shared/src/commonMain/composeResources/drawable/ic_platform_logo_*.xml` (Android, iOS, Linux, macOS,
   PlayStation, Switch, Windows, Xbox).
 - `shared/src/commonMain/composeResources/drawable/ic_store_logo_*.xml` (Epic Games, GOG, Steam).
 - `shared/src/commonMain/composeResources/drawable/ic_google_g.png`: Google's standard "G" logo, from
   <https://developers.google.com/static/identity/images/g-logo.png>, resized to 78 × 80 px with no other change. It is
-  a Google trademark, used only in the Sign in with Google button as the
+  a Google trademark, used only in the apps' and the web app's Sign in with Google button as the
   [Sign in with Google branding guidelines](https://developers.google.com/identity/branding-guidelines) allow, which
   forbid changing its colors or proportions. Other uses need Google's permission.
 - The Braindance kit in `docs/branding/`, supplied by the repository owner as `braindance-brand.zip`: the "bd" mark,
@@ -134,20 +139,18 @@ modifications, and applicable brand guidelines before redistributing them.
   platform icons, and social and marketing images. No separate asset license was supplied. See the
   [brand usage guide](docs/branding/README.md). The cover and banner images in `docs/branding/social/` and
   `docs/branding/marketing/` include game covers, which remain the property of their games' rights holders.
+- BD, the mascot, in `docs/branding/mascot/svg/`: the Braindance project's own character, drawn on the design canvas
+  and supplied by the repository owner with the redesign. No separate asset license was supplied. The web app bundles
+  its SVGs. See [BD](docs/branding/README.md#bd-the-mascot-web-only).
 - Copies of that kit in the apps: `androidApp/src/main/ic_launcher-playstore.png`, the launcher icons in
   `androidApp/src/main/res/mipmap-*/`, and `androidApp/src/main/res/values/ic_launcher_background.xml`;
   `iosApp/iosApp/Assets.xcassets/AppIcon.appiconset/*.png`; the icons and `og-image.png` in
   `webApp/src/jsMain/resources/`, `webApp/src/jsMain/resources/email/braindance-wordmark.png` (the wordmark on Ink at
-  320 × 92 px, loaded by the API's emails, a byte-for-byte copy of the landing site's file below), and the mark and
+  320 × 92 px, loaded by the API's emails), and the mark and
   wordmark SVGs from `docs/branding/logo/svg/` that the web app bundles;
   `shared/src/commonMain/composeResources/drawable/wordmark_ink.png`; and the outlines of the wordmark and
   the small mark in `shared/src/commonMain/kotlin/dev/vladleesi/braindanceapp/ui/style/icons/BraindanceWordmark.kt`
   and `BraindanceMark.kt` there.
-- Copies of the kit on the landing site: `landing/favicon*`, `landing/apple-touch-icon.png`, `landing/icon-512.png`,
-  `landing/mark.svg`, `landing/wordmark.svg`, `landing/og-image.png`, and `landing/email/braindance-wordmark.png`
-  (the wordmark on Ink at 320 × 92 px, loaded by the API's emails).
-- `landing/img/covers-*.webp`: the landing site's hero cover reel, game covers from IGDB resized and re-encoded.
-  Each cover remains the property of its rights holders; see External data below.
 - `docs/branding/banner/social-header-cover-wall*.jpg`: social headers made from game covers from IGDB,
   resized and arranged. Each cover remains the property of its game's rights holders.
 
@@ -158,7 +161,7 @@ do not determine the licenses of platform logos or mascot artwork.
 
 Game covers, screenshots, giveaway images, descriptions, metadata, and brands supplied by IGDB/Twitch or GamerPower,
 and the videos and video thumbnails that YouTube serves for game trailers, remain subject to their rightsholders' and
-service terms, not MPL. API access does not establish ownership of that content. Follow
+service terms, not this repository's license. API access does not establish ownership of that content. Follow
 [IGDB's commercial and attribution requirements](https://api-docs.igdb.com/#business-related-faq) and
 [GamerPower's API terms](https://www.gamerpower.com/api-read), including attribution and the restriction on selling
 its data without permission.

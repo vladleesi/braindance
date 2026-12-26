@@ -1,11 +1,18 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 // The words of a public profile (WebUser and the boards beside it). They load with the profile's page, outside the
 // first download. Names that other people typed are never part of a string: each is passed in and drawn as text.
 
 export const userStrings = {
+    /**
+     * The running head of a profile that is there. It says whose page it is only as "yours" and never names anyone, and
+     * a page that is private, hidden or unknown has none.
+     */
+    heads: { other: "Player profile", own: "Your public profile", ownPrivate: "Your profile" },
     tabsNav: "Profile sections",
     tabs: { Overview: "Overview", Games: "Games", Wishlist: "Wishlist", Lists: "Lists" } as const,
+    /** A tab's name with its count, which the link's text runs together ("Games60") for the eye. */
+    tabName: (label: string, count: string) => `${label} ${count}`,
     joined: (month: string) => `Joined ${month}`,
     ownerTags: { public: "Public", private: "Private" },
     editProfile: "Edit profile",
@@ -24,7 +31,6 @@ export const userStrings = {
     },
     seeAll: "See all",
     cover: (title: string) => `${title} cover`,
-    games: (count: number, text: string) => (count === 1 ? "1 game" : `${text} games`),
     all: "All",
     statuses: "Show by status",
     gamesHeading: "Games",

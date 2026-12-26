@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import "../src/app/styles/index.css";
 import "../src/app/design/design.css";
@@ -51,6 +51,7 @@ function themeOnlyPreferences(light: boolean): Preferences {
         theme: { state: store(view), choose: () => {} },
         libraryView: { state: store("grid"), choose: () => {} },
         changelogSeen: { state: store(null), markSeen: () => {} },
+        developmentNote: { state: store(null), hide: () => {} },
     } as unknown as Preferences;
 }
 

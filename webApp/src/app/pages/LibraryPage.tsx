@@ -1,27 +1,29 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import { type LibraryCard, LibrarySection, LibrarySortKey, type NewListView, type OverviewView } from "braindance";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { useApp } from "../bridge/AppContext";
 import { useObservable } from "../bridge/useObservable";
-import { BackBar, PageTitleRow, TabBar, usePhoneLayout } from "../components/browse/PageParts";
+import { BackBar, TabBar, usePhoneLayout } from "../components/browse/PageParts";
 import { ShareButton } from "../components/browse/ShareButton";
 import { FailedPage } from "../components/browse/StatusBlock";
 import { EmptyBlock } from "../components/library/EmptyBlock";
-import { ContentTitle, CountSkeleton, LibrarySide, LibraryTabs, SideTitle } from "../components/library/LibraryNav";
+import { ContentTitle, CountSkeleton, LibraryTabs, SideColumn } from "../components/library/LibraryNav";
 import { ResultsBody, ResultsToolbar } from "../components/library/LibraryResults";
 import type { OpenRowPicker, RowButton } from "../components/library/LibraryTable";
 import { DeleteListDialog, ListFormDialog } from "../components/library/ListDialogs";
 import { ListStack } from "../components/library/ListStack";
 import { libraryStrings } from "../components/library/libraryStrings";
 import { PickerHost, type PickerTarget, usePickerTarget } from "../components/library/PickerParts";
-import { CrumbRow } from "../components/ui/Breadcrumb";
 import { Button, ButtonLink, IconButton } from "../components/ui/Button";
+import { Count } from "../components/ui/Count";
 import { Icon } from "../components/ui/Icon";
+import { RunningHead, type WayBackLevel } from "../components/ui/RunningHead";
 import { SectionNotice } from "../components/ui/SectionNotice";
 import { Skeleton } from "../components/ui/Skeleton";
 import { Tag } from "../components/ui/Tag";
 import { Link } from "../router/Link";
+import { PageHeading } from "../router/PageHeading";
 import type { PageProps } from "../router/pages";
 import { usePageHolder, useRouter } from "../router/RouterContext";
 import { usePageTitle } from "../router/title";
@@ -102,7 +104,7 @@ function SectionRoute({ section }: { section: LibrarySection }) {
     // While the first page is read, the count's place holds a placeholder of its size, so nothing moves when it comes.
     const count =
         view.results && view.results.phase.name !== "Loading" ? (
-            words.games(view.results.total, view.results.totalText)
+            <Count number={view.results.totalText} word={strings.gamesUnit(view.results.total)} />
         ) : section.name !== "Lists" ? (
             <CountSkeleton />
         ) : undefined;
@@ -121,14 +123,20 @@ function SectionRoute({ section }: { section: LibrarySection }) {
     return (
         <div className="bd-page bd-library">
             {phone ? (
-                <TabBar
-                    title={words.title}
-                    actions={
-                        signedIn ? <NewListIcon overview={overview} onClick={() => setCreating(true)} /> : undefined
-                    }
-                />
+                <div className="bd-lib-top">
+                    <RunningHead kicker={words.kicker} />
+                    <TabBar
+                        title={words.title}
+                        actions={
+                            signedIn ? <NewListIcon overview={overview} onClick={() => setCreating(true)} /> : undefined
+                        }
+                    />
+                </div>
             ) : (
-                !signedIn && <PageTitleRow title={words.title} />
+                <>
+                    <RunningHead kicker={words.kicker} />
+                    {!signedIn && <PageHeading className="bd-title">{words.title}</PageHeading>}
+                </>
             )}
             {view.account.name === "Unknown" && <LibrarySkeleton />}
             {view.account.name === "Unreadable" && <UnreadableBlock onRetry={() => holder.retry()} />}
@@ -136,15 +144,13 @@ function SectionRoute({ section }: { section: LibrarySection }) {
             {signedIn && (
                 <div className="bd-lib-layout">
                     {!phone && (
-                        <div className="bd-lib-side">
-                            <SideTitle />
-                            <LibrarySide
-                                overview={overview}
-                                place={place}
-                                loading={!view.overviewFailed}
-                                onNewList={() => setCreating(true)}
-                            />
-                        </div>
+                        <SideColumn
+                            heading
+                            overview={overview}
+                            place={place}
+                            loading={!view.overviewFailed}
+                            onNewList={() => setCreating(true)}
+                        />
                     )}
                     <div className="bd-lib-content">
                         {!phone && (
@@ -321,7 +327,6 @@ function EmptyLibrary() {
     );
 }
 
-/** The overview of lists: each one as a card of stacked covers with its name and how many games it holds. */
 /** The design's widths of a list card's two placeholder lines, for each of three cards. */
 const LIST_PLACEHOLDERS = [
     { name: "72%", count: "40%" },
@@ -348,6 +353,7 @@ function ListsSkeleton() {
     );
 }
 
+/** The overview of lists: each one as a card of stacked covers with its name and how many games it holds. */
 function ListsOverview({
     overview,
     loading,
@@ -392,9 +398,9 @@ function ListsOverview({
                             <span className="bd-lib-list-card__text">
                                 <span className="bd-lib-list-card__name">{list.name}</span>
                                 <span className="bd-lib-list-card__count">
-                                    {words.gamesOnList(list.count, list.countText)}
+                                    {words.games(list.count, list.countText)}
                                     {list.isPublic && (
-                                        <Tag size="xs" className="bd-lib-list-card__tag">
+                                        <Tag size="sm" className="bd-lib-list-card__tag">
                                             {words.listPublic}
                                         </Tag>
                                     )}
@@ -416,6 +422,28 @@ function ListsOverview({
                 <p className="bd-lib-lists-footer__caption">{words.listsCaption}</p>
             </div>
         </>
+    );
+}
+
+/**
+ * An opened list on a phone, under its bar: the way back to the lists as a running head, the list's Public or Private
+ * label, and its description. The page has no tabs. A list not read yet or not found has the way back alone.
+ */
+function ListAbout({
+    trail,
+    label,
+    description,
+}: {
+    trail: WayBackLevel[];
+    label: ReactNode;
+    description: string | null | undefined;
+}) {
+    return (
+        <div className="bd-lib-list-about">
+            <RunningHead trail={trail} />
+            {label}
+            {description && <p className="bd-lib-description">{description}</p>}
+        </div>
     );
 }
 
@@ -441,31 +469,37 @@ function ListRoute({ listId }: { listId: string }) {
         if (card.id != null) picker.toggle({ ...rowTarget(card, opener), fromList, align: "end" });
     };
     const title = view.notFound ? words.listNotFound : (header?.name ?? words.title);
-    const share = view.shareUrl ? <ShareButton url={view.shareUrl} title={title} /> : undefined;
+    const share = view.shareUrl ? <ShareButton url={view.shareUrl} title={title} inTitleRow /> : undefined;
     const edit = header && (
-        <Button variant="secondary" icon="edit" aria-label={words.editList} onClick={() => setDialog("edit")}>
+        <Button
+            variant="secondary"
+            icon="edit"
+            className="bd-lib-edit"
+            aria-label={words.editList}
+            onClick={() => setDialog("edit")}
+        >
             {words.editListShort}
         </Button>
     );
     const privacy = header && (
-        <Tag size="sm" className="bd-lib-privacy">
-            {header.isPublic ? words.listPublic : words.listPrivate}
-        </Tag>
+        <Tag className="bd-lib-privacy">{header.isPublic ? words.listPublic : words.listPrivate}</Tag>
     );
     if (view.results.phase.name === "Failed" && !view.notFound && view.account.name === "SignedIn") {
         return <FailedPage error={view.results.error} onRetry={() => holder.retry()} />;
     }
     const signedIn = view.account.name === "SignedIn";
     const listCount = header ? (
-        words.gamesOnList(header.count, header.countText)
+        <Count number={header.countText} word={strings.gamesUnit(header.count)} />
     ) : view.notFound ? undefined : (
         <CountSkeleton />
     );
-    const crumbs = [{ label: words.title, to: app.routes.library() }, { label: title }];
+    // "Library" on a phone leads to the lists, which is where the player came from to open a list.
+    const trail = [{ label: words.title, to: app.routes.librarySection(LibrarySection.Lists) }, { label: title }];
     return (
         <div className="bd-page bd-library">
             {phone ? (
                 <BackBar
+                    name
                     title={title}
                     action={
                         <>
@@ -481,29 +515,29 @@ function ListRoute({ listId }: { listId: string }) {
                         </>
                     }
                 />
-            ) : signedIn ? (
-                // The side column and the title below it carry the headings, so only the way back is added.
-                <CrumbRow items={crumbs} />
             ) : (
-                <PageTitleRow title={words.title} crumbs={crumbs} />
+                <>
+                    {/* The side column leads back to the library, so a list's head has no way back. */}
+                    <RunningHead kicker={words.kicker} />
+                    {!signedIn && <PageHeading className="bd-title">{words.title}</PageHeading>}
+                </>
             )}
+            {phone && signedIn && <ListAbout trail={trail} label={privacy} description={header?.description} />}
             {view.account.name === "Unknown" && <LibrarySkeleton />}
             {view.account.name === "Unreadable" && <UnreadableBlock onRetry={() => holder.retry()} />}
             {view.account.name === "SignedOut" && <GuestBlock />}
             {signedIn && (
                 <div className="bd-lib-layout">
                     {!phone && (
-                        <div className="bd-lib-side">
-                            <SideTitle heading={false} />
-                            <LibrarySide
-                                overview={overview}
-                                place={place}
-                                // A list's page is not told when the overview fails, so its placeholders stop when
-                                // the list itself fails.
-                                loading={view.results.phase.name !== "Failed"}
-                                onNewList={() => setDialog("new")}
-                            />
-                        </div>
+                        <SideColumn
+                            heading={false}
+                            overview={overview}
+                            place={place}
+                            // A list's page is not told when the overview fails, so its placeholders stop when the
+                            // list itself fails.
+                            loading={view.results.phase.name !== "Failed"}
+                            onNewList={() => setDialog("new")}
+                        />
                     )}
                     <div className="bd-lib-content">
                         {!phone && (
@@ -536,17 +570,8 @@ function ListRoute({ listId }: { listId: string }) {
                             </EmptyBlock>
                         ) : (
                             <>
-                                {phone && header ? (
-                                    // An opened list is its own screen on a phone: no tabs, and its label and
-                                    // description under the bar.
-                                    <div className="bd-lib-list-about">
-                                        {privacy}
-                                        {header.description && (
-                                            <p className="bd-lib-description">{header.description}</p>
-                                        )}
-                                    </div>
-                                ) : (
-                                    header?.description && <p className="bd-lib-description">{header.description}</p>
+                                {!phone && header?.description && (
+                                    <p className="bd-lib-description">{header.description}</p>
                                 )}
                                 <ResultsToolbar
                                     results={view.results}

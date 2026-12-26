@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 package dev.vladleesi.braindanceapp.ui.game
 
@@ -47,6 +47,18 @@ private val EXPANDED_WIDTH = 900.dp
 private val LARGE_WIDTH = 1280.dp
 private val SMALL_PHONE_WIDTH = 360.dp
 private const val MAX_SHARE_OF_HEIGHT = 0.58f
+
+// The shape of IGDB's artworks and screenshots, 16:9.
+private const val PICTURE_RATIO = 16f / 9f
+
+/**
+ * How wide the hero's picture is drawn before its sides are cropped: the window's width, or more where a tall band
+ * needs more of a 16:9 picture to fill it, as on every phone. [height] is the band with the status bar.
+ */
+internal fun heroPictureWidth(
+    windowWidth: Dp,
+    height: Dp,
+): Dp = max(windowWidth.value, height.value * PICTURE_RATIO).dp
 
 /**
  * The hero's measures for a window of [window]. The screen decides whether the hero takes the phone layout, by

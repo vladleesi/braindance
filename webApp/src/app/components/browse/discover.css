@@ -1,0 +1,266 @@
+/* SPDX-License-Identifier: LicenseRef-All-Rights-Reserved */
+
+/* Discover and search: the title and filters, the cards for planned features, the phone's results heading and the
+   search's empty panel. It loads with the Discover page's code. */
+
+/* Discover */
+.bd-discover {
+    gap: 40px;
+}
+
+/* The running head, 24px above the row that holds the title. */
+.bd-discover__head {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+/* The title, the three filters and their tag in one row that wraps when it is short. Phones draw the filters apart. */
+.bd-discover__row {
+    min-width: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+}
+
+.bd-discover__row > .bd-title {
+    margin-inline-end: 8px;
+}
+
+/* The filters' wrappers draw nothing from 600px, so their buttons and the tag are items of the row they sit in. */
+.bd-filters,
+.bd-filters__row {
+    display: contents;
+}
+
+.bd-filters .bd-button {
+    min-height: 40px;
+    padding: 0 12px 0 16px;
+    gap: 6px;
+}
+
+/* The tag is one line, except at large text in a narrow window, where it wraps inside the row rather than leave it. */
+.bd-filters__tag {
+    max-width: calc(100% - 6px);
+    height: auto;
+    min-height: 1.375rem;
+    margin-inline-start: 6px;
+}
+
+.bd-filters__tag > .bd-tag__text {
+    white-space: normal;
+}
+
+.bd-feature-cards {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
+    gap: 16px;
+}
+
+.bd-feature-card {
+    min-width: 0;
+    padding: 24px;
+    border-radius: var(--bd-radius-card);
+    background: var(--bd-surface);
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+}
+
+.bd-feature-card__text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.bd-feature-card__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+}
+
+.bd-feature-card__title {
+    font-size: 1.0625rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+}
+
+.bd-feature-card__description {
+    font-size: 0.875rem;
+    line-height: 1.55;
+    color: var(--bd-muted);
+}
+
+.bd-discover__top {
+    margin: -8px 0 -24px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.bd-discover__top .bd-page-bar {
+    margin: 0;
+    padding: 0;
+}
+
+.bd-discover__search {
+    min-height: 64px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.bd-search--page {
+    flex: 1;
+    min-width: 0;
+    min-height: 48px;
+    gap: 8px;
+    font-size: 1rem;
+}
+
+/* A phone's results: the way back, the title (a .bd-title) and the count under it. */
+.bd-results-head {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.bd-results-head > .bd-running-head {
+    margin-bottom: 8px;
+}
+
+/* The search's empty panel, in the space the games would take. */
+.bd-panel {
+    padding: 40px 24px;
+    border-radius: var(--bd-radius-card);
+    background: var(--bd-surface);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    text-align: center;
+}
+
+.bd-icon-tile--large {
+    width: 56px;
+    height: 56px;
+    margin-bottom: 8px;
+    border-radius: var(--bd-radius-row);
+}
+
+.bd-panel__title {
+    font-size: 1.375rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+}
+
+.bd-panel__text {
+    max-width: 420px;
+    font-size: 0.9375rem;
+    line-height: 1.6;
+    color: var(--bd-muted);
+}
+
+.bd-panel > .bd-button {
+    min-height: 44px;
+    margin-top: 12px;
+}
+
+@media (width < 37.5em) {
+    .bd-discover {
+        gap: 28px;
+    }
+
+    /* The kicker sits 16px from the top of the screen and the 64px bar follows it at once. */
+    .bd-discover__top {
+        margin-bottom: -12px;
+    }
+
+    .bd-discover__top > .bd-running-head {
+        margin: 16px 0 -4px;
+    }
+
+    .bd-discover__top > .bd-page-bar + .bd-discover__search {
+        min-height: 0;
+    }
+
+    /* The wrappers come back: the filters scroll edge to edge and their tag sits under them. */
+    .bd-filters {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+    }
+
+    .bd-filters__row {
+        display: flex;
+        width: calc(100% + 2 * var(--bd-gutter));
+        min-width: 0;
+        gap: 8px;
+    }
+
+    .bd-filters__row .bd-button {
+        flex: none;
+    }
+
+    .bd-filters__tag {
+        max-width: calc(100% - 3px);
+        margin-inline-start: 3px;
+    }
+
+    .bd-results-head .bd-title-row__note {
+        font-size: 0.8125rem;
+    }
+
+    .bd-feature-cards {
+        gap: 12px;
+    }
+
+    .bd-feature-card {
+        padding: 20px;
+        gap: 14px;
+    }
+
+    /* The pill moves under the description. */
+    .bd-feature-card__head {
+        display: contents;
+    }
+
+    .bd-feature-card__text {
+        align-items: flex-start;
+    }
+
+    .bd-feature-card__text .bd-tag {
+        order: 3;
+        margin-top: 2px;
+    }
+
+    .bd-feature-card__title {
+        font-size: 1rem;
+    }
+
+    .bd-panel {
+        padding: 36px 20px;
+    }
+
+    .bd-icon-tile--large {
+        width: 52px;
+        height: 52px;
+    }
+
+    .bd-panel__title {
+        font-size: 1.25rem;
+    }
+
+    .bd-panel__text {
+        font-size: 0.875rem;
+        line-height: 1.55;
+    }
+}

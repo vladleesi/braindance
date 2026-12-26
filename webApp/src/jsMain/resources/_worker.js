@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 /*
  * Link previews for game, event, and giveaway pages, and the app's page for a player's list and for a public profile,
@@ -37,6 +37,8 @@ const META_START = "<!-- page-meta:start -->";
 const META_END = "<!-- page-meta:end -->";
 const PAGE_CODE_START = "<!-- page-code:start -->";
 const PAGE_CODE_END = "<!-- page-code:end -->";
+const HOME_FRAME_START = "<!-- home-frame:start -->";
+const HOME_FRAME_END = "<!-- home-frame:end -->";
 const DEFAULT_DESCRIPTION =
     "Discover popular and upcoming games, explore similar titles, and find free game giveaways in one place.";
 const DEFAULT_IMAGE_PATH = "/og-image.png";
@@ -99,7 +101,7 @@ async function previewPage(request, url, env, context) {
     if (STATIC_PAGES.has(url.pathname)) return env.ASSETS.fetch(request);
 
     const target = matchRoute(url.pathname);
-    if (target === null) return missingPage(request, url, env, "Page not found");
+    if (target === null) return missingPage(request, url, env, null);
 
     // A list and a profile are private until their owner says otherwise, so neither asks the API anything.
     const isPrivate = target.kind === "list" || target.kind === "user";
@@ -117,15 +119,32 @@ async function previewPage(request, url, env, context) {
 
     const shell = await env.ASSETS.fetch(new URL("/", url));
     if (!shell.ok) return shell;
-    const body = request.method === "HEAD" ? null : withoutPageCode(withMeta(await shell.text(), renderMeta(meta)));
+    const body = request.method === "HEAD" ? null : withoutHome(withMeta(await shell.text(), renderMeta(meta)));
     return htmlResponse(body, 200, shell.headers, url);
 }
 
+// What the standalone page says for an unknown address, which a missing game or giveaway replaces with its own: the
+// tab title, the h1, the lead, and the giant 404 behind the page. Those two pages keep the plain words they always had.
+const NOT_FOUND_TITLE = "Page not found";
+const NOT_FOUND_H1 = "<h1>This page rage-quit.</h1>";
+const NOT_FOUND_LEAD =
+    '<p class="lead">It was here a moment ago. Probably. The link may be broken, or the page may have moved.</p>';
+const NOT_FOUND_BACKDROP = /<div class="backdrop" aria-hidden="true">.*?<\/div>\s*/s;
+const MISSING_LEAD = '<p class="lead">The link may be outdated or the address may have changed.</p>';
+
+/** The standalone error page, with status 404. A [heading] of null keeps the page as it is, for an unknown address. */
 async function missingPage(request, url, env, heading) {
     // Pages gives HTML assets extensionless URLs. Fetch the template without redirecting the visitor.
     const asset = await env.ASSETS.fetch(new URL("/404", url));
     const template = request.method === "HEAD" ? null : await asset.text();
-    const body = template?.replaceAll("Page not found", heading) ?? null;
+    const body =
+        heading === null || template === null
+            ? template
+            : template
+                  .replaceAll(NOT_FOUND_TITLE, heading)
+                  .replace(NOT_FOUND_H1, `<h1>${heading}</h1>`)
+                  .replace(NOT_FOUND_LEAD, MISSING_LEAD)
+                  .replace(NOT_FOUND_BACKDROP, "");
     return htmlResponse(body, 404, asset.headers, url);
 }
 
@@ -347,12 +366,17 @@ function withMeta(page, tags) {
     return `${page.slice(0, start + META_START.length)}\n${tags}\n    ${page.slice(end)}`;
 }
 
-/** [page] with nothing between the page-code markers, or unchanged when it has no such block. */
-function withoutPageCode(page) {
-    const start = page.indexOf(PAGE_CODE_START);
-    const end = page.indexOf(PAGE_CODE_END, start);
+/** Home's page without what is only Home's: the links to its code and the banner it shows while loading. */
+function withoutHome(page) {
+    return emptied(emptied(page, PAGE_CODE_START, PAGE_CODE_END, "\n    "), HOME_FRAME_START, HOME_FRAME_END, "");
+}
+
+/** [page] with only [filler] between the markers [open] and [close], or unchanged when it has no such block. */
+function emptied(page, open, close, filler) {
+    const start = page.indexOf(open);
+    const end = page.indexOf(close, start);
     if (start === -1 || end === -1) return page;
-    return `${page.slice(0, start + PAGE_CODE_START.length)}\n    ${page.slice(end)}`;
+    return `${page.slice(0, start + open.length)}${filler}${page.slice(end)}`;
 }
 
 function escapeHtml(value) {

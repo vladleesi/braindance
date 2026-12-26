@@ -1,8 +1,9 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import { useApp, usePreferences } from "../../bridge/AppContext";
 import { useObservable } from "../../bridge/useObservable";
 import { strings } from "../../strings";
+import { Tag } from "./Tag";
 
 /**
  * Whether this build's release has not had its What's new page opened on this device: true until the page is
@@ -18,9 +19,9 @@ export function useNewRelease(): boolean {
 export function NewTag() {
     return (
         <span className="bd-new-tag">
-            <span className="bd-slant bd-slant--yellow" aria-hidden="true">
-                <span className="bd-slant__text">{strings.newTag}</span>
-            </span>
+            <Tag tone="yellow" size="sm" decorative>
+                {strings.newTag}
+            </Tag>
             <span className="bd-visually-hidden">{`, ${strings.newRelease}`}</span>
         </span>
     );

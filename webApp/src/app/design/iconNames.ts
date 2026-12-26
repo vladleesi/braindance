@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import type { IconName } from "../components/ui/Icon";
 
@@ -12,6 +12,7 @@ export const iconNames = [
     "chevronLeft",
     "chevronDown",
     "external",
+    "arrowRight",
     "sun",
     "monitor",
     "moon",

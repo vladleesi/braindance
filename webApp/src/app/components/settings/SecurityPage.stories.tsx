@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import { AccountPanelKind, AccountPhase, type AccountScreen, PasskeyAddKind } from "braindance";
 import { useRef } from "react";

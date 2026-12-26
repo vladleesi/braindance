@@ -1,0 +1,26 @@
+/* SPDX-License-Identifier: LicenseRef-All-Rights-Reserved */
+
+/* The trail in a hero, in the theme's colours. Pages without a hero use the running head instead. */
+
+.bd-breadcrumb ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.8125rem;
+    color: var(--bd-muted);
+}
+
+.bd-breadcrumb .bd-text-link {
+    min-height: 44px;
+    font-size: inherit;
+    font-weight: 400;
+}
+
+.bd-breadcrumb__current {
+    color: var(--bd-text);
+    font-weight: 500;
+}

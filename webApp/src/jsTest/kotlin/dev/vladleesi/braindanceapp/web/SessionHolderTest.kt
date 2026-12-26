@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 package dev.vladleesi.braindanceapp.web
 
@@ -112,6 +112,103 @@ internal class SessionHolderTest : FacadeTest() {
             val other = app.session.state.get()
             assertTrue(other.signedIn)
             assertNull(other.label, "Ann is not the new account's name")
+        }
+
+    @Test
+    fun theEmailIsTheFirstAddressUnderTheName() =
+        runFacadeTest {
+            val app = signedInApp()
+
+            val view = app.session.state.get()
+            assertEquals("Ann", view.label)
+            assertEquals("ann@example.com", view.email)
+        }
+
+    @Test
+    fun anAddressThatIsTheLabelIsNotRepeatedAsTheEmail() =
+        runFacadeTest {
+            displayName = null
+            val app = signedInApp()
+
+            val view = app.session.state.get()
+            assertEquals("ann@example.com", view.label)
+            assertNull(view.email)
+        }
+
+    @Test
+    fun theEmailWaitsForTheReadAndAFailedReadLeavesNone() =
+        runFacadeTest {
+            val app =
+                backendApp(meOverride = {
+                    delay(1_000)
+                    failure(HttpStatusCode.ServiceUnavailable)
+                })
+            signIn(app, settle = false)
+            advanceTimeBy(500)
+            runCurrent()
+
+            assertNull(
+                app.session.state
+                    .get()
+                    .email,
+                "nothing to show while the account is read",
+            )
+
+            advanceUntilIdle()
+
+            assertNull(
+                app.session.state
+                    .get()
+                    .email,
+                "a failed read gives no address",
+            )
+        }
+
+    @Test
+    fun aLaterSignInAsSomeoneElseNeverShowsThePreviousEmail() =
+        runFacadeTest {
+            val app = signedInApp()
+            assertEquals(
+                "ann@example.com",
+                app.session.state
+                    .get()
+                    .email,
+            )
+            app.session.signOut()
+            advanceUntilIdle()
+            assertNull(
+                app.session.state
+                    .get()
+                    .email,
+                "a guest has no address",
+            )
+
+            userId = "v"
+            displayName = null
+            me = { failure(HttpStatusCode.ServiceUnavailable) }
+            signIn(app)
+
+            val other = app.session.state.get()
+            assertTrue(other.signedIn)
+            assertNull(other.email, "Ann's address is not the new account's")
+        }
+
+    @Test
+    fun theAddressIsNeverWrittenToBrowserStorageAndTheReadIsNotRepeated() =
+        runFacadeTest {
+            val app = signedInApp()
+            assertEquals(
+                "ann@example.com",
+                app.session.state
+                    .get()
+                    .email,
+            )
+            val stored =
+                listOf(window.localStorage, window.sessionStorage).flatMap { store ->
+                    store.keys().flatMap { key -> listOf(key, store.getItem(key).orEmpty()) }
+                }
+            assertTrue(stored.none { "ann@example.com" in it }, "browser storage holds the address: $stored")
+            assertEquals(1, requests.count { it == "GET /v1/me" }, "the address comes from the one account read")
         }
 
     @Test
@@ -235,6 +332,7 @@ internal class SessionHolderTest : FacadeTest() {
         val view = app.session.state.get()
         assertFalse(view.signedIn)
         assertNull(view.label)
+        assertNull(view.email)
         assertFalse(view.resolving)
         assertFalse(view.signingOut)
     }

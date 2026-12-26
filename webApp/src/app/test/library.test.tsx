@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -9,6 +9,7 @@ import { describe, expect, it, vi } from "vitest";
 import { LibraryViewKind } from "../bridge/preferences";
 import { libraryStrings } from "../components/library/libraryStrings";
 import { strings } from "../strings";
+import { getCount } from "../testing/counts";
 import { type FakeApp, fakeApp } from "../testing/fakes";
 import {
     ErrorKind,
@@ -275,7 +276,11 @@ describe("Library pages", () => {
             libraryCard(2, { title: null, path: null, image: null }),
         ];
         await renderApp("/library", appWith(libraryView({ results: libraryResults({}, cards) })));
-        expect(screen.getByText(words.adult)).toBeTruthy();
+        // The label is the shared ink tag, placed on the cover by the card tag's class, which the stylesheet draws.
+        const adult = screen.getByText(words.adult).closest(".bd-tag") as HTMLElement;
+        expect(adult.className).toContain("bd-tag--ink");
+        expect(adult.className).toContain("bd-card__tag");
+        expect(adult.closest(".bd-card__media")).toBeTruthy();
         expect(document.querySelectorAll("img.bd-card__image")).toHaveLength(0);
         expect(document.querySelectorAll("svg.bd-plate"), "the plate in each picture box").toHaveLength(2);
         expect(screen.getByText(words.unavailableGame)).toBeTruthy();
@@ -289,7 +294,7 @@ describe("Library pages", () => {
             name: /Co-op nights/,
         });
         expect(cardLink.getAttribute("href")).toBe(`/lists/${LIST_ID}`);
-        expect(cardLink.textContent).toContain(words.gamesOnList(2, "2"));
+        expect(cardLink.textContent).toContain(words.games(2, "2"));
     });
 
     it("draws a list card as in the design: overlapping covers, then name and count, then an arrow", async () => {
@@ -335,7 +340,8 @@ describe("Library pages", () => {
             expect(arrow.getAttribute("aria-hidden")).toBe("true");
             expect(arrow.querySelector("svg")).toBeTruthy();
         }
-        expect(document.querySelectorAll("[style]")).toHaveLength(0);
+        // The cards' covers are placed by classes. (The side column holds the one inline offset, useStickyRail's.)
+        expect(document.querySelectorAll(".bd-lib-lists [style]")).toHaveLength(0);
     });
 
     it("tells a player at the list cap, and disables every New list entry", async () => {
@@ -372,12 +378,14 @@ describe("The library's placeholders while it loads, so nothing moves when it ar
     it("holds the count's place beside the title with a 72px placeholder, and then shows the count there", async () => {
         const fake = appWith(firstLoad());
         await renderApp("/library", fake);
-        const note = document.querySelector(".bd-lib-content-title__note") as HTMLElement;
+        const note = document.querySelector(".bd-lib-content-title__main > span") as HTMLElement;
         const placeholder = note.querySelector(".bd-lib-count-skeleton") as HTMLElement;
+        // The note has no class of its own: nothing styles it, so the box around it is a plain span.
+        expect(note.hasAttribute("class")).toBe(false);
         expect(placeholder.style.width).toBe("72px");
         expect(placeholder.getAttribute("aria-hidden")).toBe("true");
         act(() => fake.libraries[0]?.state.set(libraryView()));
-        expect(document.querySelector(".bd-lib-content-title__note")?.textContent).toBe(words.games(2, "2"));
+        expect(document.querySelector(".bd-lib-content-title__main > span")?.textContent).toBe(words.games(2, "2"));
         expect(document.querySelector(".bd-lib-count-skeleton")).toBeNull();
     });
 
@@ -523,7 +531,8 @@ describe("The library on a phone, as the design has it", () => {
         media.desktop = false;
         await renderApp("/library", appWith(libraryView()));
         const toolbar = document.querySelector(".bd-lib-toolbar") as HTMLElement;
-        expect(within(toolbar).getByText(/games$/).className).toContain("bd-lib-toolbar__count");
+        // The count is the shared one, a numeral and its word in one phrase, in the toolbar's own cell.
+        expect(getCount(words.games(2, "2"), toolbar).parentElement?.className).toContain("bd-lib-toolbar__count");
         const view = within(toolbar).getByRole("group", { name: words.viewLabel });
         // Each choice has only an icon to see, and its name for a screen reader.
         for (const name of [words.viewGrid, words.viewList]) {
@@ -637,16 +646,20 @@ describe("A list's page", () => {
         expect(tabs.some((tab) => tab.getAttribute("aria-current") === "page")).toBe(true);
     });
 
-    it("shows the way back on a computer, Library and then the list, and has none on a phone", async () => {
+    it("has no way back on a computer, where the side column leads back, and one to the lists on a phone", async () => {
         media.desktop = true;
         const view = await renderApp(`/lists/${LIST_ID}`, listApp(libraryListView()));
-        const crumbs = screen.getByRole("navigation", { name: strings.breadcrumb });
-        expect(within(crumbs).getByRole("link", { name: words.title }).getAttribute("href")).toBe("/library");
-        expect(crumbs.querySelector('[aria-current="page"]')?.textContent).toBe("Co-op nights");
+        expect(screen.queryByRole("navigation", { name: strings.breadcrumb })).toBeNull();
+        // The running head holds the kicker, which names the page and is not a link. "Library" stays plain text.
+        expect(document.querySelector(".bd-running-head__strap")?.textContent).toBe(words.kicker);
+        expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
         view.unmount();
         media.desktop = false;
         await renderApp(`/lists/${LIST_ID}`, listApp(libraryListView()));
-        expect(screen.queryByRole("navigation", { name: strings.breadcrumb })).toBeNull();
+        const crumbs = screen.getByRole("navigation", { name: strings.breadcrumb });
+        expect(within(crumbs).getByRole("link", { name: words.title }).getAttribute("href")).toBe("/library/lists");
+        expect(crumbs.querySelector('[aria-current="page"]')?.textContent).toBe("Co-op nights");
+        expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     });
 
     it("puts Share and Edit at the end of the title row, and Share offers the list's own link", async () => {

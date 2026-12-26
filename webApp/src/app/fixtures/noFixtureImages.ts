@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 /**
  * What a build without API fixtures bundles in place of `fixtureImages.ts`: no sample, for any address. The build swaps

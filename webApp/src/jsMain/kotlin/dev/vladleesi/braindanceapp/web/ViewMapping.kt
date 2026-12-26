@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 package dev.vladleesi.braindanceapp.web
 
@@ -104,6 +104,26 @@ internal fun coverSources(url: String?): ImageSources? {
             .orEmpty()
     val variants = if (smaller.isEmpty()) smaller else smaller + ImageVariant(ImageSize.CoverP720, src)
     return ImageSources(src, variants.toTypedArray())
+}
+
+/**
+ * An event's logo at the two sizes its cards and its page need, in place of the original the app model names, which is
+ * up to 2 MB. Both keep the logo's shape: IGDB's screenshot and double logo sizes crop a square one to 16:9. A logo
+ * that is not at IGDB's original size has the one address and no sizes.
+ */
+internal fun eventLogoSources(url: String?): ImageSources? {
+    val src = url?.takeIf(String::isNotEmpty)?.toSafeExternalUrl() ?: return null
+    val original = "/${CoverSize.ORIGINAL.size}/"
+    if (original !in src) return ImageSources(src)
+    val large = src.replace(original, "/${CoverSize.P_720.size}/")
+    return ImageSources(
+        src = large,
+        variants =
+            arrayOf(
+                ImageVariant(ImageSize.EventLogoBig2x, src.replace(original, "/${CoverSize.COVER_BIG.size}_2x/")),
+                ImageVariant(ImageSize.EventLogoP720, large),
+            ),
+    )
 }
 
 /** An image with one size, such as a giveaway's from the API. */

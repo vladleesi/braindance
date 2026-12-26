@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 @file:Suppress("MatchingDeclarationName")
 
@@ -145,6 +145,9 @@ class GiveawayCard internal constructor(
 
     /** How long it still runs, as the app writes it, such as "3 days" or "Ends soon". */
     val endLabel: String? = model.endDate.ifEmpty { null }
+
+    /** Whether it ends on tomorrow's calendar day. Read this, never the text of [endLabel]. */
+    val endsTomorrow: Boolean = model.endsTomorrow
     val platforms: Array<PlatformKey> = model.platforms.map { it.toKey() }.toTypedArray()
 
     /** What is given away as the source names it, such as "Game" or "DLC". */
@@ -180,11 +183,7 @@ class EventCard internal constructor(
     val id: Int = model.id
     val name: String = model.name
     val path: String = AppPage.Events(model.id).toWebPath()
-    val logo: ImageSources? =
-        model.logoUrl
-            .takeIf(String::isNotEmpty)
-            ?.toSafeExternalUrl()
-            ?.let { ImageSources(it) }
+    val logo: ImageSources? = eventLogoSources(model.logoUrl)
     val status: EventStatusKey = model.status.toKey()
     val dateKind: EventDateKind =
         when (model.cardDate) {
@@ -211,6 +210,9 @@ class EventCard internal constructor(
      */
     val startDay: String = model.startDay
     val endDay: String? = model.endDay
+
+    /** The calendar day it starts, as "2026-12-13", in the zone [startDay] is written in. */
+    val startDateIso: String = model.startDateIso
 
     /** The time it starts, and the time it ends when it ends the same day. */
     val startTime: String = model.startTime

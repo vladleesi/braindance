@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 package dev.vladleesi.braindanceapp.navigation
 
@@ -45,6 +45,7 @@ class AppPageTest {
             AppPage.Changelog(),
             AppPage.Changelog("0.39.0"),
             AppPage.Roadmap,
+            AppPage.Links,
         ) + Compilation.entries.map(AppPage::List) + LibrarySection.entries.map { AppPage.Library(it) }
 
     @Test

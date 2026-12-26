@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import { type RefObject, useLayoutEffect, useRef } from "react";
 
@@ -20,6 +20,7 @@ import { navItems } from "./navigation";
 import { SearchField } from "./SearchField";
 import { useToast } from "./Toast";
 import { TrailMarker } from "./TrailMarker";
+import { useHeaderSearch } from "./useHeaderSearch";
 
 /** The notifications button: an enabled control that says the feature is coming. */
 function NotificationsButton() {
@@ -32,21 +33,24 @@ function NotificationsButton() {
 }
 
 /**
- * The desktop header: the wordmark and the alpha tag, the five tabs with the current one marked by the trail stripes, search,
- * notifications, and the account menu. The minimal form, for sign-in, has only the wordmark and a way out: back to the
- * page before, or the end of a page's focused step when [onClose] is given.
+ * The wide layout's header: the wordmark or the mark and the alpha tag, the five tabs with the current one marked by
+ * the trail stripes, search, notifications, and the account menu. Under 1024 px search is a round button that opens the
+ * field in place of the links. The minimal form, for sign-in, has only the logo and a way out: back to the page before,
+ * or the end of a page's focused step when [onClose] is given.
  */
 export function DesktopHeader({ frame, onClose }: { frame: PageFrame; onClose?: (() => void) | undefined }) {
     const app = useApp();
     const location = useLocation();
+    const minimal = frame.chrome === "minimal";
+    const search = useHeaderSearch(!minimal);
     return (
         <header className="bd-header">
             <div className="bd-header__inner">
                 <Link to={app.routes.home()} className="bd-header__logo" aria-label={strings.homeLink}>
                     <HeaderLogo />
                 </Link>
-                <AlphaLabel to={app.routes.roadmap()} />
-                {frame.chrome === "minimal" ? (
+                {!search.open && <AlphaLabel to={app.routes.roadmap()} />}
+                {minimal ? (
                     <>
                         <span className="bd-header__spacer" />
                         {onClose ? (
@@ -63,26 +67,43 @@ export function DesktopHeader({ frame, onClose }: { frame: PageFrame; onClose?: 
                     </>
                 ) : (
                     <>
-                        <nav className="bd-nav" aria-label={strings.mainNavigation}>
-                            {navItems(app.routes).map((item) => {
-                                const current = frame.tab === item.tab;
-                                return (
-                                    <Link
-                                        key={item.tab}
-                                        to={item.path}
-                                        className={classes("bd-nav__link", current && "is-current")}
-                                        aria-current={current ? "page" : undefined}
-                                    >
-                                        <span className="bd-nav__label" data-label={item.label}>
-                                            {item.label}
-                                        </span>
-                                        <TrailMarker className="bd-nav__marker" />
-                                    </Link>
-                                );
-                            })}
-                        </nav>
-                        <span className="bd-header__spacer" />
-                        <SearchField variant="desktop" />
+                        {!search.open && (
+                            <>
+                                <nav className="bd-nav" aria-label={strings.mainNavigation}>
+                                    {navItems(app.routes).map((item) => {
+                                        const current = frame.tab === item.tab;
+                                        return (
+                                            <Link
+                                                key={item.tab}
+                                                to={item.path}
+                                                className={classes("bd-nav__link", current && "is-current")}
+                                                aria-current={current ? "page" : undefined}
+                                            >
+                                                <span className="bd-nav__label" data-label={item.label}>
+                                                    {item.label}
+                                                </span>
+                                                <TrailMarker className="bd-nav__marker" />
+                                            </Link>
+                                        );
+                                    })}
+                                </nav>
+                                <span className="bd-header__spacer" />
+                            </>
+                        )}
+                        {(!search.compact || search.open) && <SearchField variant="desktop" header={search.field} />}
+                        {search.compact && !search.open && (
+                            <Tooltip label={strings.searchPlaceholder}>
+                                <IconButton
+                                    ref={search.buttonRef}
+                                    icon="search"
+                                    label={strings.searchPlaceholder}
+                                    iconSize={18}
+                                    iconStrokeWidth={1.8}
+                                    aria-expanded="false"
+                                    onClick={search.openField}
+                                />
+                            </Tooltip>
+                        )}
                         <NotificationsButton />
                         <AccountMenu current={frame.account} />
                     </>

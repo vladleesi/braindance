@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import {
     type AccountPanelView,
@@ -64,9 +64,9 @@ export type SecurityExit = "leave" | "signIn";
 
 /**
  * Sign-in and security (WebSettingsSecurity): the ways to sign in, two-step verification and passkeys, the signed-in
- * devices, and deleting the account. A change that needs its own step, such as a new password or deleting the
- * account, replaces the page until it is done or cancelled. A page already read shows at once and is read again
- * behind it. When the session ends, here or elsewhere, the page leaves.
+ * devices, signing out here or everywhere, and deleting the account. A change that needs its own step, such as a new
+ * password or deleting the account, replaces the page until it is done or cancelled. A page already read shows at once
+ * and is read again behind it. When the session ends, here or elsewhere, the page leaves.
  */
 export default function SecurityPage({ exit }: { exit: RefObject<SecurityExit> }) {
     const app = useApp();
@@ -256,6 +256,16 @@ function AccountContent({ screen, view }: PartProps) {
                 ))}
             </Section>
             <div className="bd-account-sign-out">
+                <Button
+                    variant="secondary"
+                    icon="signOut"
+                    className="bd-account-sign-out__here"
+                    busy={running("sign-out")}
+                    disabled={view.busy && !running("sign-out")}
+                    onClick={act("sign-out", () => screen.signOut())}
+                >
+                    {text.signOut}
+                </Button>
                 <Button
                     variant="secondary"
                     busy={running("sign-out-all")}
@@ -527,7 +537,7 @@ function DeviceLine({
             detail={detail}
             trailing={
                 device.current ? (
-                    <Tag className="bd-account-row__tag">{text.thisDevice}</Tag>
+                    <Tag>{text.thisDevice}</Tag>
                 ) : (
                     <RowButton label={text.signOutDeviceNamed(name)} busy={busy} running={running} onClick={onSignOut}>
                         {text.signOutDevice}

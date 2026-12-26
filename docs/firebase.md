@@ -2,7 +2,8 @@
 
 The Android and iOS apps use Firebase Crashlytics for crash reports and Firebase App Distribution to send test
 builds to testers. Firebase Analytics is not included; the apps collect no analytics events. The Web app does not use
-Firebase.
+Firebase. It counts visits for the people who allow it, and reports its errors, as
+[Visit counting and error reports](development.md#visit-counting-and-error-reports) describes.
 
 ## How it behaves
 

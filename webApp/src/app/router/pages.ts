@@ -1,7 +1,7 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import type { PageKind, PageRef } from "braindance";
-import type { ComponentType, LazyExoticComponent } from "react";
+import type { ComponentType } from "react";
 import { securityPage } from "../components/settings/securityLoader";
 import { type RetryableLazy, retryableLazy } from "./retryableLazy";
 
@@ -82,6 +82,9 @@ const specs: Record<PageName, PageSpec> = {
     About: { ...own, tab: null, mobileTab: null, load: () => import("../pages/AboutPage") },
     Changelog: { ...own, tab: null, mobileTab: null, load: () => import("../pages/ChangelogPage") },
     Roadmap: { ...own, tab: null, mobileTab: null, load: () => import("../pages/RoadmapPage") },
+    // Links is what a printed or filmed QR code opens. On a phone it has no tab bar either (WebMLinks): its button leads
+    // into the app. It is in no header, tab bar or footer.
+    Links: { ...own, tab: null, mobileTab: null, bottomNav: false, load: () => import("../pages/LinksPage") },
     // The not-found page draws the phone's brand bar with the page, as WebMNotFound does.
     NotFound: { ...own, tab: null, mobileTab: null, load: () => import("../pages/NotFoundPage") },
 };
@@ -104,8 +107,13 @@ export function pageFrame(page: PageRef | null): PageFrame {
     return part === "Profile" || part === "Security" ? { ...spec, bottomNav: false } : spec;
 }
 
-export function pageComponent(page: PageRef | null): LazyExoticComponent<ComponentType<PageProps>> {
+export function pageComponent(page: PageRef | null): ComponentType<PageProps> {
     return components[pageName(page)].component;
+}
+
+/** Loads the code of [page], so it draws at once, without the loading state in between. */
+export function preloadPage(page: PageRef | null): Promise<void> {
+    return components[pageName(page)].preload();
 }
 
 /** Makes every page whose code failed to load load it again the next time it is drawn. */
