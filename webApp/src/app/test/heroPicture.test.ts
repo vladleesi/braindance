@@ -3,12 +3,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { type HeroMeasures, ownSize, placePicture, plateRoom } from "../components/detail/heroPicture";
-
-/** The hero's measures from 1280 px: 40 px of padding, a 204 px cover and a 40 px gap. */
-const laptop: HeroMeasures = { padding: 40, coverWidth: 204, gap: 40, grows: true };
-const tablet: HeroMeasures = { padding: 24, coverWidth: 150, gap: 24, grows: false };
-const phone: HeroMeasures = { padding: 16, coverWidth: 112, gap: 16, grows: false };
+import { ownSize, placePicture, plateRoom } from "../components/detail/heroPicture";
 
 /** The cases the hero scaling guide draws: a screenshot's 16:9 at 1920 px, and smaller and squarer files. */
 describe("placePicture", () => {
@@ -17,8 +12,7 @@ describe("placePicture", () => {
         band: number,
         pictureWidth: number,
         pictureHeight: number,
-        measures: HeroMeasures = laptop,
-        onPhone = false,
+        { grows = true, onPhone = false } = {},
         windowHeight = 1300,
     ) =>
         placePicture({
@@ -28,17 +22,17 @@ describe("placePicture", () => {
             pictureWidth,
             pictureHeight,
             phone: onPhone,
-            measures,
+            grows,
         });
 
     /** A window wider than 1920 px, where the band follows from the picture and the measured one is not read. */
     const large = (width: number, windowHeight: number, pictureWidth: number, pictureHeight: number) =>
-        place(width, 0.5, pictureWidth, pictureHeight, laptop, false, windowHeight);
+        place(width, 0.5, pictureWidth, pictureHeight, {}, windowHeight);
 
     it("spans a 1440 px laptop's band with a 1920 × 1080 picture, cropped to its subject", () => {
         const placed = place(1440, 440, 1920, 1080);
         expect(placed.mode).toBe("full");
-        expect([placed.boxLeft, placed.boxTop, placed.boxWidth, placed.boxHeight]).toEqual([0, 0, 1440, 440]);
+        expect([placed.boxLeft, placed.boxWidth, placed.boxHeight]).toEqual([0, 1440, 440]);
         // Wider than the band, the picture fills its width and its height overflows, never leaving a gap.
         expect(placed.width).toBe(1440);
         expect(placed.height).toBeCloseTo(810);
@@ -59,14 +53,14 @@ describe("placePicture", () => {
         expect([placed.mode, placed.boxLeft, placed.boxWidth, placed.capped]).toEqual(["full", 280, 2880, true]);
         expect(Math.round(placed.boxHeight)).toBe(780);
         // A narrower file stops sooner, and one under 1280 px never makes the plate narrower than 1920 px.
-        expect(large(3440, 1300, 1721, 1080).boxWidth).toBe(2581.5);
+        expect(large(3440, 1300, 1721, 968).boxWidth).toBe(2581.5);
         expect(large(2560, 1300, 1280, 720).boxWidth).toBe(1920);
         expect(Math.round(large(2560, 1300, 1280, 720).boxHeight)).toBe(520);
     });
 
     it("still spans the band at exactly 1.5 times when the browser rounded the picture's size", () => {
-        // A real 1721 × 1080 file in a 3440 px window, which Chrome reports as 2581 × 1620.
-        const { width, height } = ownSize(2581, 1620, 2880);
+        // A real 1721 × 968 file in a 3440 px window, which Chrome reports as 2581 × 1452.
+        const { width, height } = ownSize(2581, 1452, 2880);
         const placed = large(3440, 1300, width, height);
         expect([placed.mode, Math.round(placed.boxWidth), placed.capped]).toEqual(["full", 2581, true]);
     });
@@ -79,69 +73,109 @@ describe("placePicture", () => {
     it("changes nothing up to 1920 px, nor on a wide window that a larger text size gives a smaller layout", () => {
         const placed = place(1920, 520, 1920, 1080);
         expect([placed.boxWidth, placed.boxHeight, placed.capped, placed.plateWidth]).toEqual([1920, 520, false, null]);
-        const zoomed = place(2400, 420, 1920, 1080, tablet);
+        const zoomed = place(2400, 420, 1920, 1080, { grows: false });
         expect([zoomed.boxLeft, zoomed.boxWidth, zoomed.boxHeight]).toEqual([240, 1920, 420]);
         expect([zoomed.capped, zoomed.plateWidth]).toEqual([true, null]);
     });
 
-    it("frames a picture too small to span the band, as wide as the text block, at the content's left edge", () => {
-        // 889 × 500 enlarged to 1440 wide would be 1.6 times its size.
-        const placed = place(1440, 440, 889, 500);
-        expect(placed.mode).toBe("frame");
-        // The cover, its gap and the 720 px text column: 204 + 40 + 720. Its left is the content's, 40 px in from the
-        // 1360 px column's edge, and its top is the side padding.
-        expect([placed.boxLeft, placed.boxTop, placed.boxWidth, placed.boxHeight]).toEqual([80, 40, 964, 400]);
-        expect(placed.capped).toBe(false);
+    // Owner's design note of 2026-12-25: no framed picture. It fills the plate, or the hero has none.
+    it("fills the plate with any picture enlarged up to 2 times, however much of it is cropped", () => {
+        // 889 px across 1440 px is 1.6 times its size, a square shows under a third of itself, and a 3:4 one under a
+        // quarter.
+        for (const [width, height] of [
+            [889, 500],
+            [1080, 1080],
+            [810, 1080],
+            [720, 405],
+        ] as const) {
+            const placed = place(1440, 440, width, height);
+            expect([placed.mode, placed.boxLeft, placed.boxWidth, placed.boxHeight], `${width}`).toEqual([
+                "full",
+                0,
+                1440,
+                440,
+            ]);
+            expect(placed.width / placed.height, `${width}: not stretched`).toBeCloseTo(width / height, 5);
+            expect(placed.top, `${width}`).toBeLessThanOrEqual(0);
+            expect(placed.top + placed.height, `${width}`).toBeGreaterThanOrEqual(440);
+        }
+        // A low picture is judged by its height too.
+        expect(place(1440, 440, 1920, 220).mode).toBe("full");
+        expect(place(1440, 440, 1920, 200).mode).toBe("none");
     });
 
-    it("crops a frame at the middle across and 30% down, and never leaves a gap in it", () => {
-        const placed = place(1440, 440, 889, 500);
-        // 964 / 400 is wider than the picture, so the picture fills the width and its height overflows.
-        expect(placed.width).toBeCloseTo(964);
-        expect(placed.height).toBeCloseTo(964 / (889 / 500));
-        // The subject at 30% of the picture lands at 30% of the box.
-        expect(placed.top + 0.3 * placed.height).toBeCloseTo(0.3 * 400);
-        expect(placed.top + placed.height).toBeGreaterThanOrEqual(400);
-        // A wider picture than the box fills its height and crops the sides, evenly about the middle.
-        const wide = place(1440, 440, 880, 338);
-        expect(wide.mode).toBe("frame");
-        expect(wide.height).toBe(400);
-        expect(wide.width).toBeGreaterThan(964);
-        expect(wide.left).toBeCloseTo((964 - wide.width) / 2);
-    });
-
-    it("keeps a frame inside a narrow window's content, and follows the 1360 px column on a wide one", () => {
-        // 600 px less 24 px of padding on each side.
-        const narrow = place(600, 300, 380, 214, tablet);
-        expect(narrow.mode).toBe("frame");
-        expect([narrow.boxLeft, narrow.boxTop, narrow.boxWidth, narrow.boxHeight]).toEqual([24, 24, 552, 276]);
-        const wide = large(2560, 1300, 889, 500);
-        expect(wide.mode).toBe("frame");
-        expect([wide.boxHeight, wide.plateWidth], "a frame keeps the band of a 1920 px window").toEqual([480, 1920]);
-        expect(wide.boxLeft, "the column's left edge in a 2560 px window, plus the padding").toBe(600 + 40);
-        expect(wide.boxWidth).toBe(964);
-        expect(wide.capped, "only a full picture is capped").toBe(false);
-    });
-
-    it("shows no picture when neither box keeps a third of it in view without enlarging it past 1.5 times", () => {
-        // A cover's 3:4 in a 3.27:1 band keeps under a quarter in view, and the frame enlarges it past 1.5.
-        expect(large(2560, 1300, 320, 427).mode).toBe("none");
-        expect(large(2560, 1300, 320, 427).plateWidth, "an empty band does not grow").toBe(1920);
+    it("shows no picture that would be enlarged more, so a small file can show on a laptop and not on a desktop", () => {
+        expect(place(1440, 440, 700, 394).mode).toBe("none");
         expect(place(1440, 440, 320, 427).mode).toBe("none");
+        expect(place(1920, 520, 889, 500).mode).toBe("none");
+        expect(place(1920, 520, 960, 540).mode).toBe("full");
+        const wide = large(2560, 1300, 889, 500);
+        expect([wide.mode, wide.plateWidth, wide.capped], "an empty band does not grow").toEqual(["none", 1920, false]);
     });
 
-    it("never offers a phone the frame", () => {
-        // 300 × 200 across a 390 px phone's 240 px band is 1.3 times its size, so it fits. Half its size does not.
-        expect(place(390, 240, 300, 200, phone, true).mode).toBe("full");
-        expect(place(390, 240, 150, 100, phone, true).mode).toBe("none");
-        // The same file would fit a frame in a window of 600 px, but not on a phone.
-        expect(place(600, 300, 380, 214, tablet).mode).toBe("frame");
-        expect(place(600, 300, 380, 214, tablet, true).mode).toBe("none");
+    it("centres a square in a window wider than 1920 px, which 1.5 times its width does not fill", () => {
+        const placed = large(2560, 1300, 1080, 1080);
+        expect([placed.mode, placed.boxLeft, placed.boxWidth, placed.capped]).toEqual(["full", 320, 1920, true]);
+    });
+
+    // Owner 2026-12-25: old games' screenshots, such as Heroes III's 4:3, are cropped to fill the whole width.
+    it("spans every window with a 4:3 or squarer screenshot wherever a 16:9 one does, cropped and never stretched", () => {
+        const windows = [
+            [1366, 311, 660],
+            [1440, 440, 790],
+            [1536, 381, 730],
+            [1920, 520, 1300],
+            [2560, 0.5, 1300],
+            [3440, 0.5, 1300],
+        ] as const;
+        // Heroes III, Super Mario World and Tetris at IGDB's 1080p, which is 1080 px tall.
+        for (const pictureWidth of [1440, 1234, 1152]) {
+            for (const [width, band, windowHeight] of windows) {
+                // At the limit of twice its size a squarer one stops sooner in a wider window, which the next test holds.
+                if (Math.min(width, 2880) > 2 * pictureWidth) continue;
+                const old = place(width, band, pictureWidth, 1080, {}, windowHeight);
+                const wide = place(width, band, 1920, 1080, {}, windowHeight);
+                const name = `${pictureWidth} in ${width}`;
+                expect(old.mode, name).toBe("full");
+                expect([old.boxLeft, old.boxWidth, old.boxHeight], name).toEqual([
+                    wide.boxLeft,
+                    wide.boxWidth,
+                    wide.boxHeight,
+                ]);
+                expect(old.width / old.height, name).toBeCloseTo(pictureWidth / 1080, 5);
+                expect(old.top, name).toBeLessThanOrEqual(0);
+                expect(old.top + old.height, name).toBeGreaterThanOrEqual(old.boxHeight);
+            }
+        }
+    });
+
+    it("shows the lower part of a squarer screenshot, where its characters stand, and leaves 16:9 where it was", () => {
+        // The share of the height that is cropped away above the band, of all that is cropped away.
+        const above = (pictureWidth: number, pictureHeight: number) => {
+            const placed = place(1440, 440, pictureWidth, pictureHeight);
+            return placed.top / (placed.boxHeight - placed.height);
+        };
+        expect(above(1920, 1080)).toBeCloseTo(0.3, 5);
+        expect(above(1920, 960)).toBeCloseTo(0.3, 5);
+        expect(above(1440, 1080), "Heroes III, 4:3").toBeCloseTo(0.5, 2);
+        expect(above(1234, 1080), "Super Mario World, 8:7").toBeCloseTo(0.586, 2);
+    });
+
+    it("stops a squarer screenshot at twice its own width in the widest windows", () => {
+        const placed = large(2560, 1300, 1234, 1080);
+        expect([placed.mode, placed.boxLeft, placed.boxWidth, placed.capped]).toEqual(["full", 46, 2468, true]);
+        expect(large(3440, 1300, 1440, 1080).boxWidth, "4:3 reaches a 16:9 one's 2880 px").toBe(2880);
+    });
+
+    it("holds a phone's picture to the same limit", () => {
+        const onPhone = { grows: false, onPhone: true };
+        expect(place(390, 240, 300, 200, onPhone).mode).toBe("full");
+        expect(place(390, 240, 150, 100, onPhone).mode).toBe("none");
     });
 
     it("fills a band taller than the picture's shape across its height and crops the sides", () => {
         // A square on a phone is taller than the band's shape, so it fills the width; a 21:9 one fills the height.
-        const wide = place(390, 240, 2560, 1097, phone, true);
+        const wide = place(390, 240, 2560, 1097, { grows: false, onPhone: true });
         expect(wide.mode).toBe("full");
         expect(wide.height).toBe(240);
         expect(wide.left).toBeLessThanOrEqual(0);
@@ -151,10 +185,6 @@ describe("placePicture", () => {
     it("shows nothing before the band or the file has a size", () => {
         expect(place(1440, 0, 1920, 1080).mode).toBe("none");
         expect(place(1440, 440, 0, 0).mode).toBe("none");
-    });
-
-    it("shows no frame when the padding leaves no room for one", () => {
-        expect(place(1440, 40, 889, 500).mode, "a band no taller than the padding").toBe("none");
     });
 });
 
@@ -187,8 +217,8 @@ describe("The hero's stylesheet", () => {
         expect(art).toContain("max-height: none;");
     });
 
-    it("gives a framed picture its corners, and a capped one its bottom corners only", () => {
-        expect(rules).toMatch(/\.bd-game-hero__picture--frame \{[^}]*border-radius: var\(--bd-radius-image\);/);
+    it("rounds a capped picture's bottom corners only, and has no framed one", () => {
+        expect(rules).not.toContain("--frame");
         expect(rules).toMatch(
             /\.bd-game-hero__picture--capped \{[^}]*border-radius: 0 0 var\(--bd-radius-image\) var\(--bd-radius-image\);/,
         );
@@ -200,7 +230,7 @@ describe("The hero's stylesheet", () => {
         expect(rules).toContain("--bd-game-band: min(clamp(200px, 61.5vw, 300px), 58vh);");
     });
 
-    it("grows the band past 1920 px by the numbers GameHero places the picture with, and only in the widest layout", () => {
+    it("grows the band past 1920 px by the numbers useHeroPicture places the picture with, and only in the widest layout", () => {
         expect(rules).toContain(
             "max(clamp(400px, 30.56vw, 520px), var(--bd-game-plate, min(100vw, 2880px)) * 0.270833)",
         );
@@ -222,7 +252,7 @@ describe("The hero's stylesheet", () => {
 
     it("starts the text under the plate by half the side padding more than the cover's reach", () => {
         expect(rules).toMatch(
-            /\.bd-game-hero--picture \.bd-game-hero__head \{[^}]*padding-top: calc\(var\(--bd-game-over\) \+ var\(--bd-game-pad\) \/ 2\);/,
+            /\.bd-game-page--picture \{[^}]*--bd-game-text: calc\(var\(--bd-game-over\) \+ var\(--bd-game-pad\) \/ 2\);/,
         );
         expect(rules).toContain("--bd-game-lift: calc(var(--bd-game-band) - var(--bd-game-over));");
     });

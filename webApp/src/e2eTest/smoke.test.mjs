@@ -39,6 +39,7 @@ const pageFiles = [...vectors.fixed, ...Object.keys(vectors.legacy)];
 
 // Records from the fixture data (core/src/apiFixtures): a game with videos, a giveaway, and an event.
 const GAME = "/games/101";
+const FIELD = "header input[type=search]";
 const HOME_HEADING = "Discover your next obsession.";
 // The only keys the app may keep in browser storage.
 const STORAGE_KEYS = [
@@ -585,16 +586,39 @@ function fixtureJourneys() {
         assert.equal(await page.historyLength(), entries + 1, "the earlier address leaves no entry of its own");
     });
 
-    journey("3b. A game's key art that is too small for its band shows nowhere, and the hero closes up on Ink", async (page) => {
+    journey("3b. A game's key art that is too small for its band shows nowhere, and the hero closes up", async (page) => {
         await page.open(GAME);
-        // The fixtures' key art is 300 px wide: neither the band nor the frame can hold it without enlarging it past 1.5.
+        // The fixtures' key art is 300 px wide: a computer's band would enlarge it more than 2 times.
         await page.settle("document.querySelector('.bd-game-hero__picture--none') !== null");
-        assert.equal(await page.evaluate("document.querySelector('.bd-game-hero--picture')"), null);
+        assert.equal(await page.evaluate("document.querySelector('.bd-game-page--picture')"), null);
         assert.equal(
             await page.evaluate("getComputedStyle(document.querySelector('.bd-game-hero__art')).visibility"),
             "hidden",
             "a picture that does not fit stays hidden, though its band is still measured",
         );
+    });
+
+    journey("3c. From 1360 px the side column starts beside a game's title, and under the hero below that", async (page) => {
+        const edges = async () => {
+            const read = `(() => {
+                const box = (selector) => document.querySelector(selector).getBoundingClientRect();
+                const [side, main, trail] = [box(".bd-detail-aside"), box(".bd-detail-main"), box(".bd-breadcrumb")];
+                const [hero, footer] = [box(".bd-game-hero"), box("footer")];
+                return JSON.stringify({ level: side.top - trail.top, width: side.width, gap: side.left - main.right,
+                    column: main.width, clear: footer.top - side.bottom, underHero: side.top - hero.bottom });
+            })()`;
+            return JSON.parse(await page.evaluate(read));
+        };
+        await page.open(GAME);
+        await page.settle("document.querySelector('.bd-game-hero__picture--none') !== null");
+        for (const width of [1360, 1440, 1920]) {
+            await page.resize(width);
+            const wide = await edges();
+            assert.deepEqual([wide.level, wide.width, wide.gap, wide.column], [0, 284, 32, 964], `${width}`);
+            assert.ok(wide.clear > 0, `${width}: the column ends above the footer`);
+        }
+        await page.resize(1359);
+        assert.ok((await edges()).underHero > 0, "under the hero");
     });
 
     journey(
@@ -640,6 +664,27 @@ function fixtureJourneys() {
         await page.key("Enter");
         await page.settle("document.querySelector('main').innerText.includes('No games found')");
     });
+
+    for (const width of [1440, 820]) {
+        journey(
+            `5a. Typing in the header's search leaves a scrolled page where it is, at ${width} px`,
+            async (page) => {
+                await page.open("/", `${SHELVES_WITH_CARDS} === 5`);
+                await page.evaluate("scrollTo(0, 400)");
+                const button = `document.querySelector('header button[aria-label="Search games"]')`;
+                await page.evaluate(`${button} ? ${button}.click() : document.querySelector('${FIELD}').focus()`);
+                await page.settle(`document.activeElement?.matches('${FIELD}')`);
+                // Letters one at a time: a browser scrolls to the field again with every key.
+                for (const letter of "samp") {
+                    await page.send("Input.dispatchKeyEvent", { type: "keyDown", key: letter, text: letter });
+                    await page.send("Input.dispatchKeyEvent", { type: "keyUp", key: letter });
+                }
+                await page.settle(`document.querySelector('${FIELD}').value === "samp"`);
+                assert.equal(await page.evaluate("scrollY"), 400);
+            },
+            { width },
+        );
+    }
 
     journey(
         "5b. At 820 px search is a round button that opens the field, and Back returns to the results with it open",

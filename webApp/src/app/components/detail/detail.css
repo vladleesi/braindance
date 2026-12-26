@@ -5,17 +5,11 @@
  * WebEvent artboards and their phone forms. Loaded with the first detail page, not with Home.
  */
 
-/* Hero: Ink in both themes */
+/* Hero: in the theme's colours on the page's own, with a 1 px line at its end */
 
 .bd-detail-hero {
-    --bd-plate-a: var(--bd-ink-plate-a);
-    --bd-plate-b: var(--bd-ink-plate-b);
-    --bd-plate-c: var(--bd-ink-plate-c);
-    --bd-plate-mark: var(--bd-ink-plate-mark);
-
     position: relative;
-    background: var(--bd-ink);
-    color: var(--bd-ink-text);
+    box-shadow: inset 0 -1px 0 var(--bd-line);
 }
 
 /* Nothing in the hero is clipped: the Share menu hangs below its button, out of the band and over the page. */
@@ -38,29 +32,9 @@
     gap: 8px 16px;
 }
 
-/* Share and Back keep Ink's colours over the hero in both themes. */
-.bd-detail-hero .bd-button--secondary,
-.bd-detail-hero .bd-icon-button--filled {
-    background: var(--bd-ink-control);
-    color: var(--bd-ink-text);
-}
-
 .bd-detail-hero .bd-button--secondary {
     min-height: 48px;
     padding: 0 20px 0 18px;
-}
-
-.bd-detail-hero .bd-button--secondary:not(:disabled):hover,
-.bd-detail-hero .bd-icon-button--filled:hover,
-.bd-detail-hero .bd-icon-button--filled:active {
-    background: var(--bd-ink-control-hover);
-}
-
-/* The hero is Ink in both themes, so the buttons that take the inverse colours take Ink's own inverse. */
-.bd-detail-hero .bd-button--primary,
-.bd-detail-hero .bd-button--inverse {
-    background: var(--bd-ink-text);
-    color: var(--bd-ink);
 }
 
 /* The Share menu opens under its button and extends to the right, so it never leaves the window. */
@@ -97,8 +71,8 @@
     max-width: 100%;
     aspect-ratio: 16 / 9;
     border-radius: var(--bd-radius-image);
-    outline: 1px solid var(--bd-ink-rule);
-    background: var(--bd-ink-surface);
+    outline: 1px solid var(--bd-line);
+    background: var(--bd-surface);
     overflow: hidden;
 }
 
@@ -142,10 +116,6 @@
     gap: 7px;
 }
 
-.bd-detail-hero .bd-tag--outline {
-    color: var(--bd-ink-muted);
-}
-
 /* Facts under the title */
 
 .bd-detail-facts {
@@ -164,7 +134,7 @@
 
 .bd-detail-fact dt {
     font-size: 0.75rem;
-    color: var(--bd-ink-muted);
+    color: var(--bd-muted);
 }
 
 .bd-detail-fact dd {
@@ -177,7 +147,7 @@
 .bd-detail-fact s {
     margin-left: 6px;
     font-weight: 400;
-    color: var(--bd-ink-muted);
+    color: var(--bd-muted);
 }
 
 /* Actions: the sliced button, then what goes with it, then Share. */
@@ -192,7 +162,7 @@
 
 .bd-hero-note {
     font-size: 0.8125rem;
-    color: var(--bd-ink-muted);
+    color: var(--bd-muted);
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -205,19 +175,11 @@
 /* A giveaway that is over: a button that says so and does nothing, at full strength and with no hover. */
 .bd-detail-hero .bd-button.bd-ended-action {
     padding: 0 22px;
-    background: var(--bd-ink-control);
-    color: var(--bd-ink-muted);
+    background: var(--bd-control);
+    color: var(--bd-muted);
     font-size: 0.9375rem;
     opacity: 1;
     cursor: default;
-}
-
-.bd-detail-hero .bd-text-link--right {
-    color: var(--bd-ink-muted);
-}
-
-.bd-detail-hero .bd-text-link--right:hover {
-    color: var(--bd-ink-text);
 }
 
 /* The page under the hero */
@@ -230,29 +192,15 @@
     flex-wrap: wrap;
     align-items: flex-start;
     gap: 48px 32px;
+}
+
+/* The columns fade and not their parent, which has no box where the side column stands beside the hero. */
+.bd-detail-body > * {
     transition: opacity var(--bd-motion) ease;
 }
 
-.bd-detail-body[aria-busy="true"] {
+.bd-detail-body[aria-busy="true"] > * {
     opacity: 0.6;
-}
-
-/* A version switch: a light sweeps across the sections under the hero until the new version shows. The hero's own
-   sweep is in gameHero.css. The visually hidden status keeps its own position: placed in the column, it would add a gap
-   and push the page down. */
-.bd-detail-page--switching .bd-detail-main > :not(.bd-visually-hidden) {
-    position: relative;
-}
-
-.bd-detail-page--switching .bd-detail-main > :not(.bd-visually-hidden)::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: 1;
-    border-radius: var(--bd-radius-image);
-    background: linear-gradient(100deg, transparent 30%, var(--bd-shimmer) 50%, transparent 70%) 0 0 / 300% 100%;
-    pointer-events: none;
-    animation: bd-shimmer 1.1s ease-in-out infinite;
 }
 
 .bd-detail-main {
@@ -322,15 +270,6 @@
 
 .bd-detail-toggle[aria-expanded="true"] svg {
     transform: rotate(180deg);
-}
-
-.bd-highlights {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
 }
 
 .bd-choices {
@@ -882,10 +821,6 @@
 
 /* Loading */
 
-.bd-detail-hero--skeleton .bd-skeleton {
-    background: var(--bd-ink-control);
-}
-
 /* The trail's bar, set in the 24px the loaded trail leaves above the tags on a computer. */
 .bd-detail-skeleton__crumbs {
     width: 260px;
@@ -983,8 +918,8 @@
 
     .bd-detail-facts--ruled {
         padding: 14px 0;
-        border-top: 1px solid var(--bd-ink-rule);
-        border-bottom: 1px solid var(--bd-ink-rule);
+        border-top: 1px solid var(--bd-line);
+        border-bottom: 1px solid var(--bd-line);
     }
 
     .bd-hero-note {

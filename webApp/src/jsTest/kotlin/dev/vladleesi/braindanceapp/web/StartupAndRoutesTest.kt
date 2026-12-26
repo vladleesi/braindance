@@ -14,7 +14,6 @@ import dev.vladleesi.braindanceapp.ui.events.EventDateLabel
 import dev.vladleesi.braindanceapp.ui.events.EventStatus
 import dev.vladleesi.braindanceapp.ui.game.GameBadge
 import dev.vladleesi.braindanceapp.ui.game.GameWebsiteType
-import dev.vladleesi.braindanceapp.ui.game.OverviewHighlight
 import dev.vladleesi.braindanceapp.ui.game.RelatedGame
 import dev.vladleesi.braindanceapp.ui.giveaways.GiveawayItemModel
 import dev.vladleesi.braindanceapp.utils.StoreType
@@ -332,7 +331,6 @@ internal class StartupAndRoutesTest : FacadeTest() {
         GameWebsiteType.entries.forEach { WebsiteKind.valueOf(it.name) }
         StoreType.entries.forEach { StoreKey.valueOf(it.name) }
         GameBadge.Status.entries.forEach { GameStatusKey.valueOf(it.name) }
-        OverviewHighlight.PlayStyle.entries.forEach { PlayStyleKey.valueOf(it.name) }
         assertEquals(GameKind.entries.size, GameKindKey.entries.size)
     }
 

@@ -1,14 +1,16 @@
 // SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import type { BraindanceWeb, GamePage, GameScreen, VersionChip } from "braindance";
-import { type ReactNode, useMemo, useState } from "react";
+import { type ComponentProps, type ReactNode, useMemo, useState } from "react";
 import preview from "#storybook/preview";
 import { AppProvider, useApp } from "../../bridge/AppContext";
 import { EntryProvider } from "../../router/RouterContext";
 import { FakeObservable } from "../../testing/observable";
 import { ShareButton } from "../browse/ShareButton";
 import { ToastProvider } from "../shell/Toast";
+import { classes } from "../ui/classes";
 import { GameHero } from "./GameHero";
+import { useHeroPicture } from "./useHeroPicture";
 import "./detail.css";
 
 const meta = preview.meta({
@@ -95,7 +97,7 @@ function drawn(width: number, height: number, from: string, to: string) {
 }
 
 const keyArt = drawn(1600, 600, "#8a3b52", "#1f6f6a");
-/** A picture too small to span the band at 1440 px: the hero frames it above the text block instead. */
+/** A small picture, which a 1440 px window enlarges 1.6 times and a 1920 px one would more than 2 times. */
 const smallArt = drawn(889, 500, "#8a3b52", "#1f6f6a");
 const coverArt = drawn(204, 272, "#c47b3b", "#3b4f8a");
 
@@ -167,7 +169,7 @@ function Hero({
     const page = game({ versions: chips, ...overrides });
     return (
         <Providers>
-            <GameHero
+            <HeroPage
                 game={page}
                 crumbs={[
                     { label: "Home", to: "/" },
@@ -187,6 +189,16 @@ function Hero({
                 onSelectVersion={(chip) => setChosen(chip.id)}
             />
         </Providers>
+    );
+}
+
+/** The page around the hero, which holds its sizes and its picture. */
+function HeroPage(props: Omit<ComponentProps<typeof GameHero>, "picture">) {
+    const picture = useHeroPicture(props.game.backdrop);
+    return (
+        <div className={classes("bd-game-page", picture.shown && "bd-game-page--picture")} style={picture.style}>
+            <GameHero {...props} picture={picture} />
+        </div>
     );
 }
 
@@ -265,8 +277,8 @@ export const LongTitle = meta.story({
     ),
 });
 
-/** A picture too small to span the band is framed above the text block, as wide as the block, with rounded corners. */
-export const FramedPicture = meta.story({
+/** A small picture fills the plate from edge to edge. In a window it is too small for, the hero shows none. */
+export const SmallPicture = meta.story({
     render: () => <Hero library="OnWishlist" editions={2} overrides={{ backdrop: smallArt }} />,
 });
 
@@ -308,12 +320,12 @@ export const EarlyAccessRemake = meta.story({
     ),
 });
 
-/** Without key art the hero closes up on plain Ink, and without a cover its space holds a plate. */
+/** Without key art the hero closes up, and without a cover its space holds a plate. */
 export const NoPictureNoCover = meta.story({
     render: () => <Hero library="Playing" lists={2} editions={2} overrides={{ backdrop: null, cover: null }} />,
 });
 
-/** A cover without key art: the hero closes up on Ink and the cover keeps its place. */
+/** A cover without key art: the hero closes up and the cover keeps its place. */
 export const NoPicture = meta.story({
     render: () => <Hero library="Playing" lists={2} editions={2} overrides={{ backdrop: null }} />,
 });

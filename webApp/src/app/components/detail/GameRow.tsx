@@ -169,20 +169,20 @@ export function GameRow({
     const inCollection = kind === "InCollection";
     const statusLabel = status ? strings.libraryNotice.status[status] : gameStrings.addToCollection;
     // Only a choice not yet made is sliced. A state is never, and being on the wishlist is not a choice of status.
-    let whiteIcon: IconName = "plus";
-    let whiteText: string = gameStrings.addToCollection;
-    let whiteName: string = words.chooseStatus;
+    let choiceIcon: IconName = "plus";
+    let choiceText: string = gameStrings.addToCollection;
+    let choiceName: string = words.chooseStatus;
     if (inCollection) {
-        whiteIcon = status ? statusIcons[status] : "check";
-        whiteText = statusLabel;
-        whiteName = words.inCollection(statusLabel);
+        choiceIcon = status ? statusIcons[status] : "check";
+        choiceText = statusLabel;
+        choiceName = words.inCollection(statusLabel);
     }
-    const whiteClass = classes("bd-game-pill", "bd-game-pill--white", !inCollection && "bd-game-pill--add");
+    const choiceClass = classes("bd-game-pill", "bd-game-pill--inverse", !inCollection && "bd-game-pill--add");
     const wished = kind === "OnWishlist";
-    const whiteContent = (
+    const choiceContent = (
         <>
-            <Icon name={whiteIcon} size={18} strokeWidth={whiteIcon === "plus" ? 2 : 1.8} />
-            <span>{whiteText}</span>
+            <Icon name={choiceIcon} size={18} strokeWidth={choiceIcon === "plus" ? 2 : 1.8} />
+            <span>{choiceText}</span>
             <Icon name="chevronDown" size={16} strokeWidth={2} />
         </>
     );
@@ -190,21 +190,21 @@ export function GameRow({
         <div className="bd-game-row">
             <div className="bd-game-row__pills">
                 {signedOut ? (
-                    <Link to={signIn} className={whiteClass}>
-                        {whiteContent}
+                    <Link to={signIn} className={choiceClass}>
+                        {choiceContent}
                     </Link>
                 ) : (
                     <button
                         ref={white}
                         type="button"
-                        className={whiteClass}
-                        aria-label={whiteName}
+                        className={choiceClass}
+                        aria-label={choiceName}
                         aria-haspopup="dialog"
                         aria-expanded={isOpen("status")}
                         onClick={(event) => open(event.currentTarget, "status")}
                         {...intent}
                     >
-                        {whiteContent}
+                        {choiceContent}
                     </button>
                 )}
                 {!inCollection &&

@@ -26,9 +26,13 @@ The Braindance API is versioned and released separately.
   now and Most anticipated. A note says Braindance is in alpha, and stays closed once you close it.
 - A game's page has a new top, with the title, the date, and your button under the picture. Wishlist works in place, and
   its heart fills pink. Add to collection stays while a game is only on your wishlist.
-- The picture at the top of a game's page moves as soon as you scroll, and the column with Where to buy, Time to beat,
-  and About scrolls with the page every time.
-- On monitors wider than 1920 px, that picture grows with the window.
+- The picture at the top of a game's page moves as soon as you scroll, and the column with Time to beat, Where to buy,
+  and About scrolls with the page every time. On a wide screen that column starts beside the game's title.
+- On monitors wider than 1920 px, that picture grows with the window. Old games' squarer screenshots fill its whole
+  width too.
+- Typing in the header's search no longer scrolls the page up.
+- In the light theme, the top of a game, event, or giveaway page is light too. A thin line now ends it in both themes.
+- A game's Overview starts right under its title. The game's themes are listed in About.
 - Event pictures load at the size your screen needs, so Home and Events use much less data.
 - Giveaway cards say what kind each one is and when it ends tomorrow. A giveaway that has ended links to the current
   ones, and an event without a picture shows its date as a large number.

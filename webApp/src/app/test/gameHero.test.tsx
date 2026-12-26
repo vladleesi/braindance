@@ -209,35 +209,40 @@ describe("A game's hero", () => {
             await openGame({ summary: "A swordsman has sixty-six days to live.", storyline: "Sixty-six days." });
             const headings = [...document.querySelectorAll(".bd-detail-main h2")].map((heading) => heading.textContent);
             expect(headings.slice(0, 2)).toEqual([gameStrings.overview, gameStrings.media]);
-            expect(headings.indexOf(gameStrings.whereToBuy)).toBeGreaterThan(headings.indexOf(gameStrings.media));
-            expect(headings.indexOf(gameStrings.storyline)).toBeGreaterThan(headings.indexOf(gameStrings.about));
+            expect(headings.slice(2, 5)).toEqual([gameStrings.timeToBeat, gameStrings.whereToBuy, gameStrings.about]);
+            expect(headings[5]).toBe(gameStrings.storyline);
         });
 
-        it("keeps the rail beside the main column on a computer, in the order where to buy, time to beat, about", async () => {
+        it("keeps the rail beside the main column on a computer, in the order time to beat, where to buy, about", async () => {
             await openGame();
             const headings = [...document.querySelectorAll(".bd-detail-aside h2")].map(
                 (heading) => heading.textContent,
             );
-            expect(headings).toEqual([gameStrings.whereToBuy, gameStrings.timeToBeat, gameStrings.about]);
+            expect(headings).toEqual([gameStrings.timeToBeat, gameStrings.whereToBuy, gameStrings.about]);
             expect(document.querySelector(".bd-detail-main .bd-rail-card")).toBeNull();
         });
     });
 });
 
 describe("The page body's labels and numbers", () => {
-    it("draws the facts the overview leads with as outline tags in a list", async () => {
+    it("keeps tags out of the overview, and names the modes, perspective and themes in the About card", async () => {
         await openGame({
-            highlights: [
-                { kind: { name: "MainStory" }, hours: 38, name: null, playStyle: null },
-                { kind: { name: "Mode" }, hours: null, name: "Open world", playStyle: null },
+            summary: "A swordsman has sixty-six days to live.",
+            facts: [
+                { label: { name: "Modes" }, value: "Single player" },
+                { label: { name: "Perspective" }, value: "Third person" },
+                { label: { name: "Themes" }, value: "Action, Open world" },
             ],
         });
-        const list = document.querySelector(".bd-highlights") as HTMLElement;
-        expect(list.tagName).toBe("UL");
-        const items = [...list.querySelectorAll("li")];
-        expect(items.map((item) => item.textContent)).toEqual([gameStrings.mainStory(38), "Open world"]);
-        for (const item of items) expect(item.querySelector(".bd-tag--outline")).toBeTruthy();
-        expect(document.querySelector(".bd-highlight")).toBeNull();
+        expect(document.querySelector(".bd-game-overview")?.textContent).toContain("sixty-six days");
+        expect(document.querySelector(".bd-game-overview .bd-tag")).toBeNull();
+        const rows = [...document.querySelectorAll(".bd-about-facts__row")].map((row) => row.textContent);
+        expect(rows).toEqual(["ModesSingle player", "PerspectiveThird person", "ThemesAction, Open world"]);
+    });
+
+    it("has no overview for a game without a description", async () => {
+        await openGame({ summary: null });
+        expect(document.querySelector(".bd-game-overview")).toBeNull();
     });
 
     it("marks a video's still with an Ink YouTube tag that screen readers skip, and a screenshot with none", async () => {

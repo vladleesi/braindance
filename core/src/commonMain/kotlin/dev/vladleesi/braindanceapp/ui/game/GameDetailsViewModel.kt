@@ -304,6 +304,7 @@ private fun GameItem.toPageDetails(
             genres = genres.orEmpty().mapNotNull { it.name },
             mainStorySeconds = timeToBeat?.hastily,
         ),
+    themes = themes.names(),
     // The same size and URL the cards request: the file is usually already in the disk cache (the browser's HTTP
     // cache on Web) from the card that opened the screen, and the original (about 9x the bytes) is never
     // downloaded or decoded.
@@ -539,6 +540,8 @@ data class GameDetails(
     val playTimes: GamePlayTimes? = null,
     val badges: List<GameBadge> = emptyList(),
     val overview: List<OverviewHighlight> = emptyList(),
+    /** Every theme's name, such as "Open world"; empty when the API has none. */
+    val themes: List<String> = emptyList(),
     /** An adult game, whose images and description the API withholds. */
     val isAdult: Boolean = false,
     val websiteLinks: GameWebsiteLinks = GameWebsiteLinks(),

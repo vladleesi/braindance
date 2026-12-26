@@ -18,6 +18,7 @@ import {
     SimilarGames,
     Storyline,
 } from "../components/detail/GameSections";
+import { useHeroPicture } from "../components/detail/useHeroPicture";
 import { ErrorBoundary } from "../components/shell/ErrorBoundary";
 import { useToast } from "../components/shell/Toast";
 import type { Crumb } from "../components/ui/Breadcrumb";
@@ -85,6 +86,7 @@ function GameContent({ game, view, holder }: { game: GameDetails; view: GameView
     const { overlay, open, close } = useOverlay();
     const toast = useToast();
     const phone = usePhoneLayout();
+    const picture = useHeroPicture(game.backdrop);
     const [selected, setSelected] = useState(0);
     const [autoplay, setAutoplay] = useState(false);
     const index = selected < game.media.length ? selected : 0;
@@ -148,14 +150,24 @@ function GameContent({ game, view, holder }: { game: GameDetails; view: GameView
         />
     ) : undefined;
     const rail = hasRail(game) ? <GameRail game={game} /> : null;
-    const overview = (game.summary || game.highlights.length > 0 || game.adult) && <Overview game={game} />;
+    const overview = (game.summary || game.adult) && <Overview game={game} />;
     const media = game.media.length > 0 && (
         <MediaSection game={game} selected={index} onSelect={setSelected} onOpen={openViewer} />
     );
     return (
-        <div className={classes("bd-detail-page", switching && "bd-detail-page--switching")}>
+        <div
+            className={classes(
+                "bd-detail-page",
+                "bd-game-page",
+                picture.shown && "bd-game-page--picture",
+                rail && !phone && "bd-game-page--side",
+                switching && "bd-detail-page--switching",
+            )}
+            style={picture.style}
+        >
             <GameHero
                 game={game}
+                picture={picture}
                 crumbs={gameCrumbs(app.routes, from, game.name)}
                 share={share}
                 screen={holder}
@@ -201,7 +213,7 @@ function GameContent({ game, view, holder }: { game: GameDetails; view: GameView
 
 /**
  * The page under the hero: the main column and, on a computer, the side rail, which scrolls with the page like the rest
- * of it.
+ * of it. From 1360 px the rail stands beside the hero's text too.
  */
 function GameBody({ main, aside, busy }: { main: ReactNode; aside?: ReactNode; busy: boolean }) {
     return (
@@ -236,7 +248,14 @@ function gameCrumbs(
 function GameSkeleton() {
     const phone = usePhoneLayout();
     return (
-        <div className="bd-detail-page">
+        <div
+            className={classes(
+                "bd-detail-page",
+                "bd-game-page",
+                "bd-game-page--picture",
+                !phone && "bd-game-page--side",
+            )}
+        >
             <GameHeroSkeleton />
             <div className="bd-detail-body">
                 <div className="bd-detail-main">

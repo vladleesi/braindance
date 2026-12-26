@@ -215,24 +215,6 @@ export const libraryHeroAddToWishlist = "Add to wishlist";
 
 export const libraryHeroFailed = "Your library could not be loaded. Try again";
 
-export const overviewCoOp = "Co-op";
-
-export const overviewCoOpSplitScreen = "Co-op / Split-screen";
-
-export function overviewMainStory(arg1: number): string {
-    return `Main story ~${String(arg1)} h`;
-}
-
-export const overviewMmo = "MMO";
-
-export const overviewMultiplayer = "Multiplayer";
-
-export const overviewSolo = "Single-player";
-
-export const overviewSoloMultiplayer = "Solo & multiplayer";
-
-export const overviewSplitScreen = "Split-screen";
-
 export const overviewTitle = "Overview";
 
 export const statusAlpha = "Alpha";

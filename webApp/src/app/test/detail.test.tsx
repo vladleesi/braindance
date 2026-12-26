@@ -639,7 +639,7 @@ describe("Game page", () => {
         expect(document.querySelectorAll(".bd-picture")).toHaveLength(2);
     });
 
-    it("closes the hero up on plain Ink without key art, and the cover stays the cover alone", async () => {
+    it("closes the hero up without key art, and the cover stays the cover alone", async () => {
         const fake = fakeApp();
         const cover = igdbCover("hero");
         startWith(
@@ -651,23 +651,23 @@ describe("Game page", () => {
 
         // The cover no longer stands in as the picture (LIB-058): the hero has no picture and no fade.
         expect(document.querySelector(".bd-game-hero__art")).toBeNull();
-        expect(document.querySelector(".bd-game-hero--picture")).toBeNull();
+        expect(document.querySelector(".bd-game-page--picture")).toBeNull();
         expect(document.querySelectorAll(".bd-picture")).toHaveLength(1);
         expect(screen.getByRole("img", { name: "Phantom Blade Zero cover" })).toBeTruthy();
     });
 
-    it("draws the key art behind the title, and closes up on Ink once it cannot load after one more try", async () => {
+    it("draws the key art behind the title, and closes up once it cannot load after one more try", async () => {
         const fake = fakeApp();
         startWith(fake, "openGame", gameView(DetailPhase.Ready, gamePage()));
         await renderApp("/games/42", fake);
         const art = () => document.querySelector(".bd-game-hero__art") as HTMLImageElement | null;
         expect(art()?.getAttribute("src")).toBe("https://images.test/backdrop.jpg");
-        expect(document.querySelector(".bd-game-hero--picture")).toBeTruthy();
+        expect(document.querySelector(".bd-game-page--picture")).toBeTruthy();
         fireEvent.error(art() as HTMLImageElement);
         expect(art(), "asked for once more").toBeTruthy();
         fireEvent.error(art() as HTMLImageElement);
         expect(art()).toBeNull();
-        expect(document.querySelector(".bd-game-hero--picture")).toBeNull();
+        expect(document.querySelector(".bd-game-page--picture")).toBeNull();
         expect(screen.getByRole("heading", { level: 1, name: "Phantom Blade Zero" })).toBeTruthy();
     });
 

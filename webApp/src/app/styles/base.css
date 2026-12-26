@@ -20,6 +20,12 @@ html {
     text-size-adjust: 100%;
 }
 
+/* The header is always in view, and it stands in the room kept for itself. With that room a browser scrolls the page up
+   to bring a focused header field out of it, again with every letter typed. */
+html:has(.bd-header :focus) {
+    scroll-padding-top: 0;
+}
+
 body {
     margin: 0;
     min-height: 100vh;

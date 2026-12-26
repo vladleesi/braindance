@@ -87,31 +87,12 @@ export function ClampedText({ text }: { text: string }) {
     );
 }
 
-/** The overview: the summary, the facts it leads with, and the note that an adult game hides its description. */
+/** The overview, on the hero's two columns: the summary, and the note that an adult game hides its description. */
 export function Overview({ game }: { game: GamePage }) {
-    const highlights = game.highlights.map((highlight) => {
-        switch (highlight.kind.name) {
-            case "PlayStyle":
-                return highlight.playStyle ? gameStrings.playStyles[highlight.playStyle.name] : "";
-            case "MainStory":
-                return gameStrings.mainStory(highlight.hours ?? 0);
-            default:
-                return highlight.name ?? "";
-        }
-    });
     return (
-        <DetailSection title={gameStrings.overview} className="bd-detail-section--text">
+        <DetailSection title={gameStrings.overview} className="bd-game-overview">
             {game.adult && <p className="bd-detail-prose">{gameStrings.adultHidden}</p>}
             {game.summary && <ClampedText text={game.summary} />}
-            {highlights.some(Boolean) && (
-                <ul className="bd-highlights" aria-label={gameStrings.overview}>
-                    {highlights.filter(Boolean).map((text) => (
-                        <li key={text}>
-                            <Tag>{text}</Tag>
-                        </li>
-                    ))}
-                </ul>
-            )}
         </DetailSection>
     );
 }
@@ -394,22 +375,9 @@ export function SimilarGames({ similar }: { similar: GameShelf<GameCard> }) {
     );
 }
 
-/** The rail: where to buy, time to beat, and the facts with the game's links. Each shows only with something in it. */
+/** The rail: time to beat, where to buy, and the facts with the game's links. Each shows only with something in it. */
 export function GameRail({ game }: { game: GamePage }) {
     const cards = [];
-    if (game.stores.length > 0) {
-        cards.push(
-            <RailCard key="stores" title={gameStrings.whereToBuy}>
-                <div className="bd-pills">
-                    {game.stores.map((store) => (
-                        <PillLink key={store.url} href={store.url} kind="store">
-                            {store.name}
-                        </PillLink>
-                    ))}
-                </div>
-            </RailCard>,
-        );
-    }
     if (game.playTimes.length > 0) {
         cards.push(
             <RailCard key="time" title={gameStrings.timeToBeat}>
@@ -429,6 +397,19 @@ export function GameRail({ game }: { game: GamePage }) {
                         {gameStrings.basedOn(game.playTimeSamples, game.playTimeSamplesText)}
                     </span>
                 )}
+            </RailCard>,
+        );
+    }
+    if (game.stores.length > 0) {
+        cards.push(
+            <RailCard key="stores" title={gameStrings.whereToBuy}>
+                <div className="bd-pills">
+                    {game.stores.map((store) => (
+                        <PillLink key={store.url} href={store.url} kind="store">
+                            {store.name}
+                        </PillLink>
+                    ))}
+                </div>
             </RailCard>,
         );
     }

@@ -16,6 +16,7 @@
     --bd-control: #1b202b;
     --bd-control-hover: #262c39;
     --bd-line: #262c39;
+    --bd-outline: #39414f;
     --bd-divider: #38404e;
     --bd-text: #f4f6fa;
     --bd-muted: #a9b1c2;
@@ -33,14 +34,13 @@
     --bd-danger: #ff7a7a;
     --bd-on-danger: #0a0d14;
     --bd-success: #009f6b;
-    --bd-on-success: #0a0d14;
     --bd-menu-shadow: 0 16px 40px rgb(4 6 10 / 35%);
     /* Google's dark sign-in button, and its light one below, whose colours its branding guidelines fix. */
     --bd-google-fill: #131314;
     --bd-google-stroke: #8e918f;
     --bd-google-text: #e3e3e3;
 
-    /* The same in both themes: the hero and labels over artwork stay Ink. */
+    /* The same in both themes: the Home and About banners and what stands on artwork stay Ink. */
     --bd-ink: #0a0d14;
     --bd-ink-text: #f4f6fa;
     --bd-ink-muted: #a9b1c2;
@@ -95,6 +95,7 @@
     --bd-control: #e8ebf1;
     --bd-control-hover: #dadfe8;
     --bd-line: #d5dae3;
+    --bd-outline: #bfc6d2;
     --bd-divider: #c2c8d4;
     --bd-text: #0a0d14;
     --bd-muted: #586174;

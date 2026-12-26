@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: LicenseRef-All-Rights-Reserved */
 
-/* The trail in a hero, in Ink's colours in both themes. Pages without a hero use the running head instead. */
+/* The trail in a hero, in the theme's colours. Pages without a hero use the running head instead. */
 
 .bd-breadcrumb ol {
     margin: 0;
@@ -11,21 +11,16 @@
     align-items: center;
     gap: 8px;
     font-size: 0.8125rem;
-    color: var(--bd-ink-muted);
+    color: var(--bd-muted);
 }
 
 .bd-breadcrumb .bd-text-link {
     min-height: 44px;
     font-size: inherit;
     font-weight: 400;
-    color: var(--bd-ink-muted);
-}
-
-.bd-breadcrumb .bd-text-link:hover,
-.bd-breadcrumb__current {
-    color: var(--bd-ink-text);
 }
 
 .bd-breadcrumb__current {
+    color: var(--bd-text);
     font-weight: 500;
 }

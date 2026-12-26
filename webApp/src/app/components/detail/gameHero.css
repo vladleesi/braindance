@@ -4,23 +4,20 @@
  * A game's hero. Values follow the WebHeroSpec, WebGameHeroV2 and WebMGameHeroV2 artboards. The giveaway and event
  * heroes keep detail.css's. Loaded with the game page only.
  *
- * The hero is Ink in both themes. The picture is a plate: hard edges, with no shade, fade or scrim, and nothing printed
- * on it. Only the cover stands on it, and on phones Back and Share on their own plates. Every word starts under it.
+ * The hero follows the theme on the page's own colour, and a 1 px line ends it. The picture is a plate: hard edges, with
+ * no shade, fade or scrim, and nothing printed on it. Only the cover stands on it, and on phones Back and Share on their
+ * own dark plates, which keep Ink's colours because they stand on art. Every word starts under it.
  * Its stacking context holds the picture (-2), so the cover, the text, and the buttons sit above it.
  */
 
-.bd-game-hero {
-    --bd-plate-a: var(--bd-ink-plate-a);
-    --bd-plate-b: var(--bd-ink-plate-b);
-    --bd-plate-c: var(--bd-ink-plate-c);
-    --bd-plate-mark: var(--bd-ink-plate-mark);
-
+/* The page's own sizes, which the hero, Overview and the side column share. */
+.bd-game-page {
     /* The hero scaling guide, from 1280 px. The picture's band is a share of the window's width within the class's
        limits, and never taller than the window less 349 px (but at least 200), so the title and the buttons stay on the
-       first screen. Past 1920 px it grows with --bd-game-plate, the picture's width, which GameHero sets once the file
+       first screen. Past 1920 px it grows with --bd-game-plate, the picture's width, which the page sets once the file
        has loaded, and keeps the shape of 1920 × 520. The cover starts --bd-game-over above the band's end, and the text
        starts half the side padding under it. Narrower classes follow below. The padding, the cover's width and the gap
-       are read by GameHero to place a framed picture, so they are plain pixel lengths. */
+       are read by useHeroPicture to place a framed picture, so they are plain pixel lengths. */
     --bd-game-band: min(
         max(clamp(400px, 30.56vw, 520px), var(--bd-game-plate, min(100vw, 2880px)) * 0.270833),
         max(200px, 100vh - 349px)
@@ -36,17 +33,26 @@
     /* How far the parallax moves the picture: 45% of the band. */
     --bd-game-drift: calc(var(--bd-game-band) * 0.45);
     --bd-game-lift: 32px;
+    /* How far under the cover's top the text starts: level with it, or half the side padding under a picture. */
+    --bd-game-text: 0px;
+}
+
+.bd-game-hero {
+    /* The plate of a game without a cover is dark in both themes, as the boards draw it. */
+    --bd-plate-a: var(--bd-ink-plate-a);
+    --bd-plate-b: var(--bd-ink-plate-b);
+    --bd-plate-c: var(--bd-ink-plate-c);
+    --bd-plate-mark: var(--bd-ink-plate-mark);
 
     position: relative;
     isolation: isolate;
     overflow-x: clip;
-    background: var(--bd-ink);
-    color: var(--bd-ink-text);
+    box-shadow: inset 0 -1px 0 var(--bd-line);
 }
 
 /* 900 to 1279 px: tablets on their side and small windows. */
 @media (width < 80em) {
-    .bd-game-hero {
+    .bd-game-page {
         --bd-game-band: min(clamp(340px, 34vw, 420px), max(200px, 100vh - 349px));
         --bd-game-grows: 0;
         --bd-game-over: 120px;
@@ -61,7 +67,7 @@
 
 /* 600 to 899 px: tablets upright. */
 @media (width < 56.25em) {
-    .bd-game-hero {
+    .bd-game-page {
         --bd-game-band: min(clamp(300px, 42vw, 380px), max(200px, 100vh - 349px));
         --bd-game-over: 100px;
         --bd-game-pad: 24px;
@@ -73,12 +79,15 @@
     }
 }
 
-.bd-game-hero--picture {
+.bd-game-page--picture {
     --bd-game-lift: calc(var(--bd-game-band) - var(--bd-game-over));
+    --bd-game-text: calc(var(--bd-game-over) + var(--bd-game-pad) / 2);
+    /* The cover's edge on the picture, in the page's colour, so the plate does not run into its corners. */
+    --bd-game-cover-edge: 0 0 0 4px var(--bd-bg);
 }
 
 /* The picture's band. Its height comes from the window and never from the hero's content, so the picture holds still
-   while "+N more" opens a row, and what runs past the band sits on Ink. */
+   while "+N more" opens a row, and what runs past the band sits on the page's colour. */
 .bd-game-hero__band {
     position: absolute;
     z-index: -2;
@@ -92,8 +101,7 @@
     visibility: hidden;
 }
 
-/* The picture's box, which GameHero places once the file has loaded: across the band, or as a frame the width of the
-   text block. The image stays hidden until it is placed. */
+/* The picture's box, which GameHero places across the band once the file has loaded. The image stays hidden until then. */
 .bd-game-hero__picture {
     position: absolute;
     top: 0;
@@ -103,8 +111,9 @@
     overflow: hidden;
 }
 
-.bd-game-hero__picture--frame {
-    border-radius: var(--bd-radius-image);
+/* While the file loads, a plate shows where it will be. The dark theme's plate is the page's own colour. */
+:root[data-theme="light"] .bd-game-hero__picture {
+    background: var(--bd-skeleton);
 }
 
 /* In a window wider than 1.5 times its image the picture stops, centred, with hard sides and rounded bottom corners. */
@@ -172,32 +181,27 @@
     flex-direction: column;
 }
 
-.bd-game-cover {
+.bd-game-cover,
+.bd-game-skeleton__cover {
     flex: none;
     display: block;
     width: var(--bd-game-cover-width);
     height: var(--bd-game-cover-height);
     border-radius: var(--bd-radius-image);
-    background: var(--bd-ink-control);
-    object-fit: cover;
-    box-shadow: 0 0 0 1px rgb(244 246 250 / 14%);
 }
 
-/* Where it stands on the picture the cover has a 4 px edge of Ink, so the plate does not run into its corners. */
-.bd-game-hero--picture .bd-game-cover {
+.bd-game-cover {
+    background: var(--bd-control);
+    object-fit: cover;
     box-shadow:
-        0 0 0 1px rgb(244 246 250 / 14%),
-        0 0 0 4px var(--bd-ink);
+        0 0 0 1px color-mix(in srgb, var(--bd-text) 14%, transparent),
+        var(--bd-game-cover-edge, 0 0 transparent);
 }
 
 .bd-game-hero__head {
     display: flex;
     flex-direction: column;
-}
-
-/* With a picture the text starts under it: the cover's reach into the plate, and half the side padding more. */
-.bd-game-hero--picture .bd-game-hero__head {
-    padding-top: calc(var(--bd-game-over) + var(--bd-game-pad) / 2);
+    padding-top: var(--bd-game-text);
 }
 
 .bd-game-hero__headline {
@@ -208,22 +212,12 @@
 
 .bd-game-hero .bd-breadcrumb {
     min-width: 0;
-    font-size: 0.8125rem;
-}
-
-.bd-game-hero .bd-breadcrumb .bd-text-link,
-.bd-game-hero .bd-breadcrumb li {
-    color: var(--bd-ink-muted);
 }
 
 .bd-game-hero .bd-breadcrumb .bd-text-link {
     display: inline-flex;
     align-items: center;
     min-height: 24px;
-}
-
-.bd-game-hero .bd-breadcrumb .bd-text-link:hover {
-    color: var(--bd-ink-text);
 }
 
 .bd-game-title {
@@ -251,15 +245,21 @@
 
 .bd-game-origin {
     font-size: 0.9375rem;
-    color: var(--bd-ink-muted);
+    color: var(--bd-muted);
 }
 
-.bd-game-origin a {
-    color: var(--bd-ink-text);
-    font-weight: 600;
+.bd-game-origin a,
+.bd-game-note a,
+.bd-game-lists a {
+    color: var(--bd-text);
+    font-weight: 500;
     text-decoration: underline;
     text-decoration-thickness: 1px;
     text-underline-offset: 4px;
+}
+
+.bd-game-origin a {
+    font-weight: 600;
 }
 
 .bd-game-tags {
@@ -268,14 +268,9 @@
     gap: 8px;
 }
 
-/* An outline tag's own colour is the page's muted one, which on Ink is unreadable in the light theme. The status tags
-   are the hero's text colour, and the genres are its muted one. */
+/* The status tags are the text colour. The genres keep the outline tag's own muted one. */
 .bd-game-tags .bd-tag {
-    color: var(--bd-ink-text);
-}
-
-.bd-game-genres .bd-tag {
-    color: var(--bd-ink-muted);
+    color: var(--bd-text);
 }
 
 /* What is under the title: the date and developer, the editions, your row, and the facts. */
@@ -305,14 +300,14 @@
     font-weight: 600;
     letter-spacing: 0.16em;
     text-transform: uppercase;
-    color: var(--bd-ink-muted);
+    color: var(--bd-muted);
     overflow-wrap: anywhere;
 }
 
 .bd-game-strap__rule {
     flex: 1 0 24px;
     height: 2px;
-    background: var(--bd-ink-rule);
+    background: var(--bd-line);
 }
 
 /*
@@ -338,7 +333,7 @@
 }
 
 .bd-game-score + .bd-game-score {
-    border-left: 1px solid var(--bd-ink-rule);
+    border-left: 1px solid var(--bd-line);
 }
 
 .bd-game-score:last-child {
@@ -355,7 +350,7 @@
     width: min-content;
     font-size: 0.75rem;
     line-height: 1.3;
-    color: var(--bd-ink-muted);
+    color: var(--bd-muted);
     text-transform: lowercase;
 }
 
@@ -365,10 +360,10 @@
     flex: none;
     height: 24px;
     padding: 0 9px;
-    border: 1px solid var(--bd-ink-line);
+    border: 1px solid var(--bd-outline);
     border-radius: var(--bd-radius-pill);
     background: transparent;
-    color: var(--bd-ink-text);
+    color: var(--bd-text);
     font: inherit;
     font-size: 0.75rem;
     font-weight: 600;
@@ -378,7 +373,7 @@
 }
 
 .bd-game-more:hover {
-    background: var(--bd-ink-control);
+    background: var(--bd-control);
 }
 
 /* The pill's hit frame is 44 px tall without making its line taller. */
@@ -413,8 +408,8 @@
     height: 36px;
     padding: 0 14px;
     border-radius: var(--bd-radius-pill);
-    background: var(--bd-ink-control);
-    color: var(--bd-ink-text);
+    background: var(--bd-control);
+    color: var(--bd-text);
     font-size: 0.8125rem;
     font-weight: 500;
     display: inline-flex;
@@ -424,12 +419,12 @@
 }
 
 .bd-game-edition:hover {
-    background: var(--bd-ink-control-hover);
+    background: var(--bd-control-hover);
 }
 
 .bd-game-edition.is-selected {
     background: transparent;
-    box-shadow: inset 0 0 0 1.5px var(--bd-ink-text);
+    box-shadow: inset 0 0 0 1.5px var(--bd-text);
     font-weight: 600;
     cursor: default;
 }
@@ -450,7 +445,7 @@
 .bd-game-edition__detail {
     flex: none;
     font-weight: 400;
-    color: var(--bd-ink-muted);
+    color: var(--bd-muted);
 }
 
 /* Platforms and genres */
@@ -468,7 +463,8 @@
     overflow-wrap: anywhere;
 }
 
-.bd-game-platforms .bd-game-more {
+.bd-game-platforms .bd-game-more,
+.bd-game-lists .bd-game-more {
     margin-left: 6px;
     vertical-align: 1px;
 }
@@ -479,7 +475,7 @@
     gap: 6px;
 }
 
-/* Your row: pills 44 px tall. One white button, then the tonal ones. */
+/* Your row: pills 44 px tall. One in the inverse colours, then the tonal ones. */
 .bd-game-row {
     display: flex;
     flex-direction: column;
@@ -502,8 +498,8 @@
     padding: 6px 16px 6px 12px;
     border: 0;
     border-radius: var(--bd-radius-pill);
-    background: var(--bd-ink-control);
-    color: var(--bd-ink-text);
+    background: var(--bd-control);
+    color: var(--bd-text);
     font: inherit;
     font-size: 0.875rem;
     font-weight: 500;
@@ -517,8 +513,9 @@
     text-decoration: none;
 }
 
-.bd-game-pill:hover {
-    background: var(--bd-ink-control-hover);
+.bd-game-pill:hover,
+.bd-game-pill[aria-expanded="true"] {
+    background: var(--bd-control-hover);
 }
 
 .bd-game-pill svg {
@@ -526,28 +523,24 @@
 }
 
 .bd-game-pill > svg:first-child {
-    color: var(--bd-ink-muted);
+    color: var(--bd-muted);
 }
 
-.bd-game-pill[aria-expanded="true"] {
-    background: var(--bd-ink-control-hover);
-}
-
-.bd-game-pill--white {
+.bd-game-pill--inverse {
     padding: 6px 12px 6px 14px;
     gap: 8px;
-    background: var(--bd-ink-text);
-    color: var(--bd-ink);
+    background: var(--bd-inverse);
+    color: var(--bd-inverse-text);
     font-weight: 600;
 }
 
-.bd-game-pill--white > svg:first-child {
+.bd-game-pill--inverse > svg:first-child {
     color: inherit;
 }
 
-.bd-game-pill--white:hover,
-.bd-game-pill--white[aria-expanded="true"] {
-    background: rgb(244 246 250 / 88%);
+.bd-game-pill--inverse:hover,
+.bd-game-pill--inverse[aria-expanded="true"] {
+    background: color-mix(in srgb, var(--bd-inverse) 88%, transparent);
 }
 
 /* The sliced one: only "Add to collection", the choice not yet made, wears the trail. It leaves 6px for it. A status
@@ -594,7 +587,7 @@
     width: 196px;
     height: 44px;
     border-radius: var(--bd-radius-pill);
-    background: var(--bd-ink-control);
+    background: var(--bd-control);
 }
 
 .bd-game-wait--short {
@@ -607,20 +600,12 @@
     gap: 6px;
     font-size: 0.8125rem;
     line-height: 20px;
-    color: var(--bd-ink-muted);
+    color: var(--bd-muted);
 }
 
 .bd-game-note__icon {
     flex: none;
     margin-top: 2px;
-}
-
-.bd-game-note a {
-    color: var(--bd-ink-text);
-    font-weight: 500;
-    text-decoration: underline;
-    text-decoration-thickness: 1px;
-    text-underline-offset: 4px;
 }
 
 /* Share, in the row on a computer. */
@@ -629,38 +614,19 @@
     min-height: 44px;
     padding: 0 16px 0 12px;
     border-radius: var(--bd-radius-pill);
-    background: var(--bd-ink-control);
-    color: var(--bd-ink-text);
     font-size: 0.875rem;
     font-weight: 500;
 }
 
-.bd-game-row .bd-share > .bd-button:hover {
-    background: var(--bd-ink-control-hover);
-}
-
 .bd-game-row .bd-share > .bd-button svg {
-    color: var(--bd-ink-muted);
+    color: var(--bd-muted);
 }
 
 /* On your lists: the first two names as links, then +N more, which opens the rest in place. */
 .bd-game-lists {
     font-size: 0.8125rem;
     line-height: 24px;
-    color: var(--bd-ink-muted);
-}
-
-.bd-game-lists a {
-    color: var(--bd-ink-text);
-    font-weight: 500;
-    text-decoration: underline;
-    text-decoration-thickness: 1px;
-    text-underline-offset: 4px;
-}
-
-.bd-game-lists .bd-game-more {
-    margin-left: 6px;
-    vertical-align: 1px;
+    color: var(--bd-muted);
 }
 
 /* Pills that "+N more" opens fade in, so the row grows without a jump. */
@@ -691,10 +657,23 @@
     color: var(--bd-ink-text);
 }
 
+/* Loading: the hero's shape in placeholders. */
+.bd-game-skeleton__title {
+    width: min(480px, 100%);
+    height: 50px;
+    border-radius: 8px;
+}
+
+.bd-game-skeleton__strap {
+    width: 320px;
+    max-width: 100%;
+    height: 20px;
+}
+
 @media (width < 37.5em) {
     /* Phones: the band is 61.5% of the width, 200 to 300 px, and the cover starts 80 px above its end, under Back and
        Share. A window under 360 px gets the smaller cover. */
-    .bd-game-hero {
+    .bd-game-page {
         --bd-game-band: min(clamp(200px, 61.5vw, 300px), 58vh);
         --bd-game-over: 80px;
         --bd-game-pad: 16px;
@@ -707,7 +686,7 @@
     }
 
     /* The cover sits under the top bar, which is 56 px with the hero's padding above it. */
-    .bd-game-hero--picture {
+    .bd-game-page--picture {
         --bd-game-lift: calc(var(--bd-game-band) - var(--bd-game-over) - 56px);
     }
 
@@ -767,54 +746,28 @@
     .bd-game-score__value {
         font-size: 1.625rem;
     }
+
+    .bd-game-skeleton__title {
+        height: 30px;
+    }
 }
 
 /* Under 360 px, as on small phones or at a large zoom: the smaller cover and title. */
 @media (width < 22.5em) {
-    .bd-game-hero {
+    .bd-game-page {
         --bd-game-cover-width: 96px;
         --bd-game-cover-height: 128px;
         --bd-game-title: 1.375rem;
     }
 }
 
-/* Loading: the hero's shape in placeholders. */
-.bd-game-hero--skeleton .bd-skeleton {
-    background: var(--bd-ink-control);
-}
-
-.bd-game-skeleton__cover {
-    width: var(--bd-game-cover-width);
-    height: var(--bd-game-cover-height);
-    border-radius: var(--bd-radius-image);
-}
-
-.bd-game-skeleton__title {
-    width: min(480px, 100%);
-    height: 50px;
-    border-radius: 8px;
-}
-
-.bd-game-skeleton__strap {
-    width: 320px;
-    max-width: 100%;
-    height: 20px;
-}
-
-@media (width < 37.5em) {
-    .bd-game-skeleton__title {
-        height: 30px;
-    }
-}
-
-/* A version switch: a light sweeps across the hero's text until the new version shows. */
-.bd-detail-page--switching .bd-game-hero__main {
+/* A version switch: a light sweeps across the hero's text and the sections under it until the new version shows. The
+   visually hidden status keeps its own position: placed in the column, it would add a gap and push the page down. */
+.bd-detail-page--switching :is(.bd-game-hero__main, .bd-detail-main > :not(.bd-visually-hidden)) {
     position: relative;
 }
 
-.bd-detail-page--switching .bd-game-hero__main::after {
-    --bd-shimmer: rgb(255 255 255 / 10%);
-
+.bd-detail-page--switching :is(.bd-game-hero__main, .bd-detail-main > :not(.bd-visually-hidden))::after {
     content: "";
     position: absolute;
     inset: 0;
@@ -833,8 +786,72 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .bd-detail-page--switching .bd-game-hero__main::after {
+    .bd-detail-page--switching :is(.bd-game-hero__main, .bd-detail-main > :not(.bd-visually-hidden))::after {
         animation: none;
         background: var(--bd-shimmer);
+    }
+}
+
+/* Overview, the first section under the hero, on the hero's two columns: the heading in the cover's column and the text
+   from the title's edge. The heading's column widens for large text. On phones the heading is above the text. The
+   section's own class sets a flex column in detail.css, which may load after this file, so the selector outranks it. */
+.bd-detail-main > .bd-game-overview {
+    gap: 10px;
+}
+
+@media (width >= 37.5em) {
+    .bd-detail-main > .bd-game-overview {
+        display: grid;
+        grid-template-columns: minmax(var(--bd-game-cover-width), max-content) minmax(0, var(--bd-reading-width));
+        align-items: baseline;
+        gap: 12px var(--bd-game-gap);
+    }
+
+    .bd-game-overview > :not(.bd-detail-section__header) {
+        grid-column: 2;
+        justify-self: start;
+    }
+}
+
+/*
+ * From 1360 px the side column stands beside the hero's text, not under the hero: it starts where the text does, 20 px
+ * under the picture, 284 px wide. The hero's text keeps its 720 px, and the line under the hero ends with it. The page
+ * is a grid, so a column longer than the rest makes the page longer. The gap gives way first: a window this wide whose
+ * scrollbar takes room has a little under 1360 px.
+ */
+@media (width >= 85em) {
+    .bd-game-page--side {
+        --bd-game-column: calc(var(--bd-game-cover-width) + var(--bd-game-gap) + var(--bd-reading-width));
+
+        display: grid;
+        grid-template:
+            auto 1fr / minmax(var(--bd-game-pad), 1fr) var(--bd-game-column) minmax(0, 32px)
+            284px minmax(var(--bd-game-pad), 1fr);
+    }
+
+    .bd-game-page--side > .bd-game-hero {
+        grid-area: 1 / 1 / 2 / -1;
+        box-shadow: none;
+    }
+
+    .bd-game-page--side .bd-game-hero__lead {
+        max-width: var(--bd-game-column);
+    }
+
+    .bd-game-page--side > .bd-detail-body {
+        display: contents;
+    }
+
+    .bd-game-page--side .bd-detail-main {
+        grid-area: 2 / 2;
+        padding: 40px 0 72px;
+        box-shadow: inset 0 1px 0 var(--bd-line);
+    }
+
+    /* Positioned, because the hero's box spans the window and would take the presses meant for the cards. */
+    .bd-game-page--side .bd-detail-aside {
+        position: relative;
+        grid-area: 1 / 4 / 3;
+        margin: calc(var(--bd-game-lift) + var(--bd-game-text)) 0 72px;
     }
 }

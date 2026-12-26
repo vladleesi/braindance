@@ -122,14 +122,14 @@ describe("Pictures that cannot be shown", () => {
         expect(thumb.querySelector("svg.bd-plate")).toBeTruthy();
     });
 
-    it("in a game's hero: key art gives way to plain Ink, and the cover stays the cover", async () => {
+    it("in a game's hero: key art gives way to the page's own colour, and the cover stays the cover", async () => {
         const fake = fakeApp();
         startGame(fake, { backdrop: igdbCover("art"), cover: igdbCover("cover") });
         await renderApp("/games/42", fake);
         const hero = document.querySelector(".bd-game-hero") as HTMLElement;
-        expect(hero.className).toContain("bd-game-hero--picture");
+        expect(hero.closest(".bd-game-page--picture")).toBeTruthy();
         failTwice(() => hero.querySelector(".bd-game-hero__art"));
-        expect(hero.className).not.toContain("bd-game-hero--picture");
+        expect(hero.closest(".bd-game-page--picture")).toBeNull();
         // The cover does not stand in for the key art: the hero has one picture, the cover.
         expect(hero.querySelector(".bd-game-hero__art")).toBeNull();
         expect(hero.querySelectorAll("img")).toHaveLength(1);

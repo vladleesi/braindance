@@ -127,6 +127,33 @@ internal class DetailPagesTest : FacadeTest() {
             assertEquals("https://i.ytimg.com/vi/fx000042v01/maxresdefault.jpg", video.hdPoster)
         }
 
+    @Test
+    fun aboutNamesEveryThemeInItsLastRowAndLeavesTheRowOutWithoutThemes() =
+        runFacadeTest {
+            val themed = 42
+            val themes = ""","themes":[{"id":1,"name":"Action"},{"id":38,"name":"Open world"}]"""
+            val app =
+                app { request ->
+                    val id = request.url.parameters["id"]?.toInt()
+                    if (request.url.encodedPath == "/v1/games/details") {
+                        val modes = """"game_modes":[{"id":1,"name":"Single player"}]"""
+                        json("""[{"id":$id,"name":"Game",$modes${if (id == themed) themes else ""}}]""")
+                    } else {
+                        json("[]")
+                    }
+                }
+
+            fun factsOf(id: Int): List<Pair<FactKey, String>> {
+                val game = app.openGame(id).alsoDisposeLater { dispose() }
+                runCurrent()
+                return assertNotNull(game.state.get().game).facts.map { it.label to it.value }
+            }
+
+            val modes = FactKey.Modes to "Single player"
+            assertEquals(listOf(modes, FactKey.Themes to "Action, Open world"), factsOf(themed))
+            assertEquals(listOf(modes), factsOf(43))
+        }
+
     private companion object {
         // Dec 1, 2025 at noon UTC: ended, four hours long. Upcoming: a day from the real clock, without an end.
         const val PAST_START = 1_764_590_400L

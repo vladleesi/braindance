@@ -68,7 +68,7 @@ describe("The hero of an event or a giveaway", () => {
         expect(detail(1440, ".bd-detail-art", "aspect-ratio")).toBe("16 / 9");
         expect(detail(1440, ".bd-detail-art--giveaway", "aspect-ratio")).toBe("460 / 215");
         expect(detail(1440, ".bd-detail-art", "border-radius")).toBe("var(--bd-radius-image)");
-        expect(detail(1440, ".bd-detail-art", "outline")).toBe("1px solid var(--bd-ink-rule)");
+        expect(detail(1440, ".bd-detail-art", "outline")).toBe("1px solid var(--bd-line)");
         expect(detail(1440, ".bd-detail-art--logo img", "object-fit")).toBe("contain");
         expect(detail(1440, ".bd-detail-art--ended", "opacity")).toBe("0.55");
         // The old placeholder and its name are gone with the date plate's arrival.
@@ -87,13 +87,13 @@ describe("The hero of an event or a giveaway", () => {
         expect(detail(1440, ".bd-detail-title", "letter-spacing")).toBe("-0.03em");
     });
 
-    it("sets the tags 10px apart, 3px in, and 8px apart on phones, with an outline in Ink's muted colour", () => {
+    it("sets the tags 10px apart, 3px in, and 8px apart on phones, with the shared outline tag's own colour", () => {
         // The shared tag's own 3px of margin is the offset and part of every gap, so the hero adds neither.
         for (const width of [...TABLET, ...WIDE]) expect(detail(width, ".bd-hero-tags", "gap"), `${width}`).toBe("7px");
         for (const width of PHONE) expect(detail(width, ".bd-hero-tags", "gap"), `${width}`).toBe("5px");
         expect(detail(1440, ".bd-hero-tags", "padding-left")).toBeUndefined();
         expect(read("styles/ui.css")).toMatch(/\.bd-tag \{[^}]*margin-inline-start: 3px;/);
-        expect(detail(1440, ".bd-detail-hero .bd-tag--outline", "color")).toBe("var(--bd-ink-muted)");
+        expect(detail(1440, ".bd-detail-hero .bd-tag--outline", "color")).toBeUndefined();
     });
 
     it("sets the actions 12px and 16px apart, with Share 48px high, and the trail's 44px target drawing 24", () => {
@@ -104,17 +104,14 @@ describe("The hero of an event or a giveaway", () => {
         }
     });
 
-    it("draws the ended giveaway's button at full strength in Ink's control colour, muted words, no hover", () => {
+    it("draws the ended giveaway's button at full strength in the control colour, muted words, no hover", () => {
         const ended = ".bd-detail-hero .bd-button.bd-ended-action";
-        expect(detail(1440, ended, "background")).toBe("var(--bd-ink-control)");
-        expect(detail(1440, ended, "color")).toBe("var(--bd-ink-muted)");
+        expect(detail(1440, ended, "background")).toBe("var(--bd-control)");
+        expect(detail(1440, ended, "color")).toBe("var(--bd-muted)");
         expect(detail(1440, ended, "opacity")).toBe("1");
         expect(detail(1440, ended, "box-shadow")).toBeUndefined();
-        // The hover that lifts a secondary button in the hero is only for one that can be pressed.
-        expect(detail(1440, ".bd-detail-hero .bd-button--secondary:not(:disabled):hover", "background")).toBe(
-            "var(--bd-ink-control-hover)",
-        );
-        expect(detail(1440, ".bd-detail-hero .bd-button--secondary:hover", "background")).toBeUndefined();
+        // Its own background outranks the shared hover of a secondary button, and nothing in the hero adds one.
+        expect(read("components/detail/detail.css")).not.toMatch(/bd-detail-hero[^{]*:hover/);
         expect(detail(390, ".bd-detail-ended .bd-button.bd-ended-action", "min-height")).toBe("52px");
     });
 });

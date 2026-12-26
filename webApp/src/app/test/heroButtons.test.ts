@@ -8,13 +8,12 @@ const detail = readFileSync(resolve(import.meta.dirname, "../components/detail/d
 const hero = readFileSync(resolve(import.meta.dirname, "../components/detail/gameHero.css"), "utf8");
 
 describe("The detail hero's buttons", () => {
-    it("draws the primary and the in-collection button in Ink's inverse colours, since the hero is Ink in both themes", () => {
-        const found = detail.match(
-            /\n\.bd-detail-hero \.bd-button--primary,\n\.bd-detail-hero \.bd-button--inverse \{([^}]*)\}/,
-        );
-        expect(found, "one rule for both buttons").toBeTruthy();
-        expect(found?.[1]).toContain("background: var(--bd-ink-text);");
-        expect(found?.[1]).toContain("color: var(--bd-ink);");
+    it("leaves the primary button's colours to the shared one, whose fill turns with the theme as the hero does", () => {
+        expect(detail).not.toMatch(/bd-detail-hero[^{}]*bd-button--(primary|inverse)[^{}]*\{[^}]*(background|color):/);
+        const ui = readFileSync(resolve(import.meta.dirname, "../styles/ui.css"), "utf8");
+        const primary = ui.match(/\n\.bd-button--primary \{([^}]*)\}/)?.[1] ?? "";
+        expect(primary).toContain("background: var(--bd-inverse);");
+        expect(primary).toContain("color: var(--bd-inverse-text);");
     });
 
     it("keeps the +N more pill 24px tall on a phone and on a computer, with a 44px target around it", () => {
@@ -39,12 +38,12 @@ describe("The detail hero's buttons", () => {
         expect(long).toContain("line-clamp: 5;");
     });
 
-    it("makes every pill of your row 44px tall, the white one first and light on Ink", () => {
+    it("makes every pill of your row 44px tall, the first one in the theme's inverse colours", () => {
         const pill = hero.match(/\n\.bd-game-pill \{([^}]*)\}/)?.[1] ?? "";
         expect(pill).toContain("height: 44px;");
-        const white = hero.match(/\n\.bd-game-pill--white \{([^}]*)\}/)?.[1] ?? "";
-        expect(white).toContain("background: var(--bd-ink-text);");
-        expect(white).toContain("color: var(--bd-ink);");
+        const first = hero.match(/\n\.bd-game-pill--inverse \{([^}]*)\}/)?.[1] ?? "";
+        expect(first).toContain("background: var(--bd-inverse);");
+        expect(first).toContain("color: var(--bd-inverse-text);");
     });
 
     it("lets a pill and a tag wrap in a window narrower than their words, so large text never runs them off it", () => {
@@ -60,7 +59,7 @@ describe("The detail hero's buttons", () => {
         expect(ui.match(/\n\.bd-tag__text \{([^}]*)\}/)?.[1]).not.toContain("white-space: nowrap;");
     });
 
-    it("draws the trail on the sliced Add to collection alone, never on the white pill or any other pill", () => {
+    it("draws the trail on the sliced Add to collection alone, never on the pill of a made choice or any other pill", () => {
         // The rendered classes are checked in gameRow.test.tsx, and this checks what only a stylesheet can add.
         const bare = hero.replace(/\/\*[\s\S]*?\*\//g, "");
         const rules = [...bare.matchAll(/([^{}]*\.bd-game-pill[^{}]*)\{([^{}]*)\}/g)];

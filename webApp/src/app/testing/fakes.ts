@@ -513,7 +513,6 @@ export function gamePage(
             { kind: BadgeKind.CriticScore, score: 83, status: null },
             { kind: BadgeKind.UserScore, score: 89, status: null },
         ],
-        highlights: [],
         adult: false,
         websites: [{ kind: { name: "Official" }, url: "https://game.example" }],
         socials: [{ kind: { name: "Discord" }, url: "https://discord.example/game" }],

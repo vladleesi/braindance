@@ -50,7 +50,7 @@ describe("Your row on a game's page", () => {
         "slices Add to collection %s, the same button in every state until the game is in the collection",
         async (_, kind, status) => {
             await renderApp("/games/42", gameApp(kind, status));
-            const pill = document.querySelector(".bd-game-pill--white") as HTMLElement;
+            const pill = document.querySelector(".bd-game-pill--inverse") as HTMLElement;
             expect(pill.className).toContain("bd-game-pill--add");
             expect(pill.textContent).toBe(gameStrings.addToCollection);
             // It is the only pill of the row that carries the trail.
@@ -60,7 +60,7 @@ describe("Your row on a game's page", () => {
 
     it("draws the status of a game in the collection plain, with no trail", async () => {
         await renderApp("/games/42", gameApp(GameLibraryKind.InCollection, "Playing"));
-        const pill = document.querySelector(".bd-game-pill--white") as HTMLElement;
+        const pill = document.querySelector(".bd-game-pill--inverse") as HTMLElement;
         expect(pill.className).not.toContain("bd-game-pill--add");
         expect(document.querySelector(".bd-game-pill--add")).toBeNull();
     });
@@ -248,7 +248,7 @@ describe("Your row on a game's page", () => {
             await renderApp("/games/42", fake);
             const button = white(words.inCollection(strings.libraryNotice.status.Playing));
             expect(button.textContent).toBe(strings.libraryNotice.status.Playing);
-            expect(button.className).toContain("bd-game-pill--white");
+            expect(button.className).toContain("bd-game-pill--inverse");
             expect(screen.queryByRole("button", { name: gameStrings.addToWishlist })).toBeNull();
             expect(screen.queryByText(gameStrings.onLists, { exact: false }), "none for a game on no list").toBeNull();
             act(() => fake.games[0]?.lists.set([link("a", "Co-op nights"), link("b", "Favorites")] as never));

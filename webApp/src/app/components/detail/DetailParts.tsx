@@ -14,11 +14,11 @@ import { ExternalLink } from "../ui/TextLink";
 import { useStickyRail } from "../ui/useStickyRail";
 
 /**
- * The Ink band at the top of an event's or a giveaway's page, the same in both themes. Phones show Back and Share in a
- * row, then the [art], then [tags], the title, [facts] and [action]. From 600px the art stands beside the text, or
- * above it where both do not fit, and the text column starts with the trail, parents only, and ends with the action
- * and Share side by side. Share stays out of the row on phones, and the action is the page's one sliced button, if it
- * has one.
+ * The top of an event's or a giveaway's page, in the theme's colours, with a line at its end. Phones show Back and
+ * Share in a row, then the [art], then [tags], the title, [facts] and [action]. From 600px the art stands beside the
+ * text, or above it where both do not fit, and the text column starts with the trail, parents only, and ends with the
+ * action and Share side by side. Share stays out of the row on phones, and the action is the page's one sliced button,
+ * if it has one.
  */
 export function ArtHero({
     variant,
@@ -180,7 +180,7 @@ export function PlayGlyph({ size }: { size: number }) {
 }
 
 /**
- * A loading hero in the shape of the loaded one: Ink with placeholders for the art, the trail, the title, the facts and
+ * A loading hero in the shape of the loaded one: placeholders for the art, the trail, the title, the facts and
  * the button, so nothing moves when the page arrives. A giveaway's art is 460 by 215.
  */
 export function HeroSkeleton({ giveaway = false }: { giveaway?: boolean }) {

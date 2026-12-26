@@ -70,14 +70,16 @@ Neutrals do the work. Cyan alone is reserved for the keyboard focus ring (`focus
 | `danger` / `onDanger` | `#FF7A7A` / `#0A0D14` | `#C42B3A` / `#FFFFFF` | Errors and destructive actions: field outline and message text, the Remove and Delete labels, the `DangerButton` fill and its label. The design's red, lighter on dark and deeper on light |
 | `success` / `onSuccess` | `#009F6B` / `#0A0D14` | `#009F6B` / `#0A0D14` | What worked: a confirmation message with its check icon, a completed step, a success fill and its label. Digital green, the same in both themes |
 
-**The hero is always Ink.** `hero` `#0A0D14`, `heroText` `#F4F6FA`, `heroTextMuted` `#A9B1C2`, `heroLine` `#39414F`, and
-`heroControl` `#1B202B` are the same in both themes. Cover art stays in full color under an Ink fade (Android and iOS
-only: the web's game hero is a plate with no fade, shade or scrim, see Game hero (web)): on a computer a game's picture
-fades into Ink on its left (Ink at the edge, 85% at a quarter, 40% at half, clear from 70%) and at its foot (clear to
-half its height, 70% at 80%, then Ink). On phones the picture fades into Ink from the top down behind the title block
-(clear, 80% Ink 112 px down, then Ink), over the picture's own scrims. For hairlines inside the hero, `heroDivider` uses
-the dark theme's `line`. In the light theme, the page below the hero uses the light palette. The web's Home banner is
-Ink in both themes too, as the Home banner pattern below describes.
+**The hero is Ink in both themes, in the apps.** On the web only the Home and About banners are: the heroes of the game,
+event and giveaway pages take the theme's own colours (see Game hero (web only)). `hero` `#0A0D14`, `heroText`
+`#F4F6FA`, `heroTextMuted` `#A9B1C2`, `heroLine` `#39414F`, and `heroControl` `#1B202B` are the same in both themes.
+Cover art stays in full color under an Ink fade (Android and iOS only: the web's game hero is a plate with no fade,
+shade or scrim, see Game hero (web)): on a computer a game's picture fades into Ink on its left (Ink at the edge, 85% at
+a quarter, 40% at half, clear from 70%) and at its foot (clear to half its height, 70% at 80%, then Ink). On phones the
+picture fades into Ink from the top down behind the title block (clear, 80% Ink 112 px down, then Ink), over the
+picture's own scrims. For hairlines inside the hero, `heroDivider` uses the dark theme's `line`. In the light theme, the
+page below the hero uses the light palette. The web's Home banner is Ink in both themes too, as the Home banner pattern
+below describes.
 
 **Status colors.** Error uses the design's red, `#FF7A7A` on dark and `#C42B3A` on light, and success uses digital
 green `#009F6B` in both themes. Use no other red or green. Red passes 4.5:1 as text in both themes: 7.7 on Ink and 7.2
@@ -228,16 +230,18 @@ every page without a hero.
   steps in a row and name the current one under them, and pick a release from a bottom sheet. Android and iOS open
   these pages in an in-app browser.
 - **Web breadcrumb.** Only a page with a picture hero (Game, Event and Giveaway details) has one: a small trail above
-  the title, inside the hero's text column, 13 px in the hero's own colours (`Breadcrumb.tsx`, placed by `ArtHero` and
+  the title, inside the hero's text column, 13 px in `textMuted` (`Breadcrumb.tsx`, placed by `ArtHero` and
   the game hero). It names the parents only ("Home / Gaming events"), with the page itself as hidden text, and its links
   are 44 px targets that draw 24. Other pages show the way back as the running head. Phones show Back in its place.
-- **Game details.** A main column (Overview, Media, Storyline and Related, Similar games) and a `detailsRailWidth`
-  300 dp rail: Where to buy, Time to beat, About. On the web the rail scrolls with the page, always: its height differs
-  by game and grows as it loads, so a rail that stuck did so for some games and windows only. It stands beside the text
-  from 1012 px (63.25em), and from 600 to 1011 px it is under the main column, full width, its cards in a wrapping row of at least
-  200 px each (web only). Phones and the apps
-  use one column: Overview, Media, Where to buy, Time to beat, About, Storyline and Related, Similar games. The media
-  thumbnails sit beside the preview when its section is 880 px wide or more, and under it otherwise.
+- **Game details.** A main column (Overview, Media, Storyline and Related, Similar games) and a side column, the rail.
+  In the apps the rail is `detailsRailWidth` 300 dp: Where to buy, Time to beat, About. On the web Time to beat comes
+  first, on phones too, and the rail scrolls with the page, always: its height differs by game and grows as it loads, so
+  a rail that stuck did so for some games and windows only. From 1360 px (85em) it stands beside the hero's text: 284 px
+  wide, 32 px from the text's column, level with the trail and 20 px under the picture. The hero's text keeps its 720 px
+  there. From 1012 px (63.25em) it is 300 px wide and starts under the hero. From 600 to 1011 px it is under the main
+  column, full width, its cards in a wrapping row of at least 200 px each. Phones and the apps' narrow layouts use one
+  column: Overview, Media, the rail's cards, Storyline and Related, Similar games. The media thumbnails sit beside the
+  preview when its section is 880 px wide or more, and under it otherwise.
 - **Control heights.** `controlSm` 36, `controlLg` 48 (regular buttons), `controlXl` 52 (phone primary button),
   `touchMin` 44 minimum for anything tappable. The pills of a game's hero row are 44 tall, the editions 36 (40 on
   phones), and the "+N more" pill 24.
@@ -260,8 +264,8 @@ collection, and the status that replaces it is plain.
 **Buttons.** Buttons follow the current theme by default. Use `ButtonPalette.OnDarkBackground` for buttons over
 artwork or another surface that stays dark in both themes.
 
-**Game hero.** Ink in both themes. The picture (key art) starts right under the header, and its band places the cover
-and the title. Its measures follow the hero scaling guide (`RefineHeroSpec`), by window width:
+**Game hero.** Ink in both themes in the apps. The picture (key art) starts right under the header, and its band places
+the cover and the title. Its measures follow the hero scaling guide (`RefineHeroSpec`), by window width:
 
 | Width | Band (and never over 58% of the window's height) | Cover | Reach into the band | Title (over 40 characters) | Side padding |
 | --- | --- | --- | --- | --- | --- |
@@ -308,59 +312,72 @@ trail, Share in the top bar, and one body column.
 
 **Game hero (web only).** The apps keep the hero above. The web draws the WebHeroSpec and WebGameHeroV2 boards, which
 differ in these ways. The picture is a plate: hard edges, no shade, fade or scrim, and nothing printed on it. Only the
-cover stands on it, with a 4 px Ink edge, and on phones Back and Share, each on its own 44 px glass circle. Every word
-starts under the plate, on Ink: the text starts half the side padding under it (20, 16, 12, 8) and the cover reaches
-136, 120, 100 and 80 px into it. On a computer the band is also never taller than the window less 349 px (at least 200),
-so the title and the buttons stay on the first screen: 1280 × 650 gives 301 and 844 × 390 gives 200. Past 1920 px the
-band keeps the shape of 1920 × 520, so a 2560 px window gives 693, or 601 when it is 950 px tall. The picture spans the
-window up to 1.5 times its image, 2880 px for a 1920 px one, and past that is centred with hard sides and rounded bottom
-corners. The text, the cover and the controls do not grow, and neither does the band of a framed picture. One that is
-too small to span the band (at least a third in view, enlarged at most 1.5 times, judged by its 1080p file) is a frame
-from 600 px: as wide as the text block (the cover, the gap and 720 px), a side padding under the header's edge and at
-the content's left edge, with 8 px corners, cropped at the middle and 30% down. Otherwise the hero closes up on plain
-Ink, and a picture that does not fit shows nowhere. The frame is placed from the stylesheet's own padding, cover and
-gap, read from the band's custom properties. The title balances its lines. Status tags are outline Tags in the hero's
-text colour and genres in its muted colour, since the Tag's own outline colour is unreadable on Ink in the light theme.
-The scores are 28 px italic numerals (26 on phones) with -0.02em, one alone when only one is known.
+cover stands on it, with a 4 px edge in the page's colour, and on phones Back and Share, each on its own 44 px circle of
+dark glass. Every word starts under the plate, on the page's colour: the text starts half the side padding under it (20,
+16, 12, 8) and the cover reaches 136, 120, 100 and 80 px into it. On a computer the band is also never taller than the
+window less 349 px (at least 200), so the title and the buttons stay on the first screen: 1280 × 650 gives 301 and 844 ×
+390 gives 200. Past 1920 px the band keeps the shape of 1920 × 520, so a 2560 px window gives 693, or 601 when it is 950
+px tall. The picture spans the window up to 1.5 times its image, 2880 px for a 1920 px one, and past that is centred
+with hard sides and rounded bottom corners. The text, the cover and the controls do not grow, and neither does an empty
+band. A picture always fills the plate, or the hero has none: it shows when it is enlarged at most 2 times on that
+screen, judged by its 1080p file, however much of it is cropped. So a small file can show on a laptop and not on a
+desktop. There is no framed picture. A picture between square and 16:9, as old games' 4:3 screenshots are, grows past
+1920 px as a 16:9 one of its height does, up to 2 times its own width. Its crop is lower the squarer it is, since old
+games' characters stand in the lower half: from 30% down at 16:9 to half the height at 4:3 and 0.59 at 8:7. Without a
+picture the hero closes up. The title balances its lines. Status tags are outline Tags in `text` and genres in the Tag's
+own `textMuted`. The scores are 28 px italic numerals (26 on phones) with -0.02em, one alone when only one is known.
 
-Your row on the web: pills 44 tall, 8 apart. "Add to collection" is white and sliced (the trail at rest, lifting on
+**The web's detail heroes follow the theme.** The heroes of Game, Event and Giveaway details stand on the page's own
+colour, `canvas`, with `text`, `textMuted`, `control` pills, `line` rules and an `inverse` main button, and end in a 1
+px `line` in both themes. The line crosses the whole width, and ends with the text's column where a game's rail stands
+beside the hero. In the light theme the plate shows `#E1E5EC` while its picture loads, and the "+N more" outline is
+`#BFC6D2` (`--bd-outline`, `#39414F` in the dark theme). What stands on a picture does not turn with the theme: Back and
+Share on a phone keep their dark glass, and so does the plate of a game without a cover. The trail, the pink heart and
+the yellow tags keep their colours. The heart has 2.9:1 on its light pill, so the words "On wishlist" carry the state.
+In the light theme `text` on the page has 18:1, `textMuted` 5.7:1, and 5.2:1 on a pill.
+
+**Overview (web only).** The first section under the game's hero stands on the hero's two columns: its heading in the
+cover's column, and its text from the title's edge, at most 720 px wide. On phones the heading is above the text. It has
+no tags: the About card names the modes, the perspective and every theme, and Time to beat has the hours. The apps keep
+their chips.
+
+Your row on the web: pills 44 tall, 8 apart. "Add to collection" is `inverse` and sliced (the trail at rest, lifting on
 hover, pressed flat, 6 px of room for it) before a choice, also while the game is on the wishlist, and for a guest,
 where it leads to sign-in. In the collection it is plain and names the status. The Wishlist pill is one button in both
-states and toggles in place: an outline heart and "Wishlist", or a pink heart (`trailMagenta`, 4.7:1 on the pill) and
-"On wishlist" with the pressed state, and no `aria-label` when on, so the visible words are its name. It has no
-pill in the collection, and if it had the focus when the game entered it, the white button takes it. Under 600 px it
-keeps the width of "On wishlist" in both states, so a press never wraps it. The page reads the game again when the tab
-comes back, since another tab may have moved it. The facts the overview leads with are outline Tags, "YouTube" over a
-video's still is an ink Tag 12 px from the bottom left (10 on phones), and the hours of Time to beat are 16 px italic
-numerals.
+states and toggles in place: an outline heart and "Wishlist", or a pink heart (`trailMagenta`, 4.7:1 on the dark pill)
+and "On wishlist" with the pressed state, and no `aria-label` when on, so the visible words are its name. It has no pill
+in the collection, and if it had the focus when the game entered it, the first button takes it. Under 600 px it keeps
+the width of "On wishlist" in both states, so a press never wraps it. The page reads the game again when the tab comes
+back, since another tab may have moved it. "YouTube" over a video's still is an ink Tag 12 px from the bottom left (10
+on phones), and the hours of Time to beat are 16 px italic numerals.
 
-**Event hero.** Ink in both themes, under the top bar. Order: the logo (450 dp wide beside the text from 720 dp of page
-width, otherwise across the width above it), the status tag, the title, the facts (Date and Time), and Watch with its
-trail. The time reads "your time" only beside the logo. Phones set the facts in a row between hairlines and Watch
-spans the width. Featured games follow on the page ground, with their count beside the heading.
+**Event hero.** Ink in both themes in the apps, under the top bar. Order: the logo (450 dp wide beside the text from 720
+dp of page width, otherwise across the width above it), the status tag, the title, the facts (Date and Time), and Watch
+with its trail. The time reads "your time" only beside the logo. Phones set the facts in a row between hairlines and
+Watch spans the width. Featured games follow on the page ground, with their count beside the heading.
 
 **Event and giveaway heroes (web only).** The WebEvent, WebEventLive, WebEventUpcoming, WebGiveaway and WebGiveawayEnded
-boards and their phone versions. The apps keep the Event hero above. Both pages share `ArtHero`: Ink in both themes,
-padded 32 px at the top and 48 at the bottom from 600 px (12 and 28 on a phone) with the page's gutter at the sides, and
-with nothing clipped, so the Share menu can open below its button over the page and starts at the button's left edge.
-The picture is 448 px wide, 16:9 for an event and 460:215 for a giveaway, with an 8 px radius and a 1 px outline, and
-stands beside the text, 40 px away, where the text column's 420 px fits (about 972 px) and above it, left, where it does
-not. Phones put Back and Share first, then the picture across the width, the tags, the title, the facts and the one 52
-px button, with 6 px free to its right for the trail. The text column reads trail, tags, title (48, 40 under 1280, 32
-under 900, 28 on a phone, at 1.08 and tighter on a phone), facts, then the sliced 48 px button with Share beside it (48
-px, Ink fill). A page with no stream or offer link has Share alone, and one with neither has no row. Tags: "Live now" in
-yellow with no dot, an outline "Upcoming" or "Ended", and none for an event that is not known (it is named "Gaming
-event", with no facts). A giveaway has a yellow "Ends tomorrow" only when Kotlin counts one day left, an outline "Ended"
-once it is over, and its kind as an outline tag, and never "Free", which the Price fact says. A logo that cannot be
-shown or an event that is not known has the wide plate, and an event with no logo has the date plate (see Tags). A
-giveaway with no picture has the wide plate too. An ended giveaway dims its picture to 55% and has a real disabled
-button "Giveaway ended" (Ink control fill, muted words, full strength, no hover), the link "See current giveaways" and
-Share. Under the hero an event has Featured games (a 22 px heading and a 20 px count, a grid of at least 132 px covers,
-two across on phones), "Games appear after the show" until it ends, and a failed game list keeps the hero with Try again
-in the section. A giveaway has the text at most 720 px wide (About, and How to claim with its steps numbered "01", "02",
-"03" as muted 20 px numerals that screen readers skip, a single step being plain text) and the Details card, which
-stands beside the text and stays in view from 1012 px (the game page's rail rules), is under it from 600 and first in
-the body on a phone, with "View on GamerPower" in it, and last on a phone at 48 px.
+boards and their phone versions. The apps keep the Event hero above. Both pages share `ArtHero`: in the theme's colours
+with the line at its end, padded 32 px at the top and 48 at the bottom from 600 px (12 and 28 on a phone) with the
+page's gutter at the sides, and with nothing clipped, so the Share menu can open below its button over the page and
+starts at the button's left edge. The picture is 448 px wide, 16:9 for an event and 460:215 for a giveaway, with an 8 px
+radius and a 1 px outline, and stands beside the text, 40 px away, where the text column's 420 px fits (about 972 px)
+and above it, left, where it does not. Phones put Back and Share first, then the picture across the width, the tags, the
+title, the facts and the one 52 px button, with 6 px free to its right for the trail. The text column reads trail, tags,
+title (48, 40 under 1280, 32 under 900, 28 on a phone, at 1.08 and tighter on a phone), facts, then the sliced 48 px
+button with Share beside it (48 px, `control` fill). A page with no stream or offer link has Share alone, and one with
+neither has no row. Tags: "Live now" in yellow with no dot, an outline "Upcoming" or "Ended", and none for an event that
+is not known (it is named "Gaming event", with no facts). A giveaway has a yellow "Ends tomorrow" only when Kotlin
+counts one day left, an outline "Ended" once it is over, and its kind as an outline tag, and never "Free", which the
+Price fact says. A logo that cannot be shown or an event that is not known has the wide plate, and an event with no logo
+has the date plate (see Tags). A giveaway with no picture has the wide plate too. An ended giveaway dims its picture to
+55% and has a real disabled button "Giveaway ended" (`control` fill, muted words, full strength, no hover), the link
+"See current giveaways" and Share. Under the hero an event has Featured games (a 22 px heading and a 20 px count, a grid
+of at least 132 px covers, two across on phones), "Games appear after the show" until it ends, and a failed game list
+keeps the hero with Try again in the section. A giveaway has the text at most 720 px wide (About, and How to claim with
+its steps numbered "01", "02", "03" as muted 20 px numerals that screen readers skip, a single step being plain text)
+and the Details card, which stands beside the text and stays in view from 1012 px (the game page's rail rules), is under
+it from 600 and first in the body on a phone, with "View on GamerPower" in it, and last on a phone at 48 px.
 
 **Links (web only).** The WebLinks and WebMLinks boards: `/links`, the page a printed or filmed QR code opens, so most
 people arrive on a phone. It is in no header, tab bar or footer. One centred column of at most 560 px starts 32 px under
@@ -863,7 +880,7 @@ add or update its story in the same change. A component the app does not use yet
 | --- | --- |
 | One trail-marked primary action per screen | A trail on headings, cards, or secondary buttons |
 | Outline static tags and mark current selections with a checkmark. On the web a label is a slanted Tag: yellow for what stands out, outline for a quiet state, Ink on a picture | A selection chip with a trail, or a rounded badge as a label on the web |
-| Ink game and event heroes in both themes, art in color | Desaturate or wash out the art |
+| Ink game and event heroes in both themes in the apps, and in the theme's own colours on the web, art in color | Desaturate or wash out the art |
 | Keep shelves on one line | Let cover rows wrap into a grid |
 | A coming-soon note under an enabled control | A disabled grey button |
 | Hide missing facts | "Unknown", "—", "N/A" |

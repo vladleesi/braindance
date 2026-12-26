@@ -62,6 +62,41 @@ describe("The game page's rail", () => {
     });
 });
 
+// Owner 2026-12-25: from 1360 px the column stands beside the title, 20 px under the picture and level with the trail.
+describe("The game page's side column from 1360 px", () => {
+    const hero = cssAt("components/detail/gameHero.css");
+    const page = ".bd-game-page--side";
+
+    it("spans the hero and the page under it, 284px wide and 32px from the hero's 720px of text", () => {
+        for (const width of [1360, 1440, 2560]) {
+            expect(hero(width, page, "display"), `${width}`).toBe("grid");
+            expect(hero(width, page, "grid-template")?.replace(/\s+/g, " "), `${width}`).toBe(
+                "auto 1fr / minmax(var(--bd-game-pad), 1fr) var(--bd-game-column) minmax(0, 32px) 284px minmax(var(--bd-game-pad), 1fr)",
+            );
+            expect(hero(width, page, "--bd-game-column"), `${width}`).toBe(
+                "calc(var(--bd-game-cover-width) + var(--bd-game-gap) + var(--bd-reading-width))",
+            );
+            expect(hero(width, `${page} .bd-detail-aside`, "grid-area"), `${width}`).toBe("1 / 4 / 3");
+        }
+        expect(hero(1359, page, "display")).toBeUndefined();
+    });
+
+    it("starts where the hero's text does, with and without a picture", () => {
+        expect(hero(1440, `${page} .bd-detail-aside`, "margin")).toBe(
+            "calc(var(--bd-game-lift) + var(--bd-game-text)) 0 72px",
+        );
+        expect(hero(1440, ".bd-game-hero__head", "padding-top")).toBe("var(--bd-game-text)");
+        expect(hero(1440, ".bd-game-page", "--bd-game-text")).toBe("0px");
+    });
+
+    it("moves the line under the hero to the text's column", () => {
+        expect(hero(1440, `${page} > .bd-game-hero`, "box-shadow")).toBe("none");
+        expect(hero(1440, `${page} .bd-detail-main`, "grid-area")).toBe("2 / 2");
+        expect(hero(1440, `${page} .bd-detail-main`, "box-shadow")).toBe("inset 0 1px 0 var(--bd-line)");
+        expect(hero(1359, `${page} > .bd-game-hero`, "box-shadow")).toBeUndefined();
+    });
+});
+
 describe("The game hero's parallax", () => {
     // Owner 2026-12-25: it began only once the hero no longer fitted the window, so the first scrolling moved nothing.
     it("follows the page's scroll from its first pixel until the band is gone, and only when motion is welcome", () => {
