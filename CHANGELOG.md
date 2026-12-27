@@ -5,7 +5,7 @@ what changed.
 History begins with the introduction of shared version tracking in `version.xcconfig`.
 The Braindance API is versioned and released separately.
 
-## Unreleased
+## 0.41.1 — 2026-12-27
 
 Zoom into screenshots, and fixes for the web app on phones.
 
