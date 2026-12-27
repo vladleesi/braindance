@@ -12,9 +12,11 @@ Account for unreleased work. Check existing branches, requests, tags, artifacts
 and runs before creating anything. Resume matching work and investigate
 conflicting identities.
 
-Read [changelog](changelog.md) before reviewing or preparing notes. Check
-version and build metadata, examples, links and migration instructions.
-In authorized preparation, update only inaccurate or incomplete material.
+Read [changelog](changelog.md) and rewrite the version's entry with it, even
+when the entry is complete. In a read-only assessment, report notes that still
+need the rewrite as a missing gate. Check version and build metadata, examples,
+links and migration instructions. In authorized preparation, update this other
+material only where it is inaccurate or incomplete.
 Apply the PR template to the existing release request or open one if needed
 and authorized. Preserve human notes and the scope of sign-offs. Explain
 what changes, why it matters, risks, rollout steps and validation results.
