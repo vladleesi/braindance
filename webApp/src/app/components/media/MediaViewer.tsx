@@ -2,7 +2,7 @@
 
 import "./media.css";
 import type { MediaItem } from "braindance";
-import { type KeyboardEvent, type Ref, useEffect, useId, useRef, useState } from "react";
+import { type KeyboardEvent, type Ref, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { usePhoneLayout } from "../browse/PageParts";
 import { PlayGlyph } from "../detail/DetailParts";
@@ -13,6 +13,8 @@ import { Icon, type IconName } from "../ui/Icon";
 import { Tag } from "../ui/Tag";
 import { ExternalTextLink } from "../ui/TextLink";
 import { MediaStill } from "./MediaStill";
+import { useZoom } from "./useZoom";
+import { KEY_ZOOM_STEP } from "./zoom";
 
 export interface MediaViewerProps {
     gameName: string;
@@ -26,26 +28,39 @@ export interface MediaViewerProps {
     onClose: () => void;
 }
 
-const FOCUSABLE = 'a[href], button, input[type="radio"]:checked, iframe, [tabindex]:not([tabindex="-1"])';
+const FOCUSABLE = 'a[href], button, iframe, [tabindex]:not([tabindex="-1"])';
+
+/** Where an arrow key moves an enlarged picture, as a share of its frame: Right shows more of the right side. */
+const ARROW_MOVES: Record<string, [number, number]> = {
+    ArrowLeft: [0.2, 0],
+    ArrowRight: [-0.2, 0],
+    ArrowUp: [0, 0.2],
+    ArrowDown: [0, -0.2],
+};
+
+/** The size a screenshot's file is picked for: its place in the viewer, or as large as there is once it is enlarged. */
+const WHOLE_SIZES = "(width < 37.5em) 100vw, 1136px";
+const ENLARGED_SIZES = "250vw";
 
 /**
  * The full-screen media viewer: a modal dialog over the whole page. Focus stays inside it and returns to what opened
- * it; Escape closes it; the arrow keys move between items. A video is a still with a play button until the user
- * presses it: only then does the privacy-enhanced YouTube player load, from the address Kotlin built.
+ * it; Escape closes it; the arrow keys move between items. A screenshot shows whole, and a pinch, a double tap, the
+ * Zoom button or the + key enlarges it, after which a drag or the arrow keys move it. A video is a still with a play
+ * button until the user presses it: only then does the privacy-enhanced YouTube player load, from the address Kotlin
+ * built.
  */
 export default function MediaViewer({ gameName, items, index, onIndex, autoplay, onClose }: MediaViewerProps) {
     const phone = usePhoneLayout();
     const dialog = useRef<HTMLDivElement>(null);
     const closeButton = useRef<HTMLButtonElement>(null);
     const strip = useRef<HTMLUListElement>(null);
-    const fitName = useId();
-    const [fill, setFill] = useState(false);
     const [playing, setPlaying] = useState<string | null>(autoplay ? (items[index]?.key ?? null) : null);
     const [fullScreen, setFullScreen] = useState(false);
     const item = items[index] ?? items[0];
     const position = item ? items.indexOf(item) : 0;
     const video = item?.kind.name === "Video" && item.embedUrl != null;
     const isPlaying = video && playing === item?.key;
+    const zoom = useZoom(video ? undefined : item?.key);
 
     // While open, the page behind is inert and still, and focus starts on Close. Closing returns focus to the opener.
     useEffect(() => {
@@ -98,12 +113,25 @@ export default function MediaViewer({ gameName, items, index, onIndex, autoplay,
             trapTab(event);
             return;
         }
-        // The size radios take the arrow keys for themselves.
-        if (event.target instanceof HTMLInputElement) return;
+        if (!video && !event.ctrlKey && !event.metaKey && !event.altKey && onZoomKey(event.key)) {
+            event.preventDefault();
+            return;
+        }
         if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
             event.preventDefault();
             go(position + (event.key === "ArrowRight" ? 1 : -1));
         }
+    };
+
+    /** + and − zoom the picture and 0 shows all of it. The arrows move an enlarged one, as a drag does. */
+    const onZoomKey = (key: string): boolean => {
+        const move = zoom.enlarged ? ARROW_MOVES[key] : undefined;
+        if (move) zoom.moveBy(...move);
+        else if (key === "+" || key === "=") zoom.zoomBy(KEY_ZOOM_STEP);
+        else if (key === "-") zoom.zoomBy(1 / KEY_ZOOM_STEP);
+        else if (key === "0") zoom.reset();
+        else return false;
+        return true;
     };
 
     const trapTab = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -138,27 +166,13 @@ export default function MediaViewer({ gameName, items, index, onIndex, autoplay,
             {mediaStrings.watchOnYouTube}
         </ExternalTextLink>
     );
-    const sizes = (
-        <fieldset className="bd-segmented">
-            <legend className="bd-visually-hidden">{mediaStrings.imageSize}</legend>
-            {(
-                [
-                    [false, mediaStrings.fit, mediaStrings.fitDescription],
-                    [true, mediaStrings.fill, mediaStrings.fillDescription],
-                ] as const
-            ).map(([value, text, description]) => (
-                <label key={text} title={description} className={classes(fill === value && "is-selected")}>
-                    <input
-                        type="radio"
-                        className="bd-visually-hidden"
-                        name={fitName}
-                        checked={fill === value}
-                        onChange={() => setFill(value)}
-                    />
-                    {text}
-                </label>
-            ))}
-        </fieldset>
+    const zoomButton = !video && (
+        <ViewerButton
+            icon={zoom.enlarged ? "zoomOut" : "zoomIn"}
+            label={zoom.enlarged ? mediaStrings.zoomOut : mediaStrings.zoomIn}
+            title={zoom.enlarged ? mediaStrings.zoomOut : mediaStrings.zoomIn}
+            onClick={zoom.toggle}
+        />
     );
     const close = (
         <ViewerButton
@@ -193,13 +207,13 @@ export default function MediaViewer({ gameName, items, index, onIndex, autoplay,
                     <>
                         {close}
                         {titles}
-                        {sizes}
+                        {zoomButton}
                     </>
                 ) : (
                     <>
                         {titles}
                         {watch}
-                        {sizes}
+                        {zoomButton}
                         {document.fullscreenEnabled && (
                             <ViewerButton
                                 icon={fullScreen ? "exitFullScreen" : "fullScreen"}
@@ -222,7 +236,15 @@ export default function MediaViewer({ gameName, items, index, onIndex, autoplay,
                     />
                 )}
                 <div className="bd-viewer__center">
-                    <div className={classes("bd-viewer__media", fill && "is-fill")}>
+                    <div
+                        ref={zoom.frame}
+                        className={classes(
+                            "bd-viewer__media",
+                            !video && "bd-viewer__media--picture",
+                            zoom.enlarged && "is-enlarged",
+                        )}
+                        {...(video ? undefined : zoom.gestures)}
+                    >
                         {isPlaying && item.embedUrl ? (
                             <iframe
                                 src={item.embedUrl}
@@ -233,14 +255,16 @@ export default function MediaViewer({ gameName, items, index, onIndex, autoplay,
                             />
                         ) : (
                             <>
-                                <MediaStill
-                                    key={item.key}
-                                    item={item}
-                                    sizes="(width < 37.5em) 100vw, 1136px"
-                                    alt={imageAlt}
-                                    width={1920}
-                                    height={1080}
-                                />
+                                <div ref={zoom.picture} className="bd-viewer__picture">
+                                    <MediaStill
+                                        key={item.key}
+                                        item={item}
+                                        sizes={zoom.enlarged ? ENLARGED_SIZES : WHOLE_SIZES}
+                                        alt={imageAlt}
+                                        width={1920}
+                                        height={1080}
+                                    />
+                                </div>
                                 {video && (
                                     <button
                                         type="button"

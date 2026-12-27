@@ -19,13 +19,13 @@ import { DESKTOP_QUERY, useMediaQuery } from "./useMediaQuery";
 /**
  * The frame around every page: the skip link first, the header, `main`, and the footer on desktop or the bottom bar on
  * phones. Phones get the phone layout below 600 px at the default text size, wider windows the wide one from there.
- * Sign-in and a page's focused step, such as deleting the account, have the minimal header and no footer.
+ * Sign-in and a page's focused step, such as deleting the account, have the minimal header and neither footer nor bar.
  */
 export function Shell() {
     const location = useLocation();
     const [step, setStep] = useState<FocusedStep | null>(null);
     const pageOwn = pageFrame(location.page);
-    const frame = step ? { ...pageOwn, chrome: "minimal" as const } : pageOwn;
+    const frame = step ? { ...pageOwn, chrome: "minimal" as const, bottomNav: false } : pageOwn;
     const desktop = useMediaQuery(DESKTOP_QUERY);
     // The box that asks about counting visits holds the screen's one BD while it asks, so the root hides every other.
     const [asking, setAsking] = useState(false);

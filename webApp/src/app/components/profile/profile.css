@@ -170,7 +170,7 @@
 /* The counts on the tabs are quiet numerals, as a choice's: 15px, at 70% of the label's colour. */
 .bd-user__tab-count {
     font-size: 0.9375rem;
-    opacity: 0.7;
+    color: var(--bd-quieter);
 }
 
 .bd-user__tabs-placeholder {

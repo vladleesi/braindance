@@ -265,10 +265,6 @@
         "game_media_close": {
             "note": "The media viewer close button."
         },
-        "game_media_fill": {},
-        "game_media_fill_description": {},
-        "game_media_fit": {},
-        "game_media_fit_description": {},
         "game_media_open_viewer": {},
         "game_media_play": {},
         "game_media_position": {

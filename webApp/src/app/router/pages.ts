@@ -26,7 +26,7 @@ export interface PageFrame {
     mobileTab: Tab | null;
     /** The account button shows as current, for Settings. */
     account: boolean;
-    /** Phones show the bottom navigation bar. Detail and sign-in pages give the whole screen to their content. */
+    /** Phones show the bottom navigation bar, on every page but sign-in and Links, which are ways into the app. */
     bottomNav: boolean;
     /**
      * Phones show the default top bar with the logo, search, notifications, and profile. Pages without it draw their
@@ -52,21 +52,20 @@ const specs: Record<PageName, PageSpec> = {
     Giveaways: { ...own, tab: null, mobileTab: "home", load: () => import("../pages/ListPage") },
     AllTime: { ...own, tab: null, mobileTab: "discover", load: () => import("../pages/ListPage") },
     Events: { ...own, tab: null, mobileTab: "home", load: () => import("../pages/EventsPage") },
-    // The detail pages draw Back and Share over their hero (WebMEvent, WebMGame, WebMGiveaway). Only the event keeps
-    // the bottom bar, with Home current.
-    Event: { ...own, tab: null, mobileTab: "home", load: () => import("../pages/EventPage") },
-    Game: { ...own, tab: null, mobileTab: null, bottomNav: false, load: () => import("../pages/GamePage") },
-    Giveaway: { ...own, tab: null, mobileTab: null, bottomNav: false, load: () => import("../pages/GiveawayPage") },
+    // The detail pages draw Back and Share over their hero (WebMEvent, WebMGame, WebMGiveaway). They keep the bottom
+    // bar, which is the way to search from there, and mark no tab, as each opens from many places.
+    Event: { ...own, tab: null, mobileTab: null, load: () => import("../pages/EventPage") },
+    Game: { ...own, tab: null, mobileTab: null, load: () => import("../pages/GamePage") },
+    Giveaway: { ...own, tab: null, mobileTab: null, load: () => import("../pages/GiveawayPage") },
     Releases: { ...own, tab: "releases", mobileTab: "releases", load: () => import("../pages/ReleasesPage") },
     News: { ...own, tab: "news", mobileTab: "news", load: () => import("../pages/NewsPage") },
     Library: { ...own, tab: "library", mobileTab: "library", load: () => import("../pages/LibraryPage") },
     // A list is a page of the library: the Library tab stays current, and one module draws every library address.
     LibraryList: { ...own, tab: "library", mobileTab: "library", load: () => import("../pages/LibraryPage") },
-    // Settings draws its own phone bar with Back and the title. Its list of parts keeps the bottom bar (WebMSettings),
-    // and a part's page gives phones the whole screen (see pageFrame).
+    // Settings and its parts draw their own phone bar with Back and the title (WebMSettings).
     Settings: { ...own, tab: null, mobileTab: null, account: true, load: () => import("../pages/SettingsPage") },
-    // A profile draws its own phone bar with Back, Share, and More (WebMUser), and gives phones the whole screen.
-    User: { ...own, tab: null, mobileTab: null, bottomNav: false, load: () => import("../pages/UserPage") },
+    // A profile, and someone else's list, draw their own phone bar with Back, Share, and More (WebMUser, WebMListUser).
+    User: { ...own, tab: null, mobileTab: null, load: () => import("../pages/UserPage") },
     // Sign-in draws its own phone bar with Back and the step's title (WebMAuth), and gives phones the whole screen
     // without the bottom bar.
     SignIn: {
@@ -98,13 +97,7 @@ export function pageName(page: PageRef | null): PageName {
 }
 
 export function pageFrame(page: PageRef | null): PageFrame {
-    const spec = specs[pageName(page)];
-    // On a phone, the profile and security parts are pages of their own, and the list of parts is the one that keeps
-    // the bottom bar (the appearance address shows the list).
-    // Someone else's list is a page of its own that keeps the bottom bar (WebMListUser).
-    if (page?.kind.name === "User" && page.listId) return { ...spec, bottomNav: true };
-    const part = page?.kind.name === "Settings" ? page.settings : undefined;
-    return part === "Profile" || part === "Security" ? { ...spec, bottomNav: false } : spec;
+    return specs[pageName(page)];
 }
 
 export function pageComponent(page: PageRef | null): ComponentType<PageProps> {

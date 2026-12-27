@@ -451,15 +451,15 @@
     height: 100%;
     object-fit: cover;
     border-radius: var(--bd-radius-image);
-    opacity: 0.75;
-    transition: opacity var(--bd-motion) ease;
 }
 
-.bd-thumb:hover img,
-.bd-thumb:hover .bd-plate,
-.bd-thumb[aria-current="true"] img,
-.bd-thumb[aria-current="true"] .bd-plate {
-    opacity: 1;
+/* Every thumbnail is at full strength, and the ring alone says which is selected: a dimmed one looks unavailable. A
+   finger that only scrolls past leaves `:hover` behind it, so the hovered ring is for a mouse. */
+@media (hover: hover) {
+    .bd-thumb:hover {
+        outline: 2px solid var(--bd-outline);
+        outline-offset: 2px;
+    }
 }
 
 .bd-thumb[aria-current="true"] {
@@ -966,11 +966,6 @@
     .bd-media-thumbs__list > li {
         flex: none;
         width: 112px;
-    }
-
-    .bd-thumb img,
-    .bd-thumb .bd-plate {
-        opacity: 0.65;
     }
 
     .bd-related__rows {

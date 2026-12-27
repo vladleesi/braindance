@@ -1,0 +1,14 @@
+// !$*UTF8*$!
+{archiveVersion = 1; classes = {}; objectVersion = 56; objects = {
+C00000000000000000000001 = {isa = PBXProject; buildConfigurationList = C00000000000000000000002; compatibilityVersion = "Xcode 14.0"; mainGroup = C00000000000000000000003; productRefGroup = C00000000000000000000003; targets = (C00000000000000000000004); };
+C00000000000000000000002 = {isa = XCConfigurationList; buildConfigurations = (C00000000000000000000005); defaultConfigurationName = Debug; };
+C00000000000000000000005 = {isa = XCBuildConfiguration; buildSettings = {PRODUCT_NAME = SafariTest; PRODUCT_BUNDLE_IDENTIFIER = dev.vladleesi.braindance.safaritest; GENERATE_INFOPLIST_FILE = YES; SWIFT_VERSION = 5.0; IPHONEOS_DEPLOYMENT_TARGET = 17.0; SDKROOT = iphoneos; TARGETED_DEVICE_FAMILY = "1,2"; CODE_SIGNING_ALLOWED = NO; CODE_SIGNING_REQUIRED = NO; ONLY_ACTIVE_ARCH = YES; }; name = Debug; };
+C00000000000000000000003 = {isa = PBXGroup; children = (C00000000000000000000006, C00000000000000000000007); sourceTree = "<group>"; };
+C00000000000000000000006 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SafariTest.swift; sourceTree = "<group>"; };
+C00000000000000000000007 = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; path = SafariTest.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+C00000000000000000000004 = {isa = PBXNativeTarget; buildConfigurationList = C00000000000000000000008; buildPhases = (C00000000000000000000009); buildRules = (); dependencies = (); name = SafariTest; productName = SafariTest; productReference = C00000000000000000000007; productType = "com.apple.product-type.bundle.ui-testing"; };
+C00000000000000000000008 = {isa = XCConfigurationList; buildConfigurations = (C00000000000000000000010); defaultConfigurationName = Debug; };
+C00000000000000000000010 = {isa = XCBuildConfiguration; buildSettings = {PRODUCT_NAME = SafariTest; PRODUCT_BUNDLE_IDENTIFIER = dev.vladleesi.braindance.safaritest; GENERATE_INFOPLIST_FILE = YES; SWIFT_VERSION = 5.0; IPHONEOS_DEPLOYMENT_TARGET = 17.0; SDKROOT = iphoneos; TARGETED_DEVICE_FAMILY = "1,2"; CODE_SIGNING_ALLOWED = NO; CODE_SIGNING_REQUIRED = NO; ONLY_ACTIVE_ARCH = YES; }; name = Debug; };
+C00000000000000000000009 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (C00000000000000000000011); runOnlyForDeploymentPostprocessing = 0; };
+C00000000000000000000011 = {isa = PBXBuildFile; fileRef = C00000000000000000000006; };
+}; rootObject = C00000000000000000000001; }

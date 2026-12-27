@@ -1141,6 +1141,7 @@
     background: transparent;
     color: var(--bd-text);
     font: inherit;
+    font-size: max(1em, var(--bd-field-text-min));
     outline: none;
 }
 

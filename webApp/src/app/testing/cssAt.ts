@@ -43,10 +43,12 @@ function rulesOf(css: string, conditions: string[] = []): Rule[] {
 
 /**
  * Whether a media condition such as `(width < 47.5em)` or `(37.5em <= width < 56.25em)` holds at [width] px. A limit
- * is in `em`, taken as 16px, or in `px`. High contrast (`forced-colors`) is off, as for most visitors.
+ * is in `em`, taken as 16px, or in `px`. High contrast (`forced-colors`) is off, as for most visitors, and the pointer
+ * is a mouse.
  */
 function holds(condition: string, width: number): boolean {
-    if (condition === "(forced-colors: active)") return false;
+    if (condition === "(forced-colors: active)" || condition === "(pointer: coarse)") return false;
+    if (condition === "(hover: hover)") return true;
     const em = (text: string) => Number.parseFloat(text) * (text.endsWith("px") ? 1 : 16);
     const range = /^\((?:([\d.]+(?:em|px)) (<=|<) )?width(?: (<=|<|>=|>) ([\d.]+(?:em|px)))?\)$/.exec(condition);
     if (!range) throw new Error(`Unsupported condition ${condition}`);
@@ -60,9 +62,9 @@ function holds(condition: string, width: number): boolean {
 
 /**
  * Reads a stylesheet of src/app, given by its path from there, as a browser would at a width. The returned function
- * gives the value that the last matching rule of an exact selector sets for a property at [width] px, or undefined
- * when no rule does. It follows only media queries on the width, in `em` or `px`, leaves out those for high contrast,
- * and takes `em` as 16 px, so it checks the measures a sheet states and not what the browser then lays out.
+ * gives the value that the last matching rule of an exact selector sets for a property at [width] px, or undefined when
+ * no rule does. It follows only media queries on the width, in `em` or `px`, leaves out those for high contrast and for
+ * touch, and takes `em` as 16 px, so it checks the measures a sheet states and not what the browser then lays out.
  */
 export function cssAt(path: string): (width: number, selector: string, property: string) => string | undefined {
     const css = readFileSync(resolve(import.meta.dirname, "..", path), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");

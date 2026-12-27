@@ -365,7 +365,7 @@
 
 .bd-choice__count {
     font-size: 0.9375rem;
-    opacity: 0.7;
+    color: var(--bd-quieter);
 }
 
 @media (width < 37.5em) {
@@ -451,7 +451,8 @@
     flex: none;
 }
 
-/* The page's italic numerals: a count, a date, a score. Each place sets the size. */
+/* The page's italic numerals: a count, a date, a score. Each place sets the size. A quieter one takes a colour and
+   never `opacity`: the digits lean past their box, and Safari cuts what is outside the box of a see-through element. */
 .bd-numeral {
     font-weight: 700;
     font-style: italic;
@@ -660,22 +661,23 @@
     animation: bd-pulse 1.4s ease-in-out infinite;
 }
 
-.bd-skeleton--cover {
+.bd-skeleton--cover,
+.bd-skeleton--art,
+.bd-skeleton--giveaway {
     height: auto;
-    aspect-ratio: 3 / 4;
     border-radius: var(--bd-radius-image);
+}
+
+.bd-skeleton--cover {
+    aspect-ratio: 3 / 4;
 }
 
 .bd-skeleton--art {
-    height: auto;
     aspect-ratio: 16 / 9;
-    border-radius: var(--bd-radius-image);
 }
 
 .bd-skeleton--giveaway {
-    height: auto;
     aspect-ratio: 460 / 215;
-    border-radius: var(--bd-radius-image);
 }
 
 /* Loader and progress */

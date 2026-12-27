@@ -56,50 +56,6 @@
     color: var(--bd-ink-text);
 }
 
-.bd-segmented {
-    margin: 0;
-    padding: 3px;
-    border: 0;
-    border-radius: var(--bd-radius-pill);
-    background: var(--bd-ink-control);
-    display: flex;
-    gap: 2px;
-}
-
-.bd-segmented label {
-    min-height: 38px;
-    padding: 0 16px;
-    border-radius: var(--bd-radius-pill);
-    color: var(--bd-ink-muted);
-    font-size: 0.8125rem;
-    font-weight: 500;
-    display: inline-flex;
-    align-items: center;
-    transition:
-        background-color var(--bd-motion) ease,
-        color var(--bd-motion) ease;
-}
-
-.bd-viewer--phone .bd-segmented label {
-    padding: 0 14px;
-}
-
-.bd-segmented label:hover {
-    background: var(--bd-ink-control-hover);
-    color: var(--bd-ink-text);
-}
-
-.bd-segmented label.is-selected {
-    background: var(--bd-ink-text);
-    color: var(--bd-ink);
-    font-weight: 600;
-}
-
-.bd-segmented label:has(input:focus-visible) {
-    outline: 2px solid var(--bd-focus);
-    outline-offset: 3px;
-}
-
 .bd-viewer__button {
     flex: none;
     width: 44px;
@@ -115,17 +71,13 @@
     transition: background-color var(--bd-motion) ease;
 }
 
-.bd-viewer__button:hover {
+.bd-viewer__button:not([aria-disabled="true"]):hover {
     background: var(--bd-ink-control-hover);
 }
 
 .bd-viewer__button[aria-disabled="true"] {
     opacity: 0.4;
     cursor: default;
-}
-
-.bd-viewer__button[aria-disabled="true"]:hover {
-    background: var(--bd-ink-control);
 }
 
 .bd-viewer__stage {
@@ -154,6 +106,8 @@
     overflow: hidden;
 }
 
+/* `bd-viewer__picture` is what useZoom enlarges and moves. */
+.bd-viewer__picture,
 .bd-viewer__media img,
 .bd-viewer__media .bd-plate,
 .bd-viewer__media iframe {
@@ -164,14 +118,27 @@
     border: 0;
 }
 
-.bd-viewer__media img,
-.bd-viewer__media .bd-plate {
+.bd-viewer__media img {
     object-fit: contain;
 }
 
-.bd-viewer__media.is-fill img,
-.bd-viewer__media.is-fill .bd-plate {
-    object-fit: cover;
+/* A double tap, the button and the keys glide. A pinch or a drag follows the fingers with nothing in between. */
+.bd-viewer__picture.is-stepping {
+    transition: transform calc(2 * var(--bd-motion)) ease-out;
+}
+
+/* The picture takes every gesture that starts on it, so the browser neither scrolls nor zooms the page under it. */
+.bd-viewer__media--picture {
+    touch-action: none;
+    user-select: none;
+}
+
+.bd-viewer__media--picture.is-enlarged {
+    cursor: grab;
+}
+
+.bd-viewer__media--picture.is-enlarged:active {
+    cursor: grabbing;
 }
 
 .bd-viewer .bd-play {
@@ -212,12 +179,10 @@
     flex: 0 0 128px;
 }
 
-.bd-viewer .bd-thumb[aria-current="true"] {
-    outline-color: var(--bd-ink-text);
-}
-
-.bd-viewer .bd-thumb[aria-current="true"]:focus-visible {
-    outline-color: var(--bd-focus);
+/* The rings in Ink's colours. */
+.bd-viewer .bd-thumb {
+    --bd-outline: var(--bd-ink-line);
+    --bd-text: var(--bd-ink-text);
 }
 
 /* Phones: Close first, the image edge to edge, and the strip under it. */
@@ -237,13 +202,33 @@
     font-size: 0.75rem;
 }
 
-.bd-viewer--phone .bd-viewer__stage {
-    padding: 0;
-}
-
 .bd-viewer--phone .bd-viewer__media {
     width: 100%;
     border-radius: 0;
+}
+
+/* A screenshot's frame is all the room between the bar and the strip, so an enlarged one has more than its own band. */
+.bd-viewer--phone .bd-viewer__stage {
+    padding: 0;
+    align-items: stretch;
+    /* A short window keeps the picture, the bar and the strip on one screen. Large text may still scroll the viewer. */
+    min-height: min(56.25vw, 50dvh);
+}
+
+.bd-viewer--phone .bd-viewer__center {
+    align-items: center;
+}
+
+.bd-viewer--phone .bd-viewer__media--picture {
+    align-self: stretch;
+    aspect-ratio: auto;
+    background: none;
+}
+
+.bd-viewer--phone .bd-viewer__media--picture .bd-plate {
+    height: auto;
+    margin-block: auto;
+    aspect-ratio: 16 / 9;
 }
 
 .bd-viewer--phone .bd-viewer__foot {

@@ -354,13 +354,14 @@ describe("One list inside a profile", () => {
 });
 
 describe("A public profile on a phone", () => {
-    it("has Back, Share, and More in its own bar and the whole screen, without the bottom bar", async () => {
+    it("has Back, Share, and More in its own bar, over the bottom bar with no tab marked", async () => {
         media.desktop = false;
         await open("/u/pixel_moth");
         expect(screen.getByRole("link", { name: strings.back })).toBeTruthy();
         expect(screen.getByRole("button", { name: userStrings.shareLabel("Pixel Moth") })).toBeTruthy();
         expect(screen.getByRole("button", { name: userStrings.moreLabel("Pixel Moth") })).toBeTruthy();
-        expect(screen.queryByRole("navigation", { name: strings.mainNavigation })).toBeNull();
+        const bar = screen.getByRole("navigation", { name: strings.mainNavigation });
+        expect(bar.querySelector("[aria-current]")).toBeNull();
     });
 
     // The Shared parts board draws "Public" as the tag's word alone. The eye icon the pill had on a computer is gone.
