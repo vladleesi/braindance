@@ -918,7 +918,11 @@ function fixtureJourneys() {
             assert.ok(narrow.still.top >= narrow.actions.bottom, `${width}: the picture is under the button`);
             assert.ok(Math.abs(narrow.still.width / narrow.still.height - 16 / 9) < 0.02, `${width}: it is 16 to 9`);
             assert.deepEqual([narrow.padding, narrow.rowGap], ["20px", "20px"]);
-            if (width === 390) assert.deepEqual([Math.round(narrow.still.width), Math.round(narrow.still.height)], [318, 179]);
+            // The picture fills the card: the page's room, without a scrollbar where that takes some, less the page's
+            // 16 px and the card's 20 px on each side. That is 318 by 179 at 390.
+            const room = (await page.evaluate("document.documentElement.clientWidth")) - 2 * (16 + 20);
+            assert.equal(Math.round(narrow.still.width), room, `${width}: the picture fills the card`);
+            assert.equal(Math.round(narrow.still.height), Math.round((room * 9) / 16), `${width}: its height follows`);
             assert.ok(narrow.still.left >= 0 && narrow.still.right <= width, `${width}: the picture stays on the screen`);
         }
     });
