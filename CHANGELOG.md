@@ -7,18 +7,19 @@ The Braindance API is versioned and released separately.
 
 ## Unreleased
 
-Fixes for the web app on phones.
+Zoom into screenshots, and fixes for the web app on phones.
 
 ### Web
 
-- The bottom bar now shows on game, event, giveaway, and profile pages too, so Search in Discover is one tap away.
-- Zoom into screenshots. Pinch or double-tap a picture, then drag it. This replaces Fit and Fill, which often did
-  nothing. With a mouse or keyboard, use the zoom button, or the plus, minus, and 0 keys.
-- On iPhone and iPad, tapping a search or text field no longer enlarges the page and leaves it that way.
-- Numbers in the Library, such as how many games are in your collection, are no longer cut off at the edge.
+- Zoom into screenshots. Pinch or double-tap a picture, then drag to look around. On a computer, use the zoom button,
+  or the plus, minus, and 0 keys. This replaces Fit and Fill, which often did nothing.
+- On phones, the bottom bar now stays on game, giveaway, and profile pages, and on your profile and security settings.
+  Discover and its search are always one tap away from a game.
+- On iPhone and iPad, tapping a search or text field no longer leaves the page enlarged.
+- Game counts in the Library and on profiles are no longer cut off at the edge.
 - Media thumbnails on a game's page always show in full color, so they no longer look unavailable. Scrolling past one
   no longer highlights it.
-- On iPhone, a game's cover should no longer look cut while the picture behind it loads.
+- On iPhone, a game's cover could look cut off while the picture behind it loaded. This version should fix that.
 
 ## 0.41.0 — 2026-12-27
 
