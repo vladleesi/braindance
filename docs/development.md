@@ -1,7 +1,7 @@
 # Developing Braindance
 
 This guide covers building, running, and validating the Android, iOS, and Web clients. Run commands from the
-repository root and install only the tooling you need. For feedback and pull requests, see
+repository root and install only the tooling you need. To send feedback, see
 [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 ## Requirements
@@ -44,6 +44,8 @@ API_FIXTURES=true
   | API | `BACKEND_BASE_URL` (secret) | `STAGING_BACKEND_BASE_URL` (secret) |
   | Web app | `WEB_APP_URL` (variable) | `STAGING_WEB_APP_URL` (variable) |
   | Google web client | `GOOGLE_WEB_CLIENT_ID` (variable) | `STAGING_GOOGLE_WEB_CLIENT_ID` (variable) |
+  | Google Analytics measurement ID (web only, optional) | `GA_MEASUREMENT_ID` (variable) | `STAGING_GA_MEASUREMENT_ID` (variable) |
+  | Sentry DSN (web only, optional) | `SENTRY_WEB_DSN` (variable) | the same variable |
 
   A build without a web app opens no app links. A web build without an API (fixtures aside) starts, makes no
   requests, and shows each page's usual message that it could not load. Android and iOS builds need an API. Setting
@@ -56,6 +58,12 @@ API_FIXTURES=true
   `./gradlew -PAPI_FIXTURES=false -PSTAGING_BACKEND_BASE_URL=http://localhost:8081 :webApp:webDev` and open
   `http://localhost:8080/`. The development server handles direct app links and serves the static 404 for unmatched
   browser URLs. React changes apply at once. Restart it after a Kotlin change.
+
+The last two rows are public identifiers, since the page's source holds them, and a build without them has no visit
+counting and no error reports: no box, no link, no script, and none of their hosts in the page policy. A malformed value
+fails `viteBuild` and `webDev` with a message that names the property, never its value. Pull requests and local builds
+leave them out, so keep them out of `local.properties` too. See
+[Visit counting and error reports](#visit-counting-and-error-reports).
 
 Android Studio adds `sdk.dir` to this file itself; command-line builds without it need `ANDROID_HOME` or `sdk.dir`.
 Gradle properties (`-PAPI_FIXTURES=true`, or `ORG_GRADLE_PROJECT_*` variables) override `local.properties`.
@@ -127,6 +135,9 @@ or distribution.
 - Use `kotlin.time.Duration` and its overloads (`delay(350.milliseconds)`), not `Long` milliseconds. Convert only for an
   API that takes a number, such as `tween(durationMillis)`, and put the unit in that constant's name.
 - Declare dependency and plugin versions only in `gradle/libs.versions.toml` and use its aliases in build files.
+- Keep a type that only carries a request or an answer of the API a plain `@Serializable class` when nothing compares,
+  copies, or prints it. A data class adds `copy`, `equals`, `hashCode`, and `toString` to the web app's first download.
+  Make it a data class again when code needs one of them: `==` on a plain class compiles and compares identity.
 - Pass business dependencies through constructors. In suspending code, catch `CancellationException` in its own clause
   before any broad `catch` and rethrow it.
 - Name a composable's root `Modifier` parameter `modifier`. Detekt's `ComposableParamOrder` rule checks that
@@ -139,7 +150,8 @@ or distribution.
 - Write KDoc and comments for the next person who changes the code. Say why it exists or does something unusual,
   such as the platform behavior it works around or the failure it prevents. Explain how only where the code cannot
   show it, and skip comments that repeat the code. Keep them short and plain.
-- Start new source files with `SPDX-License-Identifier: MPL-2.0`; see [licensing](../CONTRIBUTING.md#licensing).
+- Start new source files with `SPDX-License-Identifier: LicenseRef-All-Rights-Reserved`; see
+  [licensing](../CONTRIBUTING.md#licensing).
 
 ## Design system
 
@@ -179,6 +191,16 @@ default content color.
 - The version whose What's new was last opened is kept the same way (`braindance.changelogSeen`, a version such as
   `0.40.0`, with `ChangelogSeen` in `shared`, and in the web app's preferences). Settings shows the New tag on What's
   new while it differs from this build's version. A missing, unknown, or non-text value reads as never opened.
+- The web app also remembers the stage whose development note on Home was closed (`braindance.developmentNoteHidden`,
+  a short word such as `android-alpha`, in the web app's preferences only). The note shows unless the stored word is the
+  build's stage (`developmentStage`), so a missing or odd value shows it, and a new stage brings it back once. It is not
+  synced with the account. The privacy policy names it, and `privacyStorage.test.ts` fails when a stored key has no
+  words there.
+- The web app keeps the answer to whether visits may be counted (`braindance.analyticsChoice`, such as
+  `allow-2026-12-26-1`: the answer, the UTC day it was given, and the version of the box's text, in the web app's
+  preferences only). `AnalyticsChoice` in `core` says what the word means: a No holds for 6 months and an Allow for 12,
+  both counted in calendar months from the day, and an answer given under another text version, from a day to come, or
+  malformed asks again. Unlike the other keys it follows the browser's other tabs.
 
 | Piece | Where | Use |
 | --- | --- | --- |
@@ -261,11 +283,10 @@ footer, and phone bars follow the [product design guide](design/README.md). The 
   of the screen. Its icons follow the theme, except over dark art. `HeroTopAppBar` asks for light icons with
   `LightStatusBarIcons` until its bar is half full, and the hosts color the icons as `BraindanceApp` tells them.
 - Heroes with artwork (game and giveaway pages) leave a band of it between the bar and their content: 16 dp on phones
-  and 32 dp on large screens. On large screens the game backdrop is the smallest IGDB size that fills the window's pixel
-  width, up to 1080p (`BackdropImage.wideUrlFor`), chosen by the window rather than the page. Phones keep the small
-  size, where the backdrop sits dimmed and data matters more. The artwork moves with a parallax as the page scrolls
-  (`HeroBackdrop`), shifted while drawing, so scrolling never recomposes. Decorative motion like this stays still when
-  the system asks for less motion (`prefersReducedMotion()`).
+  and 32 dp on large screens. The game's picture is the smallest IGDB size that fills its band in the screen's own
+  pixels, up to 1080p (`BackdropImage.urlFor`, `heroPictureWidth`), on phones too, where it shows in full color. The
+  artwork moves with a parallax as the page scrolls (`HeroBackdrop`), shifted while drawing, so scrolling never
+  recomposes. Decorative motion like this stays still when the system asks for less motion (`prefersReducedMotion()`).
 - Discover's search (`SearchQueryState`) is held by `NavigationScaffold` and provided as `LocalSearchQuery`, so the
   typed text outlives Discover's screen. `Navigator.openSearch`, which every search button calls, opens Discover and
   focuses its field.
@@ -279,7 +300,7 @@ footer, and phone bars follow the [product design guide](design/README.md). The 
 
 Run checks relevant to the change. The [validation workflow](../.github/workflows/build-test-push.yml) defines
 the full CI environment. Shared code, Gradle, dependencies and unknown inputs select the whole KMP matrix.
-Only a narrow set of prose and landing changes can skip client builds. Hotfix and production pushes run the full matrix. See [security checks](security.md) for coverage and limitations.
+Only a narrow set of prose changes can skip client builds. Hotfix and production pushes run the full matrix. See [security checks](security.md) for coverage and limitations.
 
 | Check | Command |
 | --- | --- |
@@ -303,7 +324,6 @@ Only a narrow set of prose and landing changes can skip client builds. Hotfix an
 | Deployment scripts | `python3 -B -m unittest discover -s .github/scripts -p 'test_deploy_*.py'` (local fakes of the site, the API, Cloudflare and Discord) |
 | Python scripts lint | `python3 -m venv build/ruff && build/ruff/bin/python -m pip install --no-deps --only-binary=:all: --require-hashes -r .github/ruff-requirements.txt && build/ruff/bin/ruff check --no-cache` (Ruff's blind-exception and exception-chaining rules over `.github/scripts`, set in `ruff.toml`. Reinstall only after the pinned version changes. CI installs the same hashed wheels) |
 | Live journey self-test | `WEB_E2E_DIST=webApp/build/dist/web node --test webApp/src/e2eTest/live.selftest.mjs` (a production-form distribution, local servers only) |
-| Landing site | `python3 .github/scripts/check-landing.py` (pages, tags, links, structured data, sitemap) |
 
 Android connected checks need a device/emulator. CI covers API 24, 28, 31, 34, 35, 36 and 37.0, including packaged
 backup rules. Use an emulator of your own for them (`ANDROID_SERIAL` picks one), because they install the debug app over
@@ -342,10 +362,10 @@ the site's requests alone, and removes the site, the API and the token from its 
 `webApp/src/edgeTest/route-vectors.json` lists the addresses every route source must read alike. The worker tests,
 `RouteSourcesTest` in `core`, and `webE2e` read it.
 
-For a visual change to the web app, `./gradlew -PAPI_FIXTURES=true :webApp:webShots` captures the main pages at 1440
-and 390 wide in both themes into `webApp/build/e2e/shots/`. Add `-PwebShotsCompare=<directory>` to list the screens
-that differ from earlier captures, with diff images. Captures compare only with ones from the same machine. Keep the
-approved set in the ignored `.local-docs/visual/web/approved/` and update it only after reviewing the change. It is an
+For a visual change to the web app, `./gradlew -PAPI_FIXTURES=true :webApp:webShots` captures the main pages at seven
+widths (320 to 1920) in both themes into `webApp/build/e2e/shots/`. Add `-PwebShotsCompare=<directory>` to list the
+screens that differ from earlier captures, with diff images. Captures compare only with ones from the same machine. Keep
+the approved set in the ignored `.local-docs/visual/web/approved/` and update it only after reviewing the change. It is an
 aid for review, not a check.
 
 Detekt runs syntax rules from `config/detekt-config.yml`. The core, persistence and shared `detektAndroidMain` tasks add
@@ -408,10 +428,10 @@ to a route (`toRoute` in `RoutePages.kt`):
 | `/games/{id}` (also the earlier `/game/{id}`), `/giveaway/{id}`, `/events/{id}` | Game, giveaway, or event details |
 | `/popular`, `/anticipated`, `/giveaways`, `/all-time`, `/events` | The full list behind a See all on Home or Discover |
 | `/profile`, `/settings`, `/settings/{part}` | Settings, or one part of it (`profile`, `security`, `appearance`) |
-| `/u/{handle}` | Someone's public profile, with its parts `/games`, `/wishlist`, and `/lists`, and one of their lists at `/lists/{id}` |
+| `/u/{handle}` | Someone's public profile, with its parts `/games`, `/wishlist`, and `/lists`, and one of their lists at `/lists/{id}`, where `{id}` is the whole ID or its first 8 characters |
 
-About (`/about`), Changelog (`/changelog`, `/changelog/{version}`), and Roadmap (`/roadmap`) are drawn only by the Web
-app. Android and iOS open them in an in-app browser (`rememberInAppBrowser` in `shared`: Custom Tabs on Android,
+About (`/about`), Changelog (`/changelog`, `/changelog/{version}`), Roadmap (`/roadmap`), and Links (`/links`) are drawn
+only by the Web app. Android and iOS open them in an in-app browser (`rememberInAppBrowser` in `shared`: Custom Tabs on Android,
 `SFSafariViewController` on iOS), so `toRoute` gives null for them and the app links claim none of them.
 
 `/profile` is the address of the page Settings replaced, and it opens Settings. So does `/account`, at Sign-in and
@@ -433,8 +453,29 @@ A public profile is at `/u/{handle}` with `/games`, `/wishlist`, and `/lists` af
 `/lists/{id}`. The handle matches in any letter case, and `webPathToPage` accepts only a handle the backend does (3 to
 30 of `A-Z`, `a-z`, `0-9`, and `_`), so `/u`, `/u/`, and anything longer or odder is no page. The Android manifest
 claims `/u/` as a prefix (`RouteSourcesTest` checks it against the table), so a profile link opens the app. iOS claims
-nothing, as for every address. Your profile in the account menu and in Settings opens `/u/{your handle}`, and Settings'
-Public profile until you have chosen one (`OwnProfileViewModel`).
+nothing, as for every address. The signed-in row of the account menu and Settings' account card open `/u/{your handle}`,
+and Settings' Public profile until you have chosen one (`OwnProfileViewModel`). The row's name is the public profile's
+display name, else its username, else the account's first address, else "Signed in". It is never the name from sign-up
+(`display_name` in `GET /v1/me`), which no screen shows. A save of the profile form tells `AuthRepository.profileSaved`
+the new names, so the menu follows without reading the account again. The web menu's row also shows the account's first
+address, which `ProfileAccountViewModel` takes from the last full account read of the same user and leaves out when it
+is the shown name. It is never stored.
+
+A public list's address ends in the whole list ID or its first 8 characters (`LibraryRules.isPublicListAddress`). Only
+that address takes 8 characters: a player's own `/lists/{id}` and every API route of their own lists stay whole
+(`LibraryRules.isListId`). The pattern is one with an optional tail, not a choice between two, because Kotlin/JS's
+`matches` can stop at the first choice that matches. The API opens 8 characters only while exactly one public list of
+the player starts with them, and a short address is the same not-found page as an unknown one otherwise. The page reads
+the API with the address as it was opened and keeps that address in the browser. Its later pages ask with the whole ID
+that the first page named, so a cursor never meets another list. Share builds the short address only when it knows it
+will open that list. The owner's Share uses `LibrarySummary.linkId`, which gives 8 characters unless any other list of
+the player, public or private, starts with them, and the whole ID without an overview. A visitor's Share uses the
+`short_id` of the list's first page when it is the start of its ID, and the whole ID otherwise, and gives no link
+before that page has answered. The API's `short_id` is left out while another public list starts with the same 8
+characters. The app's own links to a list still use its whole ID. Analytics counts the address as
+`/u/:handle/lists/:id` and no part of an ID leaves. An Android app older than the release that adds this cannot open a
+short link, because its route table reads only whole IDs. The backend must be 0.27.0 or newer
+(`x-min-backend-version`), because 0.26.0 answers a short address with 404.
 
 A link opens its screen on top of the current tab, and a tab's link switches to that tab, so Back returns to where
 the user was; at launch, the screen opens on top of Home. Mobile apps accept only `https` links to that exact host
@@ -447,8 +488,7 @@ Without the app, or before the platform has verified the domain, links open in t
   of its signing certificate (`apksigner verify --print-certs <apk>`). The staging web app names the staging build;
   production names the store build and its release certificate (`defaultReleaseCertificate` in
   `webApp/build.gradle.kts`). Each file grants both permissions: opening links (`handle_all_urls`) and signing in with
-  passkeys (`get_login_creds`, which Android reads from the passkey domain). Until the web app is served at
-  `braindancegg.com`, that domain's file is still `landing/.well-known/assetlinks.json`, which grants only the second.
+  passkeys (`get_login_creds`, which Android reads from the passkey domain).
   `validate-clients.yml` checks the production file with `jq`. If Play App Signing ever uses a different key, add that
   certificate too. Debug builds are not verified: test them with
   `adb shell am start -a android.intent.action.VIEW -d "https://app-stage.braindancegg.com/games/1942"
@@ -493,7 +533,7 @@ each page's HTML head. Every address therefore gets its own title, description, 
 | --- | --- | --- |
 | `/`, `/popular`, `/anticipated`, `/giveaways`, `/all-time`, `/events` | Files written by the build (`popular.html` is served at `/popular`) | Yes, and listed in `sitemap.xml` |
 | `/discover`, `/releases`, `/news`, `/settings`, `/settings/profile`, `/settings/security`, `/settings/appearance`, `/profile`, `/account` | Files written by the build (the last two are the earlier addresses, which the app rewrites to the new ones) | No: placeholders or personal pages |
-| `/about`, `/changelog`, `/roadmap` | Files written by the build | Yes, and listed in `sitemap.xml` |
+| `/about`, `/changelog`, `/roadmap`, `/links` | Files written by the build | Yes, and listed in `sitemap.xml` |
 | `/changelog/{version}` | Files written by the build, one for each dated release in `CHANGELOG.md` (`changelog/0.39.0.html` is served at `/changelog/0.39.0`) | No: the changelog stands for them in search results |
 | `/library`, `/library/playing`, `/library/completed`, `/library/backlog`, `/library/paused`, `/library/dropped`, `/library/wishlist`, `/library/lists` | Files written by the build, in `library/` (`library/playing.html` is served at `/library/playing`) | No: personal pages |
 | `/games/{id}`, `/game/{id}`, `/giveaway/{id}`, `/events/{id}` | `_worker.js`, a Cloudflare Pages Function, from the API | No: previews for shared links |
@@ -513,21 +553,23 @@ each page's HTML head. Every address therefore gets its own title, description, 
   fetches them with the entry instead of after it starts, and Vite's loader finds them already there. No other kind of
   hint, CSS, or other page's code goes in a block, and sign-in and account code appears only on those two pages.
   `webBudget` checks that each page's block starts with its own page's chunk and holds no other page's code, and
-  `webE2e` checks the pages as served. Game, giveaway, and event pages open other code, so the worker empties the block
-  of the copy it serves, and Pages' `Link` header made from it. The degraded paths serve Home's page as it is, with
-  Home's code: the worker's own failure and `_redirects` when the Function does not run. That costs those visitors one
-  small download, and nothing breaks, so it is accepted. A visit to `/settings/security` without a session moves on to
-  Settings, which a guest sees with only Appearance. Sign-in and security is its own chunk, loaded when that part first
-  opens, so no page file names its code.
+  `webE2e` checks the pages as served. Home's page file also carries its banner (`webApp/home-frame.html`) between
+  `home-frame` markers in `#root`, so the headline shows before the code arrives. The first draw replaces it, and
+  `main.tsx` waits for Home's code before that draw. The banner's styles are in the first style sheet for the same
+  reason. Game, giveaway, and event pages open other code, so the worker empties both blocks of the copy it serves,
+  and Pages' `Link` header made from it. The degraded paths serve Home's page as it is, with Home's code and banner:
+  the worker's own failure and `_redirects` when the Function does not run. Those visitors download one small file
+  more and see Home's headline until their page draws. Nothing breaks, so it is accepted. A visit to
+  `/settings/security` without a session moves on to Settings, which a guest sees with only Appearance. Sign-in and
+  security is its own chunk, loaded when that part first opens, so no page file names its code.
 - **Theme script:** the one inline script every app page carries applies the stored theme before the first paint,
-  without a request of its own. The page's policy allows it by the hash of its text, which the build computes from
+  without a request of its own. It also marks the return of an unfinished sign-in, which comes back to Home's address,
+  so Home's banner stays hidden until Sign in draws. The page's policy allows it by the hash of its text, which the build computes from
   `index.html` (`webContentSecurityPolicy`). Edit it only in `index.html`, keep it ASCII, restart `webDev` to pick up
   the new hash, and note that `webDistribution` fails unless every page carries exactly that script.
 - **Legal pages and the email logo:** the privacy policy, the services list, and the terms are static files that load
   nothing from the app. Each carries a policy of its own (`default-src 'none'; img-src 'self'; style-src 'self'`, with
-  no script and no inline style) and one stylesheet, `legal.css`, as `404.html` does. Their text is the same as the
-  copies in `landing/` until the web app is served at `braindancegg.com`, so change both in one commit until then (see
-  `docs/agent-guidance/landing.md`). Only the header image (the web app's `favicon.svg`) and the head differ.
+  no script and no inline style) and one stylesheet, `legal.css`, as `404.html` does.
   `email/braindance-wordmark.png` is the logo that every account email loads, kept byte for byte. `webBudget` holds
   these pages to a stricter rule than the app's pages (no script and no preload, modulepreload, prefetch, or preconnect
   link), `validate-clients.yml` and `publish-web-app.yml` require the files, and `verify_web_deploy.py` checks their
@@ -564,8 +606,9 @@ each page's HTML head. Every address therefore gets its own title, description, 
   page for them with the generic preview and `noindex`, and puts no handle in a tag, a cache key, or a request: it never
   asks the API, so a profile cannot be found through it and the preview of a private profile is the same as a missing
   one. It answers 404 for a handle that is not 3 to 30 of `A-Z`, `a-z`, `0-9`, and `_` (`ProfileRules.cleanHandle`), for
-  a list that is not a lowercase UUID, and for `/u` and `/u/`. The page itself reads the API in the browser with no
-  token and no credentials (`ApiConfig.ProfileEndpoints`), and draws every name and bio as text.
+  a list that is neither a lowercase UUID nor its first 8 characters, and for `/u` and `/u/`. The page itself reads the
+  API in the browser with no token and no credentials (`ApiConfig.ProfileEndpoints`), and draws every name and bio as
+  text.
 
 A new fixed path needs an entry in `webPages`; a new ID path needs the worker's routes, `_routes.json`, and
 `_redirects`. Otherwise the address answers 404.
@@ -633,17 +676,20 @@ web command with the Node.js the Kotlin plugin downloads (`webApp/build.gradle.k
   initial, and the hero's covers. TypeScript never makes a request, reads or writes sign-in or session storage, or
   builds an API address. Biome and the source scan test (`src/app/test/sources.test.ts`) reject network calls, session
   storage, cookies, HTML injection, and `eval` in `src/app`, and allow `localStorage` in `bridge/preferences.ts` alone,
-  which saves `braindance.theme`, `braindance.lightTheme`, `braindance.libraryView`, and `braindance.sidebarCollapsed`
-  (the last only to remove it) and a test proves it never names a sign-in key.
+  which saves `braindance.theme`, `braindance.libraryView`, `braindance.changelogSeen`,
+  `braindance.developmentNoteHidden`, and `braindance.analyticsChoice` (it also reads `braindance.lightTheme` and
+  removes `braindance.sidebarCollapsed`, which earlier versions wrote) and a test proves it never names a sign-in key.
+  The one cookie exception is `analytics/googleCookies.ts`, which deletes Google Analytics' two cookies and nothing
+  else: `sources.test.ts` compares its code with the function it must be, so any other name, value or read fails.
 - **Words:** the words the web app shares with Android and iOS come from `shared/.../values/strings.xml`.
   `.github/scripts/generate-web-strings.py` writes them into `src/app/generated`, checked in, from the keys of
-  `webApp/web-strings.json`, one module for the first download and one each for the sign-in and library pages and Home's
-  Releasing this week, so those words load with their pages. Never edit a generated file. A web-only word stays in
-  `strings.ts`, `components/auth/authStrings.ts`, `components/library/libraryStrings.ts`, or
-  `components/browse/releasingThisWeekStrings.ts`. Take a key from the surface the web
-  shows it on, not by its words: a key whose words another string also has needs a `note` in the manifest saying which
-  surface it is for, and a generic word with no key of its own, such as Close or Loading, is recorded under `webOnly`
-  with the reason.
+  `webApp/web-strings.json`, one module for the first download and one each for the detail, sign-in, library and
+  settings pages and Home's Releasing this week, so those words load with their pages. Never edit a generated file. A
+  web-only word stays in `strings.ts` or beside its pages: `components/detail/detailStrings.ts`,
+  `components/auth/authStrings.ts`, `components/library/libraryStrings.ts`, `components/settings/settingsStrings.ts`,
+  or `components/browse/releasingThisWeekStrings.ts`. Take a key from the surface the web shows it on, not by its
+  words: a key whose words another string also has needs a `note` in the manifest saying which surface it is for, and
+  a generic word with no key of its own, such as Close or Loading, is recorded under `webOnly` with the reason.
 - **Startup:** `startBraindance` runs once per page (`bridge/start.ts`). It checks the build's settings, starts the
   Kotlin graph, and takes a sign-in return marker from the address before the router reads it. A second start would
   share the first one's HTTP client, so hot reload keeps the started app on the page.
@@ -684,7 +730,9 @@ web command with the Node.js the Kotlin plugin downloads (`webApp/build.gradle.k
   is open. The popover follows its button as the page scrolls by keeping its density and only moving and capping again
   (`keepPlacement`), and measures every tier again only on a resize, a size change, or a toast. A press on the toast,
   such as Undo, does not close it. Deleting a list is permanent: the apps ask first, and there is no restore. The
-  library's words are in `components/library/libraryStrings.ts` and, for notices, in `strings.ts`.
+  library's words are in `components/library/libraryStrings.ts` and, for notices, in `strings.ts`. A save names what the
+  tab knew of the game, so a change another device made since stays, and neither a save nor an Undo overwrites or
+  deletes it.
 - **Back and forward cache:** a browser can restore a page exactly as it was left, with the previous account's library
   and details still in memory, after the session ended on another page. Chrome paints that page before any of its code
   runs, so `PageCacheGuard` (`bridge/pageCacheGuard.ts`, TypeScript) hides a signed-in page as it goes into the cache
@@ -767,14 +815,17 @@ web command with the Node.js the Kotlin plugin downloads (`webApp/build.gradle.k
 - **Sign-in fields:** password, code, and recovery-code fields are uncontrolled inputs, read once on submit and then
   cleared, because React copies a controlled value into the `value` attribute. Every field takes its length limit
   from Kotlin (`AuthRules`). The sign-in and account wording is in `components/auth/authStrings.ts`, outside the
-  initial load.
+  initial load. The sign-up form's username is public, so unlike a password it is an ordinary input that Kotlin keeps
+  between the form and the code step. Kotlin checks it with `ProfileRules`, sends nothing about it with the start of the
+  sign-up, and claims it with `PATCH /v1/me/profile` once the code is accepted for a new account
+  (`SignInViewModel`). A claim that fails leaves the account signed in on a step that asks again.
 - **Media:** a video is a still with a play button until the user presses it. Only then does the privacy-enhanced
   YouTube player load, from the address Kotlin built (`components/media/MediaViewer.tsx`).
 - **Cover sizes:** Kotlin checks an image address and derives its sizes, and gives an IGDB cover as `ImageSources`
   with its address and a list of `ImageVariant`s, one per IGDB size. TypeScript only formats them
   (`components/ui/images.ts`): the widths (180, 264, and 540 px for a cover) and the `srcset` lists, with a compact
   list of the 180 and 264 px sizes. It never builds or changes an address. `CoverPicture`
-  (`components/ui/CoverCard.tsx`) draws a `<picture>` whose source takes the compact list below 48em, so a phone
+  (`components/ui/CoverCard.tsx`) draws a `<picture>` whose source takes the compact list below 37.5em, so a phone
   downloads the 264 px cover where its density would ask for the 540 px one, which looks slightly softer on the
   sharpest screens. Only covers carry the compact list. A cover drawn large on phones, such as the event page's games,
   opts out with `fullSizeOnPhones`. The `bd-picture` element adds no box.
@@ -787,7 +838,8 @@ web command with the Node.js the Kotlin plugin downloads (`webApp/build.gradle.k
   and the page's place offers Try again and Reload page. The viewer closes through history and says so instead.
   Anything else that fails to draw shows a message with Reload page. Nothing reloads on its own.
 - **Styles:** the tokens are CSS custom properties in `styles/tokens.css`. Font sizes are in `rem`, every transition
-  uses `var(--bd-motion)` so reduced motion can stop it, and windows narrower than 48em get the phone layout.
+  uses `var(--bd-motion)` so reduced motion can stop it, and windows narrower than 37.5em (600 px at the default text
+  size) get the phone layout.
 - **Development:** `./gradlew :webApp:webDev` serves the development library on port 8080 and reloads React code as
   you edit it. Restart it after a Kotlin change or an edit of the theme script in `index.html`, whose hash the
   policy carries. Only the development page's policy allows the inline scripts and styles of hot reload and its
@@ -877,12 +929,52 @@ codex plugin add chrome-devtools-mcp@chrome-devtools-plugins
 These steps were exercised only in scratch homes, by adding the pinned marketplaces and, for Codex, removing and adding
 the plugin and restoring a copied approval. No real downgrade was run.
 
+## Visit counting and error reports
+
+The web app counts visits with Google Analytics for the people who allow it, and reports its own errors to Sentry. Both
+are off in a build without their repository variables (see Configure client builds), which is also the off switch: remove
+`GA_MEASUREMENT_ID` or `SENTRY_WEB_DSN`, run the production pipeline again for the same commit, and the new artifact has
+no box, no link, no script, and no host for it in the policy.
+
+- **Counting.** Nothing from Google loads, is stored or is sent until someone presses Allow analytics in the box
+  (`components/cookies/`, loaded as a chunk of its own with its stylesheet). The answer is kept with its day and the
+  version of the box's text (`AnalyticsChoice`), and asks again after 6 months for a No and 12 for an Allow, or when the
+  text changes. Raise `AnalyticsChoice.TEXT_VERSION` in the same change as any change to what is collected, sent or
+  stored, and change the lines in `cookieBoxStrings.ts` and the privacy policy with it: `cookieBoxStrings.test.ts`
+  holds their numbers to the code. Google's script (`analytics/googleAnalytics.ts`) loads after the page has loaded, with
+  every consent type denied first, and then analytics storage granted. The ad settings stay denied, Google signals are
+  off, no user ID or account value is ever passed, and the cookies are host-only and last 13 months
+  (`analytics/cookieLife.ts`). Turn off, No thanks and Undo stop counting at once and delete `_ga` and `_ga_<ID>`.
+  Google's tag batches the events after the first and sends them within 5 seconds or when the page is hidden, and
+  `ga-disable-<ID>` does not call them back, so what was collected in the few seconds before a withdrawal can still
+  arrive (measured with its script, 2026-12-25). The privacy policy says so.
+- **What is sent.** [Analytics events](analytics.md) lists every event, its values, and when it is sent, and how to add
+  one. The shared Kotlin code in `core` (`analytics/`) defines them, and the web facade hands them to the page's
+  counting.
+- **Phones.** Android and iOS count nothing: their graph registers no `Analytics`
+  (`InitKoinTest.thePhonesHaveNoAnalytics`), and the shared code reports into `Analytics.None`. To count they need an
+  adapter from `Analytics` to their SDK behind an `AnalyticsGate`, a stored answer through `AnalyticsChoice`, their own
+  row to change it, `screen_view` with `countedName`, every event in that list, with the library's reports coming from
+  the sync engine and not from inside its database transaction, and the store disclosures.
+- **Errors.** `errors/errorReports.ts` listens for uncaught errors and unhandled rejections, and `report` is for the
+  errors React catches. The first error loads Sentry's client (`errors/sentry.ts`, about 19 KB compressed), so a page
+  without an error never downloads it. At most 5 reports leave one page load. A report is built new from an allowed
+  list (the kind of error, frames in the site's own files, the release, the environment, the commit and the kind of
+  page), and an error without a frame in the site's own files is not sent. Messages are left out. A
+  `TypeError`, `ReferenceError` or `RangeError` whose message has a known form is reported as a fixed text for that
+  form, and React's errors keep their number.
+  Reports do not depend on the answer about counting and store nothing in the browser. Source maps are not uploaded: the
+  public ones in `assets/` stay, and a staging error behind Cloudflare Access stays minified.
+- **Tests** run with made-up IDs and answered hosts, never with Google or Sentry: `smoke.test.mjs` answers
+  `googletagmanager.com` with a script that does what Google's does for the page, and keeps every hit and report.
+
 ## Optional independent hosting
 
-Hosting your own Web build needs your own API that implements [openapi.json](openapi.json); this repository does
-not include one. Set its HTTPS URL as `BACKEND_BASE_URL`, run
-`./gradlew -PWEB_ENVIRONMENT=production :webApp:webDistribution`, and serve `webApp/build/dist/web` over HTTPS with
-compression. The API's CORS allowlist must include the site's exact origin.
+Hosting Braindance yourself needs written permission from the copyright holder. Older versions keep the licenses
+they were published with (MPL-2.0 for app-v0.3.3 to app-v0.40.1) and need none. Your own Web build needs your own API
+that implements [openapi.json](openapi.json), which this repository does not include. Set its HTTPS URL as
+`BACKEND_BASE_URL`, run `./gradlew -PWEB_ENVIRONMENT=production :webApp:webDistribution`, and serve
+`webApp/build/dist/web` over HTTPS with compression. The API's CORS allowlist must include the site's exact origin.
 
 Serve the fixed pages' files at their paths without the extension (`popular.html` at `/popular`), `index.html` for
 `/games/*`, `/game/*`, `/events/*`, and `/giveaway/*`, and `404.html` with status 404 for anything else; `_worker.js`,
@@ -896,9 +988,7 @@ steps; they do not configure a new host automatically.
 
 ## Distribution
 
-Ship an exact-revision source link and required third-party notices with apps and browser executables, including
-transitive and native components. Keep corresponding source accessible and preserve MPL source rights in executable
-EULAs. External data, trademarks, and excluded assets have separate terms: see
+Ship the required third-party notices with apps and browser executables, including transitive and native components.
+External data, trademarks, and excluded assets have separate terms: see
 [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md). Verify API commercial and attribution permissions before
-monetization and review the final package's notices and source disclosure. See the
-[Mozilla FAQ](https://www.mozilla.org/en-US/MPL/2.0/FAQ/).
+monetization and review the final package's notices.

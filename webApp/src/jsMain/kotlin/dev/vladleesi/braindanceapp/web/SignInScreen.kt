@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 package dev.vladleesi.braindanceapp.web
 
@@ -6,12 +6,12 @@ import androidx.lifecycle.viewModelScope
 import dev.vladleesi.braindanceapp.data.auth.AuthProblem
 import dev.vladleesi.braindanceapp.data.auth.AuthRepository
 import dev.vladleesi.braindanceapp.data.auth.MAX_EMAIL_LENGTH
-import dev.vladleesi.braindanceapp.data.auth.MAX_NAME_LENGTH
 import dev.vladleesi.braindanceapp.data.auth.MAX_RECOVERY_CODE_LENGTH
 import dev.vladleesi.braindanceapp.data.auth.MAX_SECRET_LENGTH
 import dev.vladleesi.braindanceapp.data.auth.NativeProvider
 import dev.vladleesi.braindanceapp.data.auth.SecondFactorMethod
 import dev.vladleesi.braindanceapp.data.auth.isProviderSignInUrl
+import dev.vladleesi.braindanceapp.data.profile.ProfileRepository
 import dev.vladleesi.braindanceapp.navigation.AppPage
 import dev.vladleesi.braindanceapp.navigation.toWebPath
 import dev.vladleesi.braindanceapp.ui.auth.BROWSER_SIGN_IN_RETURN
@@ -42,6 +42,9 @@ enum class SignInStageKind {
     ResetPassword,
     SecondFactor,
 
+    /** The account exists and the username it asked for is being claimed, or could not be: the step asks again. */
+    ChooseUsername,
+
     /** Signed in: the web app goes to [SignInView.nextPath]. */
     Done,
 }
@@ -67,8 +70,9 @@ enum class ProviderKind {
 
 /**
  * What the sign-in page shows. [problem] belongs to the address field when [emailProblem] is true, else to the step.
- * The second-factor step uses [secondFactorMethod] and offers [otherSecondFactorMethods] to switch to. No value the
- * person typed but the address is here.
+ * The second-factor step uses [secondFactorMethod] and offers [otherSecondFactorMethods] to switch to. The only values
+ * the person typed that are here are the address and the username, which are public. [usernameProblem] says why the
+ * username was refused, and belongs to the username field.
  */
 @JsExport
 class SignInView internal constructor(
@@ -88,6 +92,8 @@ class SignInView internal constructor(
             null -> null
         }
     val email: String = state.email
+    val username: String = state.username
+    val usernameProblem: FormProblemKey? = state.usernameProblem?.let { FormProblemKey.valueOf(it.name) }
     val codeSentTo: String? =
         when (val current = state.stage) {
             is SignInStage.ConfirmEmail -> current.email
@@ -119,13 +125,14 @@ class SignInView internal constructor(
 @JsExport
 class SignInScreen internal constructor(
     repository: AuthRepository,
+    profiles: ProfileRepository,
     browserReturn: BrowserAuthReturn?,
     returnTo: String?,
     private val services: WebServices,
 ) {
     private val scope = HolderScope()
     private val credentials = services.credentials
-    private val viewModel = scope.viewModel("sign-in") { SignInViewModel(repository, browserReturn) }
+    private val viewModel = scope.viewModel("sign-in") { SignInViewModel(repository, profiles, browserReturn) }
     private val nextPath: String = nextPathFor(returnTo)
     private val view = DerivedView(viewModel.state.value, ::toView)
 
@@ -164,15 +171,23 @@ class SignInScreen internal constructor(
     /** Back to the first step, such as to change the address. */
     fun showOptions() = act { if (stage().isEmailStep()) show(SignInStage.Options) }
 
-    fun signUp(
-        newPassword: String,
-        name: String,
-    ) = act {
+    /** Keeps the username as typed. A text too long for one is never cut here: Kotlin refuses it on Create. */
+    fun setUsername(username: String) = act { viewModel.onUsernameChanged(username) }
+
+    /**
+     * Sends the code for a new account. False when nothing was sent, such as for a refused username, and the page then
+     * keeps the password the person typed.
+     */
+    fun signUp(newPassword: String): Boolean {
         val current = viewModel.state.value
-        if (current.stage == SignInStage.EmailSignUp && canSubmit(current, newPassword)) {
-            viewModel.signUp(newPassword.take(MAX_SECRET_LENGTH), name.take(MAX_NAME_LENGTH))
-        }
+        return !scope.disposed &&
+            current.stage == SignInStage.EmailSignUp &&
+            canSubmit(current, newPassword) &&
+            viewModel.signUp(newPassword.take(MAX_SECRET_LENGTH))
     }
+
+    /** From the username step: claims the username again. */
+    fun saveUsername() = act { viewModel.saveUsername() }
 
     fun confirmEmail(code: String) =
         act {
@@ -306,6 +321,7 @@ private fun SignInStage.kind(): SignInStageKind =
         SignInStage.ForgotPassword -> SignInStageKind.ForgotPassword
         is SignInStage.ResetPassword -> SignInStageKind.ResetPassword
         is SignInStage.SecondFactor -> SignInStageKind.SecondFactor
+        SignInStage.ChooseUsername -> SignInStageKind.ChooseUsername
         is SignInStage.Done -> SignInStageKind.Done
     }
 

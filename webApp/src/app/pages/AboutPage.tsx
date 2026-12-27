@@ -1,20 +1,24 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import { ListKind } from "braindance";
-import { type ReactNode, useId, useState } from "react";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { linkKind } from "../analytics/linkOpens";
 import { useApp } from "../bridge/AppContext";
+import { useObservable } from "../bridge/useObservable";
 import { InfoPage, InfoSection, ReleaseStrip, SlantTag, Strap } from "../components/about/AboutParts";
 import { type FaqId, faqQuestions, aboutStrings as text } from "../components/about/aboutStrings";
 import { dayLabel } from "../components/about/changelog";
 import { LatestReleaseCard, UpNextCard } from "../components/about/NextCards";
 import { latestRelease, releases } from "../components/about/releases";
-import { usePhoneLayout } from "../components/browse/PageParts";
+import { MediaStill } from "../components/media/MediaStill";
 import { ButtonLink, ExternalButtonLink } from "../components/ui/Button";
 import { Icon, type IconName } from "../components/ui/Icon";
+import { LastScene } from "../components/ui/LastScene";
+import { PosterHeading } from "../components/ui/PosterHeading";
 import { ExternalLink } from "../components/ui/TextLink";
 import { Link } from "../router/Link";
-import { PageHeading } from "../router/PageHeading";
 import type { PageProps } from "../router/pages";
+import { usePageHolder } from "../router/RouterContext";
 import { strings } from "../strings";
 
 /**
@@ -28,6 +32,7 @@ export default function AboutPage(_: PageProps) {
             tab="about"
             title={text.tabsLabel}
             sections
+            posterHeading
             head={<Hero />}
             aside={
                 <a href="#faq" className="bd-text-link bd-text-link--down">
@@ -41,17 +46,15 @@ export default function AboutPage(_: PageProps) {
             <Community />
             <Faq supportMail={links.supportMail} supportEmail={links.supportEmail} />
             <KeepReading />
-            <p className="bd-about-credits">{text.credits}</p>
+            <LastScene />
         </InfoPage>
     );
 }
 
 function Hero() {
     const { routes, links, build } = useApp();
-    const phone = usePhoneLayout();
     const first = releases.at(-1) ?? latestRelease;
     const since = text.releasesSince(releases.length, dayLabel(first.isoDate));
-    const Title = phone ? "h2" : PageHeading;
     return (
         <section className="bd-info-hero bd-about-hero" aria-label={text.tabsLabel}>
             <div className="bd-about-hero__main">
@@ -59,7 +62,7 @@ function Hero() {
                     <SlantTag>{strings.inDevelopment}</SlantTag>
                     <SlantTag tone="outline">{strings.version(build.version)}</SlantTag>
                 </div>
-                <Title className="bd-about-hero__title">{text.heroTitle}</Title>
+                <PosterHeading lines={text.heroTitleLines} className="bd-about-hero__title" />
                 <p className="bd-about-hero__lead">{text.heroLead}</p>
                 <div className="bd-about-hero__actions">
                     <ButtonLink to={routes.discover()} variant="primary">
@@ -113,7 +116,7 @@ function WhatItDoes() {
             <ul className="bd-info-grid bd-info-grid--four">
                 {features.map(({ number, to, copy }) => (
                     <li key={number} className="bd-info-card bd-feature">
-                        <span className="bd-numeral" aria-hidden="true">
+                        <span className="bd-info-numeral" aria-hidden="true">
                             {number}
                         </span>
                         <span className="bd-feature__text">
@@ -146,7 +149,7 @@ function WhoMakesIt() {
                             {text.developerInitial}
                         </span>
                         <span className="bd-developer__name-block">
-                            <span className="bd-developer__name">{text.developerName}</span>
+                            <span className="bd-info-heading">{text.developerName}</span>
                             <span className="bd-developer__role">{text.developerRole}</span>
                         </span>
                     </div>
@@ -164,7 +167,7 @@ function WhoMakesIt() {
                     </ul>
                 </div>
                 <div className="bd-developer-note">
-                    <h3 className="bd-developer-note__title">{text.noteTitle}</h3>
+                    <h3 className="bd-info-heading">{text.noteTitle}</h3>
                     {text.note.map((paragraph) => (
                         <p key={paragraph} className="bd-developer-note__paragraph">
                             {paragraph}
@@ -178,7 +181,27 @@ function WhoMakesIt() {
 }
 
 function Community() {
-    const { links } = useApp();
+    const app = useApp();
+    const { links } = app;
+    const about = usePageHolder("about", () => app.openAbout());
+    const video = useObservable(about.latestVideo);
+    const channelCard = useRef<HTMLDivElement>(null);
+    // The page never waits for the video: it is asked for once, when the card comes within a window's height of the
+    // window, so a visit that stops higher up asks for nothing. Asking again does nothing, in Kotlin.
+    useEffect(() => {
+        const card = channelCard.current;
+        if (!card) return;
+        const watcher = new IntersectionObserver(
+            (entries) => {
+                if (!entries.some((entry) => entry.isIntersecting)) return;
+                about.loadLatestVideo();
+                watcher.disconnect();
+            },
+            { rootMargin: "100% 0px" },
+        );
+        watcher.observe(card);
+        return () => watcher.disconnect();
+    }, [about]);
     const elsewhere: Array<{ label: string; href: string }> = [
         { label: strings.x, href: links.x },
         { label: strings.bluesky, href: links.bluesky },
@@ -188,18 +211,42 @@ function Community() {
     return (
         <InfoSection strap={text.community} title={text.communityTitle} lead={text.communityLead}>
             <div className="bd-community-block">
-                <div className="bd-info-card bd-youtube">
-                    <SlantTag>{text.mainChannel}</SlantTag>
-                    <div className="bd-youtube__text">
-                        <h3 className="bd-youtube__title">{text.youtubeTitle}</h3>
-                        <p className="bd-info-card__body">{text.youtubeBody}</p>
+                <div ref={channelCard} className="bd-info-card bd-youtube">
+                    <div className="bd-youtube__main">
+                        <SlantTag>{text.mainChannel}</SlantTag>
+                        <div className="bd-youtube__text">
+                            <h3 className="bd-info-section__title">{text.youtubeTitle}</h3>
+                            <p className="bd-info-card__body">{text.youtubeBody}</p>
+                        </div>
+                        <div className="bd-youtube__actions">
+                            <ExternalButtonLink href={links.youtube} variant="inverse" trailingIcon="external">
+                                {text.watchOnYoutube}
+                            </ExternalButtonLink>
+                            <span className="bd-developer__role">{text.handle}</span>
+                        </div>
                     </div>
-                    <div className="bd-youtube__actions">
-                        <ExternalButtonLink href={links.youtube} variant="inverse" trailingIcon="external">
-                            {text.watchOnYoutube}
-                        </ExternalButtonLink>
-                        <span className="bd-youtube__handle">{text.handle}</span>
-                    </div>
+                    {video?.media.watchUrl && (
+                        <div className="bd-youtube__latest">
+                            <ExternalLink
+                                href={video.media.watchUrl}
+                                arrow={false}
+                                className="bd-youtube__still"
+                                {...linkKind("youtube")}
+                            >
+                                <MediaStill
+                                    item={video.media}
+                                    sizes="400px"
+                                    alt={`${text.latestVideo}: ${video.title}`}
+                                    width={400}
+                                    height={225}
+                                    lazy
+                                />
+                            </ExternalLink>
+                            <div className="bd-youtube__caption" aria-hidden="true">
+                                <b>{text.latestVideo}</b> · {video.title}
+                            </div>
+                        </div>
+                    )}
                 </div>
                 <ul className="bd-info-grid bd-info-grid--three">
                     <CommunityCard
@@ -261,9 +308,9 @@ function CommunityCard({
 }) {
     return (
         <li className="bd-info-card bd-community-card">
-            <span className="bd-community-card__text">
+            <span className="bd-feature__text">
                 <span className="bd-info-eyebrow">{eyebrow}</span>
-                <h3 className="bd-community-card__title">{title}</h3>
+                <h3 className="bd-info-heading">{title}</h3>
                 <p className="bd-info-card__body">{body}</p>
             </span>
             {action}
@@ -325,7 +372,7 @@ function Faq({ supportMail, supportEmail }: { supportMail: string; supportEmail:
     );
 }
 
-/** The answers, as the landing words them, with their links from Kotlin's project links. */
+/** The answers, with their links from Kotlin's project links. */
 function FaqAnswer({ id }: { id: FaqId }) {
     const { links, routes } = useApp();
     switch (id) {
@@ -364,14 +411,16 @@ function FaqAnswer({ id }: { id: FaqId }) {
             return (
                 <p>
                     Game data is powered by <ExternalLink href={links.igdb}>IGDB</ExternalLink>, and giveaways come from{" "}
-                    <ExternalLink href={links.gamerPower}>GamerPower</ExternalLink>.
+                    <ExternalLink href={links.gamerPower}>GamerPower</ExternalLink>. Braindance isn’t affiliated with or
+                    endorsed by IGDB, Twitch or GamerPower.
                 </p>
             );
         case "source":
             return (
                 <p>
-                    Yes. The Android, iOS and Web apps are open source under the MPL-2.0 license, and their code is on{" "}
-                    <ExternalLink href={links.repository}>GitHub</ExternalLink>.
+                    Not anymore. You can read the code of the apps on{" "}
+                    <ExternalLink href={links.repository}>GitHub</ExternalLink>, but all rights are reserved, so using
+                    it needs permission. Older versions keep the licenses they were published with.
                 </p>
             );
         case "help":
@@ -380,8 +429,7 @@ function FaqAnswer({ id }: { id: FaqId }) {
                     Join the Braindance <ExternalLink href={links.discord}>Discord</ExternalLink> or{" "}
                     <ExternalLink href={links.reddit}>r/BraindanceGG</ExternalLink> on Reddit to try early versions,
                     share feedback and suggest features. You don’t need any technical knowledge. You can also report
-                    bugs on GitHub, and developers are welcome to{" "}
-                    <ExternalLink href={links.repository}>contribute code</ExternalLink>.
+                    bugs on <ExternalLink href={links.repository}>GitHub</ExternalLink>.
                 </p>
             );
     }

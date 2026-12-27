@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 package dev.vladleesi.braindanceapp.ui.auth
 
@@ -16,7 +16,12 @@ import dev.vladleesi.braindanceapp.data.auth.SecondFactorMethod
 import dev.vladleesi.braindanceapp.data.auth.SignInStep
 import dev.vladleesi.braindanceapp.data.auth.firstToOffer
 import dev.vladleesi.braindanceapp.data.auth.isPlausibleEmail
+import dev.vladleesi.braindanceapp.data.profile.ProfileProblem
+import dev.vladleesi.braindanceapp.data.profile.ProfileRepository
+import dev.vladleesi.braindanceapp.data.profile.ProfileResult
+import dev.vladleesi.braindanceapp.data.profile.ProfileRules
 import dev.vladleesi.braindanceapp.logger.BLogger
+import dev.vladleesi.braindanceapp.ui.profile.ProfileFormProblem
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -41,8 +46,16 @@ sealed interface SignInStage {
     data class ConfirmEmail(
         val email: String,
         val password: String,
-        val displayName: String?,
-    ) : SignInStage
+    ) : SignInStage {
+        // The password is kept for a new code and must not reach a log, an error, or a test report.
+        override fun toString(): String = "ConfirmEmail"
+    }
+
+    /**
+     * The account exists but its username was not claimed: another account has it, or the request failed. The person
+     * chooses another, or leaves it for Settings.
+     */
+    data object ChooseUsername : SignInStage
 
     data object ForgotPassword : SignInStage
 
@@ -76,7 +89,16 @@ data class SignInUiState(
     val email: String = "",
     /** Seconds until a new confirmation code may be asked for; 0 when it may be now. */
     val resendSeconds: Int = 0,
-)
+    /** The username typed on the sign-up form, kept between the steps. It is public and never a secret. */
+    val username: String = "",
+    /** Why the username was refused, on the sign-up form and on [SignInStage.ChooseUsername]. */
+    val usernameProblem: ProfileFormProblem? = null,
+) {
+    // The address and the username are the person's, so a log line or a test report names neither.
+    override fun toString(): String =
+        "SignInUiState(stage=$stage, busy=$busy, problem=$problem, notice=$notice, resendSeconds=$resendSeconds, " +
+            "usernameProblem=$usernameProblem)"
+}
 
 /**
  * The sign-in flow. One action runs at a time: a second tap while one is busy is ignored, so a code or nonce is never
@@ -87,10 +109,16 @@ data class SignInUiState(
  * the session is not known yet it is busy and takes no command, and it asks the store itself, treating a store it
  * cannot read as signed out. Once the session is signed in, and no action of its own is running, it moves to
  * [SignInStage.Done] and the screen leaves for the next page. An action of its own keeps its result.
+ *
+ * Signing up with email asks for a username. It is checked here and sent nowhere until the code is accepted, because
+ * the start request must not let a stranger test names. Once the backend says the account is new, the account claims
+ * the username with the profile's own change, and a failed claim leaves the account in place on
+ * [SignInStage.ChooseUsername]. [profiles] is that route.
  */
 @Suppress("TooManyFunctions")
 class SignInViewModel(
     private val repository: AuthRepository,
+    private val profiles: ProfileRepository,
     /** How a browser came back from a provider, if it did: this screen finishes that sign-in. */
     browserReturn: BrowserAuthReturn? = null,
 ) : ViewModel() {
@@ -123,6 +151,15 @@ class SignInViewModel(
     /** Whether the session is not known yet, so the screen is busy and takes no command. */
     private var waiting = false
 
+    /** Whether a code is being verified. Back does nothing then, since the account may be made while it runs. */
+    private var verifying = false
+
+    /** The new account whose username is open, from the answer that made it: the claim is for this account alone. */
+    private var accountUserId: String? = null
+
+    /** Whether the typed username was longer than the state keeps, so it is refused and never claimed cut short. */
+    private var usernameCut = false
+
     init {
         if (browserReturn == BrowserAuthReturn.Completed) completeBrowserSignIn()
         if (repository.state.value == AuthState.Unknown) {
@@ -151,12 +188,18 @@ class SignInViewModel(
     private fun follow(account: AuthState) {
         when (account) {
             AuthState.Unknown -> Unit
-            AuthState.SignedOut -> stopWaiting()
+            AuthState.SignedOut -> {
+                stopWaiting()
+                if (!ownAction && state.value.stage is SignInStage.ChooseUsername) endSession()
+            }
             is AuthState.SignedIn -> {
                 waiting = false
                 if (ownAction) return
                 mutableState.update {
-                    if (it.stage is SignInStage.Done) {
+                    // Reading the account after sign-in, and saving the username, sign in again with a new label.
+                    // That is the same person, so the username step stays. Another account ends this screen.
+                    val sameAccount = it.stage is SignInStage.ChooseUsername && account.userId == accountUserId
+                    if (it.stage is SignInStage.Done || sameAccount) {
                         it
                     } else {
                         it.copy(
@@ -168,6 +211,19 @@ class SignInViewModel(
                     }
                 }
             }
+        }
+    }
+
+    /** The session ended while the account's username was open, so there is nothing to claim it for. */
+    private fun endSession() {
+        mutableState.update {
+            it.copy(
+                stage = SignInStage.Options,
+                busy = false,
+                problem = AuthProblem.SessionEnded,
+                usernameProblem = null,
+                notice = null,
+            )
         }
     }
 
@@ -184,6 +240,15 @@ class SignInViewModel(
 
     fun onEmailChanged(email: String) {
         mutableState.update { it.copy(email = email.take(MAX_EMAIL_LENGTH), problem = null) }
+    }
+
+    /**
+     * Keeps the typed username and takes back the reason the last one was refused. Memory is bounded, but a text too
+     * long for a username is never cut to a shorter one that would pass: it stays too long, and is refused.
+     */
+    fun onUsernameChanged(username: String) {
+        usernameCut = username.length > USERNAME_MEMORY_LIMIT
+        mutableState.update { it.copy(username = username.take(USERNAME_MEMORY_LIMIT), usernameProblem = null) }
     }
 
     /**
@@ -209,12 +274,16 @@ class SignInViewModel(
 
     fun back(): Boolean {
         val stage = state.value.stage
+        // A code being verified may be making the account: Back waits for the answer.
+        if (verifying) return true
+        // Once the account exists Back means "not now": it never returns to a form that would create it again.
         val previous =
             when (stage) {
                 SignInStage.Options, SignInStage.Completing, is SignInStage.Done -> return false
+                SignInStage.ChooseUsername -> SignInStage.Done(newUser = true)
                 is SignInStage.ConfirmEmail -> SignInStage.EmailSignUp
                 SignInStage.ForgotPassword, is SignInStage.ResetPassword -> SignInStage.EmailSignIn
-                else -> SignInStage.Options
+                SignInStage.EmailSignIn, SignInStage.EmailSignUp, is SignInStage.SecondFactor -> SignInStage.Options
             }
         job?.cancel()
         cooldown?.cancel()
@@ -223,6 +292,7 @@ class SignInViewModel(
                 stage = previous,
                 busy = false,
                 problem = null,
+                usernameProblem = null,
                 notice = null,
                 resendSeconds = 0,
             )
@@ -260,25 +330,160 @@ class SignInViewModel(
 
     fun signInWithPassword(password: String) = run { repository.passwordSignIn(state.value.email, password).toStage() }
 
-    fun signUp(
-        password: String,
-        displayName: String?,
-    ) = run {
-        val email = state.value.email
-        when (val sent = repository.emailSignUp(email, password, displayName)) {
-            is AuthResult.Success ->
-                Outcome.Next(
-                    SignInStage.ConfirmEmail(email, password, displayName),
-                    SignInNotice.CodeSent,
-                )
-            is AuthResult.Failure -> Outcome.Problem(sent.problem)
+    /**
+     * Sends the code for a new account, once the username typed passes the rules here. Only the address and the
+     * password go out. The username waits for the code, so asking for a code says nothing about any name. Returns
+     * false when nothing was sent: a step is running, or the username was refused, which
+     * [SignInUiState.usernameProblem] says. The caller keeps the password then.
+     */
+    fun signUp(password: String): Boolean {
+        val current = state.value
+        if (current.busy) return false
+        val refused = refusalOf(current.username)
+        if (refused != null) {
+            mutableState.update { it.copy(usernameProblem = refused) }
+            return false
         }
+        run {
+            val email = state.value.email
+            when (val sent = repository.emailSignUp(email, password)) {
+                is AuthResult.Success -> Outcome.Next(SignInStage.ConfirmEmail(email, password), SignInNotice.CodeSent)
+                is AuthResult.Failure -> Outcome.Problem(sent.problem)
+            }
+        }
+        return true
     }
 
+    /**
+     * Verifies the code. The username is claimed here and nowhere else, because only the answer to a sign-up's own
+     * code says the account is new for the username typed: a Google, passkey, password or second-factor sign-in can say
+     * `new_user` too, and has no username to claim. Once the code makes a new account the screen is on
+     * [SignInStage.ChooseUsername] and busy, so a person who signed in is never on the code step, and the claim runs
+     * from there.
+     */
     fun confirmEmail(code: String) =
         run {
             val stage = state.value.stage as? SignInStage.ConfirmEmail ?: return@run Outcome.Stay()
-            repository.emailVerify(stage.email, code).toStage()
+            verifying = true
+            val verified =
+                try {
+                    repository.emailVerify(stage.email, code)
+                } finally {
+                    verifying = false
+                }
+            when (verified) {
+                is AuthResult.Failure -> Outcome.Problem(verified.problem)
+                is AuthResult.Success -> {
+                    val step = verified.value
+                    val userId = (step as? SignInStep.Done)?.takeIf { it.newUser }?.userId
+                    if (userId == null) {
+                        verified.toStage()
+                    } else {
+                        accountUserId = userId
+                        cooldown?.cancel()
+                        mutableState.update {
+                            it.copy(
+                                stage = SignInStage.ChooseUsername,
+                                busy = true,
+                                problem = null,
+                                notice = null,
+                                resendSeconds = 0,
+                            )
+                        }
+                        claimUsername(userId, readFirst = false)
+                    }
+                }
+            }
+        }
+
+    /**
+     * Claims the username again after it failed or was left. The profile is read first: when the username typed is
+     * already there, from a claim whose answer was lost, the step ends and spends no rename. Another one typed since is
+     * sent, because it is what the person asked for last.
+     */
+    fun saveUsername() {
+        val current = state.value
+        if (current.stage != SignInStage.ChooseUsername || current.busy) return
+        val refused = refusalOf(current.username)
+        if (refused != null) {
+            mutableState.update { it.copy(usernameProblem = refused) }
+            return
+        }
+        run { accountUserId?.let { claimUsername(it, readFirst = true) } ?: Outcome.Failed(AuthProblem.SessionEnded) }
+    }
+
+    private fun refusalOf(username: String): ProfileFormProblem? =
+        when {
+            usernameCut -> ProfileFormProblem.UsernameInvalid
+            username.isBlank() -> ProfileFormProblem.UsernameRequired
+            ProfileRules.cleanHandle(username) == null -> ProfileFormProblem.UsernameInvalid
+            else -> null
+        }
+
+    /**
+     * Gives the new account [userId] the username typed, with a change that holds the username and nothing else. The
+     * session is compared with [userId] right before each request and again before an answer is used: another account,
+     * or none, ends the claim with nothing sent in its name and nothing of the answer kept. A local store that refuses
+     * the new name does not undo the claim.
+     */
+    private suspend fun claimUsername(
+        userId: String,
+        readFirst: Boolean,
+    ): Outcome {
+        val username = state.value.username
+        val clean = ProfileRules.cleanHandle(username)?.takeUnless { usernameCut }
+        if (clean == null) return Outcome.AskUsername(refusalOf(username), problem = null)
+        sessionChange(userId)?.let { return it }
+        if (readFirst) {
+            val own = profiles.mine()
+            sessionChange(userId)?.let { return it }
+            when (own) {
+                is ProfileResult.Failed -> return own.problem.toUsernameOutcome()
+                is ProfileResult.Done ->
+                    if (own.value.handle.equals(clean, ignoreCase = true)) {
+                        return finished(userId, own.value.displayName, own.value.handle)
+                    }
+            }
+            sessionChange(userId)?.let { return it }
+        }
+        val result = profiles.change(handle = clean)
+        sessionChange(userId)?.let { return it }
+        return when (result) {
+            is ProfileResult.Done -> finished(userId, result.value.displayName, result.value.handle)
+            is ProfileResult.Failed -> result.problem.toUsernameOutcome()
+        }
+    }
+
+    private suspend fun finished(
+        userId: String,
+        displayName: String?,
+        handle: String?,
+    ): Outcome {
+        val kept = repository.profileSaved(userId, displayName, handle)
+        if (kept is AuthResult.Failure) {
+            BLogger.warning(message = "The new username could not be kept on this device: ${kept.problem}")
+        }
+        return Outcome.Next(SignInStage.Done(newUser = true))
+    }
+
+    /** Null while [userId] is still the signed-in account. Another account ends the screen, none ends the session. */
+    private fun sessionChange(userId: String): Outcome? =
+        when (val now = repository.state.value) {
+            is AuthState.SignedIn -> if (now.userId == userId) null else Outcome.Next(SignInStage.Done(newUser = false))
+            else -> Outcome.Failed(AuthProblem.SessionEnded)
+        }
+
+    private fun ProfileProblem.toUsernameOutcome(): Outcome =
+        when (this) {
+            ProfileProblem.SessionEnded -> Outcome.Failed(AuthProblem.SessionEnded)
+            ProfileProblem.HandleTaken, is ProfileProblem.Invalid, ProfileProblem.HandleRequired ->
+                Outcome.AskUsername(ProfileFormProblem.UsernameTaken, problem = null)
+            is ProfileProblem.RateLimited ->
+                Outcome.AskUsername(null, AuthProblem.TooManyAttempts(locked = false, retryAfterSeconds = null))
+            ProfileProblem.Network -> Outcome.AskUsername(null, AuthProblem.Network)
+            // Unavailable, Unknown, and the answers a claim never gets are one "something went wrong": the account
+            // is fine, and nothing says the username is the problem.
+            else -> Outcome.AskUsername(null, AuthProblem.Unexpected)
         }
 
     /** Sends a new code by starting the sign-up again; the backend limits how often. */
@@ -286,7 +491,7 @@ class SignInViewModel(
         run {
             if (state.value.resendSeconds > 0) return@run Outcome.Stay()
             val stage = state.value.stage as? SignInStage.ConfirmEmail ?: return@run Outcome.Stay()
-            when (val sent = repository.emailSignUp(stage.email, stage.password, stage.displayName)) {
+            when (val sent = repository.emailSignUp(stage.email, stage.password)) {
                 is AuthResult.Success -> Outcome.Next(stage, SignInNotice.CodeSent)
                 is AuthResult.Failure -> Outcome.Problem(sent.problem)
             }
@@ -355,7 +560,7 @@ class SignInViewModel(
     private fun run(action: suspend () -> Outcome) {
         if (state.value.busy) return
         ownAction = true
-        mutableState.update { it.copy(busy = true, problem = null, notice = null) }
+        mutableState.update { it.copy(busy = true, problem = null, usernameProblem = null, notice = null) }
         job =
             viewModelScope.launch {
                 val outcome =
@@ -377,6 +582,13 @@ class SignInViewModel(
                                 stage = SignInStage.Options,
                                 busy = false,
                                 problem = outcome.problem,
+                            )
+                        is Outcome.AskUsername ->
+                            current.copy(
+                                stage = SignInStage.ChooseUsername,
+                                busy = false,
+                                problem = outcome.problem,
+                                usernameProblem = outcome.usernameProblem,
                             )
                         is Outcome.Stay -> current.copy(busy = outcome.busy)
                     }
@@ -440,6 +652,12 @@ class SignInViewModel(
             val problem: AuthProblem,
         ) : Outcome
 
+        /** The account exists and its username is not set: ask for one, with the reason it is not. */
+        data class AskUsername(
+            val usernameProblem: ProfileFormProblem?,
+            val problem: AuthProblem?,
+        ) : Outcome
+
         data class Stay(
             val busy: Boolean = false,
         ) : Outcome
@@ -447,3 +665,6 @@ class SignInViewModel(
 }
 
 private const val RESEND_COOLDOWN_SECONDS = 60
+
+/** The longest username text kept in memory. A longer one is refused, never cut to a shorter name that would pass. */
+private const val USERNAME_MEMORY_LIMIT = 256

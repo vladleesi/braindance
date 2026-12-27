@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import { type ErrorKind, ListKind, type LoadStatus, type ReleaseDayView } from "braindance";
 import { useId } from "react";
@@ -11,7 +11,9 @@ import { SectionHeader } from "../ui/SectionHeader";
 import { EmptySection, FailedSection } from "../ui/SectionNotice";
 import { useSideScroll } from "../ui/SideScroll";
 import { Skeleton } from "../ui/Skeleton";
+import { Tag } from "../ui/Tag";
 import { cardSizes, GameCover } from "./cards";
+import { localDate } from "./formatting";
 import "./releasingThisWeek.css";
 import { weekStrings } from "./releasingThisWeekStrings";
 
@@ -19,12 +21,6 @@ const DAYS_IN_WEEK = 7;
 
 let shortDates: Intl.DateTimeFormat | undefined;
 let longDates: Intl.DateTimeFormat | undefined;
-
-/** A Kotlin ISO date such as 2026-12-11 as that day's midnight in the device's zone, which Kotlin read it in. */
-function localDate(iso: string): Date {
-    const [year = 0, month = 1, day = 1] = iso.split("-").map(Number);
-    return new Date(year, month - 1, day);
-}
 
 function addDays(date: Date, days: number): Date {
     return new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
@@ -146,7 +142,7 @@ export function ReleasingThisWeek({
                                                         : weekStrings.moreOnDescription(day.more, weekday)
                                                 }
                                             >
-                                                <span className="bd-this-week__more-count">
+                                                <span className="bd-numeral bd-this-week__more-count">
                                                     {weekStrings.moreCount(day.more)}
                                                 </span>
                                                 <span className="bd-this-week__more-label">
@@ -189,12 +185,10 @@ function DayHeader({ day, weekday }: { day: ReleaseDayView; weekday: string }) {
     return (
         <div className="bd-this-week__head" aria-hidden="true">
             <div className="bd-this-week__date">
-                <span className="bd-this-week__number">{localDate(day.date).getDate()}</span>
+                <span className="bd-numeral bd-this-week__number">{localDate(day.date).getDate()}</span>
                 <span className="bd-this-week__when">
                     {today ? (
-                        <span className="bd-slant bd-this-week__today">
-                            <span className="bd-slant__text">{weekStrings.outToday}</span>
-                        </span>
+                        <Tag tone="yellow">{weekStrings.outToday}</Tag>
                     ) : (
                         <span className="bd-this-week__weekday">{weekday}</span>
                     )}

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 /** The gap between the popover and its button. */
 export const POPOVER_GAP = 8;

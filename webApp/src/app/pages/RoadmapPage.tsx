@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import { useApp } from "../bridge/AppContext";
 import { InfoPage, SlantTag, type SlantTone, Strap } from "../components/about/AboutParts";
@@ -144,7 +144,7 @@ function MilestoneCard({ milestone, number: position }: { milestone: Milestone; 
         >
             <div className="bd-milestone__head">
                 <div className="bd-milestone__marks">
-                    <span className="bd-numeral bd-numeral--large" aria-hidden="true">
+                    <span className="bd-info-numeral bd-info-numeral--large" aria-hidden="true">
                         {number(position)}
                     </span>
                     <span className="bd-info-tags">

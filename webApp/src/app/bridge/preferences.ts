@@ -1,9 +1,10 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 /**
- * What the web app remembers in the browser about how it looks and is arranged: the theme, grid or list, and the
- * release whose notes were opened last, and nothing else. This is the only module of the web app that touches browser
- * storage, and it knows five keys.
+ * What the web app remembers in the browser about how it looks and is arranged: the theme, grid or list, the release
+ * whose notes were opened last, the stage whose development note was closed, and whether visits may be counted and
+ * when that was answered, and nothing else. This is the only module of the web app that touches browser storage, and
+ * it knows seven keys.
  *
  * Whatever has to do with who is signed in stays in Kotlin: the signed-in flag, the passkey IDs, and the page to
  * return to after a provider. A test proves this file never names them, so a sign-in value can never be written here.
@@ -28,6 +29,11 @@ const LIBRARY_VIEW_KEY = "braindance.libraryView";
 const CHANGELOG_SEEN_KEY = "braindance.changelogSeen";
 // The Compose web app's collapsed sidebar. Nothing reads it any more.
 const LEGACY_SIDEBAR_KEY = "braindance.sidebarCollapsed";
+// The stage of development whose note on Home was closed, so the note stays away until the stage changes.
+const DEVELOPMENT_NOTE_KEY = "braindance.developmentNoteHidden";
+// The answer to whether visits may be counted, with the day it was given and the version of the text it answered. The
+// shared Kotlin code says what the word means (AnalyticsChoice), and this module only keeps it.
+const ANALYTICS_CHOICE_KEY = "braindance.analyticsChoice";
 
 /**
  * The chosen theme, and what it decides: true or false when the person chose light or dark, null to follow the
@@ -49,6 +55,22 @@ export interface Preferences {
     readonly libraryView: { readonly state: Store<LibraryViewKind>; choose(kind: LibraryViewKind): void };
     /** The version whose What's new page was opened last on this device, or null before any was. */
     readonly changelogSeen: { readonly state: Store<string | null>; markSeen(version: string): void };
+    /**
+     * The stage whose development note was closed on this device, or null before any was. The note shows unless this
+     * is the stage the build is in, so a new stage brings it back.
+     */
+    readonly developmentNote: { readonly state: Store<string | null>; hide(stage: string): void };
+    /**
+     * The word that records whether visits may be counted, or null before an answer. Unlike the other keys it follows
+     * the browser's other tabs and the back and forward cache, so an answer given in one tab holds in every tab.
+     * [readable] is false when the browser would not let the page read its storage, and then visits are never counted:
+     * nothing could keep an answer. A write that fails leaves the answer for the open page only.
+     */
+    readonly analyticsChoice: {
+        readonly state: Store<string | null>;
+        readonly readable: boolean;
+        remember(word: string): void;
+    };
 }
 
 function read(key: string): string | null {
@@ -56,6 +78,16 @@ function read(key: string): string | null {
         return localStorage.getItem(key);
     } catch {
         return null;
+    }
+}
+
+/** Whether the store can be read at all, which a blocked store cannot. A missing key is still readable. */
+function isReadable(key: string): boolean {
+    try {
+        localStorage.getItem(key);
+        return true;
+    } catch {
+        return false;
     }
 }
 
@@ -75,7 +107,8 @@ function remove(key: string): void {
     }
 }
 
-class Cell<T> implements Store<T> {
+/** A value that changes, whose listeners hear of each change once. */
+export class Cell<T> implements Store<T> {
     private listeners: Array<() => void> = [];
 
     constructor(private value: T) {}
@@ -110,18 +143,65 @@ export function restoreTheme(stored: string | null, legacyLight: string | null):
     return ThemeKind.System;
 }
 
-/** A version as the changelog seen key keeps it: a short run of letters, digits, dots, plus signs and hyphens. */
-const VERSION_WORD = /^[0-9A-Za-z.+-]{1,32}$/;
+/** A remembered word, such as a version or a stage: a short run of letters, digits, dots, plus signs and hyphens. */
+const WORD = /^[0-9A-Za-z.+-]{1,32}$/;
 
-/** Reads the preferences from the browser and removes the sidebar's flag, which nothing reads any more. */
-export function createPreferences(): Preferences {
+/** A word kept under [key], read once from the store. Anything that is not a word reads as none and is never written. */
+function rememberedWord(key: string) {
+    const stored = read(key);
+    const state = new Cell<string | null>(stored !== null && WORD.test(stored) ? stored : null);
+    return {
+        state,
+        remember(word: string) {
+            if (!WORD.test(word) || state.get() === word) return;
+            write(key, word);
+            state.set(word);
+        },
+    };
+}
+
+/**
+ * The answer about counting visits. It is read again whenever another tab writes the key or clears the store (the
+ * `storage` event, which only other tabs raise), and when the page comes back from the back and forward cache, whose
+ * copy may be older than what another tab answered meanwhile.
+ */
+function analyticsChoice(host: Pick<Window, "addEventListener">) {
+    const word = () => {
+        const stored = read(ANALYTICS_CHOICE_KEY);
+        return stored !== null && WORD.test(stored) ? stored : null;
+    };
+    const state = new Cell<string | null>(word());
+    const readable = isReadable(ANALYTICS_CHOICE_KEY);
+    const reread = () => state.set(word());
+    host.addEventListener("storage", (event) => {
+        if (event.key === null || event.key === ANALYTICS_CHOICE_KEY) reread();
+    });
+    host.addEventListener("pageshow", (event) => {
+        if (event.persisted) reread();
+    });
+    return {
+        state,
+        readable,
+        remember(next: string) {
+            if (!WORD.test(next)) return;
+            write(ANALYTICS_CHOICE_KEY, next);
+            state.set(next);
+        },
+    };
+}
+
+/**
+ * Reads the preferences from the browser and removes the sidebar's flag, which nothing reads any more. [host] is the
+ * window whose tabs and back and forward cache the answer about counting visits follows.
+ */
+export function createPreferences(host: Pick<Window, "addEventListener"> = window): Preferences {
     remove(LEGACY_SIDEBAR_KEY);
     const theme = new Cell<ThemeView>(themeView(restoreTheme(read(THEME_KEY), read(LEGACY_LIGHT_THEME_KEY))));
     const libraryView = new Cell<LibraryViewKind>(
         read(LIBRARY_VIEW_KEY) === LibraryViewKind.List ? LibraryViewKind.List : LibraryViewKind.Grid,
     );
-    const stored = read(CHANGELOG_SEEN_KEY);
-    const changelogSeen = new Cell<string | null>(stored !== null && VERSION_WORD.test(stored) ? stored : null);
+    const changelogSeen = rememberedWord(CHANGELOG_SEEN_KEY);
+    const developmentNote = rememberedWord(DEVELOPMENT_NOTE_KEY);
     return {
         theme: {
             state: theme,
@@ -138,14 +218,9 @@ export function createPreferences(): Preferences {
                 libraryView.set(word);
             },
         },
-        changelogSeen: {
-            state: changelogSeen,
-            markSeen(version) {
-                if (!VERSION_WORD.test(version) || changelogSeen.get() === version) return;
-                write(CHANGELOG_SEEN_KEY, version);
-                changelogSeen.set(version);
-            },
-        },
+        changelogSeen: { state: changelogSeen.state, markSeen: changelogSeen.remember },
+        developmentNote: { state: developmentNote.state, hide: developmentNote.remember },
+        analyticsChoice: analyticsChoice(host),
     };
 }
 

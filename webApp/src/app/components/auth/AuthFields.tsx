@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import { type InputHTMLAttributes, type ReactNode, type RefObject, useRef, useState } from "react";
 import { classes } from "../ui/classes";
@@ -10,8 +10,8 @@ interface FieldTextProps {
     label: string;
     /** From Kotlin's rules for this field. */
     maxLength: number;
-    /** After the label, such as "(optional)". */
-    optionalText?: string | undefined;
+    /** A decorative character before the text, such as "@". */
+    prefixText?: string | undefined;
     /** At the end of the label row, such as "Forgot password?". */
     labelAction?: ReactNode;
     /** Under the field and tied to it, such as the password requirement. */
@@ -25,7 +25,7 @@ type InputProps = Omit<
     "id" | "maxLength" | "value" | "defaultValue" | "onChange" | "onInput" | "type" | "className"
 >;
 
-/** An address or a name, which the page may keep while the step is open. */
+/** An address or a username, which the page may keep while the step is open. */
 export function TextField({
     value,
     onValue,

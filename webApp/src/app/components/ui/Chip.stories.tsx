@@ -1,9 +1,9 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import { useState } from "react";
 import { fn } from "storybook/test";
 import preview from "#storybook/preview";
-import { Chip, RadioChip, TabChip } from "./Chip";
+import { Chip, RadioChip } from "./Chip";
 import { Tag } from "./Tag";
 
 const meta = preview.meta({
@@ -63,42 +63,23 @@ export const Radios = meta.story({
     },
 });
 
-/** Tabs drawn as chips, with a count, as a game's related releases. */
-export const Tabs = meta.story({
-    render: function Tabs() {
-        const groups = [
-            { name: "DLCs", count: 3 },
-            { name: "Expansions", count: 1 },
-            { name: "Remasters", count: 2 },
-        ];
-        const [shown, setShown] = useState(0);
-        return (
-            <div className="sb-row" role="tablist" aria-label="Related">
-                {groups.map((group, index) => (
-                    <TabChip
-                        key={group.name}
-                        selected={index === shown}
-                        count={group.count}
-                        onClick={() => setShown(index)}
-                    >
-                        {group.name}
-                    </TabChip>
-                ))}
-            </div>
-        );
-    },
-});
-
-/** A static, outlined label, such as a genre or "Coming soon". Strong draws its text at full contrast. */
+/**
+ * The one slanted label. Yellow stands out, an outline is a quiet state on a surface, and ink is a quiet label on a
+ * picture. A rank is set a little larger, and the small size is for Alpha and New.
+ */
 export const Tags = meta.story({
     render: () => (
         <div className="sb-row">
-            <Tag>This device</Tag>
-            <Tag size="sm">Coming soon</Tag>
-            <Tag size="sm" strong>
-                Statistics
+            <Tag tone="yellow">Out today</Tag>
+            <Tag tone="yellow" rank>
+                01
             </Tag>
-            <Tag size="xs">Soon</Tag>
+            <Tag>Coming soon</Tag>
+            <Tag tone="ink">DLC</Tag>
+            <Tag size="sm">Alpha</Tag>
+            <Tag tone="yellow" size="sm">
+                New
+            </Tag>
         </div>
     ),
 });

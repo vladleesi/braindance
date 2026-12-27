@@ -1,7 +1,8 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import type { BraindanceWeb } from "braindance";
 import { type ReactNode, StrictMode, useEffect } from "react";
+import { type VisitCounting, VisitCountingProvider } from "./analytics/visitCounting";
 import { AppProvider, PreferencesProvider } from "./bridge/AppContext";
 import type { Preferences } from "./bridge/preferences";
 import { ErrorBoundary } from "./components/shell/ErrorBoundary";
@@ -15,9 +16,19 @@ import { strings } from "./strings";
 
 /**
  * The whole web app around one started Kotlin app and its router. [preferences] is for a test that brings its own. The
- * page reads its own from the browser.
+ * page reads its own from the browser. [counting] is the page's visit counting, or none when this build has none.
  */
-export function App({ app, router, preferences }: { app: BraindanceWeb; router: Router; preferences?: Preferences }) {
+export function App({
+    app,
+    router,
+    preferences,
+    counting = null,
+}: {
+    app: BraindanceWeb;
+    router: Router;
+    preferences?: Preferences;
+    counting?: VisitCounting | null;
+}) {
     useEffect(() => {
         router.start();
         return () => router.stop();
@@ -28,11 +39,13 @@ export function App({ app, router, preferences }: { app: BraindanceWeb; router: 
                 <AppProvider app={app}>
                     <PreferencesOverride preferences={preferences}>
                         <RouterProvider router={router}>
-                            <ThemeProvider>
-                                <ToastProvider>
-                                    <Shell />
-                                </ToastProvider>
-                            </ThemeProvider>
+                            <VisitCountingProvider counting={counting}>
+                                <ThemeProvider>
+                                    <ToastProvider>
+                                        <Shell />
+                                    </ToastProvider>
+                                </ThemeProvider>
+                            </VisitCountingProvider>
                         </RouterProvider>
                     </PreferencesOverride>
                 </AppProvider>

@@ -5,23 +5,81 @@ what changed.
 History begins with the introduction of shared version tracking in `version.xcconfig`.
 The Braindance API is versioned and released separately.
 
-## 0.40.1 — 2026-12-25
+## 0.41.0 — 2026-12-27
 
-Braindance has a new address: `braindancegg.com`. The web app opens there now, in place of the old landing page.
+**A new look for the web app.** Every page is redesigned, for phones, tablets, and large screens, in both themes.
+
+### Highlights
+
+- **One look on every page.** Slanted tags, large italic numbers, and covers that light up when you point at them.
+- **Your username from the start.** Choose it when you sign up with email.
+- **Shorter links to your lists.** Share gives a short link to a public list.
+
+### Android, iOS, and Web
+
+- Choose your username when you sign up with email. Your profile stays private until you turn it on.
+- Share gives shorter links to public lists. Links you shared before keep working. An Android app older than 0.41.0
+  can't open the short ones, so update it or open the link in a browser.
 
 ### Web
 
-- Pages, shared links, and Google sign-in use `braindancegg.com`. Links to `app.braindancegg.com` keep working.
-- The first time you open the new address, sign in again and choose your theme and library view. Your account and your
-  library are the same.
+- Pages fit your window, from a small phone to a large monitor, and stay readable when your browser's text is twice as
+  large. In a narrow window Search is a button, and the Library's side column sits above your games.
+- Home and About open with a big headline and end with BD, the mascot. Home's headline and buttons show almost at once,
+  also on a slow phone. Home also shows how many games come out this week, free giveaways, and live events.
+- Yellow tags mark what stands out, such as Out today, Ends tomorrow, and Live now.
+- A game's page has a new top, with the title, the date, and your button under the picture. Wishlist works in place, and
+  related games have larger names. On a large monitor the picture grows with the window.
+- In the light theme, the top of a game, event, or giveaway page is light too.
+- A profile's tabs open in place, and a tab you already opened shows at once.
+- Home and Events use much less data, because event pictures load at the size your screen needs.
+- A giveaway that has ended links to the current ones.
+- `braindancegg.com/links` is a new page with every place to follow Braindance, and About shows the YouTube channel's
+  newest video.
+- The account menu starts with your display name, else your username, else your email, and opens your profile. Sign-in
+  and security in Settings has its own Sign out button, for this device only.
+- If another device has changed a game's status, your older page no longer overwrites it. A message says your change
+  wasn't saved.
+- Typing in the header's search no longer scrolls the page up, and the side column of a game's page scrolls with the
+  page every time.
+- Braindance asks once whether it may count your visits with Google Analytics. Nothing loads from Google unless you
+  choose Allow analytics. Change your mind under Cookie settings, at the bottom of the page or in Settings on a phone.
+  Braindance asks again 6 months after a no and 12 months after a yes.
+- When something breaks, the web app sends an error report without your account, the page's address, or anything you
+  typed.
 
-### Android
+### Android and iOS
 
-- Links you share from the app use the new address, and links to it open the app.
+- The picture at the top of a game's page is sharp on phones.
+- Settings shows your display name, else your username, else your email, instead of the name you signed up with.
 
 ### Website and documentation
 
-- The list of services says Cloudflare hosts the website. GitHub Pages no longer does.
+- The privacy policy explains visit counting, error reports, what the web app keeps in your browser, and the newest
+  video's picture on About. The list of services names Google Analytics and Sentry.
+- The privacy policy explains the two ways to delete an account: in the app or on the web, which keeps it for 30 days,
+  or by email.
+- The Terms of Use now cover your library, your lists, and what you share, and say how to report a profile or a list.
+- The code of Braindance stays readable on GitHub, but it is no longer open source: all rights are reserved. Older
+  versions keep the licenses they were published with.
+
+## 0.40.1 — 2026-12-25
+
+Braindance is at `braindancegg.com`.
+
+### Web
+
+- Pages, shared links, and Google sign-in use `braindancegg.com`.
+- If you are signed out, sign in again and choose your theme and library view. Your account and your library are the
+  same.
+
+### Android
+
+- Links you share from the app use `braindancegg.com`, and links to it open the app.
+
+### Website and documentation
+
+- The list of services says Cloudflare hosts the website.
 
 ## 0.40.0 — 2026-12-24
 
@@ -327,7 +385,7 @@ verification and manage your signed-in devices from Profile.
 ### Website and documentation
 
 - Simplify the privacy notice and services list, and add Terms of Use in English and Spanish.
-- Style the landing site's “Back to Braindance” link on the 404 page as a primary button.
+- Style the “Back to Braindance” link on the 404 page as a primary button.
 
 ## 0.34.1 — 2026-11-27
 
@@ -678,8 +736,8 @@ verification and manage your signed-in devices from Profile.
 
 ### Android
 
-- Links to games, giveaways, and the full lists on app.braindancegg.com open in the tester app, on top of the screen
-  you were on, so Back returns to it. Without the app, they keep opening in the browser.
+- Links to games, giveaways, and the full lists on the web app open in the tester app, on top of the screen you
+  were on, so Back returns to it. Without the app, they keep opening in the browser.
 
 ### Web
 
@@ -822,7 +880,7 @@ verification and manage your signed-in devices from Profile.
 
 - Rebrand braindancegg.com with the new logo and colors, and rebuild its game cover wall with rounded, sharper,
   higher-resolution covers and a refreshed set of games.
-- Publish the website from its own `landing` folder; project documentation and the brand kit now live in `docs`.
+- Project documentation and the brand kit now live in `docs`.
 
 ## 0.16.1 — 2026-11-14
 

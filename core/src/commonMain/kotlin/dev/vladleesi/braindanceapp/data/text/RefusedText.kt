@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 // The Unicode ranges are data, and read better as the numbers the standard prints.
 @file:Suppress("MagicNumber")

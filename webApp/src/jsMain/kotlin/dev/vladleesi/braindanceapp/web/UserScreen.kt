@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 package dev.vladleesi.braindanceapp.web
 
@@ -10,7 +10,7 @@ import dev.vladleesi.braindanceapp.ui.profile.PublicProfileState
 import dev.vladleesi.braindanceapp.ui.profile.PublicProfileViewModel
 import kotlin.js.JsExport
 
-/** Someone's public profile: one page of it, read from the API with no sign-in. */
+/** Someone's public profile with its tabs, or one of its lists, read from the API with no sign-in. */
 @JsExport
 class UserScreen internal constructor(
     page: AppPage.User,
@@ -23,7 +23,7 @@ class UserScreen internal constructor(
         scope.viewModel("user") { PublicProfileViewModel(page.handle, page.section, page.listId, profiles, auth) }
     private val view =
         DerivedView(viewModel.state.value) { state: PublicProfileState ->
-            UserView(state, page.handle, page.section.toFacade(), page.listId, origins)
+            UserView(state, page, origins)
         }
 
     val state: Observable<UserView> = view.observable
@@ -31,6 +31,17 @@ class UserScreen internal constructor(
     init {
         viewModel.load()
         view.follow(viewModel.viewModelScope, viewModel.state)
+    }
+
+    /**
+     * Shows [part] of the same profile: the header and what the other tabs loaded stay. [back] is true when the player
+     * returns to it with Back or Forward, which leaves it as it was.
+     */
+    fun show(
+        part: UserPart,
+        back: Boolean,
+    ) {
+        if (!scope.disposed) viewModel.show(part.toCore(), back)
     }
 
     fun setSort(sort: LibrarySortKey) {

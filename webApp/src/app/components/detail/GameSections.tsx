@@ -1,7 +1,8 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import type { GameCard, GamePage, Shelf as GameShelf, MediaItem, RelatedGroupView } from "braindance";
 import { type KeyboardEvent, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { linkKind } from "../../analytics/linkOpens";
 import { Link } from "../../router/Link";
 import { strings } from "../../strings";
 import { cardSizes, GameCover } from "../browse/cards";
@@ -10,14 +11,15 @@ import { usePhoneLayout } from "../browse/PageParts";
 import { MediaStill } from "../media/MediaStill";
 import { useMediaQuery } from "../shell/useMediaQuery";
 import { Button, ExternalButtonLink } from "../ui/Button";
-import { TabChip } from "../ui/Chip";
 import { CoverPicture } from "../ui/CoverCard";
 import { classes } from "../ui/classes";
 import { FallbackImage } from "../ui/FallbackImage";
 import { FallbackPlate } from "../ui/FallbackPlate";
 import { Icon } from "../ui/Icon";
 import { imageUrl } from "../ui/images";
+import { Tag } from "../ui/Tag";
 import { DetailSection, PillLink, PlayGlyph, RailCard } from "./DetailParts";
+import { gameStrings, mediaStrings } from "./detailStrings";
 
 /** How many related releases show before "Show all". */
 const RELATED_SHOWN = 4;
@@ -26,7 +28,7 @@ const RELATED_SHOWN = 4;
  * The preview's width: the whole column on phones, the column (at most 880 px) with the thumbnails below it, and the
  * column less the thumbnails beside it when the column is 880 px or more, from about 1366 px.
  */
-const PREVIEW_SIZES = "(width < 48em) 100vw, (width < 80em) 880px, 780px";
+const PREVIEW_SIZES = "(width < 37.5em) 100vw, (width < 80em) 880px, 780px";
 
 /**
  * Moves through a row of tabs with the arrow keys, Home, and End, as the role promises, and returns the index to
@@ -49,7 +51,10 @@ function rovingIndex(event: KeyboardEvent, current: number, count: number): numb
     }
 }
 
-/** Text cut to four lines with Read more, which opens and closes it in place. The button shows only when it is cut. */
+/**
+ * Text cut to four lines, five on phones, with Read more, which opens and closes it in place. The button shows only when
+ * it is cut. Closed, the text runs as one block, so a blank line in it takes none of the lines.
+ */
 export function ClampedText({ text }: { text: string }) {
     const paragraph = useRef<HTMLParagraphElement>(null);
     const [open, setOpen] = useState(false);
@@ -84,38 +89,20 @@ export function ClampedText({ text }: { text: string }) {
     );
 }
 
-/** The overview: the summary, the facts it leads with, and the note that an adult game hides its description. */
+/** The overview, on the hero's two columns: the summary, and the note that an adult game hides its description. */
 export function Overview({ game }: { game: GamePage }) {
-    const highlights = game.highlights.map((highlight) => {
-        switch (highlight.kind.name) {
-            case "PlayStyle":
-                return highlight.playStyle ? strings.game.playStyles[highlight.playStyle.name] : "";
-            case "MainStory":
-                return strings.game.mainStory(highlight.hours ?? 0);
-            default:
-                return highlight.name ?? "";
-        }
-    });
     return (
-        <DetailSection title={strings.game.overview} className="bd-detail-section--text">
-            {game.adult && <p className="bd-detail-prose">{strings.game.adultHidden}</p>}
+        <DetailSection title={gameStrings.overview} className="bd-detail-section--text bd-game-text">
+            {game.adult && <p className="bd-detail-prose">{gameStrings.adultHidden}</p>}
             {game.summary && <ClampedText text={game.summary} />}
-            {highlights.some(Boolean) && (
-                <ul className="bd-highlights" aria-label={strings.game.overview}>
-                    {highlights.filter(Boolean).map((text) => (
-                        <li key={text} className="bd-highlight">
-                            {text}
-                        </li>
-                    ))}
-                </ul>
-            )}
         </DetailSection>
     );
 }
 
+/** The storyline, under Media, on the same two columns as the overview. */
 export function Storyline({ text }: { text: string }) {
     return (
-        <DetailSection title={strings.game.storyline} className="bd-detail-section--text">
+        <DetailSection title={gameStrings.storyline} className="bd-detail-section--text bd-game-text">
             <ClampedText text={text} />
         </DetailSection>
     );
@@ -124,8 +111,8 @@ export function Storyline({ text }: { text: string }) {
 /** The item's name in the gallery, such as "Video 1 of 3". */
 export function mediaLabel(item: MediaItem): string {
     return item.kind.name === "Video"
-        ? strings.media.video(item.number, item.count)
-        : strings.media.screenshot(item.number, item.count);
+        ? mediaStrings.video(item.number, item.count)
+        : mediaStrings.screenshot(item.number, item.count);
 }
 
 /**
@@ -167,14 +154,14 @@ export function MediaSection({
     const index = items.indexOf(item);
     return (
         <DetailSection
-            title={strings.game.media}
+            title={gameStrings.media}
             className="bd-media"
             after={
                 <span className="bd-media-count">
-                    {strings.game.mediaPosition(index + 1, items.length)}
+                    {gameStrings.mediaPosition(index + 1, items.length)}
                     {!phone && (
                         <Button variant="text" onClick={() => onOpen(index, false)}>
-                            {strings.game.openFullScreen}
+                            {gameStrings.openFullScreen}
                         </Button>
                     )}
                 </span>
@@ -186,8 +173,8 @@ export function MediaSection({
                     className="bd-media-preview"
                     aria-label={
                         video
-                            ? strings.media.play(item.number, item.count)
-                            : `${strings.game.openFullScreen}, ${mediaLabel(item)}`
+                            ? mediaStrings.play(item.number, item.count)
+                            : `${gameStrings.openFullScreen}, ${mediaLabel(item)}`
                     }
                     onClick={() => onOpen(index, video)}
                 >
@@ -205,9 +192,9 @@ export function MediaSection({
                             <span className="bd-play" aria-hidden="true">
                                 <PlayGlyph size={phone ? 22 : 24} />
                             </span>
-                            <span className="bd-media-source" aria-hidden="true">
-                                {strings.media.youTube}
-                            </span>
+                            <Tag tone="ink" decorative className="bd-media-source">
+                                {mediaStrings.youTube}
+                            </Tag>
                         </>
                     )}
                 </button>
@@ -267,7 +254,10 @@ export function MediaThumb({
     );
 }
 
-/** The releases linked to the game, one category at a time as tabs, the first four with Show all for the rest. */
+/**
+ * The releases linked to the game, one category at a time as option pills, the first four with Show all for the rest.
+ * A game with one category has no pills, since there is nothing to choose.
+ */
 export function Related({ groups }: { groups: RelatedGroupView[] }) {
     const [category, setCategory] = useState(0);
     const [expanded, setExpanded] = useState(false);
@@ -276,6 +266,7 @@ export function Related({ groups }: { groups: RelatedGroupView[] }) {
     const group = groups[category] ?? groups[0];
     if (!group) return null;
     const shown = groups.indexOf(group);
+    const hasTabs = groups.length > 1;
     const choose = (index: number) => {
         setCategory(index);
         setExpanded(false);
@@ -288,77 +279,85 @@ export function Related({ groups }: { groups: RelatedGroupView[] }) {
         choose(next);
     };
     const games = expanded ? group.games : group.games.slice(0, RELATED_SHOWN);
+    const rows = (
+        <ul id={`${baseId}-rows`} className="bd-related__rows">
+            {games.map((game) => (
+                <li key={game.id}>
+                    <Link to={game.path} className="bd-row bd-related-row">
+                        {game.cover ? (
+                            <CoverPicture
+                                image={game.cover}
+                                sizes="48px"
+                                plateSeed={String(game.id)}
+                                className="bd-related-row__cover"
+                                alt=""
+                                width={48}
+                                height={64}
+                                loading="lazy"
+                                decoding="async"
+                            />
+                        ) : (
+                            <FallbackPlate seed={String(game.id)} className="bd-related-row__cover" />
+                        )}
+                        <span className="bd-related-row__text">
+                            <span className="bd-related-row__title">{game.title}</span>
+                            <span className="bd-related-row__meta">
+                                {[gameStrings.kinds[game.kind.name], game.year].filter(Boolean).join(" · ")}
+                            </span>
+                        </span>
+                        <Icon className="bd-arrow" name="chevronRight" size={16} strokeWidth={2} />
+                    </Link>
+                </li>
+            ))}
+        </ul>
+    );
     return (
-        <DetailSection title={strings.game.related} className="bd-related">
-            <div
-                role="tablist"
-                aria-label={strings.game.relatedGroup}
-                className="bd-choices bd-choices--tabs"
-                onKeyDown={onKeyDown}
-            >
-                {groups.map((item, index) => (
-                    <TabChip
-                        key={item.category.name}
-                        ref={(element) => {
-                            tabs.current[index] = element;
-                        }}
-                        id={`${baseId}-tab-${index}`}
-                        selected={index === shown}
-                        count={item.games.length}
-                        aria-controls={`${baseId}-panel`}
-                        onClick={() => choose(index)}
-                    >
-                        {strings.game.relatedCategories[item.category.name]}
-                    </TabChip>
-                ))}
-            </div>
-            <div id={`${baseId}-panel`} role="tabpanel" aria-labelledby={`${baseId}-tab-${shown}`}>
-                <ul className="bd-related__rows">
-                    {games.map((game) => (
-                        <li key={game.id}>
-                            <Link to={game.path} className="bd-related-row">
-                                {game.cover ? (
-                                    <CoverPicture
-                                        image={game.cover}
-                                        sizes="48px"
-                                        plateSeed={String(game.id)}
-                                        className="bd-related-row__cover"
-                                        alt=""
-                                        width={48}
-                                        height={64}
-                                        loading="lazy"
-                                        decoding="async"
-                                    />
-                                ) : (
-                                    <FallbackPlate seed={String(game.id)} className="bd-related-row__cover" />
-                                )}
-                                <span className="bd-related-row__text">
-                                    <span className="bd-related-row__title">{game.title}</span>
-                                    <span className="bd-related-row__meta">
-                                        {[strings.game.kinds[game.kind.name], game.year].filter(Boolean).join(" · ")}
-                                    </span>
-                                </span>
-                                <Icon
-                                    className="bd-related-row__chevron"
-                                    name="chevronRight"
-                                    size={18}
-                                    strokeWidth={2}
-                                />
-                            </Link>
-                        </li>
+        <DetailSection title={gameStrings.related} className="bd-related">
+            {hasTabs && (
+                <div
+                    role="tablist"
+                    aria-label={gameStrings.relatedGroup}
+                    className="bd-game-options"
+                    onKeyDown={onKeyDown}
+                >
+                    {groups.map((item, index) => (
+                        <button
+                            key={item.category.name}
+                            ref={(element) => {
+                                tabs.current[index] = element;
+                            }}
+                            type="button"
+                            role="tab"
+                            id={`${baseId}-tab-${index}`}
+                            aria-selected={index === shown}
+                            aria-controls={`${baseId}-panel`}
+                            tabIndex={index === shown ? 0 : -1}
+                            className={classes("bd-game-option", index === shown && "is-selected")}
+                            onClick={() => choose(index)}
+                        >
+                            {gameStrings.relatedCategories[item.category.name]}{" "}
+                            <span className="bd-numeral bd-choice__count">{item.games.length}</span>
+                        </button>
                     ))}
-                </ul>
-            </div>
+                </div>
+            )}
+            {hasTabs ? (
+                <div id={`${baseId}-panel`} role="tabpanel" aria-labelledby={`${baseId}-tab-${shown}`}>
+                    {rows}
+                </div>
+            ) : (
+                rows
+            )}
             {group.games.length > RELATED_SHOWN && (
                 <Button
                     variant="text"
                     trailingIcon="chevronDown"
                     className="bd-detail-toggle"
                     aria-expanded={expanded}
-                    aria-controls={`${baseId}-panel`}
+                    aria-controls={`${baseId}-rows`}
                     onClick={() => setExpanded(!expanded)}
                 >
-                    {expanded ? strings.game.showFewer : strings.game.showAll(group.games.length)}
+                    {expanded ? gameStrings.showFewer : gameStrings.showAll(group.games.length)}
                 </Button>
             )}
         </DetailSection>
@@ -375,7 +374,7 @@ export function SimilarGames({ similar }: { similar: GameShelf<GameCard> }) {
     if (status === "Empty" || status === "Failed") return null;
     return (
         <Shelf
-            title={strings.game.similar}
+            title={gameStrings.similar}
             status={similar.status}
             error={similar.error}
             items={similar.items}
@@ -391,30 +390,17 @@ export function SimilarGames({ similar }: { similar: GameShelf<GameCard> }) {
     );
 }
 
-/** The rail: where to buy, time to beat, and the facts with the game's links. Each shows only with something in it. */
+/** The rail: time to beat, where to buy, and the facts with the game's links. Each shows only with something in it. */
 export function GameRail({ game }: { game: GamePage }) {
     const cards = [];
-    if (game.stores.length > 0) {
-        cards.push(
-            <RailCard key="stores" title={strings.game.whereToBuy}>
-                <div className="bd-pills">
-                    {game.stores.map((store) => (
-                        <PillLink key={store.url} href={store.url}>
-                            {store.name}
-                        </PillLink>
-                    ))}
-                </div>
-            </RailCard>,
-        );
-    }
     if (game.playTimes.length > 0) {
         cards.push(
-            <RailCard key="time" title={strings.game.timeToBeat}>
+            <RailCard key="time" title={gameStrings.timeToBeat}>
                 {game.playTimes.map((row) => (
                     <div key={row.label.name} className="bd-play-time">
                         <div className="bd-play-time__line">
-                            <span className="bd-play-time__label">{strings.game.playTimes[row.label.name]}</span>
-                            <span className="bd-play-time__value">{strings.game.hours(row.hoursText)}</span>
+                            <span className="bd-play-time__label">{gameStrings.playTimes[row.label.name]}</span>
+                            <span className="bd-numeral bd-play-time__value">{gameStrings.hours(row.hoursText)}</span>
                         </div>
                         <div className="bd-play-time__bar" aria-hidden="true">
                             <div className="bd-play-time__fill" style={{ width: `${Math.round(row.share * 100)}%` }} />
@@ -423,21 +409,34 @@ export function GameRail({ game }: { game: GamePage }) {
                 ))}
                 {game.playTimeSamples != null && game.playTimeSamplesText && (
                     <span className="bd-rail-note">
-                        {strings.game.basedOn(game.playTimeSamples, game.playTimeSamplesText)}
+                        {gameStrings.basedOn(game.playTimeSamples, game.playTimeSamplesText)}
                     </span>
                 )}
+            </RailCard>,
+        );
+    }
+    if (game.stores.length > 0) {
+        cards.push(
+            <RailCard key="stores" title={gameStrings.whereToBuy}>
+                <div className="bd-pills">
+                    {game.stores.map((store) => (
+                        <PillLink key={store.url} href={store.url} kind="store">
+                            {store.name}
+                        </PillLink>
+                    ))}
+                </div>
             </RailCard>,
         );
     }
     const links = game.websites.length > 0 || game.socials.length > 0;
     if (game.facts.length > 0 || links) {
         cards.push(
-            <RailCard key="about" title={strings.game.about}>
+            <RailCard key="about" title={gameStrings.about}>
                 {game.facts.length > 0 && (
                     <dl className="bd-about-facts">
                         {game.facts.map((fact) => (
                             <div key={fact.label.name} className="bd-about-facts__row">
-                                <dt>{strings.game.facts[fact.label.name]}</dt>
+                                <dt>{gameStrings.facts[fact.label.name]}</dt>
                                 <dd>{fact.value}</dd>
                             </div>
                         ))}
@@ -447,19 +446,24 @@ export function GameRail({ game }: { game: GamePage }) {
                 {game.websites.length > 0 && (
                     <div className="bd-pills">
                         {game.websites.map((site) => (
-                            <PillLink key={site.url} href={site.url}>
-                                {strings.game.websites[site.kind.name]}
+                            <PillLink key={site.url} href={site.url} kind="game_site">
+                                {gameStrings.websites[site.kind.name]}
                             </PillLink>
                         ))}
                     </div>
                 )}
                 {game.socials.length > 0 && (
                     <>
-                        <span className="bd-rail-label">{strings.game.community}</span>
+                        <span className="bd-rail-label">{gameStrings.community}</span>
                         <div className="bd-pills">
                             {game.socials.map((site) => (
-                                <ExternalButtonLink key={site.url} href={site.url} variant="outline">
-                                    {strings.game.websites[site.kind.name]}
+                                <ExternalButtonLink
+                                    key={site.url}
+                                    href={site.url}
+                                    variant="outline"
+                                    {...linkKind("game_site")}
+                                >
+                                    {gameStrings.websites[site.kind.name]}
                                 </ExternalButtonLink>
                             ))}
                         </div>

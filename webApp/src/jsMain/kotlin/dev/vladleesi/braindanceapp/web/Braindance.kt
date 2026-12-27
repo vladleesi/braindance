@@ -1,7 +1,9 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 package dev.vladleesi.braindanceapp.web
 
+import dev.vladleesi.braindanceapp.analytics.Analytics
+import dev.vladleesi.braindanceapp.analytics.AnalyticsGate
 import dev.vladleesi.braindanceapp.data.auth.AuthRepository
 import dev.vladleesi.braindanceapp.data.auth.SessionManager
 import dev.vladleesi.braindanceapp.data.auth.SessionReplacedListener
@@ -14,6 +16,7 @@ import dev.vladleesi.braindanceapp.data.library.LibraryRepository
 import dev.vladleesi.braindanceapp.data.library.LibraryRules
 import dev.vladleesi.braindanceapp.data.library.RemoteLibraryRepository
 import dev.vladleesi.braindanceapp.data.profile.ProfileRepository
+import dev.vladleesi.braindanceapp.data.videos.ChannelVideoRepo
 import dev.vladleesi.braindanceapp.koin.coreModules
 import dev.vladleesi.braindanceapp.logger.BLogger
 import dev.vladleesi.braindanceapp.navigation.AppPage
@@ -85,11 +88,15 @@ internal fun createBraindance(
     // The page's guard learns that its account was replaced through this (see PageCacheAccess.onAccountReplaced).
     val relay = ReplacedRelay()
     val replaced = module { single { relay } bind SessionReplacedListener::class }
+    // One gate for the page, closed until the page lets visit counting start. Only the web graph binds one: the phones
+    // register none, so their sign-in, search and library report into Analytics.None.
+    val counting = module { single { AnalyticsGate() } bind Analytics::class }
     val modules =
         buildList {
             addAll(coreModules(endpoints, config.debug))
             add(library)
             add(replaced)
+            add(counting)
             addAll(noApi)
             addAll(overrides)
         }
@@ -121,7 +128,10 @@ class BraindanceWeb internal constructor(
 
     val routes: Routes = Routes()
     val session: SessionHolder = SessionHolder(koin.get<AuthRepository>())
-    val search: SearchHolder = SearchHolder(koin.get<GameSearchRepo>())
+    val search: SearchHolder = SearchHolder(koin.get<GameSearchRepo>(), koin.get<Analytics>())
+
+    /** What visit counting asks of the shared code: the stored answer, the shared events, and the names of pages. */
+    val analytics: WebAnalytics = WebAnalytics(koin.get<AnalyticsGate>(), config.webOrigin)
     val authRules: AuthRules = AuthRules()
     val links: ProjectLinks = ProjectLinks()
     val build: BuildInfo = BuildInfo(config.appVersion, config.staging, config.sourceCommit)
@@ -133,7 +143,7 @@ class BraindanceWeb internal constructor(
 
     val profileRules: ProfileFormRules = ProfileFormRules()
 
-    /** Where Your profile goes: the player's own page once they have a username, otherwise null. */
+    /** Where the account menu's profile row goes: the player's own page once they have a username, otherwise null. */
     val ownProfile: OwnProfileLink =
         HolderScope().let { scope ->
             OwnProfileLink(
@@ -185,9 +195,15 @@ class BraindanceWeb internal constructor(
 
     /** Settings' Public profile part. */
     fun openProfileSettings(): ProfileSettingsScreen =
-        ProfileSettingsScreen(koin.get<ProfileRepository>(), koin.get<AuthRepository>())
+        ProfileSettingsScreen(
+            koin.get<ProfileRepository>(),
+            koin.get<AuthRepository>(),
+            koin.get<Analytics>(),
+        )
 
     fun openGiveaway(id: Int): GiveawayScreen = GiveawayScreen(id.checkedId(), koin.get<GamerPowerRepo>(), origins)
+
+    fun openAbout(): AboutScreen = AboutScreen(koin.get<ChannelVideoRepo>(), origins)
 
     fun openEvents(): EventsScreen = EventsScreen(koin.get<HomeRepo>(), origins)
 
@@ -210,7 +226,7 @@ class BraindanceWeb internal constructor(
         val next = pendingReturnTo ?: returnPathOrNull(returnTo)
         pendingSignIn = null
         pendingReturnTo = null
-        return SignInScreen(koin.get<AuthRepository>(), marker, next, services)
+        return SignInScreen(koin.get<AuthRepository>(), koin.get<ProfileRepository>(), marker, next, services)
     }
 
     fun openAccount(): AccountScreen {

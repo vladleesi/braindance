@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 package dev.vladleesi.braindanceapp.navigation
 
@@ -64,7 +64,7 @@ internal fun AppPage.toRoute(): NavKey? =
         is AppPage.Events -> EventsRoute(id)
         is AppPage.Game -> GameDetailsRoute(id)
         is AppPage.Giveaway -> GiveawayDetailsRoute(id)
-        AppPage.About, is AppPage.Changelog, AppPage.Roadmap -> null
+        AppPage.About, is AppPage.Changelog, AppPage.Roadmap, AppPage.Links -> null
     }
 
 /**

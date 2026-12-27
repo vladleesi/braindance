@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import { describe, expect, it } from "vitest";
 import { initialOf } from "../components/shell/initialOf";

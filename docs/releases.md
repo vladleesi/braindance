@@ -1,7 +1,7 @@
 # Weekly frontend releases
 
 `master` holds production. One `release/X.Y.Z` branch holds the week's work. The maintainer can push to it directly.
-Contributors open PRs from `feature/*` or `fix/*` into that branch. The draft release PR is the weekly review.
+Invited contributors open PRs from `feature/*` or `fix/*` into that branch. The draft release PR is the weekly review.
 Merging it with a merge commit authorizes publication after CI checks the resulting master SHA.
 
 ## Version changes
@@ -56,7 +56,7 @@ reads as done once that release is dated in `CHANGELOG.md`, so set it when the w
 ## Weekly review
 
 1. Review changes, contributor PRs, and notes, including the intended API breaks recorded in
-   `docs/openapi-accepted-changes.json`. Update the player-facing landing updates for notable shipped features.
+   `docs/openapi-accepted-changes.json`.
 2. Run **Client Validation → Run workflow** on the candidate for manual testing. A successful full run provides the
    production web distribution and an Android debug APK for one day. Check the SHA before testing. Exercise affected
    journeys on Android, iOS and Web as applicable. Firebase staging builds retain their existing local signing path.
@@ -79,8 +79,8 @@ requires the **Staging deployment** check next to **Validation** and **Productio
 
 | Environment | Web app | API | Built by |
 | --- | --- | --- | --- |
-| Production | `https://app.example.com` | `https://api.example.com` | Master merges: Android `release`, iOS Release, the production web app |
-| Staging | `https://app-stage.example.com` | `https://api-stage.example.com` | Release pushes (web), Android `debug`, `staging`, and benchmark types, iOS Debug |
+| Production | `https://example.com` | `https://api.example.com` | Master merges: Android `release`, iOS Release, the production web app |
+| Staging | `https://staging.example.com` | `https://api-stage.example.com` | Release pushes (web), Android `debug`, `staging`, and benchmark types, iOS Debug |
 
 - **Web:** [Staging Web App](../.github/workflows/deploy-web-staging.yml) builds the web app with
   `WEB_ENVIRONMENT=staging` and deploys it to the Cloudflare Pages branch alias `staging`, which the staging host points
@@ -130,8 +130,7 @@ master updates do not start an application release. The private API has its own 
 | Android | CI builds the store build (`release` type, production API) once on the validated revision and signs it with the release key from the master-only `android-release` environment. The upload job downloads that encrypted artifact by ID and sends it to the production Firebase app's testers through workload identity. See [Firebase](firebase.md). iOS distribution stays manual. |
 | Source release | Create `app-vX.Y.Z` and its GitHub Release at the validated master SHA. An existing tag at another commit fails verification. Existing releases, tags, and notes are preserved. |
 | Discord | Successful creation of a release triggers one announcement. Keep the webhook in the master-only `discord-release` environment. With no webhook configured the step skips posting. Disable any second release webhook targeting that channel. |
-| Landing | After master validation, changes to `landing/` trigger a separate GitHub Pages job independently of all app publication jobs. To redeploy only the site, select **Client Validation → Run workflow** on master and enable **Redeploy the validated landing site**. After deploying, the job checks that the home page, `robots.txt`, `sitemap.xml` and the App Links file equal the published files and that an unused address answers 404. GitHub Pages lets caches keep a page for ten minutes, so the check waits up to 11. There is no automatic rollback: recover with a revert commit. |
-| Failure messages | A failed web or landing publication posts one message to the private operations channel through `DISCORD_OPS_WEBHOOK_URL`, never the release channel. A follow-on job reports a publication that was cancelled or timed out. With no webhook configured, nothing is posted and GitHub's failed-run email remains. |
+| Failure messages | A failed web publication posts one message to the private operations channel through `DISCORD_OPS_WEBHOOK_URL`, never the release channel. A follow-on job reports a publication that was cancelled or timed out. With no webhook configured, nothing is posted and GitHub's failed-run email remains. |
 
 Use **Re-run failed jobs**, or `gh run rerun --job JOB_ID` on the original run for the failed operation. The
 distribution jobs use the original artifacts. The download window is one day; an expired artifact requires fresh
@@ -233,3 +232,20 @@ Failure messages need the repository secret `DISCORD_OPS_WEBHOOK_URL`: a webhook
 release announcement webhook. Optional repository variables, each unset after use: `NOTIFY_STAGING_FAILURES=true`
 posts staging failures too, and `WEB_API_VERSION_GATE_OVERRIDE` set to a master commit's full hash lets that commit's
 web publication proceed while the API gives no usable answer.
+
+The web app's visit counting and error reports have three optional repository variables, which are public identifiers:
+`GA_MEASUREMENT_ID` (production), `STAGING_GA_MEASUREMENT_ID` (staging), and `SENTRY_WEB_DSN` (both). A build without
+one has the matching part switched off, and removing a variable and building again is the off switch. Pull request builds
+never read them. The production deployment check reads the page policy, which names the matching hosts only when a
+variable is set. Set the staging ones first, try the box and the errors on staging, and set the production ID last.
+
+The privacy text and the box describe what the Google Analytics and Sentry projects are set to do, so those settings are
+steps of setting an ID, and checking them again is a step of any later change to a property or project. Before an ID is
+set, in the Google Analytics property: turn enhanced measurement off, turn Google signals off, set data retention to 2
+months for both event data and user data, and register three event-scoped custom dimensions, `status`, `results`, and
+`destination` ([Analytics events](analytics.md)). In the Sentry project: turn storing IP addresses off, keep data
+scrubbing on, keep event retention at 90 days or less, and keep the project in the EU region. Sentry still stores the
+city that an IP address suggests, so add an advanced data scrubbing rule too: method Remove, data type Anything, source
+`$user.geo.**`. Then open the staging app, allow analytics and check the Realtime report and one Sentry test error,
+which must show no Geography. A property or project created later, or one whose settings are reset, needs the same steps
+before its ID is set.

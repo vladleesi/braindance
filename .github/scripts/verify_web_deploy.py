@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: MPL-2.0
+# SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 """Check a web app deployment on Cloudflare Pages against the distribution that was deployed.
 
@@ -554,9 +554,20 @@ def minimum_version(path, name):
     return parsed
 
 
+# The hosts visit counting and error reports add to connect-src (webContentSecurityPolicy in webApp/build.gradle.kts),
+# by exact text for Google and by pattern for the Sentry project's own ingest host. They are never the API.
+REPORTING_ORIGINS = ("https://www.google-analytics.com", "https://region1.google-analytics.com")
+SENTRY_ORIGIN = re.compile(r"https://o[0-9]+\.ingest\.de\.sentry\.io")
+
+
+def is_reporting_origin(source):
+    return source in REPORTING_ORIGINS or SENTRY_ORIGIN.fullmatch(source) is not None
+
+
 def api_origin(policy_text):
-    """The one origin besides 'self' the policy lets the page connect to. The API's address is never printed."""
-    sources = [source for source in directive_sources(policy_text, "connect-src") if source != "'self'"]
+    """The one origin besides 'self' and the reporting hosts the policy lets the page connect to. Never printed."""
+    sources = [source for source in directive_sources(policy_text, "connect-src")
+               if source != "'self'" and not is_reporting_origin(source)]
     if len(sources) != 1:
         raise UsageError("The page's policy must name exactly one API origin in connect-src.")
     origin = base_url(sources[0], "The API origin")

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 package dev.vladleesi.braindanceapp.data.auth
 
@@ -37,9 +37,10 @@ data class StoredSession(
     val accessToken: String?,
     val accessExpiresAtEpochSeconds: Long,
     /**
-     * How the account is named on screen (display name or first address), so a launch can show it before the network
-     * answers. Kept only where the store is encrypted (the Android Keystore, the iOS Keychain), never in the browser,
-     * and gone with the session. Older stored sessions have none.
+     * How the account is named on screen (the profile's display name, else its username, else the first address), so a
+     * launch can show it before the network answers. Kept only where the store is encrypted (the Android Keystore, the
+     * iOS Keychain), never in the browser, and gone with the session. Older stored sessions have none, or the name the
+     * person signed up with, which the first account read replaces.
      */
     val label: String? = null,
     /**
@@ -425,15 +426,16 @@ class SessionManager(
 
     /**
      * Browsers back from a provider or a second factor: the backend has just set the refresh cookie, which nothing on
-     * the page can read, so one refresh tells whether it holds a session. Returns whether it did. It is a new sign-in,
-     * so [onEnded] runs before the new session is published, whoever it belongs to.
+     * the page can read, so one refresh tells whether it holds a session. Returns what that refresh said about the
+     * account, or null when it held no session. It is a new sign-in, so [onEnded] runs before the new session is
+     * published, whoever it belongs to.
      */
-    suspend fun adoptCookieSession(): Boolean {
+    suspend fun adoptCookieSession(): AdoptedSession? {
         val started = drops
         return mutex.withLock {
-            if (drops != started) return@withLock false
+            if (drops != started) return@withLock null
             // A sign-out that is not confirmed yet keeps the cookie from being taken for a session again.
-            if (guardedStore.read()?.revokeSince != null) return@withLock false
+            if (guardedStore.read()?.revokeSince != null) return@withLock null
             val previous = session
             val pending =
                 StoredSession(userId = "", refreshToken = null, accessToken = null, accessExpiresAtEpochSeconds = 0)
@@ -441,7 +443,8 @@ class SessionManager(
             // Someone finishing a sign-in is never held back by an earlier failure.
             coolDown = null
             try {
-                refreshLock.withLock { rotate(pending, started, startsSession = true) } != null
+                val rotation = refreshLock.withLock { rotate(pending, started, startsSession = true) }
+                rotation?.let { AdoptedSession(isNewAccount = it.isNewAccount) }
             } catch (error: AuthException) {
                 if (drops == started) session = previous
                 throw error
@@ -706,7 +709,7 @@ class SessionManager(
                     if (drops == started) endLocally()
                     return@withLock null
                 }
-                rotate(current, started)
+                rotate(current, started)?.accessToken
             }
         }
     }
@@ -736,7 +739,7 @@ class SessionManager(
         current: StoredSession,
         started: Long,
         startsSession: Boolean = false,
-    ): String? =
+    ): Rotation? =
         withContext(NonCancellable) {
             val retry = pendingRetry ?: RefreshRetry.create().also { pendingRetry = it }
             var sent = 0
@@ -789,7 +792,9 @@ class SessionManager(
                     pendingRetry = null
                     coolDown = null
                     publish()
-                    next.accessToken
+                    // `new_user` is read only where a sign-in starts the session: no other refresh can report it.
+                    val isNewAccount = startsSession && outcome.tokens.newUser == true
+                    next.accessToken?.let { token -> Rotation(token, isNewAccount) }
                 }
                 RefreshOutcome.Refused -> {
                     forget()
@@ -903,6 +908,12 @@ class SessionManager(
         val MAX_COOL_DOWN = 60.seconds
     }
 }
+
+/** What a refresh that stored a session hands back: the access token, and for a sign-in whether it made the account. */
+private class Rotation(
+    val accessToken: String,
+    val isNewAccount: Boolean,
+)
 
 /**
  * A refresh that failed at [failedAt]: until [until], callers get [failure] and nothing is sent. Until [serverUntil],

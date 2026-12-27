@@ -1,7 +1,8 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 package dev.vladleesi.braindanceapp.data.auth
 
+import dev.vladleesi.braindanceapp.analytics.Analytics
 import dev.vladleesi.braindanceapp.data.api.backendJson
 import dev.vladleesi.braindanceapp.testing.mockBackendClient
 import dev.vladleesi.braindanceapp.testing.respondJson
@@ -153,7 +154,8 @@ internal class Browser(
         attestation: ClientAttestation = ClientAttestation.None,
         store: TokenStore? = null,
         lock: RefreshLock? = null,
-    ): Tab = Tab(this, name, dispatcher, attestation, store, lock)
+        analytics: Analytics = Analytics.None,
+    ): Tab = Tab(this, name, dispatcher, attestation, store, lock, analytics)
 
     suspend fun MockRequestHandleScope.handle(
         tab: String,
@@ -299,6 +301,7 @@ internal class Tab(
     attestation: ClientAttestation = ClientAttestation.None,
     own: TokenStore? = null,
     ownLock: RefreshLock? = null,
+    analytics: Analytics = Analytics.None,
 ) {
     /** The page's store: the browser's flag as a store of its own, unless a test brings the real one. */
     val store: TokenStore = own ?: SharedFlagStore(browser)
@@ -340,6 +343,7 @@ internal class Tab(
                 manager,
                 DeviceName { null },
                 clock = browser.clock,
+                analytics = analytics,
             )
     }
 }

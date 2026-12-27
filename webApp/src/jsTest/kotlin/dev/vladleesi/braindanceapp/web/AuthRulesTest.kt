@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 package dev.vladleesi.braindanceapp.web
 
@@ -18,7 +18,6 @@ internal class AuthRulesTest {
         assertEquals(254, rules.maxEmail)
         assertEquals(256, rules.maxSecret)
         assertEquals(64, rules.maxRecoveryCode)
-        assertEquals(100, rules.maxName)
         assertEquals(
             mapOf(
                 FieldKind.Email to 254,
@@ -26,7 +25,6 @@ internal class AuthRulesTest {
                 FieldKind.NewPassword to 256,
                 FieldKind.Code to 6,
                 FieldKind.RecoveryCode to 64,
-                FieldKind.Name to 100,
             ),
             FieldKind.entries.associateWith(rules::maxLength),
         )

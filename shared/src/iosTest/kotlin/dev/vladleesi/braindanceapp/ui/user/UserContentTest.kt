@@ -1,7 +1,10 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 package dev.vladleesi.braindanceapp.ui.user
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
@@ -48,7 +51,16 @@ class UserContentTest {
                 listCount = 0,
                 lists = emptyList<ProfileList>(),
             )
-        return PublicProfileState.Ready(overview, isOwn, null, pager(listOf(game)), pager(emptyList()), OpenList.None)
+        return PublicProfileState.Ready(
+            overview = overview,
+            isOwn = isOwn,
+            tab = UserSection.Overview,
+            status = null,
+            games = pager(listOf(game)),
+            wishlist = pager(emptyList()),
+            lists = pager(emptyList()),
+            list = OpenList.None,
+        )
     }
 
     @Test
@@ -78,6 +90,39 @@ class UserContentTest {
             onNodeWithText("Night Fox").assertIsDisplayed()
             onNodeWithText("Games", substring = true).performClick()
             assertEquals(listOf(UserSection.Games), opened)
+        }
+
+    @Test
+    fun theWishlistTabDrawsTheWishlistAndTheGamesTabTheGames() =
+        runComposeUiTest {
+            val wished = ProfileGame(2, "Glass Harbor", null, null, null)
+            val state = ready().copy(wishlist = pager(listOf(wished)).copy(sort = LibrarySort.Name))
+            var section by mutableStateOf(UserSection.Wishlist)
+            setContent {
+                BraindanceTheme {
+                    UserContent(
+                        state = state,
+                        route = UserRoute("Pixel_Moth", section),
+                        onBack = {},
+                        onSection = {},
+                        onList = {},
+                        onGame = {},
+                        onEditProfile = {},
+                        onHome = {},
+                        onStatus = {},
+                        onSort = {},
+                        onLoadMore = {},
+                        onRetry = {},
+                    )
+                }
+            }
+
+            onNodeWithText("Glass Harbor").assertExists()
+            onNodeWithText("Night Fox").assertDoesNotExist()
+
+            section = UserSection.Games
+            onNodeWithText("Night Fox").assertExists()
+            onNodeWithText("Glass Harbor").assertDoesNotExist()
         }
 
     @Test

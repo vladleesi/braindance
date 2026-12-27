@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -64,7 +64,7 @@ describe("Switch", () => {
 
     it("answers a press 6 px above and below the drawn track, which makes a 52 by 44 press area", () => {
         // jsdom has no layout, so the rule is read as the style sheet states it, as the other style tests do.
-        const css = readFileSync(resolve(import.meta.dirname, "../styles/ui.css"), "utf8");
+        const css = readFileSync(resolve(import.meta.dirname, "../components/ui/formControls.css"), "utf8");
         const track = css.match(/\n\.bd-switch \{([^}]*)\}/)?.[1] ?? "";
         const area = css.match(/\n\.bd-switch::after \{([^}]*)\}/)?.[1] ?? "";
 

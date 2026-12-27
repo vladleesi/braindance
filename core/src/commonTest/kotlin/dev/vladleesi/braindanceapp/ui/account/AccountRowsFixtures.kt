@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 package dev.vladleesi.braindanceapp.ui.account
 
@@ -36,14 +36,13 @@ internal fun identity(
 
 internal fun account(
     identities: List<LinkedIdentity> = listOf(identity(IdentityProvider.Email, "ann@example.test")),
-    displayName: String? = "Ann",
+    name: String? = "Ann",
     hasPassword: Boolean = true,
     authenticatorApp: Boolean = false,
     recoveryCodesLeft: Int = 0,
 ) = Account(
     id = "u",
-    displayName = displayName,
-    avatarUrl = null,
+    name = name,
     identities = identities,
     authenticatorApp = authenticatorApp,
     recoveryCodesLeft = recoveryCodesLeft,

@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MPL-2.0 */
+/* SPDX-License-Identifier: LicenseRef-All-Rights-Reserved */
 
 *,
 *::before,
@@ -13,9 +13,17 @@ html {
     --bd-sticky-top: 0px;
     scrollbar-gutter: stable;
     scroll-padding-top: var(--bd-sticky-top);
+    /* A phone's bottom bar is published as its height, so Tab never leaves the focused control behind it. */
+    scroll-padding-bottom: var(--bd-bottom-nav-height, 0px);
     background: var(--bd-bg);
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
+}
+
+/* The header is always in view, and it stands in the room kept for itself. With that room a browser scrolls the page up
+   to bring a focused header field out of it, again with every letter typed. */
+html:has(.bd-header :focus) {
+    scroll-padding-top: 0;
 }
 
 body {
@@ -104,7 +112,7 @@ p {
     }
 }
 
-@media (min-width: 48em) {
+@media (min-width: 37.5em) {
     html {
         --bd-sticky-top: 73px;
     }

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 package dev.vladleesi.braindanceapp.data.api.fixtures
 
@@ -37,7 +37,12 @@ internal object ProfileFixtureData {
     private const val WISHLIST_COUNT = 14
     private const val RAIL_SIZE = 12
     private const val COVERS_PER_CARD = 4
-    private const val LIST_ID_PREFIX = "3f2a1c4e-8b7d-4e21-9a55-0c1d2e3f4a5"
+    private const val SHORT_ID_LENGTH = 8
+
+    // Each list starts differently, so each has a short ID. The first one's ID is the one the browser tests open.
+    private const val COZY_LIST_ID = "3f2a1c4e-8b7d-4e21-9a55-0c1d2e3f4a51"
+    private const val SHORT_LIST_ID = "7d1e9b30-8b7d-4e21-9a55-0c1d2e3f4a52"
+    private const val BEATEN_LIST_ID = "b6a4c2f8-8b7d-4e21-9a55-0c1d2e3f4a53"
     private const val COZY_GAMES = 9
     private const val SHORT_GAMES = 6
     private const val BEATEN_GAMES = 12
@@ -72,10 +77,10 @@ internal object ProfileFixtureData {
     }
     private val lists: List<PublicList> =
         listOf(
-            PublicList("${LIST_ID_PREFIX}1", "Cozy weekends", "Slow games for rainy days.", COZY_GAMES, "2026-12-12"),
-            PublicList("${LIST_ID_PREFIX}2", "Short and sweet", null, SHORT_GAMES, "2026-11-30"),
+            PublicList(COZY_LIST_ID, "Cozy weekends", "Slow games for rainy days.", COZY_GAMES, "2026-12-12"),
+            PublicList(SHORT_LIST_ID, "Short and sweet", null, SHORT_GAMES, "2026-11-30"),
             PublicList(
-                "${LIST_ID_PREFIX}3",
+                BEATEN_LIST_ID,
                 "Beaten in 2026",
                 "Everything finished this year.",
                 BEATEN_GAMES,
@@ -227,7 +232,9 @@ internal object ProfileFixtureData {
         id: String,
         parameters: Parameters,
     ): Answer {
-        val list = lists.firstOrNull { it.id == id } ?: return Answer.NotFound
+        // The whole ID, or its first 8 characters while one list starts with them, as the API opens a list.
+        val matching = lists.filter { if (id.length == SHORT_ID_LENGTH) it.id.startsWith(id) else it.id == id }
+        val list = matching.singleOrNull() ?: return Answer.NotFound
         val page = pageOrNull(parameters, listSorts) ?: return Answer.BadRequest
         val members = games.takeLast(list.gameCount).reversed().map { it.copy(status = null) }
         val sorted = sort(members, page.sort ?: LIST)
@@ -235,7 +242,12 @@ internal object ProfileFixtureData {
         val next = (page.offset + page.limit).takeIf { it < sorted.size }
         return Answer.Json(
             profileJson.encodeToString(
-                PublicListPage(list.takeIf { page.offset == 0 }, items, sorted.size.toLong(), next?.let(::cursor)),
+                PublicListPage(
+                    list.copy(shortId = list.id.take(SHORT_ID_LENGTH)).takeIf { page.offset == 0 },
+                    items,
+                    sorted.size.toLong(),
+                    next?.let(::cursor),
+                ),
             ),
         )
     }

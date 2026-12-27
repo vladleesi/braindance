@@ -1,31 +1,49 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import { HomeSection, ListKind } from "braindance";
-import { useEffect, useMemo, useState } from "react";
-import { useApp } from "../bridge/AppContext";
+import { type RefObject, useEffect, useMemo, useRef, useState } from "react";
+import { useApp, usePreferences } from "../bridge/AppContext";
 import { useObservable } from "../bridge/useObservable";
 import { OnTheWayCard, SoonRow } from "../components/browse/ComingSoon";
 import { cardSizes, EventArt, GameCover, GiveawayArt } from "../components/browse/cards";
 import { Shelf } from "../components/browse/collections";
+import { DevelopmentNote } from "../components/browse/DevelopmentNote";
+import { developmentStage } from "../components/browse/developmentNoteStrings";
 import { HomeHero } from "../components/browse/HomeHero";
 import { type HomeHeroModel, homeHeroOf } from "../components/browse/heroModel";
 import { usePhoneLayout } from "../components/browse/PageParts";
 import { ReleasingThisWeek } from "../components/browse/ReleasingThisWeek";
+import { LastScene } from "../components/ui/LastScene";
 import type { PageProps } from "../router/pages";
 import { usePageHolder } from "../router/RouterContext";
 import { useDocumentTitle } from "../router/title";
 import { strings } from "../strings";
 
+/** Puts focus on the page's heading without scrolling. */
+function focusHeading(page: RefObject<HTMLElement | null>) {
+    page.current?.querySelector("h1")?.focus({ preventScroll: true });
+}
+
 /**
- * Home: the welcome hero with today's counts, then Popular, the week's releases, Most anticipated, giveaways, and
- * events, each loading and failing on its own in the space it takes, and the features on the way. The holder follows
- * the clock, so it hears when the tab is hidden.
+ * Home: the welcome hero with today's counts, the development note until it is closed, then Popular, the week's
+ * releases, Most anticipated, giveaways, and events, each loading and failing on its own in the space it takes, the
+ * features on the way, and the closing scene. The holder follows the clock, so it hears when the tab is hidden.
  */
 export default function HomePage(_: PageProps) {
     const app = useApp();
     const home = usePageHolder("home", () => app.openHome());
     const view = useObservable(home.state);
     const phone = usePhoneLayout();
+    const page = useRef<HTMLDivElement>(null);
+    // The note does not wait for the sections: it is read from the browser when the page is drawn, so a closed note is
+    // never drawn, and an open one holds its place in its final size while the rest loads.
+    const note = usePreferences().developmentNote;
+    const noteShown = useObservable(note.state) !== developmentStage;
+    const hideNote = () => {
+        note.hide(developmentStage);
+        // The close button leaves with the note, so focus goes to the heading it sat under, without scrolling.
+        focusHeading(page);
+    };
     useDocumentTitle(strings.homeDocumentTitle);
     useEffect(() => {
         const onVisibility = () => (document.hidden ? home.pageHidden() : home.pageShown());
@@ -41,11 +59,12 @@ export default function HomePage(_: PageProps) {
         (shelf) => shelf.status.name === "Loading",
     );
     return (
-        <div className="bd-page bd-home">
+        <div ref={page} className="bd-page bd-home">
             <p className="bd-visually-hidden" aria-live="polite">
                 {firstLoad ? strings.home.loading : ""}
             </p>
             <HomeHero hero={hero} phone={phone} />
+            {noteShown && <DevelopmentNote phone={phone} onHide={hideNote} />}
             {phone && (
                 <ul className="bd-soon-rows">
                     <SoonRow icon="star" title={strings.soon.recommended} description={strings.soon.recommendedShort} />
@@ -138,6 +157,7 @@ export default function HomePage(_: PageProps) {
                     </ul>
                 </section>
             )}
+            <LastScene />
         </div>
     );
 }

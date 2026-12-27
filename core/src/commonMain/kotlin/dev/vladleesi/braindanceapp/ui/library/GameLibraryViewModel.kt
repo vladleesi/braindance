@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 package dev.vladleesi.braindanceapp.ui.library
 
@@ -111,13 +111,22 @@ class GameLibraryViewModel(
         if (state.value == GameLibraryState.Failed) read()
     }
 
-    /** Adds the game to the wishlist, or takes it off. A game in the collection has no wishlist button. */
+    /**
+     * Adds the game to the wishlist, or takes it off. A game in the collection has no wishlist button. [state] follows
+     * the memory and the game shown a moment late, so a press acts only when the memory agrees with it for the game
+     * shown now. A second press in the same tick, or one just after the page switched to another edition, then does
+     * nothing instead of acting on what the page showed before.
+     */
     fun toggleWishlist() {
         val gameId = gameIds.value
-        when (state.value) {
-            GameLibraryState.NotInLibrary -> repository.setStatus(gameId, LibraryStatus.Wishlist)
-            GameLibraryState.OnWishlist -> repository.removeFromWishlist(gameId)
-            else -> Unit
+        val standing =
+            repository.memory.value.games[gameId]
+                ?.standing
+        when {
+            state.value == GameLibraryState.NotInLibrary && standing == GameStanding.NotInLibrary ->
+                repository.setStatus(gameId, LibraryStatus.Wishlist)
+            state.value == GameLibraryState.OnWishlist && standing == GameStanding.OnWishlist ->
+                repository.removeFromWishlist(gameId)
         }
     }
 

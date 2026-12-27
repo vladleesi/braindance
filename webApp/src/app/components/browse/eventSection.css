@@ -1,0 +1,42 @@
+/* SPDX-License-Identifier: LicenseRef-All-Rights-Reserved */
+
+/* A list of events and a game list under an event: a section and its count. It loads with the base styles. */
+
+.bd-count-header {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+}
+
+/* The count is a muted numeral, 20px on every width, as the Events boards draw it. */
+.bd-count-header__count {
+    font-size: 1.25rem;
+    color: var(--bd-muted);
+}
+
+.bd-event-section {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+/* The page's sections sit 40px apart from 600px. Phones keep the list page's own gap, 32px. */
+@media (width >= 37.5em) {
+    .bd-list-page.bd-events-page {
+        gap: 40px;
+    }
+}
+
+@media (width < 37.5em) {
+    .bd-count-header {
+        gap: 8px;
+    }
+
+    .bd-event-section {
+        gap: 14px;
+    }
+
+    .bd-event-section .bd-grid--art {
+        gap: 24px;
+    }
+}

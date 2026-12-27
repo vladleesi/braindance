@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import { PageKind } from "braindance";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -130,6 +130,61 @@ describe("Router navigation", () => {
     });
 });
 
+describe("Router with the tabs of one page", () => {
+    it("keeps the page and its holders on another tab, and scrolls and focuses unless the tab keeps its place", () => {
+        router = start("/u/pixel_moth");
+        const first = router.getLocation();
+        const create = vi.fn(holder);
+        const profile = router.holder(first.key, "user", create);
+        const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => undefined);
+
+        router.navigate("/u/Pixel_Moth/games", { keepPlace: true });
+        const games = router.getLocation();
+        expect(games.key).not.toBe(first.key);
+        expect(games.pageKey).toBe(first.pageKey);
+        expect(router.holder(games.key, "user", create)).toBe(profile);
+        expect(scrollTo).not.toHaveBeenCalled();
+        expect(router.takeFocus(games.key)).toBe(false);
+        expect(router.takeScroll(games.key)).toBeNull();
+
+        router.navigate("/u/pixel_moth/wishlist");
+        const wishlist = router.getLocation();
+        expect(wishlist.pageKey).toBe(first.pageKey);
+        expect(scrollTo).toHaveBeenCalledWith(0, 0);
+        expect(router.takeFocus(wishlist.key)).toBe(true);
+        scrollTo.mockRestore();
+    });
+
+    it("gives another profile, a list, and any other page a page of their own, whatever the link asks", () => {
+        router = start("/u/pixel_moth");
+        for (const path of [
+            "/u/quiet_owl",
+            "/u/quiet_owl/lists/3f2a1c4e-8b7d-4e21-9a55-0c1d2e3f4a51",
+            "/u/quiet_owl/lists/3f2a1c4e",
+            "/discover",
+            "/u/quiet_owl",
+        ]) {
+            const before = router.getLocation();
+            router.navigate(path, { keepPlace: true });
+            const now = router.getLocation();
+            expect(now.pageKey, path).toBe(now.key);
+            expect(now.pageKey, path).not.toBe(before.pageKey);
+            expect(router.takeFocus(now.key), path).toBe(true);
+        }
+    });
+
+    it("disposes the shared holder once, when the last of the tabs leaves the cache", () => {
+        router = start("/");
+        router.navigate("/u/pixel_moth");
+        const profile = router.holder(router.getLocation().key, "user", holder);
+        router.navigate("/u/pixel_moth/games", { keepPlace: true });
+        for (let id = 1; id < MAX_CACHED_ENTRIES; id += 1) router.navigate(`/games/${id}`);
+        expect(profile.dispose, "the Games tab still holds it").not.toHaveBeenCalled();
+        router.navigate("/games/99");
+        expect(profile.dispose).toHaveBeenCalledTimes(1);
+    });
+});
+
 describe("Router with Back and Forward", () => {
     it("returns to a cached entry with its holder and scroll position, and creates nothing new", async () => {
         router = start("/");
@@ -152,6 +207,37 @@ describe("Router with Back and Forward", () => {
         expect(home.dispose).not.toHaveBeenCalled();
         expect(router.takeScroll(homeKey)).toBe(640);
         expect(router.takeFocus(homeKey)).toBe(true);
+    });
+
+    it("keeps the first 8 characters of a list's ID as the address through Back and Forward, with the page, holder, and scroll", async () => {
+        const short = "/u/pixel_moth/lists/4b1f3a2e";
+        router = start(short);
+        const shortKey = router.getLocation().key;
+        const create = vi.fn(holder);
+        const page = router.holder(shortKey, "user", create);
+        Object.defineProperty(window, "scrollY", { configurable: true, value: 420 });
+        router.navigate("/discover");
+        Object.defineProperty(window, "scrollY", { configurable: true, value: 0 });
+
+        const back = nextPopState();
+        window.history.back();
+        await back;
+        expect(window.location.pathname).toBe(short);
+        expect(router.getLocation().key).toBe(shortKey);
+        expect(router.holder(shortKey, "user", create)).toBe(page);
+        expect(create, "no second request for the list").toHaveBeenCalledTimes(1);
+        expect(router.takeScroll(shortKey)).toBe(420);
+
+        const forward = nextPopState();
+        window.history.forward();
+        await forward;
+        expect(window.location.pathname).toBe("/discover");
+        const again = nextPopState();
+        window.history.back();
+        await again;
+        expect(window.location.pathname).toBe(short);
+        expect(create).toHaveBeenCalledTimes(1);
+        expect(page.dispose).not.toHaveBeenCalled();
     });
 
     it("never pushes while it handles Back: navigation then replaces", async () => {

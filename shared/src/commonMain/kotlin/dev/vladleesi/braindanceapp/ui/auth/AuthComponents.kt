@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 package dev.vladleesi.braindanceapp.ui.auth
 
@@ -410,6 +410,27 @@ internal fun ProblemText(
                 )
             }
         }
+    }
+}
+
+/** A refusal of one field in words, with the alert icon, under the field and announced when it appears. */
+@Composable
+internal fun FieldProblemText(
+    text: String,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        verticalAlignment = Alignment.Top,
+        horizontalArrangement = Arrangement.spacedBy(Dimens.space2),
+        modifier = modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+    ) {
+        Icon(
+            imageVector = AlertCircle,
+            contentDescription = null,
+            tint = danger,
+            modifier = Modifier.padding(top = Dimens.micro).size(NoticeIconSize),
+        )
+        Text(text = text, style = productType.label, color = danger)
     }
 }
 

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import com.android.build.api.dsl.AndroidSourceSet
 import com.android.build.api.variant.ApplicationVariantBuilder

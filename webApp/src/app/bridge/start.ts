@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import { type BraindanceWeb, StoredAccountKind, startBraindance, WebConfig } from "braindance";
 import { type AccountChannel, browserAccountChannel, watchAccount } from "./accountBroadcast";

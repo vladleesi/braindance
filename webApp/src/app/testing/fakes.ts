@@ -1,9 +1,10 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 // Stand-ins for the Kotlin facade in tests. Enum values come from the real library, so identity and names match what
 // the app gets in a browser; holders and views are plain objects with the same shape.
 
 import {
+    type AboutScreen,
     AccountPhase,
     type AccountScreen,
     type AccountView,
@@ -40,6 +41,7 @@ import {
     type HomeView,
     ImageSize,
     type ImageSources,
+    type LatestVideoView,
     LibrarySection,
     type ListKind,
     type ListScreen,
@@ -138,6 +140,7 @@ const fixed: Record<string, PageKind> = {
     "/about": PageKind.About,
     "/changelog": PageKind.Changelog,
     "/roadmap": PageKind.Roadmap,
+    "/links": PageKind.Links,
 };
 // The earlier addresses of Profile and Account, which the table reads as the pages that replaced them.
 const legacy: Record<string, { path: string; settings: string | null }> = {
@@ -171,7 +174,10 @@ export class FakeRoutes implements RouteTable {
         }
         const version = /^\/changelog\/((?:0|[1-9][0-9]{0,3})(?:\.(?:0|[1-9][0-9]{0,3})){2})$/.exec(path)?.[1];
         if (version) return pageRef(PageKind.Changelog, null, { version });
-        const user = /^\/u\/([A-Za-z0-9_]{3,30})(?:\/(games|wishlist|lists)(?:\/([0-9a-f-]{36}))?)?$/.exec(path);
+        const user =
+            /^\/u\/([A-Za-z0-9_]{3,30})(?:\/(games|wishlist|lists)(?:\/([0-9a-f]{8}(?:(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})?))?)?$/.exec(
+                path,
+            );
         if (user?.[1]) {
             const part = user[2]
                 ? UserPart.valueOf(user[2].charAt(0).toUpperCase() + user[2].slice(1))
@@ -240,6 +246,7 @@ export class FakeRoutes implements RouteTable {
     about = () => "/about";
     changelog = (version: string | null | undefined) => (version ? `/changelog/${version}` : "/changelog");
     roadmap = () => "/roadmap";
+    links = () => "/links";
 }
 
 /** A shelf in [status] with [items], failed for [error]. */
@@ -292,6 +299,7 @@ export function giveaway(id: number, title = `Giveaway ${id}`): GiveawayCard {
         image: null,
         worth: "$9.99",
         endLabel: "3 days",
+        endsTomorrow: false,
         platforms: [PlatformKey.PC],
         type: "Game",
     } as unknown as GiveawayCard;
@@ -313,6 +321,7 @@ export function eventCard(
         dateValue: "",
         daysAway: 2,
         startDay: "Dec 1, 2026",
+        startDateIso: "2026-12-01",
         endDay: null,
         startTime: "4:00 AM",
         endTime: "8:00 AM",
@@ -424,6 +433,17 @@ export function eventsView(
     return { phase, events, error, shareUrl: "https://app.test/events" } as unknown as EventsView;
 }
 
+/** The newest video of the channel as About shows it: [title], and a video item with its stills and watch address. */
+export function latestVideoView(title = "Release roundup: the week's games"): LatestVideoView {
+    return { title, media: mediaItem(1, MediaKind.Video, 1) } as unknown as LatestVideoView;
+}
+
+export interface FakeAbout {
+    latestVideo: FakeObservable<LatestVideoView | null>;
+    loadLatestVideo: ReturnType<typeof vi.fn>;
+    dispose: ReturnType<typeof vi.fn>;
+}
+
 export interface FakeEvents {
     state: FakeObservable<EventsView>;
     dispose: ReturnType<typeof vi.fn>;
@@ -509,7 +529,6 @@ export function gamePage(
             { kind: BadgeKind.CriticScore, score: 83, status: null },
             { kind: BadgeKind.UserScore, score: 89, status: null },
         ],
-        highlights: [],
         adult: false,
         websites: [{ kind: { name: "Official" }, url: "https://game.example" }],
         socials: [{ kind: { name: "Discord" }, url: "https://discord.example/game" }],
@@ -630,7 +649,6 @@ export function fakeAuthRules(): AuthRules {
         NewPassword: 255,
         Code: 6,
         RecoveryCode: 64,
-        Name: 100,
     };
     const complete = (code: string) => /^[0-9]{6}$/.test(code);
     const ready = (email: string, secret: string, busy: boolean) => !busy && email.trim() !== "" && secret !== "";
@@ -640,7 +658,6 @@ export function fakeAuthRules(): AuthRules {
         maxEmail: 254,
         maxSecret: 256,
         maxRecoveryCode: 64,
-        maxName: 100,
         maxLength: (field: FieldKind) => limits[field.name] ?? 0,
         sanitize: (field: FieldKind, text: string) =>
             (field === FieldKind.Code ? text.replace(/[^0-9]/g, "") : text).slice(0, limits[field.name] ?? 0),
@@ -677,6 +694,8 @@ export function signInView(
         problem: null,
         emailProblem: false,
         notice: null,
+        username: "",
+        usernameProblem: null,
         email: stage === SignInStageKind.Options ? "" : "player@example.com",
         codeSentTo:
             stage === SignInStageKind.ConfirmEmail || stage === SignInStageKind.ResetPassword
@@ -701,7 +720,9 @@ export type FakeSignIn = Record<
     | "showCreateAccount"
     | "showForgotPassword"
     | "showOptions"
+    | "setUsername"
     | "signUp"
+    | "saveUsername"
     | "confirmEmail"
     | "resendCode"
     | "startPasswordReset"
@@ -728,7 +749,10 @@ function fakeSignIn(returnTo: string | null): FakeSignIn {
         showCreateAccount: command(),
         showForgotPassword: command(),
         showOptions: command(),
-        signUp: command(),
+        setUsername: command(),
+        // True: Kotlin took the sign-up. A test turns it down with mockReturnValue(false), as a refused username does.
+        signUp: vi.fn(() => true),
+        saveUsername: command(),
         confirmEmail: command(),
         resendCode: command(),
         startPasswordReset: command(),
@@ -821,6 +845,7 @@ export function sessionView(
     overrides: Partial<{
         signedIn: boolean;
         label: string | null;
+        email: string | null;
         resolving: boolean;
         signingOut: boolean;
     }> = {},
@@ -828,6 +853,7 @@ export function sessionView(
     return {
         signedIn: false,
         label: null,
+        email: null,
         resolving: false,
         signingOut: false,
         ...overrides,
@@ -838,6 +864,8 @@ export interface FakeApp {
     app: BraindanceWeb;
     session: FakeObservable<SessionView>;
     signOut: ReturnType<typeof vi.fn>;
+    /** What the page told the shared code about shares and opened links. */
+    analytics: { shared: ReturnType<typeof vi.fn>; linkOpened: ReturnType<typeof vi.fn> };
     search: FakeObservable<SearchView> & { text: string };
     searchCalls: {
         setText: ReturnType<typeof vi.fn>;
@@ -854,6 +882,8 @@ export interface FakeApp {
     discovers: FakeDiscover[];
     lists: FakeList[];
     eventLists: FakeEvents[];
+    /** The About pages opened so far. A test sets the video on one, as Kotlin does when the answer arrives. */
+    abouts: FakeAbout[];
     games: FakeGame[];
     giveawayPages: FakeGiveaway[];
     eventPages: FakeEvent[];
@@ -865,7 +895,7 @@ export interface FakeApp {
     profileSettings: FakeProfileSettings[];
     /** What the next Public profile screen starts with. */
     profileSeed: { view: ProfileSettingsView; user: UserView | null };
-    /** Where Your profile goes. */
+    /** Where the account menu's profile row goes. */
     ownProfile: FakeObservable<string | null>;
     ownProfileRefresh: ReturnType<typeof vi.fn>;
     notices: ReturnType<typeof fakeLibraryParts>["notices"];
@@ -879,18 +909,22 @@ export function fakeApp(): FakeApp {
     const signOut = vi.fn(() => {
         const current = session.get();
         if (current.signedIn && !current.signingOut) {
-            const { signedIn, label, resolving } = current;
-            session.set(sessionView({ signedIn, label: label ?? null, resolving, signingOut: true }));
+            const { signedIn, label, email, resolving } = current;
+            session.set(
+                sessionView({ signedIn, label: label ?? null, email: email ?? null, resolving, signingOut: true }),
+            );
         }
     });
     const searchState = new FakeObservable(searchView("")) as FakeObservable<SearchView> & { text: string };
     const theme = new FakeObservable(themeView(ThemeKind.Dark));
     const choose = vi.fn((kind: ThemeKind) => theme.set(themeView(kind)));
     const changelogSeen = new FakeObservable<string | null>(null);
+    const developmentNoteHidden = new FakeObservable<string | null>(null);
     const homes: FakeHome[] = [];
     const discovers: FakeDiscover[] = [];
     const lists: FakeList[] = [];
     const eventLists: FakeEvents[] = [];
+    const abouts: FakeAbout[] = [];
     const games: FakeGame[] = [];
     const giveawayPages: FakeGiveaway[] = [];
     const eventPages: FakeEvent[] = [];
@@ -898,7 +932,7 @@ export function fakeApp(): FakeApp {
     const accounts: FakeAccount[] = [];
     const library = fakeLibraryParts();
     const profile = fakeProfileParts();
-    // Where Your profile goes: null until Kotlin knows the username.
+    // Where the account menu's profile row goes: null until Kotlin knows the username.
     const ownProfile = new FakeObservable<string | null>(null);
     const ownProfileRefresh = vi.fn();
     const searchCalls = {
@@ -906,10 +940,12 @@ export function fakeApp(): FakeApp {
         submit: vi.fn(),
         clear: vi.fn(() => searchState.set(searchView(""))),
     };
+    const analytics = { shared: vi.fn(), linkOpened: vi.fn() };
     const app = {
         startPath: null,
         routes: new FakeRoutes(),
         session: { state: session, signOut },
+        analytics,
         search: { state: searchState, maxLength: 128, ...searchCalls, loadMore: vi.fn(), retry: vi.fn() },
         links: {
             repository: "https://github.com/example/braindance",
@@ -984,6 +1020,15 @@ export function fakeApp(): FakeApp {
             lists.push(list);
             return list as unknown as ListScreen;
         }),
+        openAbout: vi.fn((): AboutScreen => {
+            const about: FakeAbout = {
+                latestVideo: new FakeObservable<LatestVideoView | null>(null),
+                loadLatestVideo: vi.fn(),
+                dispose: vi.fn(),
+            };
+            abouts.push(about);
+            return about as unknown as AboutScreen;
+        }),
         openEvents: vi.fn((): EventsScreen => {
             const events: FakeEvents = { state: new FakeObservable(eventsView()), dispose: vi.fn(), retry: vi.fn() };
             eventLists.push(events);
@@ -1024,6 +1069,7 @@ export function fakeApp(): FakeApp {
         app,
         session,
         signOut,
+        analytics,
         search: searchState,
         searchCalls,
         theme,
@@ -1033,11 +1079,15 @@ export function fakeApp(): FakeApp {
             theme: { state: theme, choose },
             libraryView: library.view,
             changelogSeen: { state: changelogSeen, markSeen: (version) => changelogSeen.set(version) },
+            developmentNote: { state: developmentNoteHidden, hide: (stage) => developmentNoteHidden.set(stage) },
+            // Visit counting has its own tests: the pages' tests run with it off.
+            analyticsChoice: { state: new FakeObservable<string | null>(null), readable: false, remember: () => {} },
         },
         homes,
         discovers,
         lists,
         eventLists,
+        abouts,
         games,
         giveawayPages,
         eventPages,

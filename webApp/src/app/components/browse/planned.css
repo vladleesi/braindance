@@ -1,0 +1,277 @@
+/* SPDX-License-Identifier: LicenseRef-All-Rights-Reserved */
+
+/* The planned tabs, Releases and News: their head, the release week, and the panel that holds the content's place. */
+
+.bd-planned {
+    gap: 32px;
+}
+
+/* The title and its "Coming soon" tag, which the shared tag's own margin keeps 3px in so the slant does not touch. */
+.bd-planned__main {
+    min-width: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 14px;
+}
+
+/*
+ * Releases' month is the head's strap, and its buttons change it, so it has to be read whole. At larger text it wraps
+ * under its own words, and the buttons drop to the next line when the row is too narrow for both. At the normal size
+ * everything fits on one line, as before.
+ */
+.bd-planned .bd-running-head {
+    flex-wrap: wrap;
+    /* The buttons reach 12px past their 20px row, so a wrapped line needs 16px to keep clear of the words above. */
+    row-gap: 16px;
+}
+
+.bd-planned .bd-running-head__strap[role="status"] {
+    flex: 0 1 auto;
+    min-width: min-content;
+    overflow: visible;
+    white-space: normal;
+}
+
+/* The filters, then the page's action, at the end of the title row. */
+.bd-planned__tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+}
+
+.bd-planned .bd-chip {
+    flex: none;
+    white-space: nowrap;
+}
+
+/* The week: seven cells, 12px apart, as wide as the column allows. */
+.bd-week {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 12px;
+}
+
+/* On a phone the row runs to the screen's edge, with its first cell at the gutter, as every such row does. */
+@media (width < 37.5em) {
+    .bd-week {
+        margin-inline: calc(-1 * var(--bd-gutter));
+        padding-inline: var(--bd-gutter);
+        scroll-padding-inline: var(--bd-gutter);
+    }
+}
+
+.bd-week__day {
+    min-width: 0;
+    /* A least height: larger text grows the cell instead of spilling out of it. */
+    min-height: 132px;
+    box-sizing: border-box;
+    padding: 14px 16px;
+    border: 1px solid var(--bd-surface);
+    border-radius: var(--bd-radius-card);
+    background: var(--bd-surface);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.bd-week__day.is-today {
+    border-color: var(--bd-text);
+}
+
+.bd-week__name {
+    font-size: 0.75rem;
+    line-height: 1.25rem;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: var(--bd-muted);
+}
+
+/* "Today" sits under the date, and beside it from 1100px when both fit, and wraps under when they do not. */
+.bd-week__when {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+}
+
+/* "Today" may stand into the cell's padding but never breaks inside the word, as the shared tag would in a column that
+   is a few pixels too narrow. */
+.bd-week__when > .bd-tag {
+    max-width: none;
+}
+
+.bd-week__when > .bd-tag > .bd-tag__text {
+    white-space: nowrap;
+}
+
+.bd-week__date {
+    font-size: 1.875rem;
+    color: var(--bd-text);
+}
+
+@media (width >= 68.75em) {
+    .bd-week__when {
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px 10px;
+    }
+}
+
+/*
+ * Under 760px the seven cells no longer fit: cells of 6.5rem, which is 104px at the normal text size and grows with
+ * larger text so "Today" stays inside, in a row that scrolls, with a thin bar to drag from 600px.
+ */
+@media (width < 47.5em) {
+    .bd-week {
+        display: flex;
+    }
+
+    .bd-week__day {
+        flex: none;
+        width: 6.5rem;
+    }
+}
+
+@media (37.5em <= width < 47.5em) {
+    .bd-week {
+        padding-bottom: 8px;
+        margin-bottom: -8px;
+        scrollbar-width: thin;
+    }
+}
+
+/* The panel is an outline, not a surface: BD beside one title and one line, centred as a row. */
+.bd-planned-panel {
+    min-height: 150px;
+    box-sizing: border-box;
+    padding: 20px 24px;
+    border: 1px solid var(--bd-line);
+    border-radius: var(--bd-radius-card);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 22px;
+}
+
+.bd-planned-panel__art {
+    flex: none;
+}
+
+/*
+ * BD's window is 96 by 106, the strip's frame, and rises 10px above its 96px of layout for the signal rings. The strip
+ * slides eight frames in 1.28s, three times, and then rests on its ninth, the still pose, which is also where the
+ * page's own transform puts it. Reduced motion removes the animation, and the still frame stays.
+ */
+.bd-scan {
+    display: block;
+    width: 96px;
+    height: 106px;
+    margin-top: -10px;
+    overflow: hidden;
+}
+
+.bd-scan img {
+    display: block;
+    /* The page's image reset would shrink the strip to the window's 96px. */
+    max-width: none;
+    transform: translateX(-768px);
+    animation: bd-scan 1.28s steps(8) 3;
+}
+
+@keyframes bd-scan {
+    from {
+        transform: none;
+    }
+}
+
+.bd-planned-panel__text {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.bd-planned-panel__title {
+    font-size: 1.0625rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+}
+
+.bd-planned-panel__description {
+    font-size: 0.875rem;
+    line-height: 1.55;
+    color: var(--bd-muted);
+}
+
+/*
+ * A phone's page: the running head sits 16px from the top of the screen, the 64px bar follows it at once, and the week
+ * starts 8px under the bar. The bar's own margin makes that 8px from the page's gap.
+ */
+@media (width < 37.5em) {
+    .bd-planned {
+        --bd-page-gap: 24px;
+
+        gap: var(--bd-page-gap);
+    }
+
+    .bd-planned__top > .bd-running-head {
+        margin-top: 8px;
+    }
+
+    .bd-planned__top > .bd-page-bar {
+        margin: 0 0 calc(8px - var(--bd-page-gap));
+    }
+
+    .bd-planned__main {
+        flex: 1;
+        gap: 4px 10px;
+    }
+
+    .bd-planned__main > .bd-page-bar__title {
+        flex: none;
+        max-width: 100%;
+        /* "Releases" is never cut inside: with very large text the buttons drop to a second row instead. */
+        overflow-wrap: normal;
+    }
+
+    .bd-planned__top > .bd-page-bar {
+        flex-wrap: wrap;
+    }
+
+    .bd-planned__top .bd-planned__main {
+        min-width: min-content;
+    }
+
+    .bd-week {
+        gap: 8px;
+    }
+
+    .bd-week__day {
+        min-height: 112px;
+    }
+
+    .bd-planned .bd-chips.bd-edge-scroll {
+        flex-wrap: nowrap;
+    }
+
+    .bd-planned-panel {
+        min-height: 120px;
+        gap: 14px;
+    }
+
+    .bd-planned-panel__title {
+        font-size: 1rem;
+    }
+
+    .bd-planned-panel__description {
+        font-size: 0.8125rem;
+    }
+}

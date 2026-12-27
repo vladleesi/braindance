@@ -1,11 +1,13 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
-import { type ComponentType, type LazyExoticComponent, lazy } from "react";
+import { type ComponentType, lazy } from "react";
 
 /** Code that loads when it is first drawn, and loads again after a failure. */
 export interface RetryableLazy<P> {
     /** The component to draw now. */
-    readonly component: LazyExoticComponent<ComponentType<P>>;
+    readonly component: ComponentType<P>;
+    /** Loads the code ahead, so the next draw does not wait for it. A failure is left for that draw to report. */
+    preload(): Promise<void>;
     /** After a failed load, makes the next draw load the code again. Does nothing when no load failed. */
     retry(): void;
 }
@@ -17,7 +19,7 @@ export interface RetryableLazy<P> {
  */
 export function retryableLazy<P>(load: () => Promise<{ default: ComponentType<P> }>): RetryableLazy<P> {
     let failed = false;
-    const make = () =>
+    const make = (): ComponentType<P> =>
         lazy(() =>
             load().catch((error: unknown) => {
                 failed = true;
@@ -28,6 +30,13 @@ export function retryableLazy<P>(load: () => Promise<{ default: ComponentType<P>
     return {
         get component() {
             return component;
+        },
+        async preload() {
+            try {
+                component = (await load()).default;
+            } catch {
+                // Drawing the page loads it again and shows the failure.
+            }
         },
         retry() {
             if (!failed) return;

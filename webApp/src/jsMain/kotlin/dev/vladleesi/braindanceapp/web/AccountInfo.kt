@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 package dev.vladleesi.braindanceapp.web
 
@@ -7,7 +7,8 @@ import dev.vladleesi.braindanceapp.ui.account.AccountHeading
 import kotlin.js.JsExport
 
 /**
- * Who is signed in. [label] is the account's first address, else its name. [signedInWith] is how this device signed
+ * Who is signed in. [label] is the account's first address, else its profile name or username, and never the name
+ * the person signed up with. [signedInWith] is how this device signed
  * in, when known.
  */
 @JsExport

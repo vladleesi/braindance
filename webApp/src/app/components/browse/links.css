@@ -1,0 +1,137 @@
+/* SPDX-License-Identifier: LicenseRef-All-Rights-Reserved */
+
+/* The Links page (WebLinks, WebMLinks): one centred column of rows, one for each place Braindance posts. It loads with
+   the page's own chunk. */
+
+.bd-links__column {
+    width: 100%;
+    max-width: 560px;
+    min-width: 0;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+}
+
+/* The title block is drawn 4px closer to the running head than the column's gap. */
+.bd-links__intro {
+    margin-top: -4px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.bd-links__title {
+    margin: 0;
+}
+
+.bd-links__lead {
+    margin: 0;
+    font-size: 1rem;
+    line-height: 1.55;
+    color: var(--bd-muted);
+}
+
+.bd-links__list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.bd-links__row {
+    min-height: 64px;
+    box-sizing: border-box;
+    padding: 10px 18px 10px 20px;
+    border-radius: 16px;
+    background: var(--bd-control);
+    color: inherit;
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    transition: background-color var(--bd-motion) ease;
+}
+
+.bd-links__row:hover {
+    background: var(--bd-control-hover);
+}
+
+.bd-links__text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+/* The name and its tag share a line while they fit, and the tag drops under the name when they do not. */
+.bd-links__name-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 12px;
+}
+
+.bd-links__name {
+    font-size: 1rem;
+    line-height: 1.5rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.bd-links__line {
+    font-size: 0.8125rem;
+    line-height: 1.45;
+    color: var(--bd-muted);
+    overflow-wrap: anywhere;
+}
+
+.bd-links__arrow {
+    flex: none;
+    color: var(--bd-muted);
+}
+
+/*
+ * A phone has no header or tab bar here. The running head sits 16px from the top of the screen, the title has the 64px
+ * of a bar, and the lead and the 52px button follow, 20px apart, then the rows. The button leaves 6px for its trail.
+ */
+@media (width < 37.5em) {
+    .bd-links__column {
+        gap: 0;
+    }
+
+    .bd-links__column > .bd-running-head {
+        margin-top: 8px;
+    }
+
+    .bd-links__intro {
+        margin-top: 0;
+        gap: 0;
+    }
+
+    .bd-links__title {
+        min-height: 64px;
+        display: flex;
+        align-items: center;
+    }
+
+    .bd-links__lead {
+        margin-bottom: 20px;
+        font-size: 0.875rem;
+    }
+
+    .bd-links__column > .bd-links__open {
+        width: auto;
+        min-height: 52px;
+        margin: 0 6px 20px 0;
+        gap: 10px;
+    }
+
+    .bd-links__column > .bd-links__open .bd-button__trailing {
+        width: 18px;
+        height: 18px;
+    }
+}

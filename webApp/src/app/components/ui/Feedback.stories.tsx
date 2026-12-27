@@ -1,8 +1,9 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import { fn } from "storybook/test";
 import preview from "#storybook/preview";
 import { strings } from "../../strings";
+import { gameStrings } from "../detail/detailStrings";
 import { IconButton } from "./Button";
 import { EmptySection, FailedSection, SectionNotice } from "./SectionNotice";
 import { Tooltip } from "./Tooltip";
@@ -17,7 +18,7 @@ export const Notices = meta.story({
     render: () => (
         <div className="sb-stack">
             <EmptySection />
-            <SectionNotice kind="info">{strings.game.adultHidden}</SectionNotice>
+            <SectionNotice kind="info">{gameStrings.adultHidden}</SectionNotice>
             <FailedSection error={null} onRetry={fn()} />
         </div>
     ),

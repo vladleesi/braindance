@@ -1,10 +1,11 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import type { LibraryCard } from "braindance";
 import { strings } from "../../strings";
 import { CoverPicture } from "../ui/CoverCard";
 import { FallbackPlate } from "../ui/FallbackPlate";
 import { Icon, type IconName } from "../ui/Icon";
+import { Tag } from "../ui/Tag";
 import { libraryStrings } from "./libraryStrings";
 
 const words = libraryStrings;
@@ -75,7 +76,11 @@ export function CardMedia({
             ) : (
                 <FallbackPlate seed={String(card.id ?? title)} label={words.cover(title)} className="bd-card__image" />
             )}
-            {card.adult && <span className="bd-card__badge">{words.adult}</span>}
+            {card.adult && (
+                <Tag tone="ink" className="bd-card__tag">
+                    {words.adult}
+                </Tag>
+            )}
         </span>
     );
 }

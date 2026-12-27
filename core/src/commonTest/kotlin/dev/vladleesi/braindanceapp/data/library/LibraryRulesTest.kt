@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 package dev.vladleesi.braindanceapp.data.library
 
@@ -92,6 +92,44 @@ class LibraryRulesTest {
             "00000000-0000-0000-0000-000000000000",
             "not-a-uuid",
         ).forEach { assertFalse(LibraryRules.isListId(it), it) }
+    }
+
+    @Test
+    fun aPublicListAddressIsAWholeListIdOrItsFirstEightCharacters() {
+        val whole = "0c2a1d2e-5b1e-4d6f-9a31-6a2f2f6f5c11"
+        // The whole ID must pass on every platform: Kotlin/JS reads a pattern that is two choices by its first.
+        assertTrue(LibraryRules.isPublicListAddress(whole))
+        assertTrue(LibraryRules.isPublicListAddress(whole.take(8)))
+        assertTrue(LibraryRules.isPublicListAddress("00000000"), "eight zeros are an ordinary start")
+        assertTrue(LibraryRules.isPublicListAddress("ffffffff"))
+        listOf(
+            "",
+            "0c2a1d2",
+            "0C2A1D2E",
+            "0c2a1d2e5",
+            "0c2a1d2e-",
+            "0c2a1d2e-5b1e",
+            "0c2a1d2e-5b1e-4d6f-9a31",
+            "0c2a1d2e-5b1e-4d6f-9a31-6a2f2f6f5c1",
+            "0c2a1d2e-5b1e-4d6f-9a31-6a2f2f6f5c111",
+            "0c2a1d2e5b1e4d6f9a316a2f2f6f5c11",
+            whole.uppercase(),
+            "$whole ",
+            " 0c2a1d2e",
+            "0c2a1d2g",
+            "0c2a1d2e/",
+            "0c2a1d2e.",
+            "\u0660".repeat(8),
+            "\uFF10".repeat(8),
+            "00000000-0000-0000-0000-000000000000",
+        ).forEach { assertFalse(LibraryRules.isPublicListAddress(it), it) }
+    }
+
+    @Test
+    fun aPlayersOwnListIdsStayWholeLowercaseAndNeverEightCharacters() {
+        assertFalse(LibraryRules.isListId("0c2a1d2e"))
+        assertFalse(LibraryRules.isListId("00000000"))
+        assertFalse(LibraryRules.isListId("0c2a1d2e-"))
     }
 
     @Test

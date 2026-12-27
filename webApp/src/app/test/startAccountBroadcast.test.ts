@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 // The wiring of the account broadcast in bridge/start.ts: what turns the app's answers (the account the signed-in flag
 // holds, and whether the session is still being resolved) into the posts that make the browser load cached pages again,

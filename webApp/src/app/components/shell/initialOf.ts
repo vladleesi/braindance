@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 const LETTER_OR_DIGIT = /^[\p{L}\p{Nd}]/u;
 const LETTER_OR_DIGIT_WITH_MARKS = /[\p{L}\p{Nd}]\p{M}*/u;

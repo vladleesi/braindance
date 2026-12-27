@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 package dev.vladleesi.braindanceapp.ui.auth
 
@@ -16,6 +16,8 @@ import dev.vladleesi.braindanceapp.data.auth.SecondFactorMethod
 import dev.vladleesi.braindanceapp.data.auth.SessionManager
 import dev.vladleesi.braindanceapp.data.auth.StoredSession
 import dev.vladleesi.braindanceapp.data.auth.TokenResponse
+import dev.vladleesi.braindanceapp.data.profile.ProfileRemote
+import dev.vladleesi.braindanceapp.data.profile.ProfileRepository
 import dev.vladleesi.braindanceapp.testing.ViewModelTest
 import dev.vladleesi.braindanceapp.testing.mockBackendClient
 import dev.vladleesi.braindanceapp.testing.respondJson
@@ -143,7 +145,8 @@ class SignInViewModelTest : ViewModelTest() {
             val calls = mutableListOf<String>()
             val viewModel = viewModel(calls = calls, routes = mapOf(SIGN_UP to (SENT to HttpStatusCode.OK)))
             viewModel.onEmailChanged("you@example.com")
-            viewModel.signUp("a long enough passphrase", null)
+            viewModel.onUsernameChanged("ann_plays")
+            viewModel.signUp("a long enough passphrase")
             runCurrent()
             assertEquals(60, viewModel.state.value.resendSeconds)
 
@@ -168,7 +171,8 @@ class SignInViewModelTest : ViewModelTest() {
         runTest(dispatcher) {
             val viewModel = viewModel(routes = mapOf(SIGN_UP to (SENT to HttpStatusCode.OK)))
             viewModel.onEmailChanged("you@example.com")
-            viewModel.signUp("a long enough passphrase", null)
+            viewModel.onUsernameChanged("ann_plays")
+            viewModel.signUp("a long enough passphrase")
             runCurrent()
 
             viewModel.back()
@@ -472,7 +476,7 @@ class SignInViewModelTest : ViewModelTest() {
             browser.lock.releaseTakesATurn = true
             val tab = browser.tab("one")
             tab.manager.restore()
-            val viewModel = SignInViewModel(tab.repository)
+            val viewModel = SignInViewModel(tab.repository, ProfileRepository(ProfileRemote(tab.client)))
             val seen = mutableListOf<SignInStage>()
             backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
                 viewModel.state.collect { seen += it.stage }
@@ -514,7 +518,7 @@ class SignInViewModelTest : ViewModelTest() {
             tab.manager.restore()
             // Another tab signs in after this page loaded as a guest.
             browser.flag = "bob"
-            val viewModel = SignInViewModel(tab.repository)
+            val viewModel = SignInViewModel(tab.repository, ProfileRepository(ProfileRemote(tab.client)))
             viewModel.onEmailChanged("ann@example.test")
             viewModel.continueWithEmail()
 
@@ -554,7 +558,11 @@ class SignInViewModelTest : ViewModelTest() {
         val session = SessionManager(remote, store, clock = FixedClock(Instant.fromEpochSeconds(NOW)))
         lastSession = session
         if (restored) session.restore()
-        return SignInViewModel(AuthRepository(remote, session, DeviceName { null }), browserReturn)
+        return SignInViewModel(
+            AuthRepository(remote, session, DeviceName { null }),
+            ProfileRepository(ProfileRemote(client)),
+            browserReturn,
+        )
     }
 
     private fun startAnswer(url: String) = """{"authorization_url":"$url"}"""

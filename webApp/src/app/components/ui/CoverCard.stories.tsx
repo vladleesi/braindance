@@ -1,8 +1,9 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import { ImageSize, type ImageSources } from "braindance";
 import preview from "#storybook/preview";
-import { CardBadge, CoverCard } from "./CoverCard";
+import { CoverCard } from "./CoverCard";
+import { Tag } from "./Tag";
 
 /**
  * An IGDB cover, as Kotlin gives one: the 720p size with the addresses of IGDB's smaller sizes, from which the card
@@ -46,12 +47,17 @@ const meta = preview.meta({
  */
 export const Cover = meta.story({});
 
-export const WithBadges = meta.story({
+/** A yellow tag hangs 6px over the left edge, and a kind tag sits 8px inside the right. */
+export const WithTags = meta.story({
     args: {
-        badges: (
+        tags: (
             <>
-                <CardBadge>#1</CardBadge>
-                <CardBadge corner="end">Free</CardBadge>
+                <Tag tone="yellow" rank className="bd-card__tag">
+                    01
+                </Tag>
+                <Tag tone="ink" className="bd-card__tag bd-card__tag--end">
+                    DLC
+                </Tag>
             </>
         ),
     },

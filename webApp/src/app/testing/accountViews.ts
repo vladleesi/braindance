@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 // Views with the shape the Account part of the Kotlin facade gives: the account, its sign-in methods, security rows,
 // passkeys and devices. Plain data with no test runner in it, so Storybook draws them as the tests do.

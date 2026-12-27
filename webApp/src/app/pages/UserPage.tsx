@@ -1,6 +1,7 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import { UserPart, type UserView } from "braindance";
+import { useLayoutEffect } from "react";
 import { useApp } from "../bridge/AppContext";
 import { useObservable } from "../bridge/useObservable";
 import { GamesTab, ListsTab, OverviewBody, WishlistTab } from "../components/profile/UserBody";
@@ -13,12 +14,13 @@ import { FailedSection } from "../components/ui/SectionNotice";
 import { Skeleton } from "../components/ui/Skeleton";
 import { PageHeading } from "../router/PageHeading";
 import type { PageProps } from "../router/pages";
-import { usePageHolder } from "../router/RouterContext";
+import { useLocation, usePageHolder } from "../router/RouterContext";
 import { usePageTitle } from "../router/title";
 
 /**
  * Someone's public profile or one part of it (WebUser and the boards beside it): the overview, the Games, Wishlist, and
- * Lists tabs, and one of their lists. Everything is data from Kotlin, which reads the API with no sign-in, so the page
+ * Lists tabs, and one of their lists. The tabs are one page with one holder, so a tab changes only what is under the
+ * tabs. Everything is data from Kotlin, which reads the API with no sign-in, so the page
  * is the same for a visitor and for the owner, who also gets Edit profile. Names and bios are drawn as text only.
  */
 export default function UserPage({ page }: PageProps) {
@@ -28,6 +30,9 @@ export default function UserPage({ page }: PageProps) {
     const listId = page?.listId ?? null;
     const holder = usePageHolder("user", () => app.openUser(handle, part, listId));
     const view = useObservable(holder.state);
+    const back = useLocation().cause === "pop";
+    // biome-ignore lint/correctness/useExhaustiveDependencies: how the player got here matters only as a part opens.
+    useLayoutEffect(() => holder.show(part, back), [holder, part]);
     const title =
         view.phase.name === "Ready" || view.phase.name === "OwnPrivate"
             ? view.listName && part.name === "Lists"
@@ -137,7 +142,10 @@ export function NotAvailable() {
     );
 }
 
-/** The profile's place while it is read: the picture and the name's lines and the tabs, in their sizes. */
+/**
+ * The profile's place while it is read: the running head's row without words, since whose page it is is not known yet,
+ * the picture and the name's lines, and the tabs, in their sizes.
+ */
 export function UserSkeleton() {
     return (
         <div className="bd-page bd-user" aria-busy="true">
@@ -145,12 +153,17 @@ export function UserSkeleton() {
                 {userStrings.loading}
             </p>
             <PageHeading className="bd-visually-hidden">{userStrings.loading}</PageHeading>
-            <div className="bd-user__identity" aria-hidden="true">
-                <span className="bd-user__avatar bd-user__avatar--placeholder" />
-                <div className="bd-user__who">
-                    <Skeleton width="14rem" className="bd-user__name-placeholder" />
-                    <Skeleton width="9rem" />
-                    <Skeleton width="22rem" />
+            <div className="bd-user__header" aria-hidden="true">
+                {/* The phone's bar holds its place, empty, so the picture does not drop when the profile arrives. */}
+                <div className="bd-user__bar" />
+                <div className="bd-user__head-place" />
+                <div className="bd-user__identity">
+                    <span className="bd-user__avatar bd-user__avatar--placeholder" />
+                    <div className="bd-user__who">
+                        <Skeleton width="14rem" className="bd-user__name-placeholder" />
+                        <Skeleton width="9rem" />
+                        <Skeleton width="22rem" />
+                    </div>
                 </div>
             </div>
             <div className="bd-user__tabs-placeholder" aria-hidden="true">

@@ -1,0 +1,99 @@
+/* SPDX-License-Identifier: LicenseRef-All-Rights-Reserved */
+
+/* Home's cards and rows for features on the way. It loads with the Coming soon parts. */
+
+/* Home */
+.bd-on-the-way {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.bd-on-the-way__grid {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+    gap: 16px;
+}
+
+.bd-soon-card {
+    min-width: 0;
+    padding: 24px;
+    border-radius: var(--bd-radius-card);
+    background: var(--bd-surface);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.bd-soon-card__top {
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+}
+
+.bd-soon-card__title {
+    font-size: 1.0625rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+}
+
+@media (width < 37.5em) {
+    .bd-soon-card__title {
+        font-size: 1rem;
+    }
+}
+
+.bd-soon-card__text {
+    flex: 1;
+    font-size: 0.875rem;
+    line-height: 1.55;
+    color: var(--bd-muted);
+}
+
+.bd-soon-card__link {
+    align-self: flex-start;
+    margin-bottom: -12px;
+    color: var(--bd-text);
+    font-weight: 600;
+}
+
+.bd-soon-rows {
+    margin: -24px 0 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.bd-soon-row {
+    padding: 14px 16px;
+    border-radius: var(--bd-radius-card);
+    background: var(--bd-surface);
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.bd-soon-row__text {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.bd-soon-row__title {
+    font-size: 0.9375rem;
+    font-weight: 600;
+}
+
+.bd-soon-row__description {
+    font-size: 0.75rem;
+    color: var(--bd-muted);
+}

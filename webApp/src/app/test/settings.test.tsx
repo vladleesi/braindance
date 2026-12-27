@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -400,14 +400,14 @@ describe("Settings on a phone", () => {
         const fake = signedIn();
         await renderApp("/settings", fake);
         const row = () => main().getByRole("link", { name: new RegExp(strings.whatsNew) });
-        expect(row().querySelector(".bd-slant--yellow")?.textContent).toBe(strings.newTag);
+        expect(row().querySelector(".bd-tag--yellow")?.textContent).toBe(strings.newTag);
         expect(row().textContent).toContain(`, ${strings.newRelease}`);
         // The tag stands after the version and before the arrow, as WebMSettings draws it.
         expect(row().querySelector(".bd-settings__link-detail")?.textContent).toBe(fake.app.build.version);
         act(() => fake.changelogSeen.set(fake.app.build.version));
-        expect(row().querySelector(".bd-slant--yellow")).toBeNull();
+        expect(row().querySelector(".bd-tag--yellow")).toBeNull();
         act(() => fake.changelogSeen.set("0.38.0"));
-        expect(row().querySelector(".bd-slant--yellow")).not.toBeNull();
+        expect(row().querySelector(".bd-tag--yellow")).not.toBeNull();
     });
 
     it("shows the person and the way to their profile, the parts, the theme, About, Community, Sign out, and the version", async () => {

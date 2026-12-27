@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 package dev.vladleesi.braindanceapp.ui.account
 
@@ -232,8 +232,7 @@ internal val PreviewLoaded =
         account =
             Account(
                 id = "u",
-                displayName = "Player",
-                avatarUrl = null,
+                name = "Player",
                 identities =
                     listOf(
                         LinkedIdentity("1", IdentityProvider.Email, PREVIEW_ADDRESS, false),

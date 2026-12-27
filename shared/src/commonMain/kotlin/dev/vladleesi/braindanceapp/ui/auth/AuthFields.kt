@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 package dev.vladleesi.braindanceapp.ui.auth
 
@@ -47,6 +47,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.contentType
 import androidx.compose.ui.semantics.semantics
@@ -59,14 +60,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import dev.vladleesi.braindanceapp.data.auth.CODE_LENGTH
 import dev.vladleesi.braindanceapp.data.auth.MAX_EMAIL_LENGTH
-import dev.vladleesi.braindanceapp.data.auth.MAX_NAME_LENGTH
 import dev.vladleesi.braindanceapp.data.auth.MAX_RECOVERY_CODE_LENGTH
 import dev.vladleesi.braindanceapp.data.auth.MAX_SECRET_LENGTH
 import dev.vladleesi.braindanceapp.data.profile.ProfileRules
 import dev.vladleesi.braindanceapp.resources.Res
 import dev.vladleesi.braindanceapp.resources.auth_code
 import dev.vladleesi.braindanceapp.resources.auth_hide_password
-import dev.vladleesi.braindanceapp.resources.auth_optional
 import dev.vladleesi.braindanceapp.resources.auth_show_password
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.CornerShapes
@@ -98,12 +97,11 @@ enum class AuthField(
     NewPassword(MAX_SECRET_LENGTH),
     Code(CODE_LENGTH),
     RecoveryCode(MAX_RECOVERY_CODE_LENGTH),
-    Name(MAX_NAME_LENGTH),
 
     /** The public profile's display name, shown to other people. Autofill never offers a real name for it. */
     DisplayName(ProfileRules.MAX_DISPLAY_NAME_LENGTH),
 
-    /** The public profile's username, after an @. */
+    /** The public profile's username, after an @. The sign-up form asks for it too. */
     Handle(ProfileRules.MAX_HANDLE_LENGTH),
 
     /** The public profile's bio: a few lines. */
@@ -129,18 +127,17 @@ internal fun AuthTextField(
     onDone: () -> Unit = {},
     enabled: Boolean = true,
     invalid: Boolean = false,
-    optional: Boolean = false,
     placeholder: String? = null,
     hint: String? = null,
     autofocus: Boolean = false,
     labelAction: (@Composable () -> Unit)? = null,
     leading: String? = null,
+    focusRequester: FocusRequester = remember { FocusRequester() },
 ) {
     val secret = kind == AuthField.Password || kind == AuthField.NewPassword
     var revealed by rememberSaveable { mutableStateOf(false) }
     val interactionSource = remember { MutableInteractionSource() }
     val focused by interactionSource.collectIsFocusedAsState()
-    val focusRequester = remember { FocusRequester() }
     // Later steps of a flow start in their field; the first step does not, so a phone's keyboard stays down.
     if (autofocus) LaunchedEffect(Unit) { focusRequester.requestFocus() }
     val outline =
@@ -152,13 +149,6 @@ internal fun AuthTextField(
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Dimens.space2)) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             Text(text = label, style = productType.label, color = textMuted)
-            if (optional) {
-                Text(
-                    text = " ${stringResource(Res.string.auth_optional)}",
-                    style = productType.label,
-                    color = textMuted,
-                )
-            }
             Box(Modifier.weight(1f))
             labelAction?.invoke()
         }
@@ -248,11 +238,12 @@ private fun FieldBox(
         verticalAlignment = if (multiline) Alignment.Top else Alignment.CenterVertically,
     ) {
         if (leading != null) {
+            // The @ only decorates: a screen reader says the label, and the text after it is the username.
             Text(
                 text = leading,
                 style = placeholderStyle,
                 color = textMuted,
-                modifier = Modifier.padding(end = Dimens.space1 + Dimens.micro),
+                modifier = Modifier.padding(end = Dimens.space1 + Dimens.micro).clearAndSetSemantics {},
             )
         }
         Box(Modifier.weight(1f)) {
@@ -318,7 +309,7 @@ private fun AuthField.keyboardOptions(imeAction: ImeAction): KeyboardOptions =
                 keyboardType = KeyboardType.Ascii,
                 imeAction = imeAction,
             )
-        AuthField.Name, AuthField.DisplayName ->
+        AuthField.DisplayName ->
             KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = imeAction)
         AuthField.Handle ->
             KeyboardOptions(
@@ -338,7 +329,6 @@ private fun AuthField.contentType(): ContentType? =
         AuthField.NewPassword -> ContentType.NewPassword
         AuthField.Code -> ContentType.SmsOtpCode
         AuthField.RecoveryCode -> ContentType.SmsOtpCode
-        AuthField.Name -> ContentType.PersonFullName
         AuthField.DisplayName, AuthField.Handle, AuthField.Bio -> null
     }
 
@@ -436,10 +426,10 @@ internal fun AuthTextFieldPreview() {
             )
             AuthTextField(
                 state = TextFieldState(),
-                label = "Name",
-                kind = AuthField.Name,
-                optional = true,
-                hint = "Shown next to your ratings and reviews.",
+                label = "Username",
+                kind = AuthField.Handle,
+                leading = "@",
+                hint = "3 to 30 letters, numbers, or underscores.",
             )
             AuthTextField(state = TextFieldState("037822"), label = "Code", kind = AuthField.Code)
         }

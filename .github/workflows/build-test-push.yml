@@ -6,11 +6,6 @@ on:
   pull_request:
     branches: ['release/*', 'hotfix/*']
   workflow_dispatch:
-    inputs:
-      deploy_landing:
-        description: Redeploy the validated landing site (master only)
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -31,7 +26,6 @@ jobs:
       clients: ${{ steps.scope.outputs.clients }}
       skip_codeql: ${{ steps.scope.outputs.skip_codeql }}
       publish: ${{ steps.scope.outputs.publish }}
-      landing: ${{ steps.scope.outputs.landing }}
       review: ${{ steps.scope.outputs.review }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -42,7 +36,6 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
           GH_TOKEN: ${{ github.token }}
-          DEPLOY_LANDING: ${{ inputs.deploy_landing }}
         run: |
           python3 .github/scripts/validation-scope.py
 
@@ -108,21 +101,6 @@ jobs:
       - name: Check Repository License Notices
         run: python3 .github/scripts/check-licenses.py
 
-  landing-site-checks:
-    if: github.event.deleted != true
-    name: Landing Site Checks
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-
-    steps:
-      - name: Checkout Code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-
-      - name: Check Landing Site
-        run: python3 .github/scripts/check-landing.py
-
   clients:
     name: Client checks
     needs: changes
@@ -160,7 +138,7 @@ jobs:
   validated:
     name: Validation
     if: always() && github.event.deleted != true
-    needs: [changes, security-checks, repository-license-notices, landing-site-checks, clients]
+    needs: [changes, security-checks, repository-license-notices, clients]
     runs-on: ubuntu-latest
     steps:
       - name: Require every selected check
@@ -255,15 +233,3 @@ jobs:
       RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
       FIREBASE_WORKLOAD_IDENTITY_PROVIDER: ${{ secrets.FIREBASE_WORKLOAD_IDENTITY_PROVIDER }}
       FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-
-  landing:
-    name: Publish Landing Site
-    needs: [validated, changes]
-    if: needs.changes.outputs.landing == 'true' && github.ref == 'refs/heads/master'
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
-    uses: ./.github/workflows/publish-landing.yml
-    secrets:
-      DISCORD_OPS_WEBHOOK_URL: ${{ secrets.DISCORD_OPS_WEBHOOK_URL }}

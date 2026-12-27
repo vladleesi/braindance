@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 package dev.vladleesi.braindanceapp.navigation
 
@@ -58,16 +58,19 @@ sealed interface ShareTarget {
 
     /**
      * One of the player's lists. A private list's link opens the list only for its owner, as on the web. A public list
-     * on a public profile has the address anyone can open, which needs the player's [publicHandle].
+     * on a public profile has the address anyone can open, which needs the player's [publicHandle] and holds
+     * [publicListId], the first 8 characters of [listId] when no other list starts with them
+     * ([dev.vladleesi.braindanceapp.data.library.LibrarySummary.linkId]).
      */
     data class LibraryList(
         val listId: String,
         override val name: String,
         val publicHandle: String? = null,
+        val publicListId: String = listId,
     ) : ShareTarget {
         override val route: NavKey
             get() =
-                publicHandle?.let { UserRoute(it, UserSection.Lists, listId) } ?: LibraryListRoute(listId)
+                publicHandle?.let { UserRoute(it, UserSection.Lists, publicListId) } ?: LibraryListRoute(listId)
     }
 
     /** Someone's public profile, one of its parts, or one of its lists. [name] is the profile's or the list's. */

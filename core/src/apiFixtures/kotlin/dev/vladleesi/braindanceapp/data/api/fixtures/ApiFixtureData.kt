@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 package dev.vladleesi.braindanceapp.data.api.fixtures
 
@@ -24,6 +24,7 @@ import dev.vladleesi.braindanceapp.data.games.Video
 import dev.vladleesi.braindanceapp.data.games.WebsiteType
 import dev.vladleesi.braindanceapp.data.games.Websites
 import dev.vladleesi.braindanceapp.data.giveaways.GiveawayResponse
+import dev.vladleesi.braindanceapp.data.videos.ChannelVideo
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
@@ -156,6 +157,11 @@ internal object ApiFixtureData {
         backendJson.encodeToString(if (id == LIVE_EVENT_ID || id == PAST_EVENT_ID) anticipated.take(2) else emptyList())
 
     val giveawaysJson: String by lazy { backendJson.encodeToString(giveaways) }
+
+    /** The channel's newest video. Its ID is made up, so YouTube has no still for it: the web build draws one. */
+    val latestVideoJson: String by lazy {
+        backendJson.encodeToString(listOf(ChannelVideo(id = "fxchannel01", title = "Sample channel video: a roundup")))
+    }
 
     /** Page [page] (1-based) of [pageSize] anticipated games; past the end it is empty. */
     fun anticipatedJson(

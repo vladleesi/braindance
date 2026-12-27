@@ -1,7 +1,13 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 /** A place a link can be shared to when the browser has no share sheet. */
 export type ShareTargetKind = "Email" | "X" | "Bluesky" | "Reddit";
+
+/**
+ * How a link was shared, as the shared code spells it: the system's sheet, a copy, or a target in lower case. The
+ * shared code checks the word, and ignores any other.
+ */
+export type ShareMethodWord = "sheet" | "copy" | Lowercase<ShareTargetKind>;
 
 /** What the system share sheet did with a link. */
 export type ShareSheetResult =
@@ -14,6 +20,8 @@ export type ShareSheetResult =
 
 export interface ShareTarget {
     kind: ShareTargetKind;
+    /** What the shared code is told when this target is pressed. */
+    method: Lowercase<ShareTargetKind>;
     /** Where [kind] opens, with the link and its text filled in. */
     url: string;
 }
@@ -43,10 +51,10 @@ export function shareTargets(url: string, text: string, origin: string = webOrig
     const link = encoded(url);
     const message = encoded(text);
     return [
-        { kind: "Email", url: `mailto:?subject=${message}&body=${link}` },
-        { kind: "X", url: `https://x.com/intent/post?text=${message}&url=${link}` },
-        { kind: "Bluesky", url: `https://bsky.app/intent/compose?text=${message}%20${link}` },
-        { kind: "Reddit", url: `https://www.reddit.com/submit?url=${link}&title=${message}` },
+        { kind: "Email", method: "email", url: `mailto:?subject=${message}&body=${link}` },
+        { kind: "X", method: "x", url: `https://x.com/intent/post?text=${message}&url=${link}` },
+        { kind: "Bluesky", method: "bluesky", url: `https://bsky.app/intent/compose?text=${message}%20${link}` },
+        { kind: "Reddit", method: "reddit", url: `https://www.reddit.com/submit?url=${link}&title=${message}` },
     ];
 }
 

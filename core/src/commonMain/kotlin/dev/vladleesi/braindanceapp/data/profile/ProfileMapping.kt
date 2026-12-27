@@ -1,10 +1,11 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 package dev.vladleesi.braindanceapp.data.profile
 
 import dev.vladleesi.braindanceapp.data.library.GameRelease
 import dev.vladleesi.braindanceapp.data.library.LibraryContractException
 import dev.vladleesi.braindanceapp.data.library.LibraryPage
+import dev.vladleesi.braindanceapp.data.library.LibraryRules
 import dev.vladleesi.braindanceapp.data.library.LibraryStatus
 import dev.vladleesi.braindanceapp.data.library.ReleaseDate
 import dev.vladleesi.braindanceapp.data.library.parseDay
@@ -71,8 +72,17 @@ private fun PublicListCard.toList(): ProfileList =
         },
     )
 
+// A short ID is believed only when it is the first characters of the list's own ID: any other text is left out.
 private fun PublicList.toList(): ProfileList =
-    ProfileList(id, name, description, gameCount, updatedOn.toDay(), emptyList())
+    ProfileList(
+        id,
+        name,
+        description,
+        gameCount,
+        updatedOn.toDay(),
+        emptyList(),
+        shortId?.takeIf { it.length == LibraryRules.SHORT_ID_LENGTH && id.startsWith(it) },
+    )
 
 private fun String.toDay(): LocalDate = parseDay(this) ?: throw LibraryContractException("A list date is not a date")
 

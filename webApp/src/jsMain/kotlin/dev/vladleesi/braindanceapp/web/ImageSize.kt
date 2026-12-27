@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 package dev.vladleesi.braindanceapp.web
 
@@ -10,6 +10,8 @@ enum class ImageSize {
     CoverSmall2x,
     CoverBig,
     CoverP720,
+    EventLogoBig2x,
+    EventLogoP720,
     ScreenshotMed,
     ScreenshotBig,
     ScreenshotP720,

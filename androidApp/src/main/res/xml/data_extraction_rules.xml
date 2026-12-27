@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- SPDX-License-Identifier: MPL-2.0 -->
+<!-- SPDX-License-Identifier: LicenseRef-All-Rights-Reserved -->
 <!-- An include allowlist excludes all other domains and paths, including future credentials and databases. -->
 <data-extraction-rules>
     <cloud-backup disableIfNoEncryptionCapabilities="true">

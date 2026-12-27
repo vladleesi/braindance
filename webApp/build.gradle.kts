@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import groovy.json.JsonSlurper
 import org.jetbrains.kotlin.gradle.plugin.KotlinCompilation
@@ -385,6 +385,15 @@ val webPages =
             indexed = true,
         ),
         WebPage(
+            path = "/links",
+            file = "links.html",
+            pageModule = "src/app/pages/LinksPage.tsx",
+            title = "Links | Braindance",
+            description =
+                "Every place Braindance posts: YouTube, Discord, Reddit, X, Bluesky, Threads, GitHub, and email.",
+            indexed = true,
+        ),
+        WebPage(
             path = "/changelog",
             file = "changelog.html",
             pageModule = webChangelogPageModule,
@@ -635,6 +644,37 @@ val webAppOriginProblem: String? =
         .takeUnless {
             webAppOrigin.isEmpty() || Regex("""^https://[A-Za-z0-9.-]+(:\d{1,5})?$""").matches(webAppOrigin)
         }
+// Visit counting and error reports are off in every build that has no value for them, so a contributor's build, a
+// pull request's and the one without the repository variables behave as before. Both values are public by design:
+// they sit in the page's source. The production build reads the production measurement ID and every other build the
+// staging one, so a staging page never counts into the production property.
+val webMeasurementIdProperty = if (webStaging) "STAGING_GA_MEASUREMENT_ID" else "GA_MEASUREMENT_ID"
+val webMeasurementIdPattern = Regex("""^G-[A-Z0-9]{4,20}$""")
+val webSentryDsnPattern = Regex("""^https://[0-9a-f]{32}@(o\d+\.ingest\.de\.sentry\.io)/\d+$""")
+val webMeasurementIdValue: String = webProperty(webMeasurementIdProperty)
+val webSentryDsnValue: String = webProperty("SENTRY_WEB_DSN")
+// The page-facing values, empty for a malformed one so that it reaches neither the page nor the policy. Android and
+// iOS builds also configure this project, so the problem fails only viteBuild and webDev, as webAppOriginProblem does.
+// The message names the property and never its value.
+val webMeasurementId: String = webMeasurementIdValue.takeIf { webMeasurementIdPattern.matches(it) }.orEmpty()
+val webSentryDsn: String = webSentryDsnValue.takeIf { webSentryDsnPattern.matches(it) }.orEmpty()
+val webSentryOrigin: String =
+    webSentryDsnPattern
+        .matchEntire(webSentryDsn)
+        ?.groupValues
+        ?.get(1)
+        ?.let { host -> "https://$host" }
+        .orEmpty()
+val webMeasurementIdProblem: String? =
+    "$webMeasurementIdProperty must be empty or a Google Analytics measurement ID such as G-ABC1234567."
+        .takeUnless { webMeasurementIdValue.isEmpty() || webMeasurementId.isNotEmpty() }
+val webSentryDsnProblem: String? =
+    (
+        "SENTRY_WEB_DSN must be empty or a Sentry DSN of the EU region, such as " +
+            "https://<key>@o<number>.ingest.de.sentry.io/<number>."
+    ).takeUnless { webSentryDsnValue.isEmpty() || webSentryDsn.isNotEmpty() }
+val webReportingProblem: String? =
+    listOfNotNull(webMeasurementIdProblem, webSentryDsnProblem).joinToString(" ").ifEmpty { null }
 // The commit this build comes from, shown by staging builds next to the version, as the shared module takes it: CI
 // passes it, local builds read Git, and anything but 12 hexadecimal characters is left out.
 val webSourceCommit: String =
@@ -678,7 +718,11 @@ val webThemeScriptHash: String = webInlineScripts.singleOrNull()?.let(::inlineSc
 val webContentSecurityPolicy: String =
     listOf(
         "default-src 'self'",
-        "script-src 'self' 'sha256-$webThemeScriptHash'",
+        // Google's script only by its path: the host's other file, gtm.js, runs any public Tag Manager container.
+        listOfNotNull(
+            "script-src 'self' 'sha256-$webThemeScriptHash'",
+            "https://www.googletagmanager.com/gtag/js".takeIf { webMeasurementId.isNotEmpty() },
+        ).joinToString(" "),
         "style-src 'self'",
         listOfNotNull(
             "img-src 'self'",
@@ -687,7 +731,14 @@ val webContentSecurityPolicy: String =
             "https://images.igdb.com",
             "https://i.ytimg.com",
         ).joinToString(" "),
-        listOfNotNull("connect-src 'self'", backendOrigin.ifEmpty { null }).joinToString(" "),
+        // The API stays the first source after 'self': verify_web_deploy.py and the journeys name the other hosts.
+        listOfNotNull(
+            "connect-src 'self'",
+            backendOrigin.ifEmpty { null },
+            "https://www.google-analytics.com".takeIf { webMeasurementId.isNotEmpty() },
+            "https://region1.google-analytics.com".takeIf { webMeasurementId.isNotEmpty() },
+            webSentryOrigin.ifEmpty { null },
+        ).joinToString(" "),
         "frame-src https://www.youtube-nocookie.com",
         "font-src 'self'",
         "object-src 'none'",
@@ -706,6 +757,8 @@ val viteEnvironment: Map<String, String> =
         "VITE_APP_VERSION" to version.toString(),
         "VITE_SOURCE_COMMIT" to webSourceCommit,
         "VITE_CSP" to webContentSecurityPolicy,
+        "VITE_GA_MEASUREMENT_ID" to webMeasurementId,
+        "VITE_SENTRY_DSN" to webSentryDsn,
         // Whether the build bundles the sample images of API fixtures (see vite.config.ts).
         "BRAINDANCE_API_FIXTURES" to webApiFixtures.toString(),
     )
@@ -844,6 +897,12 @@ val webStatic =
             include(listOf(400, 600, 700).map { weight -> "poppins-v24-$weight.woff2" })
             into("fonts")
         }
+        // The standalone 404 page shows BD with the error pose held. It is the file the app's own Mascot imports,
+        // copied here so the page has no second copy, and the dark one because the page has no theme.
+        from(rootProject.layout.projectDirectory.dir("docs/branding/mascot/svg")) {
+            include("error-dark.svg")
+            rename { "bd-error.svg" }
+        }
         into(layout.buildDirectory.dir("web/static"))
         doLast {
             val out = destinationDir
@@ -878,9 +937,11 @@ val viteBuild =
             dependsOn(npmCi, productionLibraryTask, webStatic)
             val originProblem = webAppOriginProblem
             val scriptProblem = webThemeScriptProblem
+            val reportingProblem = webReportingProblem
             doFirst {
                 check(originProblem == null) { originProblem.orEmpty() }
                 check(scriptProblem == null) { scriptProblem.orEmpty() }
+                check(reportingProblem == null) { reportingProblem.orEmpty() }
             }
             val environmentValues = viteEnvironment
             environment(environmentValues)
@@ -891,6 +952,13 @@ val viteBuild =
             inputs.dir(layout.buildDirectory.dir("dist/js/productionLibrary"))
             inputs.dir(layout.buildDirectory.dir("web/static"))
             inputs.dir(rootProject.layout.projectDirectory.dir("docs/branding/logo/svg"))
+            inputs.dir(rootProject.layout.projectDirectory.dir("docs/branding/mascot/svg"))
+            // The sign-in page's Google button uses the app's own copy of the logo.
+            inputs.file(
+                rootProject.layout.projectDirectory.file(
+                    "shared/src/commonMain/composeResources/drawable/ic_google_g.png",
+                ),
+            )
             // The changelog pages bundle the release notes.
             inputs.file(rootProject.layout.projectDirectory.file("CHANGELOG.md"))
             inputs.files("index.html", "vite.config.ts", "tsconfig.json", "package-lock.json")
@@ -912,6 +980,9 @@ val webDistribution =
         val pageFile = webPageFile
         val metaBlocks = webPageMetaBlocks
         val pageModules = webPageModules
+        // The banner Home shows while its code loads, which only Home's own page file carries.
+        val homeFrame = file("home-frame.html")
+        inputs.file(homeFrame)
         val sitemap = webSitemap
         val policy = webContentSecurityPolicy
         val scriptProblem = webThemeScriptProblem
@@ -926,7 +997,10 @@ val webDistribution =
         inputs.file(manifestFile)
         doFirst { check(scriptProblem == null) { scriptProblem.orEmpty() } }
         doLast {
-            val shell = destinationDir.resolve(pageFile).readText()
+            // The page's comments are for people who read the source. Only the licence and the markers that the edge
+            // worker and this task look for are sent to visitors.
+            val sourceComment = Regex("""\n *<!--(?! (?:SPDX-|page-meta:)).*?-->""", RegexOption.DOT_MATCHES_ALL)
+            val shell = destinationDir.resolve(pageFile).readText().replace(sourceComment, "")
             val policyTag = Regex("""<meta http-equiv="Content-Security-Policy"\s+content="([^"]*)"""")
             val policies = policyTag.findAll(shell).toList()
             check(policies.size == 1 && policies.single().groupValues[1] == policy) {
@@ -982,6 +1056,16 @@ val webDistribution =
                             postfix = "\n    <!-- page-code:end -->\n",
                         ) { chunk -> """    <link rel="modulepreload" crossorigin href="$basePath$chunk">""" }
                 }
+            val emptyRoot = """<div id="root"></div>"""
+            check(shell.split(emptyRoot).size == 2) { "index.html needs one empty root" }
+            val frameMarkup =
+                homeFrame
+                    .readText()
+                    .substringAfterLast("-->")
+                    .trim()
+                    .replace("href=\"/", "href=\"$basePath")
+            val filledRoot =
+                """<div id="root"><!-- home-frame:start -->$frameMarkup<!-- home-frame:end --></div>"""
             val closingHead = "</head>"
             metaBlocks.forEach { (file, tags) ->
                 val head = shell.substring(0, startIndex + start.length)
@@ -989,11 +1073,9 @@ val webDistribution =
                 check(pageWithMeta.split(closingHead).size == 2 && "<!-- page-code:" !in pageWithMeta) {
                     "$file needs one closing head tag and no page-code markers of its own"
                 }
+                val page = pageWithMeta.replace(closingHead, pageCodeBlocks.getValue(file) + closingHead)
                 destinationDir.resolve(file).also { it.parentFile.mkdirs() }.writeText(
-                    pageWithMeta.replace(
-                        closingHead,
-                        pageCodeBlocks.getValue(file) + closingHead,
-                    ),
+                    if (file == pageFile) page.replace(emptyRoot, filledRoot) else page,
                 )
             }
             destinationDir.resolve("sitemap.xml").writeText(sitemap)
@@ -1172,9 +1254,11 @@ registerNodeTask(
         dependsOn(npmCi, "jsBrowserDevelopmentLibraryDistribution", webStatic)
         val originProblem = webAppOriginProblem
         val scriptProblem = webThemeScriptProblem
+        val reportingProblem = webReportingProblem
         doFirst {
             check(originProblem == null) { originProblem.orEmpty() }
             check(scriptProblem == null) { scriptProblem.orEmpty() }
+            check(reportingProblem == null) { reportingProblem.orEmpty() }
         }
         environment(viteEnvironment)
         environment(libraryVariable, "build/dist/js/developmentLibrary")

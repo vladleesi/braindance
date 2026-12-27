@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 // A small Chrome DevTools Protocol client for the browser smoke test, with Node's built-ins only.
 // Chrome comes from CHROME_BIN or the platform's usual place. No request can leave this computer: every host name but
@@ -66,6 +66,9 @@ export async function launchChrome(flags = [], { reachableHosts = [] } = {}) {
             "--no-first-run",
             "--no-default-browser-check",
             "--hide-scrollbars",
+            // Scrollbars that take room, as on GitHub's Linux runner. The page keeps that room even while they are
+            // hidden, so a Mac, whose own scrollbars take none, lays pages out the same way.
+            "--disable-features=OverlayScrollbar",
             "--mute-audio",
             ...flags,
             "about:blank",

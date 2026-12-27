@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -7,6 +7,7 @@ import {
     AccountPanelKind,
     AccountPhase,
     AuthProblemCode,
+    FormProblemKey,
     MethodActionKind,
     MethodDetailKind,
     MethodKind,
@@ -40,7 +41,7 @@ import {
     signInView,
 } from "../testing/fakes";
 import { media } from "../testing/media";
-import { renderApp } from "../testing/render";
+import { findPage, renderApp } from "../testing/render";
 
 const SECRET = "correct horse battery staple";
 
@@ -107,7 +108,7 @@ function main() {
 async function openSecurityFromTheMenu() {
     await userEvent.click(screen.getByRole("button", { name: strings.account }));
     await userEvent.click(screen.getByRole("link", { name: strings.settings }));
-    await screen.findByRole("heading", { level: 1, name: strings.pages.Settings });
+    await findPage(strings.pages.Settings);
     await userEvent.click(
         within(screen.getByRole("navigation", { name: settingsStrings.sections })).getByRole("link", {
             name: settingsStrings.security,
@@ -151,7 +152,7 @@ describe("Sign-in", () => {
         await renderApp("/popular", fake);
         await userEvent.click(screen.getByRole("button", { name: strings.account }));
         await userEvent.click(screen.getByRole("link", { name: strings.signIn }));
-        await screen.findByRole("heading", { level: 1, name: authStrings.auth.titles.Options });
+        await findPage(authStrings.auth.titles.Options);
         expect(fake.app.openSignIn).toHaveBeenCalledWith("/popular");
     });
 
@@ -225,6 +226,8 @@ describe("Sign-in", () => {
     it("starts Google and a passkey once each, and keeps the other buttons off while one runs", async () => {
         const { holder } = await openSignIn(SignInStageKind.Options);
         const google = main().getByRole("button", { name: authStrings.auth.continueWithGoogle });
+        // Google's branding asks for its logo. It is decoration, so the button's name stays its label.
+        expect(google.querySelector("img[alt='']")?.getAttribute("src")).toMatch(/ic_google_g/);
         await userEvent.dblClick(google);
         expect(holder.signInWithGoogle).toHaveBeenCalledTimes(1);
         act(() => holder.state.set(signInView(SignInStageKind.Options, { busy: true })));
@@ -362,15 +365,12 @@ describe("Sign-in", () => {
         expect(reveal.disabled).toBe(false);
     });
 
-    it("names an optional field with its mark and describes the new password by its rule, then its problem", async () => {
+    it("names the username by its label, describes it by its rule, and describes the new password by its rule, then its problem", async () => {
         const { holder } = await openSignIn(SignInStageKind.EmailSignUp);
-        // jsdom's name computation drops the space before the mark that Chrome's accessibility tree keeps ("Name
-        // (optional)"), so the label's text is checked exactly as well.
-        const name = main().getByRole("textbox", { name: /^Name ?\(optional\)$/ });
-        expect((name as HTMLInputElement).labels?.[0]?.textContent).toBe(
-            `${authStrings.auth.name} ${authStrings.auth.optional}`,
-        );
-        expect(name.getAttribute("aria-describedby")).toBeTruthy();
+        const username = main().getByRole("textbox", { name: authStrings.auth.username });
+        expect((username as HTMLInputElement).labels?.[0]?.textContent).toBe(authStrings.auth.username);
+        const usernameRule = document.getElementById(username.getAttribute("aria-describedby") ?? "");
+        expect(usernameRule?.textContent).toBe(authStrings.auth.usernameHint);
         const password = main().getByLabelText(authStrings.auth.password);
         const described = () =>
             (password.getAttribute("aria-describedby") ?? "")
@@ -437,18 +437,18 @@ describe("Sign-in", () => {
 
     it("creates an account with the new password's rule and Kotlin's limits", async () => {
         const { holder } = await openSignIn(SignInStageKind.EmailSignUp);
-        const name = main().getByLabelText(new RegExp(authStrings.auth.name)) as HTMLInputElement;
+        const username = main().getByLabelText(authStrings.auth.username) as HTMLInputElement;
         const password = main().getByLabelText(authStrings.auth.password) as HTMLInputElement;
-        expect(name.maxLength).toBe(100);
+        expect(username.maxLength).toBe(30);
         expect(password.maxLength).toBe(255);
         expect(password.autocomplete).toBe("new-password");
         expect(screen.getByText(new RegExp(authStrings.auth.passwordRuleUnmet))).toBeTruthy();
-        await userEvent.type(name, "Player");
+        await userEvent.type(username, "player_one");
         await userEvent.type(password, SECRET);
         expect(screen.getByText(new RegExp(`${authStrings.auth.passwordRuleMet}$`))).toBeTruthy();
         expect(password.getAttribute("aria-describedby")).toBeTruthy();
         await userEvent.click(main().getByRole("button", { name: authStrings.auth.createAccount }));
-        expect(holder.signUp).toHaveBeenCalledWith(SECRET, "Player");
+        expect(holder.signUp).toHaveBeenCalledWith(SECRET);
         expect(password.value).toBe("");
     });
 
@@ -583,6 +583,233 @@ describe("Sign-in", () => {
         expect(document.querySelector(".bd-auth-bar h1")?.textContent).toBe(authStrings.auth.titles.Options);
         expect(screen.queryByRole("navigation", { name: strings.mainNavigation })).toBeNull();
     });
+
+    describe("the username", () => {
+        const create = () => main().getByRole("button", { name: authStrings.auth.createAccount });
+
+        it("sits above the password, decorated by an @ that screen readers skip, with a public name's input hints", async () => {
+            await openSignIn(SignInStageKind.EmailSignUp);
+            const username = main().getByLabelText(authStrings.auth.username) as HTMLInputElement;
+            const password = main().getByLabelText(authStrings.auth.password) as HTMLInputElement;
+            expect(username.compareDocumentPosition(password) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+            expect(username.type).toBe("text");
+            expect(username.autocomplete).toBe("nickname");
+            expect(username.getAttribute("autocapitalize")).toBe("none");
+            expect(username.getAttribute("autocorrect")).toBe("off");
+            expect(username.getAttribute("spellcheck")).toBe("false");
+            expect(username.maxLength).toBe(30);
+            // Password managers read "username" in a name or an id as the account to sign in with.
+            expect(username.name).toBe("");
+            expect(username.id.toLowerCase()).not.toContain("username");
+            const prefix = username.parentElement?.querySelector(".bd-field__prefix");
+            expect(prefix?.textContent).toBe("@");
+            expect(prefix?.getAttribute("aria-hidden")).toBe("true");
+            expect(username.classList.contains("bd-field__input--prefixed")).toBe(true);
+            expect(main().getByText(authStrings.auth.createIntro)).toBeTruthy();
+        });
+
+        it("keeps the address for password managers directly before the password, with one username input", async () => {
+            await openSignIn(SignInStageKind.EmailSignUp);
+            const hidden = [...document.querySelectorAll<HTMLInputElement>('input[autocomplete="username"]')];
+            expect(hidden).toHaveLength(1);
+            const [field] = hidden as [HTMLInputElement];
+            const password = main().getByLabelText(authStrings.auth.password);
+            expect(field.value).toBe("player@example.com");
+            expect(field.nextElementSibling?.contains(password)).toBe(true);
+            const username = main().getByLabelText(authStrings.auth.username);
+            expect(field.previousElementSibling?.contains(username)).toBe(true);
+        });
+
+        it("tells Kotlin each edit, and sends the password alone when the form is sent", async () => {
+            const { holder } = await openSignIn(SignInStageKind.EmailSignUp);
+            await userEvent.type(main().getByLabelText(authStrings.auth.username), "ann_1");
+            expect(holder.setUsername.mock.calls.map(([text]) => text)).toEqual(["a", "an", "ann", "ann_", "ann_1"]);
+            await userEvent.type(main().getByLabelText(authStrings.auth.password), SECRET);
+
+            await userEvent.click(create());
+
+            expect(holder.signUp).toHaveBeenCalledTimes(1);
+            expect(holder.signUp).toHaveBeenCalledWith(SECRET);
+        });
+
+        it("shows the username Kotlin kept when the form comes back from the code step", async () => {
+            await openSignIn(SignInStageKind.EmailSignUp, { username: "ann_plays" });
+            expect((main().getByLabelText(authStrings.auth.username) as HTMLInputElement).value).toBe("ann_plays");
+        });
+
+        it("keeps the masked password after a refusal and lets the very next press go through", async () => {
+            const { holder } = await openSignIn(SignInStageKind.EmailSignUp);
+            holder.signUp.mockReturnValue(false);
+            const password = main().getByLabelText(authStrings.auth.password) as HTMLInputElement;
+            await userEvent.type(password, SECRET);
+
+            await userEvent.click(create());
+            await userEvent.click(create());
+            await userEvent.type(password, "{Enter}");
+
+            expect(holder.signUp).toHaveBeenCalledTimes(3);
+            expect(password.value).toBe(SECRET);
+            expect(password.type).toBe("password");
+
+            holder.signUp.mockReturnValue(true);
+            await userEvent.click(create());
+            expect(password.value).toBe("");
+        });
+
+        it("sends one request for Enter and a click together", async () => {
+            const { holder } = await openSignIn(SignInStageKind.EmailSignUp);
+            await userEvent.type(main().getByLabelText(authStrings.auth.password), SECRET);
+
+            await userEvent.type(main().getByLabelText(authStrings.auth.username), "ann_plays{Enter}");
+            await userEvent.click(create());
+
+            expect(holder.signUp).toHaveBeenCalledTimes(1);
+        });
+
+        it("puts each reason under its own field, announced once, with focus, and the username first when both are wrong", async () => {
+            const { holder } = await openSignIn(SignInStageKind.EmailSignUp, {
+                problem: problem(AuthProblemCode.PasswordTooCommon),
+            });
+            const username = main().getByLabelText(authStrings.auth.username) as HTMLInputElement;
+            const password = main().getByLabelText(authStrings.auth.password) as HTMLInputElement;
+            await userEvent.type(password, SECRET);
+            holder.signUp.mockReturnValue(false);
+            await userEvent.click(create());
+
+            act(() =>
+                holder.state.set(
+                    signInView(SignInStageKind.EmailSignUp, {
+                        problem: problem(AuthProblemCode.PasswordTooCommon),
+                        usernameProblem: FormProblemKey.UsernameInvalid,
+                    }),
+                ),
+            );
+
+            await waitFor(() => expect(document.activeElement).toBe(username));
+            expect(username.getAttribute("aria-invalid")).toBe("true");
+            const message = authStrings.auth.usernameProblems.UsernameInvalid;
+            const described = (username.getAttribute("aria-describedby") ?? "").split(" ");
+            const region = document.getElementById(described[described.length - 1] ?? "");
+            expect(region?.getAttribute("aria-live")).toBe("polite");
+            expect(region?.textContent).toBe(message);
+            expect(main().getAllByText(message)).toHaveLength(1);
+            expect(password.getAttribute("aria-invalid")).toBe("true");
+            expect(main().getByText(authStrings.authErrors.PasswordTooCommon)).toBeTruthy();
+            expect(password.value).toBe(SECRET);
+        });
+
+        it("words every refusal and clears it when Kotlin takes it back", async () => {
+            const { holder } = await openSignIn(SignInStageKind.EmailSignUp);
+            const words = authStrings.auth.usernameProblems;
+            for (const [key, message] of [
+                [FormProblemKey.UsernameRequired, words.UsernameRequired],
+                [FormProblemKey.UsernameInvalid, words.UsernameInvalid],
+                [FormProblemKey.UsernameTaken, words.UsernameTaken],
+            ] as const) {
+                act(() => holder.state.set(signInView(SignInStageKind.EmailSignUp, { usernameProblem: key })));
+                expect(main().getByText(message)).toBeTruthy();
+            }
+            act(() => holder.state.set(signInView(SignInStageKind.EmailSignUp)));
+            const username = main().getByLabelText(authStrings.auth.username);
+            expect(username.getAttribute("aria-invalid")).toBeNull();
+            expect(main().queryByText(authStrings.auth.usernameProblems.UsernameTaken)).toBeNull();
+        });
+
+        it("has the password step, the code step and the reset step with no username field", async () => {
+            for (const stage of [
+                SignInStageKind.EmailSignIn,
+                SignInStageKind.ConfirmEmail,
+                SignInStageKind.ResetPassword,
+                SignInStageKind.Options,
+            ]) {
+                const { unmount } = await openSignIn(stage);
+                expect(main().queryByLabelText(authStrings.auth.username), `${stage.name}`).toBeNull();
+                unmount();
+            }
+        });
+
+        it("asks for another username after the account was made, focused, prefilled, with Save main and Not now quiet", async () => {
+            const { holder } = await openSignIn(SignInStageKind.ChooseUsername, { username: "ann_plays" });
+            expect(heading().textContent).toBe(authStrings.auth.titles.ChooseUsername);
+            expect(main().getByText(authStrings.auth.chooseUsernameIntro)).toBeTruthy();
+            const username = main().getByLabelText(authStrings.auth.username) as HTMLInputElement;
+            await waitFor(() => expect(document.activeElement).toBe(username));
+            expect(username.value).toBe("ann_plays");
+            expect(main().queryByLabelText(authStrings.auth.password)).toBeNull();
+            const save = main().getByRole("button", { name: authStrings.accountPage.save });
+            const notNow = main().getByRole("button", { name: authStrings.auth.notNow });
+            expect(save.className).toContain("primary");
+            expect(notNow.className).toContain("bd-auth-link");
+
+            await userEvent.tab();
+            expect(document.activeElement).toBe(save);
+            await userEvent.tab();
+            expect(document.activeElement).toBe(notNow);
+
+            await userEvent.click(notNow);
+            expect(holder.back).toHaveBeenCalledTimes(1);
+            expect(holder.saveUsername).not.toHaveBeenCalled();
+        });
+
+        it("saves once for Enter and a click, and tells Kotlin every edit first", async () => {
+            const { holder } = await openSignIn(SignInStageKind.ChooseUsername, { username: "ann_plays" });
+            const username = main().getByLabelText(authStrings.auth.username);
+            await userEvent.type(username, "x{Enter}");
+            await userEvent.click(main().getByRole("button", { name: authStrings.accountPage.save }));
+
+            expect(holder.setUsername).toHaveBeenLastCalledWith("ann_playsx");
+            expect(holder.saveUsername).toHaveBeenCalledTimes(1);
+        });
+
+        it("shows a refusal under the field and a request problem above the button, never both for one answer", async () => {
+            const { holder } = await openSignIn(SignInStageKind.ChooseUsername, {
+                username: "ann_plays",
+                usernameProblem: FormProblemKey.UsernameTaken,
+            });
+            const username = main().getByLabelText(authStrings.auth.username);
+            expect(main().getByText(authStrings.auth.usernameProblems.UsernameTaken)).toBeTruthy();
+            expect(username.getAttribute("aria-invalid")).toBe("true");
+            act(() =>
+                holder.state.set(
+                    signInView(SignInStageKind.ChooseUsername, {
+                        username: "ann_plays",
+                        problem: problem(AuthProblemCode.Network),
+                    }),
+                ),
+            );
+            expect(main().getByText(authStrings.authErrors.Network)).toBeTruthy();
+            expect(main().queryByText(authStrings.auth.usernameProblems.UsernameTaken)).toBeNull();
+        });
+
+        it("shows only the waiting line while the claim runs, then the form with focus in it", async () => {
+            const { holder } = await openSignIn(SignInStageKind.ChooseUsername, { username: "ann_plays", busy: true });
+            expect(main().getByRole("status").textContent).toContain(authStrings.auth.completing);
+            expect(main().queryByLabelText(authStrings.auth.username)).toBeNull();
+            expect(main().queryByText(authStrings.auth.chooseUsernameIntro)).toBeNull();
+            expect(main().queryByRole("button", { name: authStrings.accountPage.save })).toBeNull();
+            expect(document.title).toContain(authStrings.auth.titles.Completing);
+
+            act(() =>
+                holder.state.set(
+                    signInView(SignInStageKind.ChooseUsername, {
+                        username: "ann_plays",
+                        usernameProblem: FormProblemKey.UsernameTaken,
+                    }),
+                ),
+            );
+
+            const username = main().getByLabelText(authStrings.auth.username) as HTMLInputElement;
+            await waitFor(() => expect(document.activeElement).toBe(username));
+            expect(username.value).toBe("ann_plays");
+        });
+
+        it("has the one username input of the password step holding the address", async () => {
+            await openSignIn(SignInStageKind.EmailSignIn);
+            const fields = document.querySelectorAll<HTMLInputElement>('input[autocomplete="username"]');
+            expect(fields).toHaveLength(1);
+            expect(fields[0]?.value).toBe("player@example.com");
+        });
+    });
 });
 
 describe("Sign-in and security", () => {
@@ -596,13 +823,12 @@ describe("Sign-in and security", () => {
         expect(placeholder.querySelectorAll(".bd-account-section")).toHaveLength(3);
     });
 
-    it("shows the methods, two-step verification, devices, and the ways out, with no Sign out of its own", async () => {
+    it("shows the methods, two-step verification, devices, and the ways out", async () => {
         const { holder } = await openAccount();
         expect(main().getByRole("heading", { level: 3, name: authStrings.accountPage.methods })).toBeTruthy();
         expect(main().getByRole("heading", { level: 3, name: settingsStrings.twoStep })).toBeTruthy();
         expect(main().getByText(authStrings.accountPage.passkeyNotes.NoneYet)).toBeTruthy();
         expect(main().getByText(authStrings.accountPage.thisDevice)).toBeTruthy();
-        expect(main().queryByRole("button", { name: authStrings.accountPage.signOut })).toBeNull();
         // The account button in the header is current, and the footer is there.
         expect(screen.getByRole("button", { name: strings.account }).className).toContain("is-current");
         expect(screen.getByRole("contentinfo")).toBeTruthy();
@@ -615,6 +841,23 @@ describe("Sign-in and security", () => {
         expect(holder.addPasskey).toHaveBeenCalledTimes(1);
         await userEvent.click(main().getByRole("button", { name: authStrings.accountPage.signOutEverywhere }));
         expect(holder.signOutEverywhere).toHaveBeenCalled();
+        expect(holder.signOut).not.toHaveBeenCalled();
+    });
+
+    it("signs out this device from the button before Sign out on all devices, which waits meanwhile", async () => {
+        const { holder } = await openAccount();
+        const here = main().getByRole("button", { name: authStrings.accountPage.signOut });
+        const everywhere = main().getByRole("button", { name: authStrings.accountPage.signOutEverywhere });
+        expect(here.nextElementSibling).toBe(everywhere);
+        await userEvent.click(here);
+        expect(holder.signOut).toHaveBeenCalledTimes(1);
+        expect(holder.signOutEverywhere).not.toHaveBeenCalled();
+
+        act(() => holder.state.set(accountView(AccountPhase.Ready, { busy: true })));
+        expect(here.getAttribute("aria-busy")).toBe("true");
+        expect(everywhere.hasAttribute("disabled")).toBe(true);
+        await userEvent.click(here);
+        expect(holder.signOut).toHaveBeenCalledTimes(1);
     });
 
     it("signs out another device and removes a passkey by name, and shows passkey progress", async () => {

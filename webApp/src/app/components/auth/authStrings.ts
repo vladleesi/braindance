@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import {
     accountSignOut,
@@ -88,6 +88,8 @@ import {
     accountUnknownDevice,
     authChange,
     authChangeEmailDescription,
+    authChooseUsernameIntro,
+    authChooseUsernameTitle,
     authCode,
     authCodeReady,
     authCodeWait,
@@ -101,7 +103,6 @@ import {
     authCreateAccountTitle,
     authCreateIntro,
     authDifferentEmail,
-    authDisplayName,
     authEmail,
     authEmailPlaceholder,
     authErrorAccountExists,
@@ -131,9 +132,8 @@ import {
     authErrorUnsupported,
     authForgotPassword,
     authHidePassword,
-    authNameHint,
     authNoAccount,
-    authOptional,
+    authNotNow,
     authOr,
     authPassword,
     authPasswordResetDone,
@@ -160,6 +160,11 @@ import {
     authUseApp,
     authUsePasskey,
     authUseRecovery,
+    authUsername,
+    authUsernameHint,
+    authUsernameInvalid,
+    authUsernameRequired,
+    authUsernameTaken,
     authVerify,
 } from "../../generated/resourceStrings.auth";
 
@@ -168,6 +173,8 @@ import {
 
 export const authStrings = {
     auth: {
+        /** The running head of every sign-in and account step. It names the place and never an address or a state. */
+        kicker: "Your Braindance account",
         titles: {
             Options: authSignInTitle,
             Completing: authSignInTitle,
@@ -178,6 +185,7 @@ export const authStrings = {
             ForgotPassword: authResetTitle,
             ResetPassword: authResetTitle,
             SecondFactor: authSecondFactorTitle,
+            ChooseUsername: authChooseUsernameTitle,
         },
         intro: authSignInIntro,
         email: authEmail,
@@ -199,9 +207,15 @@ export const authStrings = {
         signIn: authSignInButton,
         newHere: authNoAccount,
         createIntro: authCreateIntro,
-        name: authDisplayName,
-        optional: authOptional,
-        nameHint: authNameHint,
+        username: authUsername,
+        usernameHint: authUsernameHint,
+        usernameProblems: {
+            UsernameRequired: authUsernameRequired,
+            UsernameInvalid: authUsernameInvalid,
+            UsernameTaken: authUsernameTaken,
+        },
+        chooseUsernameIntro: authChooseUsernameIntro,
+        notNow: authNotNow,
         passwordRule: authPasswordRuleLength,
         passwordRuleHint: authPasswordRuleHint,
         passwordRuleMet: authPasswordRuleMet,

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 package dev.vladleesi.braindanceapp.data.auth
 
@@ -146,13 +146,12 @@ class AuthRemote(
     suspend fun emailSignUp(
         email: String,
         password: String,
-        displayName: String?,
     ): CodeSentResponse =
         call {
             httpClient
                 .post(
                     AuthEndpoints.EMAIL_SIGN_UP,
-                ) { jsonBody(SignUpRequest(email, password, displayName)) }
+                ) { jsonBody(SignUpRequest(email, password)) }
                 .body()
         }
 

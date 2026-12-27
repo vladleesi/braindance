@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import io.gitlab.arturbosch.detekt.Detekt
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
@@ -93,7 +93,6 @@ kotlin {
             implementation(libs.androidx.lifecycle.viewmodel)
             // Ktor
             implementation(libs.ktor.client.core)
-            implementation(libs.ktor.client.logging)
             implementation(libs.ktor.client.serialization)
             implementation(libs.ktor.client.content.negotiation)
             implementation(libs.ktor.serialization.kotlinx.json)
@@ -116,6 +115,7 @@ kotlin {
         androidMain.dependencies {
             // Network
             implementation(libs.ktor.client.okhttp)
+            implementation(libs.ktor.client.logging)
             // Sign-in: session storage
             implementation(libs.androidx.datastore)
         }
@@ -127,6 +127,7 @@ kotlin {
         iosMain.dependencies {
             // Network
             implementation(libs.ktor.client.darwin)
+            implementation(libs.ktor.client.logging)
         }
         // Browser code for the js target, in the default web source set.
         webMain.dependencies {

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 package dev.vladleesi.braindanceapp.data.auth
 
@@ -32,7 +32,7 @@ class AccountCacheTest : ViewModelTest() {
                 setup.repository
                     .cachedAccount()
                     ?.account
-                    ?.displayName,
+                    ?.name,
             )
             assertEquals(read.value, setup.repository.accountSnapshot.value)
             setup.cache.put(read.value.copy(account = read.value.account.copy(id = "someone-else")))
@@ -79,7 +79,7 @@ class AccountCacheTest : ViewModelTest() {
         runTest(dispatcher) {
             val setup = setup(accessExpiresIn = 0)
 
-            assertEquals("Ann", (setup.repository.refreshAccount() as AuthResult.Success).value.account.displayName)
+            assertEquals("Ann", (setup.repository.refreshAccount() as AuthResult.Success).value.account.name)
             assertEquals(AuthState.SignedIn("u", "Ann"), setup.repository.state.value)
             assertEquals("Ann", setup.store.session?.label)
 
@@ -146,7 +146,7 @@ class AccountCacheTest : ViewModelTest() {
                 setup.repository
                     .cachedAccount()
                     ?.account
-                    ?.displayName,
+                    ?.name,
             )
         }
 
@@ -167,6 +167,227 @@ class AccountCacheTest : ViewModelTest() {
             assertTrue(!passkeys.getValue("old").securityKey)
         }
 
+    @Test
+    fun theSignUpNameIsNeverTheAccountsNameAndAProfileNameLeadsTheUsername() =
+        runTest(dispatcher) {
+            val setup = setup()
+            val read = (setup.repository.refreshAccount() as AuthResult.Success).value.account
+            assertEquals("Ann", read.name, "the profile's display name, not Signup Name")
+
+            setup.me = meWith(profileName = "null")
+            assertEquals("ann_plays", (setup.repository.refreshAccount() as AuthResult.Success).value.account.name)
+            assertEquals("ann_plays", setup.store.session?.label, "the remembered name follows")
+
+            setup.me = meWith(profileName = "\" \"")
+            assertEquals(
+                "ann_plays",
+                (setup.repository.refreshAccount() as AuthResult.Success).value.account.name,
+                "a blank display name counts as none",
+            )
+
+            setup.me = meWith(profileName = "null", handle = "null")
+            val bare = (setup.repository.refreshAccount() as AuthResult.Success).value.account
+            assertNull(bare.name, "the sign-up name is not a fallback, even when it is the only name")
+            assertNull(bare.displayLabel())
+            assertNull(setup.store.session?.label)
+        }
+
+    @Test
+    fun anAnswerWithoutTheProfileFieldsStillReadsAndShowsTheAddress() =
+        runTest(dispatcher) {
+            val setup = setup()
+            setup.me = ME_WITHOUT_PROFILE_FIELDS
+
+            val account = (setup.repository.refreshAccount() as AuthResult.Success).value.account
+
+            assertNull(account.name)
+            assertEquals("ann@example.com", account.displayLabel())
+            assertEquals("ann@example.com", setup.store.session?.label)
+        }
+
+    @Test
+    fun aSavedProfileChangesTheNameAtOnceWithoutReadingTheAccount() =
+        runTest(dispatcher) {
+            val setup = setup()
+            setup.repository.refreshAccount()
+            val requests = setup.calls.size
+
+            assertIs<AuthResult.Success<Unit>>(setup.repository.profileSaved("u", "Annie", "ann_plays"))
+
+            assertEquals(
+                "Annie",
+                setup.repository
+                    .cachedAccount()
+                    ?.account
+                    ?.name,
+            )
+            assertEquals(AuthState.SignedIn("u", "Annie"), setup.repository.state.value)
+            assertEquals("Annie", setup.store.session?.label)
+            assertEquals(requests, setup.calls.size, "no request")
+
+            setup.repository.profileSaved("u", null, "ann_plays")
+            assertEquals(
+                "ann_plays",
+                setup.repository
+                    .cachedAccount()
+                    ?.account
+                    ?.name,
+                "a cleared name shows the username",
+            )
+            assertEquals("ann_plays", setup.store.session?.label)
+            setup.repository.profileSaved("u", "  ", "ann_plays")
+            assertEquals(
+                "ann_plays",
+                setup.repository
+                    .cachedAccount()
+                    ?.account
+                    ?.name,
+                "a blank name is none",
+            )
+        }
+
+    @Test
+    fun aSaveThatLeavesNoNameChangesNothing() =
+        runTest(dispatcher) {
+            val setup = setup()
+            setup.repository.refreshAccount()
+
+            assertIs<AuthResult.Success<Unit>>(setup.repository.profileSaved("u", null, null))
+            assertIs<AuthResult.Success<Unit>>(setup.repository.profileSaved("u", " ", " "))
+
+            assertEquals(
+                "Ann",
+                setup.repository
+                    .cachedAccount()
+                    ?.account
+                    ?.name,
+            )
+            assertEquals("Ann", setup.store.session?.label)
+            setup.me = meWith(profileName = "\"Elsewhere\"")
+            assertEquals("Elsewhere", (setup.repository.refreshAccount() as AuthResult.Success).value.account.name)
+        }
+
+    @Test
+    fun aReadThatBeganBeforeASaveDoesNotBringTheOldNameBackAndTheNextReadIsTrusted() =
+        runTest(dispatcher) {
+            var saveDuringRead = false
+            val setup =
+                setup(
+                    onAccountRequest = {
+                        if (saveDuringRead) {
+                            saveDuringRead = false
+                            it.repository.profileSaved("u", "Annie", "ann_plays")
+                        }
+                    },
+                )
+            setup.repository.refreshAccount()
+
+            saveDuringRead = true
+            val late = (setup.repository.refreshAccount() as AuthResult.Success).value
+            assertEquals("Annie", late.account.name, "the backend answered Ann before the save")
+            assertEquals(
+                "Annie",
+                setup.repository
+                    .cachedAccount()
+                    ?.account
+                    ?.name,
+            )
+            assertEquals(AuthState.SignedIn("u", "Annie"), setup.repository.state.value)
+            assertEquals("Annie", setup.store.session?.label)
+
+            setup.me = meWith(profileName = "\"Elsewhere\"")
+            val next = (setup.repository.refreshAccount() as AuthResult.Success).value
+            assertEquals("Elsewhere", next.account.name, "a read that began after the save is believed")
+            assertEquals("Elsewhere", setup.store.session?.label)
+        }
+
+    @Test
+    fun aSaveForAnotherAccountChangesNothingForTheOneSignedIn() =
+        runTest(dispatcher) {
+            val setup = setup()
+            setup.repository.refreshAccount()
+
+            assertIs<AuthResult.Success<Unit>>(setup.repository.profileSaved("someone-else", "Mallory", "mallory"))
+
+            assertEquals(
+                "Ann",
+                setup.repository
+                    .cachedAccount()
+                    ?.account
+                    ?.name,
+            )
+            assertEquals(AuthState.SignedIn("u", "Ann"), setup.repository.state.value)
+            assertEquals("Ann", setup.store.session?.label)
+            setup.me = meWith(profileName = "\"Elsewhere\"")
+            assertEquals(
+                "Elsewhere",
+                (setup.repository.refreshAccount() as AuthResult.Success).value.account.name,
+                "the other account's name is not remembered for this one",
+            )
+        }
+
+    @Test
+    fun aSaveAnsweredAfterAnotherAccountSignedInChangesNothingForIt() =
+        runTest(dispatcher) {
+            val setup = setup()
+            setup.repository.refreshAccount()
+            setup.session.signedIn(TokenResponse("a", 900, "r", "s", "other-user"))
+
+            assertIs<AuthResult.Success<Unit>>(setup.repository.profileSaved("u", "Annie", "ann_plays"))
+
+            assertNull(setup.cache.snapshot.value)
+            assertEquals(AuthState.SignedIn("other-user"), setup.repository.state.value)
+            assertNull(setup.store.session?.label)
+        }
+
+    @Test
+    fun aSaveWithNoCachedAccountStillChangesTheRememberedName() =
+        runTest(dispatcher) {
+            val setup = setup()
+            assertNull(setup.repository.cachedAccount())
+
+            setup.repository.profileSaved("u", "Annie", "ann_plays")
+
+            assertEquals(AuthState.SignedIn("u", "Annie"), setup.repository.state.value)
+            assertEquals("Annie", setup.store.session?.label)
+            assertNull(setup.repository.cachedAccount(), "nothing is invented for the cache")
+        }
+
+    @Test
+    fun aSessionStoreThatRefusesTheWriteStillShowsTheNewNameFromTheCache() =
+        runTest(dispatcher) {
+            val store = FailingTokenStore(failure = null)
+            val setup = setup(store = store)
+            setup.repository.refreshAccount()
+            store.failure = IllegalStateException("Keychain write failed")
+
+            val saved = setup.repository.profileSaved("u", "Annie", "ann_plays")
+
+            assertIs<AuthResult.Failure>(saved, "the failure is reported to the caller, which ignores it")
+            assertEquals(
+                "Annie",
+                setup.repository
+                    .cachedAccount()
+                    ?.account
+                    ?.name,
+            )
+            assertEquals("Ann", store.session?.label, "the refused write left the store as it was")
+        }
+
+    @Test
+    fun aReadWithoutItsPasskeysStillReplacesTheNameOfTheAccountKeptFromBefore() =
+        runTest(dispatcher) {
+            val setup = setup()
+            val before = (setup.repository.refreshAccount() as AuthResult.Success).value
+            setup.passkeysStatus = HttpStatusCode.ServiceUnavailable
+            setup.me = meWith(profileName = "\"Elsewhere\"")
+
+            setup.repository.refreshAccount()
+
+            assertEquals(before.copy(account = before.account.copy(name = "Elsewhere")), setup.cache.snapshot.value)
+            assertEquals(AuthState.SignedIn("u", "Elsewhere"), setup.repository.state.value)
+        }
+
     private class Setup(
         val repository: AuthRepository,
         val session: SessionManager,
@@ -176,11 +397,14 @@ class AccountCacheTest : ViewModelTest() {
     ) {
         val calls = mutableListOf<String>()
         var accountStatus: HttpStatusCode = HttpStatusCode.OK
+        var passkeysStatus: HttpStatusCode = HttpStatusCode.OK
+        var me: String = ME
     }
 
     private suspend fun TestScope.setup(
         accessExpiresIn: Long = 900,
         onAccountRequest: suspend (Setup) -> Unit = {},
+        store: MemoryTokenStore = MemoryTokenStore(),
     ): Setup {
         lateinit var holder: Setup
         lateinit var session: SessionManager
@@ -193,19 +417,23 @@ class AccountCacheTest : ViewModelTest() {
                     "/v1/me" -> {
                         onAccountRequest(holder)
                         if (holder.accountStatus == HttpStatusCode.OK) {
-                            respondJson(ME)
+                            respondJson(holder.me)
                         } else {
                             respondJson(ERROR_UNAVAILABLE, holder.accountStatus)
                         }
                     }
                     "/v1/me/sessions" -> respondJson("[]")
-                    "/v1/me/passkeys" -> respondJson(PASSKEYS)
+                    "/v1/me/passkeys" ->
+                        if (holder.passkeysStatus == HttpStatusCode.OK) {
+                            respondJson(PASSKEYS)
+                        } else {
+                            respondJson(ERROR_UNAVAILABLE, holder.passkeysStatus)
+                        }
                     else -> respondJson(ERROR_NOT_FOUND, HttpStatusCode.NotFound)
                 }
             }
         val remote = AuthRemote(client)
         val clock = FixedClock(Instant.fromEpochSeconds(NOW))
-        val store = MemoryTokenStore()
         val cache = AccountCache()
         session = SessionManager(remote, store, clock = clock, onEnded = cache::clear)
         session.signedIn(TokenResponse("a", accessExpiresIn, "r", "s", "u"))
@@ -219,8 +447,22 @@ class AccountCacheTest : ViewModelTest() {
         const val TOKENS =
             """{"access_token":"a2","expires_in":900,"refresh_token":"r2","session_id":"s","user_id":"u"}"""
         const val ME =
-            """{"id":"u","display_name":"Ann","created_at":"2026-12-01T00:00:00Z","identities":[],""" +
+            """{"id":"u","display_name":"Signup Name","profile_name":"Ann","handle":"ann_plays",""" +
+                """"created_at":"2026-12-01T00:00:00Z","identities":[],""" +
                 """"second_factors":{"authenticator_app":false,"recovery_codes_left":0,"passkeys":3}}"""
+        const val ME_WITHOUT_PROFILE_FIELDS =
+            """{"id":"u","display_name":"Signup Name","created_at":"2026-12-01T00:00:00Z","identities":""" +
+                """[{"id":"i","provider":"email","email":"ann@example.com","linked_at":"2026-12-01T00:00:00Z"}],""" +
+                """"second_factors":{"authenticator_app":false,"recovery_codes_left":0,"passkeys":3}}"""
+
+        /** [profileName] and [handle] are JSON values: `null` or a quoted string. */
+        fun meWith(
+            profileName: String,
+            handle: String = "\"ann_plays\"",
+        ) = """{"id":"u","display_name":"Signup Name","profile_name":$profileName,"handle":$handle,""" +
+            """"created_at":"2026-12-01T00:00:00Z","identities":[],""" +
+            """"second_factors":{"authenticator_app":false,"recovery_codes_left":0,"passkeys":3}}"""
+
         const val PASSKEYS =
             """[{"id":"synced","name":"Chrome on macOS","created_at":"2026-12-01T00:00:00Z","backed_up":true},""" +
                 """{"id":"key","name":"Security key","created_at":"2026-12-02T00:00:00Z","security_key":true},""" +

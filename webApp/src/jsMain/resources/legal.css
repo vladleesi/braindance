@@ -1,8 +1,8 @@
-/* SPDX-License-Identifier: MPL-2.0 */
+/* SPDX-License-Identifier: LicenseRef-All-Rights-Reserved */
 
 /*
  * The privacy policy, the services list, and the terms. They load nothing from the app, and their pages allow no
- * inline style. They carry the landing pages' design unchanged, with system fonts and the brand palette.
+ * inline style. They use system fonts and the brand palette.
  */
 
 :root {
@@ -149,7 +149,7 @@ footer {
     text-underline-offset: 4px;
 }
 
-/* The landing page's primary button: on hover it lifts onto the brand's three colors. */
+/* The button to Home: on hover it lifts onto the brand's three colors. */
 .home {
     display: inline-flex;
     align-items: center;

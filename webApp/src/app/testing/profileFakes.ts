@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 // Stand-ins for the profile part of the Kotlin facade: views with its shape, and screens a test can drive.
 
@@ -24,6 +24,7 @@ export interface FakeUser {
     part: UserPart;
     listId: string | null;
     state: FakeObservable<UserView>;
+    show: ReturnType<typeof vi.fn>;
     setSort: ReturnType<typeof vi.fn>;
     setStatus: ReturnType<typeof vi.fn>;
     loadMore: ReturnType<typeof vi.fn>;
@@ -54,6 +55,7 @@ export function fakeProfileParts() {
                 part,
                 listId,
                 state: new FakeObservable(seed.user ?? userView({ handle })),
+                show: vi.fn(),
                 setSort: vi.fn(),
                 setStatus: vi.fn(),
                 loadMore: vi.fn(),

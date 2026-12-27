@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 package dev.vladleesi.braindanceapp.ui.library
 
@@ -228,12 +228,7 @@ private fun LibraryListScreenBody(
                     loading = loading,
                     firstFailure = firstFailure,
                     canEdit = canEdit,
-                    shareTarget =
-                        ShareTarget.LibraryList(
-                            listId = route.listId,
-                            name = title,
-                            publicHandle = state.publicHandle,
-                        ),
+                    shareTarget = state.shareTarget(title),
                     onBack = navigator::goBack,
                     onEdit = { dialog = EDIT_DIALOG },
                     onSignIn = { navigator.navigate(SignInRoute) },
@@ -316,6 +311,14 @@ private fun LibraryListScreenBody(
         )
     }
 }
+
+/**
+ * What Share links to for this list: its public address when the list and the profile are public, which holds
+ * [LibraryListState.linkId] (the first 8 characters of the ID unless another list starts with them), and otherwise the
+ * address that opens the list only for its owner, which always holds the whole ID.
+ */
+internal fun LibraryListState.shareTarget(title: String): ShareTarget =
+    ShareTarget.LibraryList(listId = listId, name = title, publicHandle = publicHandle, publicListId = linkId)
 
 @Suppress("LongParameterList", "LongMethod")
 private fun LazyGridScope.listHeader(

@@ -1,13 +1,15 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import { ListKind, type ListScreen, type ListView } from "braindance";
+import type { ReactNode } from "react";
 import { useApp } from "../bridge/AppContext";
 import { useObservable } from "../bridge/useObservable";
 import { cardSizes, GameCover, GiveawayArt } from "../components/browse/cards";
 import { CardGrid, GridSkeleton, MoreFooter } from "../components/browse/collections";
-import { BackBar, PageTitleRow, usePhoneLayout } from "../components/browse/PageParts";
+import { BackBar, PageTitleRow, PhoneHead, usePhoneLayout } from "../components/browse/PageParts";
 import { ShareButton } from "../components/browse/ShareButton";
 import { FailedPage } from "../components/browse/StatusBlock";
+import { Count, CountPlace } from "../components/ui/Count";
 import { EmptySection } from "../components/ui/SectionNotice";
 import type { PageProps } from "../router/pages";
 import { usePageHolder } from "../router/RouterContext";
@@ -42,37 +44,44 @@ export default function ListPage(props: PageProps) {
     const title = strings.lists[name];
     usePageTitle(title);
     if (view.phase.name === "Failed") return <FailedPage error={view.error} onRetry={() => holder.retry()} />;
-    const share = view.shareUrl ? <ShareButton url={view.shareUrl} title={title} /> : undefined;
+    const share = view.shareUrl ? <ShareButton url={view.shareUrl} title={title} inTitleRow /> : undefined;
     const giveaways = name === "Giveaways";
+    const count = listCount(view, giveaways);
+    const trail = [
+        // Popular of all time is reached from Discover.
+        name === "AllTime"
+            ? { label: strings.navigation.discover, to: app.routes.discover() }
+            : { label: strings.navigation.home, to: app.routes.home() },
+        { label: title },
+    ];
     return (
         <div className="bd-page bd-list-page">
             {phone ? (
-                <BackBar title={title} action={share} />
+                <>
+                    <BackBar title={title} action={share} />
+                    <PhoneHead trail={trail}>
+                        {/* Giveaways always end with a count, so their row holds its place while they load and the
+                            games do not move. A game list may end without one, so it shows no row until it is
+                            complete, and its first games arrive where the row would be. */}
+                        {view.phase.name === "Loading" && giveaways ? <CountPlace /> : count}
+                    </PhoneHead>
+                </>
             ) : (
-                <PageTitleRow
-                    title={title}
-                    note={listNote(view, giveaways)}
-                    action={share}
-                    crumbs={[
-                        // Popular of all time is reached from Discover.
-                        name === "AllTime"
-                            ? { label: strings.navigation.discover, to: app.routes.discover() }
-                            : { label: strings.navigation.home, to: app.routes.home() },
-                        { label: title },
-                    ]}
-                />
+                <PageTitleRow title={title} note={count} action={share} trail={trail} />
             )}
             <ListBody view={view} holder={holder} giveaways={giveaways} ranked={name !== "AllTime"} phone={phone} />
         </div>
     );
 }
 
-/** The note after the title: the count, once every item is loaded and the count is the total. */
-function listNote(view: ListView, giveaways: boolean): string | undefined {
+/** The count after the title: once every item is loaded and the count is the total, and none before. */
+function listCount(view: ListView, giveaways: boolean): ReactNode {
     if (view.phase.name !== "Ready" || !view.complete) return undefined;
-    return giveaways
-        ? strings.freeNow(view.loadedCountText)
-        : strings.gamesCount(view.loadedCount, view.loadedCountText);
+    return giveaways ? (
+        <Count number={view.loadedCountText} word={strings.freeRightNow} />
+    ) : (
+        <Count number={view.loadedCountText} word={strings.gamesUnit(view.loadedCount)} />
+    );
 }
 
 function ListBody({

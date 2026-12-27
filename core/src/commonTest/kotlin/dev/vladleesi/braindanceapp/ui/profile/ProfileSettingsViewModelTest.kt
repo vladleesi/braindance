@@ -1,7 +1,9 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 package dev.vladleesi.braindanceapp.ui.profile
 
+import dev.vladleesi.braindanceapp.data.auth.AuthState
+import dev.vladleesi.braindanceapp.data.auth.FailingTokenStore
 import dev.vladleesi.braindanceapp.data.library.LibraryReadFailure
 import dev.vladleesi.braindanceapp.testing.ViewModelTest
 import io.ktor.http.HttpStatusCode
@@ -203,6 +205,148 @@ class ProfileSettingsViewModelTest : ViewModelTest() {
             val state = viewModel.ready()
             assertEquals("New bio", state.saved.bio)
             assertEquals(FormSave.Saved(1), state.form)
+        }
+
+    // The account card and the remembered name follow a saved profile, with no read of the account.
+
+    private suspend fun TestScope.card(harness: ProfileHarness): ProfileAccountViewModel {
+        harness.restore()
+        val card = ProfileAccountViewModel(harness.auth)
+        advanceUntilIdle()
+        return card
+    }
+
+    private fun ProfileHarness.accountReads() = paths().count { it == "GET /v1/me" }
+
+    @Test
+    fun aSavedDisplayNameShowsInTheAccountCardAtOnceAndAClearedOneShowsTheUsername() =
+        runTest(dispatcher) {
+            val harness = ProfileHarness(dispatcher)
+            harness.mine = ProfileHarness.OwnState(handle = "Ann_Plays", displayName = "Ann")
+            val card = card(harness)
+            val viewModel = open(harness)
+            assertEquals(ProfileAccount.SignedIn("Ann"), card.account.value, "the signed-up name is Signup Name")
+            val reads = harness.accountReads()
+
+            viewModel.save("Annie", "Ann_Plays", "")
+            advanceUntilIdle()
+
+            assertEquals(ProfileAccount.SignedIn("Annie"), card.account.value)
+            assertEquals("Annie", harness.store.session?.label)
+            assertEquals(reads, harness.accountReads(), "the new name comes from the save, not from a read")
+
+            viewModel.save("", "Ann_Plays", "")
+            advanceUntilIdle()
+
+            assertEquals(ProfileAccount.SignedIn("Ann_Plays"), card.account.value, "no display name: the username")
+            assertEquals("Ann_Plays", harness.store.session?.label)
+            assertEquals(reads, harness.accountReads())
+        }
+
+    @Test
+    fun aSaveTheBackendRefusesOrCannotAnswerChangesNoNameAnywhere() =
+        runTest(dispatcher) {
+            val harness = ProfileHarness(dispatcher)
+            harness.mine = ProfileHarness.OwnState(handle = "Ann_Plays", displayName = "Ann")
+            val card = card(harness)
+            val viewModel = open(harness)
+
+            for ((status, code) in listOf(
+                HttpStatusCode.BadRequest to "invalid_display_name",
+                HttpStatusCode.Conflict to "handle_taken",
+                HttpStatusCode.BadGateway to null,
+            )) {
+                harness.patchStatus = status
+                harness.patchCode = code
+                viewModel.save("Annie", "Ann_Plays", "")
+                advanceUntilIdle()
+                assertIs<FormSave.Failed>(viewModel.ready().form, "$status")
+                assertEquals(ProfileAccount.SignedIn("Ann"), card.account.value, "$status")
+                assertEquals("Ann", harness.store.session?.label, "$status")
+            }
+        }
+
+    @Test
+    fun aSwitchNeverChangesTheNameEvenWhenItsAnswerCarriesAnotherOne() =
+        runTest(dispatcher) {
+            val harness = ProfileHarness(dispatcher)
+            harness.mine = ProfileHarness.OwnState(handle = "Ann_Plays", displayName = "Ann")
+            val card = card(harness)
+            val viewModel = open(harness)
+            harness.mine = harness.mine.copy(displayName = "Older Name")
+
+            viewModel.setSwitch(ProfileSwitch.Games, true)
+            advanceUntilIdle()
+
+            assertEquals("Older Name", viewModel.ready().saved.displayName, "the page shows the answer")
+            assertEquals(ProfileAccount.SignedIn("Ann"), card.account.value)
+            assertEquals("Ann", harness.store.session?.label)
+        }
+
+    @Test
+    fun aSaveAnsweredAfterAnotherAccountSignedInChangesNothingForIt() =
+        runTest(dispatcher) {
+            val harness = ProfileHarness(dispatcher)
+            harness.mine = ProfileHarness.OwnState(handle = "Ann_Plays", displayName = "Ann")
+            val card = card(harness)
+            val viewModel = open(harness)
+            val gate = CompletableDeferred<Unit>()
+            harness.patchGate = gate
+            viewModel.save("Annie", "Ann_Plays", "")
+            runCurrent()
+
+            harness.me = ProfileHarness.ME.replace("\"id\":\"u\"", "\"id\":\"bob\"").replace("\"Ann\"", "\"Bob\"")
+            harness.mine = ProfileHarness.OwnState(handle = "Bob_Plays", displayName = "Bob")
+            harness.switchTo("bob")
+            advanceUntilIdle()
+            assertEquals(ProfileAccount.SignedIn("Bob"), card.account.value)
+            gate.complete(Unit)
+            advanceUntilIdle()
+
+            assertEquals(ProfileAccount.SignedIn("Bob"), card.account.value, "Annie is not Bob's name")
+            assertEquals(AuthState.SignedIn("bob", "Bob"), harness.auth.state.value)
+            assertEquals("Bob", harness.store.session?.label)
+            assertEquals(
+                "Bob",
+                harness.auth
+                    .cachedAccount()
+                    ?.account
+                    ?.name,
+            )
+        }
+
+    @Test
+    fun aSaveWithNoAccountReadYetStillChangesTheRememberedName() =
+        runTest(dispatcher) {
+            val harness = ProfileHarness(dispatcher)
+            harness.mine = ProfileHarness.OwnState(handle = "Ann_Plays", displayName = "Ann")
+            val viewModel = open(harness)
+            assertEquals(null, harness.auth.cachedAccount(), "nothing read the account")
+
+            viewModel.save("Annie", "Ann_Plays", "")
+            advanceUntilIdle()
+
+            assertEquals(AuthState.SignedIn("u", "Annie"), harness.auth.state.value)
+            assertEquals("Annie", harness.store.session?.label)
+            assertEquals(0, harness.accountReads())
+        }
+
+    @Test
+    fun aSessionStoreThatRefusesTheWriteNeitherFailsTheSaveNorHidesTheNewName() =
+        runTest(dispatcher) {
+            val store = FailingTokenStore(failure = null)
+            val harness = ProfileHarness(dispatcher, store = store)
+            harness.mine = ProfileHarness.OwnState(handle = "Ann_Plays", displayName = "Ann")
+            val card = card(harness)
+            val viewModel = open(harness)
+            store.failure = IllegalStateException("Keychain write failed")
+
+            viewModel.save("Annie", "Ann_Plays", "")
+            advanceUntilIdle()
+
+            assertEquals(FormSave.Saved(1), viewModel.ready().form, "the save itself worked")
+            assertEquals("Annie", viewModel.ready().saved.displayName)
+            assertEquals(ProfileAccount.SignedIn("Annie"), card.account.value, "the cached account shows it")
         }
 
     @Test

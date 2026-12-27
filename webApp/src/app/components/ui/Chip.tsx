@@ -1,6 +1,6 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
-import type { ButtonHTMLAttributes, ReactNode, Ref } from "react";
+import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { classes } from "./classes";
 import { Icon } from "./Icon";
 
@@ -26,8 +26,8 @@ export function Chip({
 }
 
 /**
- * One of a group of radios drawn as a chip, such as a game's editions. The radio stays for keyboards and screen readers;
- * the arrow keys move between the group's chips.
+ * One of a group of radios drawn as a chip, such as the statuses on a profile. The radio stays for keyboards and
+ * screen readers, and the arrow keys move between the group's chips.
  */
 export function RadioChip({
     name,
@@ -55,37 +55,5 @@ export function RadioChip({
             {checked && <Icon name="check" size={16} strokeWidth={2.2} />}
             {children}
         </label>
-    );
-}
-
-/** A tab drawn as a chip, with an optional count after its name. Its tab list handles the arrow keys. */
-export function TabChip({
-    selected,
-    count,
-    children,
-    className,
-    type,
-    ref,
-    ...rest
-}: Omit<ButtonHTMLAttributes<HTMLButtonElement>, "role" | "aria-selected"> & {
-    selected: boolean;
-    count?: number;
-    children: ReactNode;
-    ref?: Ref<HTMLButtonElement>;
-}) {
-    return (
-        <button
-            {...rest}
-            ref={ref}
-            type={type ?? "button"}
-            role="tab"
-            aria-selected={selected}
-            tabIndex={selected ? 0 : -1}
-            className={classes("bd-chip", "bd-choice", selected && "is-selected", className)}
-        >
-            {selected && <Icon name="check" size={16} strokeWidth={2.2} />}
-            {children}
-            {count !== undefined && <span className="bd-choice__count">{count}</span>}
-        </button>
     );
 }

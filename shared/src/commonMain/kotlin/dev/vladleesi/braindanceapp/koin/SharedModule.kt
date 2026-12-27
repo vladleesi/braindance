@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 package dev.vladleesi.braindanceapp.koin
 
@@ -86,7 +86,7 @@ private val viewModelModule =
         viewModel { GameSearchViewModel(searchRepo = get()) }
         viewModel { (id: Int) -> GameDetailsViewModel(gameId = id, gameDetailsRepo = get()) }
         viewModel { (id: Int) -> GiveawayDetailsViewModel(giveawayId = id, gamerPowerRepo = get()) }
-        viewModel { SignInViewModel(repository = get()) }
+        viewModel { SignInViewModel(repository = get(), profiles = get()) }
         viewModel { AccountViewModel(repository = get(), outbox = get()) }
         viewModel { (section: LibrarySection) -> LibraryViewModel(section = section, repository = get()) }
         viewModel { (listId: String) ->

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 package dev.vladleesi.braindanceapp.data.profile
 
@@ -11,7 +11,7 @@ import kotlinx.serialization.json.JsonElement
  * [kotlinx.serialization.json.JsonNull] clears the display name or the bio. The backend refuses every other field.
  */
 @Serializable
-data class ProfileChange(
+class ProfileChange(
     val handle: String? = null,
     @SerialName("display_name") val displayName: JsonElement? = null,
     val bio: JsonElement? = null,

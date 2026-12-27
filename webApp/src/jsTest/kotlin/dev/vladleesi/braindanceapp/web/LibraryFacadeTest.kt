@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 package dev.vladleesi.braindanceapp.web
 
@@ -36,6 +36,7 @@ private const val ADDED_AT = "2026-12-14T23:30:00.123456Z"
 internal class LibraryFacadeTest : FacadeTest() {
     private var standing: String? = null
     private var listed = false
+    private var listPublic = false
 
     private fun backendApp(extraModules: List<Module> = emptyList()): BraindanceWeb =
         app(extraModules = extraModules) { request ->
@@ -51,6 +52,11 @@ internal class LibraryFacadeTest : FacadeTest() {
                             """"second_factors":{"authenticator_app":false,"recovery_codes_left":0,"passkeys":0}}""",
                     )
                 path == "/v1/me/sessions" || path == "/v1/me/passkeys" -> json("[]")
+                path == "/v1/me/profile" ->
+                    json(
+                        """{"handle":"Ann_Plays","display_name":null,"bio":null,"public_profile":true,""" +
+                            """"show_games":true,"show_wishlist":true,"hidden":false}""",
+                    )
                 path == "/v1/me/library/overview" -> json(overview())
                 path == "/v1/me/library" -> json(shelf())
                 path == "/v1/me/games/$GAME_ID" -> json(gameState())
@@ -72,7 +78,8 @@ internal class LibraryFacadeTest : FacadeTest() {
         val lists =
             if (listed) {
                 """{"id":"$LIST_ID","name":"Co-op","description":null,"game_count":0,"deleted":false,"version":1,""" +
-                    """"created_at":"2026-12-01T00:00:00Z","updated_at":"2026-12-01T00:00:00Z","covers":[]}"""
+                    """"created_at":"2026-12-01T00:00:00Z","updated_at":"2026-12-01T00:00:00Z","covers":[],""" +
+                    """"public":$listPublic}"""
             } else {
                 ""
             }
@@ -145,6 +152,30 @@ internal class LibraryFacadeTest : FacadeTest() {
                     ?.name,
             )
             assertFalse(list.state.get().notFound)
+            assertEquals("$TEST_WEB/lists/$LIST_ID", list.state.get().shareUrl)
+        }
+
+    @Test
+    fun aPublicListOnAPublicProfileIsSharedByTheFirstEightCharactersOfItsId() =
+        runFacadeTest {
+            listed = true
+            listPublic = true
+            val app = backendApp()
+            signIn(app)
+            val list = app.openLibraryList(LIST_ID).alsoDisposeLater { dispose() }
+            advanceUntilIdle()
+            assertEquals("$TEST_WEB/u/Ann_Plays/lists/${LIST_ID.take(8)}", list.state.get().shareUrl)
+        }
+
+    @Test
+    fun aPrivateListIsStillSharedByItsWholeOwnerAddress() =
+        runFacadeTest {
+            listed = true
+            listPublic = false
+            val app = backendApp()
+            signIn(app)
+            val list = app.openLibraryList(LIST_ID).alsoDisposeLater { dispose() }
+            advanceUntilIdle()
             assertEquals("$TEST_WEB/lists/$LIST_ID", list.state.get().shareUrl)
         }
 

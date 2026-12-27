@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 // Serves a built web distribution on localhost the way Cloudflare Pages does, for the browser smoke test.
 // Usage: node serve.mjs <distribution directory> [port]. Prints the address it serves once it listens.

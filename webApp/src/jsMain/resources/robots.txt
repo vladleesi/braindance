@@ -5,4 +5,10 @@
 User-agent: *
 Allow: /
 
+# These two crawlers may read everything but the game pages. A Cloudflare rule turns them away from the same pages.
+User-agent: ExaSearchBot
+User-agent: AIWebIndex
+Disallow: /game/
+Disallow: /games/
+
 Sitemap: ${sitemapUrl}

@@ -1,7 +1,10 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 package dev.vladleesi.braindanceapp.data.library
 
+import dev.vladleesi.braindanceapp.analytics.Analytics
+import dev.vladleesi.braindanceapp.analytics.AnalyticsEvent
+import dev.vladleesi.braindanceapp.analytics.PublicContent
 import dev.vladleesi.braindanceapp.data.auth.AuthState
 import dev.vladleesi.braindanceapp.data.auth.SessionEndListener
 import dev.vladleesi.braindanceapp.logger.BLogger
@@ -31,11 +34,20 @@ import kotlin.uuid.Uuid
  * that is no longer the signed-in one is dropped, and each write checks the account again right before it is sent.
  *
  * **Changes.** A command updates [memory] at once and posts its notice at once. Per item (a game's entry, a list, a
- * game on a list) one request runs at a time and the newest intent replaces the one waiting, so a burst of taps sends
- * at most two requests and the server ends up in the last state. An intent equal to what the server already holds
- * sends nothing. A definitive failure takes the item back to the server's state and says why. When the answer to a
- * write is lost, the repository asks the server where the item stands and only then decides, so a change that did
- * arrive is not reported as lost.
+ * game on a list) one request runs at a time and the newest intent replaces the one waiting, so a burst of taps ends in
+ * the last state and sends a second request only when the first found the game changed elsewhere. An intent equal to
+ * what the server already holds sends nothing. A definitive failure takes the item back to the server's state and says
+ * why. When the answer to a write is lost, the repository asks the server where the item stands and only then decides,
+ * so a change that did arrive is not reported as lost.
+ *
+ * **Other devices.** What the page shows of a game may be older than the server's entry. A change to an entry names
+ * what this repository knew when the player pressed: a first add may only create, a move carries the entry's version, a
+ * game a page showed without its version is read first, and a removal reads the entry and deletes the version it read,
+ * only when it has the status the page showed. When the server refuses because the entry changed, the repository asks
+ * where the game stands. The same status with a newer version is sent again with the new version, and a game gone
+ * elsewhere is created again. Any other state is kept: it shows, with a notice that the change was not saved. An Undo
+ * applies only while the game stands where the change left it, and the Undo of an add removes only the entry that add
+ * created, so it is withdrawn when the entry turns out to be another device's.
  *
  * The code is not thread safe: it runs in [scope], which must be one thread, as the browser's is.
  */
@@ -51,6 +63,11 @@ class RemoteLibraryRepository(
     private val endSession: suspend (userId: String) -> Unit,
     private val scope: CoroutineScope,
     private val timeSource: TimeSource = TimeSource.Monotonic,
+    /**
+     * Told when the server confirms that a game entered the library because of a press here ([runEntryWork]), that a
+     * list was made, or that a list became public ([applyListStep]).
+     */
+    private val analytics: Analytics = Analytics.None,
 ) : LibraryRepository,
     SessionEndListener {
     private var owner: String? = null
@@ -105,6 +122,12 @@ class RemoteLibraryRepository(
 
     /** The fields an entry had when it was removed, so taking the removal back can restore them. */
     private val removedFields = HashMap<Long, EntryFields?>()
+
+    /**
+     * The version of each entry this memory's own add created, which is the only one the Undo of that add may delete.
+     * A game is missing when its last add found the entry already there.
+     */
+    private val createdVersions = HashMap<Long, Long>()
     private var undoPlan: UndoPlan? = null
     private var lastNoticeId = 0
     private val mutableNotice = MutableStateFlow<LibraryNotice?>(null)
@@ -185,8 +208,7 @@ class RemoteLibraryRepository(
                     val record = state.record()
                     if (mayAbsorb(gameId, startedAt)) {
                         val before = confirmed[gameId]
-                        confirmed[gameId] =
-                            Confirmed(record.standing, record.listIds, before?.fields, timeSource.markNow())
+                        confirmed[gameId] = state.toConfirmed(timeSource.markNow())
                         learnDatesChange(gameId, before, record, startedAt)
                         countReadChange(gameId, before?.standing, record.standing)
                         publish()
@@ -348,10 +370,22 @@ class RemoteLibraryRepository(
      */
     private fun finishEntryWork(gameId: Long) {
         entryWork.remove(gameId)
+        withdrawUndoOfAdoptedAdd(gameId)
         if (redatingEntries.remove(gameId)) {
             stampEntry(gameId, ++writeSequence)
             publish()
         }
+    }
+
+    /**
+     * An add whose entry turned out not to be this memory's own, because another device made it first or the answer
+     * of this add was lost, cannot be taken back: the Undo would delete an entry this tab did not create. A new notice
+     * with the same words replaces it, because the toast shows each id once.
+     */
+    private fun withdrawUndoOfAdoptedAdd(gameId: Long) {
+        val plan = undoPlan as? UndoPlan.Entry ?: return
+        val adopted = plan.intent.undoesAdd && plan.gameId == gameId && gameId !in createdVersions
+        if (adopted) mutableNotice.value?.let { post(it.content, undo = null) }
     }
 
     private fun finishMemberWork(key: ListGameKey) {
@@ -391,7 +425,8 @@ class RemoteLibraryRepository(
                     changed = true
                 }
             } else if (known.standing != standing) {
-                confirmed[gameId] = known.copy(standing = standing)
+                // The page gives no version, and the one held belongs to the standing it replaces.
+                confirmed[gameId] = known.copy(standing = standing, version = null)
                 // Another device moved the game across: the server dated it again, so older rows lose their date.
                 if (!known.standing.isOnTheSameSideAs(standing)) stampEntry(gameId, startedAt)
                 countReadChange(gameId, known.standing, standing)
@@ -433,7 +468,7 @@ class RemoteLibraryRepository(
     override fun setStatus(
         gameId: Long,
         status: LibraryStatus,
-    ) = withRecord(gameId) { record ->
+    ) = withRecord(gameId, standingOf(status)) { record ->
         val prior = record.standing
         val target = standingOf(status)
         if (prior == target) return@withRecord
@@ -445,41 +480,50 @@ class RemoteLibraryRepository(
                 else -> LibraryNoticeContent.MovedToStatus(status)
             }
         submitEntry(gameId, EntryIntent(status))
-        post(content, undoToStanding(gameId, prior))
+        post(content, undoToStanding(gameId, prior, given = target))
     }
 
     override fun removeFromCollection(gameId: Long) =
-        withRecord(gameId) { record ->
+        withRecord(gameId, GameStanding.NotInLibrary) { record ->
             val prior = record.standing as? GameStanding.InCollection ?: return@withRecord
             submitEntry(gameId, EntryIntent(null))
             // A status this app does not know cannot be put back, so there is nothing to take back.
-            val undo = prior.status?.let { UndoPlan.Entry(gameId, EntryIntent(it, restoreFields = true)) }
+            val undo =
+                prior.status?.let {
+                    UndoPlan.Entry(gameId, EntryIntent(it, restoreFields = true), from = GameStanding.NotInLibrary)
+                }
             post(LibraryNoticeContent.RemovedFromCollection, undo)
         }
 
     override fun removeFromWishlist(gameId: Long) =
-        withRecord(gameId) { record ->
+        withRecord(gameId, GameStanding.NotInLibrary) { record ->
             if (record.standing != GameStanding.OnWishlist) return@withRecord
             submitEntry(gameId, EntryIntent(null))
-            post(LibraryNoticeContent.RemovedFromWishlist, UndoPlan.Entry(gameId, EntryIntent(LibraryStatus.Wishlist)))
+            val undo = UndoPlan.Entry(gameId, EntryIntent(LibraryStatus.Wishlist), from = GameStanding.NotInLibrary)
+            post(LibraryNoticeContent.RemovedFromWishlist, undo)
         }
 
-    /** The plan that puts a game back to [prior]. A standing with an unknown status cannot be restored. */
+    /**
+     * The plan that puts a game back to [prior] after a change that gave it the standing [given]. A standing with an
+     * unknown status cannot be restored. The plan applies only while the game stands at [given], and taking back an add
+     * removes only the entry that add created, so a game another device changed in between is not deleted.
+     */
     private fun undoToStanding(
         gameId: Long,
         prior: GameStanding,
+        given: GameStanding,
     ): UndoPlan? =
         when (prior) {
-            GameStanding.NotInLibrary -> UndoPlan.Entry(gameId, EntryIntent(null))
-            GameStanding.OnWishlist -> UndoPlan.Entry(gameId, EntryIntent(LibraryStatus.Wishlist))
-            is GameStanding.InCollection -> prior.status?.let { UndoPlan.Entry(gameId, EntryIntent(it)) }
+            GameStanding.NotInLibrary -> UndoPlan.Entry(gameId, EntryIntent(null, undoesAdd = true), from = given)
+            GameStanding.OnWishlist -> UndoPlan.Entry(gameId, EntryIntent(LibraryStatus.Wishlist), from = given)
+            is GameStanding.InCollection -> prior.status?.let { UndoPlan.Entry(gameId, EntryIntent(it), from = given) }
         }
 
     override fun setOnList(
         listId: String,
         gameId: Long,
         onList: Boolean,
-    ) = withRecord(gameId) { record ->
+    ) = withRecord(gameId, target = null) { record ->
         if ((listId in record.listIds) == onList) return@withRecord
         val name = visibleList(listId)?.name ?: return@withRecord
         submitMember(listId, gameId, onList)
@@ -495,9 +539,15 @@ class RemoteLibraryRepository(
      * command knows what it changes and how to take it back. Commands issued before that read returns share it, and
      * each runs with where the game stands after the ones before it, not with what the server answered, so the last
      * one issued is the one that holds.
+     *
+     * [target] is the standing an entry command asks for, null for a command that is not about the entry. When the
+     * read finds the game where the page the player pressed on did not show it, an entry command that is not already
+     * at its target changes nothing and the notice says so, so the press is never dropped silently. The page's
+     * standing is compared with what the read confirmed, never with what the commands before this one made visible.
      */
     private fun withRecord(
         gameId: Long,
+        target: GameStanding?,
         command: (GameRecord) -> Unit,
     ) {
         val user = adoptUser() ?: return
@@ -505,12 +555,22 @@ class RemoteLibraryRepository(
             command(it)
             return
         }
+        // The read clears what the pages showed of the game.
+        val shown = seenStandings[gameId]
         val started = epoch
         scope.launch {
             val result = readGame(gameId)
             if (epoch != started || signedInUser() != user) return@launch
             when (result) {
-                is LibraryRead.Value -> command(visibleRecord(gameId) ?: result.value)
+                is LibraryRead.Value -> {
+                    val record = visibleRecord(gameId) ?: result.value
+                    val pageWasStale = shown != null && shown != confirmed[gameId]?.standing
+                    if (pageWasStale && target != null && record.standing != target) {
+                        post(LibraryNoticeContent.Failed(LibraryFailure.Other), undo = null)
+                    } else {
+                        command(record)
+                    }
+                }
                 is LibraryRead.Failed -> post(LibraryNoticeContent.Failed(result.failure.toFailure()), undo = null)
                 LibraryRead.Dropped -> Unit
             }
@@ -527,45 +587,56 @@ class RemoteLibraryRepository(
         val work = entryWork.getOrPut(gameId) { Work() }
         work.desired = intent
         publish()
-        if (work.job == null) work.job = scope.launch { runEntryWork(gameId, user, work) }
+        if (work.job == null) {
+            // What the tab knows now, before a read that lands before the work starts can change it.
+            val pressed = confirmed[gameId]
+            work.job = scope.launch { runEntryWork(gameId, user, work, pressed) }
+        }
     }
 
+    /**
+     * Sends the newest intent of [gameId] until it is done. The first send trusts what [pressed] says the tab knew when
+     * the player pressed, and a later one what the memory holds. Neither follows a read that lands while the request is
+     * on its way: the entry that read found is another device's change, and the server's answer decides what to do.
+     */
     private suspend fun runEntryWork(
         gameId: Long,
         user: String,
         work: Work<EntryIntent>,
+        pressed: Confirmed?,
     ) {
         val started = epoch
+        var pressedKnown = pressed
         while (true) {
             val intent = work.desired ?: break
-            val known = confirmed[gameId]
-            if (known != null && known.standing == intent.standing) {
+            val current = confirmed[gameId]
+            if (current != null && current.standing == intent.standing) {
                 work.desired = null
                 publish()
                 break
             }
             // The account may have changed after the intent was made: nothing is sent for anyone else's session.
             if (signedInUser() != user || epoch != started) return
-            val outcome = sendEntry(gameId, intent)
+            val round = EntryRound(gameId, intent, pressedKnown ?: current, user, started)
+            pressedKnown = null
+            val outcome = sendEntry(round)
             if (epoch != started) return
             when (outcome) {
                 is Sent.Done -> {
                     val before = confirmed[gameId]
+                    val standing = outcome.value?.standing() ?: GameStanding.NotInLibrary
                     touched(gameId)
                     confirmed[gameId] =
-                        Confirmed(
-                            outcome.value.standing,
-                            before?.listIds.orEmpty(),
-                            outcome.value.fields,
-                            before?.readAt,
-                        )
-                    countConfirmed(before?.standing, outcome.value.standing)
+                        Confirmed(standing, before?.listIds.orEmpty(), outcome.value?.version, before?.readAt)
+                    countConfirmed(before?.standing, standing)
                     if (work.desired == intent) work.desired = null
                     confirmWrite()
+                    reportAdd(round)
                 }
                 is Sent.Failed ->
-                    when (val settled = settleEntry(gameId, intent, outcome.problem, user, started)) {
+                    when (val settled = settleEntry(round, work, outcome.problem)) {
                         Settlement.Arrived -> if (work.desired == intent) work.desired = null
+                        EntrySettlement.SendAgain -> Unit
                         is Settlement.Reverted -> {
                             if (epoch != started) return
                             work.desired = null
@@ -583,89 +654,185 @@ class RemoteLibraryRepository(
         }
     }
 
-    private suspend fun sendEntry(
-        gameId: Long,
-        intent: EntryIntent,
-    ): Sent<ConfirmedEntry> =
+    /**
+     * Reports a library add once the server confirmed it. A game the tab knew was outside the library may only be
+     * created, so a confirmed save of [round] means the server made the entry for this press. It is judged by what the
+     * tab knew when the press began ([EntryRound.known]), never by what a read says meanwhile, since a read that lands
+     * during the request can already show an entry that another device made. An Undo, a move between statuses, and a
+     * removal report nothing. Two differences are accepted: an add whose answer was lost and that the repository then
+     * finds on the server is not counted, because it cannot tell whose entry it is, and a move of a game that another
+     * device removed meanwhile is not counted either.
+     */
+    private fun reportAdd(round: EntryRound) {
+        val status = round.intent.status ?: return
+        if (round.intent.isUndo || round.known?.standing != GameStanding.NotInLibrary) return
+        analytics.track(AnalyticsEvent.LibraryAdd(status))
+    }
+
+    /** The entry as the server holds it after the write, or null when it was removed. */
+    private suspend fun sendEntry(round: EntryRound): Sent<LibraryEntry?> =
         try {
-            val status = intent.status
-            if (status == null) {
-                removeEntry(gameId)
-            } else {
-                val fields = if (intent.restoreFields) removedFields[gameId] else null
-                val saved = remote.save(gameId, entryChange(status, fields))
-                Sent.Done(ConfirmedEntry(saved.entry.standing(), saved.entry.toFields()))
-            }
+            val status = round.intent.status
+            if (status == null) removeEntry(round) else saveEntry(round, status)
         } catch (error: LibraryException) {
             Sent.Failed(error.problem)
         }
 
-    /** Reads the fields first when they are not known, so that the removal can be taken back. */
-    private suspend fun removeEntry(gameId: Long): Sent<ConfirmedEntry> {
-        val fields =
-            confirmed[gameId]?.fields
-                ?: try {
-                    remote.entry(gameId).takeUnless { it.removed }?.toFields()
-                } catch (error: LibraryException) {
-                    // An entry that is not there is already removed.
-                    if (error.problem !is LibraryProblem.NotFound) throw error
-                    null
-                }
-        removedFields[gameId] = fields
-        try {
-            remote.remove(gameId)
-        } catch (error: LibraryException) {
-            if (error.problem !is LibraryProblem.NotFound) throw error
+    /**
+     * Saves the status with the precondition the tab's knowledge allows. A game the tab knows is not in the library may
+     * only be created, because another device may have added it since, and a save over its entry would replace the
+     * status and the date it holds. A game in the library is saved only at the version the tab knows. A game a page
+     * showed without a version is read first: it is saved at the version read when it still has the status the page
+     * showed, and created when it is gone. Any other state ends as a refused precondition.
+     */
+    private suspend fun saveEntry(
+        round: EntryRound,
+        status: LibraryStatus,
+    ): Sent<LibraryEntry?> {
+        val known = round.known
+        var createOnly = known?.standing == GameStanding.NotInLibrary
+        var version = known?.version
+        if (!createOnly && version == null) {
+            val state = remote.gameState(round.gameId)
+            ensureStillFor(round)
+            when (state.record().standing) {
+                GameStanding.NotInLibrary -> createOnly = true
+                known?.standing -> version = state.entry?.version
+                else -> throw LibraryException(LibraryProblem.PreconditionFailed(currentEtag = null))
+            }
         }
-        return Sent.Done(ConfirmedEntry(GameStanding.NotInLibrary, fields = null))
+        if (createOnly) createdVersions.remove(round.gameId)
+        val fields = if (round.intent.restoreFields) removedFields[round.gameId] else null
+        val saved = remote.save(round.gameId, entryChange(status, fields), ifMatch = version, createOnly = createOnly)
+        if (createOnly && epoch == round.started) createdVersions[round.gameId] = saved.entry.version
+        return Sent.Done(saved.entry)
     }
 
     /**
-     * What a failed entry write leaves: [Settlement.Arrived] when it turned out to have reached the server after all,
-     * else [Settlement.Reverted] with what to tell. The server's own standing replaces the memory's when it can be
-     * read.
+     * Removes the entry the player meant, and reads it first so that the removal can be taken back. The entry is
+     * deleted only when it is the one the player meant: for the Undo of an add the one that add created, else one that
+     * has the status the tab showed. Another is refused as the server refuses a changed version, so the player does
+     * not delete what another device kept there. The DELETE names the version that was read, so a change after the
+     * read is refused by the server too.
      */
-    private suspend fun settleEntry(
-        gameId: Long,
-        intent: EntryIntent,
-        problem: LibraryProblem,
+    private suspend fun removeEntry(round: EntryRound): Sent<LibraryEntry?> {
+        val gameId = round.gameId
+        val entry =
+            try {
+                remote.entry(gameId).takeUnless { it.removed }
+            } catch (error: LibraryException) {
+                // An entry that is not there is already removed.
+                if (error.problem !is LibraryProblem.NotFound) throw error
+                null
+            }
+        ensureStillFor(round)
+        removedFields[gameId] = entry?.toFields()
+        if (entry == null) return Sent.Done(null)
+        val isTheEntryMeant =
+            if (round.intent.undoesAdd) {
+                entry.version == createdVersions[gameId]
+            } else {
+                entry.standing() == round.known?.standing
+            }
+        if (!isTheEntryMeant) {
+            throw LibraryException(LibraryProblem.PreconditionFailed(currentEtag = "\"${entry.version}\""))
+        }
+        try {
+            remote.remove(gameId, ifMatch = entry.version)
+        } catch (error: LibraryException) {
+            if (error.problem !is LibraryProblem.NotFound) throw error
+        }
+        return Sent.Done(null)
+    }
+
+    /**
+     * Ends the send with the problem of a session that is over when the account or the memory is no longer the one
+     * [round] is for, so that nothing more is sent for it. [settleEntry] ends no session for work that is not current.
+     */
+    private fun ensureStillFor(round: EntryRound) {
+        if (!isStillFor(round.user, round.started)) throw LibraryException(LibraryProblem.SessionEnded)
+    }
+
+    private fun isStillFor(
         user: String,
         started: Int,
-    ): Settlement {
+    ): Boolean = epoch == started && signedInUser() == user
+
+    /**
+     * What a failed entry write leaves: [Settlement.Arrived] when it turned out to have reached the server after all,
+     * [EntrySettlement.SendAgain] when another device changed the game and the newest intent is to be sent again, else
+     * [Settlement.Reverted] with what to tell. The server's own standing replaces the memory's when it can be read.
+     */
+    private suspend fun settleEntry(
+        round: EntryRound,
+        work: Work<EntryIntent>,
+        problem: LibraryProblem,
+    ): EntrySettlement {
         if (problem == LibraryProblem.SessionEnded) {
             // Only while the work is still for this account and this memory: a late 401 ends nothing else.
-            if (epoch == started && signedInUser() == user) endSession(user)
+            if (isStillFor(round.user, round.started)) endSession(round.user)
             return Settlement.Reverted(failure = null)
         }
-        if (problem.isLostAnswer()) {
-            val server = askServerAbout(gameId, user, started)
-            if (epoch != started) return Settlement.Reverted(failure = null)
-            if (server != null) {
-                val before = confirmed[gameId]
-                touched(gameId)
-                learnDatesChange(gameId, before, server, writeSequence)
-                confirmed[gameId] = Confirmed(server.standing, server.listIds, null, timeSource.markNow())
-                if (server.standing == intent.standing) {
-                    countConfirmed(before?.standing, server.standing)
-                    confirmWrite()
-                    return Settlement.Arrived
-                }
-                countConfirmed(before?.standing, server.standing)
-            } else {
-                // Not even a read gets through: the standing is unknown, so it is read again on the next view.
-                confirmed[gameId]?.let { confirmed[gameId] = it.copy(readAt = null) }
+        // A refused precondition says another device changed the entry: the server's own state decides, as after a lost
+        // answer.
+        if (problem.isLostAnswer() || problem is LibraryProblem.PreconditionFailed) {
+            val state = askServerAbout(round.gameId, round.user, round.started)
+            if (epoch != round.started) return Settlement.Reverted(failure = null)
+            if (state != null) {
+                val before = confirmed[round.gameId]
+                touched(round.gameId)
+                learnDatesChange(round.gameId, before, state.record(), writeSequence)
+                confirmed[round.gameId] = state.toConfirmed(timeSource.markNow())
+                countConfirmed(before?.standing, state.record().standing)
+                return judge(round, work, problem, state).also { if (it == Settlement.Arrived) confirmWrite() }
             }
+            // Not even a read gets through: the standing is unknown, so it is read again on the next view.
+            confirmed[round.gameId]?.let { confirmed[round.gameId] = it.copy(readAt = null) }
         }
         return Settlement.Reverted(problem.toFailure(listName = null))
+    }
+
+    /**
+     * What the server's answer [state], asked for after [problem] stopped [round], means for the work. The change has
+     * arrived when the server holds the standing the round or the newest intent wants. After a refused precondition it
+     * is sent again only when the entry has the status the tab knew with a newer version, or is gone: any other state
+     * is another device's change to keep. An add that found an entry there, after a refusal or a lost answer, cannot
+     * tell whose entry it is, so a removal queued behind it is refused too. A removal queued behind an add that finds
+     * the game gone has what the player wanted already.
+     */
+    private fun judge(
+        round: EntryRound,
+        work: Work<EntryIntent>,
+        problem: LibraryProblem,
+        state: GameState,
+    ): EntrySettlement {
+        val intent = round.intent
+        val known = round.known
+        val standing = state.record().standing
+        val wanted = work.desired
+        val reached = standing == intent.standing || standing == wanted?.standing
+        val gone = standing == GameStanding.NotInLibrary
+        val addRefused = intent.status != null && known?.standing == GameStanding.NotInLibrary && !gone
+        val newer = standing == known?.standing && state.entry?.version != known.version
+        val changedSince = known != null && known.standing != GameStanding.NotInLibrary && (gone || newer)
+        val moved = problem is LibraryProblem.PreconditionFailed && !intent.undoesAdd && changedSince
+        return when {
+            addRefused && wanted?.status == null -> Settlement.Reverted(problem.toFailure(listName = null))
+            reached -> Settlement.Arrived
+            !moved -> Settlement.Reverted(problem.toFailure(listName = null))
+            // The player ended where the tab began, so there is nothing to add back to a game gone elsewhere.
+            gone && wanted?.standing == known.standing -> Settlement.Reverted(failure = null)
+            else -> EntrySettlement.SendAgain
+        }
     }
 
     private suspend fun askServerAbout(
         gameId: Long,
         user: String,
         started: Int,
-    ): GameRecord? =
+    ): GameState? =
         try {
-            remote.gameState(gameId).record().takeIf { epoch == started && signedInUser() == user }
+            remote.gameState(gameId).takeIf { isStillFor(user, started) }
         } catch (error: LibraryException) {
             BLogger.debug(error, message = "The check after a lost answer failed: ${error.problem}")
             null
@@ -777,15 +944,14 @@ class RemoteLibraryRepository(
             return Settlement.Reverted(failure = null)
         }
         if (problem.isLostAnswer()) {
-            val server = askServerAbout(key.gameId, user, started)
+            val state = askServerAbout(key.gameId, user, started)
             if (epoch != started) return Settlement.Reverted(failure = null)
-            if (server != null) {
+            if (state != null) {
                 val before = confirmed[key.gameId]
                 touched(key.gameId)
-                learnDatesChange(key.gameId, before, server, writeSequence)
-                confirmed[key.gameId] =
-                    Confirmed(server.standing, server.listIds, before?.fields, timeSource.markNow())
-                if ((key.listId in server.listIds) == wanted) {
+                learnDatesChange(key.gameId, before, state.record(), writeSequence)
+                confirmed[key.gameId] = state.toConfirmed(timeSource.markNow())
+                if ((key.listId in state.listIds) == wanted) {
                     countMember(key.listId, wanted, null)
                     confirmWrite()
                     return Settlement.Arrived
@@ -958,11 +1124,18 @@ class RemoteLibraryRepository(
                     val shown = header ?: ListHeader(listId, data.name, data.description, 0)
                     summary.withList(shown)
                 }
+                // Once for the list: sending again after a lost answer reaches this line only after its one success.
+                analytics.track(AnalyticsEvent.ListCreate())
             }
             ListStep.Edit -> {
+                // Read before the answer replaces it. A list the overview lacks was made here, so it was private.
+                val wasPublic = summaryBase?.lists?.firstOrNull { it.id == listId }?.isPublic ?: false
                 // An edit made while this one was on its way stays, and is sent next.
                 if (work.edit == sentEdit) work.edit = null
                 if (header != null) mutateSummary { it.withList(header) }
+                // The server's answer decides: a list that was public already, or a choice it did not keep, is no news.
+                val becamePublic = sentEdit?.isPublic == true && header?.isPublic == true && !wasPublic
+                if (becamePublic) analytics.track(AnalyticsEvent.MakePublic(PublicContent.List))
             }
             ListStep.Delete -> {
                 listWork.remove(listId)
@@ -1031,8 +1204,21 @@ class RemoteLibraryRepository(
         undoPlan = null
         mutableNotice.value = null
         when (plan) {
-            is UndoPlan.Entry -> submitEntry(plan.gameId, plan.intent)
+            is UndoPlan.Entry -> undoEntry(plan)
             is UndoPlan.Member -> submitMember(plan.listId, plan.gameId, plan.on)
+        }
+    }
+
+    /**
+     * Carries out the Undo of an entry change only while the game stands where that change left it. A game that
+     * already stands where the Undo would put it needs nothing, and one that stands anywhere else was changed by
+     * another device, whose change the Undo must not overwrite.
+     */
+    private fun undoEntry(plan: UndoPlan.Entry) {
+        when (visibleRecord(plan.gameId)?.standing) {
+            plan.intent.standing -> Unit
+            plan.from -> submitEntry(plan.gameId, plan.intent.copy(isUndo = true))
+            else -> post(LibraryNoticeContent.Failed(LibraryFailure.Other), undo = null)
         }
     }
 
@@ -1092,6 +1278,7 @@ class RemoteLibraryRepository(
         }
         listWork.clear()
         removedFields.clear()
+        createdVersions.clear()
         undoPlan = null
         mutableNotice.value = null
         mutableMemory.value = LibraryMemory.Empty.copy(revision = revision)
@@ -1273,31 +1460,50 @@ class RemoteLibraryRepository(
     }
 }
 
-/** What the server holds for a game, as far as this repository knows. [fields] is null until a write or a read says. */
+/**
+ * What the server holds for a game, as far as this repository knows. [version] is the entry's version. It is null when
+ * there is no entry, and when a page showed where the game stands without one.
+ */
 private data class Confirmed(
     val standing: GameStanding,
     val listIds: Set<String>,
-    val fields: EntryFields?,
+    val version: Long?,
     val readAt: TimeMark?,
 ) {
     val record: GameRecord get() = GameRecord(standing, listIds)
 }
 
-private class ConfirmedEntry(
-    val standing: GameStanding,
-    val fields: EntryFields?,
-)
+private fun GameState.toConfirmed(readAt: TimeMark?): Confirmed =
+    record().let { Confirmed(it.standing, it.listIds, entry?.version, readAt) }
 
-/** What an entry should become: [status] null removes it. [restoreFields] puts back what a removal cleared. */
+/**
+ * What an entry should become: [status] null removes it. [restoreFields] puts back what a removal cleared. [undoesAdd]
+ * marks the removal that takes back an add, which deletes only the entry that add created. [isUndo] marks every change
+ * that an Undo makes, so that taking back a removal is not counted as an add.
+ */
 private data class EntryIntent(
     val status: LibraryStatus?,
     val restoreFields: Boolean = false,
+    val undoesAdd: Boolean = false,
+    val isUndo: Boolean = false,
 ) {
     val standing: GameStanding get() = status?.let(::standingOf) ?: GameStanding.NotInLibrary
 }
 
 private fun standingOf(status: LibraryStatus): GameStanding =
     if (status == LibraryStatus.Wishlist) GameStanding.OnWishlist else GameStanding.InCollection(status)
+
+/**
+ * One send of an entry's newest [intent]. [known] is what this repository knew of the game when the send began, which
+ * is the state the player acted on, and it stays so while a read lands during the request.
+ */
+private class EntryRound(
+    val gameId: Long,
+    val intent: EntryIntent,
+    val known: Confirmed?,
+    val user: String,
+    val started: Int,
+)
 
 /** The newest wish for one item, and the coroutine sending it. */
 private class Work<I> {
@@ -1335,12 +1541,20 @@ private class ListWork(
 private enum class ListStep { Create, Edit, Delete }
 
 /** How a write that failed ended: it reached the server after all, or it did not and the item is taken back. */
-private sealed interface Settlement {
+private sealed interface Settlement : EntrySettlement {
     data object Arrived : Settlement
 
     class Reverted(
         val failure: LibraryFailure?,
     ) : Settlement
+}
+
+/**
+ * How a failed entry write ended: as any [Settlement], or because another device changed the game and the newest
+ * intent is sent again.
+ */
+private sealed interface EntrySettlement {
+    data object SendAgain : EntrySettlement
 }
 
 private sealed interface Sent<out T> {
@@ -1354,9 +1568,11 @@ private sealed interface Sent<out T> {
 }
 
 private sealed interface UndoPlan {
+    /** [intent] puts the game back, while it stands at [from], the standing the change that is taken back gave it. */
     class Entry(
         val gameId: Long,
         val intent: EntryIntent,
+        val from: GameStanding,
     ) : UndoPlan
 
     class Member(

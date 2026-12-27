@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 package dev.vladleesi.braindanceapp.data.auth
 
@@ -9,7 +9,6 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -70,7 +69,7 @@ class SignOutPendingTest {
             advanceUntilIdle()
 
             assertEquals(AuthState.SignedOut, two.manager.state.value)
-            assertFalse(two.manager.adoptCookieSession(), "the cookie is no session while the sign-out is pending")
+            assertNull(two.manager.adoptCookieSession(), "the cookie is no session while the sign-out is pending")
             assertTrue(browser.requests("v1/auth/refresh").isEmpty(), "nothing refreshes")
             assertEquals("ann", browser.cookieUser, "the backend still holds the session until the revoke lands")
         }

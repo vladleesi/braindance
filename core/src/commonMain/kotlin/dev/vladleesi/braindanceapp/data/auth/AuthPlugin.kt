@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 package dev.vladleesi.braindanceapp.data.auth
 
@@ -10,6 +10,7 @@ import io.ktor.client.plugins.api.createClientPlugin
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import io.ktor.util.AttributeKey
 
 /**
  * Hands out access tokens. [SessionManager] is the source in the app, and a fake in tests.
@@ -89,16 +90,25 @@ val AuthPlugin =
         val attestation = pluginConfig.attestation
         val credentials = pluginConfig.credentials
 
+        // Runs once per call, while Send below runs again for every retry. A retry copies the attributes, so all of its
+        // attempts belong to the session the call began with, also when another account signs in between them.
+        onRequest { request, _ ->
+            if (AuthEndpoints.needsAccessToken(request.url.encodedPathSegments.joinToString("/"))) {
+                tokens()?.let { request.attributes.put(CallSession, it.sessionKey()) }
+            }
+        }
+
         on(Send) { request ->
             val path = request.url.encodedPathSegments.joinToString("/")
             if (AuthEndpoints.usesAuthCookies(path)) {
                 with(credentials) { request.allowCookies() }
                 request.csrfHeader()
             }
-            // The session this request belongs to is fixed now, before attestation (which suspends on the apps) or any
-            // other wait. It goes out with a token of that session or none, never one of a session that began later.
+            // The session this request belongs to was fixed when the call began, before attestation (which suspends on
+            // the apps) or any other wait. It goes out with a token of that session or none, never one of a session
+            // that began later.
             val source = tokens().takeIf { AuthEndpoints.needsAccessToken(path) }
-            val key = source?.sessionKey()
+            val key = request.attributes.getOrNull(CallSession)
             attestation.token(limitedUse = AuthEndpoints.spendsAttestation(path))?.let {
                 request.headers[ClientAttestation.HEADER] = it
             }
@@ -123,5 +133,8 @@ private suspend fun HttpClientCall.isTokenRejection(): Boolean {
     val code = response.errorCodeOrNull()
     return code == null || code == TOKEN_REJECTED_CODE
 }
+
+/** The session a call began with. */
+private val CallSession = AttributeKey<SessionKey>("BraindanceCallSession")
 
 private const val TOKEN_REJECTED_CODE = "unauthorized"

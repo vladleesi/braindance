@@ -1,0 +1,318 @@
+/* SPDX-License-Identifier: LicenseRef-All-Rights-Reserved */
+
+/*
+ * The cookie box, as the Cookie consent boards draw it, with the popover's shell: surface, 1px line, radius 16 and the
+ * menu shadow. It floats and never blocks the page, with no scrim. Wide screens: bottom left, 440px wide, 24px above
+ * the edge and on the page's side padding. Phones: 12px from both edges and 12px above the tab bar, or above the edge
+ * on a page without one. It sits above the page and its bars, and under tooltips, toasts, dialogs and sheets. It is
+ * never taller than the room between the header and the bottom edge, less 24px, and then the text scrolls and the
+ * buttons stay in view. In a window so short, or with text so large, that this leaves under 18rem, it may cover the
+ * header, and when the question itself would not fit above the buttons the whole box scrolls, so nobody sees two answers
+ * without a question. Its code and this sheet load together, when the box is first drawn.
+ */
+.bd-cookie {
+    position: fixed;
+    left: var(--bd-gutter);
+    /* The lift keeps it clear of a toast that is on screen in the wide layout, and is empty otherwise. */
+    bottom: calc(24px + var(--bd-cookie-lift, 0px));
+    z-index: 15;
+    box-sizing: border-box;
+    width: 440px;
+    max-width: calc(100vw - 2 * var(--bd-gutter));
+    /* The height the window has for the box, and how much of it the header takes. */
+    --bd-cookie-room: calc(100dvh - 48px - var(--bd-cookie-lift, 0px));
+    --bd-cookie-header: 73px;
+    max-height: max(var(--bd-cookie-room) - var(--bd-cookie-header), min(18rem, var(--bd-cookie-room)));
+    padding: 24px;
+    border: 1px solid var(--bd-line);
+    border-radius: 16px;
+    background: var(--bd-surface);
+    color: var(--bd-text);
+    box-shadow: var(--bd-menu-shadow);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    container: ck / inline-size;
+    animation: bd-cookie-in 0.2s ease-out both;
+}
+
+/* It fades in and rises 8px. The page's rule for reduced motion turns every animation off. */
+@keyframes bd-cookie-in {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+}
+
+@media (width < 37.5em) {
+    .bd-cookie {
+        left: 12px;
+        right: 12px;
+        bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+        width: auto;
+        max-width: none;
+        --bd-cookie-room: calc(100dvh - 24px - env(safe-area-inset-bottom, 0px));
+        --bd-cookie-header: 76px;
+        padding: 20px;
+    }
+
+    /* The bar's height is published by BottomNav, because the bar grows with the root font size. */
+    .bd-cookie--above-tabs {
+        bottom: calc(var(--bd-bottom-nav-height, 87px) + 12px);
+        --bd-cookie-room: calc(100dvh - 24px - var(--bd-bottom-nav-height, 87px));
+    }
+
+    /* A toast sits above the open box on phones. The box publishes where its top edge is. */
+    body:has(.bd-cookie) .bd-toast-region {
+        bottom: calc(var(--bd-cookie-top, 0px) + 8px);
+    }
+}
+
+/* The question holds the screen's one BD: every other is hidden and keeps its space until the box is answered. */
+.bd-app--one-bd .bd-mascot {
+    visibility: hidden;
+}
+
+.bd-cookie .bd-mascot {
+    visibility: visible;
+}
+
+/* 14px from the box's top. It scrolls with the text, so no line ever passes under it. */
+.bd-cookie__bd {
+    position: absolute;
+    top: 0;
+    right: 0;
+}
+
+@media (width < 37.5em) {
+    .bd-cookie__bd {
+        top: 4px;
+    }
+}
+
+.bd-cookie__strap-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+/* The square V of the About page. */
+.bd-cookie__tile {
+    flex: none;
+    width: 36px;
+    height: 36px;
+    background: var(--bd-control);
+    color: var(--bd-text);
+    font-size: 1.0625rem;
+    font-style: italic;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.bd-cookie__strap {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--bd-muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    line-height: 20px;
+    text-overflow: ellipsis;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.bd-cookie__close {
+    flex: none;
+    width: 40px;
+    height: 40px;
+    margin: -2px -8px -2px 0;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--bd-muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition:
+        background-color var(--bd-motion) ease,
+        color var(--bd-motion) ease;
+}
+
+.bd-cookie__close:hover {
+    background: var(--bd-control);
+    color: var(--bd-text);
+}
+
+/*
+ * Only the part above the buttons scrolls. Its padding, taken back by its margin, keeps what the negative margins of
+ * the details button and the focus rings put outside the box from being cut or from making the box scroll.
+ */
+.bd-cookie__body {
+    /* Room for the title and the first lines under it. With less than that the whole box scrolls. */
+    min-height: 9rem;
+    position: relative;
+    margin: -10px -6px;
+    padding: 10px 6px;
+    /* At its end the scroll goes on to the box, or in a small window a finger on the text never reaches the answers. */
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.bd-cookie__title {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.25;
+}
+
+/* The row and the title keep 72px free at the right for BD. */
+.bd-cookie--asking .bd-cookie__strap-row,
+.bd-cookie--asking .bd-cookie__title {
+    padding-right: 72px;
+}
+
+.bd-cookie__why,
+.bd-cookie__line {
+    margin: 0;
+    color: var(--bd-muted);
+    font-size: 0.875rem;
+    line-height: 1.6;
+}
+
+.bd-cookie__keep {
+    color: var(--bd-text);
+}
+
+/* A 44px target that sits tight between its neighbours, as the board has it. */
+.bd-cookie__more-toggle {
+    align-self: flex-start;
+    min-height: 44px;
+    margin: -10px 0;
+    color: var(--bd-text);
+    font-weight: 600;
+    gap: 6px;
+    cursor: pointer;
+}
+
+.bd-cookie__chevron {
+    transition: transform var(--bd-motion) ease;
+}
+
+.bd-cookie__more-toggle[aria-expanded="true"] .bd-cookie__chevron {
+    transform: rotate(180deg);
+}
+
+.bd-cookie__more {
+    padding-top: 14px;
+    border-top: 1px solid var(--bd-line);
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.bd-cookie__group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.bd-cookie__group-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.bd-cookie__group-title {
+    margin: 0;
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 22px;
+}
+
+.bd-cookie__rows {
+    margin: 0;
+    display: grid;
+    grid-template-columns: 84px minmax(0, 1fr);
+    gap: 6px 12px;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+}
+
+.bd-cookie__rows dt {
+    color: var(--bd-muted);
+}
+
+.bd-cookie__rows dd {
+    margin: 0;
+}
+
+/* Cookie names are set in a monospace chip on the control colour. */
+.bd-cookie__rows code {
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: var(--bd-control);
+    font:
+        500 0.75rem ui-monospace,
+        SFMono-Regular,
+        Menlo,
+        monospace;
+    white-space: nowrap;
+}
+
+.bd-cookie__foot {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+/*
+ * The two answers: the same size, weight and colour, side by side and equal while both fit. When they do not, as in a
+ * narrow box or at large text, they wrap and stack with No thanks first, and neither is wider than the box or overlaps
+ * the other. The button is the app's inverse button.
+ */
+.bd-cookie__buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.bd-cookie__buttons .bd-button {
+    flex: 1 1 0;
+    padding: 6px 12px;
+}
+
+.bd-cookie__line {
+    font-size: 0.75rem;
+    line-height: 1.5;
+}
+
+.bd-cookie__policy {
+    color: var(--bd-text);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+/* Under 360px of screen the box's content is 290px or less: the tile goes and the strap line is set closer. */
+@container ck (max-width: 290px) {
+    .bd-cookie__tile {
+        display: none;
+    }
+
+    .bd-cookie__strap {
+        letter-spacing: 0.1em;
+    }
+}

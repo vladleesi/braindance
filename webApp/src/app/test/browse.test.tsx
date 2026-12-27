@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -20,6 +20,7 @@ import { weekOf } from "../components/browse/ReleasingThisWeek";
 import { weekStrings } from "../components/browse/releasingThisWeekStrings";
 import { libraryStrings } from "../components/library/libraryStrings";
 import { strings } from "../strings";
+import { getCount } from "../testing/counts";
 import {
     discoverView,
     eventCard,
@@ -37,7 +38,7 @@ import {
 } from "../testing/fakes";
 import { media } from "../testing/media";
 import { expectCompactPicture, expectPlainImage } from "../testing/pictures";
-import { nextPopState, renderApp } from "../testing/render";
+import { findPage, nextPopState, renderApp } from "../testing/render";
 
 afterEach(() => {
     vi.useRealTimers();
@@ -271,7 +272,7 @@ describe("Home", () => {
             expect(later.textContent).toContain("Monday");
             expect(later.textContent).toContain("In 3 days");
             expect(week.querySelector(".bd-card__meta")).toBeNull();
-            expect(week.querySelector(".bd-card__badge--rank")).toBeNull();
+            expect(week.querySelector(".bd-tag--rank")).toBeNull();
             expect(within(week).getByText("Dec 11 – 17 · 4 games")).toBeTruthy();
         });
 
@@ -371,12 +372,12 @@ describe("Home", () => {
         await renderApp("/", fake);
         const home = only(fake.homes);
         await userEvent.click(screen.getAllByRole("link", { name: /^See all/ })[0] as HTMLElement);
-        await screen.findByRole("heading", { level: 1, name: strings.lists.Popular });
+        await findPage(strings.lists.Popular);
         expect(home.dispose).not.toHaveBeenCalled();
         const popped = nextPopState();
         window.history.back();
         await popped;
-        await screen.findByRole("heading", { level: 1, name: strings.home.title });
+        await findPage(strings.home.title);
         expect(fake.homes).toHaveLength(1);
         expect(home.dispose).not.toHaveBeenCalled();
     });
@@ -401,7 +402,7 @@ describe("Discover", () => {
         expect(within(top).queryByRole("link", { name: /^See all/ })).toBeNull();
         const allTime = section(strings.popularAllTime);
         expect(within(allTime).getByRole("link", { name: /Theta/ }).getAttribute("href")).toBe("/games/9");
-        expect(allTime.querySelector(".bd-card__badge--rank")).toBeNull();
+        expect(allTime.querySelector(".bd-tag--rank")).toBeNull();
         expect(
             within(allTime)
                 .getByRole("link", { name: /^See all/ })
@@ -474,7 +475,7 @@ describe("Discover", () => {
                 searchView("zel", SearchPhase.Results, [game(11, "Zelda"), game(12, "Zelda II")], { complete: true }),
             ),
         );
-        expect(within(screen.getByRole("main")).getByRole("status").textContent).toBe(strings.gamesCount(2, "2"));
+        expect(within(screen.getByRole("main")).getByRole("status").textContent).toBe("2 games");
         expect(screen.getByRole("link", { name: /Zelda II/ }).getAttribute("href")).toBe("/games/12");
         expect(screen.getByText(strings.showingAll("2"))).toBeTruthy();
 
@@ -489,7 +490,7 @@ describe("Discover", () => {
             }),
         );
         expect(fake.searchCalls.clear).toHaveBeenCalledTimes(1);
-        await screen.findByRole("heading", { level: 1, name: strings.pages.Discover });
+        await findPage(strings.pages.Discover);
     });
 
     it("loads more results through Kotlin once per press, and retries a failed search", async () => {
@@ -555,8 +556,8 @@ describe("Lists", () => {
             "/discover",
         );
         expect(within(trail).queryByRole("link", { name: strings.navigation.home })).toBeNull();
-        expect(document.querySelector(".bd-card__badge--rank")).toBeNull();
-        expect(screen.getByText(strings.gamesCount(2, "2"))).toBeTruthy();
+        expect(document.querySelector(".bd-tag--rank")).toBeNull();
+        expect(getCount("2 games")).toBeTruthy();
         await waitFor(() => expect(document.title).toBe(`${strings.lists.AllTime} | Braindance`));
     });
 
@@ -609,7 +610,7 @@ describe("Lists", () => {
                 ),
             ),
         );
-        expect(screen.getByText(strings.freeNow("2"))).toBeTruthy();
+        expect(getCount("2 free right now")).toBeTruthy();
         expect(screen.getByRole("link", { name: /Giveaway 2/ }).getAttribute("href")).toBe("/giveaway/2");
         expect(screen.queryByRole("button", { name: strings.loadMore })).toBeNull();
     });
@@ -658,12 +659,12 @@ describe("Lists", () => {
         media.desktop = false;
         await renderApp("/");
         await userEvent.click(screen.getAllByRole("link", { name: /^See all/ })[0] as HTMLElement);
-        await screen.findByRole("heading", { level: 1, name: strings.lists.Popular });
+        await findPage(strings.lists.Popular);
         expect(screen.queryByRole("banner")).toBeNull();
         const popped = nextPopState();
         await userEvent.click(screen.getByRole("link", { name: strings.back }));
         await popped;
-        await screen.findByRole("heading", { level: 1, name: strings.home.title });
+        await findPage(strings.home.title);
         expect(window.location.pathname).toBe("/");
     });
 });
@@ -718,10 +719,16 @@ describe("Cover pictures", () => {
             .getByRole("link", { name: new RegExp(`Game ${id}`) })
             .querySelector("img");
 
-    it("holds Home's hero as one placeholder until its sections answer, then keeps it through a refresh", async () => {
+    // Owner 2026-12-25: the headline shows at once and no longer waits for the sections.
+    it("shows the hero's words at once and its covers with its sections, then keeps them through a refresh", async () => {
         const fake = fakeApp();
         await renderApp("/", fake);
-        const covers = () => document.querySelectorAll(".bd-hero__cover").length;
+        const covers = () => document.querySelectorAll("a.bd-hero__cover").length;
+        const plates = () => document.querySelectorAll(".bd-hero__covers[aria-hidden] .bd-hero__art").length;
+        const heading = screen.getByRole("heading", { level: 1, name: strings.home.title });
+        expect(heading.classList.contains("bd-poster")).toBe(true);
+        const banner = screen.getByRole("region", { name: strings.home.heroLabel });
+        expect(within(banner).getByRole("link", { name: strings.home.exploreGames })).toBeTruthy();
         const games = [coverGame(1), coverGame(2), coverGame(3)];
         const home = (popular: LoadStatus, anticipated: LoadStatus) =>
             ({
@@ -732,10 +739,14 @@ describe("Cover pictures", () => {
             }) as Record<string, unknown>;
         act(() => only(fake.homes).state.set(home(LoadStatus.Ready, LoadStatus.Loading) as never));
         expect(covers()).toBe(0);
-        expect(document.querySelector(".bd-hero-placeholder")).not.toBeNull();
+        expect(plates()).toBe(3);
+        // The counts keep their room without showing a number nobody has counted.
+        expect(document.querySelector(".bd-hero__today--loading")?.getAttribute("aria-hidden")).toBe("true");
         act(() => only(fake.homes).state.set(home(LoadStatus.Ready, LoadStatus.Ready) as never));
         expect(covers()).toBe(3);
-        expect(document.querySelector(".bd-hero-placeholder")).toBeNull();
+        expect(plates()).toBe(0);
+        expect(document.querySelector(".bd-hero__today--loading")).toBeNull();
+        expect(screen.getByRole("heading", { level: 1 }), "the same heading, not drawn again").toBe(heading);
         const first = [...document.querySelectorAll(".bd-hero__image")].map((image) => image.getAttribute("src"));
         act(() =>
             only(fake.homes).state.set({ ...home(LoadStatus.Loading, LoadStatus.Loading), refreshing: true } as never),
@@ -770,7 +781,12 @@ describe("Cover pictures", () => {
         }
         // The seed orders each row's covers, so each one is looked up by what it shows.
         const shown = (id: number) => collage.find((image) => image.getAttribute("src") === cover(id).src) ?? null;
-        for (const id of [1, 2, 3]) expectCompactPicture(shown(id), cover(id), "(width < 48em) 33vw, 176px");
+        for (const id of [1, 2, 3])
+            expectCompactPicture(
+                shown(id),
+                cover(id),
+                "(width < 37.5em) 33vw, (width < 56.25em) 116px, (width < 80em) 140px, 176px",
+            );
         // A shelf card keeps what its image had without a picture.
         const image = coverOf(section(strings.releasingThisWeek), 2);
         expect(image?.getAttribute("class")).toBe("bd-card__image");
@@ -851,6 +867,34 @@ describe("Cover pictures", () => {
     });
 });
 
+describe("An event's logo", () => {
+    const LARGE = "https://images.igdb.com/igdb/image/upload/t_720p/el1.webp";
+    const SMALL = "https://images.igdb.com/igdb/image/upload/t_cover_big_2x/el1.webp";
+    const sized = {
+        ...eventCard(5, EventStatusKey.Live, "Show Epsilon"),
+        logo: image(LARGE, [
+            [ImageSize.EventLogoBig2x, SMALL],
+            [ImageSize.EventLogoP720, LARGE],
+        ]),
+    } as never;
+
+    // Owner 2026-12-25: a card asks for a picture of its own size, on phones too, and never for the original.
+    it("offers the browser both sizes for the width the card has on Home", async () => {
+        const fake = fakeApp();
+        await renderApp("/", fake);
+        act(() =>
+            only(fake.homes).state.set({
+                ...homeView(LoadStatus.Ready),
+                events: shelf(LoadStatus.Ready, [sized]),
+            } as never),
+        );
+        const logo = document.querySelector(".bd-card--event img") as HTMLImageElement;
+        expect(logo.getAttribute("srcset")).toBe(`${SMALL} 528w, ${LARGE} 1280w`);
+        expect(logo.getAttribute("sizes")).toBe(cardSizes.eventShelf);
+        expect(logo.closest("picture")).toBeNull();
+    });
+});
+
 describe("Planned tabs", () => {
     it("draws this week on Releases, named in the browser's language, with today marked", async () => {
         vi.useFakeTimers({ toFake: ["Date"], now: new Date(2026, 11, 8, 12) });
@@ -860,7 +904,7 @@ describe("Planned tabs", () => {
             vi.useRealTimers();
         }
         expect(screen.getByText(/December 2026/)).toBeTruthy();
-        expect(document.querySelector(".bd-week__date.is-today")?.textContent).toBe("8");
+        expect(document.querySelector(".bd-week__day.is-today .bd-week__date")?.textContent).toBe("8");
         expect([...document.querySelectorAll(".bd-week__date")].map((day) => day.textContent)).toEqual([
             "7",
             "8",
@@ -876,7 +920,7 @@ describe("Planned tabs", () => {
 
     it("says News is coming, with its action enabled", async () => {
         await renderApp("/news");
-        expect(screen.getByText(strings.soon.pageComingSoon)).toBeTruthy();
+        expect(screen.getByText(strings.soon.comingSoon).closest(".bd-tag--outline")).toBeTruthy();
         await userEvent.click(screen.getByRole("button", { name: strings.news.customizeSources }));
         expect(document.querySelector(".bd-toast")?.textContent).toContain(strings.news.sourcesComingSoon);
     });
@@ -894,7 +938,7 @@ describe("Planned tabs", () => {
 describe("Not found", () => {
     it("shows the 404 page with the ways on, for an address Kotlin does not know", async () => {
         await renderApp("/nope");
-        expect(screen.getByRole("heading", { level: 1, name: strings.pageNotFound })).toBeTruthy();
+        expect(screen.getByRole("heading", { level: 1, name: strings.status.notFoundTitle })).toBeTruthy();
         expect(screen.getByRole("link", { name: strings.status.goHome }).getAttribute("href")).toBe("/");
         expect(screen.getByRole("link", { name: strings.status.searchGames }).getAttribute("href")).toBe("/discover");
         await waitFor(() => expect(document.title).toBe(`${strings.pageNotFound} | Braindance`));

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 package dev.vladleesi.braindanceapp.ui.profile
 
@@ -31,11 +31,16 @@ import kotlin.time.Instant
 internal class ProfileHarness(
     dispatcher: TestDispatcher,
     signedIn: Boolean = true,
+    /** The session store, which a test may make refuse writes. */
+    val store: MemoryTokenStore = MemoryTokenStore(),
 ) {
     val requests = mutableListOf<HttpRequestData>()
 
     /** What `/v1/me/profile` is, as the backend stores it. A PATCH changes it the way the backend would. */
     var mine = OwnState()
+
+    /** What `/v1/me` answers. A save does not change it: the account answers the name it had when it was read. */
+    var me = ME
 
     /** Answers by path. A route without one answers 404. */
     val answers = mutableMapOf<String, (HttpRequestData) -> Pair<HttpStatusCode, String>>()
@@ -48,6 +53,9 @@ internal class ProfileHarness(
 
     /** A gate for the GETs of the own settings: they wait until the test completes it. */
     var getGate: CompletableDeferred<Unit>? = null
+
+    /** A gate for the answers of public profiles: one that is already decided waits until the test completes it. */
+    var profileGate: CompletableDeferred<Unit>? = null
 
     private lateinit var session: SessionManager
 
@@ -62,7 +70,8 @@ internal class ProfileHarness(
                 val path = request.url.encodedPath
                 val json = headersOf(HttpHeaders.ContentType to listOf("application/json"))
                 when {
-                    path == "/v1/me" -> respond(ME, HttpStatusCode.OK, json)
+                    path == "/v1/me" -> respond(me, HttpStatusCode.OK, json)
+                    path == "/v1/me/sessions" || path == "/v1/me/passkeys" -> respond("[]", HttpStatusCode.OK, json)
                     path == "/v1/auth/logout" -> respond("", HttpStatusCode.NoContent)
                     path == "/v1/me/profile" && request.method.value == "PATCH" -> {
                         patchGate?.await()
@@ -93,12 +102,12 @@ internal class ProfileHarness(
                             ]
                                 ?: answers[path]
                         val (status, body) = answer?.invoke(request) ?: (HttpStatusCode.NotFound to NOT_FOUND)
+                        profileGate?.await()
                         respond(body, status, json)
                     }
                     else -> respond("{}", HttpStatusCode.NotFound, json)
                 }
             }
-        val store = MemoryTokenStore()
         store.session = if (signedIn) StoredSession("u", "r", "a", NOW + 900, "Ann") else null
         session =
             SessionManager(
@@ -170,7 +179,8 @@ internal class ProfileHarness(
     companion object {
         const val NOW = 1_800_000_000L
         const val ME =
-            """{"id":"u","display_name":"Ann","created_at":"2026-12-01T00:00:00Z","identities":[],""" +
+            """{"id":"u","display_name":"Signup Name","profile_name":"Ann","handle":"ann_plays",""" +
+                """"created_at":"2026-12-01T00:00:00Z","identities":[],""" +
                 """"second_factors":{"authenticator_app":false,"recovery_codes_left":0,"passkeys":0}}"""
         const val NOT_FOUND = """{"error":{"code":"not_found","message":"Not found","request_id":"r"}}"""
 

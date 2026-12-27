@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 package dev.vladleesi.braindanceapp.web
 
@@ -23,7 +23,9 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class SessionHolderTest : FacadeTest() {
     private var userId = "u"
-    private var displayName: String? = "Ann"
+    private var profileName: String? = "Ann"
+    private var handle: String? = "ann_plays"
+    private var address: String? = "ann@example.com"
     private var me: (MockRequestHandleScope.() -> HttpResponseData)? = null
     private var logout: suspend MockRequestHandleScope.() -> HttpResponseData = { json("{}") }
 
@@ -42,25 +44,53 @@ internal class SessionHolderTest : FacadeTest() {
         }
 
     @Test
-    fun theLabelIsTheDisplayNameFirst() =
+    fun theLabelIsTheProfilesDisplayNameFirstAndNeverTheSignUpName() =
         runFacadeTest {
             val app = signedInApp()
 
             val view = app.session.state.get()
             assertTrue(view.signedIn)
-            assertEquals("Ann", view.label)
+            assertEquals("Ann", view.label, "the answer's display_name is Signup Name")
             assertFalse(view.resolving)
             assertFalse(view.signingOut)
         }
 
     @Test
-    fun withoutADisplayNameTheLabelIsTheFirstAddress() =
+    fun withoutADisplayNameTheLabelIsTheUsername() =
         runFacadeTest {
-            displayName = null
+            profileName = null
+            val app = signedInApp()
+
+            val view = app.session.state.get()
+            assertEquals("ann_plays", view.label)
+            assertEquals("ann@example.com", view.email, "the address stays under the username")
+        }
+
+    @Test
+    fun withoutAProfileTheLabelIsTheFirstAddress() =
+        runFacadeTest {
+            profileName = null
+            handle = null
             val app = signedInApp()
 
             val view = app.session.state.get()
             assertEquals("ann@example.com", view.label)
+            assertNull(view.email)
+        }
+
+    @Test
+    fun withoutAProfileOrAnAddressTheSignUpNameIsNotShown() =
+        runFacadeTest {
+            profileName = null
+            handle = null
+            address = null
+            val app = signedInApp()
+
+            val view = app.session.state.get()
+            assertTrue(view.signedIn)
+            assertNull(view.label, "Signup Name is the only name the account has")
+            assertNull(view.email)
+            assertFalse(view.resolving)
         }
 
     @Test
@@ -105,13 +135,111 @@ internal class SessionHolderTest : FacadeTest() {
             advanceUntilIdle()
 
             userId = "v"
-            displayName = null
+            profileName = null
             me = { failure(HttpStatusCode.ServiceUnavailable) }
             signIn(app)
 
             val other = app.session.state.get()
             assertTrue(other.signedIn)
             assertNull(other.label, "Ann is not the new account's name")
+        }
+
+    @Test
+    fun theEmailIsTheFirstAddressUnderTheName() =
+        runFacadeTest {
+            val app = signedInApp()
+
+            val view = app.session.state.get()
+            assertEquals("Ann", view.label)
+            assertEquals("ann@example.com", view.email)
+        }
+
+    @Test
+    fun anAddressThatIsTheLabelIsNotRepeatedAsTheEmail() =
+        runFacadeTest {
+            profileName = null
+            handle = null
+            val app = signedInApp()
+
+            val view = app.session.state.get()
+            assertEquals("ann@example.com", view.label)
+            assertNull(view.email)
+        }
+
+    @Test
+    fun theEmailWaitsForTheReadAndAFailedReadLeavesNone() =
+        runFacadeTest {
+            val app =
+                backendApp(meOverride = {
+                    delay(1_000)
+                    failure(HttpStatusCode.ServiceUnavailable)
+                })
+            signIn(app, settle = false)
+            advanceTimeBy(500)
+            runCurrent()
+
+            assertNull(
+                app.session.state
+                    .get()
+                    .email,
+                "nothing to show while the account is read",
+            )
+
+            advanceUntilIdle()
+
+            assertNull(
+                app.session.state
+                    .get()
+                    .email,
+                "a failed read gives no address",
+            )
+        }
+
+    @Test
+    fun aLaterSignInAsSomeoneElseNeverShowsThePreviousEmail() =
+        runFacadeTest {
+            val app = signedInApp()
+            assertEquals(
+                "ann@example.com",
+                app.session.state
+                    .get()
+                    .email,
+            )
+            app.session.signOut()
+            advanceUntilIdle()
+            assertNull(
+                app.session.state
+                    .get()
+                    .email,
+                "a guest has no address",
+            )
+
+            userId = "v"
+            profileName = null
+            me = { failure(HttpStatusCode.ServiceUnavailable) }
+            signIn(app)
+
+            val other = app.session.state.get()
+            assertTrue(other.signedIn)
+            assertNull(other.email, "Ann's address is not the new account's")
+        }
+
+    @Test
+    fun theAddressIsNeverWrittenToBrowserStorageAndTheReadIsNotRepeated() =
+        runFacadeTest {
+            val app = signedInApp()
+            assertEquals(
+                "ann@example.com",
+                app.session.state
+                    .get()
+                    .email,
+            )
+            val stored =
+                listOf(window.localStorage, window.sessionStorage).flatMap { store ->
+                    store.keys().flatMap { key -> listOf(key, store.getItem(key).orEmpty()) }
+                }
+            assertTrue(stored.none { "ann@example.com" in it }, "browser storage holds the address: $stored")
+            assertEquals(1, requests.count { it == "GET /v1/me" }, "the address comes from the one account read")
         }
 
     @Test
@@ -235,6 +363,7 @@ internal class SessionHolderTest : FacadeTest() {
         val view = app.session.state.get()
         assertFalse(view.signedIn)
         assertNull(view.label)
+        assertNull(view.email)
         assertFalse(view.resolving)
         assertFalse(view.signingOut)
     }
@@ -271,9 +400,12 @@ internal class SessionHolderTest : FacadeTest() {
         }
 
     private fun meResponse(): String {
-        val name = displayName?.let { "\"$it\"" } ?: "null"
-        return """{"id":"$userId","display_name":$name,"created_at":"2026-12-01T00:00:00Z","identities":""" +
-            """[{"id":"i","provider":"email","email":"ann@example.com","linked_at":"2026-12-01T00:00:00Z"}],""" +
+        fun quoted(text: String?) = text?.let { "\"$it\"" } ?: "null"
+        val identities =
+            address?.let { """[{"id":"i","provider":"email","email":"$it","linked_at":"2026-12-01T00:00:00Z"}]""" }
+                ?: "[]"
+        return """{"id":"$userId","display_name":"Signup Name","profile_name":${quoted(profileName)},""" +
+            """"handle":${quoted(handle)},"created_at":"2026-12-01T00:00:00Z","identities":$identities,""" +
             """"second_factors":{"authenticator_app":false,"recovery_codes_left":0,"passkeys":0}}"""
     }
 

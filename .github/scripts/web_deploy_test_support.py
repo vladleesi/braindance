@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: MPL-2.0
+# SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 """Local fakes for the web deployment script tests: HTTP servers on 127.0.0.1, a Cloudflare Pages site built from a
 temporary distribution, and a clock that moves only when a script waits. Nothing here reaches the network."""

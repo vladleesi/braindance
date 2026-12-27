@@ -1,8 +1,9 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 package dev.vladleesi.braindanceapp.web
 
 import androidx.lifecycle.viewModelScope
+import dev.vladleesi.braindanceapp.analytics.Analytics
 import dev.vladleesi.braindanceapp.data.games.GameSearchRepo
 import dev.vladleesi.braindanceapp.ui.common.GameCardModel
 import dev.vladleesi.braindanceapp.ui.common.MoreResults
@@ -80,9 +81,10 @@ private fun SearchState.moreResults(): MoreResults = (this as? SearchState.Resul
 @JsExport
 class SearchHolder internal constructor(
     searchRepo: GameSearchRepo,
+    analytics: Analytics = Analytics.None,
 ) {
     private val scope = HolderScope()
-    private val viewModel = scope.viewModel("search") { GameSearchViewModel(searchRepo) }
+    private val viewModel = scope.viewModel("search") { GameSearchViewModel(searchRepo, analytics = analytics) }
     private val text = MutableStateFlow("")
     private val view = DerivedView(text.value to viewModel.state.value, ::toView)
 

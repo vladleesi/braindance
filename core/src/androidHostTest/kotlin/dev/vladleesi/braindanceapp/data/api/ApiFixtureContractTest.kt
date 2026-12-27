@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 package dev.vladleesi.braindanceapp.data.api
 
@@ -64,6 +64,7 @@ class ApiFixtureContractTest {
             gameIds += LINK_ONLY_GAME_IDS
             openEveryGame(gameIds)
             for (giveaway in get("v1/giveaways").jsonArray) get("v1/giveaways/${giveaway.idText()}")
+            get("v1/videos/latest")
             openEveryProfile()
 
             val gameAndGiveawayOperations =
@@ -107,8 +108,10 @@ class ApiFixtureContractTest {
                     "v1/profiles/pixel_moth/games" to listOf("limit" to "101"),
                     "v1/profiles/pixel_moth/wishlist" to listOf("sort" to "list"),
                     "v1/profiles/pixel_moth/lists/3f2a1c4e-8b7d-4e21-9a55-0c1d2e3f4a99" to emptyList(),
+                    "v1/profiles/pixel_moth/lists/12345678" to emptyList(),
                     "v1/profiles/busy_bee" to emptyList(),
                     "v1/profiles/broken_lamp" to emptyList(),
+                    "v1/videos/latest" to listOf("channel" to "other"),
                     "v1/giveaways/abc" to emptyList(),
                     "v1/giveaways/$UNKNOWN_ID" to emptyList(),
                 )
@@ -145,6 +148,13 @@ class ApiFixtureContractTest {
         walk("v1/profiles/pixel_moth/wishlist", listOf("sort" to "release", "limit" to limit))
         walk("v1/profiles/pixel_moth/lists", listOf("limit" to limit))
         walk("v1/profiles/pixel_moth/lists/$listId", listOf("sort" to "list", "limit" to limit))
+        // The first 8 characters open the same list, and its first page names them.
+        val short = listId.take(SHORT_LIST_ID_LENGTH)
+        walk("v1/profiles/pixel_moth/lists/$short", listOf("sort" to "list", "limit" to limit))
+        val first = get("v1/profiles/pixel_moth/lists/$short", listOf("limit" to limit)).jsonObject
+        val listJson = first.getValue("list").jsonObject
+        if (listJson.getValue("id").jsonPrimitive.content != listId) problems += "$short opens another list"
+        if (listJson.getValue("short_id").jsonPrimitive.content != short) problems += "$short is not its short_id"
         get("v1/profiles/quiet_owl")
     }
 
@@ -252,6 +262,7 @@ class ApiFixtureContractTest {
     private companion object {
         const val UNKNOWN_ID = 999_999
         const val MAX_PAGES = 20
+        const val SHORT_LIST_ID_LENGTH = 8
         const val DELIBERATELY_UNKNOWN_REASON = "anniversary"
 
         // The sample adult game, which no list shows: only a link opens it.

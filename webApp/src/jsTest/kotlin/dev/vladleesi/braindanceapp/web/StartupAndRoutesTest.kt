@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 package dev.vladleesi.braindanceapp.web
 
@@ -14,8 +14,8 @@ import dev.vladleesi.braindanceapp.ui.events.EventDateLabel
 import dev.vladleesi.braindanceapp.ui.events.EventStatus
 import dev.vladleesi.braindanceapp.ui.game.GameBadge
 import dev.vladleesi.braindanceapp.ui.game.GameWebsiteType
-import dev.vladleesi.braindanceapp.ui.game.OverviewHighlight
 import dev.vladleesi.braindanceapp.ui.game.RelatedGame
+import dev.vladleesi.braindanceapp.ui.giveaways.GiveawayItemModel
 import dev.vladleesi.braindanceapp.utils.StoreType
 import kotlinx.browser.window
 import kotlinx.coroutines.Dispatchers
@@ -86,6 +86,8 @@ internal class StartupAndRoutesTest : FacadeTest() {
         assertEquals("Appearance", routes.resolve("/settings/appearance")?.settings)
         assertEquals(PageKind.About, routes.resolve("/about")?.kind)
         assertEquals(PageKind.Roadmap, routes.resolve("/roadmap")?.kind)
+        assertEquals(PageKind.Links, routes.resolve("/links")?.kind)
+        assertEquals(PageKind.Links, routes.resolve("/links/")?.kind)
         assertEquals(PageKind.Changelog, routes.resolve("/changelog")?.kind)
         assertEquals(null, routes.resolve("/changelog")?.version)
         assertEquals("0.39.0", routes.resolve("/changelog/0.39.0")?.version)
@@ -101,6 +103,7 @@ internal class StartupAndRoutesTest : FacadeTest() {
         }
         assertEquals("/about", routes.about())
         assertEquals("/roadmap", routes.roadmap())
+        assertEquals("/links", routes.links())
     }
 
     @Test
@@ -328,7 +331,6 @@ internal class StartupAndRoutesTest : FacadeTest() {
         GameWebsiteType.entries.forEach { WebsiteKind.valueOf(it.name) }
         StoreType.entries.forEach { StoreKey.valueOf(it.name) }
         GameBadge.Status.entries.forEach { GameStatusKey.valueOf(it.name) }
-        OverviewHighlight.PlayStyle.entries.forEach { PlayStyleKey.valueOf(it.name) }
         assertEquals(GameKind.entries.size, GameKindKey.entries.size)
     }
 
@@ -376,6 +378,35 @@ internal class StartupAndRoutesTest : FacadeTest() {
             cardDate = EventDateLabel.Today("1:00 PM"),
             startDate = "Dec 1, 2026",
         )
+
+    @Test
+    fun theTwoDayFactsReachTheCards() {
+        assertEquals("2026-12-13", EventCard(eventModel(logoUrl = "").copy(startDateIso = "2026-12-13")).startDateIso)
+        val origins = WebOrigins("http://localhost:8081", "", TEST_WEB)
+        val giveaway = GiveawayItemModel(1, "", "G", "", "1 day", emptyList(), "Game", endsTomorrow = true)
+        assertEquals(true, origins.giveawayCard(giveaway).endsTomorrow)
+        assertEquals(false, origins.giveawayCard(giveaway.copy(endsTomorrow = false)).endsTomorrow)
+    }
+
+    // Owner 2026-12-25: the original logos were 3 MB of Home, so the web asks for the sizes it draws. Both keep the
+    // logo's shape: IGDB crops a square logo at its screenshot sizes.
+    @Test
+    fun anEventsLogoHasTheTwoSizesTheWebDrawsAndNeverTheOriginal() {
+        val upload = "https://images.igdb.com/igdb/image/upload"
+        val logo = EventCard(eventModel(logoUrl = "$upload/t_original/el17u.webp")).logo
+
+        assertEquals("$upload/t_720p/el17u.webp", logo?.src)
+        assertEquals(
+            listOf(
+                ImageSize.EventLogoBig2x to "$upload/t_cover_big_2x/el17u.webp",
+                ImageSize.EventLogoP720 to "$upload/t_720p/el17u.webp",
+            ),
+            logo?.variants?.map { it.size to it.url },
+        )
+        val other = EventCard(eventModel(logoUrl = "https://example.com/show.webp")).logo
+        assertEquals("https://example.com/show.webp", other?.src)
+        assertEquals(0, other?.variants?.size)
+    }
 
     @Test
     fun aCoverHasIgdbsSmallerSizesBesideThe720pOne() {

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 package dev.vladleesi.braindanceapp.data.profile
 
@@ -253,6 +253,62 @@ class ProfileRepositoryTest {
             assertEquals("release", requests.single().query("sort"))
         }
 
+    private suspend fun listWithShortId(shortId: String?): ProfileList? {
+        val field = shortId?.let { ",\"short_id\":$it" }.orEmpty()
+        val day = "\"updated_on\":\"2026-12-02\""
+        reply(HttpStatusCode.OK, ProfileSamples.LIST.replace(day, "$day$field"))
+        return assertIs<ProfileResult.Done<ProfileListResult>>(
+            repository.list("ann_plays", LIST_ID.take(8), LibrarySort.Added, null),
+        ).value.list
+    }
+
+    @Test
+    fun aListsOwnPageGivesItsShortIdWhenTheAnswerNamesTheStartOfItsId() =
+        runTest(dispatcher) {
+            val list = assertNotNull(listWithShortId("\"${LIST_ID.take(8)}\""))
+            assertEquals(LIST_ID, list.id)
+            assertEquals(LIST_ID.take(8), list.shortId)
+            assertEquals(LIST_ID.take(8), list.linkId)
+            // The address asked for is whatever the player opened, here the first 8 characters.
+            assertTrue(
+                requests
+                    .single()
+                    .url.encodedPath
+                    .endsWith("/lists/${LIST_ID.take(8)}"),
+            )
+        }
+
+    @Test
+    fun aShortIdThatIsMissingNullOrNotTheStartOfTheIdIsNeverBelieved() =
+        runTest(dispatcher) {
+            val unreliable =
+                listOf(
+                    null,
+                    "null",
+                    "\"\"",
+                    "\"zzzzzzzz\"",
+                    "\"${LIST_ID.take(7)}\"",
+                    "\"${LIST_ID.take(9)}\"",
+                    "\"${LIST_ID.take(8).uppercase()}\"",
+                    "\"${LIST_ID}\"",
+                    "\"ffffffff\"",
+                    "\" ${LIST_ID.take(7)}\"",
+                )
+            for (shortId in unreliable) {
+                val list = assertNotNull(listWithShortId(shortId), "$shortId")
+                assertNull(list.shortId, "$shortId")
+                assertEquals(LIST_ID, list.linkId, "$shortId: the whole ID the answer names")
+            }
+        }
+
+    @Test
+    fun aListsAddressInACardNeverHasAShortId() =
+        runTest(dispatcher) {
+            reply(HttpStatusCode.OK, ProfileSamples.LISTS)
+            val page = assertIs<ProfileResult.Done<LibraryPage<ProfileList>>>(repository.lists("ann_plays", null)).value
+            assertNull(page.items.single().shortId)
+        }
+
     @Test
     fun everyNotAvailableReasonIsTheSameProblem() =
         runTest(dispatcher) {
@@ -431,3 +487,5 @@ class ProfileRepositoryTest {
         )
     }
 }
+
+private const val LIST_ID = "023d5693-5992-432a-9e19-5ad39c7a76fc"

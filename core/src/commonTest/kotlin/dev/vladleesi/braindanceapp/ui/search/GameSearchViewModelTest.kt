@@ -1,7 +1,8 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 package dev.vladleesi.braindanceapp.ui.search
 
+import dev.vladleesi.braindanceapp.analytics.RecordingAnalytics
 import dev.vladleesi.braindanceapp.data.DataError
 import dev.vladleesi.braindanceapp.data.api.MAX_RETRIES
 import dev.vladleesi.braindanceapp.data.api.REQUEST_TIMEOUT
@@ -36,6 +37,11 @@ class GameSearchViewModelTest : ViewModelTest() {
     /** The search requests the mock backend received, as `query:page`. */
     private val requests = mutableListOf<String>()
 
+    /** What the view model reported to visit counting. */
+    private val analytics = RecordingAnalytics()
+
+    private fun searched(results: String) = "search" to mapOf("results" to results)
+
     private fun viewModel(
         handler: suspend MockRequestHandleScope.(query: String, page: Int) -> HttpResponseData =
             { query, page -> respondJson(page(query, page, count = 20)) },
@@ -56,7 +62,11 @@ class GameSearchViewModelTest : ViewModelTest() {
                 requests += "$query:$page"
                 this.handler(query, page)
             }
-        return GameSearchViewModel(GameSearchRepo(GamesRemote(client)), dispatcher.scheduler.timeSource)
+        return GameSearchViewModel(
+            GameSearchRepo(GamesRemote(client)),
+            dispatcher.scheduler.timeSource,
+            analytics,
+        )
     }
 
     /** A card whose ID encodes the query's length, the page, and its index, so pages never share an ID by accident. */
@@ -426,5 +436,101 @@ class GameSearchViewModelTest : ViewModelTest() {
             assertEquals(GameCardLabel.ReleaseYear(1993), results.games.first().label)
             assertEquals(null, results.games.last().label)
             assertEquals(MoreResults.None, results.more)
+        }
+
+    @Test
+    fun aSearchReportsHowManyResultsItHadInOneOfThreeRanges() =
+        runTest(dispatcher) {
+            val counts = mapOf("none" to 0, "one" to 1, "nine" to 9, "ten" to 10, "full" to 20)
+            val viewModel = viewModel { query, page -> respondJson(page(query, page, count = counts.getValue(query))) }
+            val expected = listOf("0", "1-9", "1-9", "10+", "10+")
+
+            for (query in counts.keys) typeAndWait(viewModel, query)
+
+            assertEquals(expected.map(::searched), analytics.reported)
+        }
+
+    @Test
+    fun theWordsThatWereSearchedForAreNeverReported() =
+        runTest(dispatcher) {
+            val viewModel = viewModel()
+
+            typeAndWait(viewModel, "secret zelda words")
+
+            assertEquals(listOf(searched("10+")), analytics.reported)
+            assertEquals(false, analytics.reported.toString().contains("zelda"))
+        }
+
+    @Test
+    fun aFailedSearchReportsNothingAndTheRetryThatSucceedsReportsOnce() =
+        runTest(dispatcher) {
+            var available = false
+            val viewModel =
+                viewModel { query, page ->
+                    if (available) {
+                        respondJson(
+                            page(query, page, count = 3),
+                        )
+                    } else {
+                        respondJson("{}", HttpStatusCode.BadGateway)
+                    }
+                }
+            typeAndWait(viewModel, "celeste")
+            assertEquals(emptyList(), analytics.reported)
+
+            available = true
+            viewModel.retry()
+            advanceUntilIdle()
+
+            assertEquals(listOf(searched("1-9")), analytics.reported)
+        }
+
+    @Test
+    fun resultsShownAgainFromMemoryAndFurtherPagesReportNothing() =
+        runTest(dispatcher) {
+            val viewModel = viewModel()
+            typeAndWait(viewModel, "doom")
+            analytics.clear()
+
+            viewModel.loadMore()
+            advanceUntilIdle()
+            typeAndWait(viewModel, "doom 2")
+            analytics.clear()
+            viewModel.onQueryChange("doom")
+            advanceUntilIdle()
+
+            assertEquals(emptyList(), analytics.reported, "the next page and the recent search from memory")
+        }
+
+    @Test
+    fun aQueryReplacedDuringTheRequestReportsOnlyTheSearchThatIsShown() =
+        runTest(dispatcher) {
+            val viewModel =
+                viewModel { query, page ->
+                    if (query == "slow") delay(10.seconds)
+                    respondJson(page(query, page, count = if (query == "slow") 15 else 2))
+                }
+            viewModel.onSearch("slow")
+            runCurrent()
+            viewModel.onSearch("fast")
+            advanceUntilIdle()
+
+            assertEquals(listOf(searched("1-9")), analytics.reported, "not the answer of the replaced query")
+        }
+
+    @Test
+    fun aSearchWithoutAnyAnalyticsBehavesAsBefore() =
+        runTest(dispatcher) {
+            val client = mockBackendClient(dispatcher) { respondJson(page("q", 1, count = 2)) }
+            val viewModel = GameSearchViewModel(GameSearchRepo(GamesRemote(client)), dispatcher.scheduler.timeSource)
+
+            typeAndWait(viewModel, "doom")
+
+            assertEquals(
+                2,
+                viewModel.state.value
+                    .titles()
+                    .size,
+            )
         }
 }

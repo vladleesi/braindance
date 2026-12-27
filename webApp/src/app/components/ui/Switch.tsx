@@ -1,7 +1,8 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import type { ButtonHTMLAttributes, Ref } from "react";
 import { classes } from "./classes";
+import "./formControls.css";
 
 export interface SwitchProps
     extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "role" | "aria-checked" | "type" | "onChange" | "children"> {

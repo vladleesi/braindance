@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import type { PageRef } from "braindance";
 import { Suspense, useLayoutEffect } from "react";
@@ -10,7 +10,8 @@ import { EntryProvider, useEntryKey, useLocation, useRouter } from "./RouterCont
 import { TitleReset } from "./title";
 
 /**
- * The page of the current history entry. Each entry renders afresh, with the holders it already has. When the page
+ * The page of the current history entry. Each page renders afresh, with the holders it already has, and the tabs of one
+ * page, such as a profile's, change inside it. When the page
  * cannot be drawn, most often because its code could not load, the shell stays and the page's place says so, with Try
  * again. Another entry, through a link, Back, or Forward, draws normally.
  */
@@ -19,7 +20,7 @@ export function RouteView() {
     const router = useRouter();
     return (
         <>
-            <TitleReset key={location.key} />
+            <TitleReset key={location.pageKey} />
             <ErrorBoundary
                 resetKey={location.key}
                 onError={retryFailedPages}
@@ -35,7 +36,7 @@ export function RouteView() {
                 )}
             >
                 <Suspense fallback={<PageLoading />}>
-                    <EntryProvider key={location.key} entryKey={location.key}>
+                    <EntryProvider key={location.pageKey} entryKey={location.key}>
                         <CurrentPage page={location.page} path={location.path} />
                         <ScrollRestorer />
                     </EntryProvider>

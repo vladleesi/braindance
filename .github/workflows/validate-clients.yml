@@ -95,6 +95,10 @@ jobs:
       ORG_GRADLE_PROJECT_WEB_ENVIRONMENT: production
       ORG_GRADLE_PROJECT_BACKEND_BASE_URL: ${{ github.event_name != 'pull_request' && secrets.BACKEND_BASE_URL || '' }}
       ORG_GRADLE_PROJECT_WEB_APP_URL: ${{ vars.WEB_APP_URL }}
+      # Public identifiers, optional. Pull requests build without them, so a contributor's build counts and reports
+      # nothing. Removing a variable and building again is the off switch.
+      ORG_GRADLE_PROJECT_GA_MEASUREMENT_ID: ${{ github.event_name != 'pull_request' && vars.GA_MEASUREMENT_ID || '' }}
+      ORG_GRADLE_PROJECT_SENTRY_WEB_DSN: ${{ github.event_name != 'pull_request' && vars.SENTRY_WEB_DSN || '' }}
 
     steps:
       - name: Checkout Code
@@ -123,6 +127,13 @@ jobs:
               exit 1
             fi
           done
+          # Visit counting and error reports are optional: without their variables the page has neither.
+          if [ -z "$ORG_GRADLE_PROJECT_GA_MEASUREMENT_ID" ]; then
+            echo "::notice::Repository variable GA_MEASUREMENT_ID is not set, so this build does not count visits."
+          fi
+          if [ -z "$ORG_GRADLE_PROJECT_SENTRY_WEB_DSN" ]; then
+            echo "::notice::Repository variable SENTRY_WEB_DSN is not set, so this build sends no error reports."
+          fi
 
       # The link-preview worker runs on Cloudflare Pages; its tests need only the Node.js the runner provides.
       - name: Test Link Preview Worker
@@ -195,8 +206,45 @@ jobs:
             || fail "index.html must set exactly one content security policy."
           directive() { printf '%s' "$policies" | tr ';' '\n' | sed -n "s/^ *$1 //p"; }
           # Scripts come from this site and from the one inline theme script, allowed by its hash and nothing looser.
-          printf '%s' "$(directive script-src)" | grep -Eqx "'self' 'sha256-[A-Za-z0-9+/]{43}='" \
-            || fail "script-src must stay 'self' plus the theme script's hash."
+          # Google's measurement script may follow, by its path alone and only in a build with a measurement ID: its
+          # host also serves gtm.js, which runs any public Tag Manager container.
+          script_sources="$(directive script-src)"
+          grep -Eqx "'self' 'sha256-[A-Za-z0-9+/]{43}='( https://www\.googletagmanager\.com/gtag/js)?" \
+            <<< "$script_sources" \
+            || fail "script-src must stay 'self' plus the theme script's hash, and at most Google's gtag/js."
+          if [[ "$script_sources" == *googletagmanager* ]]; then
+            [ -n "$ORG_GRADLE_PROJECT_GA_MEASUREMENT_ID" ] || fail "script-src names Google without a measurement ID."
+          else
+            [ -z "$ORG_GRADLE_PROJECT_GA_MEASUREMENT_ID" ] || fail "A measurement ID needs Google's gtag/js in script-src."
+          fi
+          # connect-src: this site, the API, and only the reporting hosts the build's values call for.
+          google_hosts=0
+          sentry_hosts=0
+          api_hosts=0
+          for source in $(directive connect-src); do
+            case "$source" in
+              "'self'") ;;
+              https://www.google-analytics.com | https://region1.google-analytics.com) google_hosts=$((google_hosts + 1)) ;;
+              *) if [[ "$source" =~ ^https://o[0-9]+\.ingest\.de\.sentry\.io$ ]]; then
+                   sentry_hosts=$((sentry_hosts + 1))
+                 elif [[ "$source" =~ ^https://[A-Za-z0-9.-]+(:[0-9]{1,5})?$ ]]; then
+                   api_hosts=$((api_hosts + 1))
+                 else
+                   fail "connect-src may name only this site, the API, Google Analytics and Sentry."
+                 fi ;;
+            esac
+          done
+          [ "$api_hosts" -le 1 ] || fail "connect-src may name at most one origin besides the reporting hosts."
+          if [ -n "$ORG_GRADLE_PROJECT_GA_MEASUREMENT_ID" ]; then
+            [ "$google_hosts" -eq 2 ] || fail "A measurement ID needs exactly Google Analytics' two hosts in connect-src."
+          else
+            [ "$google_hosts" -eq 0 ] || fail "connect-src names Google Analytics without a measurement ID."
+          fi
+          if [ -n "$ORG_GRADLE_PROJECT_SENTRY_WEB_DSN" ]; then
+            [ "$sentry_hosts" -eq 1 ] || fail "A Sentry DSN needs exactly its ingest host in connect-src."
+          else
+            [ "$sentry_hosts" -eq 0 ] || fail "connect-src names Sentry without a DSN."
+          fi
           [ "$(grep -o '<script>' index.html | grep -c .)" -eq 1 ] || fail "index.html must have one inline script."
           [ "$(grep -o '<script' index.html | grep -c .)" -eq 2 ] || fail "index.html must have two scripts in all."
           [ "$(directive style-src)" = "'self'" ] || fail "style-src must stay 'self'."
@@ -245,6 +293,10 @@ jobs:
           ORG_GRADLE_PROJECT_BACKEND_BASE_URL: ''
           ORG_GRADLE_PROJECT_WEB_APP_URL: ''
           ORG_GRADLE_PROJECT_STAGING_WEB_APP_URL: https://app.example.test
+          # Made-up values, so the journeys cover the box and the reports against stubs and never reach Google or Sentry.
+          ORG_GRADLE_PROJECT_STAGING_GA_MEASUREMENT_ID: G-E2E0000000
+          ORG_GRADLE_PROJECT_GA_MEASUREMENT_ID: ''
+          ORG_GRADLE_PROJECT_SENTRY_WEB_DSN: https://00000000000000000000000000000000@o0.ingest.de.sentry.io/0
         run: ./gradlew :webApp:webE2e --stacktrace
 
       - name: Store Web Journey Failures
@@ -300,7 +352,9 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
         with:
-          cache-disabled: ${{ inputs.production || inputs.candidate }}
+          # This job only tests, so it may use cached downloads. A dozen jobs fetching every library at once often failed
+          # to find a plugin. Jobs that build an app to publish or install never do. Only master writes it.
+          cache-read-only: ${{ github.ref != 'refs/heads/master' }}
 
       # The app and test APKs are built before the emulator starts, so Gradle's configuration and compilation never
       # compete with the emulator's boot for the runner's CPUs. When they did, System UI on the API 36 image failed to
@@ -380,7 +434,9 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
         with:
-          cache-disabled: ${{ inputs.production || inputs.candidate }}
+          # This job only tests, so it may use cached downloads. A dozen jobs fetching every library at once often failed
+          # to find a plugin. Jobs that build an app to publish or install never do. Only master writes it.
+          cache-read-only: ${{ github.ref != 'refs/heads/master' }}
 
       - name: Build Shared iOS Framework
         run: ./gradlew :shared:linkDebugFrameworkIosSimulatorArm64 --stacktrace

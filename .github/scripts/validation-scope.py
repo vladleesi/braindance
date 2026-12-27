@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: MPL-2.0
+# SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 """Select validation jobs. Only known non-build inputs may skip client builds."""
 
@@ -32,8 +32,7 @@ def main():
     if not full:
         # The PR checkout is the test merge commit. Include both sides of renames.
         paths = git("diff", "--no-renames", "--name-only", "-z", base, "HEAD").split(b"\0")[:-1]
-        full = any(not (prose_only(path) or path.startswith((b"landing/", b"docs/agent-guidance/")))
-                   for path in paths)
+        full = any(not (prose_only(path) or path.startswith(b"docs/agent-guidance/")) for path in paths)
     if not full and os.environ["GITHUB_EVENT_NAME"] == "push":
         # A docs push cannot turn a failed or cancelled client build green.
         repo = os.environ["GITHUB_REPOSITORY"]
@@ -44,11 +43,8 @@ def main():
                        for run in runs)
         skip_codeql = (not full and ref.startswith("refs/heads/release/") and bool(paths)
                        and all(prose_only(path) for path in paths))
-    landing = ref == "refs/heads/master" and os.environ["GITHUB_EVENT_NAME"] == "workflow_dispatch" and (
-        os.environ.get("DEPLOY_LANDING") == "true")
     publish = False
     if ref == "refs/heads/master" and os.environ["GITHUB_EVENT_NAME"] == "push" and known_base:
-        landing = bool(git("diff", "--name-only", "-z", base, "HEAD", "--", "landing/"))
         old = git("show", f"{base}:version.xcconfig")
         new = Path("version.xcconfig").read_bytes()
         if old != new:
@@ -67,7 +63,7 @@ def main():
     first = re.search(r"^## (.+)$", Path("CHANGELOG.md").read_text(), re.M) if candidate else None
     review = candidate and (not first or first[1] != "Unreleased")
     with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-        print(f"clients={str(full).lower()}", f"publish={str(publish).lower()}", f"landing={str(landing).lower()}",
+        print(f"clients={str(full).lower()}", f"publish={str(publish).lower()}",
               f"skip_codeql={str(skip_codeql).lower()}", f"review={str(review).lower()}", sep="\n", file=output)
 
 

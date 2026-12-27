@@ -1,44 +1,73 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
-import "../ui/shimmer.css";
 import "./detail.css";
-import { type ReactNode, useId } from "react";
+import { type ReactNode, useId, useRef } from "react";
+import { type LinkKind, linkKind } from "../../analytics/linkOpens";
+import { PageHeading } from "../../router/PageHeading";
 import { strings } from "../../strings";
 import { BackLink, usePhoneLayout } from "../browse/PageParts";
-import { type Crumb, CrumbRow } from "../ui/Breadcrumb";
+import { Breadcrumb, type Crumb } from "../ui/Breadcrumb";
 import { classes } from "../ui/classes";
 import { Icon } from "../ui/Icon";
 import { Skeleton } from "../ui/Skeleton";
 import { ExternalLink } from "../ui/TextLink";
+import { useStickyRail } from "../ui/useStickyRail";
 
-/** The Ink band at the top of a giveaway's or an event's page, the same in both themes. */
-export function DetailHero({ className, children }: { className?: string; children: ReactNode }) {
-    return (
-        <div className={classes("bd-detail-hero", className)}>
-            <div className="bd-detail-hero__inner">{children}</div>
-        </div>
-    );
-}
-
-/** The hero's top row: the trail and Share on desktop, Back and Share on phones. */
-export function HeroTop({ crumbs, share }: { crumbs: Crumb[]; share?: ReactNode }) {
+/**
+ * The top of an event's or a giveaway's page, in the theme's colours, with a line at its end. Phones show Back and
+ * Share in a row, then the [art], then [tags], the title, [facts] and [action]. From 600px the art stands beside the
+ * text, or above it where both do not fit, and the text column starts with the trail, parents only, and ends with the
+ * action and Share side by side. Share stays out of the row on phones, and the action is the page's one sliced button,
+ * if it has one.
+ */
+export function ArtHero({
+    variant,
+    crumbs,
+    share,
+    art,
+    tags,
+    title,
+    facts,
+    action,
+}: {
+    variant: "event" | "giveaway";
+    crumbs: Crumb[];
+    share?: ReactNode;
+    art: ReactNode;
+    tags?: ReactNode;
+    title: string;
+    facts?: ReactNode;
+    action?: ReactNode;
+}) {
     const phone = usePhoneLayout();
-    if (!phone) return <CrumbRow className="bd-detail-top" items={crumbs} onHero action={share} />;
     return (
-        <div className="bd-detail-top">
-            <BackLink />
-            {share}
+        <div className={classes("bd-detail-hero", `bd-detail-hero--${variant}`)}>
+            <div className="bd-detail-hero__inner">
+                {phone && (
+                    <div className="bd-detail-top">
+                        <BackLink />
+                        {share}
+                    </div>
+                )}
+                <div className="bd-detail-lead">
+                    {art}
+                    <div className="bd-detail-lead__text">
+                        {!phone && <Breadcrumb items={crumbs} hideCurrent />}
+                        {tags && <div className="bd-hero-tags">{tags}</div>}
+                        <PageHeading className="bd-detail-title">{title}</PageHeading>
+                        {facts}
+                        {phone
+                            ? action
+                            : (action || share) && (
+                                  <div className="bd-detail-actions-row">
+                                      {action}
+                                      {share}
+                                  </div>
+                              )}
+                    </div>
+                </div>
+            </div>
         </div>
-    );
-}
-
-/** An outlined label on the hero, such as a status or "Free", with the live dot when [live]. */
-export function HeroTag({ children, live = false }: { children: ReactNode; live?: boolean }) {
-    return (
-        <span className="bd-hero-tag">
-            {live && <span className="bd-live-dot" aria-hidden="true" />}
-            {children}
-        </span>
     );
 }
 
@@ -63,27 +92,21 @@ export function HeroFacts({ facts, ruled = false }: { facts: Fact[]; ruled?: boo
 }
 
 /**
- * The page under the hero: the main column and, on desktop, the side rail, then [after] across the page's full width,
- * such as a shelf of other games.
+ * The page under the hero: the main column and, on desktop, the side column. From 1012px a side column that fits the
+ * window stays in view while the main one scrolls. Under that width it is under the text, and on a phone it is in the
+ * main column.
  */
-export function DetailBody({
-    main,
-    aside,
-    after,
-    busy = false,
-    className,
-}: {
-    main: ReactNode;
-    aside?: ReactNode;
-    after?: ReactNode;
-    busy?: boolean;
-    className?: string;
-}) {
+export function DetailBody({ main, aside, className }: { main: ReactNode; aside?: ReactNode; className?: string }) {
+    const rail = useRef<HTMLElement>(null);
+    useStickyRail(rail, aside != null);
     return (
-        <div className={classes("bd-detail-body", className)} aria-busy={busy || undefined}>
+        <div className={classes("bd-detail-body", className)}>
             <div className="bd-detail-main">{main}</div>
-            {aside && <aside className="bd-detail-aside">{aside}</aside>}
-            {after && <div className="bd-detail-after">{after}</div>}
+            {aside && (
+                <aside ref={rail} className="bd-detail-aside bd-detail-aside--sticky">
+                    {aside}
+                </aside>
+            )}
         </div>
     );
 }
@@ -128,10 +151,10 @@ export function RailCard({ title, className, children }: { title: string; classN
     );
 }
 
-/** A filled link out of the app with an arrow, such as a store. [href] comes from Kotlin. */
-export function PillLink({ href, children }: { href: string; children: ReactNode }) {
+/** A filled link out of the app with an arrow, such as a store. [href] comes from Kotlin, and [kind] says what it is. */
+export function PillLink({ href, kind, children }: { href: string; kind: LinkKind; children: ReactNode }) {
     return (
-        <ExternalLink href={href} className="bd-pill-link">
+        <ExternalLink href={href} className="bd-pill-link" {...linkKind(kind)}>
             {children}
         </ExternalLink>
     );
@@ -156,17 +179,27 @@ export function PlayGlyph({ size }: { size: number }) {
     );
 }
 
-/** A loading hero in the shape of the loaded one: Ink with placeholders for the image, the title, and the facts. */
-export function HeroSkeleton({ art }: { art: "cover" | "art" }) {
+/**
+ * A loading hero in the shape of the loaded one: placeholders for the art, the trail, the title, the facts and
+ * the button, so nothing moves when the page arrives. A giveaway's art is 460 by 215.
+ */
+export function HeroSkeleton({ giveaway = false }: { giveaway?: boolean }) {
+    const phone = usePhoneLayout();
     return (
-        <div className={classes("bd-detail-hero", "bd-detail-hero--skeleton", `bd-detail-hero--${art}-art`)}>
+        <div className="bd-detail-hero bd-detail-hero--skeleton">
             <div className="bd-detail-hero__inner">
-                <div className="bd-detail-top">
-                    <Skeleton className="bd-detail-skeleton__crumbs" />
-                </div>
+                {phone && (
+                    <div className="bd-detail-top">
+                        <Skeleton className="bd-detail-skeleton__crumbs" />
+                    </div>
+                )}
                 <div className="bd-detail-lead">
-                    <Skeleton className={`bd-detail-skeleton__art bd-detail-skeleton__art--${art}`} />
+                    <Skeleton
+                        className={classes("bd-detail-skeleton__art", giveaway && "bd-detail-skeleton__art--giveaway")}
+                    />
                     <div className="bd-detail-lead__text">
+                        {!phone && <Skeleton className="bd-detail-skeleton__crumbs" />}
+                        <Skeleton className="bd-detail-skeleton__tags" />
                         <Skeleton className="bd-detail-skeleton__title" />
                         <Skeleton className="bd-detail-skeleton__facts" />
                         <Skeleton className="bd-detail-skeleton__action" />

@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MPL-2.0 */
+/* SPDX-License-Identifier: LicenseRef-All-Rights-Reserved */
 
 /* Layout for Storybook's design-system pages only. The app never imports this file. */
 
@@ -167,4 +167,10 @@
     .sb-motion {
         transition: none;
     }
+}
+
+/* BD at the size of an error page. */
+.sb-mascot {
+    width: 160px;
+    height: 160px;
 }

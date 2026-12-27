@@ -1,9 +1,8 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
-import "../ui/shimmer.css";
 import "./gameHero.css";
 import type { GameBadgeView, GamePage, GameScreen, VersionChip } from "braindance";
-import { type ReactNode, type SyntheticEvent, useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Link } from "../../router/Link";
 import { PageHeading } from "../../router/PageHeading";
 import { strings } from "../../strings";
@@ -13,14 +12,16 @@ import { useMediaQuery } from "../shell/useMediaQuery";
 import { Breadcrumb, type Crumb } from "../ui/Breadcrumb";
 import { CoverPicture } from "../ui/CoverCard";
 import { classes } from "../ui/classes";
-import { useImageFailures } from "../ui/FallbackImage";
 import { FallbackPlate } from "../ui/FallbackPlate";
 import { imageSrc, imageSrcSet } from "../ui/images";
 import { Skeleton } from "../ui/Skeleton";
+import { Tag } from "../ui/Tag";
+import { gameStrings } from "./detailStrings";
 import { GameRow } from "./GameRow";
 import { HeroEditions } from "./HeroEditions";
-import { type PicturePlacement, placePicture } from "./heroPicture";
+import { PICTURE_MAX_WIDTH, type PicturePlacement } from "./heroPicture";
 import { MoreToggle } from "./MoreToggle";
+import type { HeroPicture } from "./useHeroPicture";
 
 /** How many platforms show before "+N more" opens the rest. */
 const PLATFORMS_SHOWN = 3;
@@ -32,13 +33,16 @@ const LONG_TITLE_LENGTH = 40;
 const SCORES_UNDER_COVER_QUERY = "(min-width: 80em)";
 
 /**
- * A game's hero: the key art across the top with the cover reaching up into it, the trail, the title, the date and
- * developer, the editions, your row, the platforms and genres, and the scores. A game without key art, or whose art
- * cannot be shown, closes the hero up on plain Ink. The apps and a computer draw the same parts in the same order, and
- * a phone puts Back and Share over the picture and the cover beside the title.
+ * A game's hero in the theme's colours: the key art as a plate across the top with the cover standing on it, and under
+ * it, on the page's own colour, the trail, the title, the date and developer, the editions, your row, the platforms and
+ * genres, and the scores. Nothing is printed on the picture. A game without key art, or whose art cannot be shown,
+ * closes the hero up. The apps and a computer draw the same parts in the same order, and a phone puts Back and Share
+ * over the picture, each on its own plate, and the cover beside the title. It stands in an element with the class
+ * `bd-game-page`, which holds its sizes.
  */
 export function GameHero({
     game,
+    picture,
     crumbs,
     share,
     screen,
@@ -46,6 +50,7 @@ export function GameHero({
     onSelectVersion,
 }: {
     game: GamePage;
+    picture: HeroPicture;
     crumbs: Crumb[];
     share?: ReactNode;
     screen: GameScreen;
@@ -55,17 +60,12 @@ export function GameHero({
 }) {
     const phone = usePhoneLayout();
     const scoresUnderCover = useMediaQuery(SCORES_UNDER_COVER_QUERY);
-    const tries = useImageFailures(game.backdrop ? imageSrc(game.backdrop) : "");
-    const art = game.backdrop && !tries.failed ? game.backdrop : null;
+    const { art, placement } = picture;
     const srcSet = art ? imageSrcSet(art) : undefined;
-    const { band, placement, onLoad } = usePicturePlacement(art ? imageSrc(art) : "", phone);
-    // Until the picture has loaded the hero keeps its place, as most pictures fit. One that does not fit closes the
-    // hero up as a failed one does.
-    const picture = art && placement?.mode !== "none" ? art : null;
     const tags = heroTags(game.badges);
     const origin = game.origin && (
         <span className="bd-game-origin">
-            {strings.game.relation[game.origin.relation.name](strings.game.kinds[game.origin.kind.name])}
+            {gameStrings.relation[game.origin.relation.name](gameStrings.kinds[game.origin.kind.name])}
             <Link to={game.origin.path}>{game.origin.gameName}</Link>
         </span>
     );
@@ -81,36 +81,36 @@ export function GameHero({
         </div>
     );
     return (
-        <div className={classes("bd-game-hero", picture && "bd-game-hero--picture")}>
+        <div className="bd-game-hero">
             {art && (
                 <div
-                    ref={band}
+                    ref={picture.band}
                     // A picture that does not fit keeps its band measured, so a wider window can show it again.
-                    className={classes("bd-game-hero__band", !picture && "bd-game-hero__band--off")}
+                    className={classes("bd-game-hero__band", !picture.shown && "bd-game-hero__band--off")}
                     aria-hidden="true"
                 >
                     <div
                         className={classes(
                             "bd-game-hero__picture",
                             placement && `bd-game-hero__picture--${placement.mode}`,
-                            placement?.fadeLeft && "bd-game-hero__picture--fade-left",
-                            placement?.fadeRight && "bd-game-hero__picture--fade-right",
+                            placement?.capped && "bd-game-hero__picture--capped",
                         )}
                         style={placement ? boxStyle(placement) : undefined}
                     >
                         <img
-                            key={tries.attempt}
+                            key={picture.attempt}
                             className="bd-game-hero__art"
                             src={imageSrc(art)}
                             srcSet={srcSet}
-                            sizes={srcSet ? "min(100vw, 1920px)" : undefined}
+                            sizes={srcSet ? `min(100vw, ${PICTURE_MAX_WIDTH}px)` : undefined}
                             alt=""
                             // The page's largest image, so the browser fetches it first.
                             fetchPriority="high"
                             decoding="async"
-                            style={placement ? artStyle(placement) : undefined}
-                            onLoad={onLoad}
-                            onError={tries.fail}
+                            // A picture that does not fit stays hidden. A visible child would show through its hidden band.
+                            style={placement && placement.mode !== "none" ? artStyle(placement) : undefined}
+                            onLoad={picture.onLoad}
+                            onError={picture.onError}
                         />
                     </div>
                 </div>
@@ -130,13 +130,11 @@ export function GameHero({
                     <div className="bd-game-hero__main">
                         <div className="bd-game-hero__head">
                             <div className="bd-game-hero__headline">
-                                {!phone && <Breadcrumb items={crumbs} onHero hideCurrent />}
+                                {!phone && <Breadcrumb items={crumbs} hideCurrent />}
                                 {tags.length > 0 && (
                                     <div className="bd-game-tags">
                                         {tags.map((tag) => (
-                                            <span key={tag} className="bd-game-tag bd-slant">
-                                                <span className="bd-slant__text">{tag}</span>
-                                            </span>
+                                            <Tag key={tag}>{tag}</Tag>
                                         ))}
                                     </div>
                                 )}
@@ -161,38 +159,12 @@ export function GameHero({
     );
 }
 
-/**
- * Where the picture goes in the hero's band, by the hero scaling guide: measured from the loaded file and the band's
- * size, and again when the window changes. Until the picture loads there is no placement and the image stays hidden. A
- * retry's new image reports its own load.
- */
-function usePicturePlacement(source: string, phone: boolean) {
-    const band = useRef<HTMLDivElement>(null);
-    const [natural, setNatural] = useState<{ source: string; width: number; height: number } | null>(null);
-    const [size, setSize] = useState<{ width: number; height: number } | null>(null);
-    const hasArt = source !== "";
-    useLayoutEffect(() => {
-        const element = band.current;
-        if (!element || !hasArt) return;
-        const measure = () => setSize({ width: element.clientWidth, height: element.clientHeight });
-        measure();
-        // Every browser the app supports has it. The guard is for test runners without one.
-        const observer = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(measure);
-        observer?.observe(element);
-        return () => observer?.disconnect();
-    }, [hasArt]);
-    const onLoad = (event: SyntheticEvent<HTMLImageElement>) => {
-        const image = event.currentTarget;
-        setNatural({ source, width: image.naturalWidth, height: image.naturalHeight });
-    };
-    const loaded = natural?.source === source ? natural : null;
-    const placement: PicturePlacement | null =
-        loaded && size ? placePicture(size.width, size.height, loaded.width, loaded.height, phone) : null;
-    return { band, placement, onLoad };
-}
-
 function boxStyle(placement: PicturePlacement) {
-    return { left: `${placement.boxLeft}px`, width: `${placement.boxWidth}px` };
+    return {
+        left: `${placement.boxLeft}px`,
+        width: `${placement.boxWidth}px`,
+        height: `${placement.boxHeight}px`,
+    };
 }
 
 function artStyle(placement: PicturePlacement) {
@@ -205,14 +177,14 @@ function artStyle(placement: PicturePlacement) {
     };
 }
 
-/** The cover, or its space in Ink when the game has none, as adult games never do. */
+/** The cover, or a plate in its place when the game has none, as adult games never do. */
 function GameCover({ game }: { game: GamePage }) {
     if (!game.cover) return <FallbackPlate seed={String(game.id)} className="bd-game-cover" />;
     return (
         <CoverPicture
             image={game.cover}
             plateSeed={String(game.id)}
-            sizes="(width < 22.5em) 96px, (width < 48em) 112px, (width < 56.25em) 150px, (width < 80em) 180px, 204px"
+            sizes="(width < 22.5em) 96px, (width < 37.5em) 112px, (width < 56.25em) 150px, (width < 80em) 180px, 204px"
             className="bd-game-cover"
             alt={`${game.name} cover`}
             width={204}
@@ -225,8 +197,8 @@ function GameCover({ game }: { game: GamePage }) {
 /** The labels over the title: adult, and a development or store status such as Early access. */
 function heroTags(badges: GameBadgeView[]): string[] {
     return badges.flatMap((badge) => {
-        if (badge.kind.name === "Adult") return [strings.game.badges.Adult];
-        if (badge.kind.name === "Status" && badge.status) return [strings.game.badges[badge.status.name]];
+        if (badge.kind.name === "Adult") return [gameStrings.badges.Adult];
+        if (badge.kind.name === "Status" && badge.status) return [gameStrings.badges[badge.status.name]];
         return [];
     });
 }
@@ -262,7 +234,7 @@ function Strap({
     );
 }
 
-/** The platforms as text, and the genres as outlined chips, in one wrapping row. Keyed by the edition, it starts closed. */
+/** The platforms as text, and the genres as outline tags, in one wrapping row. Keyed by the edition, it starts closed. */
 function Facts({ platformNames, genres }: { platformNames: string[]; genres: GamePage["genres"] }) {
     if (platformNames.length === 0 && genres.length === 0) return null;
     return (
@@ -271,9 +243,7 @@ function Facts({ platformNames, genres }: { platformNames: string[]; genres: Gam
             {genres.length > 0 && (
                 <div className="bd-game-genres">
                     {genres.map((genre) => (
-                        <span key={genre.id} className="bd-game-genre">
-                            {genre.name}
-                        </span>
+                        <Tag key={genre.id}>{genre.name}</Tag>
                     ))}
                 </div>
             )}
@@ -315,9 +285,9 @@ function Scores({ badges }: { badges: GameBadgeView[] }) {
         <div className="bd-game-scores">
             {scores.map((badge) => (
                 <div key={badge.kind.name} className="bd-game-score">
-                    <span className="bd-game-score__value">{badge.score}</span>
+                    <span className="bd-numeral bd-game-score__value">{badge.score}</span>
                     <span className="bd-game-score__label">
-                        {badge.kind.name === "CriticScore" ? strings.game.criticScore : strings.game.playerScore}
+                        {badge.kind.name === "CriticScore" ? gameStrings.criticScore : gameStrings.playerScore}
                     </span>
                 </div>
             ))}

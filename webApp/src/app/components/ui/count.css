@@ -1,0 +1,28 @@
+/* SPDX-License-Identifier: LicenseRef-All-Rights-Reserved */
+
+/* A count beside a title: "33 games" with the number as a numeral. It loads with the page's base styles. */
+
+.bd-count {
+    font-size: 0.875rem;
+    color: var(--bd-muted);
+}
+
+.bd-count > .bd-numeral {
+    margin-inline-end: 2px;
+    font-size: 1.25rem;
+    color: var(--bd-text);
+}
+
+@media (width < 37.5em) {
+    .bd-count {
+        font-size: 0.8125rem;
+    }
+
+    .bd-count > .bd-numeral {
+        font-size: 1rem;
+    }
+}
+
+.bd-count--place {
+    visibility: hidden;
+}

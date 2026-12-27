@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: MPL-2.0
+# SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 """[D3] Exercise the Pages rollback against a local fake of the Cloudflare API and of the live site."""
 

@@ -1,14 +1,14 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
-import type { ReactNode } from "react";
 import { strings } from "../../strings";
 import { classes } from "../ui/classes";
 import { Icon, type IconName } from "../ui/Icon";
 import { Tag } from "../ui/Tag";
 import { TextLink } from "../ui/TextLink";
 import { SoonTag } from "./PageParts";
+import "./comingSoon.css";
 
-function IconTile({ name, large = false }: { name: IconName; large?: boolean }) {
+export function IconTile({ name, large = false }: { name: IconName; large?: boolean }) {
     return (
         <span className={classes("bd-icon-tile", large && "bd-icon-tile--large")} aria-hidden="true">
             <Icon name={name} size={large ? 26 : 22} strokeWidth={1.7} />
@@ -54,7 +54,7 @@ export function SoonRow({ icon, title, description }: { icon: IconName; title: s
                 <span className="bd-soon-row__title">{title}</span>
                 <span className="bd-soon-row__description">{description}</span>
             </span>
-            <Tag size="xs">{strings.soon.short}</Tag>
+            <Tag size="sm">{strings.soon.short}</Tag>
         </li>
     );
 }
@@ -72,36 +72,5 @@ export function FeatureCard({ icon, title, description }: { icon: IconName; titl
                 <p className="bd-feature-card__description">{description}</p>
             </div>
         </li>
-    );
-}
-
-/**
- * The large panel in the space a feature will take, such as the release calendar's agenda or an empty search: a
- * large icon, an optional pill, the title, a line, and an optional action.
- */
-export function Panel({
-    icon,
-    title,
-    description,
-    soon = false,
-    action,
-    headingLevel = 2,
-}: {
-    icon: IconName;
-    title: string;
-    description: string;
-    soon?: boolean;
-    action?: ReactNode;
-    headingLevel?: 2 | 3;
-}) {
-    const Heading = headingLevel === 2 ? "h2" : "h3";
-    return (
-        <div className="bd-panel">
-            <IconTile name={icon} large />
-            {soon && <SoonTag />}
-            <Heading className="bd-panel__title">{title}</Heading>
-            <p className="bd-panel__text">{description}</p>
-            {action}
-        </div>
     );
 }

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 package dev.vladleesi.braindanceapp.ui
 
@@ -26,6 +26,12 @@ import dev.vladleesi.braindanceapp.ui.account.SavingDialogLightPreview
 import dev.vladleesi.braindanceapp.ui.account.SavingDialogPreview
 import dev.vladleesi.braindanceapp.ui.account.UncheckedDialogLightPreview
 import dev.vladleesi.braindanceapp.ui.account.UncheckedDialogPreview
+import dev.vladleesi.braindanceapp.ui.auth.SignInChooseUsernameLightPreview
+import dev.vladleesi.braindanceapp.ui.auth.SignInChooseUsernamePreview
+import dev.vladleesi.braindanceapp.ui.auth.SignInCreateAccountLightPreview
+import dev.vladleesi.braindanceapp.ui.auth.SignInCreateAccountPreview
+import dev.vladleesi.braindanceapp.ui.auth.SignInUsernameProblemLightPreview
+import dev.vladleesi.braindanceapp.ui.auth.SignInUsernameProblemPreview
 import dev.vladleesi.braindanceapp.ui.components.AppDialogLightPreview
 import dev.vladleesi.braindanceapp.ui.components.AppDialogPreview
 import dev.vladleesi.braindanceapp.ui.library.CollectionPickerContentLightPreview
@@ -96,6 +102,12 @@ class PreviewsRenderTest {
             "AccountPasswordPreview" to { AccountPasswordPreview() },
             "AccountStepUpPreview" to { AccountStepUpPreview() },
             "AccountNewRecoveryCodesPreview" to { AccountNewRecoveryCodesPreview() },
+            "SignInCreateAccountPreview" to { SignInCreateAccountPreview() },
+            "SignInCreateAccountLightPreview" to { SignInCreateAccountLightPreview() },
+            "SignInUsernameProblemPreview" to { SignInUsernameProblemPreview() },
+            "SignInUsernameProblemLightPreview" to { SignInUsernameProblemLightPreview() },
+            "SignInChooseUsernamePreview" to { SignInChooseUsernamePreview() },
+            "SignInChooseUsernameLightPreview" to { SignInChooseUsernameLightPreview() },
         )
 
     @Test

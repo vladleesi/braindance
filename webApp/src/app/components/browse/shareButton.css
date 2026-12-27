@@ -1,0 +1,13 @@
+/* SPDX-License-Identifier: LicenseRef-All-Rights-Reserved */
+
+/* The Share button of a page's title row, from 600px: 40px high with its icon at 16px, as every board draws it. */
+
+.bd-share--title > .bd-button {
+    min-height: 40px;
+    padding-inline: 14px 16px;
+}
+
+.bd-share--title > .bd-button svg {
+    width: 16px;
+    height: 16px;
+}

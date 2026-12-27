@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 // Views with the shape the profile part of the Kotlin facade gives: a profile page, its cards and results, and the
 // settings of the Public profile part. Plain data with no test runner in it, so Storybook draws them as the tests do.
@@ -111,6 +111,7 @@ export function userView(overrides: Partial<Record<keyof UserView, unknown>> = {
         statuses: [],
         status: null,
         results: userResults([userCard(5, { status: { name: "Playing" } })]),
+        wishlistResults: userResults([userCard(4)]),
         listResults: userListResults([userListCard(USER_LIST_ID, "Detective stories")]),
         listPhase: UserListPhase.None,
         listName: null,

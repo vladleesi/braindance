@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -6,10 +6,11 @@ import { ErrorKind, LibrarySortKey, LoadStatus, MoreKind, UserListPhase, UserPha
 import { describe, expect, it } from "vitest";
 import { userStrings } from "../components/profile/userStrings";
 import { strings } from "../strings";
+import { getCount } from "../testing/counts";
 import { fakeApp, sessionView } from "../testing/fakes";
 import { media } from "../testing/media";
 import { USER_LIST_ID, userCard, userListCard, userListResults, userResults, userView } from "../testing/profileFakes";
-import { renderApp } from "../testing/render";
+import { nextPopState, renderApp } from "../testing/render";
 
 function main() {
     return within(screen.getByRole("main"));
@@ -128,6 +129,21 @@ describe("A public profile", () => {
         await waitFor(() => expect(document.title).toBe(`${userStrings.notAvailableTitle}${strings.titleSuffix}`));
     });
 
+    it("never puts the asked-for handle in an attribute, a title or a link of a page that is not available", async () => {
+        await open(
+            "/u/someone_private",
+            userView({ phase: UserPhase.NotAvailable, name: null, handle: "someone_private" }),
+        );
+        for (const element of document.querySelectorAll("*")) {
+            for (const attribute of element.getAttributeNames()) {
+                expect(element.getAttribute(attribute), `${element.tagName} ${attribute}`).not.toContain(
+                    "someone_private",
+                );
+            }
+        }
+        expect(document.title).not.toContain("someone_private");
+    });
+
     it("says why a read failed and reads again on Try again", async () => {
         const fake = await open("/u/pixel_moth", userView({ phase: UserPhase.Failed, error: ErrorKind.RateLimited }));
         expect(main().getByText(strings.errors.RateLimited)).toBeTruthy();
@@ -150,6 +166,31 @@ describe("A public profile", () => {
 });
 
 describe("The Games, Wishlist, and Lists tabs", () => {
+    it("change only what is under them: the header, the tabs, and the focus stay, and nothing opens again", async () => {
+        const fake = await open("/u/pixel_moth");
+        const heading = screen.getByRole("heading", { level: 1 });
+        const nav = screen.getByRole("navigation", { name: userStrings.tabsNav });
+        const games = within(nav).getByRole("link", { name: /Games/ });
+
+        await userEvent.click(games);
+        await waitFor(() => expect(games.getAttribute("aria-current")).toBe("page"));
+        expect(window.location.pathname).toBe("/u/pixel_moth/games");
+        expect(main().getByRole("list", { name: userStrings.gamesHeading })).toBeTruthy();
+        expect(screen.getByRole("heading", { level: 1 })).toBe(heading);
+        expect(screen.getByRole("navigation", { name: userStrings.tabsNav })).toBe(nav);
+        expect(document.activeElement).toBe(games);
+        expect(document.title).toBe(`${userStrings.pageTitle("Pixel Moth")}${strings.titleSuffix}`);
+        expect(fake.app.openUser).toHaveBeenCalledTimes(1);
+        expect(fake.users[0]?.show.mock.lastCall?.map((value) => value?.name ?? value)).toEqual(["Games", false]);
+
+        const popped = nextPopState();
+        act(() => window.history.back());
+        await popped;
+        await waitFor(() => expect(games.getAttribute("aria-current")).toBeNull());
+        expect(fake.users[0]?.show.mock.lastCall?.map((value) => value?.name ?? value)).toEqual(["Overview", true]);
+        expect(fake.users[0]?.dispose).not.toHaveBeenCalled();
+    });
+
     it("filters by status with radios, and leaves the page to Kotlin to reload", async () => {
         const fake = await open(
             "/u/pixel_moth/games",
@@ -197,7 +238,7 @@ describe("The Games, Wishlist, and Lists tabs", () => {
     });
 
     it("says so when a status or the wishlist has no games, and offers Try again when a read failed", async () => {
-        await open("/u/pixel_moth/wishlist", userView({ results: userResults([]) }));
+        await open("/u/pixel_moth/wishlist", userView({ wishlistResults: userResults([]) }));
         expect(main().getByText(userStrings.emptyWishlist)).toBeTruthy();
         cleanup();
         const fake = await open(
@@ -210,7 +251,7 @@ describe("The Games, Wishlist, and Lists tabs", () => {
 
     it("says where a game stands only on the Games tab, never on the wishlist or a list", async () => {
         const standing = userCard(1, { status: { name: "Playing" }, releaseText: "2025" });
-        await open("/u/pixel_moth/wishlist", userView({ results: userResults([standing]) }));
+        await open("/u/pixel_moth/wishlist", userView({ wishlistResults: userResults([standing]) }));
         expect(main().queryByText(strings.libraryNotice.status.Playing)).toBeNull();
         cleanup();
         await open("/u/pixel_moth/games", userView({ results: userResults([standing]) }));
@@ -218,7 +259,7 @@ describe("The Games, Wishlist, and Lists tabs", () => {
     });
 
     it("sorts the wishlist with no status chips", async () => {
-        const fake = await open("/u/pixel_moth/wishlist", userView({ results: userResults([userCard(1)]) }));
+        const fake = await open("/u/pixel_moth/wishlist", userView({ wishlistResults: userResults([userCard(1)]) }));
         expect(main().queryByRole("radiogroup")).toBeNull();
         await userEvent.click(main().getByRole("button", { name: /Sort/ }));
         await userEvent.click(screen.getByRole("option", { name: userStrings.sortName }));
@@ -270,7 +311,7 @@ describe("One list inside a profile", () => {
         const title = screen.getAllByRole("heading", { level: 1 });
         expect(title).toHaveLength(1);
         expect(title[0]?.textContent).toBe("Detective stories");
-        expect(main().getByText("9 games")).toBeTruthy();
+        expect(getCount("9 games")).toBeTruthy();
         expect(main().getByText("Slow burns and sharp writing.")).toBeTruthy();
         expect(main().getByText(userStrings.listBy, { exact: false })).toBeTruthy();
         // The trail and the owner row both link to the profile.
@@ -284,6 +325,26 @@ describe("One list inside a profile", () => {
         expect(main().queryByRole("button", { name: /Sort/ })).toBeNull();
         expect(main().queryByText(userStrings.listsHeading)).toBeNull();
         expect(main().getByText(userStrings.readOnly("Pixel Moth"))).toBeTruthy();
+    });
+
+    it("opens a list by the first 8 characters of its ID, keeps that address, and leaves Back and Forward to the router", async () => {
+        const short = USER_LIST_ID.slice(0, 8);
+        const fake = await open(`/u/pixel_moth/lists/${short}`, shown);
+        expect(window.location.pathname).toBe(`/u/pixel_moth/lists/${short}`);
+        expect(screen.getByRole("heading", { level: 1, name: "Detective stories" })).toBeTruthy();
+        expect(fake.app.openUser).toHaveBeenCalledTimes(1);
+        expect(fake.users[0]?.listId).toBe(short);
+
+        const trail = screen.getByRole("navigation", { name: strings.breadcrumb });
+        await userEvent.click(within(trail).getByRole("link", { name: "Pixel Moth" }));
+        await waitFor(() => expect(window.location.pathname).toBe("/u/pixel_moth"));
+
+        const popped = nextPopState();
+        act(() => window.history.back());
+        await popped;
+        await waitFor(() => expect(window.location.pathname).toBe(`/u/pixel_moth/lists/${short}`));
+        expect(screen.getByRole("heading", { level: 1, name: "Detective stories" })).toBeTruthy();
+        expect(fake.users[0]?.dispose).not.toHaveBeenCalled();
     });
 
     it("says a list is not available the same way for a private list and for one that never was", async () => {
@@ -302,16 +363,16 @@ describe("A public profile on a phone", () => {
         expect(screen.queryByRole("navigation", { name: strings.mainNavigation })).toBeNull();
     });
 
-    it("draws the owner's Public tag as the word alone on a phone, and with its eye on a computer", async () => {
-        media.desktop = false;
-        await open("/u/pixel_moth", userView({ isOwn: true }), true);
-        const tag = main().getByText(userStrings.ownerTags.public).closest(".bd-user__visibility");
-        expect(tag?.querySelector("svg")).toBeNull();
-        cleanup();
-        media.desktop = true;
-        await open("/u/pixel_moth", userView({ isOwn: true }), true);
-        const wide = main().getByText(userStrings.ownerTags.public).closest(".bd-user__visibility");
-        expect(wide?.querySelector("svg")).not.toBeNull();
+    // The Shared parts board draws "Public" as the tag's word alone. The eye icon the pill had on a computer is gone.
+    it("draws the owner's Public tag as an outline tag with the word alone, on a phone and on a computer", async () => {
+        for (const desktop of [false, true]) {
+            media.desktop = desktop;
+            await open("/u/pixel_moth", userView({ isOwn: true }), true);
+            const tag = main().getByText(userStrings.ownerTags.public).closest(".bd-tag");
+            expect(tag?.classList.contains("bd-tag--outline")).toBe(true);
+            expect(tag?.querySelector("svg")).toBeNull();
+            cleanup();
+        }
     });
 
     it("puts the owner's Edit profile in the toolbar as a round pencil before Share, and not under the bio", async () => {

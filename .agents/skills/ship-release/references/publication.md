@@ -6,6 +6,9 @@ unfinished operation on the intended revision and artifact. Revalidate
 expired artifacts. Stop on identity mismatch, unresolved gates or missing
 authority.
 
+Before shipping, confirm that the version's entry had the [changelog](changelog.md)
+rewrite. If it did not, stop and do it first.
+
 Immediately before shipping, refresh candidate, target, approvals and gates.
 If either revision moved, compare the delta, retire resolved findings and
 renew affected checks or sign-offs, including any the host invalidates.

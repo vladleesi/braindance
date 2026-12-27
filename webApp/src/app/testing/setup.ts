@@ -1,8 +1,9 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import { cleanup } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, vi } from "vitest";
 import { forgetMeasuredPinned } from "../components/library/usePopoverPlacement";
+import { FakeIntersectionObserver, intersection } from "./intersection";
 import { media } from "./media";
 
 // Each page is a chunk the app loads when it first opens. On a cold CI runner compiling one took longer than the one
@@ -15,6 +16,8 @@ beforeAll(async () => {
 beforeEach(() => {
     media.reset();
     vi.stubGlobal("matchMedia", media.matchMedia);
+    intersection.reset();
+    vi.stubGlobal("IntersectionObserver", FakeIntersectionObserver);
     // jsdom does not lay out pages, so scrolling only records the request.
     window.scrollTo = vi.fn() as unknown as typeof window.scrollTo;
     document.title = "";

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 package dev.vladleesi.braindanceapp.data.api
 
@@ -911,11 +911,13 @@ val SCHEMA_KEYWORDS =
 private const val MAX_REF_DEPTH = 2
 private const val SAMPLE_TEXT = "text"
 
-// A value for each pattern the contract's answers carry: a month and a day, as the public profile writes them.
+// A value for each pattern the contract's answers carry: a month, a day, and the first 8 characters of a list's ID,
+// as the public profile writes them.
 private val PATTERN_EXAMPLES =
     mapOf(
         "^[0-9]{4}-[0-9]{2}$" to "2026-03",
         "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" to "2026-03-12",
+        "^[0-9a-f]{8}$" to "3f2a1c4e",
     )
 
 /** An open-list value no contract lists, as a newer API could send. */

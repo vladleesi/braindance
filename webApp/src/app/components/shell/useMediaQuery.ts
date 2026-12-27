@@ -1,9 +1,9 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import { useCallback, useSyncExternalStore } from "react";
 
-/** The desktop layout from 768 px at the default text size. In em, so larger text gets the roomier phone layout. */
-export const DESKTOP_QUERY = "(min-width: 48em)";
+/** The wide layout from 600 px at the default text size. In em, so larger text gets the roomier phone layout. */
+export const DESKTOP_QUERY = "(min-width: 37.5em)";
 
 /** Whether [query] matches now, kept current as the window or the system setting changes. */
 export function useMediaQuery(query: string): boolean {

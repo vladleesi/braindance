@@ -1,7 +1,8 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 package dev.vladleesi.braindanceapp.koin
 
+import dev.vladleesi.braindanceapp.analytics.Analytics
 import dev.vladleesi.braindanceapp.data.api.apiFixtureEngine
 import dev.vladleesi.braindanceapp.data.api.clients.BackendClient
 import dev.vladleesi.braindanceapp.data.auth.AccountCache
@@ -22,6 +23,8 @@ import dev.vladleesi.braindanceapp.data.giveaways.GamerPowerRemote
 import dev.vladleesi.braindanceapp.data.giveaways.GamerPowerRepo
 import dev.vladleesi.braindanceapp.data.profile.ProfileRemote
 import dev.vladleesi.braindanceapp.data.profile.ProfileRepository
+import dev.vladleesi.braindanceapp.data.videos.ChannelVideoRemote
+import dev.vladleesi.braindanceapp.data.videos.ChannelVideoRepo
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -96,7 +99,16 @@ private val authModule =
                 revokeScope = CoroutineScope(SupervisorJob() + Dispatchers.Main),
             )
         }
-        single { AuthRepository(remote = get(), session = get(), deviceName = get(), cache = get()) }
+        single {
+            AuthRepository(
+                remote = get(),
+                session = get(),
+                deviceName = get(),
+                cache = get(),
+                // Only a host that counts visits registers one, as an App Check provider is. The phones register none.
+                analytics = getOrNull<Analytics>() ?: Analytics.None,
+            )
+        }
     }
 
 private val remoteModule =
@@ -104,6 +116,7 @@ private val remoteModule =
         singleOf(::GamesRemote)
         singleOf(::GamerPowerRemote)
         singleOf(::ProfileRemote)
+        singleOf(::ChannelVideoRemote)
     }
 
 private val repositoryModule =
@@ -113,4 +126,5 @@ private val repositoryModule =
         singleOf(::GameDetailsRepo)
         singleOf(::GameSearchRepo)
         singleOf(::ProfileRepository)
+        singleOf(::ChannelVideoRepo)
     }

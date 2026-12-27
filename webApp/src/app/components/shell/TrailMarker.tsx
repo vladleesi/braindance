@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 /** The current tab's three-stripe mark. */
 export function TrailMarker({ className }: { className: string }) {

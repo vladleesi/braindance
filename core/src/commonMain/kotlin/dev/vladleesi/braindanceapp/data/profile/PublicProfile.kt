@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 package dev.vladleesi.braindanceapp.data.profile
 
@@ -11,7 +11,7 @@ import kotlinx.serialization.Serializable
  * them off. [joined] is the UTC month the account was made, `YYYY-MM`.
  */
 @Serializable
-data class PublicProfile(
+class PublicProfile(
     val handle: String,
     @SerialName("display_name") val displayName: String?,
     val bio: String?,

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 package dev.vladleesi.braindanceapp.ui.account
 
@@ -15,8 +15,7 @@ class AccountPanelsTest {
             account =
                 Account(
                     id = "u",
-                    displayName = null,
-                    avatarUrl = null,
+                    name = null,
                     identities = emptyList(),
                     authenticatorApp = true,
                     recoveryCodesLeft = 3,

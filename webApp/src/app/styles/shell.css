@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MPL-2.0 */
+/* SPDX-License-Identifier: LicenseRef-All-Rights-Reserved */
 
 /* The frame around every page: header, main, footer, and the phone's bars. Values follow the web artboards. */
 
@@ -80,13 +80,14 @@
     transition: color var(--bd-motion) ease;
 }
 
-.bd-header__alpha:hover {
+.bd-header__alpha:hover,
+.bd-header__alpha:hover .bd-tag--outline {
     color: var(--bd-text);
 }
 
 /* The brand kit's wordmark keeps clear space around its letters, which with their trail fill 2116 x 344 of the
-   2480 x 720 canvas, as on the landing site. The box takes the letters' proportions, and the image is enlarged and
-   offset inside it, so the box edge is the letters' edge. The header matches the landing site's size. */
+   2480 x 720 canvas. The box takes the letters' proportions, and the image is enlarged and
+   offset inside it, so the box edge is the letters' edge. */
 .bd-wordmark {
     position: relative;
     display: block;
@@ -240,10 +241,14 @@
     opacity: 1;
 }
 
-/* Between 768 and 1024 px the header keeps every part by tightening: the mark for the wordmark, narrower tabs. */
-@media (width < 64em) {
-    .bd-header__inner {
-        --bd-gutter: 24px;
+/*
+ * Under 900px the header keeps every link by tightening: the mark for the wordmark, no alpha tag, narrower links. From
+ * 600px all five links stay as text. Under 640px the links give up another 4px each, which keeps the avatar inside the
+ * gutter at 600px, even with a classic scrollbar taking 15px.
+ */
+@media (width < 56.25em) {
+    .bd-header__alpha {
+        display: none;
     }
 
     .bd-header__logo .bd-wordmark {
@@ -266,6 +271,20 @@
     .bd-nav__marker {
         left: 10px;
         right: 10px;
+    }
+}
+
+@media (width < 40em) {
+    .bd-nav__link {
+        min-width: 44px;
+        padding: 0 6px;
+        justify-content: center;
+    }
+
+    .bd-nav__link::after,
+    .bd-nav__marker {
+        left: 6px;
+        right: 6px;
     }
 }
 
@@ -294,6 +313,12 @@
     flex: 1;
     min-width: 0;
     gap: 8px;
+}
+
+/* The compact header's open field takes the row the links left. */
+.bd-search--open {
+    flex: 1 1 auto;
+    max-width: none;
 }
 
 .bd-search:hover {
@@ -340,6 +365,7 @@
 }
 
 .bd-search__clear {
+    position: relative;
     flex: none;
     width: 32px;
     height: 32px;
@@ -354,6 +380,13 @@
     transition:
         background-color var(--bd-motion) ease,
         color var(--bd-motion) ease;
+}
+
+/* The target is 44px, as the design's 32px circle needs for a finger. */
+.bd-search__clear::before {
+    content: "";
+    position: absolute;
+    inset: -6px;
 }
 
 .bd-search__clear:hover {
@@ -459,14 +492,6 @@
     display: none;
 }
 
-/* Who the menu is for. It is not a control, so it is never a keyboard stop. */
-.bd-menu__identity {
-    padding: 12px;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-}
-
 .bd-menu__avatar {
     width: 40px;
     height: 40px;
@@ -474,25 +499,32 @@
     font-weight: 600;
 }
 
-.bd-menu__avatar--guest {
-    color: var(--bd-muted);
-}
-
+/* The two lines of text beside the avatar. With the email at 1.4 they fit the avatar's 40px, so the row is 64px with or
+   without it. */
 .bd-menu__who {
     flex: 1;
     min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: 2px;
 }
 
-.bd-menu__label {
+.bd-menu__label,
+.bd-menu__email {
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+.bd-menu__label {
     font-size: 0.875rem;
     font-weight: 600;
+}
+
+.bd-menu__email {
+    font-size: 0.8125rem;
+    line-height: 1.4;
+    color: var(--bd-muted);
 }
 
 .bd-menu__note {
@@ -550,11 +582,15 @@
     color: var(--bd-muted);
 }
 
-/* A list row: menus, About links, related items. */
+/* A menu row, a link or a button: Copy link, Sign out. */
 .bd-row {
+    width: 100%;
     min-height: 44px;
     padding: 0 12px;
+    border: 0;
     border-radius: 10px;
+    background: transparent;
+    text-align: start;
     display: flex;
     align-items: center;
     gap: 12px;
@@ -575,15 +611,33 @@
     flex: 1;
 }
 
-.bd-row--external .bd-arrow {
-    width: 15px;
-    height: 15px;
+.bd-row .bd-arrow {
     color: var(--bd-muted);
     transition: transform var(--bd-motion) ease;
 }
 
+.bd-row--external .bd-arrow {
+    width: 15px;
+    height: 15px;
+}
+
 .bd-row:hover .bd-arrow {
     transform: translateX(2px);
+}
+
+/* The signed-in player's row, or for a guest the block that is not a row. It comes after .bd-row, which has the same
+   weight, so its padding and gap win. A short window scrolls the menu and never squeezes this row, whose least height is
+   a common row's. The avatar goes one step darker with the row, as the row fills. */
+.bd-menu__identity {
+    flex: none;
+    padding: 12px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.bd-row:hover .bd-menu__avatar {
+    background: var(--bd-control-hover);
 }
 
 /* Share's menu, under its button and aligned to its right edge, above the hero. */
@@ -802,6 +856,24 @@
     font-weight: inherit;
 }
 
+/* Under 1280px the brand takes the first row and the four columns share the row under it. */
+@media (width < 80em) {
+    .bd-footer__brand {
+        flex: 1 1 100%;
+    }
+
+    .bd-footer__column {
+        flex: 1 1 0;
+        min-width: 120px;
+    }
+}
+
+@media (width < 56.25em) {
+    .bd-footer__columns {
+        gap: 32px 24px;
+    }
+}
+
 /* Phone header */
 
 .bd-mobile-header {
@@ -846,6 +918,8 @@
     color: var(--bd-muted);
     font-size: 0.6875rem;
     text-align: center;
+    /* The bar is always in view. Without this, focusing its links would scroll the page by the room kept for the bar. */
+    scroll-margin-bottom: calc(-1 * var(--bd-bottom-nav-height, 0px));
 }
 
 .bd-bottom-nav__label {
@@ -886,7 +960,7 @@
     transform: translateX(-50%);
 }
 
-@media (width < 48em) {
+@media (width < 37.5em) {
     /*
      * Near the bottom of the screen, and 8px above the bottom bar on the pages that have it. The bar's height is
      * published by BottomNav, because the bar grows with the root font size. 87px is its height at 100% text.
@@ -966,22 +1040,6 @@
 .bd-menu .bd-row:focus-visible {
     outline: 2px solid var(--bd-focus);
     outline-offset: -2px;
-}
-
-/* A menu row that is a button: Copy link, Sign out. */
-.bd-menu button.bd-row {
-    width: 100%;
-    border: 0;
-    background: transparent;
-    text-align: start;
-}
-
-.bd-menu button.bd-row:hover {
-    background: var(--bd-control);
-}
-
-.bd-menu button.bd-row:active {
-    background: var(--bd-control-hover);
 }
 
 .bd-menu .bd-row[aria-disabled="true"] {

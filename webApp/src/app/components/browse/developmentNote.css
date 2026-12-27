@@ -1,0 +1,166 @@
+/* SPDX-License-Identifier: LicenseRef-All-Rights-Reserved */
+
+/* Home's development note, as the WebHome boards draw it. It loads with Home's chunk. */
+
+/*
+ * Phones and narrow tablets: BD on top, then the status, a line, and the Android alpha. The page's gap is 40px on
+ * phones and 56px from 600px, so a negative margin brings the banner's 24px and 32px.
+ */
+.bd-dev-note {
+    position: relative;
+    margin-top: -16px;
+    padding: 20px;
+    border-radius: var(--bd-radius-card);
+    background: var(--bd-surface);
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.bd-dev-note__mascot {
+    width: 72px;
+    height: 72px;
+}
+
+.bd-dev-note__status,
+.bd-dev-note__alpha {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+.bd-dev-note__status {
+    gap: 8px;
+}
+
+/* The board's line between the two messages, across the note when they stack. */
+.bd-dev-note__alpha {
+    gap: 8px;
+    padding-top: 16px;
+    border-top: 1px solid var(--bd-line);
+}
+
+.bd-dev-note__tag {
+    margin-bottom: 4px;
+}
+
+.bd-dev-note__title,
+.bd-dev-note__subtitle {
+    font-size: 1.0625rem;
+    line-height: 1.3;
+    font-weight: 600;
+}
+
+/* The second heading is 16px on phones. */
+.bd-dev-note__subtitle {
+    font-size: 1rem;
+}
+
+.bd-dev-note__text {
+    max-width: 520px;
+    font-size: 0.875rem;
+    line-height: 1.6;
+    color: var(--bd-muted);
+}
+
+.bd-dev-note__alpha .bd-dev-note__text {
+    max-width: 460px;
+}
+
+.bd-dev-note__strap {
+    font-size: 0.75rem;
+    line-height: 1.25rem;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--bd-muted);
+}
+
+.bd-dev-note__links {
+    margin-top: 4px;
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 24px;
+}
+
+/* The board's links are text in the page's colour with a line under them. */
+.bd-dev-note__links .bd-text-link {
+    color: var(--bd-text);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+
+/*
+ * One line from 600px: the 820px board wraps its label inside a 44px pill, which is a drawing fault. On phones the
+ * label may wrap, since at large text it is wider than a 320px window and would leave the button.
+ */
+.bd-dev-note__join {
+    min-height: 48px;
+    margin-top: 4px;
+    padding: 0 20px;
+    width: 100%;
+    font-size: 0.875rem;
+}
+
+.bd-dev-note__close {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    width: 44px;
+    height: 44px;
+}
+
+@media (width >= 37.5em) {
+    .bd-dev-note {
+        margin-top: -24px;
+    }
+
+    .bd-dev-note__subtitle {
+        font-size: 1.0625rem;
+    }
+
+    .bd-dev-note__join {
+        width: auto;
+        min-height: 44px;
+        white-space: nowrap;
+    }
+
+    .bd-dev-note__close {
+        top: 12px;
+        right: 12px;
+    }
+}
+
+/* From 760px: BD, the status, a line, and the alpha in one row. */
+@media (width >= 47.5em) {
+    .bd-dev-note {
+        padding: 28px 72px 28px 32px;
+        flex-direction: row;
+        align-items: stretch;
+        gap: 40px;
+    }
+
+    .bd-dev-note__mascot {
+        align-self: center;
+        width: 112px;
+        height: 112px;
+        /* BD is 24px from the text, not 40. */
+        margin-right: -16px;
+    }
+
+    .bd-dev-note__status {
+        flex: 1 1 0;
+        max-width: 520px;
+    }
+
+    .bd-dev-note__alpha {
+        flex: 1 1 0;
+        max-width: 460px;
+        padding: 0 0 0 40px;
+        border-top: 0;
+        /* The line is 40px from the status and 40px from the alpha's words. */
+        border-left: 1px solid var(--bd-line);
+    }
+}

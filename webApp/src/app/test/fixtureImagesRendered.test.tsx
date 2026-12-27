@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 // Every place a page draws an image goes through images.ts, so a fixtures build draws samples there and any other
 // build draws Kotlin's addresses as they are.

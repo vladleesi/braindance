@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 package dev.vladleesi.braindanceapp.ui.game
 
@@ -119,13 +119,15 @@ internal fun GameDetailsHero(
     val info: @Composable () -> Unit = {
         HeroInfo(details, versions, libraryActions, onGenreClick, loadingRelease)
     }
-    val scale = heroScale(windowSize(), compact = !expanded)
-    val pictureUrl = details.backdrop?.let { if (expanded) it.wideUrlFor(windowWidthPx()) else it.compactUrl }
+    val window = windowSize()
+    val scale = heroScale(window, compact = !expanded)
+    val pictureHeight = scale.band + Dimens.statusBarInsets
+    val pictureWidth = heroPictureWidth(window.width, pictureHeight)
+    val pictureUrl = details.backdrop?.urlFor(with(LocalDensity.current) { pictureWidth.roundToPx() })
     val retries = rememberCoverRetries(pictureUrl)
     // Whether the loaded picture fits the band by the guide's rule. Until it has loaded, the hero keeps its place.
     var pictureFits by remember(pictureUrl) { mutableStateOf(true) }
     val hasPicture = pictureUrl != null && !retries.failed && pictureFits
-    val pictureHeight = scale.band
     // Ink in both themes: the picture draws over it, and a game without art shows it plain.
     Box(modifier = modifier.fillMaxWidth().background(hero)) {
         if (pictureUrl != null && !retries.failed) {
@@ -133,7 +135,7 @@ internal fun GameDetailsHero(
                 imageUrl = pictureUrl,
                 attempt = retries.attempt,
                 onError = retries::onError,
-                height = pictureHeight + Dimens.statusBarInsets,
+                height = pictureHeight,
                 phone = !expanded,
                 onFits = { pictureFits = it },
                 scrolledPx = scrolledPx,
@@ -145,7 +147,7 @@ internal fun GameDetailsHero(
             if (expanded) {
                 val lift =
                     if (hasPicture) {
-                        pictureHeight - scale.over - Dimens.backTopBarHeight
+                        scale.band - scale.over - Dimens.backTopBarHeight
                     } else {
                         LiftWithoutPictureExpanded
                     }
@@ -155,7 +157,7 @@ internal fun GameDetailsHero(
             } else {
                 val lift =
                     if (hasPicture) {
-                        pictureHeight - CoverOverlapCompact - Dimens.backTopBarHeight
+                        scale.band - CoverOverlapCompact - Dimens.backTopBarHeight
                     } else {
                         LiftWithoutPictureCompact
                     }
@@ -186,13 +188,6 @@ internal fun GameDetailsHero(
             }
         }
     }
-}
-
-@Composable
-private fun windowWidthPx(): Int {
-    val window = windowSize()
-    // Wide layouts pick by the window's width, which the picture never exceeds.
-    return with(LocalDensity.current) { window.width.roundToPx() }
 }
 
 /**

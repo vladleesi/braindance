@@ -1,9 +1,10 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { LibraryStatusKey } from "braindance";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { gameStrings } from "../components/detail/detailStrings";
 import { libraryStrings } from "../components/library/libraryStrings";
 import { STATUS_IDLE_MILLIS } from "../components/library/useStatusCommit";
 import { strings } from "../strings";
@@ -32,7 +33,7 @@ const words = libraryStrings.picker;
 describe("The picker", () => {
     async function open(fake = gameApp(GameLibraryKind.NotInLibrary)) {
         renderFullPicker(fake);
-        await userEvent.click(screen.getByRole("button", { name: strings.game.addToCollection }));
+        await userEvent.click(screen.getByRole("button", { name: gameStrings.addToCollection }));
         return fake;
     }
 
@@ -172,7 +173,7 @@ describe("The picker", () => {
 
     it("closes with Escape and Done, and gives focus back to the button that opened it", async () => {
         const fake = await open();
-        const opener = screen.getByRole("button", { name: strings.game.addToCollection });
+        const opener = screen.getByRole("button", { name: gameStrings.addToCollection });
         await userEvent.keyboard("{Escape}");
         expect(fake.games[0]?.picker.close).toHaveBeenCalled();
         await waitFor(() => expect(document.activeElement).toBe(opener));
@@ -199,7 +200,7 @@ describe("The picker", () => {
     it("gives a phone sheet's focus back to the button that opened it even when the press did not focus it", async () => {
         media.desktop = false;
         renderFullPicker(gameApp(GameLibraryKind.NotInLibrary));
-        const opener = screen.getByRole("button", { name: strings.game.addToCollection });
+        const opener = screen.getByRole("button", { name: gameStrings.addToCollection });
         // Safari does not focus a button on a press: the focus is on the page when the sheet opens.
         (document.activeElement as HTMLElement | null)?.blur();
         fireEvent.click(opener);
@@ -250,7 +251,7 @@ describe("The picker", () => {
         picker?.open.mockImplementation(() => picker.state.set(pickerView({ kind: PickerKind.Loading })));
         vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
         try {
-            fireEvent.click(screen.getByRole("button", { name: strings.game.addToCollection }));
+            fireEvent.click(screen.getByRole("button", { name: gameStrings.addToCollection }));
             const dialog = screen.getByRole("dialog", { name: words.title("Hades", false) });
             expect(dialog.classList.contains("is-settling"), "laid out and placed, but not seen").toBe(true);
             act(() => fake.games[0]?.picker.state.set(pickerView({ kind: PickerKind.Open })));
@@ -270,7 +271,7 @@ describe("The picker", () => {
         picker?.open.mockImplementation(() => picker.state.set(pickerView({ kind: PickerKind.Loading })));
         vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
         try {
-            fireEvent.click(screen.getByRole("button", { name: strings.game.addToCollection }));
+            fireEvent.click(screen.getByRole("button", { name: gameStrings.addToCollection }));
             const dialog = screen.getByRole("dialog", { name: words.title("Hades", false) });
             act(() => vi.advanceTimersByTime(399));
             expect(dialog.classList.contains("is-settling")).toBe(true);
@@ -297,7 +298,7 @@ describe("The picker", () => {
         const picker = fake.games[0]?.picker;
         // As the real picker starts: Loading while the game and the lists are read.
         picker?.open.mockImplementation(() => picker.state.set(pickerView({ kind: PickerKind.Loading })));
-        await userEvent.click(screen.getByRole("button", { name: strings.game.addToCollection }));
+        await userEvent.click(screen.getByRole("button", { name: gameStrings.addToCollection }));
         const dialog = screen.getByRole("dialog", { name: words.title("Hades", false) });
         expect(screen.getByText(words.loading)).toBeTruthy();
         expect(document.activeElement).toBe(dialog);
@@ -1040,7 +1041,7 @@ describe("A status chosen with the keyboard", () => {
     async function openWithTimers() {
         const fake = gameApp(GameLibraryKind.NotInLibrary);
         const view = renderFullPicker(fake);
-        await userEvent.click(screen.getByRole("button", { name: strings.game.addToCollection }));
+        await userEvent.click(screen.getByRole("button", { name: gameStrings.addToCollection }));
         vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
         // Testing Library drains its async queue with a timer, and only advances a fake one when it sees `jest`.
         vi.stubGlobal("jest", { advanceTimersByTime: (millis: number) => vi.advanceTimersByTime(millis) });

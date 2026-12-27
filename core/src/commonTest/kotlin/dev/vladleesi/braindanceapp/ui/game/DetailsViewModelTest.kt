@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 package dev.vladleesi.braindanceapp.ui.game
 
@@ -109,7 +109,7 @@ class DetailsViewModelTest : ViewModelTest() {
                     "publishers":[{"id":2,"name":"Partner"},{"id":1,"name":"Studio"}],
                     "game_modes":[{"id":3,"name":"Single player"}],
                     "player_perspectives":[{"id":4,"name":"Third person"}],
-                    "themes":[{"id":5,"name":"Fantasy"}]
+                    "themes":[{"id":5,"name":"Fantasy"},{"id":6,"name":"Open world"}]
                     """.trimIndent(),
                 )
 
@@ -123,6 +123,7 @@ class DetailsViewModelTest : ViewModelTest() {
                 details.facts.rows,
             )
             assertEquals("Studio, Partner", details.developer)
+            assertEquals(listOf("Fantasy", "Open world"), details.themes)
         }
 
     @Test

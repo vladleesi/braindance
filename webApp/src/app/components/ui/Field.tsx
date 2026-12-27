@@ -1,8 +1,9 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import { type InputHTMLAttributes, type ReactNode, type Ref, useId } from "react";
 import { classes } from "./classes";
 import { Icon } from "./Icon";
+import "./formControls.css";
 
 /** A button inside the field that shows what is typed, such as a password. */
 export interface FieldReveal {
@@ -19,8 +20,8 @@ export interface FieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 
      * typed may measure up to four times what it counts as, so cutting it could cut text the backend accepts.
      */
     maxLength?: number | undefined;
-    /** Shown after the label, inside it, when the field can stay empty. */
-    optionalText?: string | undefined;
+    /** A decorative character before the text, such as the @ of a username. It is hidden from screen readers. */
+    prefixText?: string | undefined;
     /** At the end of the label row and outside the label, so it stays out of the input's accessible name. */
     labelAction?: ReactNode;
     /** Under the field and tied to it. A node may hold a block, such as a requirement list. */
@@ -44,7 +45,7 @@ export interface FieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 
  */
 export function Field({
     label,
-    optionalText,
+    prefixText,
     labelAction,
     hint,
     error,
@@ -63,11 +64,15 @@ export function Field({
             <div className="bd-field__label-row">
                 <label className="bd-field__label" htmlFor={id}>
                     {label}
-                    {optionalText && <span className="bd-field__optional"> {optionalText}</span>}
                 </label>
                 {labelAction}
             </div>
             <div className="bd-field__box">
+                {prefixText && (
+                    <span className="bd-field__prefix" aria-hidden="true">
+                        {prefixText}
+                    </span>
+                )}
                 <input
                     {...rest}
                     ref={ref}
@@ -76,6 +81,7 @@ export function Field({
                     className={classes(
                         "bd-field__input",
                         reveal && "bd-field__input--trailing",
+                        prefixText && "bd-field__input--prefixed",
                         code && "bd-field__input--code",
                     )}
                     aria-invalid={error ? true : undefined}
