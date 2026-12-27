@@ -20,6 +20,9 @@
   may stay alongside the main type.
 - Negate with `!` instead of a trailing `.not()`. Give compound, null-chained
   or multi-line conditions a named `val` before the `if` or `when`.
+- When every branch of a `when` tests the same value, make it the subject:
+  `when (stage)`, not `when { stage == … }`. Over a sealed type or enum, list
+  the cases instead of `else` when a new one needs its own decision.
 - On Android, use core library desugaring for Java APIs newer than `minSdk`.
   Exercise newly affected paths on a `minSdk` device.
 

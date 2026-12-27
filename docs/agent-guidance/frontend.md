@@ -26,9 +26,11 @@
   duplicate patterns.
 - Match public page titles, descriptions, canonicals, structured data, feeds
   and sitemaps to visible content.
-- When using external agent guidance for the web, such as Modern Web Guidance, run a reviewed, pinned version with
-  usage reporting off, and treat its advice as input: the design, project rules and supported browsers win. Check for
-  a newer version when the last check is absent or 30 days old, review what changed, and update only with approval.
+- When using external agent guidance for the web, such as Modern Web Guidance,
+  run a reviewed, pinned version with usage reporting off, and treat its advice
+  as input: the design, project rules and supported browsers win. Check for a
+  newer version when the last check is absent or 30 days old, review what
+  changed, and update only with approval.
 
 ## Braindance
 

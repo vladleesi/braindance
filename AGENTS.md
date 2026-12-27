@@ -1,10 +1,10 @@
 # Working on Braindance
 
-These rules apply to this repository and its descendants. For shared engineering guidance, v4.8.0 supersedes earlier
+These rules apply to this repository and its descendants. For shared engineering guidance, v4.9.0 supersedes earlier
 imports and conflicting local defaults. Braindance-specific requirements supplement it.
 
-One-time import from [agent-guidelines v4.8.0](https://github.com/vladleesi/agent-guidelines/tree/v4.8.0),
-commit `a9c4e47f8b01f602612824e2bb48010d7d01839b`. Selected modules in order: agent-workflow, general, product,
+One-time import from [agent-guidelines v4.9.0](https://github.com/vladleesi/agent-guidelines/tree/v4.9.0),
+commit `3273b2ed76234259a716fec270ed5dc76730510b`. Selected modules in order: agent-workflow, general, product,
 testing, security, git, ci, release, deployment, kotlin, compose, python, frontend. The former readable-Action-tag exception is retired.
 Update checks follow Agent workflow below. Updating requires explicit approval.
 Retain the [MIT notice](LICENSES/Agent-guidelines-MIT.txt) and [attribution](THIRD_PARTY_NOTICES.md#agent-guidelines).
