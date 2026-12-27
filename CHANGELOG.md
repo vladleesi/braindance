@@ -12,69 +12,54 @@ The Braindance API is versioned and released separately.
 ### Highlights
 
 - **One look on every page.** Slanted tags, large italic numbers, and covers that light up when you point at them.
-- **Home and About, start to end.** A big headline opens them, and BD, the mascot, waits at the bottom of the page.
-- **A new Links page.** `braindancegg.com/links` lists every place to follow Braindance.
+- **Your username from the start.** Choose it when you sign up with email.
+- **Shorter links to your lists.** Share gives a short link to a public list.
+
+### Android, iOS, and Web
+
+- Choose your username when you sign up with email. Your profile stays private until you turn it on.
+- Share gives shorter links to public lists. Links you shared before keep working. An Android app older than 0.41.0
+  can't open the short ones, so update it or open the link in a browser.
 
 ### Web
 
-- Yellow tags mark what stands out, such as ranks, Out today, Ends tomorrow, Live now, and New.
-- Pages fit your window in steps, from a small phone to a large monitor. In a narrow window Search is a button that
-  opens the field, and the Library's side column sits above your games. Pages stay readable when your browser's text is
-  twice as large.
-- Home's headline and buttons show almost at once, also on a slow phone, while the rest loads.
-- Home shows how many games come out this week, free giveaways, and live events, with three covers from Popular right
-  now and Most anticipated. A note says Braindance is in alpha, and stays closed once you close it.
+- Pages fit your window, from a small phone to a large monitor, and stay readable when your browser's text is twice as
+  large. In a narrow window Search is a button, and the Library's side column sits above your games.
+- Home and About open with a big headline and end with BD, the mascot. Home's headline and buttons show almost at once,
+  also on a slow phone. Home also shows how many games come out this week, free giveaways, and live events.
+- Yellow tags mark what stands out, such as Out today, Ends tomorrow, and Live now.
 - A game's page has a new top, with the title, the date, and your button under the picture. Wishlist works in place, and
-  its heart fills pink. Add to collection stays while a game is only on your wishlist.
-- The picture at the top of a game's page moves as soon as you scroll, and the column with Time to beat, Where to buy,
-  and About scrolls with the page every time. On a wide screen that column starts beside the game's title.
-- On monitors wider than 1920 px, that picture grows with the window. Old games' squarer screenshots fill its whole
-  width too.
-- Typing in the header's search no longer scrolls the page up.
-- In the light theme, the top of a game, event, or giveaway page is light too. A thin line now ends it in both themes.
-- A game's Overview starts right under its title, and Storyline looks the same. The game's themes are listed in About.
-- Related games come in two columns with larger names, and a game with only one kind of them skips the buttons.
-- A profile's tabs open in place: the top of the page stays, and a tab you already opened shows at once.
-- Event pictures load at the size your screen needs, so Home and Events use much less data.
-- Giveaway cards say what kind each one is and when it ends tomorrow. A giveaway that has ended links to the current
-  ones, and an event without a picture shows its date as a large number.
-- Search, Popular right now, Most anticipated, Giveaways, and Events show their count beside the title.
-- The Links page has YouTube, Discord, Reddit, X, Bluesky, Threads, GitHub, and email. On a phone it also has a button
-  that opens Braindance.
-- Sign-in and security in Settings has its own Sign out button, for this device only.
-- If another device has changed a game's status, your older page no longer overwrites it when you change the status,
-  remove the game, or press Undo. A message says your change wasn't saved.
-- The credit to IGDB and GamerPower moved from the end of About to the FAQ answer about where the data comes from.
-- Page not found now says "This page rage-quit."
-- Braindance asks once, in a small box that never blocks the page, whether it may count your visits with Google
-  Analytics. Nothing loads from Google unless you choose Allow analytics. Change your mind under Cookie settings, at the
-  bottom of the page or in Settings on a phone. Braindance asks again 6 months after a no and 12 months after a yes.
+  related games have larger names. On a large monitor the picture grows with the window.
+- In the light theme, the top of a game, event, or giveaway page is light too.
+- A profile's tabs open in place, and a tab you already opened shows at once.
+- Home and Events use much less data, because event pictures load at the size your screen needs.
+- A giveaway that has ended links to the current ones.
+- `braindancegg.com/links` is a new page with every place to follow Braindance, and About shows the YouTube channel's
+  newest video.
+- The account menu starts with your display name, else your username, else your email, and opens your profile. Sign-in
+  and security in Settings has its own Sign out button, for this device only.
+- If another device has changed a game's status, your older page no longer overwrites it. A message says your change
+  wasn't saved.
+- Typing in the header's search no longer scrolls the page up, and the side column of a game's page scrolls with the
+  page every time.
+- Braindance asks once whether it may count your visits with Google Analytics. Nothing loads from Google unless you
+  choose Allow analytics. Change your mind under Cookie settings, at the bottom of the page or in Settings on a phone.
+  Braindance asks again 6 months after a no and 12 months after a yes.
 - When something breaks, the web app sends an error report without your account, the page's address, or anything you
   typed.
-- The Google button on the sign-in page has Google's logo.
-- The account menu starts with one row for you, with your display name, else your username, else your email. It opens
-  your profile.
-- The YouTube card on About shows the picture and title of the channel's newest video, and opens it on YouTube. The page
-  does not wait for it: it loads when you scroll near the card.
-- Share gives shorter links to public lists. Links you shared before keep working.
-- Choose your username when you sign up with email. Your profile stays private until you turn it on.
 
 ### Android and iOS
 
-- Choose your username when you sign up with email. Your profile stays private until you turn it on.
 - The picture at the top of a game's page is sharp on phones.
 - Settings shows your display name, else your username, else your email, instead of the name you signed up with.
-- Share gives the same short links to public lists. An Android app older than this version cannot open them, so update
-  it or open the link in a browser.
 
 ### Website and documentation
 
-- The privacy policy explains visit counting, error reports, and what the web app keeps in your browser. The list of
-  services names Google Analytics and Sentry.
-- The Terms of Use now cover your library, your lists, and what you share, and say how to report a profile or a list.
+- The privacy policy explains visit counting, error reports, what the web app keeps in your browser, and the newest
+  video's picture on About. The list of services names Google Analytics and Sentry.
 - The privacy policy explains the two ways to delete an account: in the app or on the web, which keeps it for 30 days,
   or by email.
-- The privacy policy and the list of services say that About shows the picture of the channel's newest video.
+- The Terms of Use now cover your library, your lists, and what you share, and say how to report a profile or a list.
 - The code of Braindance stays readable on GitHub, but it is no longer open source: all rights are reserved. Older
   versions keep the licenses they were published with.
 
