@@ -2,10 +2,11 @@
 
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { LoadStatus } from "braindance";
+import { LoadStatus, type PageRef } from "braindance";
 import { describe, expect, it } from "vitest";
 import { ThemeKind } from "../bridge/preferences";
 import { settingsStrings } from "../components/settings/settingsStrings";
+import { type PageName, pageFrame, type Tab } from "../router/pages";
 import { strings } from "../strings";
 import { fakeApp, homeView } from "../testing/fakes";
 import { media } from "../testing/media";
@@ -202,6 +203,38 @@ describe("Semantics", () => {
         await findPage(strings.pages.SignIn);
         expect(screen.queryByRole("navigation", { name: strings.mainNavigation })).toBeNull();
         expect(screen.getByRole("link", { name: strings.close }).getAttribute("href")).toBe("/popular");
+    });
+
+    // Search is a tab of the bar, so a page without the bar was a dead end for someone who wanted another game.
+    it("shows phones the bottom bar on every page but sign-in and Links, and marks a tab on main pages", () => {
+        const marked: Record<PageName, Tab | null | "no bar"> = {
+            Home: "home",
+            Discover: "discover",
+            Popular: "home",
+            Anticipated: "home",
+            Giveaways: "home",
+            AllTime: "discover",
+            Events: "home",
+            Event: null,
+            Game: null,
+            Giveaway: null,
+            Releases: "releases",
+            News: "news",
+            Library: "library",
+            LibraryList: "library",
+            Settings: null,
+            User: null,
+            SignIn: "no bar",
+            About: null,
+            Changelog: null,
+            Roadmap: null,
+            Links: "no bar",
+            NotFound: null,
+        };
+        for (const [name, tab] of Object.entries(marked)) {
+            const frame = pageFrame(name === "NotFound" ? null : ({ kind: { name } } as PageRef));
+            expect(frame.bottomNav ? frame.mobileTab : "no bar", name).toBe(tab);
+        }
     });
 });
 

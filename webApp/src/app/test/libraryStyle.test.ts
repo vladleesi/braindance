@@ -92,7 +92,7 @@ describe("The library's style sheet", () => {
 
     it("keeps the toast above the bottom bar by the bar's own height, which grows with the text size", () => {
         expect(rule("body:has(.bd-bottom-nav) .bd-toast-region", shell)).toContain(
-            "calc(var(--bd-bottom-nav-height, 87px) + 8px)",
+            "calc(var(--bd-bottom-nav-height, 87px) + 12px)",
         );
     });
 

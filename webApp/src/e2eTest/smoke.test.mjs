@@ -732,6 +732,121 @@ function fixtureJourneys() {
         { allowedErrors: /youtube-nocookie\.com/ },
     );
 
+    journey(
+        "4a. On a phone a screenshot in the viewer zooms with two fingers and a double tap, moves, and shows whole again",
+        async (page) => {
+            await page.open(GAME);
+            await page.evaluate("document.querySelector('.bd-media-thumbs__list button[aria-label^=Screenshot]').click()");
+            await page.settle("!!document.querySelector('.bd-media-preview[aria-label*=Screenshot]')");
+            const dimmed = await page.evaluate(
+                "[...document.querySelectorAll('.bd-thumb, .bd-thumb *')].filter((it) => getComputedStyle(it).opacity !== '1').length",
+            );
+            assert.equal(dimmed, 0, "a thumbnail that is not selected looks unavailable");
+            await page.evaluate("document.querySelector('.bd-media-preview').click()");
+            await page.settle("!!document.querySelector('[role=dialog] .bd-viewer__picture img')?.naturalWidth");
+            const place = () =>
+                page.evaluate(`(() => {
+                    const box = (it) => { const r = document.querySelector(it).getBoundingClientRect(); return { x: r.left, y: r.top, width: r.width, height: r.height }; };
+                    return { frame: box('.bd-viewer__media'), picture: box('.bd-viewer__picture'), page: visualViewport.scale };
+                })()`);
+            const whole = await place();
+            assert.equal(whole.picture.width, whole.frame.width, "the whole picture is as wide as its frame");
+            const x = whole.frame.x + whole.frame.width / 2;
+            const y = whole.frame.y + whole.frame.height / 2;
+            const touch = (type, ...points) =>
+                page.send("Input.dispatchTouchEvent", {
+                    type,
+                    touchPoints: points.map(([dx, dy], id) => ({ x: x + dx, y: y + dy, id })),
+                });
+            await touch("touchStart", [-40, 0], [40, 0]);
+            for (const apart of [60, 80, 100, 120]) await touch("touchMove", [-apart, 0], [apart, 0]);
+            await touch("touchEnd");
+            const pinched = await place();
+            const times = pinched.picture.width / whole.picture.width;
+            assert.ok(Math.abs(times - 3) < 0.02, `three times as wide, not ${times}`);
+            assert.equal(pinched.page, 1, "the page itself is not zoomed");
+            await touch("touchStart", [0, 0]);
+            await touch("touchMove", [60, 0]);
+            await touch("touchMove", [120, 0]);
+            await touch("touchEnd");
+            const moved = await place();
+            assert.ok(Math.abs(moved.picture.x - pinched.picture.x - 120) < 2, "it follows one finger");
+            const doubleTap = async () => {
+                for (let tap = 0; tap < 2; tap += 1) {
+                    await touch("touchStart", [0, 0]);
+                    await touch("touchEnd");
+                }
+            };
+            const widthIs = (width) =>
+                page.settle(`document.querySelector('.bd-viewer__picture').getBoundingClientRect().width === ${width}`);
+            await doubleTap();
+            await widthIs(whole.picture.width);
+            await doubleTap();
+            await widthIs(whole.picture.width * 2.5);
+            await page.key("Escape");
+            await page.settle("!document.querySelector('[role=dialog]')");
+        },
+        { width: 390 },
+    );
+
+    journey(
+        "4b. On a phone the bottom bar stays in view on every page, over nothing at the page's end, and leads to search from a game",
+        async (page) => {
+            const barAt = (at) =>
+                page.evaluate(`(async () => {
+                    scrollTo(0, ${at}); await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+                    const bar = document.querySelector('.bd-bottom-nav').getBoundingClientRect();
+                    const last = Math.max(...[...document.querySelectorAll('main *')].map((it) => it.getBoundingClientRect())
+                        .filter((r) => r.width > 0 && r.height > 0).map((r) => r.bottom));
+                    return { bottom: Math.round(innerHeight - bar.bottom), over: Math.round(last - bar.top) };
+                })()`);
+            await page.open("/giveaways");
+            const giveaway = await page.evaluate("document.querySelector('main a[href^=\"/giveaway/\"]').getAttribute('href')");
+            const pages = [GAME, "/events/101", giveaway, "/u/pixel_moth", "/settings", "/about", "/changelog"];
+            for (const path of pages) {
+                await page.open(path);
+                await page.settle("!!document.querySelector('main h1')");
+                assert.equal((await barAt(0)).bottom, 0, `${path}: at the top of the page`);
+                const end = await barAt("document.documentElement.scrollHeight");
+                assert.equal(end.bottom, 0, `${path}: at its end`);
+                assert.ok(end.over <= 0, `${path}: the bar covers ${end.over}px of the page's end`);
+                assert.equal(await page.evaluate("!!document.querySelector('.bd-bottom-nav [aria-current]')"), false, path);
+            }
+            await page.open(GAME);
+            await page.evaluate("document.querySelector('.bd-bottom-nav a[href=\"/discover\"]').click()");
+            await page.settle("location.pathname === '/discover' && !!document.querySelector('main input[type=search]')");
+        },
+        { width: 390 },
+    );
+
+    journey(
+        "4c. On a phone a sheet covers the bottom bar, stands on the screen's edge, and gives the bar back",
+        async (page) => {
+            await page.open("/changelog");
+            const under = () =>
+                page.evaluate(`(() => {
+                    const bar = document.querySelector('.bd-bottom-nav'); const r = bar.getBoundingClientRect();
+                    return [0.1, 0.3, 0.5, 0.7, 0.9].filter((x) => bar.contains(document.elementFromPoint(r.left + r.width * x, r.top + 20))).length;
+                })()`);
+            assert.equal(await under(), 5, "the bar can be pressed");
+            await page.evaluate("document.querySelector('main button[aria-haspopup=dialog]').click()");
+            await page.settle("!!document.querySelector('[role=dialog]')");
+            await sleep(400);
+            assert.equal(await under(), 0, "the bar cannot be pressed through the sheet");
+            const edges = await page.evaluate(`(() => {
+                const sheet = document.querySelector('[role=dialog]').getBoundingClientRect();
+                const scrim = document.querySelector('.bd-modal__scrim').getBoundingClientRect();
+                return { sheet: Math.round(innerHeight - sheet.bottom), scrim: [scrim.top, Math.round(innerHeight - scrim.bottom)],
+                    inert: !!document.querySelector('.bd-bottom-nav').closest('[inert]') };
+            })()`);
+            assert.deepEqual(edges, { sheet: 0, scrim: [0, 0], inert: true });
+            await page.key("Escape");
+            await page.settle("!document.querySelector('[role=dialog]')");
+            assert.equal(await under(), 5, "the bar is as it was");
+        },
+        { width: 390 },
+    );
+
     journey("5. Header search shows results on Discover, loads more, and has an empty state", async (page) => {
         const results = `document.querySelectorAll('main a[href^="/games/"]').length`;
         await page.open("/");

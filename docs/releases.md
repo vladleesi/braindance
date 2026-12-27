@@ -73,31 +73,32 @@ reads as done once that release is dated in `CHANGELOG.md`, so set it when the w
 
 ## Staging
 
-Every validated push to the release branch by the maintainer deploys the staging web app; contributor PRs into it are
-validated only and never deployed. Manual testing therefore always covers the latest release revision, and master
-requires the **Staging deployment** check next to **Validation** and **Production candidate**.
+Every validated push to the release branch or a hotfix branch by the maintainer deploys the staging web app; contributor
+PRs into it are validated only and never deployed. Staging shows the newest push of either branch, so after a hotfix it
+serves the hotfix until the next push to the release branch. Read the branch and commit in the site's `build-info.json`
+before testing. Master requires the **Staging deployment** check next to **Validation** and **Production candidate**.
 
 | Environment | Web app | API | Built by |
 | --- | --- | --- | --- |
 | Production | `https://example.com` | `https://api.example.com` | Master merges: Android `release`, iOS Release, the production web app |
-| Staging | `https://staging.example.com` | `https://api-stage.example.com` | Release pushes (web), Android `debug`, `staging`, and benchmark types, iOS Debug |
+| Staging | `https://staging.example.com` | `https://api-stage.example.com` | Release and hotfix pushes (web), Android `debug`, `staging`, and benchmark types, iOS Debug |
 
 - **Web:** [Staging Web App](../.github/workflows/deploy-web-staging.yml) builds the web app with
   `WEB_ENVIRONMENT=staging` and deploys it to the Cloudflare Pages branch alias `staging`, which the staging host points
-  to; no Git branch is involved. Hotfix branches deploy to the alias `hotfix` instead, so they never replace the
-  release's staging build. Only the branch tip deploys, a newer push cancels an older deployment, and the job then
+  to; no Git branch is involved. Hotfix branches deploy to the same alias, because the staging API answers browsers only
+  on the staging host. Only the branch tip deploys. A newer push of either branch cancels an older deployment, and the
+  cancelled branch needs its **Staging deployment** check re-run before it can merge. The job then
   checks the alias with [verify_web_deploy.py](../.github/scripts/verify_web_deploy.py): it serves this build's
   `build-info.json` commit, page, entry module, headers, sign-in page, legal pages and email logo, game page through the
   edge worker, 404 page and App Links file, keeps Pages' own files private, sends the staging `noindex` header with a
-  `robots.txt` that disallows everything, and Cloudflare Access refuses requests without its service token. A release
+  `robots.txt` that disallows everything, and Cloudflare Access refuses requests without its service token. The
   deployment then runs the same checks on the staging host, which testers open and which must serve the same build. The
   production web app is built separately on master with production settings, so its content security policy allows only
   the production API.
-- **Live journey:** after a release deployment, the **Live Read-only Journey** job walks the staging host in headless
+- **Live journey:** after a deployment, the **Live Read-only Journey** job walks the staging host in headless
   Chrome (`./gradlew :webApp:webE2eLive`): Home and its shelves, a game, the giveaways, one search, an invalid sign-in
-  address and the 404 page. The staging API answers browsers only on the staging host, never on a `pages.dev` alias, so
-  the journey does not run for a hotfix, whose alias has no host of its own. It never signs in, never submits a valid
-  form, and sends only GET requests. The Access service token goes only to the site, never to the API or the image
+  address and the 404 page. The staging API answers browsers only on the staging host, never on a `pages.dev` alias. It
+  never signs in, never submits a valid form, and sends only GET requests. The Access service token goes only to the site, never to the API or the image
   hosts. It first reports whether the staging API is at least the contract's `x-min-backend-version`, which reads
   "older" until the backend's release branch is on staging. The job is informational: IGDB or GamerPower being slow can
   fail it, and it is not a required check. A failed journey keeps its screenshot, DOM and log for three days, with the

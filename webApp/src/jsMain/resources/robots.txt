@@ -5,9 +5,12 @@
 User-agent: *
 Allow: /
 
-# These two crawlers may read everything but the game pages. A Cloudflare rule turns them away from the same pages.
+# These crawlers may read everything but the game pages, which are not indexed and cost API requests on every visit.
+# A Cloudflare rule also turns the first two away from the same pages.
 User-agent: ExaSearchBot
 User-agent: AIWebIndex
+User-agent: meta-webindexer
+User-agent: AhrefsBot
 Disallow: /game/
 Disallow: /games/
 

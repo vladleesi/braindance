@@ -313,6 +313,7 @@ Only a narrow set of prose changes can skip client builds. Hotfix and production
 | Production Web distribution | `./gradlew :webApp:webDistribution`, written to `webApp/build/dist/web` |
 | Link-preview worker | `node --test webApp/src/edgeTest/*.test.mjs` |
 | Web browser smoke test | `./gradlew -PAPI_FIXTURES=true -PSTAGING_WEB_APP_URL=https://app.example.test :webApp:webE2e` walks the main journeys on the fixture data (a list page offers Share only on a build with a web origin, here a placeholder), and `./gradlew :webApp:webE2e` checks the build with an API that cannot be reached, or with none (headless Chrome, or `CHROME_BIN`) |
+| Web app in iPhone Safari | Serve a fixture distribution with `node webApp/src/e2eTest/serve.mjs webApp/build/dist/web 8090`, then `TEST_RUNNER_SITE=http://localhost:8090 xcodebuild test -project webApp/src/safariTest/SafariTest.xcodeproj -scheme SafariTest -destination 'platform=iOS Simulator,name=iPhone 17'` (real touches in Safari: the page is not enlarged at a field, pinch and double tap, the bottom bar, sheets). It needs macOS with Xcode and runs only by hand, not in CI. Run it after a change to touch, fields, sheets or the phone's bars. Safari keeps the built files of an address for good, so give a build with an edited file a port not used before |
 | iOS Simulator framework | `./gradlew :shared:linkDebugFrameworkIosSimulatorArm64` |
 | iOS Simulator tests | `./gradlew :shared:iosSimulatorArm64Test :core:iosSimulatorArm64Test :persistence:iosSimulatorArm64Test` (the persistence tests run only here: its common tests have no Android target) |
 | Common metadata of `persistence` | `./gradlew :persistence:compileCommonMainKotlinMetadata :persistence:compileIosMainKotlinMetadata` (the platform compilations each see their own actual declarations, so only these compile the code every target shares) |
@@ -701,6 +702,9 @@ web command with the Node.js the Kotlin plugin downloads (`webApp/build.gradle.k
   opens the page in place, and modified or middle clicks stay with the browser. The router (`router/router.ts`) reads
   addresses only through Kotlin's route table, never pushes an entry while it handles Back or Forward, and moves focus
   to the page's heading. The media viewer has its own history entry, so Back closes it.
+- **Zoom in the media viewer:** a screenshot zooms with two fingers, a double tap or double click, the Zoom button, +
+  and − (0 shows all of it), and the wheel with Ctrl. One finger, the mouse or the arrow keys then move it. The limits
+  are the apps' (`components/media/zoom.ts` and `ZoomMath` in `shared`), and `useZoom.ts` holds the gestures.
 - **Public profiles:** `ProfileRepository` (`core/.../data/profile`) reads anyone's public profile and the player's own
   settings. Nothing of another person's profile is kept: a page reads again whenever it opens, so a switch turned off
   shows on the next read, and no profile data reaches storage on any platform (`PublicProfileViewModel`). The public

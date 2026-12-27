@@ -198,6 +198,13 @@
         var(--bd-game-cover-edge, 0 0 transparent);
 }
 
+/* What stands on the picture has a small layer of its own. Without one Safari paints it into the page's one large layer,
+   in tiles, while the picture has its own layer and can show first. Testers on iOS 27 then saw the cover cut. */
+.bd-game-cover,
+.bd-game-top {
+    will-change: transform;
+}
+
 .bd-game-hero__head {
     display: flex;
     flex-direction: column;

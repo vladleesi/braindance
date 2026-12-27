@@ -386,12 +386,13 @@ describe("Settings on a phone", () => {
         }
     });
 
-    it("opens a part as a page of its own, titled by the part, without the bottom bar", async () => {
+    it("opens a part as a page of its own, titled by the part, with the bottom bar and no tab marked", async () => {
         media.desktop = false;
         await renderApp("/settings/profile", signedIn());
 
         expect(screen.getByRole("heading", { level: 1, name: settingsStrings.publicProfile })).toBeTruthy();
-        expect(screen.queryByRole("navigation", { name: strings.mainNavigation })).toBeNull();
+        const bar = screen.getByRole("navigation", { name: strings.mainNavigation });
+        expect(bar.querySelector("[aria-current]")).toBeNull();
         expect(screen.queryByRole("navigation", { name: settingsStrings.sections })).toBeNull();
     });
 

@@ -33,6 +33,8 @@ export const iconNames = [
     "shield",
     "signOut",
     "helpCircle",
+    "zoomIn",
+    "zoomOut",
     "fullScreen",
     "exitFullScreen",
     "filter",

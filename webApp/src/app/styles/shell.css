@@ -341,7 +341,7 @@
     border: 0;
     background: transparent;
     color: var(--bd-text);
-    font-size: 0.875rem;
+    font-size: max(0.875rem, var(--bd-field-text-min));
     outline: none;
     appearance: none;
 }
@@ -962,7 +962,7 @@
 
 @media (width < 37.5em) {
     /*
-     * Near the bottom of the screen, and 8px above the bottom bar on the pages that have it. The bar's height is
+     * Near the bottom of the screen, and 12px above the bottom bar on the pages that have it. The bar's height is
      * published by BottomNav, because the bar grows with the root font size. 87px is its height at 100% text.
      */
     .bd-toast-region {
@@ -970,7 +970,7 @@
     }
 
     body:has(.bd-bottom-nav) .bd-toast-region {
-        bottom: calc(var(--bd-bottom-nav-height, 87px) + 8px);
+        bottom: calc(var(--bd-bottom-nav-height, 87px) + 12px);
     }
 }
 

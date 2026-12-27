@@ -429,7 +429,7 @@
 .bd-lib-tab__count,
 .bd-lib-chip__count {
     font-size: 0.9375rem;
-    opacity: 0.7;
+    color: var(--bd-quieter);
 }
 
 /* A chip stays 44px high where the design draws 40, to keep the touch target. */
@@ -475,7 +475,7 @@
     background: transparent;
     color: var(--bd-text);
     font: inherit;
-    font-size: 0.9375rem;
+    font-size: max(0.9375rem, var(--bd-field-text-min));
     outline: none;
 }
 
@@ -2217,6 +2217,7 @@
     background: var(--bd-control);
     color: var(--bd-text);
     font: inherit;
+    font-size: max(1em, var(--bd-field-text-min));
 }
 
 .bd-picker__input[aria-invalid="true"] {
@@ -2515,6 +2516,7 @@
     background: var(--bd-control);
     color: var(--bd-text);
     font: inherit;
+    font-size: max(1em, var(--bd-field-text-min));
     resize: vertical;
 }
 

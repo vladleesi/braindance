@@ -5,6 +5,22 @@ what changed.
 History begins with the introduction of shared version tracking in `version.xcconfig`.
 The Braindance API is versioned and released separately.
 
+## 0.41.1 — 2026-12-27
+
+Zoom into screenshots, and fixes for the web app on phones.
+
+### Web
+
+- Zoom into screenshots. Pinch or double-tap a picture, then drag to look around. On a computer, use the zoom button,
+  or the plus, minus, and 0 keys. This replaces Fit and Fill, which often did nothing.
+- On phones, the bottom bar now stays on game, giveaway, and profile pages, and on your profile and security settings.
+  Discover and its search are always one tap away from a game.
+- On iPhone and iPad, tapping a search or text field no longer leaves the page enlarged.
+- Game counts in the Library and on profiles are no longer cut off at the edge.
+- Media thumbnails on a game's page always show in full color, so they no longer look unavailable. Scrolling past one
+  no longer highlights it.
+- On iPhone, a game's cover could look cut off while the picture behind it loaded. This version should fix that.
+
 ## 0.41.0 — 2026-12-27
 
 **A new look for the web app.** Every page is redesigned, for phones, tablets, and large screens, in both themes.

@@ -696,22 +696,23 @@ describe("Game page", () => {
         expect(screen.getByRole("heading", { level: 1, name: "Phantom Blade Zero" })).toBeTruthy();
     });
 
-    it("on phones draws Back and Share over the hero, without the bars", async () => {
+    it("on phones draws Back and Share over the hero, with the bottom bar and no tab marked", async () => {
         media.desktop = false;
         const fake = fakeApp();
         startWith(fake, "openGame", gameView(DetailPhase.Ready, gamePage()));
         await renderApp("/games/42", fake);
         expect(screen.getByRole("link", { name: strings.back })).toBeTruthy();
-        expect(screen.queryByRole("navigation", { name: strings.mainNavigation })).toBeNull();
+        const bar = screen.getByRole("navigation", { name: strings.mainNavigation });
+        expect(bar.querySelector("[aria-current]")).toBeNull();
         // A guest's library buttons lead to sign-in.
         expect(screen.getByRole("link", { name: gameStrings.wishlist }).getAttribute("href")).toBe("/sign-in");
     });
 });
 
 describe("Media viewer", () => {
-    async function openGame() {
+    async function openGame(page = gamePage()) {
         const fake = fakeApp();
-        startWith(fake, "openGame", gameView(DetailPhase.Ready, gamePage()));
+        startWith(fake, "openGame", gameView(DetailPhase.Ready, page));
         const view = await renderApp("/games/42", fake);
         return { ...view, holder: last(fake.games) as FakeGame };
     }
@@ -795,6 +796,125 @@ describe("Media viewer", () => {
         await popped;
         await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
         expect(document.activeElement).toBe(opener);
+    });
+
+    /** Opens the last screenshot, in a 400 by 800 frame with a 1280 by 720 file. */
+    async function openScreenshot() {
+        const media = [...gamePage().media].map((item) => {
+            const { src } = item.preview;
+            return { ...item, preview: image(src, [[ImageSize.ScreenshotBig, src]]) };
+        });
+        await openGame(gamePage(undefined, { media }));
+        await userEvent.click(screen.getByRole("button", { name: mediaStrings.screenshot(2, 2) }));
+        await userEvent.click(
+            screen.getByRole("button", { name: `${gameStrings.openFullScreen}, ${mediaStrings.screenshot(2, 2)}` }),
+        );
+        const dialog = await screen.findByRole("dialog");
+        const frame = dialog.querySelector(".bd-viewer__media") as HTMLElement;
+        const picture = dialog.querySelector(".bd-viewer__picture") as HTMLElement;
+        const size = (element: Element, sizes: Record<string, number>) => {
+            for (const [name, value] of Object.entries(sizes)) {
+                Object.defineProperty(element, name, { configurable: true, value });
+            }
+        };
+        size(frame, { clientWidth: 400, clientHeight: 800 });
+        frame.getBoundingClientRect = () => ({ left: 0, top: 0, width: 400, height: 800 }) as DOMRect;
+        size(picture.querySelector("img") as Element, { naturalWidth: 1280, naturalHeight: 720 });
+        /** A finger's event at a time in milliseconds. jsdom's own pointer events carry neither place nor time. */
+        const finger = (type: string, id: number, x: number, y: number, at: number) => {
+            const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y });
+            Object.defineProperties(event, { pointerId: { value: id }, timeStamp: { value: at } });
+            act(() => void frame.dispatchEvent(event));
+        };
+        const tap = (x: number, y: number, at: number) => {
+            finger("pointerdown", 1, x, y, at);
+            finger("pointerup", 1, x, y, at + 60);
+        };
+        return { dialog, frame, picture, finger, tap };
+    }
+
+    it("has no Fit and Fill, and its Zoom button enlarges the picture and then shows all of it", async () => {
+        const { dialog, frame, picture } = await openScreenshot();
+        expect(within(dialog).queryAllByRole("radio")).toEqual([]);
+        await userEvent.click(within(dialog).getByRole("button", { name: mediaStrings.zoomIn }));
+        expect(picture.style.transform).toBe("translate(0px) scale(2.5)");
+        expect(frame.classList.contains("is-enlarged")).toBe(true);
+        expect(picture.querySelector("img")?.getAttribute("sizes"), "the larger file").toBe("250vw");
+        await userEvent.click(within(dialog).getByRole("button", { name: mediaStrings.zoomOut }));
+        expect(picture.style.transform).toBe("");
+        expect(within(dialog).getByRole("button", { name: mediaStrings.zoomIn })).toBeTruthy();
+    });
+
+    it("follows two fingers that spread, and one finger once it is enlarged, up to the picture's edge", async () => {
+        const { picture, finger } = await openScreenshot();
+        finger("pointerdown", 1, 200, 400, 0);
+        finger("pointermove", 1, 260, 400, 10);
+        expect(picture.style.transform, "one finger leaves the whole picture alone").toBe("");
+        finger("pointermove", 1, 150, 400, 20);
+        finger("pointerdown", 2, 250, 400, 30);
+        finger("pointermove", 2, 350, 400, 40);
+        // The fingers are twice as far apart, and the middle between them moved 50 to the right.
+        expect(picture.style.transform).toBe("translate(50px) scale(2)");
+        finger("pointerup", 2, 350, 400, 50);
+        finger("pointermove", 1, 900, 400, 60);
+        expect(picture.style.transform).toBe("translate(200px) scale(2)");
+        finger("pointerup", 1, 900, 400, 70);
+        finger("pointermove", 1, 100, 400, 80);
+        expect(picture.style.transform, "a lifted finger moves nothing").toBe("translate(200px) scale(2)");
+        const image = picture.querySelector("img") as Element;
+        expect(fireEvent.dragStart(image), "a mouse drags the picture, not a copy of the image").toBe(false);
+    });
+
+    it("zooms at a double tap, and not at two slow, distant or dragged ones", async () => {
+        const { picture, finger, tap } = await openScreenshot();
+        tap(100, 400, 0);
+        tap(100, 400, 500);
+        expect(picture.style.transform, "slow").toBe("");
+        tap(300, 400, 700);
+        expect(picture.style.transform, "distant").toBe("");
+        finger("pointerdown", 1, 300, 400, 900);
+        finger("pointermove", 1, 330, 400, 910);
+        finger("pointerup", 1, 300, 400, 920);
+        expect(picture.style.transform, "dragged").toBe("");
+        tap(100, 400, 2000);
+        tap(105, 402, 2150);
+        // What was 95 left of the centre stays there.
+        expect(picture.style.transform).toBe("translate(142.5px) scale(2.5)");
+        tap(300, 400, 2300);
+        expect(picture.style.transform, "a third tap starts anew").toBe("translate(142.5px) scale(2.5)");
+        tap(300, 400, 2450);
+        expect(picture.style.transform).toBe("");
+    });
+
+    it("starts over after a touch the browser took away", async () => {
+        const { picture, finger } = await openScreenshot();
+        finger("pointerdown", 1, 150, 400, 0);
+        finger("pointercancel", 1, 150, 400, 10);
+        finger("pointerdown", 2, 250, 400, 20);
+        finger("pointermove", 2, 350, 400, 30);
+        expect(picture.style.transform).toBe("");
+    });
+
+    it("zooms with + − and 0, moves an enlarged picture with the arrows, and shows the next one whole", async () => {
+        const { dialog, picture } = await openScreenshot();
+        await userEvent.keyboard("+");
+        expect(picture.style.transform).toBe("translate(0px) scale(1.25)");
+        await userEvent.keyboard("{ArrowRight}");
+        expect(picture.style.transform).toBe("translate(-50px) scale(1.25)");
+        expect(within(dialog).getByText(`${mediaStrings.screenshot(2, 2)} · 3 / 3`)).toBeTruthy();
+        await userEvent.keyboard("-");
+        expect(picture.style.transform).toBe("");
+        await userEvent.keyboard("==");
+        expect(picture.style.transform).not.toBe("");
+        await userEvent.keyboard("0");
+        expect(picture.style.transform).toBe("");
+        await userEvent.keyboard("+");
+        await userEvent.click(within(dialog).getByRole("button", { name: mediaStrings.screenshot(1, 2) }));
+        expect(within(dialog).getByText(`${mediaStrings.screenshot(1, 2)} · 2 / 3`)).toBeTruthy();
+        expect((dialog.querySelector(".bd-viewer__picture") as HTMLElement).style.transform).toBe("");
+        await userEvent.keyboard("{ArrowLeft}");
+        expect(within(dialog).getByText(`${mediaStrings.video(1, 1)} · 1 / 3`)).toBeTruthy();
+        expect(within(dialog).queryByRole("button", { name: mediaStrings.zoomIn }), "a video has no zoom").toBeNull();
     });
 
     it("keeps Tab inside the dialog", async () => {

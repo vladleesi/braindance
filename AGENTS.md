@@ -221,8 +221,8 @@ Retain the [MIT notice](LICENSES/Agent-guidelines-MIT.txt) and [attribution](THI
 - Commits and pushes require explicit user authorization. The maintainer develops on the single active `release/X.Y.Z`.
   Invited contributors target it by PR. Hotfixes use `hotfix/X.Y.Z`. A reviewed merge commit into `master` triggers
   production.
-- Staging mirrors production: a validated maintainer push to `release/*` deploys the staging web app (`hotfix/*` uses
-  its own alias), and only Android `release`, iOS Release, and the production web app may use the production API.
+- Staging mirrors production: a validated maintainer push to `release/*` or `hotfix/*` deploys the staging web app, and
+  only Android `release`, iOS Release, and the production web app may use the production API.
   Never point debug, staging, benchmark, or tester builds at production, and never deploy contributor PRs. See
   `docs/releases.md#staging`.
 - Require specific approval for provisioning, new paid services, and recurring cost increases. Mask derived identifiers

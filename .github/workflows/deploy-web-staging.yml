@@ -1,14 +1,10 @@
 name: Staging Web App
 
 on:
-  # Validation calls this after the owner's push to the release branch (alias `staging`) or a hotfix branch (alias
-  # `hotfix`), so a hotfix never replaces the release's staging deployment. Pull requests never reach it.
+  # Validation calls this after the owner's push to a release or hotfix branch. Both deploy to the one alias the
+  # staging host serves, because the staging API answers browsers only on that host. The newest push of either branch
+  # is what testers see. Pull requests never reach it.
   workflow_call:
-    inputs:
-      alias:
-        description: Cloudflare Pages branch alias to deploy to
-        required: true
-        type: string
     secrets:
       STAGING_BACKEND_BASE_URL:
         required: false
@@ -27,8 +23,8 @@ permissions:
   contents: read
 
 concurrency:
-  # Testers always get the newest revision: a newer push cancels an older deployment to the same alias.
-  group: web-staging-${{ inputs.alias }}
+  # Testers always get the newest revision: a newer push, of a release or a hotfix, cancels an older deployment.
+  group: web-staging
   cancel-in-progress: true
 
 jobs:
@@ -36,8 +32,7 @@ jobs:
     name: Build, Deploy, and Smoke Test
     if: >-
       github.event_name == 'push' && github.actor == github.repository_owner &&
-      (startsWith(github.ref, 'refs/heads/release/') || startsWith(github.ref, 'refs/heads/hotfix/')) &&
-      (inputs.alias == 'staging' || inputs.alias == 'hotfix')
+      (startsWith(github.ref, 'refs/heads/release/') || startsWith(github.ref, 'refs/heads/hotfix/'))
     runs-on: ubuntu-latest
     timeout-minutes: 30
     # The staging environment accepts only release and hotfix branches and holds the Access service token.
@@ -47,7 +42,7 @@ jobs:
       current: ${{ steps.tip.outputs.current }}
     env:
       DIST_DIR: webApp/build/dist/web
-      ALIAS: ${{ inputs.alias }}
+      ALIAS: staging
       PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT }}
     steps:
       - name: Check Configuration and Branch Tip
@@ -132,7 +127,7 @@ jobs:
           command: >-
             pages deploy ${{ env.DIST_DIR }}
             --project-name=${{ vars.CLOUDFLARE_PAGES_PROJECT }}
-            --branch=${{ inputs.alias }}
+            --branch=${{ env.ALIAS }}
             --commit-hash=${{ github.sha }}
             --commit-dirty=true
 
@@ -151,9 +146,9 @@ jobs:
 
       - name: Smoke Test the Staging Host
         # Testers open the staging host, which serves the `staging` alias. It is the one site the staging API answers,
-        # so the journey below walks it and needs it to serve this build. A hotfix's alias has no such host.
+        # so the journey below walks it and needs it to serve this build.
         id: verify-host
-        if: steps.tip.outputs.current == 'true' && inputs.alias == 'staging'
+        if: steps.tip.outputs.current == 'true'
         env:
           ACCESS_ID: ${{ secrets.CLOUDFLARE_ACCESS_CLIENT_ID }}
           ACCESS_SECRET: ${{ secrets.CLOUDFLARE_ACCESS_CLIENT_SECRET }}
@@ -178,10 +173,10 @@ jobs:
     # Informational and not a required check, so an IGDB or GamerPower hiccup cannot block the deployment check. It
     # walks the deployed app read-only: no sign-in, no valid form, nothing but GET requests, and the Access token goes
     # only to the site. It walks the staging host, because the staging API answers browsers there and on no pages.dev
-    # alias. So it skips hotfixes: their alias has no such host, and the staging host still serves the release.
+    # alias.
     name: Live Read-only Journey
     needs: deploy
-    if: needs.deploy.outputs.current == 'true' && inputs.alias == 'staging'
+    if: needs.deploy.outputs.current == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: staging
@@ -209,7 +204,7 @@ jobs:
         # until the backend's release branch is on staging.
         continue-on-error: true
         env:
-          SITE_URL: https://${{ inputs.alias }}.${{ vars.CLOUDFLARE_PAGES_PROJECT }}.pages.dev
+          SITE_URL: https://staging.${{ vars.CLOUDFLARE_PAGES_PROJECT }}.pages.dev
           ACCESS_ID: ${{ secrets.CLOUDFLARE_ACCESS_CLIENT_ID }}
           ACCESS_SECRET: ${{ secrets.CLOUDFLARE_ACCESS_CLIENT_SECRET }}
         run: >-

@@ -33,7 +33,7 @@
     border-radius: var(--bd-radius-row);
     background: var(--bd-control);
     color: var(--bd-text);
-    font-size: 0.9375rem;
+    font-size: max(0.9375rem, var(--bd-field-text-min));
     outline: none;
     transition: border-color var(--bd-motion) ease;
 }

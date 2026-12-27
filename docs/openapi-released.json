@@ -2,12 +2,11 @@
     "openapi": "3.1.0",
     "info": {
         "title": "Braindance API (client contract)",
-        "version": "1.4.1",
-        "x-min-backend-version": "0.26.0",
-        "description": "JSON API that serves game data from IGDB and giveaways from GamerPower, the sign-in and account routes, and the library and lists the clients use. Sign-in requests are never retried, except a refresh, up to twice, with its retry key. Responses may contain fields not listed here, which clients ignore. Clients retry 502, 503, and 504 and treat 429 as rate limiting. A 429 or 503 may carry Retry-After in seconds, which browsers can read on the sign-in, account, and public profile routes. A request body may hold at most x-max-body-bytes bytes: 16,384 (16 KiB) as the document sets it, or what its operation's requestBody sets. A longer one is refused with 413 payload_too_large, and nothing in it applies. Text lengths (minLength, maxLength) count UTF-16 code units, as Kotlin and JavaScript strings do, so a character outside the Basic Multilingual Plane, such as most emoji, counts as two.",
+        "version": "1.5.0",
+        "x-min-backend-version": "0.27.0",
+        "description": "JSON API that serves game data from IGDB, giveaways from GamerPower, the newest video of the Braindance YouTube channel, the sign-in and account routes, and the library and lists the clients use. Sign-in requests are never retried, except a refresh, up to twice, with its retry key. Responses may contain fields not listed here, which clients ignore. Clients retry 502, 503, and 504 and treat 429 as rate limiting. A 429 or 503 may carry Retry-After in seconds, which browsers can read on the sign-in, account, and public profile routes. A request body may hold at most x-max-body-bytes bytes: 16,384 (16 KiB) as the document sets it, or what its operation's requestBody sets. A longer one is refused with 413 payload_too_large, and nothing in it applies. Text lengths (minLength, maxLength) count UTF-16 code units, as Kotlin and JavaScript strings do, so a character outside the Basic Multilingual Plane, such as most emoji, counts as two.",
         "license": {
-            "name": "MPL-2.0",
-            "identifier": "MPL-2.0"
+            "name": "All rights reserved"
         }
     },
     "servers": [
@@ -434,6 +433,41 @@
                     },
                     "404": {
                         "description": "No giveaway has this ID, or the ID is not a positive integer.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/videos/latest": {
+            "get": {
+                "summary": "The newest video of the Braindance YouTube channel.",
+                "operationId": "latestVideo",
+                "responses": {
+                    "200": {
+                        "description": "A list of at most one video: the newest full video, or the newest Short when the recent uploads hold no other kind. The list is empty when the channel has no video yet. The route takes no parameters.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "maxItems": 1,
+                                    "items": {
+                                        "$ref": "#/components/schemas/ChannelVideo"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "A query parameter was sent; the route takes none.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -2902,13 +2936,13 @@
             "get": {
                 "summary": "One page of a public list's games, with the list on the first page.",
                 "operationId": "publicList",
-                "description": "404 for a list that is private, deleted, someone else's, or unknown: they look alike. No credentials: the answer is the same with or without a token. A profile that is private, unknown, held, hidden, or pending deletion, a switch that is off, and a list that is private or unknown all answer the same 404 not_found. Answers are never cached by a browser or an edge (Cache-Control: private, no-store) and carry no ETag. Each address and all addresses together have a request budget: 429 rate_limited with Retry-After.",
+                "description": "404 for a list that is private, deleted, someone else's, or unknown, and for 8 characters that no public list or more than one public list of the player starts with: they look alike. No credentials: the answer is the same with or without a token. A profile that is private, unknown, held, hidden, or pending deletion, a switch that is off, and a list that is private or unknown all answer the same 404 not_found. Answers are never cached by a browser or an edge (Cache-Control: private, no-store) and carry no ETag. Each address and all addresses together have a request budget: 429 rate_limited with Retry-After.",
                 "parameters": [
                     {
                         "$ref": "#/components/parameters/Handle"
                     },
                     {
-                        "$ref": "#/components/parameters/ListId"
+                        "$ref": "#/components/parameters/PublicListId"
                     },
                     {
                         "name": "sort",
@@ -3090,6 +3124,16 @@
                     "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
                 }
             },
+            "PublicListId": {
+                "name": "listId",
+                "in": "path",
+                "required": true,
+                "description": "A list's whole ID, or the first 8 characters of it. Eight characters open a list only while exactly one of the player's public lists starts with them: with none, with several, or with a private or deleted list, the answer is the same 404 as for an unknown list. The first page gives short_id for a list that no other public list of the player shares them with.",
+                "schema": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{8}(-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})?$"
+                }
+            },
             "Handle": {
                 "name": "handle",
                 "in": "path",
@@ -3262,7 +3306,22 @@
                         "type": [
                             "string",
                             "null"
-                        ]
+                        ],
+                        "description": "The name from sign-up or the provider. Clients do not show it."
+                    },
+                    "profile_name": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The public profile's display name. Null when the account has no profile or has cleared it. Clients show it first."
+                    },
+                    "handle": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The public profile's username, without an at sign. Null when the account has no profile. Clients show it when there is no profile_name."
                     },
                     "avatar_url": {
                         "type": [
@@ -4025,6 +4084,27 @@
                     },
                     "status": {
                         "type": "string"
+                    }
+                }
+            },
+            "ChannelVideo": {
+                "type": "object",
+                "required": [
+                    "id",
+                    "title"
+                ],
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "description": "The YouTube video ID: 11 letters, digits, - and _.",
+                        "minLength": 11,
+                        "maxLength": 11
+                    },
+                    "title": {
+                        "type": "string",
+                        "description": "The title as plain text, without control characters.",
+                        "minLength": 1,
+                        "maxLength": 200
                     }
                 }
             },
@@ -5514,6 +5594,11 @@
                         "type": "string",
                         "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
                         "description": "A UTC date, YYYY-MM-DD: the latest of the list's last rename or description change and the day its newest shown game was added."
+                    },
+                    "short_id": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{8}$",
+                        "description": "The first 8 characters of id, on the first page only, and only while no other public list of the player starts with them. A link may use them in place of id. Left out otherwise."
                     }
                 }
             },

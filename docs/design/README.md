@@ -156,6 +156,18 @@ every page without a hero.
   Sign-in and focused steps, such as deleting the account, keep a minimal header and no footer. While the app is in
   alpha, the wide header has a tag by the logo (WebHeader, WebDevStatus): one small outline tag in `muted`, the text
   colour on hover, that opens the Roadmap page (`AlphaLabel.tsx`). The phone header has no room for it.
+- **Web bottom bar, phones.** Under 600 px the five tabs are on every page except Sign in (with focused steps, such as
+  deleting the account), Links, and the media viewer (`bottomNav` in `router/pages.ts`). The bar stays at the bottom of
+  the screen while the page scrolls, and nothing of the page ends under it. A main page marks its tab, a list opened
+  from Home or Discover marks that one, and a detail page, Settings, About and the error pages mark none. Search is in
+  Discover and in Home's top bar, and no page gets a search button of its own.
+- **Web sheets, phones.** A sheet (`Modal` with `sheet`) covers the bottom bar: its scrim covers the whole screen, and
+  the sheet stands on the screen's bottom edge, not on the bar. While it is open the page and the bar are inert. Toasts
+  and the cookie box are not sheets. They sit 12 px above the bar and leave it usable.
+- **Web touch.** On a touch screen the text of a field is at least 16 px (`--bd-field-text-min`), because Safari on
+  iPhone enlarges the page at a smaller one and never puts it back. A quieter numeral takes a colour, never `opacity`,
+  because Safari cuts a see-through element at its box and the italic digits lean past theirs. A look that belongs to a
+  mouse is behind `@media (hover: hover)`, because a finger that scrolls past leaves `:hover` behind it.
 - **Web search in the header.** One field (`SearchField.tsx`), owned by `DesktopHeader`. From 1024 px it is always
   there, with "/" as its key hint. Under 1024 px it is a 44 px round button named "Search games", before the bell.
   Pressed, it opens the field in place of the links, the tag and itself, with focus in the field in the same key
@@ -647,7 +659,8 @@ invitation to sign in. On a computer it is the page's `h1` and the parts as a si
 titles are 17 px `SemiBold` above a `surface` card of 76 px rows. On a phone it is a list: the account card that opens
 the profile, the parts, the theme as a three-segment control (Light, System, Dark), About (the Web app's pages and the
 legal pages), Community (YouTube as a wide row, the others as outlined pills), Sign out, and the version, with the
-bottom bar. A part is a screen of its own with Back and no bottom bar, and the web phone shows Appearance in the list.
+bottom bar. A part is a screen of its own with Back. It keeps the bottom bar on the web and has none in the apps, and
+the web phone shows Appearance in the list.
 Sign out is in the account menu on a computer and at the foot of the list on a phone, and the footer holds the community
 and About links on a computer. The account menu's first row is the signed-in player: avatar, name, email and a chevron,
 one link to the profile that fills on hover like every other row. The name is the public profile's display name, else
@@ -682,7 +695,8 @@ a button before Share on a computer, and on a phone a round pencil of 44 dp in t
 (WebMUser draws the owner's bar as Back, then the pencil and Share). On the web it also has a Public or Private outline
 tag, the word alone at every width. The tabs are pills on `control`, the current one filled inverse with a check, each
 with its count, and they scroll sideways where they do not fit. On the web a count on a tab or a status chip is a 15 px
-italic numeral at 70% opacity, so a tab's text runs "Games60" together, and its accessible name is "Games 60". On the web
+italic numeral in the label's colour at 70%, so a tab's text runs "Games60" together, and
+its accessible name is "Games 60". On the web
 the tabs are one page: a tab changes only what is under it, the header, the scroll and the focus stay, and a tab shown
 again has its games at once. Overview
 shows Playing now, Recently completed, Lists, and Wishlist, each leaving the page when its part is off or empty. Games
@@ -754,7 +768,7 @@ words. Use a dialog only when the page cannot go on without an answer, or for a 
 attention. Nothing else in the app asks this way.
 
 **Messages.** A short message, such as the coming-soon note a pressed control shows, is a pill in the inverse colors
-(`ComingSoonToastHost`), centered and clear of the bottom bar.
+(`ComingSoonToastHost`), centered and clear of the bottom bar. On the web's phones it is 12 px above the bar.
 
 **Toasts with an action.** The library's toast is the same inverse pill with one underlined action at its end, such as
 Undo or View list, with a 44 dp target. It stays 6 seconds, or 4 without an action, and waits while a sheet or dialog

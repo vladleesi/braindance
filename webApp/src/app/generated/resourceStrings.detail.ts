@@ -121,14 +121,6 @@ export const gameKindUpdate = "Update";
 
 export const gameMediaClose = "Close";
 
-export const gameMediaFill = "Fill";
-
-export const gameMediaFillDescription = "Fill the screen";
-
-export const gameMediaFit = "Fit";
-
-export const gameMediaFitDescription = "Show the whole image";
-
 export const gameMediaOpenViewer = "Open full screen";
 
 export function gameMediaPlay(arg1: number, arg2: number): string {

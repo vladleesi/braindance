@@ -57,7 +57,7 @@ Accounts are part of this checkout. The [web app](https://braindancegg.com/) fol
 | **Web** | [Open the web app](https://braindancegg.com/) in an up-to-date browser. |
 | **Android and iOS** | Store releases are planned. Until then, the Android alpha is on [Discord](https://discord.gg/XawnYAVdzj), and iOS follows Android. |
 
-The version of this checkout is [0.41.0](https://github.com/vladleesi/braindance/releases/tag/app-v0.41.0).
+The version of this checkout is [0.41.1](https://github.com/vladleesi/braindance/releases/tag/app-v0.41.1).
 [GitHub releases](https://github.com/vladleesi/braindance/releases) provide source code. See
 [CHANGELOG.md](CHANGELOG.md) for changes by version.
 
