@@ -647,9 +647,8 @@ function fixtureJourneys() {
             await page.resize(width);
             const wide = await edges();
             assert.deepEqual([wide.level, wide.width, wide.column], [0, 284, 964], `${width}`);
-            // At 1360 px a scrollbar that takes room narrows the gap, so there the column only has to clear the text.
-            if (width === 1360) assert.ok(wide.gap > 0, `${width}: the column is over the text`);
-            else assert.equal(wide.gap, 32, `${width}: the gap`);
+            // At 1360 px the room the page keeps for a scrollbar comes out of the gap.
+            assert.equal(wide.gap, width === 1360 ? 17 : 32, `${width}: the gap`);
             assert.ok(wide.clear > 0, `${width}: the column ends above the footer`);
         }
         await page.resize(1359);
@@ -918,11 +917,10 @@ function fixtureJourneys() {
             assert.ok(narrow.still.top >= narrow.actions.bottom, `${width}: the picture is under the button`);
             assert.ok(Math.abs(narrow.still.width / narrow.still.height - 16 / 9) < 0.02, `${width}: it is 16 to 9`);
             assert.deepEqual([narrow.padding, narrow.rowGap], ["20px", "20px"]);
-            // The picture fills the card: the page's room, without a scrollbar where that takes some, less the page's
-            // 16 px and the card's 20 px on each side. That is 318 by 179 at 390.
-            const room = (await page.evaluate("document.documentElement.clientWidth")) - 2 * (16 + 20);
-            assert.equal(Math.round(narrow.still.width), room, `${width}: the picture fills the card`);
-            assert.equal(Math.round(narrow.still.height), Math.round((room * 9) / 16), `${width}: its height follows`);
+            // The picture fills the card: the window less the 15 px the page keeps for a scrollbar, the page's 16 px and
+            // the card's 20 px on each side.
+            const room = width - 15 - 2 * (16 + 20);
+            assert.deepEqual([narrow.still.width, Math.round(narrow.still.height)], [room, Math.round((room * 9) / 16)], `${width}: the picture fills the card`);
             assert.ok(narrow.still.left >= 0 && narrow.still.right <= width, `${width}: the picture stays on the screen`);
         }
     });
