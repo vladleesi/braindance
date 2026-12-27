@@ -60,6 +60,27 @@ internal class StorageKeysTest : FacadeTest() {
                     .get()
                     .signedIn,
             )
+
+            // A sign-up with a username, through the claim, writes the same one key and keeps the name out of every
+            // place the page can store or show it.
+            val signUp = app.openSignIn(null).alsoDisposeLater { dispose() }
+            signUp.setEmail("ann@example.com")
+            signUp.continueWithEmail()
+            signUp.showCreateAccount()
+            signUp.setUsername("ann_plays")
+            assertTrue(signUp.signUp("correct horse battery staple"))
+            advanceUntilIdle()
+            signUp.confirmEmail("123456")
+            advanceUntilIdle()
+
+            assertEquals(SignInStageKind.Done, signUp.state.get().stage)
+            assertEquals(setOf("braindance.signedIn"), window.localStorage.keys())
+            assertTrue(window.sessionStorage.keys().all { it == "braindance.returnTo" })
+            val kept =
+                window.localStorage.values() + window.sessionStorage.values() +
+                    listOf(window.location.href, document.cookie)
+            assertTrue(kept.none { "ann_plays" in it || "correct horse" in it }, "$kept")
+            assertEquals(1, requestsTo("/v1/me/profile"), "the claim, once")
         }
 
     /** The header's Sign out ends the session the same way: it leaves the theme and nothing of the account. */
@@ -156,6 +177,17 @@ internal class StorageKeysTest : FacadeTest() {
                         """"last_used_at":"2026-12-01T00:00:00Z","current":true}]""",
                 )
             "/v1/me/passkeys" -> json("[]")
+            "/v1/auth/email/sign-up" -> json("""{"status":"code_sent","expires_in":600}""")
+            "/v1/auth/email/verify" ->
+                json(
+                    """{"access_token":"access-token","expires_in":900,"session_id":"s2","user_id":"u2",""" +
+                        """"new_user":true}""",
+                )
+            "/v1/me/profile" ->
+                json(
+                    """{"handle":"ann_plays","display_name":null,"bio":null,"public_profile":false,""" +
+                        """"show_games":false,"show_wishlist":false,"hidden":false}""",
+                )
             "/v1/me/passkeys/register/options" -> json("""{"request_id":"r","public_key":{"challenge":"AAAA"}}""")
             "/v1/me/passkeys/register/verify" ->
                 json("""{"id":"p1","name":"Chrome","created_at":"2026-12-08T00:00:00Z"}""")

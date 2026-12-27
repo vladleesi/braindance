@@ -33,9 +33,23 @@ object LibraryRules {
     /** Whether [text] is a list ID the backend accepts: a lowercase UUID in its canonical form, not the nil UUID. */
     fun isListId(text: String): Boolean = text.length == UUID_LENGTH && UUID.matches(text) && text != NIL_UUID
 
+    /**
+     * Whether [text] can follow `/u/{handle}/lists/` in a public address: a whole list ID ([isListId]) or its first
+     * [SHORT_ID_LENGTH] characters. The shape is one pattern with an optional tail, never a choice between the two
+     * forms, because Kotlin/JS's `matches` can stop at the first choice that matches and so refuse a whole ID. Only
+     * the player's own addresses and the API's own routes stay strict ([isListId]).
+     */
+    fun isPublicListAddress(text: String): Boolean =
+        (text.length == SHORT_ID_LENGTH || text.length == UUID_LENGTH) &&
+            PUBLIC_ADDRESS.matches(text) &&
+            text != NIL_UUID
+
     private val DESCRIPTION_CONTROLS = setOf('\n', '\t', '\r')
 
+    /** The characters of a list ID that a public link may use in place of the whole ID. */
+    const val SHORT_ID_LENGTH = 8
     private const val UUID_LENGTH = 36
     private const val NIL_UUID = "00000000-0000-0000-0000-000000000000"
     private val UUID = Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
+    private val PUBLIC_ADDRESS = Regex("[0-9a-f]{8}((-[0-9a-f]{4}){3}-[0-9a-f]{12})?")
 }

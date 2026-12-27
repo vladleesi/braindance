@@ -228,6 +228,59 @@ class AppPageTest {
         )
     }
 
+    @Test
+    fun aPublicListOpensByItsWholeIdOrByTheFirstEightCharactersOfIt() {
+        val short = LIST_ID.take(8)
+        assertEquals(AppPage.User("ann_plays", UserSection.Lists, short), webPathToPage("/u/ann_plays/lists/$short"))
+        assertEquals("/u/ann_plays/lists/$short", AppPage.User("ann_plays", UserSection.Lists, short).toWebPath())
+        assertEquals(
+            "$origin/u/ann_plays/lists/$short",
+            AppPage.User("ann_plays", UserSection.Lists, short).shareUrl(origin),
+        )
+        assertEquals(
+            AppPage.User("ann_plays", UserSection.Lists, short),
+            appLinkPage("$origin/u/ann_plays/lists/$short", origin),
+        )
+        // Eight zeros are an ordinary start. Only the whole nil ID names nothing.
+        assertEquals(
+            AppPage.User("ann_plays", UserSection.Lists, "00000000"),
+            webPathToPage("/u/ann_plays/lists/00000000"),
+        )
+        assertNull(webPathToPage("/u/ann_plays/lists/00000000-0000-0000-0000-000000000000"))
+    }
+
+    @Test
+    fun theFirstEightCharactersOpenNothingButAPublicList() {
+        val short = LIST_ID.take(8)
+        for (path in listOf(
+            "/lists/$short",
+            "/lists/00000000",
+            "/lists/$short/games",
+            "/games/$short",
+            "/u/ann_plays/games/$short",
+            "/u/ann_plays/wishlist/$short",
+            "/u/ann_plays/$short",
+            "/u/ann_plays/lists/${short.uppercase()}",
+            "/u/ann_plays/lists/${short.dropLast(1)}",
+            "/u/ann_plays/lists/${LIST_ID.take(9)}",
+            "/u/ann_plays/lists/${LIST_ID.take(13)}",
+            "/u/ann_plays/lists/${LIST_ID.take(35)}",
+            "/u/ann_plays/lists/$short/",
+            "/u/ann_plays/lists/$short.",
+            "/u/ann_plays/lists/$short-",
+            "/u/ann_plays/lists/${LIST_ID.replace("-", "")}",
+            "/u/ann_plays/lists/${short.dropLast(1)}g",
+            "/u/ann_plays/lists/\u0660\u0660\u0660\u0660\u0660\u0660\u0660\u0660",
+            "/u/ann_plays/lists/\uFF10\uFF10\uFF10\uFF10\uFF10\uFF10\uFF10\uFF10",
+        )) {
+            assertNull(webPathToPage(path), path)
+            assertNull(appLinkPage(origin + path, origin), path)
+        }
+        assertNull(AppPage.LibraryList(short).shareUrl(origin), "a player's own list never takes 8 characters")
+        assertNull(AppPage.User("ann_plays", UserSection.Games, short).shareUrl(origin))
+        assertNull(AppPage.User("ann_plays", UserSection.Lists, short.uppercase()).shareUrl(origin))
+    }
+
     /** An address built from route prefixes and pieces of IDs, valid or not, so a good share of them open a page. */
     private fun randomPath(random: Random): String =
         buildString {

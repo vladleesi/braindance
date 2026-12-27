@@ -11,7 +11,7 @@ import kotlinx.serialization.json.JsonElement
  * clears it. Creating an entry needs [status].
  */
 @Serializable
-data class LibraryEntryChange(
+class LibraryEntryChange(
     val status: JsonElement? = null,
     val rating: JsonElement? = null,
     val hours: JsonElement? = null,

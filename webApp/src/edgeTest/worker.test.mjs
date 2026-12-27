@@ -310,6 +310,9 @@ describe("list pages", () => {
         "/lists/00000000-0000-0000-0000-000000000000",
         `/lists/${LIST}/`,
         `/lists/${LIST.slice(0, -1)}`,
+        // A player's own list is never opened by its first 8 characters: only a public address takes them.
+        `/lists/${LIST.slice(0, 8)}`,
+        "/lists/00000000",
     ]) {
         it(`answer ${path} with 404 without asking the API`, async () => {
             const { response } = await open(path);
@@ -330,6 +333,8 @@ describe("profile pages", () => {
         "/u/ann_plays/wishlist",
         "/u/ann_plays/lists",
         `/u/ann_plays/lists/${LIST}`,
+        `/u/ann_plays/lists/${LIST.slice(0, 8)}`,
+        "/u/ann_plays/lists/00000000",
     ]) {
         it(`serve the app's page for ${path} with a generic noindex preview and never ask the API`, async () => {
             const { response, html } = await open(path);
@@ -343,6 +348,18 @@ describe("profile pages", () => {
             assert.doesNotMatch(html, /HomePage-/, "none of Home's code");
         });
     }
+
+    it("serve the first 8 characters of a list's ID exactly as the whole ID, with no part of it in the page", async () => {
+        const whole = await open(`/u/ann_plays/lists/${LIST}`);
+        apiRequests.length = 0;
+        const short = await open(`/u/ann_plays/lists/${LIST.slice(0, 8)}`);
+
+        assert.equal(short.response.status, 200);
+        assert.equal(short.html, whole.html);
+        assert.doesNotMatch(short.html, new RegExp(LIST.slice(0, 8)));
+        assert.equal(short.response.headers.get("cache-control"), whole.response.headers.get("cache-control"));
+        assert.equal(apiRequests.length, 0, "a short address is never looked up");
+    });
 
     for (const path of [
         "/u",
@@ -359,6 +376,15 @@ describe("profile pages", () => {
         `/u/ann_plays/lists/${LIST.toUpperCase()}`,
         "/u/ann_plays/lists/00000000-0000-0000-0000-000000000000",
         `/u/ann_plays/games/${LIST}`,
+        `/u/ann_plays/games/${LIST.slice(0, 8)}`,
+        `/u/ann_plays/lists/${LIST.slice(0, 8).toUpperCase()}`,
+        `/u/ann_plays/lists/${LIST.slice(0, 7)}`,
+        `/u/ann_plays/lists/${LIST.slice(0, 9)}`,
+        `/u/ann_plays/lists/${LIST.slice(0, 13)}`,
+        `/u/ann_plays/lists/${LIST.slice(0, 8)}/`,
+        `/u/ann_plays/lists/${LIST.slice(0, 8)}.`,
+        `/u/ann_plays/lists/${LIST.replaceAll("-", "")}`,
+        `/u/ann_plays/lists/${LIST.slice(0, 7)}g`,
     ]) {
         it(`answer ${path} with 404 without asking the API`, async () => {
             const { response } = await open(path);

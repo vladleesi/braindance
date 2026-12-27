@@ -26,13 +26,15 @@ sealed interface ProfileAccount {
     data object Guest : ProfileAccount
 
     /**
-     * [name] is the account's display name or first address, as soon as it is known: from this device's remembered
-     * name or the last account read, else after one request. While that request runs without a name, [resolving] is
-     * true and the card shows a placeholder instead of a wrong word. If it fails, the card says "Signed in".
+     * [name] is the profile's display name, else its username, else the account's first address, as soon as it is
+     * known: from the last account read or this device's remembered name, else after one request. It is never the name
+     * the person signed up with. While that request runs without a name, [resolving] is true and the card shows a
+     * placeholder instead of a wrong word. If it fails, the card says "Signed in".
      *
      * [email] is the account's first address, shown under the name. It comes only from the last full account read of
      * this same user, never from this device's remembered name, and stays null until that read exists and when it
-     * would repeat [name].
+     * would repeat [name]. The last read leads over the remembered name, which can be older, such as after a profile
+     * save whose write to the session store was refused.
      */
     data class SignedIn(
         val name: String?,
@@ -57,7 +59,9 @@ class ProfileAccountViewModel(
                 AuthState.Unknown, AuthState.SignedOut -> ProfileAccount.Guest
                 is AuthState.SignedIn -> {
                     val readAccount = snapshot?.takeIf { it.userId == state.userId }?.account
-                    val name = state.label ?: readAccount?.displayLabel()
+                    // Once the account was read, its answer decides, also when it has no name. An older label can be
+                    // wrong.
+                    val name = if (readAccount != null) readAccount.displayLabel() else state.label
                     val email = readAccount?.firstAddress()?.takeIf { it != name }
                     ProfileAccount.SignedIn(name = name, resolving = name == null && resolving, email = email)
                 }

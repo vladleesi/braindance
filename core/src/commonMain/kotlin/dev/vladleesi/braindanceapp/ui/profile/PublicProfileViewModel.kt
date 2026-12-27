@@ -55,6 +55,10 @@ class PublicProfileViewModel(
     private val tab = MutableStateFlow(firstTab)
     private val startedTabs = mutableSetOf<UserSection>()
     private val openList = MutableStateFlow<OpenList>(if (listId == null) OpenList.None else OpenList.Loading)
+    private var openedId: String? = null
+
+    // The list went back to its first page after a refused cursor, and no later page has answered since.
+    private var startedOver = false
     private var mineUser: String? = null
     private var mineJob: Job? = null
     private var overviewJob: Job? = null
@@ -177,19 +181,37 @@ class PublicProfileViewModel(
         return result.toRead()
     }
 
+    /**
+     * One page of the open list. The first page asks for [id], the address as it was opened, which may be the first 8
+     * characters of the list's ID. Every later page asks for the whole ID that answer named, so a cursor, which belongs
+     * to one list, never meets another list that the same 8 characters came to mean. A cursor the API refuses can never
+     * work again, so the list is read again from its first page instead of asking with it once more. That happens once:
+     * a grid that pages by itself would otherwise ask an API that refuses every cursor without end.
+     */
     private suspend fun readList(
         id: String,
         sort: LibrarySort,
         cursor: String?,
     ): LibraryRead<LibraryPage<ProfileGame>> =
-        when (val result = profiles.list(handle, id, sort, cursor)) {
+        when (val result = profiles.list(handle, if (cursor == null) id else openedId ?: id, sort, cursor)) {
             is ProfileResult.Done -> {
-                result.value.list?.let { openList.value = OpenList.Shown(it) }
+                result.value.list?.let {
+                    openedId = it.id
+                    openList.value = OpenList.Shown(it)
+                }
+                if (cursor != null) startedOver = false
                 LibraryRead.Value(result.value.page)
             }
             is ProfileResult.Failed -> {
                 if (result.problem == ProfileProblem.NotAvailable) openList.value = OpenList.NotAvailable
-                LibraryRead.Failed(result.problem.toFailure())
+                val refused = cursor != null && result.problem == ProfileProblem.Invalid(INVALID_CURSOR)
+                if (refused && !startedOver) {
+                    startedOver = true
+                    viewModelScope.launch { games.reload() }
+                    LibraryRead.Dropped
+                } else {
+                    LibraryRead.Failed(result.problem.toFailure())
+                }
             }
         }
 
@@ -274,6 +296,9 @@ class PublicProfileViewModel(
         val list: OpenList,
     )
 }
+
+// The code of a 400 for a cursor the API cannot open, as the contract names it.
+private const val INVALID_CURSOR = "invalid_cursor"
 
 private fun <T> ProfileResult<LibraryPage<T>>.toRead(): LibraryRead<LibraryPage<T>> =
     when (this) {

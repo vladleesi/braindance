@@ -338,13 +338,13 @@ function HandleField({
                 </label>
             </div>
             <div className="bd-field__box">
-                <span className="bd-settings__prefix" aria-hidden="true">
+                <span className="bd-field__prefix" aria-hidden="true">
                     @
                 </span>
                 <input
                     id={id}
                     ref={inputRef}
-                    className="bd-field__input bd-settings__handle"
+                    className="bd-field__input bd-field__input--prefixed"
                     value={value}
                     maxLength={rules.maxHandle}
                     readOnly={readOnly}

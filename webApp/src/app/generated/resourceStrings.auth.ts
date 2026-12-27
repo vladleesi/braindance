@@ -180,6 +180,10 @@ export const authChange = "Change";
 
 export const authChangeEmailDescription = "Change the email address";
 
+export const authChooseUsernameIntro = "Your account is ready. Choose a username, or do it later in Settings.";
+
+export const authChooseUsernameTitle = "Choose a username";
+
 export const authCode = "Code";
 
 export const authCodeReady = "Didn't get it? Check your spam folder.";
@@ -205,11 +209,9 @@ export const authCreateAccount = "Create account";
 export const authCreateAccountTitle = "Create your account";
 
 export const authCreateIntro =
-    "Choose a password to create your account. We'll email you a code to confirm the address.";
+    "Choose a username and password to create your account. We'll email you a code to confirm the address.";
 
 export const authDifferentEmail = "Use a different email";
-
-export const authDisplayName = "Name";
 
 export const authEmail = "Email";
 
@@ -271,11 +273,9 @@ export const authForgotPassword = "Forgot password?";
 
 export const authHidePassword = "Hide password";
 
-export const authNameHint = "Shown next to your ratings and reviews.";
-
 export const authNoAccount = "New here? Create an account";
 
-export const authOptional = "(optional)";
+export const authNotNow = "Not now";
 
 export const authOr = "or";
 
@@ -331,5 +331,16 @@ export const authUseApp = "Use your authenticator app";
 export const authUsePasskey = "Use a passkey";
 
 export const authUseRecovery = "Use a recovery code";
+
+export const authUsername = "Username";
+
+export const authUsernameHint =
+    "3 to 30 letters, numbers, or underscores. Your profile stays private until you turn it on.";
+
+export const authUsernameInvalid = "Use 3 to 30 letters, numbers, or underscores.";
+
+export const authUsernameRequired = "Choose a username.";
+
+export const authUsernameTaken = "That username isn't available. Try another.";
 
 export const authVerify = "Verify";

@@ -160,6 +160,7 @@ describe("Router with the tabs of one page", () => {
         for (const path of [
             "/u/quiet_owl",
             "/u/quiet_owl/lists/3f2a1c4e-8b7d-4e21-9a55-0c1d2e3f4a51",
+            "/u/quiet_owl/lists/3f2a1c4e",
             "/discover",
             "/u/quiet_owl",
         ]) {
@@ -206,6 +207,37 @@ describe("Router with Back and Forward", () => {
         expect(home.dispose).not.toHaveBeenCalled();
         expect(router.takeScroll(homeKey)).toBe(640);
         expect(router.takeFocus(homeKey)).toBe(true);
+    });
+
+    it("keeps the first 8 characters of a list's ID as the address through Back and Forward, with the page, holder, and scroll", async () => {
+        const short = "/u/pixel_moth/lists/4b1f3a2e";
+        router = start(short);
+        const shortKey = router.getLocation().key;
+        const create = vi.fn(holder);
+        const page = router.holder(shortKey, "user", create);
+        Object.defineProperty(window, "scrollY", { configurable: true, value: 420 });
+        router.navigate("/discover");
+        Object.defineProperty(window, "scrollY", { configurable: true, value: 0 });
+
+        const back = nextPopState();
+        window.history.back();
+        await back;
+        expect(window.location.pathname).toBe(short);
+        expect(router.getLocation().key).toBe(shortKey);
+        expect(router.holder(shortKey, "user", create)).toBe(page);
+        expect(create, "no second request for the list").toHaveBeenCalledTimes(1);
+        expect(router.takeScroll(shortKey)).toBe(420);
+
+        const forward = nextPopState();
+        window.history.forward();
+        await forward;
+        expect(window.location.pathname).toBe("/discover");
+        const again = nextPopState();
+        window.history.back();
+        await again;
+        expect(window.location.pathname).toBe(short);
+        expect(create).toHaveBeenCalledTimes(1);
+        expect(page.dispose).not.toHaveBeenCalled();
     });
 
     it("never pushes while it handles Back: navigation then replaces", async () => {

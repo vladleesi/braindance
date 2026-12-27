@@ -1,17 +1,62 @@
 // SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import { describe, expect, it } from "vitest";
-import { NO_ARRIVAL, readArrival } from "../analytics/arrival";
+import { type Arrival, readArrival as read } from "../analytics/arrival";
 
 const OWN = ["https://app.example.test", "https://api.example.test"];
 
 /** The codes our own links use. A new one is added here and in `arrival.ts` and `docs/analytics.md` together. */
 const CODES: Record<string, string[]> = {
-    utm_source: ["youtube", "discord", "reddit", "x", "bluesky", "threads", "github", "email"],
-    utm_medium: ["video", "social", "email"],
-    utm_campaign: ["launch", "release_0_41"],
-    utm_content: ["description", "pinned_comment"],
+    utm_source: [
+        "youtube",
+        "discord",
+        "reddit",
+        "x",
+        "bluesky",
+        "threads",
+        "github",
+        "habr",
+        "devto",
+        "medium",
+        "hackernews",
+        "producthunt",
+        "press_kit",
+        "newsletter",
+        "email",
+        "support",
+        "sticker",
+        "card",
+        "android_app",
+        "ios_app",
+    ],
+    utm_medium: ["video", "social", "email", "referral", "offline", "app"],
+    utm_campaign: ["launch", "evergreen", "release_0_41", "video_anticipated_2027", "article_building_braindance"],
+    utm_content: [
+        "description",
+        "pinned_comment",
+        "qr",
+        "end_screen",
+        "channel",
+        "announcement",
+        "welcome",
+        "pinned",
+        "post",
+        "comment",
+        "sidebar",
+        "bio",
+        "readme",
+        "release_notes",
+        "about",
+        "body",
+        "footer",
+        "author_bio",
+        "button",
+        "signature",
+    ],
 };
+
+const NO_ARRIVAL: Arrival = { campaign: "", referrer: "" };
+const readArrival = (search: string, referrer: string, ownOrigins: string[]) => read({ search, referrer, ownOrigins });
 
 describe("What a visit arrived with", () => {
     it("keeps the four campaign names that carry one of our codes, in a fixed order", () => {
@@ -28,6 +73,27 @@ describe("What a visit arrived with", () => {
                 expect(readArrival(`?${name}=${code}`, "", OWN).campaign, `${name}=${code}`).toBe(`${name}=${code}`);
             }
         }
+    });
+
+    it("counts every link that is posted today with all four of its words", () => {
+        const posted = [
+            "utm_source=youtube&utm_medium=video&utm_campaign=launch&utm_content=description",
+            "utm_source=youtube&utm_medium=video&utm_campaign=launch&utm_content=pinned_comment",
+            "utm_source=youtube&utm_medium=video&utm_campaign=launch&utm_content=qr",
+            "utm_source=youtube&utm_medium=video&utm_campaign=evergreen&utm_content=channel",
+            "utm_source=discord&utm_medium=social&utm_campaign=evergreen&utm_content=welcome",
+            "utm_source=discord&utm_medium=social&utm_campaign=release_0_41&utm_content=announcement",
+            "utm_source=reddit&utm_medium=social&utm_campaign=evergreen&utm_content=sidebar",
+            "utm_source=reddit&utm_medium=social&utm_campaign=launch&utm_content=post",
+            "utm_source=x&utm_medium=social&utm_campaign=evergreen&utm_content=bio",
+            "utm_source=x&utm_medium=social&utm_campaign=launch&utm_content=post",
+            "utm_source=bluesky&utm_medium=social&utm_campaign=evergreen&utm_content=bio",
+            "utm_source=threads&utm_medium=social&utm_campaign=evergreen&utm_content=bio",
+            "utm_source=github&utm_medium=referral&utm_campaign=evergreen&utm_content=readme",
+            "utm_source=support&utm_medium=email&utm_campaign=evergreen&utm_content=signature",
+            "utm_source=sticker&utm_medium=offline&utm_campaign=evergreen&utm_content=qr",
+        ];
+        for (const campaign of posted) expect(readArrival(`?${campaign}`, "", OWN).campaign).toBe(campaign);
     });
 
     it("drops a name, a number, an email address or anything else that is not one of our codes", () => {

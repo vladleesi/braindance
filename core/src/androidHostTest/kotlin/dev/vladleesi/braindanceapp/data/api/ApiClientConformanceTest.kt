@@ -43,6 +43,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /**
  * Every request the app can send fits docs/openapi.json, and the app reads every answer the contract allows: only the
@@ -98,7 +99,7 @@ class ApiClientConformanceTest {
             "refresh" to { auth.refresh("refresh-token", RETRY_KEY, retryAttempt = 2).rotated() },
             "logout" to { auth.logout("refresh-token") },
             "logoutEverywhere" to { auth.logoutEverywhere() },
-            "emailSignUp" to { auth.emailSignUp(EMAIL, "a long password", "Sam") },
+            "emailSignUp" to { auth.emailSignUp(EMAIL, "a long password") },
             "emailVerify" to { auth.emailVerify(EMAIL, CODE, DEVICE) },
             "passwordSignIn" to { auth.passwordSignIn(EMAIL, "a long password", DEVICE) },
             "passwordResetStart" to { auth.passwordResetStart(EMAIL) },
@@ -245,6 +246,24 @@ class ApiClientConformanceTest {
             assertEquals(AuthProblem.fromCode(unauthorized, code), error?.problem)
         }
 
+    @Test
+    fun theFirstEightCharactersOfAListIdFitTheAddressOfAPublicListAndItsShortIdIsRead() =
+        runTest(dispatcher) {
+            val operation = contract.operation("publicList")
+            val schema = checkNotNull(operation.response(HttpStatusCode.OK.value)?.schema)
+            val body = contract.examples(schema, ContractExample.FULL).single()
+            requests.clear()
+            answer = HttpStatusCode.OK.value to body.toString()
+
+            profiles.list(HANDLE, LIST_ID.take(SHORT_ID_LENGTH), "list", null, PAGE_SIZE)
+
+            val request = requests.single()
+            assertEquals("/v1/profiles/$HANDLE/lists/${LIST_ID.take(SHORT_ID_LENGTH)}", request.url.encodedPath)
+            assertEquals(emptyList(), checkRequest(operation, request))
+            val shortId = body.jsonObject.getValue("list").jsonObject["short_id"]
+            assertTrue(shortId != null, "the contract's full answer holds the short ID")
+        }
+
     /** The answers to send for [status]: no body when it has none, otherwise three per `oneOf` branch. */
     private fun answers(
         operation: ContractOperation,
@@ -328,6 +347,7 @@ class ApiClientConformanceTest {
         const val GAME_ID = 101
         const val LIST_ID = "0c2a1d2e-5b1e-4d6f-9a31-6a2f2f6f5c11"
         const val PAGE_SIZE = 20
+        const val SHORT_ID_LENGTH = 8
         const val HANDLE = "Sample_Player"
         const val DEVICE = "Pixel 9"
         const val EMAIL = "person@example.com"

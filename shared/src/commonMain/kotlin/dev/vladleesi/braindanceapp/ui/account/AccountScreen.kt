@@ -232,8 +232,7 @@ internal val PreviewLoaded =
         account =
             Account(
                 id = "u",
-                displayName = "Player",
-                avatarUrl = null,
+                name = "Player",
                 identities =
                     listOf(
                         LinkedIdentity("1", IdentityProvider.Email, PREVIEW_ADDRESS, false),

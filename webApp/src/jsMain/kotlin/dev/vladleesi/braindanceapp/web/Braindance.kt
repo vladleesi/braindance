@@ -226,7 +226,7 @@ class BraindanceWeb internal constructor(
         val next = pendingReturnTo ?: returnPathOrNull(returnTo)
         pendingSignIn = null
         pendingReturnTo = null
-        return SignInScreen(koin.get<AuthRepository>(), marker, next, services)
+        return SignInScreen(koin.get<AuthRepository>(), koin.get<ProfileRepository>(), marker, next, services)
     }
 
     fun openAccount(): AccountScreen {

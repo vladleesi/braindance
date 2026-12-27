@@ -15,8 +15,7 @@ class AccountPanelsTest {
             account =
                 Account(
                     id = "u",
-                    displayName = null,
-                    avatarUrl = null,
+                    name = null,
                     identities = emptyList(),
                     authenticatorApp = true,
                     recoveryCodesLeft = 3,

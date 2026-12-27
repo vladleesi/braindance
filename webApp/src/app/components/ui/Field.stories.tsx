@@ -15,9 +15,19 @@ const meta = preview.meta({
 /** A text field with its label above it. Hover and focus change only the border. */
 export const Default = meta.story({});
 
-/** With a hint under it, and the optional mark when the field can stay empty. */
+/** With a hint under it. */
 export const WithHint = meta.story({
-    args: { optionalText: "(optional)", hint: "Shown on your profile and reviews." },
+    args: { hint: "Shown on your profile and reviews." },
+});
+
+/** With a character before the text that screen readers skip, such as a username's @. */
+export const WithPrefix = meta.story({
+    args: {
+        label: "Username",
+        prefixText: "@",
+        defaultValue: "ann_plays",
+        hint: "3 to 30 letters, numbers, or underscores.",
+    },
 });
 
 /** An invalid field: the danger border, and the problem under it with an icon, announced politely. */

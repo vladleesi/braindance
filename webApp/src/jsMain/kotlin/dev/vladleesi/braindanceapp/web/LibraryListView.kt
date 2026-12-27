@@ -26,8 +26,9 @@ class LibraryListView internal constructor(
             ?.takeUnless { state.notFound }
             ?.let { header ->
                 // A public list on a profile that is on is shared by its public address, which anyone can open.
+                // The address holds only the first 8 characters of the ID when no other list starts with them.
                 val page =
-                    state.publicHandle?.let { handle -> AppPage.User(handle, UserSection.Lists, header.id) }
+                    state.publicHandle?.let { handle -> AppPage.User(handle, UserSection.Lists, state.linkId) }
                         ?: AppPage.LibraryList(header.id)
                 origins.shareUrl(page)
             }

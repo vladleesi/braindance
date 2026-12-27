@@ -129,7 +129,7 @@ class ProfileAccountViewModelTest : ViewModelTest() {
                     repository(
                         mutableListOf(),
                         stored = session(label = null),
-                        me = meResponse(displayName = null, address = ADDRESS),
+                        me = meResponse(profileName = null, address = ADDRESS),
                     ),
                 )
             advanceUntilIdle()
@@ -145,7 +145,7 @@ class ProfileAccountViewModelTest : ViewModelTest() {
                     repository(
                         mutableListOf(),
                         stored = session(label = null),
-                        me = meResponse(displayName = ADDRESS, address = ADDRESS),
+                        me = meResponse(profileName = ADDRESS, address = ADDRESS),
                     ),
                 )
             val remembered =
@@ -153,13 +153,97 @@ class ProfileAccountViewModelTest : ViewModelTest() {
                     repository(
                         mutableListOf(),
                         stored = session(label = ADDRESS),
-                        me = meResponse(displayName = null, address = ADDRESS),
+                        me = meResponse(profileName = null, address = ADDRESS),
                     ),
                 )
             advanceUntilIdle()
 
             assertEquals(ProfileAccount.SignedIn(name = ADDRESS, email = null), named.account.value)
             assertEquals(ProfileAccount.SignedIn(name = ADDRESS, email = null), remembered.account.value)
+        }
+
+    @Test
+    fun theNameIsTheDisplayNameThenTheUsernameThenTheAddressAndAnEmptyAccountIsNeverTheSignUpName() =
+        runTest(dispatcher) {
+            val cases =
+                listOf(
+                    meResponse(profileName = "Ann", address = ADDRESS, handle = "ann_plays") to "Ann",
+                    meResponse(profileName = null, address = ADDRESS, handle = "ann_plays") to "ann_plays",
+                    meResponse(profileName = " ", address = ADDRESS, handle = "ann_plays") to "ann_plays",
+                    meResponse(profileName = null, address = ADDRESS, handle = null) to ADDRESS,
+                    meResponse(profileName = null, address = null, handle = "ann_plays") to "ann_plays",
+                    meResponse(profileName = null, address = null, handle = null) to null,
+                )
+            for ((me, expected) in cases) {
+                val viewModel =
+                    ProfileAccountViewModel(repository(mutableListOf(), stored = session(label = null), me = me))
+                advanceUntilIdle()
+
+                val shown = viewModel.account.value as ProfileAccount.SignedIn
+                assertEquals(expected, shown.name, me)
+                assertTrue("Signup Name" != shown.name && "Signup Name" != shown.email, me)
+            }
+        }
+
+    @Test
+    fun theEmailStaysUnderTheNameAndIsLeftOutWhenItIsTheName() =
+        runTest(dispatcher) {
+            val named =
+                ProfileAccountViewModel(
+                    repository(
+                        mutableListOf(),
+                        stored = session(label = null),
+                        me = meResponse(profileName = null, address = ADDRESS, handle = "ann_plays"),
+                    ),
+                )
+            val addressOnly =
+                ProfileAccountViewModel(
+                    repository(
+                        mutableListOf(),
+                        stored = session(label = null),
+                        me = meResponse(profileName = null, address = ADDRESS),
+                    ),
+                )
+            advanceUntilIdle()
+
+            assertEquals(ProfileAccount.SignedIn("ann_plays", email = ADDRESS), named.account.value)
+            assertEquals(ProfileAccount.SignedIn(ADDRESS, email = null), addressOnly.account.value)
+        }
+
+    @Test
+    fun anAnswerWithoutTheProfileFieldsShowsTheAddressAndFailsNothing() =
+        runTest(dispatcher) {
+            val viewModel =
+                ProfileAccountViewModel(
+                    repository(
+                        mutableListOf(),
+                        stored = session(label = null),
+                        me = meResponse(profileName = null, address = ADDRESS, profileFields = false),
+                    ),
+                )
+            advanceUntilIdle()
+
+            assertEquals(ProfileAccount.SignedIn(ADDRESS, email = null), viewModel.account.value)
+        }
+
+    @Test
+    fun theSignUpNameRememberedByAnOlderVersionIsReplacedByTheFirstRead() =
+        runTest(dispatcher) {
+            val gate = CompletableDeferred<Unit>()
+            val viewModel =
+                ProfileAccountViewModel(
+                    repository(
+                        mutableListOf(),
+                        stored = session(label = "Signup Name"),
+                        gate = gate,
+                        me = meResponse(profileName = null, address = ADDRESS, handle = "ann_plays"),
+                    ),
+                )
+            runCurrent()
+            gate.complete(Unit)
+            advanceUntilIdle()
+
+            assertEquals(ProfileAccount.SignedIn("ann_plays", email = ADDRESS), viewModel.account.value)
         }
 
     @Test
@@ -252,6 +336,28 @@ class ProfileAccountViewModelTest : ViewModelTest() {
             )
         }
 
+    /** An older app remembered the sign-up name. The read has no name to show, and the device refuses to forget it. */
+    @Test
+    fun aReadWithoutAnyNameHidesTheRememberedOneAlsoWhenTheStoreRefusesTheWrite() =
+        runTest(dispatcher) {
+            val store = FailingTokenStore(failure = null)
+            val gate = CompletableDeferred<Unit>()
+            val nameless = meResponse(profileName = null, address = null)
+            val repository =
+                repository(mutableListOf(), stored = session("Signup Name"), gate = gate, store = store, me = nameless)
+            val viewModel = ProfileAccountViewModel(repository)
+            // Not advanceUntilIdle: it would also pass the waiting request's timeout.
+            runCurrent()
+            assertEquals("Signup Name", (viewModel.account.value as ProfileAccount.SignedIn).name, "until the read")
+
+            store.failure = IllegalStateException("Keychain write failed")
+            gate.complete(Unit)
+            advanceUntilIdle()
+
+            assertEquals(ProfileAccount.SignedIn(name = null), viewModel.account.value)
+            assertEquals("Signup Name", store.session?.label, "the refused write left the store as it was")
+        }
+
     private fun session(label: String?) = StoredSession("u", "r", "a", NOW + 900, label)
 
     private suspend fun TestScope.repository(
@@ -295,8 +401,7 @@ class ProfileAccountViewModelTest : ViewModelTest() {
         account =
             Account(
                 id = userId,
-                displayName = null,
-                avatarUrl = null,
+                name = null,
                 identities = listOf(LinkedIdentity("i", IdentityProvider.Email, address, privateEmail = false)),
                 authenticatorApp = false,
                 recoveryCodesLeft = 0,
@@ -311,19 +416,34 @@ class ProfileAccountViewModelTest : ViewModelTest() {
     private companion object {
         const val NOW = 1_800_000_000L
         const val ADDRESS = "ann@example.com"
-        val ME_WITH_ADDRESS = meResponse(displayName = "Ann2", address = ADDRESS)
+        val ME_WITH_ADDRESS = meResponse(profileName = "Ann2", address = ADDRESS)
         const val ME =
-            """{"id":"u","display_name":"Ann2","created_at":"2026-12-01T00:00:00Z","identities":[],""" +
+            """{"id":"u","display_name":"Signup Name","profile_name":"Ann2","created_at":"2026-12-01T00:00:00Z",""" +
+                """"identities":[],""" +
                 """"second_factors":{"authenticator_app":false,"recovery_codes_left":0,"passkeys":0}}"""
         const val ERROR_UNAVAILABLE = """{"error":{"code":"unavailable","message":"m","request_id":"x"}}"""
 
+        /** An account whose sign-up name is "Signup Name", which nothing may show. */
         private fun meResponse(
-            displayName: String?,
-            address: String,
+            profileName: String?,
+            address: String?,
+            handle: String? = null,
+            profileFields: Boolean = true,
         ): String {
-            val name = displayName?.let { "\"$it\"" } ?: "null"
-            return """{"id":"u","display_name":$name,"created_at":"2026-12-01T00:00:00Z","identities":""" +
-                """[{"id":"i","provider":"email","email":"$address","linked_at":"2026-12-01T00:00:00Z"}],""" +
+            fun quoted(text: String?) = text?.let { "\"$it\"" } ?: "null"
+            val profile =
+                if (profileFields) {
+                    """"profile_name":${quoted(
+                        profileName,
+                    )},"handle":${quoted(handle)},"""
+                } else {
+                    ""
+                }
+            val identities =
+                address?.let { """[{"id":"i","provider":"email","email":"$it","linked_at":"2026-12-01T00:00:00Z"}]""" }
+                    ?: "[]"
+            return """{"id":"u","display_name":"Signup Name",$profile"created_at":"2026-12-01T00:00:00Z",""" +
+                """"identities":$identities,""" +
                 """"second_factors":{"authenticator_app":false,"recovery_codes_left":0,"passkeys":0}}"""
         }
     }

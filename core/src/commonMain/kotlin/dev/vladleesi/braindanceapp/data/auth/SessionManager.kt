@@ -37,9 +37,10 @@ data class StoredSession(
     val accessToken: String?,
     val accessExpiresAtEpochSeconds: Long,
     /**
-     * How the account is named on screen (display name or first address), so a launch can show it before the network
-     * answers. Kept only where the store is encrypted (the Android Keystore, the iOS Keychain), never in the browser,
-     * and gone with the session. Older stored sessions have none.
+     * How the account is named on screen (the profile's display name, else its username, else the first address), so a
+     * launch can show it before the network answers. Kept only where the store is encrypted (the Android Keystore, the
+     * iOS Keychain), never in the browser, and gone with the session. Older stored sessions have none, or the name the
+     * person signed up with, which the first account read replaces.
      */
     val label: String? = null,
     /**

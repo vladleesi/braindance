@@ -5,6 +5,7 @@ package dev.vladleesi.braindanceapp.data.auth
 import dev.vladleesi.braindanceapp.analytics.Analytics
 import dev.vladleesi.braindanceapp.analytics.AnalyticsEvent
 import dev.vladleesi.braindanceapp.analytics.LoginMethod
+import dev.vladleesi.braindanceapp.logger.BLogger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -14,6 +15,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
+import kotlin.concurrent.Volatile
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Instant
@@ -31,8 +33,13 @@ sealed interface AuthResult<out T> {
 
 /** Where a first-factor sign-in left off. */
 sealed interface SignInStep {
+    /**
+     * Signed in. [userId] is the account that signed in, and is set only for a new account ([newUser]), which is the
+     * one case that needs it: the username is claimed for exactly that account, whoever is signed in by then.
+     */
     data class Done(
         val newUser: Boolean,
+        val userId: String? = null,
     ) : SignInStep
 
     /** [mfaToken] is null in browsers, where a cookie holds the pending sign-in. [methods] are what the account has. */
@@ -79,8 +86,11 @@ data class LinkedIdentity(
 
 data class Account(
     val id: String,
-    val displayName: String?,
-    val avatarUrl: String?,
+    /**
+     * How the account is named: the public profile's display name when it has one, else its username. Null when it has
+     * no profile. The name the person signed up with is never here, so no screen can show it.
+     */
+    val name: String?,
     val identities: List<LinkedIdentity>,
     val authenticatorApp: Boolean,
     val recoveryCodesLeft: Int,
@@ -142,6 +152,19 @@ class AuthRepository(
 
     private val accountRefresh = Mutex()
 
+    /**
+     * The name [profileSaved] last set, for the account read that is running. A read that began before the save answers
+     * with the name the backend had then, which would put the old one back, so it uses this one instead. The next read
+     * clears it and is trusted again. A save and a read can run on different threads, so the reference is volatile.
+     */
+    @Volatile
+    private var savedName: SavedName? = null
+
+    private class SavedName(
+        val userId: String,
+        val name: String,
+    )
+
     // How the sign-in that is waiting for its second factor started, until the second factor finishes it.
     private var methodAwaitingSecondFactor: LoginMethod? = null
 
@@ -199,11 +222,11 @@ class AuthRepository(
     ): AuthResult<SignInStep> =
         result { completing(LoginMethod.Email) { remote.passwordSignIn(email.trim(), password, deviceName.get()) } }
 
+    /** Starts a sign-up: a code goes to [email]. The request holds the address and the password and nothing else. */
     suspend fun emailSignUp(
         email: String,
         password: String,
-        displayName: String?,
-    ): AuthResult<Unit> = result { remote.emailSignUp(email.trim(), password, displayName?.trim()?.ifEmpty { null }) }
+    ): AuthResult<Unit> = result { remote.emailSignUp(email.trim(), password) }
 
     suspend fun emailVerify(
         email: String,
@@ -329,6 +352,8 @@ class AuthRepository(
                 is AuthResult.Failure -> return@withLock ready
                 is AuthResult.Success -> if (!ready.value) return@withLock AuthResult.Failure(AuthProblem.SessionEnded)
             }
+            // Whatever was saved before this point is in what the read is about to answer.
+            savedName = null
             coroutineScope {
                 val account = async { account() }
                 val sessions = async { sessions() }
@@ -347,10 +372,13 @@ class AuthRepository(
      * drops the remembered device passkeys that the account no longer lists.
      */
     private suspend fun readSnapshot(
-        account: Account,
+        read: Account,
         sessions: AuthResult<List<DeviceSession>>,
         passkeys: AuthResult<List<Passkey>>,
     ): AuthResult<AccountSnapshot> {
+        // A save that came while the read ran is newer than the read's answer.
+        val saved = savedName?.takeIf { it.userId == read.id }
+        val account = if (saved == null) read else read.copy(name = saved.name)
         val previous = cachedAccount()?.takeIf { it.userId == account.id }
         val complete = sessions is AuthResult.Success && passkeys is AuthResult.Success
         val snapshot =
@@ -363,15 +391,64 @@ class AuthRepository(
             )
         // Only for the person still signed in: a sign-out during the read must not refill the cache.
         if ((state.value as? AuthState.SignedIn)?.userId == snapshot.userId) {
-            if (complete) cache.put(snapshot)
-            if (passkeys is AuthResult.Success) {
-                val listed = passkeys.value.map { it.id }
-                session.updateDevicePasskeys(snapshot.userId) { DevicePasskeys.prune(it, listed) }
+            if (complete) {
+                cache.put(snapshot)
+            } else {
+                // The name was read, so an older snapshot that stays must not go on showing the old one.
+                cache.update {
+                    if (it.userId == account.id) it.copy(account = it.account.copy(name = account.name)) else it
+                }
             }
-            session.rememberLabel(snapshot.userId, account.displayLabel())
+            rememberOnDevice(account, passkeys)
         }
         return AuthResult.Success(snapshot)
     }
+
+    /**
+     * Keeps what the read said about this device's passkeys and the account's name for the next launch. A session store
+     * that refuses the write, such as a locked Keychain, does not fail the read: the next one writes again.
+     */
+    private suspend fun rememberOnDevice(
+        account: Account,
+        passkeys: AuthResult<List<Passkey>>,
+    ) {
+        try {
+            if (passkeys is AuthResult.Success) {
+                val listed = passkeys.value.map { it.id }
+                session.updateDevicePasskeys(account.id) { DevicePasskeys.prune(it, listed) }
+            }
+            // The passkeys write above may have let a save through, so the label is chosen only now.
+            val label = savedName?.takeIf { it.userId == account.id }?.name ?: account.displayLabel()
+            session.rememberLabel(account.id, label)
+        } catch (
+            @Suppress("SwallowedException") error: AuthException,
+        ) {
+            BLogger.warning(message = "The account could not be remembered on this device: ${error.problem}")
+        }
+    }
+
+    /**
+     * Shows the name a profile save just set, without reading the account again: the cached account for [userId] (and
+     * no other), and the name this device remembers. The name is [displayName] when it is not blank, else [handle], as
+     * [Account.name] is. Nothing changes when the save left neither. A session store that refuses the write comes back
+     * as a failure, and the cached account has changed by then.
+     *
+     * Call it only with what the backend answered to a successful save, never from a request that failed or whose
+     * answer may carry an older name.
+     */
+    suspend fun profileSaved(
+        userId: String,
+        displayName: String?,
+        handle: String?,
+    ): AuthResult<Unit> =
+        result {
+            val name = displayName?.takeIf(String::isNotBlank) ?: handle?.takeIf(String::isNotBlank)
+            if (name == null) return@result
+            // Nothing before the write suspends, so no read can end between choosing the name and keeping it.
+            savedName = SavedName(userId, name)
+            cache.update { if (it.userId == userId) it.copy(account = it.account.copy(name = name)) else it }
+            session.rememberLabel(userId, name)
+        }
 
     /** Changes what the cache holds after a change made on this screen, without reading the account again. */
     fun updateCachedAccount(transform: (AccountSnapshot) -> AccountSnapshot) = cache.update(transform)
@@ -498,7 +575,7 @@ class AuthRepository(
             is SignInResponse.Tokens -> {
                 val newUser = response.tokens.newUser == true
                 reportSignIn(method, newUser)
-                SignInStep.Done(newUser = newUser)
+                SignInStep.Done(newUser = newUser, userId = response.tokens.userId.takeIf { newUser })
             }
             is SignInResponse.SecondFactorNeeded -> {
                 methodAwaitingSecondFactor = method
@@ -578,14 +655,13 @@ private fun String.toInstantOrNull(): Instant? = runCatching { Instant.parse(thi
 /** The first address among the account's sign-in methods, or null when none has one. */
 fun Account.firstAddress(): String? = identities.firstNotNullOfOrNull { it.email?.takeIf(String::isNotBlank) }
 
-/** How the account is named on screen: its display name, else its first address; null when it has neither. */
-fun Account.displayLabel(): String? = displayName?.takeIf(String::isNotBlank) ?: firstAddress()
+/** How the account is named on screen: its [Account.name], else its first address; null when it has neither. */
+fun Account.displayLabel(): String? = name?.takeIf(String::isNotBlank) ?: firstAddress()
 
 private fun MeResponse.toAccount() =
     Account(
         id = id,
-        displayName = displayName,
-        avatarUrl = avatarUrl,
+        name = profileName?.takeIf(String::isNotBlank) ?: handle?.takeIf(String::isNotBlank),
         identities = identities.map { it.toLinkedIdentity() },
         authenticatorApp = secondFactors.authenticatorApp,
         recoveryCodesLeft = secondFactors.recoveryCodesLeft,

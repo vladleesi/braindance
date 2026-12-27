@@ -6,7 +6,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Serializable
-data class NewList(
+class NewList(
     val id: String,
     val name: String,
     val description: String? = null,

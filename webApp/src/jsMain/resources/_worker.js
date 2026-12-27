@@ -22,7 +22,8 @@
  * - A public profile's page (/u/{handle}, with /games, /wishlist, /lists, and /lists/{id} after it) is the app's page
  *   with the generic preview and no indexing, and no canonical address, so the handle is in no tag. It never asks the
  *   API anything, so a handle never reaches a log or a cache key, and whether a profile exists cannot be learned from
- *   it. A handle that is not 3 to 30 of A-Z, a-z, 0-9, and _, or a list that is not a lowercase UUID, is 404.
+ *   it. A handle that is not 3 to 30 of A-Z, a-z, 0-9, and _, or a list that is neither a lowercase UUID nor its first
+ *   8 characters, is 404.
  * - Game and giveaway pages ask not to be indexed: they are for previews, while the fixed pages carry search traffic.
  *
  * The build replaces the two placeholders below. Without a backend URL, as in builds with sample data, every page gets
@@ -58,10 +59,10 @@ const ROUTES = [
         kind: "list",
         prefix: "lists",
     },
-    // A public profile, its parts, and one of its lists. The match is the address after /u/, in the letter case it was
-    // written, and it is never looked up.
+    // A public profile, its parts, and one of its lists, by its whole ID or by the first 8 characters of it. The match
+    // is the address after /u/, in the letter case it was written, and it is never looked up.
     {
-        pattern: /^\/u\/([A-Za-z0-9_]{3,30}(?:\/(?:games|wishlist|lists(?:\/(?!0{8}-0{4}-0{4}-0{4}-0{12}$)[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})?))?)$/,
+        pattern: /^\/u\/([A-Za-z0-9_]{3,30}(?:\/(?:games|wishlist|lists(?:\/(?!0{8}-0{4}-0{4}-0{4}-0{12}$)[0-9a-f]{8}(?:(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})?)?))?)$/,
         kind: "user",
         prefix: "u",
     },

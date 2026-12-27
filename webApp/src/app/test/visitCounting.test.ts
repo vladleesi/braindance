@@ -2,6 +2,7 @@
 
 import { type BraindanceWeb, type EventParameter, startBraindance, WebConfig } from "braindance";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { readArrival } from "../analytics/arrival";
 import type { GoogleAnalytics, GoogleAnalyticsOptions, PageSource } from "../analytics/googleAnalytics";
 import { createVisitCounting, MAX_HELD_EVENTS, type VisitCounting } from "../analytics/visitCounting";
 import { createPreferences } from "../bridge/preferences";
@@ -89,10 +90,12 @@ function setup(stored: string | null = null, options: { id?: string; unreadable?
     let release: () => void = () => {};
     const load = vi.fn(
         () =>
-            new Promise<{ startGoogleAnalytics: typeof startGoogleAnalytics }>((resolve, reject) => {
-                if (options.loadFails) reject(new Error("the chunk is gone"));
-                release = () => resolve({ startGoogleAnalytics });
-            }),
+            new Promise<{ startGoogleAnalytics: typeof startGoogleAnalytics; readArrival: typeof readArrival }>(
+                (resolve, reject) => {
+                    if (options.loadFails) reject(new Error("the chunk is gone"));
+                    release = () => resolve({ startGoogleAnalytics, readArrival });
+                },
+            ),
     );
     const pages: PageSource = { getLocation: () => ({}) as never, subscribe: () => () => {} };
     const counting = createVisitCounting({
@@ -100,7 +103,11 @@ function setup(stored: string | null = null, options: { id?: string; unreadable?
         analytics,
         choice,
         pages,
-        arrival: { campaign: "", referrer: "" },
+        entry: {
+            search: "?utm_source=reddit&utm_campaign=evergreen&email=a%40b.example",
+            referrer: "https://www.reddit.com/r/BraindanceGG/",
+            ownOrigins: ["https://app.example.test"],
+        },
         origin: "https://app.example.test",
         load,
     });
@@ -310,7 +317,7 @@ describe("Visit counting", () => {
             expect(page.options).toMatchObject({
                 measurementId: ID,
                 origin: "https://app.example.test",
-                arrival: { campaign: "", referrer: "" },
+                arrival: { campaign: "utm_source=reddit&utm_campaign=evergreen", referrer: "https://www.reddit.com" },
             });
         });
 

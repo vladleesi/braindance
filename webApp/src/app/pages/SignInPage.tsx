@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import { FieldKind, type SecondFactorKind, type SignInScreen, type SignInView } from "braindance";
-import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import { type FormEvent, type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
 import googleLogo from "../../../../shared/src/commonMain/composeResources/drawable/ic_google_g.png";
 import { useApp } from "../bridge/AppContext";
 import { useObservable } from "../bridge/useObservable";
@@ -60,7 +60,10 @@ export default function SignInPage(_: PageProps) {
     const view = useObservable(screen.state);
     const leave = useLeave();
     const stage = view.stage.name;
-    const title = authStrings.auth.titles[stage];
+    // While the new account's username is being claimed the page still reads as signing in. A claim that works
+    // never shows a question, and one that fails turns into the step that asks.
+    const claiming = stage === "ChooseUsername" && view.busy;
+    const title = authStrings.auth.titles[claiming ? "Completing" : stage];
     usePageTitle(title);
 
     // Signed in: on to the page the person came from, in place of this one, so Back does not return to sign-in.
@@ -102,6 +105,8 @@ function Step({ screen, view }: StepProps) {
             return <ResetPasswordStep screen={screen} view={view} />;
         case "SecondFactor":
             return <SecondFactorStep screen={screen} view={view} />;
+        case "ChooseUsername":
+            return <ChooseUsernameStep screen={screen} view={view} />;
         default:
             // Back from a provider, and signed in on the way to the next page.
             return (
@@ -295,12 +300,16 @@ function PasswordStep({ screen, view }: StepProps) {
 function CreateAccountStep({ screen, view }: StepProps) {
     const app = useApp();
     const rules = app.authRules;
-    const [name, setName] = useState("");
+    // What was typed before the code step stays when Back returns here. It is public, unlike the password.
+    const [username, setUsername] = useState(view.username);
+    const usernameField = useRef<HTMLInputElement>(null);
     const password = useSecret();
     const [typed, setTyped, edits] = useTyped({ filled: false, long: false });
     const [revealed, setRevealed] = useReveal();
     const guard = useSubmitGuard(view, edits);
-    const submitted = useFocusOnProblem(view.problem, () => password.ref.current);
+    // The password's hook comes first, so a username refused at the same time takes focus last: it comes first.
+    const submittedPassword = useFocusOnProblem(view.problem, () => password.ref.current);
+    const submittedUsername = useFocusOnProblem(view.usernameProblem, () => usernameField.current);
     return (
         <>
             <AuthText>{authStrings.auth.createIntro}</AuthText>
@@ -310,25 +319,28 @@ function CreateAccountStep({ screen, view }: StepProps) {
                     const secret = password.take();
                     if (!rules.canSignUp(view.email, secret, view.busy)) return;
                     guard(() => {
-                        submitted();
-                        screen.signUp(secret, name);
+                        submittedPassword();
+                        submittedUsername();
+                        // Kotlin checks the username. A refusal sends nothing, so the password stays as typed.
+                        if (!screen.signUp(secret)) return false;
                         password.clear();
                         setTyped({ filled: false, long: false });
                         setRevealed(false);
+                        return true;
                     });
                 }}
             >
-                <AccountNameForManagers email={view.email} />
-                <TextField
-                    label={authStrings.auth.name}
-                    optionalText={authStrings.auth.optional}
-                    hint={authStrings.auth.nameHint}
-                    maxLength={rules.maxLength(FieldKind.Name)}
-                    value={name}
-                    onValue={setName}
-                    autoComplete="nickname"
+                <UsernameField
+                    ref={usernameField}
+                    value={username}
                     readOnly={view.busy}
+                    error={usernameMessage(view)}
+                    onValue={(text) => {
+                        setUsername(text);
+                        screen.setUsername(text);
+                    }}
                 />
+                <AccountNameForManagers email={view.email} />
                 <SecretField
                     secret={password}
                     label={authStrings.auth.password}
@@ -351,6 +363,106 @@ function CreateAccountStep({ screen, view }: StepProps) {
                 </PrimaryButton>
             </StepForm>
             <LegalNote parts={authStrings.auth.legalSignUp} />
+        </>
+    );
+}
+
+/** The words for the username's refusal, or null when there is none. Only these three belong to this field. */
+function usernameMessage(view: SignInView): string | null {
+    const key = view.usernameProblem?.name;
+    return key === "UsernameRequired" || key === "UsernameInvalid" || key === "UsernameTaken"
+        ? authStrings.auth.usernameProblems[key]
+        : null;
+}
+
+/**
+ * The username, with an @ before it and its rule under it. It is a public name, so the page keeps what is typed and
+ * asks no autofill for a person's name or a saved username. The name and id of the input carry no "username", which
+ * password managers read as the account to sign in with.
+ */
+function UsernameField({
+    ref,
+    value,
+    readOnly,
+    error,
+    onValue,
+}: {
+    ref: RefObject<HTMLInputElement | null>;
+    value: string;
+    readOnly: boolean;
+    error: string | null;
+    onValue: (text: string) => void;
+}) {
+    const app = useApp();
+    return (
+        <TextField
+            ref={ref}
+            label={authStrings.auth.username}
+            prefixText="@"
+            hint={authStrings.auth.usernameHint}
+            // The limit stops typing and pasting at 30. Kotlin refuses anything longer that reaches it another way.
+            maxLength={app.profileRules.maxHandle}
+            value={value}
+            onValue={onValue}
+            autoComplete="nickname"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            readOnly={readOnly}
+            error={error}
+        />
+    );
+}
+
+/**
+ * The account exists and its username was not set: the first claim failed, or is still running. While it runs the
+ * step shows the same waiting line as the end of any sign-in, so a claim that works never flashes a question. A step
+ * that fails comes back with what was typed, the reason under the field, and focus in it.
+ */
+function ChooseUsernameStep({ screen, view }: StepProps) {
+    const [username, setUsername] = useState(view.username);
+    const field = useRef<HTMLInputElement>(null);
+    const guard = useSubmitGuard(view, username);
+    const submitted = useFocusOnProblem(view.usernameProblem, () => field.current);
+    // The field starts focused, and again each time the step comes back from a claim.
+    useEffect(() => {
+        if (!view.busy) field.current?.focus();
+    }, [view.busy]);
+    if (view.busy) {
+        return (
+            <div className="bd-auth__waiting" role="status">
+                <Loader />
+                <AuthText>{authStrings.auth.completing}</AuthText>
+            </div>
+        );
+    }
+    return (
+        <>
+            <AuthText>{authStrings.auth.chooseUsernameIntro}</AuthText>
+            <StepForm
+                onSubmit={() => {
+                    guard(() => {
+                        submitted();
+                        screen.saveUsername();
+                    });
+                }}
+            >
+                <UsernameField
+                    ref={field}
+                    value={username}
+                    readOnly={false}
+                    error={usernameMessage(view)}
+                    onValue={(text) => {
+                        setUsername(text);
+                        screen.setUsername(text);
+                    }}
+                />
+                <ProblemLine problem={view.problem} />
+                <PrimaryButton busy={false}>{authStrings.accountPage.save}</PrimaryButton>
+            </StepForm>
+            <LinkGroup>
+                <TextAction onClick={() => void screen.back()}>{authStrings.auth.notNow}</TextAction>
+            </LinkGroup>
         </>
     );
 }

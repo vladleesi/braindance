@@ -6,6 +6,6 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Serializable
-data class AddListGame(
+class AddListGame(
     @SerialName("igdb_game_id") val igdbGameId: Long,
 )

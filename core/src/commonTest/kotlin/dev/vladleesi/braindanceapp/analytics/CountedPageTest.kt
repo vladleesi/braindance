@@ -78,6 +78,7 @@ class CountedPageTest {
         assertEquals("User" to "/u/:handle/wishlist", counted("/u/ann/wishlist"))
         assertEquals("User" to "/u/:handle/lists", counted("/u/ann/lists"))
         assertEquals("User" to "/u/:handle/lists/:id", counted("/u/ann/lists/$listId"))
+        assertEquals("User" to "/u/:handle/lists/:id", counted("/u/ann/lists/${listId.take(8)}"))
     }
 
     @Test
@@ -96,12 +97,14 @@ class CountedPageTest {
             listOf(
                 AppPage.LibraryList(listId),
                 AppPage.User("secretname", UserSection.Lists, listId),
+                AppPage.User("secretname", UserSection.Lists, listId.take(8)),
                 AppPage.User("secretname", UserSection.Games),
                 AppPage.User("secretname"),
             )
         for (page in pages) {
             val path = page.countedPath()
             assertFalse(listId in path, path)
+            assertFalse(listId.take(8) in path, path)
             assertFalse("secretname" in path, path)
         }
     }

@@ -49,7 +49,7 @@ private fun accountHeading(
             "passkey" -> AccountHeading.SignInMethod.Passkey
             else -> null
         }
-    val label = account.firstAddress() ?: account.displayName.orEmpty()
+    val label = account.firstAddress() ?: account.name.orEmpty()
     return AccountHeading(label, signedInWith)
 }
 

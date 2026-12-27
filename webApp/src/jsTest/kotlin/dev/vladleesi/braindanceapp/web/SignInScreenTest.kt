@@ -57,7 +57,7 @@ internal class SignInScreenTest : FacadeTest() {
             val screen = app { json(TOKENS) }.openSignIn(null).alsoDisposeLater { dispose() }
 
             screen.signIn("secret")
-            screen.signUp("secret", "Ann")
+            screen.signUp("secret")
             screen.confirmEmail("123456")
             screen.resetPassword("123456", "secret")
             screen.verifySecondFactor("123456")
@@ -159,7 +159,8 @@ internal class SignInScreenTest : FacadeTest() {
             screen.setEmail("ann@example.com")
             screen.continueWithEmail()
             screen.showCreateAccount()
-            screen.signUp("a long enough password", "Ann")
+            screen.setUsername("ann_plays")
+            screen.signUp("a long enough password")
             advanceUntilIdle()
             assertEquals(SignInStageKind.ConfirmEmail, screen.state.get().stage)
             assertEquals("ann@example.com", screen.state.get().codeSentTo)
@@ -183,7 +184,8 @@ internal class SignInScreenTest : FacadeTest() {
             screen.setEmail("ann@example.com")
             screen.continueWithEmail()
             screen.showCreateAccount()
-            screen.signUp("a long enough password", "")
+            screen.setUsername("ann_plays")
+            screen.signUp("a long enough password")
             runCurrent()
             assertEquals(60, screen.state.get().resendSeconds)
             assertEquals("1:00", screen.state.get().resendClock)
@@ -215,7 +217,8 @@ internal class SignInScreenTest : FacadeTest() {
             screen.setEmail("ann@example.com")
             screen.continueWithEmail()
             screen.showCreateAccount()
-            screen.signUp("unforgettable-passphrase", "Ann")
+            screen.setUsername("ann_plays")
+            screen.signUp("unforgettable-passphrase")
             advanceUntilIdle()
 
             val view = JSON.stringify(screen.state.get())

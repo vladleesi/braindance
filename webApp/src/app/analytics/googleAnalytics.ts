@@ -5,6 +5,9 @@ import type { RouterLocation } from "../router/router";
 import type { Arrival } from "./arrival";
 import { COOKIE_LIFE_SECONDS } from "./cookieLife";
 
+// Loaded with this module, so the list of campaign words is not in the first download.
+export { readArrival } from "./arrival";
+
 /**
  * Google Analytics for the page, loaded only after someone pressed Allow and never in a build without a measurement
  * ID. It owns the order of `gtag` commands, the script, and the rules for when a page counts. Which events exist, and

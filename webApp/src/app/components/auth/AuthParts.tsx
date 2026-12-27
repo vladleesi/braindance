@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import "./auth.css";
-import type { AuthProblemView } from "braindance";
+import type { AuthProblemView, FormProblemKey } from "braindance";
 import { type ReactNode, useEffect, useRef } from "react";
 import { useApp } from "../../bridge/AppContext";
 import { PageHeading } from "../../router/PageHeading";
@@ -208,7 +208,7 @@ export function SupportNote() {
  * problem that is there when the step opens leaves focus on the heading.
  */
 export function useFocusOnProblem(
-    problem: AuthProblemView | null | undefined,
+    problem: AuthProblemView | FormProblemKey | null | undefined,
     target: () => HTMLElement | null | undefined,
 ): () => void {
     const submitted = useRef(false);
@@ -229,7 +229,8 @@ export function useFocusOnProblem(
 /**
  * Lets one submission through until the view answers or the input changes. Kotlin ignores a command while one runs,
  * and the button is off while the view is busy; this also covers the moment between a press and the view saying it is
- * busy. If Kotlin turned the command down without a change, the guard opens again after a moment.
+ * busy. If Kotlin turned the command down without a change, the guard opens again after a moment, or at once when [run]
+ * returns false.
  */
 export function useSubmitGuard(view: unknown, input: unknown = null): (run: () => void) => void {
     const pending = useRef(false);
@@ -248,7 +249,13 @@ export function useSubmitGuard(view: unknown, input: unknown = null): (run: () =
         timer.current = window.setTimeout(() => {
             pending.current = false;
         }, GUARD_RELEASE_MS);
-        run();
+        // A command that turned the press down on the spot, such as a refused username, leaves nothing to wait for:
+        // the next press must work at once, even when the view and the input did not change.
+        const answer: unknown = run();
+        if (answer === false) {
+            pending.current = false;
+            window.clearTimeout(timer.current);
+        }
     };
 }
 

@@ -443,6 +443,8 @@ describe("Google Analytics with the compiled Kotlin rules", () => {
             `/u/ann/lists/${listId}`,
             "/games/1942",
             "/library/lists",
+            // The first 8 characters of a list's ID are as much a part of it as the whole ID.
+            `/u/ann/lists/${listId.slice(0, 8)}`,
         ]) {
             const page = app.routes.resolve(path);
             key += 1;
@@ -466,7 +468,9 @@ describe("Google Analytics with the compiled Kotlin rules", () => {
             `${ORIGIN}/u/:handle/lists/:id`,
             `${ORIGIN}/games/1942`,
             `${ORIGIN}/library/lists`,
+            `${ORIGIN}/u/:handle/lists/:id`,
         ]);
         expect(JSON.stringify(commands())).not.toContain(listId);
+        expect(JSON.stringify(commands())).not.toContain(listId.slice(0, 8));
     });
 });

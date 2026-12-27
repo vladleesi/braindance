@@ -52,13 +52,20 @@ The Braindance API is versioned and released separately.
 - When something breaks, the web app sends an error report without your account, the page's address, or anything you
   typed.
 - The Google button on the sign-in page has Google's logo.
-- The account menu starts with one row for you, with your name and email. It opens your profile.
+- The account menu starts with one row for you, with your display name, else your username, else your email. It opens
+  your profile.
 - The YouTube card on About shows the picture and title of the channel's newest video, and opens it on YouTube. The page
   does not wait for it: it loads when you scroll near the card.
+- Share gives shorter links to public lists. Links you shared before keep working.
+- Choose your username when you sign up with email. Your profile stays private until you turn it on.
 
 ### Android and iOS
 
+- Choose your username when you sign up with email. Your profile stays private until you turn it on.
 - The picture at the top of a game's page is sharp on phones.
+- Settings shows your display name, else your username, else your email, instead of the name you signed up with.
+- Share gives the same short links to public lists. An Android app older than this version cannot open them, so update
+  it or open the link in a browser.
 
 ### Website and documentation
 

@@ -23,7 +23,9 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class SessionHolderTest : FacadeTest() {
     private var userId = "u"
-    private var displayName: String? = "Ann"
+    private var profileName: String? = "Ann"
+    private var handle: String? = "ann_plays"
+    private var address: String? = "ann@example.com"
     private var me: (MockRequestHandleScope.() -> HttpResponseData)? = null
     private var logout: suspend MockRequestHandleScope.() -> HttpResponseData = { json("{}") }
 
@@ -42,25 +44,53 @@ internal class SessionHolderTest : FacadeTest() {
         }
 
     @Test
-    fun theLabelIsTheDisplayNameFirst() =
+    fun theLabelIsTheProfilesDisplayNameFirstAndNeverTheSignUpName() =
         runFacadeTest {
             val app = signedInApp()
 
             val view = app.session.state.get()
             assertTrue(view.signedIn)
-            assertEquals("Ann", view.label)
+            assertEquals("Ann", view.label, "the answer's display_name is Signup Name")
             assertFalse(view.resolving)
             assertFalse(view.signingOut)
         }
 
     @Test
-    fun withoutADisplayNameTheLabelIsTheFirstAddress() =
+    fun withoutADisplayNameTheLabelIsTheUsername() =
         runFacadeTest {
-            displayName = null
+            profileName = null
+            val app = signedInApp()
+
+            val view = app.session.state.get()
+            assertEquals("ann_plays", view.label)
+            assertEquals("ann@example.com", view.email, "the address stays under the username")
+        }
+
+    @Test
+    fun withoutAProfileTheLabelIsTheFirstAddress() =
+        runFacadeTest {
+            profileName = null
+            handle = null
             val app = signedInApp()
 
             val view = app.session.state.get()
             assertEquals("ann@example.com", view.label)
+            assertNull(view.email)
+        }
+
+    @Test
+    fun withoutAProfileOrAnAddressTheSignUpNameIsNotShown() =
+        runFacadeTest {
+            profileName = null
+            handle = null
+            address = null
+            val app = signedInApp()
+
+            val view = app.session.state.get()
+            assertTrue(view.signedIn)
+            assertNull(view.label, "Signup Name is the only name the account has")
+            assertNull(view.email)
+            assertFalse(view.resolving)
         }
 
     @Test
@@ -105,7 +135,7 @@ internal class SessionHolderTest : FacadeTest() {
             advanceUntilIdle()
 
             userId = "v"
-            displayName = null
+            profileName = null
             me = { failure(HttpStatusCode.ServiceUnavailable) }
             signIn(app)
 
@@ -127,7 +157,8 @@ internal class SessionHolderTest : FacadeTest() {
     @Test
     fun anAddressThatIsTheLabelIsNotRepeatedAsTheEmail() =
         runFacadeTest {
-            displayName = null
+            profileName = null
+            handle = null
             val app = signedInApp()
 
             val view = app.session.state.get()
@@ -184,7 +215,7 @@ internal class SessionHolderTest : FacadeTest() {
             )
 
             userId = "v"
-            displayName = null
+            profileName = null
             me = { failure(HttpStatusCode.ServiceUnavailable) }
             signIn(app)
 
@@ -369,9 +400,12 @@ internal class SessionHolderTest : FacadeTest() {
         }
 
     private fun meResponse(): String {
-        val name = displayName?.let { "\"$it\"" } ?: "null"
-        return """{"id":"$userId","display_name":$name,"created_at":"2026-12-01T00:00:00Z","identities":""" +
-            """[{"id":"i","provider":"email","email":"ann@example.com","linked_at":"2026-12-01T00:00:00Z"}],""" +
+        fun quoted(text: String?) = text?.let { "\"$it\"" } ?: "null"
+        val identities =
+            address?.let { """[{"id":"i","provider":"email","email":"$it","linked_at":"2026-12-01T00:00:00Z"}]""" }
+                ?: "[]"
+        return """{"id":"$userId","display_name":"Signup Name","profile_name":${quoted(profileName)},""" +
+            """"handle":${quoted(handle)},"created_at":"2026-12-01T00:00:00Z","identities":$identities,""" +
             """"second_factors":{"authenticator_app":false,"recovery_codes_left":0,"passkeys":0}}"""
     }
 

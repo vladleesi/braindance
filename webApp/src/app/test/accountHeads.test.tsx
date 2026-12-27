@@ -93,6 +93,7 @@ describe("The running head of sign-in and the focused steps", () => {
             SignInStageKind.ConfirmEmail,
             SignInStageKind.ForgotPassword,
             SignInStageKind.ResetPassword,
+            SignInStageKind.ChooseUsername,
         ]) {
             act(() => holder?.state.set(signInView(stage, { email: "ada@example.com" })));
             expect(heads()).toEqual([authStrings.auth.kicker]);

@@ -38,6 +38,10 @@ async function sentFor(error: unknown, page: string | null = "Game"): Promise<Se
     scope.setExtra("typed", "zelda");
     scope.addBreadcrumb({ message: "clicked", data: { url: "/v1/games/search?q=zelda" } });
     scope.setContext("page", { url: `${location.origin}/lists/9b2e` });
+    scope.setContext("link", {
+        url: `${location.origin}/u/ann_plays/lists/4b1f3a2e`,
+        referrer: "/u/ann_plays/lists/4b1f3a2e",
+    });
     client.captureException(error, undefined, scope);
     await client.flush(2000);
     return events;
@@ -98,6 +102,8 @@ describe("The error report", () => {
             "ip_address",
             "/lists/",
             "9b2e",
+            "4b1f3a2e",
+            "ann_plays",
             "breadcrumbs",
             "request",
         ]) {

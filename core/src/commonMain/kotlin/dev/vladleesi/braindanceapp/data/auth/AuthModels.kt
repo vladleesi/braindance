@@ -8,10 +8,11 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 
 // Wire models for the backend's sign-in and account routes (backend README, "Sign-in"). Repositories map them to the
-// domain types in AuthDomain.kt; UI state never holds them.
+// domain types in AuthDomain.kt; UI state never holds them. Requests and answers that carry a token or a code are plain
+// classes, like RefreshRequest, so none can reach a log or an error message through `toString`.
 
 @Serializable
-data class TokenResponse(
+class TokenResponse(
     @SerialName("access_token") val accessToken: String,
     @SerialName("expires_in") val expiresIn: Long,
     /** Apps only: browsers get the refresh token as an HttpOnly cookie. */
@@ -23,7 +24,7 @@ data class TokenResponse(
 
 /** A sign-in that needs a second factor answers this instead of tokens. */
 @Serializable
-data class MfaRequiredResponse(
+class MfaRequiredResponse(
     @SerialName("mfa_required") val mfaRequired: Boolean,
     @SerialName("mfa_token") val mfaToken: String? = null,
     @SerialName("expires_in") val expiresIn: Long,
@@ -31,13 +32,13 @@ data class MfaRequiredResponse(
 )
 
 @Serializable
-data class NonceResponse(
+class NonceResponse(
     val nonce: String,
     @SerialName("expires_in") val expiresIn: Long,
 )
 
 @Serializable
-data class WebStartResponse(
+class WebStartResponse(
     @SerialName("authorization_url") val authorizationUrl: String,
 )
 
@@ -47,10 +48,17 @@ data class CodeSentResponse(
     @SerialName("expires_in") val expiresIn: Long,
 )
 
+/**
+ * The signed-in account. [profileName] and [handle] are the public profile's display name and username, null without a
+ * profile. The app shows them and never [displayName], the name from sign-up or the provider. Not a data class, which
+ * would generate comparison and copy code that nothing here uses, in every bundle that carries it.
+ */
 @Serializable
-data class MeResponse(
+class MeResponse(
     val id: String,
     @SerialName("display_name") val displayName: String? = null,
+    @SerialName("profile_name") val profileName: String? = null,
+    val handle: String? = null,
     @SerialName("avatar_url") val avatarUrl: String? = null,
     @SerialName("created_at") val createdAt: String,
     val identities: List<IdentityResponse>,
@@ -59,7 +67,7 @@ data class MeResponse(
 )
 
 @Serializable
-data class IdentityResponse(
+class IdentityResponse(
     val id: String,
     val provider: String,
     val email: String? = null,
@@ -69,14 +77,14 @@ data class IdentityResponse(
 )
 
 @Serializable
-data class SecondFactorsResponse(
+class SecondFactorsResponse(
     @SerialName("authenticator_app") val authenticatorApp: Boolean,
     @SerialName("recovery_codes_left") val recoveryCodesLeft: Int,
     val passkeys: Int,
 )
 
 @Serializable
-data class SessionResponse(
+class SessionResponse(
     val id: String,
     @SerialName("sign_in_method") val signInMethod: String,
     @SerialName("created_at") val createdAt: String,
@@ -87,7 +95,7 @@ data class SessionResponse(
 )
 
 @Serializable
-data class PasskeyResponse(
+class PasskeyResponse(
     val id: String,
     val name: String,
     @SerialName("created_at") val createdAt: String,
@@ -97,19 +105,19 @@ data class PasskeyResponse(
 )
 
 @Serializable
-data class TotpSetupResponse(
+class TotpSetupResponse(
     val secret: String,
     @SerialName("otpauth_uri") val otpauthUri: String,
 )
 
 @Serializable
-data class RecoveryCodesResponse(
+class RecoveryCodesResponse(
     @SerialName("recovery_codes") val recoveryCodes: List<String>,
 )
 
 /** A WebAuthn ceremony: [publicKey] is the options object for Credential Manager or `navigator.credentials`. */
 @Serializable
-data class CeremonyResponse(
+class CeremonyResponse(
     @SerialName("request_id") val requestId: String,
     @SerialName("public_key") val publicKey: JsonElement,
 )
@@ -120,17 +128,17 @@ data class DeletionResponse(
 )
 
 @Serializable
-internal data class ErrorEnvelope(
+internal class ErrorEnvelope(
     val error: ErrorBody,
 )
 
 @Serializable
-internal data class ErrorBody(
+internal class ErrorBody(
     val code: String,
 )
 
 @Serializable
-internal data class TokenRequest(
+internal class TokenRequest(
     @SerialName("id_token") val idToken: String,
     val nonce: String,
     @SerialName("display_name") val displayName: String? = null,
@@ -138,7 +146,7 @@ internal data class TokenRequest(
 )
 
 @Serializable
-internal data class LinkRequest(
+internal class LinkRequest(
     @SerialName("id_token") val idToken: String,
     val nonce: String,
 )
@@ -155,56 +163,62 @@ internal class RefreshRequest(
 )
 
 @Serializable
-internal data class WebStartRequest(
+internal class WebStartRequest(
     @SerialName("return_to") val returnTo: String,
 )
 
+/**
+ * The start of an email sign-up. [displayName] is never set: only versions before 0.41.0 sent a name here, and the
+ * backend still accepts it. Since 0.41.0 the username is claimed after the code is accepted, with the profile's own
+ * route, so nothing typed on the form reaches this request. The field stays so that the contract check finds the
+ * backend's whole request.
+ */
 @Serializable
-internal data class SignUpRequest(
+internal class SignUpRequest(
     val email: String,
     val password: String,
     @SerialName("display_name") val displayName: String? = null,
 )
 
 @Serializable
-internal data class EmailCodeRequest(
+internal class EmailCodeRequest(
     val email: String,
     val code: String,
     @SerialName("device_name") val deviceName: String? = null,
 )
 
 @Serializable
-internal data class PasswordSignInRequest(
+internal class PasswordSignInRequest(
     val email: String,
     val password: String,
     @SerialName("device_name") val deviceName: String? = null,
 )
 
 @Serializable
-internal data class EmailRequest(
+internal class EmailRequest(
     val email: String,
 )
 
 @Serializable
-internal data class AddressCodeRequest(
+internal class AddressCodeRequest(
     val email: String,
     val code: String,
 )
 
 @Serializable
-internal data class ResetRequest(
+internal class ResetRequest(
     val email: String,
     val code: String,
     val password: String,
 )
 
 @Serializable
-internal data class PasswordRequest(
+internal class PasswordRequest(
     val password: String,
 )
 
 @Serializable
-internal data class SecondFactorRequest(
+internal class SecondFactorRequest(
     @SerialName("mfa_token") val mfaToken: String? = null,
     val code: String? = null,
     @SerialName("recovery_code") val recoveryCode: String? = null,
@@ -212,25 +226,25 @@ internal data class SecondFactorRequest(
 )
 
 @Serializable
-internal data class PasskeyAnswer(
+internal class PasskeyAnswer(
     @SerialName("request_id") val requestId: String,
     val credential: JsonObject,
 )
 
 @Serializable
-internal data class MfaTokenRequest(
+internal class MfaTokenRequest(
     @SerialName("mfa_token") val mfaToken: String? = null,
 )
 
 @Serializable
-internal data class PasskeySignInRequest(
+internal class PasskeySignInRequest(
     @SerialName("request_id") val requestId: String,
     val credential: JsonObject,
     @SerialName("device_name") val deviceName: String? = null,
 )
 
 @Serializable
-internal data class PasskeyRegistrationRequest(
+internal class PasskeyRegistrationRequest(
     @SerialName("request_id") val requestId: String,
     val credential: JsonObject,
     val name: String? = null,
@@ -242,6 +256,6 @@ internal data class RenameRequest(
 )
 
 @Serializable
-internal data class CodeRequest(
+internal class CodeRequest(
     val code: String,
 )

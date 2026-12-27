@@ -19,10 +19,11 @@ import kotlinx.coroutines.launch
 import kotlin.js.JsExport
 
 /**
- * Whether someone is signed in, for the header, its menu, and Profile. [label] is the account's display name, else its
- * first address, as soon as it is known. While the label is being read without one, [resolving] is true and a
- * placeholder shows instead of a guess. [email] is the first address shown under the label, null for a guest, until
- * the account is read, and when it would repeat the label. [signingOut] is true from the moment Sign out starts until
+ * Whether someone is signed in, for the header, its menu, and Profile. [label] is the profile's display name, else its
+ * username, else the account's first address, as soon as it is known, and never the name the person signed up with.
+ * While the label is being read without one, [resolving] is true and a placeholder shows instead of a guess. [email]
+ * is the first address shown under the label, null for a guest, until the account is read, and when it would repeat
+ * the label. [signingOut] is true from the moment Sign out starts until
  * this browser is signed out.
  */
 @JsExport

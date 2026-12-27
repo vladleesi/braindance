@@ -36,14 +36,13 @@ internal fun identity(
 
 internal fun account(
     identities: List<LinkedIdentity> = listOf(identity(IdentityProvider.Email, "ann@example.test")),
-    displayName: String? = "Ann",
+    name: String? = "Ann",
     hasPassword: Boolean = true,
     authenticatorApp: Boolean = false,
     recoveryCodesLeft: Int = 0,
 ) = Account(
     id = "u",
-    displayName = displayName,
-    avatarUrl = null,
+    name = name,
     identities = identities,
     authenticatorApp = authenticatorApp,
     recoveryCodesLeft = recoveryCodesLeft,

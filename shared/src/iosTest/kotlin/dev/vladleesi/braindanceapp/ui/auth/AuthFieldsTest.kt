@@ -31,11 +31,11 @@ class AuthFieldsTest {
     fun aPasteLongerThanTheLimitIsCutRatherThanRejected() =
         runComposeUiTest {
             val name = TextFieldState()
-            setContent { BraindanceTheme { AuthTextField(state = name, label = LABEL, kind = AuthField.Name) } }
+            setContent { BraindanceTheme { AuthTextField(state = name, label = LABEL, kind = AuthField.Handle) } }
 
-            onNode(hasSetTextAction()).performTextInput("a".repeat(AuthField.Name.maxLength + 20))
+            onNode(hasSetTextAction()).performTextInput("a".repeat(AuthField.Handle.maxLength + 20))
 
-            assertEquals("a".repeat(AuthField.Name.maxLength), name.text.toString())
+            assertEquals("a".repeat(AuthField.Handle.maxLength), name.text.toString())
         }
 
     @Test

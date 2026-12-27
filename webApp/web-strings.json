@@ -421,7 +421,7 @@
             "note": "The accessible name of a passkey's Remove pill."
         },
         "account_save": {
-            "note": "The account page panels."
+            "note": "The account page panels and the Save of the choose-a-username step."
         },
         "account_security": {},
         "account_sign_in_again": {},
@@ -441,6 +441,8 @@
         "account_unknown_device": {},
         "auth_change": {},
         "auth_change_email_description": {},
+        "auth_choose_username_intro": {},
+        "auth_choose_username_title": {},
         "auth_code": {},
         "auth_code_ready": {},
         "auth_code_wait": {},
@@ -454,9 +456,6 @@
         "auth_create_account_title": {},
         "auth_create_intro": {},
         "auth_different_email": {},
-        "auth_display_name": {
-            "note": "The name field of the sign-up form."
-        },
         "auth_email": {},
         "auth_email_placeholder": {},
         "auth_error_account_exists": {},
@@ -486,9 +485,8 @@
         "auth_error_unsupported": {},
         "auth_forgot_password": {},
         "auth_hide_password": {},
-        "auth_name_hint": {},
         "auth_no_account": {},
-        "auth_optional": {},
+        "auth_not_now": {},
         "auth_or": {},
         "auth_password": {
             "note": "The password field of the sign-in form."
@@ -523,6 +521,15 @@
         "auth_use_app": {},
         "auth_use_passkey": {},
         "auth_use_recovery": {},
+        "auth_username": {
+            "note": "The username field of the sign-up form and the choose-a-username step. settings_username is Public profile's."
+        },
+        "auth_username_hint": {},
+        "auth_username_invalid": {
+            "note": "Under the username field of the sign-up form. settings_username_invalid is Public profile's."
+        },
+        "auth_username_required": {},
+        "auth_username_taken": {},
         "auth_verify": {}
     },
     "library": {
@@ -763,8 +770,12 @@
         "settings_too_many_requests": {
             "note": "Under a Public profile switch or the form when too many changes were sent. library_notice_failed_too_many is the Library's toast."
         },
-        "settings_username": {},
-        "settings_username_invalid": {},
+        "settings_username": {
+            "note": "Public profile's username field. auth_username is the sign-up form's."
+        },
+        "settings_username_invalid": {
+            "note": "Under Public profile's username field. auth_username_invalid is the sign-up form's."
+        },
         "settings_username_required": {},
         "settings_username_taken": {},
         "settings_view": {

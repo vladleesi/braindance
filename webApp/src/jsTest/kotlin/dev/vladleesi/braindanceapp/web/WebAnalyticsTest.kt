@@ -240,6 +240,12 @@ internal class WebAnalyticsTest : FacadeTest() {
             }
             assertEquals("/lists/:id", analytics.page(PageRef(PageKind.LibraryList, null, listId = LIST_ID))?.path)
             assertEquals("/u/:handle", analytics.page(PageRef(PageKind.User, null, handle = "ann"))?.path)
+            // The first 8 characters of a list's ID say as much as the whole ID, so they leave no more than it does.
+            val short =
+                analytics.page(
+                    PageRef(PageKind.User, null, listId = LIST_ID.take(8), handle = "ann", userPart = UserPart.Lists),
+                )
+            assertEquals("/u/:handle/lists/:id", short?.path)
             assertNull(analytics.page(PageRef(PageKind.Game, null)), "a game page without an ID has no address")
         }
 
@@ -253,6 +259,7 @@ internal class WebAnalyticsTest : FacadeTest() {
             "$TEST_WEB/all-time" to "games",
             "$TEST_WEB/lists/$LIST_ID" to "list",
             "$TEST_WEB/u/pixel_moth/lists/$LIST_ID" to "list",
+            "$TEST_WEB/u/pixel_moth/lists/${LIST_ID.take(8)}" to "list",
             "$TEST_WEB/u/pixel_moth" to "profile",
             "$TEST_WEB/u/pixel_moth/games?utm_source=x#top" to "profile",
         ).onEach { (address, _) -> analytics.shared(address, "copy") }

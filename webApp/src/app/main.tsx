@@ -3,7 +3,7 @@
 import "./styles/index.css";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
-import { type Arrival, NO_ARRIVAL, readArrival } from "./analytics/arrival";
+import type { VisitEntry } from "./analytics/arrival";
 import { startVisitCounting } from "./analytics/startVisitCounting";
 import { startOnce } from "./bridge/start";
 import { listenForErrors, report } from "./errors/errorReports";
@@ -19,10 +19,10 @@ let router: Router | undefined;
 listenForErrors(() => router?.getLocation().page?.kind.name ?? null);
 
 // What the visit arrived with, read before the router rewrites the address and drops the query. Nothing is stored.
-const entry = {
+const entry: VisitEntry = {
     search: window.location.search,
     referrer: document.referrer,
-    origins: [
+    ownOrigins: [
         window.location.origin,
         import.meta.env.VITE_WEB_ORIGIN,
         origin(import.meta.env.VITE_API_BASE_URL),
@@ -34,10 +34,9 @@ try {
     const app = startOnce();
     router = new Router(app.routes, window, import.meta.env.BASE_URL, app.startPath ?? null);
     // A sign-in return is not a visit that arrived from somewhere: the campaign and the referrer are gone with it.
-    const arrival: Arrival =
-        app.startPath != null ? NO_ARRIVAL : readArrival(entry.search, entry.referrer, entry.origins);
+    const arrivedWith = app.startPath != null ? { search: "", referrer: "", ownOrigins: [] } : entry;
     // Counting starts before the first frame, so a sign-in that comes back from Google is not missed while it loads.
-    const counting = startVisitCounting({ app, router, arrival });
+    const counting = startVisitCounting({ app, router, entry: arrivedWith });
     const view = <App app={app} router={router} counting={counting} />;
     const draw = () => createRoot(root, { onCaughtError: reportCaught }).render(view);
     // The page file of Home already shows the banner (webApp/home-frame.html). The first draw replaces it, so it waits

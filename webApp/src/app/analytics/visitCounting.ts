@@ -4,7 +4,7 @@ import type { EventParameter, PageRef } from "braindance";
 import { createContext, createElement, type ReactNode, useContext, useMemo, useSyncExternalStore } from "react";
 import { Cell, type Preferences, type Store } from "../bridge/preferences";
 import { report } from "../errors/errorReports";
-import type { Arrival } from "./arrival";
+import type { readArrival, VisitEntry } from "./arrival";
 import type { GoogleAnalytics, GoogleAnalyticsOptions, PageSource } from "./googleAnalytics";
 import { removeGoogleCookies } from "./googleCookies";
 
@@ -61,10 +61,13 @@ export interface VisitCountingParts {
     };
     choice: Preferences["analyticsChoice"];
     pages: PageSource;
-    arrival: Arrival;
+    entry: VisitEntry;
     origin: string;
     /** Loads Google's part when the page has finished loading. A test brings its own. */
-    load?: () => Promise<{ startGoogleAnalytics(options: GoogleAnalyticsOptions): GoogleAnalytics }>;
+    load?: () => Promise<{
+        startGoogleAnalytics(options: GoogleAnalyticsOptions): GoogleAnalytics;
+        readArrival: typeof readArrival;
+    }>;
 }
 
 /** The page's counting, or null when counting is off: no ID in the build, or an answer could not be kept. */
@@ -121,7 +124,7 @@ export function createVisitCounting(parts: VisitCountingParts): VisitCounting | 
                         measurementId,
                         pages: parts.pages,
                         countedPage: (page) => analytics.page(page) ?? null,
-                        arrival: parts.arrival,
+                        arrival: google.readArrival(parts.entry),
                         origin: parts.origin,
                         onReady: () => {
                             if (mine !== run || phase !== "starting") return;

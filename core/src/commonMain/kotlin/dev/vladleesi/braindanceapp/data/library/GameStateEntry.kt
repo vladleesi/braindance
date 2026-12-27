@@ -6,7 +6,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Serializable
-data class GameStateEntry(
+class GameStateEntry(
     val status: String? = null,
     @SerialName("added_at") val addedAt: String,
     val version: Long,

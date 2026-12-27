@@ -52,6 +52,54 @@ class ShareTargetTest {
     }
 
     @Test
+    fun aPublicListIsSharedByItsFirstEightCharactersOrByItsWholeIdWhenAnotherListStartsTheSame() {
+        assertEquals(
+            "https://app.example.com/u/Ann_Plays/lists/${LIST_ID.take(8)}",
+            ShareTarget
+                .LibraryList(LIST_ID, "Co-op", publicHandle = "Ann_Plays", publicListId = LIST_ID.take(8))
+                .shareUrl(ORIGIN),
+        )
+        assertEquals(
+            UserRoute("Ann_Plays", UserSection.Lists, LIST_ID.take(8)),
+            appLinkRoute("https://app.example.com/u/Ann_Plays/lists/${LIST_ID.take(8)}", ORIGIN),
+        )
+        // With no other id given the whole ID stays, as for every list that is not known to be alone in its start.
+        assertEquals(
+            "https://app.example.com/u/Ann_Plays/lists/$LIST_ID",
+            ShareTarget.LibraryList(LIST_ID, "Co-op", publicHandle = "Ann_Plays").shareUrl(ORIGIN),
+        )
+    }
+
+    @Test
+    fun aPrivateListOrAListOnAProfileThatIsOffIsSharedByItsWholeOwnerAddressWhateverItsShortId() {
+        assertEquals(
+            "https://app.example.com/lists/$LIST_ID",
+            ShareTarget
+                .LibraryList(LIST_ID, "Co-op", publicHandle = null, publicListId = LIST_ID.take(8))
+                .shareUrl(ORIGIN),
+        )
+        assertNull(ShareTarget.LibraryList(LIST_ID.take(8), "Co-op").shareUrl(ORIGIN), "no owner address of 8")
+    }
+
+    @Test
+    fun aVisitorSharesTheShortIdOrWholeIdTheListsPageNamedAndNothingElse() {
+        assertEquals(
+            "https://app.example.com/u/ann_plays/lists/${LIST_ID.take(8)}",
+            ShareTarget.UserProfile("ann_plays", UserSection.Lists, LIST_ID.take(8), "Co-op").shareUrl(ORIGIN),
+        )
+        assertEquals(
+            "https://app.example.com/u/ann_plays/lists/$LIST_ID",
+            ShareTarget.UserProfile("ann_plays", UserSection.Lists, LIST_ID, "Co-op").shareUrl(ORIGIN),
+        )
+        assertEquals(
+            "https://app.example.com/u/ann_plays/lists",
+            ShareTarget.UserProfile("ann_plays", UserSection.Lists, null, "Ann").shareUrl(ORIGIN),
+        )
+        assertNull(ShareTarget.UserProfile("ann_plays", UserSection.Lists, "4B1F3A2E", "Co-op").shareUrl(ORIGIN))
+        assertNull(ShareTarget.UserProfile("ann_plays", UserSection.Games, LIST_ID.take(8), "Co-op").shareUrl(ORIGIN))
+    }
+
+    @Test
     fun everySharedLinkOpensTheSharedScreenInTheApps() {
         val targets =
             listOf(

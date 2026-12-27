@@ -190,6 +190,23 @@ fun UserScreen(
     )
 }
 
+/**
+ * What Share links to on a profile page: the profile or one of its parts, or the open list. A list's link holds the ID
+ * its first page named, which is the first 8 characters or the whole ID, never the address as it was typed, so there is
+ * no link ([shownList] is null) until that page has answered.
+ */
+internal fun userShareTarget(
+    route: UserRoute,
+    handle: String,
+    shownList: ProfileList?,
+    name: String,
+): ShareTarget? =
+    if (route.listId == null || shownList != null) {
+        ShareTarget.UserProfile(handle, route.section, shownList?.linkId, name)
+    } else {
+        null
+    }
+
 @Suppress("LongParameterList")
 @Composable
 internal fun UserContent(
@@ -215,7 +232,8 @@ internal fun UserContent(
         ready?.overview?.header?.handle ?: (state as? PublicProfileState.OwnPrivate)?.profile?.handle ?: route.handle
     val canShare = state is PublicProfileState.Ready || state is PublicProfileState.OwnPrivate
     val isOwn = ready?.isOwn == true || state is PublicProfileState.OwnPrivate
-    val listName = (ready?.list as? OpenList.Shown)?.list?.name
+    val shownList = (ready?.list as? OpenList.Shown)?.list
+    val listName = shownList?.name
     // Someone else's list is a page of its own: Back, its title, and Share (WebMListUser), with no Report.
     val isListPage = route.listId != null
     Column(modifier = modifier.fillMaxSize().background(background)) {
@@ -223,11 +241,7 @@ internal fun UserContent(
         UserTopBar(
             title = if (isListPage) listName.orEmpty() else "",
             shareTarget =
-                if (canShare) {
-                    ShareTarget.UserProfile(handle, route.section, route.listId, listName ?: name ?: handle)
-                } else {
-                    null
-                },
+                if (canShare) userShareTarget(route, handle, shownList, listName ?: name ?: handle) else null,
             // A list page has no Report, and the player's own profile has none either.
             reportOn = if (!isOwn && !isListPage) route else null,
             handle = handle,

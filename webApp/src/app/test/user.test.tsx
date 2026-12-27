@@ -327,6 +327,26 @@ describe("One list inside a profile", () => {
         expect(main().getByText(userStrings.readOnly("Pixel Moth"))).toBeTruthy();
     });
 
+    it("opens a list by the first 8 characters of its ID, keeps that address, and leaves Back and Forward to the router", async () => {
+        const short = USER_LIST_ID.slice(0, 8);
+        const fake = await open(`/u/pixel_moth/lists/${short}`, shown);
+        expect(window.location.pathname).toBe(`/u/pixel_moth/lists/${short}`);
+        expect(screen.getByRole("heading", { level: 1, name: "Detective stories" })).toBeTruthy();
+        expect(fake.app.openUser).toHaveBeenCalledTimes(1);
+        expect(fake.users[0]?.listId).toBe(short);
+
+        const trail = screen.getByRole("navigation", { name: strings.breadcrumb });
+        await userEvent.click(within(trail).getByRole("link", { name: "Pixel Moth" }));
+        await waitFor(() => expect(window.location.pathname).toBe("/u/pixel_moth"));
+
+        const popped = nextPopState();
+        act(() => window.history.back());
+        await popped;
+        await waitFor(() => expect(window.location.pathname).toBe(`/u/pixel_moth/lists/${short}`));
+        expect(screen.getByRole("heading", { level: 1, name: "Detective stories" })).toBeTruthy();
+        expect(fake.users[0]?.dispose).not.toHaveBeenCalled();
+    });
+
     it("says a list is not available the same way for a private list and for one that never was", async () => {
         await open(`/u/pixel_moth/lists/${USER_LIST_ID}`, userView({ listPhase: UserListPhase.NotAvailable }));
         expect(main().getByText(userStrings.listNotAvailable)).toBeTruthy();

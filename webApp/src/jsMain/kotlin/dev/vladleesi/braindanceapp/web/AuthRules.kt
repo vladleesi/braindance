@@ -5,7 +5,6 @@ package dev.vladleesi.braindanceapp.web
 import dev.vladleesi.braindanceapp.data.auth.AuthProblem
 import dev.vladleesi.braindanceapp.data.auth.CODE_LENGTH
 import dev.vladleesi.braindanceapp.data.auth.MAX_EMAIL_LENGTH
-import dev.vladleesi.braindanceapp.data.auth.MAX_NAME_LENGTH
 import dev.vladleesi.braindanceapp.data.auth.MAX_RECOVERY_CODE_LENGTH
 import dev.vladleesi.braindanceapp.data.auth.MAX_SECRET_LENGTH
 import dev.vladleesi.braindanceapp.data.auth.MIN_PASSWORD_LENGTH
@@ -109,7 +108,6 @@ enum class FieldKind {
     /** An email or authenticator code: digits only. */
     Code,
     RecoveryCode,
-    Name,
 }
 
 /**
@@ -124,7 +122,6 @@ class AuthRules internal constructor() {
     val maxEmail: Int = MAX_EMAIL_LENGTH
     val maxSecret: Int = MAX_SECRET_LENGTH
     val maxRecoveryCode: Int = MAX_RECOVERY_CODE_LENGTH
-    val maxName: Int = MAX_NAME_LENGTH
 
     fun maxLength(field: FieldKind): Int = field.maxLength()
 
@@ -206,7 +203,6 @@ internal fun FieldKind.maxLength(): Int =
         FieldKind.Password, FieldKind.NewPassword -> MAX_SECRET_LENGTH
         FieldKind.Code -> CODE_LENGTH
         FieldKind.RecoveryCode -> MAX_RECOVERY_CODE_LENGTH
-        FieldKind.Name -> MAX_NAME_LENGTH
     }
 
 // Codes are ASCII digits. Digits of other scripts pass Char.isDigit, and the backend would refuse them.

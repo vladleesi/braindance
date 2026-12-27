@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -16,15 +15,22 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import dev.vladleesi.braindanceapp.data.auth.AuthProblem
 import dev.vladleesi.braindanceapp.data.auth.CODE_LENGTH
 import dev.vladleesi.braindanceapp.data.auth.MIN_PASSWORD_LENGTH
 import dev.vladleesi.braindanceapp.data.auth.NativeProvider
 import dev.vladleesi.braindanceapp.data.auth.SecondFactorMethod
 import dev.vladleesi.braindanceapp.resources.Res
+import dev.vladleesi.braindanceapp.resources.account_save
+import dev.vladleesi.braindanceapp.resources.auth_choose_username_intro
+import dev.vladleesi.braindanceapp.resources.auth_choose_username_title
 import dev.vladleesi.braindanceapp.resources.auth_code_ready
 import dev.vladleesi.braindanceapp.resources.auth_code_sent
 import dev.vladleesi.braindanceapp.resources.auth_code_wait
@@ -39,14 +45,13 @@ import dev.vladleesi.braindanceapp.resources.auth_create_account
 import dev.vladleesi.braindanceapp.resources.auth_create_account_title
 import dev.vladleesi.braindanceapp.resources.auth_create_intro
 import dev.vladleesi.braindanceapp.resources.auth_different_email
-import dev.vladleesi.braindanceapp.resources.auth_display_name
 import dev.vladleesi.braindanceapp.resources.auth_email
 import dev.vladleesi.braindanceapp.resources.auth_email_placeholder
 import dev.vladleesi.braindanceapp.resources.auth_forgot_password
 import dev.vladleesi.braindanceapp.resources.auth_legal_signin
 import dev.vladleesi.braindanceapp.resources.auth_legal_signup
-import dev.vladleesi.braindanceapp.resources.auth_name_hint
 import dev.vladleesi.braindanceapp.resources.auth_no_account
+import dev.vladleesi.braindanceapp.resources.auth_not_now
 import dev.vladleesi.braindanceapp.resources.auth_password
 import dev.vladleesi.braindanceapp.resources.auth_password_reset_done
 import dev.vladleesi.braindanceapp.resources.auth_password_rule_hint
@@ -68,16 +73,23 @@ import dev.vladleesi.braindanceapp.resources.auth_sign_in_title
 import dev.vladleesi.braindanceapp.resources.auth_use_app
 import dev.vladleesi.braindanceapp.resources.auth_use_passkey
 import dev.vladleesi.braindanceapp.resources.auth_use_recovery
+import dev.vladleesi.braindanceapp.resources.auth_username
+import dev.vladleesi.braindanceapp.resources.auth_username_hint
+import dev.vladleesi.braindanceapp.resources.auth_username_invalid
+import dev.vladleesi.braindanceapp.resources.auth_username_required
+import dev.vladleesi.braindanceapp.resources.auth_username_taken
 import dev.vladleesi.braindanceapp.resources.auth_verify
 import dev.vladleesi.braindanceapp.ui.components.PrimaryButton
 import dev.vladleesi.braindanceapp.ui.components.ProjectLinks
 import dev.vladleesi.braindanceapp.ui.components.TonalButton
 import dev.vladleesi.braindanceapp.ui.components.rememberProjectLinks
+import dev.vladleesi.braindanceapp.ui.profile.ProfileFormProblem
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.Dimens
 import dev.vladleesi.braindanceapp.ui.style.productType
 import dev.vladleesi.braindanceapp.ui.style.textMuted
 import dev.vladleesi.braindanceapp.utils.asClock
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -91,11 +103,28 @@ fun SignInScreen(
     val viewModel = koinViewModel<SignInViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(state.stage) { if (state.stage is SignInStage.Done) onSignedIn() }
+    HoldBackWhileConfirming(state, viewModel)
     SignInContent(
         state = state,
         actions = rememberSignInActions(viewModel, credentials),
         onBackButtonPressed = { if (!viewModel.back()) onBackButtonPressed() },
         modifier = modifier,
+    )
+}
+
+/**
+ * While the code is checked, the system's Back follows the view model like the arrow at the top. Leaving the screen
+ * would drop the answer that may just have made the account.
+ */
+@Composable
+internal fun HoldBackWhileConfirming(
+    state: SignInUiState,
+    viewModel: SignInViewModel,
+) {
+    NavigationBackHandler(
+        state = rememberNavigationEventState(NavigationEventInfo.None),
+        isBackEnabled = state.busy && state.stage is SignInStage.ConfirmEmail,
+        onBackCompleted = { viewModel.back() },
     )
 }
 
@@ -125,10 +154,8 @@ internal interface EmailActions {
 
     fun signIn(password: String)
 
-    fun signUp(
-        password: String,
-        name: String,
-    )
+    /** Sends the code for a new account. False when the username was refused, and the form keeps what was typed. */
+    fun signUp(password: String): Boolean
 
     fun confirm(code: String)
 
@@ -140,6 +167,18 @@ internal interface EmailActions {
         code: String,
         password: String,
     )
+}
+
+/** The username a new account chooses: typed on the sign-up form, then claimed once the code is accepted. */
+internal interface UsernameActions {
+    /** The username typed on the sign-up form or the choose-a-username step. */
+    fun username(username: String)
+
+    /** Claims the username again from the choose-a-username step. */
+    fun saveUsername()
+
+    /** Leaves the choose-a-username step for later: the account stays, and Settings can set the username. */
+    fun notNow()
 }
 
 internal interface SecondFactorActions {
@@ -157,10 +196,11 @@ internal interface SecondFactorActions {
 internal interface SignInActions :
     ProviderActions,
     EmailActions,
+    UsernameActions,
     SecondFactorActions
 
 @Suppress("TooManyFunctions")
-private class BoundSignInActions(
+internal class BoundSignInActions(
     private val viewModel: SignInViewModel,
     private val credentials: PlatformCredentials,
     private val links: ProjectLinks,
@@ -191,10 +231,15 @@ private class BoundSignInActions(
 
     override fun signIn(password: String) = viewModel.signInWithPassword(password)
 
-    override fun signUp(
-        password: String,
-        name: String,
-    ) = viewModel.signUp(password, name)
+    override fun username(username: String) = viewModel.onUsernameChanged(username)
+
+    override fun signUp(password: String) = viewModel.signUp(password)
+
+    override fun saveUsername() = viewModel.saveUsername()
+
+    override fun notNow() {
+        viewModel.back()
+    }
 
     override fun confirm(code: String) = viewModel.confirmEmail(code)
 
@@ -233,7 +278,11 @@ internal fun SignInContent(
     modifier: Modifier = Modifier,
 ) {
     AuthPage(
-        title = stringResource(state.stage.title()),
+        // The account is made and the username is being claimed: the page still reads as signing in, not as a question.
+        title =
+            stringResource(
+                if (state.stage.isClaiming(state)) Res.string.auth_sign_in_title else state.stage.title(),
+            ),
         onBackButtonPressed = onBackButtonPressed,
         modifier = modifier,
         contentWidth = Dimens.authFormWidth,
@@ -247,9 +296,12 @@ internal fun SignInContent(
             SignInStage.ForgotPassword -> ForgotPasswordStep(state, actions)
             is SignInStage.ResetPassword -> ResetPasswordStep(stage.email, state, actions)
             is SignInStage.SecondFactor -> SecondFactorStep(stage, state, actions)
+            SignInStage.ChooseUsername -> ChooseUsernameStep(state, actions)
         }
     }
 }
+
+private fun SignInStage.isClaiming(state: SignInUiState) = this == SignInStage.ChooseUsername && state.busy
 
 /** The top bar's title: each step names itself, so the page never repeats it in a heading below. */
 private fun SignInStage.title() =
@@ -260,6 +312,7 @@ private fun SignInStage.title() =
         is SignInStage.ConfirmEmail -> Res.string.auth_confirm_email_page
         SignInStage.ForgotPassword, is SignInStage.ResetPassword -> Res.string.auth_reset_title
         is SignInStage.SecondFactor -> Res.string.auth_second_factor_title
+        SignInStage.ChooseUsername -> Res.string.auth_choose_username_title
     }
 
 @Composable
@@ -388,20 +441,19 @@ private fun EmailSignUpStep(
     state: SignInUiState,
     actions: SignInActions,
 ) {
-    val name = rememberTextFieldState()
+    val username = rememberReportedTextFieldState(state.username, actions::username)
     val password = remember { TextFieldState() }
     val ready = state.email.isNotBlank() && password.text.isNotEmpty()
-    val submit = { if (ready) actions.signUp(password.text.toString(), name.text.toString()) }
+    val usernameFocus = remember { FocusRequester() }
+    // A refused username takes focus so the person lands on the field to fix. The password stays as typed.
+    LaunchedEffect(state.usernameProblem) { if (state.usernameProblem != null) usernameFocus.requestFocus() }
+    val submit: () -> Unit = {
+        username.report()
+        if (ready) actions.signUp(password.text.toString())
+    }
     AuthBody(stringResource(Res.string.auth_create_intro))
     EmailChip(state.email, onChange = { actions.show(SignInStage.Options) }, enabled = !state.busy)
-    AuthTextField(
-        state = name,
-        label = stringResource(Res.string.auth_display_name),
-        kind = AuthField.Name,
-        optional = true,
-        hint = stringResource(Res.string.auth_name_hint),
-        enabled = !state.busy,
-    )
+    UsernameField(username, state, focusRequester = usernameFocus)
     NewPasswordField(password = password, state = state, onDone = submit)
     PrimaryButton(
         text = stringResource(Res.string.auth_create_account),
@@ -411,6 +463,71 @@ private fun EmailSignUpStep(
         modifier = Modifier.fillMaxWidth(),
     )
     LegalNote(Res.string.auth_legal_signup, actions::openTerms, actions::openPrivacy)
+}
+
+/** The username with its rule under it, and under that the reason it was refused. */
+@Composable
+private fun UsernameField(
+    username: ReportedTextFieldState,
+    state: SignInUiState,
+    focusRequester: FocusRequester,
+    imeAction: ImeAction = ImeAction.Next,
+    onDone: () -> Unit = {},
+    autofocus: Boolean = false,
+) {
+    AuthTextField(
+        state = username.state,
+        label = stringResource(Res.string.auth_username),
+        kind = AuthField.Handle,
+        leading = "@",
+        hint = stringResource(Res.string.auth_username_hint),
+        imeAction = imeAction,
+        onDone = onDone,
+        enabled = !state.busy,
+        invalid = state.usernameProblem != null,
+        autofocus = autofocus,
+        focusRequester = focusRequester,
+    )
+    state.usernameProblem?.message()?.let { FieldProblemText(stringResource(it)) }
+}
+
+private fun ProfileFormProblem.message(): StringResource? =
+    when (this) {
+        ProfileFormProblem.UsernameRequired -> Res.string.auth_username_required
+        ProfileFormProblem.UsernameInvalid -> Res.string.auth_username_invalid
+        ProfileFormProblem.UsernameTaken -> Res.string.auth_username_taken
+        else -> null
+    }
+
+/**
+ * The account exists and has no username yet: a failed claim, or one still running. While it runs the step only says
+ * the sign-in is finishing, so a claim that works never shows a question. The typed name is kept for the next try.
+ */
+@Composable
+private fun ChooseUsernameStep(
+    state: SignInUiState,
+    actions: SignInActions,
+) {
+    if (state.busy) {
+        AuthBody(stringResource(Res.string.auth_completing))
+        return
+    }
+    val username = rememberReportedTextFieldState(state.username, actions::username)
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(state.usernameProblem) { if (state.usernameProblem != null) focus.requestFocus() }
+    val save = {
+        username.report()
+        actions.saveUsername()
+    }
+    AuthBody(stringResource(Res.string.auth_choose_username_intro))
+    UsernameField(username, state, focus, imeAction = ImeAction.Done, onDone = save, autofocus = true)
+    ProblemText(state.problem)
+    PrimaryButton(
+        text = stringResource(Res.string.account_save),
+        onClick = save,
+        modifier = Modifier.fillMaxWidth(),
+    )
+    AuthLink(stringResource(Res.string.auth_not_now), actions::notNow)
 }
 
 /** A new password with its requirement checked as it is typed, and the backend's verdict under it. */
@@ -445,6 +562,7 @@ private fun NewPasswordField(
 }
 
 private const val PREVIEW_EMAIL = "you@example.com"
+private const val PREVIEW_USERNAME = "ann_plays"
 
 @Composable
 private fun ConfirmEmailStep(
@@ -641,10 +759,71 @@ internal fun SignInCreateAccountPreview() {
 
 @Preview
 @Composable
+internal fun SignInCreateAccountLightPreview() {
+    SignInPreview(
+        SignInUiState(stage = SignInStage.EmailSignUp, email = PREVIEW_EMAIL, username = PREVIEW_USERNAME),
+        dark = false,
+    )
+}
+
+@Preview
+@Composable
+internal fun SignInUsernameProblemPreview() {
+    SignInPreview(
+        SignInUiState(
+            stage = SignInStage.EmailSignUp,
+            email = PREVIEW_EMAIL,
+            username = "ab",
+            usernameProblem = ProfileFormProblem.UsernameInvalid,
+        ),
+    )
+}
+
+@Preview
+@Composable
+internal fun SignInUsernameProblemLightPreview() {
+    SignInPreview(
+        SignInUiState(
+            stage = SignInStage.EmailSignUp,
+            email = PREVIEW_EMAIL,
+            username = "ab",
+            usernameProblem = ProfileFormProblem.UsernameInvalid,
+        ),
+        dark = false,
+    )
+}
+
+@Preview
+@Composable
+internal fun SignInChooseUsernameLightPreview() {
+    SignInPreview(
+        SignInUiState(
+            stage = SignInStage.ChooseUsername,
+            username = PREVIEW_USERNAME,
+            usernameProblem = ProfileFormProblem.UsernameTaken,
+        ),
+        dark = false,
+    )
+}
+
+@Preview
+@Composable
+internal fun SignInChooseUsernamePreview() {
+    SignInPreview(
+        SignInUiState(
+            stage = SignInStage.ChooseUsername,
+            username = PREVIEW_USERNAME,
+            usernameProblem = ProfileFormProblem.UsernameTaken,
+        ),
+    )
+}
+
+@Preview
+@Composable
 internal fun SignInConfirmEmailPreview() {
     SignInPreview(
         SignInUiState(
-            stage = SignInStage.ConfirmEmail(PREVIEW_EMAIL, "", null),
+            stage = SignInStage.ConfirmEmail(PREVIEW_EMAIL, ""),
             email = PREVIEW_EMAIL,
             resendSeconds = 42,
         ),
@@ -667,8 +846,11 @@ internal fun SignInSecondFactorPreview() {
 }
 
 @Composable
-private fun SignInPreview(state: SignInUiState) {
-    BraindanceTheme {
+private fun SignInPreview(
+    state: SignInUiState,
+    dark: Boolean = true,
+) {
+    BraindanceTheme(darkTheme = dark) {
         SignInContent(state = state, actions = PreviewSignInActions, onBackButtonPressed = {})
     }
 }
@@ -694,10 +876,13 @@ private object PreviewSignInActions : SignInActions {
 
     override fun signIn(password: String) = Unit
 
-    override fun signUp(
-        password: String,
-        name: String,
-    ) = Unit
+    override fun username(username: String) = Unit
+
+    override fun signUp(password: String) = true
+
+    override fun saveUsername() = Unit
+
+    override fun notNow() = Unit
 
     override fun confirm(code: String) = Unit
 

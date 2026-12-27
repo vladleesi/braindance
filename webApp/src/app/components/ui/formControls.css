@@ -14,10 +14,6 @@
     color: var(--bd-muted);
 }
 
-.bd-field__optional {
-    font-weight: 400;
-}
-
 .bd-field__label-row {
     display: flex;
     justify-content: space-between;
@@ -73,6 +69,22 @@
 
 .bd-field__input--trailing {
     padding-right: 52px;
+}
+
+/* A decorative character before the text, such as the @ of a username. */
+.bd-field__prefix {
+    position: absolute;
+    inset: 0 auto 0 16px;
+    display: flex;
+    align-items: center;
+    color: var(--bd-muted);
+    pointer-events: none;
+}
+
+/* With the field's own class, so it wins over it in whichever order the two sheets load. The room for the prefix grows
+   with the text. */
+.bd-field__input.bd-field__input--prefixed {
+    padding-left: calc(16px + 1.2em);
 }
 
 .bd-field__reveal {

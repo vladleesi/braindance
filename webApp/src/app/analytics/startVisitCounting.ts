@@ -3,7 +3,8 @@
 import type { BraindanceWeb } from "braindance";
 import { pagePreferences } from "../bridge/preferences";
 import type { Router } from "../router/router";
-import type { Arrival } from "./arrival";
+import type { VisitEntry } from "./arrival";
+import { clearCampaignWhenSettled } from "./campaignAddress";
 import { listenForLinkOpens } from "./linkOpens";
 import { createVisitCounting, type VisitCounting } from "./visitCounting";
 
@@ -15,22 +16,24 @@ import { createVisitCounting, type VisitCounting } from "./visitCounting";
 export function startVisitCounting({
     app,
     router,
-    arrival,
+    entry,
 }: {
     app: BraindanceWeb;
     router: Router;
-    arrival: Arrival;
+    entry: VisitEntry;
 }): VisitCounting | null {
     const measurementId = import.meta.env.VITE_GA_MEASUREMENT_ID;
-    if (!measurementId) return null;
-    const counting = createVisitCounting({
-        measurementId,
-        analytics: app.analytics,
-        choice: pagePreferences().analyticsChoice,
-        pages: router,
-        arrival,
-        origin: window.location.origin,
-    });
+    const counting = measurementId
+        ? createVisitCounting({
+              measurementId,
+              analytics: app.analytics,
+              choice: pagePreferences().analyticsChoice,
+              pages: router,
+              entry,
+              origin: window.location.origin,
+          })
+        : null;
+    clearCampaignWhenSettled(counting?.view ?? null);
     // Only where counting exists. The shared code's gate drops what it hears until someone allowed counting.
     if (counting) listenForLinkOpens(app.analytics);
     return counting;

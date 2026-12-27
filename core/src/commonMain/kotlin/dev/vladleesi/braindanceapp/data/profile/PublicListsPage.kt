@@ -7,7 +7,7 @@ import kotlinx.serialization.Serializable
 
 /** One page of a public profile's lists. */
 @Serializable
-data class PublicListsPage(
+class PublicListsPage(
     val items: List<PublicListCard>,
     val total: Long,
     @SerialName("next_cursor") val nextCursor: String?,

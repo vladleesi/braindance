@@ -135,8 +135,17 @@ class UserView internal constructor(
     val listCountText: String? = listCount?.withThousandsSeparators()
     val listUpdatedText: String? = list?.updatedOn?.formatShortDate()
 
-    /** The link to this page: the profile, a part of it, or the open list. Null when it would not open it again. */
-    val shareUrl: String? = origins.shareUrl(AppPage.User(handle, ready?.tab ?: page.section, page.listId))
+    /**
+     * The link to this page: the profile, a part of it, or the open list. Null when it would not open it again, and for
+     * a list until its first page has answered, because the link holds the ID that answer names and never the address
+     * as it was typed.
+     */
+    val shareUrl: String? =
+        if (page.listId == null) {
+            origins.shareUrl(AppPage.User(handle, ready?.tab ?: page.section))
+        } else {
+            list?.let { origins.shareUrl(AppPage.User(handle, ready?.tab ?: page.section, it.linkId)) }
+        }
 }
 
 /** The state of the list a profile page has open. */

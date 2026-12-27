@@ -178,7 +178,8 @@ function notFoundPages(): Plugin {
     ]);
     const release = /^\/changelog\/[0-9]+\.[0-9]+\.[0-9]+$/;
     const detail = /^\/(?:games|game|events|giveaway)\/([1-9][0-9]{0,9})$/;
-    const profile = /^\/u\/[a-z0-9_]{3,30}(?:\/(?:games|wishlist|lists(?:\/[0-9a-f-]{36})?))?$/i;
+    const profile =
+        /^\/u\/[a-z0-9_]{3,30}(?:\/(?:games|wishlist|lists(?:\/[0-9a-f]{8}(?:(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})?)?))?$/i;
     const list =
         /^\/lists\/(?!0{8}-0{4}-0{4}-0{4}-0{12}$)[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
     return {

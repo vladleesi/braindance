@@ -169,6 +169,29 @@ class AppLinkTest {
     }
 
     @Test
+    fun aProfilesListOpensByItsFirstEightCharactersAndAPlayersOwnListNeverDoes() {
+        val short = listId.take(8)
+        val route = appLinkRoute("https://app.example.com/u/Ann_Plays/lists/$short", ORIGIN)
+
+        assertEquals(UserRoute("Ann_Plays", UserSection.Lists, short), route)
+        assertEquals("/u/Ann_Plays/lists/$short", route?.toWebPath())
+        assertEquals(
+            UserRoute("ann", UserSection.Lists, "00000000"),
+            appLinkRoute("https://app.example.com/u/ann/lists/00000000", ORIGIN),
+        )
+        for (path in listOf(
+            "/lists/$short",
+            "/lists/00000000",
+            "/u/ann/lists/${short.uppercase()}",
+            "/u/ann/lists/${short.dropLast(1)}",
+            "/u/ann/lists/$short/",
+            "/u/ann/games/$short",
+        )) {
+            assertNull(appLinkRoute("https://app.example.com$path", ORIGIN), path)
+        }
+    }
+
+    @Test
     fun sectionAddressesOpenTheLibraryRootWhoseAddressIsTheLibrary() {
         for (path in listOf("/library", "/library/wishlist", "/library/lists", "/library/dropped")) {
             assertEquals(BottomBarRoute.LibraryRoute, appLinkRoute("https://app.example.com$path", ORIGIN), path)

@@ -82,20 +82,23 @@ Only our own fixed codes pass, each name with its own list:
 
 | Part | Meaning | Codes |
 | --- | --- | --- |
-| `utm_source` | The site or app the link is on | `youtube`, `discord`, `reddit`, `x`, `bluesky`, `threads`, `github`, `email` |
-| `utm_medium` | The kind of post | `video`, `social`, `email` |
-| `utm_campaign` | What it is for | `launch`, `release_0_41` |
-| `utm_content` | Optional: which of several links | `description`, `pinned_comment` |
+| `utm_source` | The site or app the link is on | `youtube`, `discord`, `reddit`, `x`, `bluesky`, `threads`, `github`, `habr`, `devto`, `medium`, `hackernews`, `producthunt`, `press_kit`, `newsletter`, `email`, `support`, `sticker`, `card`, `android_app`, `ios_app` |
+| `utm_medium` | The kind of place | `video`, `social`, `email`, `referral`, `offline`, `app` |
+| `utm_campaign` | What it is for | `launch`, `evergreen`, `release_0_41`, `video_anticipated_2027`, `article_building_braindance` |
+| `utm_content` | The exact spot of the link | `description`, `pinned_comment`, `qr`, `end_screen`, `channel`, `announcement`, `welcome`, `pinned`, `post`, `comment`, `sidebar`, `bio`, `readme`, `release_notes`, `about`, `body`, `footer`, `author_bio`, `button`, `signature` |
 
 - `utm_term` is not read.
+- The page takes every `utm_*` part out of the address bar once the visit is counted, so a copied link does not carry it
+  on and count other people under it. After No thanks, or when Google's script cannot load, it goes at once. While the
+  box waits for an answer it stays, so a reload keeps the campaign.
 - Write a code in lowercase, exactly as listed. A code that is not on its name's list is dropped, even when it is on
   another name's list, and the other codes of the link still count. This keeps a name, an email address, or a phone
   number in a link from reaching Google. The first of a repeated name decides.
 - A link with an unknown code still counts as a visit, with the site it came from when the browser says so, and without
   that code.
 - To add a code, add it to `CAMPAIGN_CODES` in `webApp/src/app/analytics/arrival.ts`, to `CODES` in
-  `webApp/src/app/test/arrival.test.ts`, and to the table above. It needs a web release. Until it ships, a link with
-  the new code counts without it.
+  `webApp/src/app/test/arrival.test.ts`, and to the table above. It needs a web release, so choose the name of a
+  video or an article before that release. Until it ships, a link with the new code counts without it.
 - `utm_medium` decides the channel in the reports. A medium with `video` in it counts as Organic Video and `social` as
   Organic Social. Other words can end in Unassigned.
 - It works on every page, such as `https://braindancegg.com/links?utm_source=youtube&utm_medium=video&utm_campaign=launch`.

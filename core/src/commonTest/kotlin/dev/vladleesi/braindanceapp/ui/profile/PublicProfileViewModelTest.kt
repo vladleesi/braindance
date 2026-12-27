@@ -10,6 +10,7 @@ import dev.vladleesi.braindanceapp.navigation.routes.UserSection
 import dev.vladleesi.braindanceapp.testing.ViewModelTest
 import dev.vladleesi.braindanceapp.ui.common.PagerMore
 import dev.vladleesi.braindanceapp.ui.common.PagerPhase
+import io.ktor.client.request.HttpRequestData
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.launch
@@ -272,6 +273,153 @@ class PublicProfileViewModelTest : ViewModelTest() {
                     .last { it.url.encodedPath.endsWith(listId) }
                     .url.parameters["sort"],
             )
+        }
+
+    private val shortAddress = listId.take(8)
+    private val firstListPage =
+        ProfileSamples.LIST
+            .replace("\"next_cursor\":null", "\"next_cursor\":\"c1\"")
+            .replace("\"updated_on\":\"2026-12-02\"", "\"updated_on\":\"2026-12-02\",\"short_id\":\"$shortAddress\"")
+    private val laterListPage =
+        "{\"items\":[{\"igdb_game_id\":5,\"name\":\"Game 5\"}],\"total\":3,\"next_cursor\":null}"
+
+    /** A list opened by its first 8 characters, whose first page has a next page that only the whole ID can read. */
+    private fun ProfileHarness.serveListByShortAddress(later: (HttpRequestData) -> Pair<HttpStatusCode, String>) {
+        serveSamples()
+        answers["/v1/profiles/ann_plays/lists/$shortAddress"] = { request ->
+            if (request.url.parameters["cursor"] == null) {
+                HttpStatusCode.OK to firstListPage
+            } else {
+                HttpStatusCode.NotFound to ProfileSamples.NOT_AVAILABLE
+            }
+        }
+        answers["/v1/profiles/ann_plays/lists/$listId"] = later
+    }
+
+    @Test
+    fun laterPagesOfAListAskForTheWholeIdTheFirstPageNamedAndNeverTheAddressThatWasOpened() =
+        runTest(dispatcher) {
+            val harness = ProfileHarness(dispatcher, signedIn = false)
+            harness.serveListByShortAddress { HttpStatusCode.OK to laterListPage }
+            val viewModel = open(harness, section = UserSection.Lists, list = shortAddress)
+            assertEquals(listId, assertIs<OpenList.Shown>(viewModel.ready().list).list.id)
+            assertEquals(shortAddress, assertIs<OpenList.Shown>(viewModel.ready().list).list.linkId)
+
+            viewModel.loadMore()
+            advanceUntilIdle()
+
+            val listRequests = harness.requests.filter { "/lists/" in it.url.encodedPath }
+            assertEquals(
+                listOf("/v1/profiles/ann_plays/lists/$shortAddress", "/v1/profiles/ann_plays/lists/$listId"),
+                listRequests.map { it.url.encodedPath },
+            )
+            assertEquals("c1", listRequests.last().url.parameters["cursor"])
+            assertEquals(
+                listOf(1L, 3L, 5L),
+                viewModel
+                    .ready()
+                    .games.items
+                    .map { it.gameId },
+            )
+            assertEquals(PagerMore.None, viewModel.ready().games.more)
+        }
+
+    @Test
+    fun aRetryOfAFailedLaterPageAsksAgainWithTheWholeIdAndOnlyWhenAsked() =
+        runTest(dispatcher) {
+            val harness = ProfileHarness(dispatcher, signedIn = false)
+            var answered = 0
+            harness.serveListByShortAddress {
+                if (answered++ == 0) {
+                    HttpStatusCode.TooManyRequests to ProfileSamples.NOT_AVAILABLE
+                } else {
+                    HttpStatusCode.OK to laterListPage
+                }
+            }
+            val viewModel = open(harness, section = UserSection.Lists, list = shortAddress)
+            viewModel.loadMore()
+            advanceUntilIdle()
+            assertIs<PagerMore.Failed>(viewModel.ready().games.more)
+            assertEquals(1, answered, "nothing asks again by itself")
+
+            viewModel.retry()
+            advanceUntilIdle()
+
+            assertEquals(2, answered)
+            assertEquals(
+                listOf(1L, 3L, 5L),
+                viewModel
+                    .ready()
+                    .games.items
+                    .map { it.gameId },
+            )
+            assertEquals(
+                listOf("c1", "c1"),
+                harness.requests.filter { it.url.encodedPath.endsWith(listId) }.map { it.url.parameters["cursor"] },
+            )
+        }
+
+    @Test
+    fun aCursorTheApiRefusesIsNeverAskedWithAgainAndTheListReadsFromItsFirstPageInstead() =
+        runTest(dispatcher) {
+            val harness = ProfileHarness(dispatcher, signedIn = false)
+            harness.serveListByShortAddress {
+                HttpStatusCode.BadRequest to
+                    "{\"error\":{\"code\":\"invalid_cursor\",\"message\":\"Invalid request\",\"request_id\":\"r\"}}"
+            }
+            val viewModel = open(harness, section = UserSection.Lists, list = shortAddress)
+
+            viewModel.loadMore()
+            advanceUntilIdle()
+
+            val listRequests = harness.requests.filter { "/lists/" in it.url.encodedPath }
+            assertEquals(
+                listOf(shortAddress to null, listId to "c1", shortAddress to null),
+                listRequests.map { it.url.encodedPath.substringAfterLast('/') to it.url.parameters["cursor"] },
+                "the refused cursor is asked once, and then the list starts over",
+            )
+            assertEquals(
+                listOf(1L, 3L),
+                viewModel
+                    .ready()
+                    .games.items
+                    .map { it.gameId },
+            )
+            assertEquals(PagerMore.Available, viewModel.ready().games.more)
+            advanceUntilIdle()
+            assertEquals(3, harness.requests.count { "/lists/" in it.url.encodedPath }, "and nothing loops")
+        }
+
+    /** The app's grid asks for more by itself near its end, so an API that refuses every cursor must end the asking. */
+    @Test
+    fun anApiThatRefusesEveryCursorIsNotAskedWithoutEndByAGridThatPagesByItself() =
+        runTest(dispatcher) {
+            val harness = ProfileHarness(dispatcher, signedIn = false)
+            harness.serveListByShortAddress {
+                HttpStatusCode.BadRequest to
+                    "{\"error\":{\"code\":\"invalid_cursor\",\"message\":\"Invalid request\",\"request_id\":\"r\"}}"
+            }
+            val viewModel = open(harness, section = UserSection.Lists, list = shortAddress)
+            var asked = 0
+            val grid =
+                launch {
+                    viewModel.state.collect {
+                        val more = (it as? PublicProfileState.Ready)?.games?.more
+                        if (more == PagerMore.Available && asked < 20) {
+                            asked += 1
+                            viewModel.loadMore()
+                        }
+                    }
+                }
+            advanceUntilIdle()
+            grid.cancel()
+
+            val cursors =
+                harness.requests
+                    .filter { "/lists/" in it.url.encodedPath }
+                    .map { it.url.parameters["cursor"] }
+            assertEquals(listOf(null, "c1", null, "c1"), cursors, "the list starts over once, then the asking ends")
+            assertIs<PagerMore.Failed>(viewModel.ready().games.more)
         }
 
     @Test

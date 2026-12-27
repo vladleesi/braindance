@@ -146,13 +146,12 @@ class AuthRemote(
     suspend fun emailSignUp(
         email: String,
         password: String,
-        displayName: String?,
     ): CodeSentResponse =
         call {
             httpClient
                 .post(
                     AuthEndpoints.EMAIL_SIGN_UP,
-                ) { jsonBody(SignUpRequest(email, password, displayName)) }
+                ) { jsonBody(SignUpRequest(email, password)) }
                 .body()
         }
 

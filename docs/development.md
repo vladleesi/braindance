@@ -135,6 +135,9 @@ or distribution.
 - Use `kotlin.time.Duration` and its overloads (`delay(350.milliseconds)`), not `Long` milliseconds. Convert only for an
   API that takes a number, such as `tween(durationMillis)`, and put the unit in that constant's name.
 - Declare dependency and plugin versions only in `gradle/libs.versions.toml` and use its aliases in build files.
+- Keep a type that only carries a request or an answer of the API a plain `@Serializable class` when nothing compares,
+  copies, or prints it. A data class adds `copy`, `equals`, `hashCode`, and `toString` to the web app's first download.
+  Make it a data class again when code needs one of them: `==` on a plain class compiles and compares identity.
 - Pass business dependencies through constructors. In suspending code, catch `CancellationException` in its own clause
   before any broad `catch` and rethrow it.
 - Name a composable's root `Modifier` parameter `modifier`. Detekt's `ComposableParamOrder` rule checks that
@@ -425,7 +428,7 @@ to a route (`toRoute` in `RoutePages.kt`):
 | `/games/{id}` (also the earlier `/game/{id}`), `/giveaway/{id}`, `/events/{id}` | Game, giveaway, or event details |
 | `/popular`, `/anticipated`, `/giveaways`, `/all-time`, `/events` | The full list behind a See all on Home or Discover |
 | `/profile`, `/settings`, `/settings/{part}` | Settings, or one part of it (`profile`, `security`, `appearance`) |
-| `/u/{handle}` | Someone's public profile, with its parts `/games`, `/wishlist`, and `/lists`, and one of their lists at `/lists/{id}` |
+| `/u/{handle}` | Someone's public profile, with its parts `/games`, `/wishlist`, and `/lists`, and one of their lists at `/lists/{id}`, where `{id}` is the whole ID or its first 8 characters |
 
 About (`/about`), Changelog (`/changelog`, `/changelog/{version}`), Roadmap (`/roadmap`), and Links (`/links`) are drawn
 only by the Web app. Android and iOS open them in an in-app browser (`rememberInAppBrowser` in `shared`: Custom Tabs on Android,
@@ -451,9 +454,28 @@ A public profile is at `/u/{handle}` with `/games`, `/wishlist`, and `/lists` af
 30 of `A-Z`, `a-z`, `0-9`, and `_`), so `/u`, `/u/`, and anything longer or odder is no page. The Android manifest
 claims `/u/` as a prefix (`RouteSourcesTest` checks it against the table), so a profile link opens the app. iOS claims
 nothing, as for every address. The signed-in row of the account menu and Settings' account card open `/u/{your handle}`,
-and Settings' Public profile until you have chosen one (`OwnProfileViewModel`). The web menu's row also shows the
-account's first address, which `ProfileAccountViewModel` takes from the last full account read of the same user and
-leaves out when it is the shown name. It is never stored.
+and Settings' Public profile until you have chosen one (`OwnProfileViewModel`). The row's name is the public profile's
+display name, else its username, else the account's first address, else "Signed in". It is never the name from sign-up
+(`display_name` in `GET /v1/me`), which no screen shows. A save of the profile form tells `AuthRepository.profileSaved`
+the new names, so the menu follows without reading the account again. The web menu's row also shows the account's first
+address, which `ProfileAccountViewModel` takes from the last full account read of the same user and leaves out when it
+is the shown name. It is never stored.
+
+A public list's address ends in the whole list ID or its first 8 characters (`LibraryRules.isPublicListAddress`). Only
+that address takes 8 characters: a player's own `/lists/{id}` and every API route of their own lists stay whole
+(`LibraryRules.isListId`). The pattern is one with an optional tail, not a choice between two, because Kotlin/JS's
+`matches` can stop at the first choice that matches. The API opens 8 characters only while exactly one public list of
+the player starts with them, and a short address is the same not-found page as an unknown one otherwise. The page reads
+the API with the address as it was opened and keeps that address in the browser. Its later pages ask with the whole ID
+that the first page named, so a cursor never meets another list. Share builds the short address only when it knows it
+will open that list. The owner's Share uses `LibrarySummary.linkId`, which gives 8 characters unless any other list of
+the player, public or private, starts with them, and the whole ID without an overview. A visitor's Share uses the
+`short_id` of the list's first page when it is the start of its ID, and the whole ID otherwise, and gives no link
+before that page has answered. The API's `short_id` is left out while another public list starts with the same 8
+characters. The app's own links to a list still use its whole ID. Analytics counts the address as
+`/u/:handle/lists/:id` and no part of an ID leaves. An Android app older than the release that adds this cannot open a
+short link, because its route table reads only whole IDs. The backend must be 0.27.0 or newer
+(`x-min-backend-version`), because 0.26.0 answers a short address with 404.
 
 A link opens its screen on top of the current tab, and a tab's link switches to that tab, so Back returns to where
 the user was; at launch, the screen opens on top of Home. Mobile apps accept only `https` links to that exact host
@@ -584,8 +606,9 @@ each page's HTML head. Every address therefore gets its own title, description, 
   page for them with the generic preview and `noindex`, and puts no handle in a tag, a cache key, or a request: it never
   asks the API, so a profile cannot be found through it and the preview of a private profile is the same as a missing
   one. It answers 404 for a handle that is not 3 to 30 of `A-Z`, `a-z`, `0-9`, and `_` (`ProfileRules.cleanHandle`), for
-  a list that is not a lowercase UUID, and for `/u` and `/u/`. The page itself reads the API in the browser with no
-  token and no credentials (`ApiConfig.ProfileEndpoints`), and draws every name and bio as text.
+  a list that is neither a lowercase UUID nor its first 8 characters, and for `/u` and `/u/`. The page itself reads the
+  API in the browser with no token and no credentials (`ApiConfig.ProfileEndpoints`), and draws every name and bio as
+  text.
 
 A new fixed path needs an entry in `webPages`; a new ID path needs the worker's routes, `_routes.json`, and
 `_redirects`. Otherwise the address answers 404.
@@ -792,7 +815,10 @@ web command with the Node.js the Kotlin plugin downloads (`webApp/build.gradle.k
 - **Sign-in fields:** password, code, and recovery-code fields are uncontrolled inputs, read once on submit and then
   cleared, because React copies a controlled value into the `value` attribute. Every field takes its length limit
   from Kotlin (`AuthRules`). The sign-in and account wording is in `components/auth/authStrings.ts`, outside the
-  initial load.
+  initial load. The sign-up form's username is public, so unlike a password it is an ordinary input that Kotlin keeps
+  between the form and the code step. Kotlin checks it with `ProfileRules`, sends nothing about it with the start of the
+  sign-up, and claims it with `PATCH /v1/me/profile` once the code is accepted for a new account
+  (`SignInViewModel`). A claim that fails leaves the account signed in on a step that asks again.
 - **Media:** a video is a still with a play button until the user presses it. Only then does the privacy-enhanced
   YouTube player load, from the address Kotlin built (`components/media/MediaViewer.tsx`).
 - **Cover sizes:** Kotlin checks an image address and derives its sizes, and gives an IGDB cover as `ImageSources`

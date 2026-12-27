@@ -589,11 +589,17 @@ heading. On the web the column is 440 px and centred from 600 px, with the runni
 (32 px) and the step 32 px under them. A phone has the 64 px bar, the running head 16 px under it, and the step 24 px
 under the head. A step's body never remounts or moves when the window crosses 600 px, so a typed password or code, its
 reveal state and its focus stay (`authCrossing.test.tsx`). A field (`AuthTextField`) is a 52 dp `control` fill in the
-`row` shape with its label above in muted `label` type, an "(optional)" after the label when it is, and an optional
-quiet hint under it. Focus draws a 2 dp outline in `text`, an invalid field a 2 dp outline in `danger`, and the problem
+`row` shape with its label above in muted `label` type and an optional quiet hint under it, and can start with a
+decorative "@" that screen readers skip (`leading` on Android and iOS, `prefixText` on the web). Focus draws a 2 dp outline in `text`, an invalid field a 2 dp outline in `danger`, and the problem
 sits under the field with an alert icon, in `danger`, announced politely. Passwords have an eye button (44 dp, with a
 "Show password" or "Hide password" description). Codes are set large and spaced. A requirement shows a check once it
-holds, with a description for screen readers. Later steps start focused in their field; the first step does not, so a
+holds, with a description for screen readers. Creating an account asks for the email chip, then Username (the "@" field
+with its rule as the hint), then Password, Create account, and the legal note. Each refusal sits under its own field and
+takes focus, the username's first when both are wrong, and a refused username keeps the password as typed. The
+username is public but private by default: the hint says so, and nothing about it is sent until the code is accepted.
+Then the account claims it, and the screen shows only its waiting line while that runs. A claim that fails leaves the
+account on a "Choose a username" step: the intro says the account is ready, the field starts focused and prefilled,
+Save is the main button, and "Not now" is a quiet link that leaves for Settings' Public profile. Later steps start focused in their field; the first step does not, so a
 phone's keyboard stays down. The chosen address is an `EmailChip` with Change. Providers sit under an `or` hairline as
 tonal buttons, except Google's (`GoogleSignInButton`), which follows Google's branding guidelines: the standard "G" in
 its own colors, Google's light button in the light theme and its dark button in the dark theme, the same pill and height
@@ -644,7 +650,10 @@ legal pages), Community (YouTube as a wide row, the others as outlined pills), S
 bottom bar. A part is a screen of its own with Back and no bottom bar, and the web phone shows Appearance in the list.
 Sign out is in the account menu on a computer and at the foot of the list on a phone, and the footer holds the community
 and About links on a computer. The account menu's first row is the signed-in player: avatar, name, email and a chevron,
-one link to the profile that fills on hover like every other row. Settings and the theme share a group, so a signed-in
+one link to the profile that fills on hover like every other row. The name is the public profile's display name, else
+its username without an @, else the first email address, else "Signed in". It is never the name from sign-up. The email
+sits under it and is left out when it is the name. Settings' account card and the apps name the player the same way.
+Settings and the theme share a group, so a signed-in
 menu has three dividers and a guest's has two. Public profile follows the one field pattern (the label above in muted
 type, a counter at the end of its row), a primary Save changes with the trail and Discard, and below them Who can see
 it: a card of switches that save right away. Save sends only what changed, is read-only while it saves ("Saving…"), says

@@ -4,6 +4,7 @@ package dev.vladleesi.braindanceapp.web
 
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -96,6 +97,7 @@ internal class ProfileFacadeTest : FacadeTest() {
             "/u/ann_plays/wishlist",
             "/u/ann_plays/lists",
             "/u/ann_plays/lists/$LIST_ID",
+            "/u/ann_plays/lists/${LIST_ID.take(8)}",
         )
         ) {
             val page = routes.resolve(path) ?: error("unresolved $path")
@@ -141,6 +143,69 @@ internal class ProfileFacadeTest : FacadeTest() {
             assertEquals("/games/2", view.playing.first().path)
             assertEquals(listOf("GET /v1/profiles/ann_plays"), requests, "no account request for a visitor")
             assertTrue(view.shareUrl?.endsWith("/u/Ann_Plays") == true)
+        }
+
+    @Test
+    fun aListOpenedByItsFirstEightCharactersKeepsThatAddressAndSharesWhatItsFirstPageNamed() =
+        runFacadeTest {
+            val short = LIST_ID.take(8)
+            val named = LIST.replace("\"2026-12-02\"}", "\"2026-12-02\",\"short_id\":\"$short\"}")
+            val app =
+                app { request ->
+                    when (request.url.encodedPath) {
+                        "/v1/profiles/ann_plays" -> json(OVERVIEW)
+                        "/v1/profiles/ann_plays/lists/$short" -> json(named)
+                        else -> json(NOT_FOUND, HttpStatusCode.NotFound)
+                    }
+                }
+            assertEquals(short, routes.resolve("/u/ann_plays/lists/$short")?.listId)
+            val screen = app.openUser("ann_plays", UserPart.Lists, short)
+            assertNull(screen.state.get().shareUrl, "no link before the list's first page is read")
+            advanceUntilIdle()
+
+            val view = screen.state.get()
+            assertEquals(UserListPhase.Shown, view.listPhase)
+            assertTrue(view.shareUrl?.endsWith("/u/Ann_Plays/lists/$short") == true, "${view.shareUrl}")
+            assertEquals(
+                listOf("GET /v1/profiles/ann_plays", "GET /v1/profiles/ann_plays/lists/$short"),
+                requests.map { it.substringBefore('?') }.sorted(),
+                "the address as opened is asked for, once",
+            )
+        }
+
+    /** Opens the sample list at [address], whose answer is [list], and gives the link a visitor shares. */
+    private suspend fun TestScope.sharedLink(
+        address: String,
+        list: String,
+    ): String? {
+        val app =
+            app { request ->
+                when (request.url.encodedPath) {
+                    "/v1/profiles/ann_plays" -> json(OVERVIEW)
+                    "/v1/profiles/ann_plays/lists/$address" -> json(list)
+                    else -> json(NOT_FOUND, HttpStatusCode.NotFound)
+                }
+            }
+        val screen = app.openUser("ann_plays", UserPart.Lists, address)
+        advanceUntilIdle()
+        return screen.state.get().shareUrl
+    }
+
+    @Test
+    fun aListOpenedByItsWholeIdIsSharedByTheShortIdOfItsAnswer() =
+        runFacadeTest {
+            val short = LIST_ID.take(8)
+            val named = LIST.replace("\"2026-12-02\"}", "\"2026-12-02\",\"short_id\":\"$short\"}")
+            assertTrue(named != LIST, "the answer names the short ID")
+            val link = sharedLink(LIST_ID, named)
+            assertTrue(link?.endsWith("/u/Ann_Plays/lists/$short") == true, "got $link")
+        }
+
+    @Test
+    fun aListOpenedByAShortIdThatItsAnswerDoesNotNameIsSharedWhole() =
+        runFacadeTest {
+            val link = sharedLink(LIST_ID.take(8), LIST)
+            assertTrue(link?.endsWith("/u/Ann_Plays/lists/$LIST_ID") == true, "got $link")
         }
 
     @Test

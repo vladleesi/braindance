@@ -42,9 +42,9 @@ sealed interface AppPage {
 
     /**
      * Someone's public profile, or one part of it: `/u/{handle}`, `/u/{handle}/games`, `/wishlist`, `/lists`, and one
-     * of their lists, `/u/{handle}/lists/{id}`, whose [listId] is a lowercase UUID and which only [UserSection.Lists]
-     * has. [handle] is as the link wrote it: the profile is the same in any letter case, and the page decides what to
-     * show for a handle that has no profile.
+     * of their lists, `/u/{handle}/lists/{id}`, whose [listId] is a lowercase UUID or its first 8 characters
+     * ([LibraryRules.isPublicListAddress]) and which only [UserSection.Lists] has. [handle] is as the link wrote it:
+     * the profile is the same in any letter case, and the page decides what to show for a handle that has no profile.
      */
     data class User(
         val handle: String,
@@ -206,12 +206,11 @@ private fun userPage(path: String): AppPage.User? {
             1 -> UserSection.Overview
             else -> UserSection.entries.firstOrNull { it != UserSection.Overview && it.suffix == "/${parts[1]}" }
         } ?: return null
-    return when {
-        parts.size <= USER_PART_SEGMENTS -> AppPage.User(handle, section)
-        parts.size == USER_LIST_SEGMENTS && section == UserSection.Lists && LibraryRules.isListId(parts[2]) ->
-            AppPage.User(handle, section, parts[2])
-        else -> null
-    }
+    if (parts.size <= USER_PART_SEGMENTS) return AppPage.User(handle, section)
+    // Shorter addresses returned just above, so there is a third part.
+    val listId = parts[2]
+    val isList = parts.size == USER_LIST_SEGMENTS && section == UserSection.Lists
+    return AppPage.User(handle, section, listId).takeIf { isList && LibraryRules.isPublicListAddress(listId) }
 }
 
 /**

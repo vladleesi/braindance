@@ -25,7 +25,7 @@ class AccountHeadingTest {
                         identity(IdentityProvider.Email, "first@example.test", id = "1"),
                         identity(IdentityProvider.Google, "second@example.test", id = "2"),
                     ),
-                displayName = "Ann",
+                name = "Ann",
             )
 
         assertEquals("first@example.test", heading(account).label)
@@ -50,9 +50,9 @@ class AccountHeadingTest {
     fun withNoAddressTheNameIsTheLabelAndWithNoNameItIsEmpty() {
         val noAddress = listOf(identity(IdentityProvider.Email, null))
 
-        assertEquals("Ann", heading(account(identities = noAddress, displayName = "Ann")).label)
-        assertEquals("", heading(account(identities = noAddress, displayName = null)).label)
-        assertEquals("", heading(account(identities = emptyList(), displayName = null)).label)
+        assertEquals("Ann", heading(account(identities = noAddress, name = "Ann")).label)
+        assertEquals("", heading(account(identities = noAddress, name = null)).label)
+        assertEquals("", heading(account(identities = emptyList(), name = null)).label)
     }
 
     @Test

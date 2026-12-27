@@ -330,6 +330,7 @@ describe(`web app in ${mode} mode`, () => {
     } else {
         offlineJourneys();
         profileOfflineJourney();
+        signUpJourneys();
     }
 });
 
@@ -476,6 +477,56 @@ function profileJourneys() {
             assert.equal(await page.evaluate("document.querySelectorAll('.bd-lib-grid__item').length > 0"), true);
         },
         { width: 390 },
+    );
+
+    journey(
+        "U9. A list opens by the first 8 characters of its ID as by the whole ID, with the same requests, keeps the address it was opened by, and shares the short link",
+        async (page) => {
+            const whole = "/u/pixel_moth/lists/3f2a1c4e-8b7d-4e21-9a55-0c1d2e3f4a51";
+            const short = "/u/pixel_moth/lists/3f2a1c4e";
+            const ready = "document.querySelector('main h1')?.textContent.includes('Cozy weekends') === true";
+            const requestsOf = async (path) => {
+                const before = page.requests.length;
+                await page.open(path, ready);
+                // The page writes the profile's own letter case of the username, as it does for a whole ID.
+                assert.equal(
+                    (await page.evaluate("location.pathname")).toLowerCase(),
+                    path,
+                    "the address stays as it was opened",
+                );
+                return page.requests.slice(before);
+            };
+            const old = await requestsOf(whole);
+            const now = await requestsOf(short);
+            // The sample data is answered in the page, so what leaves it is the same, and nothing is new.
+            assert.deepEqual(now, old, "a short address asks for what a whole one asks for");
+            assert.equal(
+                await page.evaluate("document.querySelector('meta[name=robots]')?.content"),
+                "noindex",
+                "a short address is not indexed",
+            );
+            assert.equal(await page.evaluate("document.querySelector('link[rel=canonical]')"), null, "and has no canonical");
+            assert.equal(await page.evaluate("document.querySelectorAll('.bd-lib-grid__item, main li').length > 0"), true);
+
+            // Share gives the short link: no share sheet, and a clipboard that keeps what it was given.
+            await page.evaluate(`(() => {
+                Object.defineProperty(navigator, 'share', { configurable: true, value: undefined });
+                Object.defineProperty(navigator, 'clipboard', {
+                    configurable: true,
+                    value: { writeText: (text) => { window.__copied = text; return Promise.resolve(); } },
+                });
+            })()`);
+            await page.evaluate("document.querySelector('main button[aria-label^=Share]').click()");
+            await page.clickButton("Copy link");
+            await page.settle("typeof window.__copied === 'string'");
+            assert.equal(new URL(await page.evaluate("window.__copied")).pathname.toLowerCase(), short);
+            assert.equal((await page.evaluate("location.pathname")).toLowerCase(), short, "sharing leaves the address alone");
+
+            // A list the API does not have by that start is the one page for everything that is not there.
+            await page.open("/u/pixel_moth/lists/12345678", "document.querySelector('main') !== null");
+            await page.settle("!!document.querySelector('main')?.textContent.match(/not available|private|doesn/i)");
+        },
+        { width: 1440 },
     );
 
     journey("U2. The Games tab pages 50 at a time, filters by status, and counts what it shows", async (page) => {
@@ -1389,6 +1440,227 @@ function offlineJourneys() {
     );
 }
 
+/** Types into the sign-up form's fields: the address on the first step, then the username and the password. */
+async function fillSignUp(page, username) {
+    await page.open("/sign-in");
+    await page.type("main input[type=email]", "ann@example.com");
+    await page.clickButton("Continue");
+    await page.settle("!!document.querySelector('main input[autocomplete=\"current-password\"]')");
+    await page.clickButton("New here? Create an account");
+    await page.settle("!!document.querySelector('main input[autocomplete=\"nickname\"]')");
+    await page.type("main input[autocomplete=nickname]", username);
+    await page.type("main input[autocomplete=new-password]", "a long enough passphrase");
+}
+
+/** Sends the code step's six digits. */
+async function confirmCode(page) {
+    await page.settle("!!document.querySelector('main input[autocomplete=\"one-time-code\"]')");
+    await page.type("main input[autocomplete=one-time-code]", "123456");
+    await page.clickButton("Confirm");
+}
+
+/**
+ * Signing up with email, through the real page against the stubbed API (offline builds only: a fixtures build has no
+ * address to stub, since its answers come from inside the page).
+ */
+function signUpJourneys() {
+    // A taken name is a 409 the console reports, and everything the stub does not answer fails like a lost connection.
+    const options = { allowedErrors: /Failed to load resource/ };
+    // Without an address to answer for, the page's requests have nowhere to go. The build is known only when the run
+    // starts, so a build with no API (and a fixtures build) skips these journeys then.
+    const signUpJourney = (name, body, settings) =>
+        journey(name, async (page) => (apiHost() ? body(page) : undefined), settings);
+    const menuText = "document.querySelector('.bd-menu')?.textContent ?? ''";
+
+    signUpJourney("S1. A sign-up sends the code, then claims the username, and the menu shows it without a reload", async (page) => {
+        await stubSignUpApi(page);
+        await fillSignUp(page, "ann_plays");
+        await page.evaluate("window.__tab = 'signup'");
+        await page.clickButton("Create account");
+        await confirmCode(page);
+        await page.waitFor("location.pathname === '/'", 15_000);
+        await openAccountMenu(page);
+        await page.settle(`(${menuText}).includes('ann_plays')`);
+
+        assert.equal(await page.evaluate("window.__tab"), "signup", "the page did not load again");
+        // Every request that changes anything, in order. The page reads the profile afterwards for its own menu.
+        assert.deepEqual(
+            page.api.filter((call) => call.method !== "GET").map((call) => `${call.method} ${call.path}`),
+            ["POST /v1/auth/email/sign-up", "POST /v1/auth/email/verify", "PATCH /v1/me/profile"],
+        );
+        const [start, , claim] = page.api.filter((call) => call.method !== "GET");
+        assert.deepEqual(JSON.parse(start.body), { email: "ann@example.com", password: "a long enough passphrase" });
+        assert.ok(!("display_name" in JSON.parse(start.body)));
+        assert.equal(claim.body, '{"handle":"ann_plays"}');
+        assert.equal(claim.token, true, "the claim carries the new account's token");
+        assert.equal(start.token, false);
+        assert.ok(page.api.every((call) => !call.url.includes("ann_plays")), "the username is in no address");
+        assert.ok(!page.log.some((line) => line.includes("ann_plays")), "nor in the page's own requests");
+        assert.ok(!(await page.evaluate("location.href")).includes("ann_plays"));
+        const stored = await page.evaluate("JSON.stringify([localStorage, sessionStorage, document.cookie])");
+        assert.ok(!stored.includes("ann_plays"), "nor in storage or a cookie");
+    }, options);
+
+    signUpJourney("S2. A taken name leaves the account on Choose a username, and the next name is saved", async (page) => {
+        await stubSignUpApi(page, { taken: ["ann_plays"] });
+        await fillSignUp(page, "ann_plays");
+        await page.clickButton("Create account");
+        await confirmCode(page);
+        await page.settle("document.querySelector('main h1')?.textContent === 'Choose a username'");
+
+        const step = await page.evaluate(`(() => {
+            const input = document.querySelector('main input[autocomplete=nickname]');
+            const described = (input.getAttribute('aria-describedby') ?? '').split(' ')
+                .map((id) => document.getElementById(id)?.textContent ?? '').join(' ');
+            return { value: input.value, focused: document.activeElement === input, described,
+                invalid: input.getAttribute('aria-invalid'), intro: document.querySelector('main .bd-auth__text')?.textContent };
+        })()`);
+        assert.equal(step.value, "ann_plays");
+        assert.ok(step.focused, "the field has focus");
+        assert.equal(step.invalid, "true");
+        assert.ok(step.described.includes("That username isn't available. Try another."), step.described);
+        assert.ok(step.intro.startsWith("Your account is ready."), step.intro);
+
+        await page.evaluate("document.querySelector('main input[autocomplete=nickname]').select()");
+        await page.send("Input.insertText", { text: "ann_plays_2" });
+        await page.clickButton("Save");
+        await page.waitFor("location.pathname === '/'", 15_000);
+        await openAccountMenu(page);
+        await page.settle(`(${menuText}).includes('ann_plays_2')`);
+        const profile = page.api.filter((call) => call.path === "/v1/me/profile").map((call) => `${call.method} ${call.body ?? ""}`);
+        assert.deepEqual(profile.slice(0, 3), ['PATCH {"handle":"ann_plays"}', "GET ", 'PATCH {"handle":"ann_plays_2"}']);
+        assert.ok(profile.slice(3).every((call) => call.startsWith("GET")), "after the second name only reads follow");
+    }, options);
+
+    signUpJourney("S3. Not now on Choose a username leaves signed in, and Back never returns to the form", async (page) => {
+        await stubSignUpApi(page, { taken: ["ann_plays"] });
+        await fillSignUp(page, "ann_plays");
+        await page.clickButton("Create account");
+        await confirmCode(page);
+        await page.settle("document.querySelector('main h1')?.textContent === 'Choose a username'");
+
+        await page.clickButton("Not now");
+        await page.waitFor("location.pathname === '/'", 15_000);
+        await openAccountMenu(page);
+        await page.settle(menuHasButton("Sign out"));
+        assert.equal(page.api.filter((call) => call.method === "PATCH").length, 1, "no second change");
+    }, options);
+
+    signUpJourney("S4. Browser Back on Choose a username leaves the page and the person stays signed in", async (page) => {
+        await stubSignUpApi(page, { taken: ["ann_plays"] });
+        await page.open("/discover", "true");
+        await fillSignUp(page, "ann_plays");
+        await page.clickButton("Create account");
+        await confirmCode(page);
+        await page.settle("document.querySelector('main h1')?.textContent === 'Choose a username'");
+
+        await page.evaluate("history.back()");
+        await page.settle("location.pathname !== '/sign-in' && !!document.querySelector('h1')");
+        assert.notEqual(await page.evaluate("location.pathname"), "/sign-in");
+        assert.equal(await page.evaluate("localStorage.getItem('braindance.signedIn')"), "e2e-ann");
+    }, options);
+
+    signUpJourney("S5. A refused username keeps the typed password, masked, and the next press works at once", async (page) => {
+        await stubSignUpApi(page);
+        await fillSignUp(page, "ab");
+        await page.clickButton("Create account");
+        await page.settle("document.querySelector('main input[autocomplete=nickname]').getAttribute('aria-invalid') === 'true'");
+        const kept = await page.evaluate(`(() => {
+            const password = document.querySelector('main input[autocomplete=new-password]');
+            const username = document.querySelector('main input[autocomplete=nickname]');
+            return { value: password.value, type: password.type, focused: document.activeElement === username,
+                message: document.getElementById(username.getAttribute('aria-describedby').split(' ').pop()).textContent };
+        })()`);
+        assert.equal(kept.value, "a long enough passphrase");
+        assert.equal(kept.type, "password");
+        assert.ok(kept.focused, "focus goes to the username");
+        assert.equal(kept.message, "Use 3 to 30 letters, numbers, or underscores.");
+        assert.equal(page.api.length, 0, "nothing was sent");
+
+        await page.evaluate("document.querySelector('main input[autocomplete=nickname]').select()");
+        await page.send("Input.insertText", { text: "ann_plays" });
+        await page.settle("document.querySelector('main input[autocomplete=nickname]').getAttribute('aria-invalid') === null");
+        await page.clickButton("Create account");
+        await page.settle("!!document.querySelector('main input[autocomplete=\"one-time-code\"]')");
+        assert.deepEqual(page.api.map((call) => call.path), ["/v1/auth/email/sign-up"]);
+    }, options);
+
+    signUpJourney("S6. The sign-up form and the username step fit at 320 and 390 px and at 200% text, in both themes", async (page) => {
+        await stubSignUpApi(page, { taken: ["ann_plays"] });
+        for (const theme of ["light", "dark"]) {
+            await page.open("/");
+            await page.evaluate(`localStorage.setItem('braindance.theme', ${q(theme)})`);
+            for (const [width, height, size] of [[320, 568, 100], [390, 844, 100], [320, 568, 200], [390, 844, 200]]) {
+                await page.resize(width, height);
+                await fillSignUp(page, "ann_plays");
+                await page.evaluate(`document.documentElement.style.fontSize = '${size}%'`);
+                await sleep(300);
+                const fit = async (what) => {
+                    await page.checkInvariants();
+                    // A picture of each, kept with the run's other files for a person to look at.
+                    const shot = await page.send("Page.captureScreenshot", { format: "png" });
+                    mkdirSync(join(artifacts, "signup"), { recursive: true });
+                    writeFileSync(
+                        join(artifacts, "signup", `${theme}-${width}-${size}-${what.replaceAll(" ", "-")}.png`),
+                        Buffer.from(shot.data, "base64"),
+                    );
+                    assert.equal(
+                        await page.evaluate("(() => { scrollTo(200, scrollY); const moved = scrollX; scrollTo(0, scrollY); return moved; })()"),
+                        0,
+                        `${theme} ${width}x${height} at ${size}%: ${what} scrolls sideways`,
+                    );
+                    const outside = await page.evaluate(`[...document.querySelectorAll('main input, main button')]
+                        .filter((el) => { const r = el.getBoundingClientRect(); return r.right > innerWidth + 0.5 || r.left < -0.5; })
+                        .map((el) => el.outerHTML.slice(0, 60))`);
+                    assert.deepEqual(outside, [], `${theme} ${width}x${height} at ${size}%: ${what} reaches outside the window`);
+                    const over = await page.evaluate(`(() => {
+                        const sign = document.createRange();
+                        sign.selectNodeContents(document.querySelector('main .bd-field__prefix'));
+                        const input = document.querySelector('main .bd-field__input--prefixed');
+                        // The border's width from the style: Chrome's clientLeft of a text field already holds its padding.
+                        const { borderLeftWidth, paddingLeft } = getComputedStyle(input);
+                        const text = input.getBoundingClientRect().left + parseFloat(borderLeftWidth) + parseFloat(paddingLeft);
+                        return sign.getBoundingClientRect().right - text;
+                    })()`);
+                    assert.ok(over <= 0, `${theme} ${width}x${height} at ${size}%: in ${what} the @ covers the username by ${over} px`);
+                };
+                await fit("the form");
+                await page.evaluate("document.documentElement.style.fontSize = ''");
+                await page.clickButton("Create account");
+                await confirmCode(page);
+                await page.settle("document.querySelector('main h1')?.textContent === 'Choose a username'");
+                await page.evaluate(`document.documentElement.style.fontSize = '${size}%'`);
+                await sleep(300);
+                await fit("the username step");
+                await page.evaluate("localStorage.removeItem('braindance.signedIn')");
+                await page.send("Network.clearBrowserCookies");
+            }
+        }
+    }, options);
+
+    if (reporting.id) {
+        signUpJourney("S7. A sign-up is counted once, as sign_up, and no hit holds the username", async (page) => {
+            await stubReporting(page);
+            await stubSignUpApi(page);
+            const hasBox = "!!document.querySelector('[role=dialog][aria-labelledby]')";
+            await page.open("/", hasBox);
+            await page.clickButton("Allow analytics");
+            await until(() => page.hits.length >= 1, "the first page view");
+            await fillSignUp(page, "ann_plays");
+            await page.clickButton("Create account");
+            await confirmCode(page);
+            await page.waitFor("location.pathname === '/'", 15_000);
+            await sleep(500);
+            const everything = JSON.stringify(page.hits);
+            assert.ok(!everything.includes("ann_plays"), "no username in any hit");
+            assert.ok(page.hits.every((hit) => !hit.dl.includes("ann_plays") && !hit.dt.includes("ann_plays")));
+            const signUps = page.hits.filter((hit) => hit.en === "sign_up");
+            assert.equal(signUps.length, 1, JSON.stringify(page.hits.map((hit) => hit.en)));
+            assert.deepEqual(signUps[0].ep, { method: "email" });
+        }, { unanswered: true, allowedErrors: API_FAILURE });
+    }
+}
+
 /** Opens the header's account menu. */
 function openAccountMenu(page) {
     return page.evaluate(`(() => {
@@ -1800,12 +2072,13 @@ function countingJourneys() {
             const list = "/lists/3f2a1c4e-8b7d-4e21-9a55-0c1d2e3f4a51";
             await goto("/u/pixel_moth");
             await goto("/u/pixel_moth/lists/3f2a1c4e-8b7d-4e21-9a55-0c1d2e3f4a51");
+            await goto("/u/pixel_moth/lists/3f2a1c4e");
             await goto(list);
-            await until(() => page.hits.length >= 4, "the four page views");
+            await until(() => page.hits.length >= 5, "the five page views");
             const everything = JSON.stringify(page.hits);
             assert.ok(!/pixel_moth/i.test(everything), "no username");
             assert.ok(!everything.includes("3f2a1c4e"), "no list ID");
-            assert.deepEqual(page.hits.map((hit) => new URL(hit.dl).pathname).slice(1), ["/u/:handle", "/u/:handle/lists/:id", "/lists/:id"]);
+            assert.deepEqual(page.hits.map((hit) => new URL(hit.dl).pathname).slice(1), ["/u/:handle", "/u/:handle/lists/:id", "/u/:handle/lists/:id", "/lists/:id"]);
         }, ask);
 
         journey("V15. A copied link, a giveaway claim and a Discord press are each sent once, with only their allowed words, and none before a yes", async (page) => {
@@ -1889,6 +2162,58 @@ function countingJourneys() {
             assert.ok(!JSON.stringify(page.hits).includes("gclid"));
         }, ask);
     }
+
+    journey("V2b. The campaign is counted first and then leaves the address, once, without a second page view", async (page) => {
+        await stubReporting(page, { holdScript: true });
+        const query = "?utm_source=reddit&utm_medium=social&utm_campaign=evergreen&utm_content=sidebar";
+        const address = "location.pathname + location.search + location.hash";
+        await page.open(`/about${query}&x=1#faq`, hasBox);
+        assert.equal(await page.evaluate(address), `/about${query}&x=1#faq`, "it stays while the box asks");
+        const before = await page.evaluate("[history.length, JSON.stringify(history.state)]");
+        await page.clickButton("Allow analytics");
+        await until(() => page.scriptRequests === 1, "the script's request");
+        assert.equal(await page.evaluate(address), `/about${query}&x=1#faq`, "it stays while the script is on its way");
+        page.releaseScript();
+        await page.settle(`${address} === "/about?x=1#faq"`);
+        await until(() => page.hits.length >= 1, "the first page view");
+        await sleep(600);
+        const views = () => page.hits.filter((hit) => hit.en === "page_view");
+        assert.deepEqual(views().map((hit) => hit.dl), [`${base}/about${query}`], "counted once, with the whole campaign");
+        assert.deepEqual(await page.evaluate("[history.length, JSON.stringify(history.state)]"), before, "the same history entry");
+
+        // A reload with the answer kept counts the page as usual, without the campaign it no longer has.
+        page.hits.length = 0;
+        await page.reload();
+        await until(() => page.scriptRequests === 2, "the script's request after the reload");
+        page.releaseScript();
+        await until(() => views().length >= 1, "the page view after the reload");
+        assert.equal(views()[0].dl, `${base}/about`);
+
+        // A link opened later by someone who allowed it already.
+        page.hits.length = 0;
+        await page.open(`/links${query}`, "!!document.querySelector('h1')");
+        await until(() => page.scriptRequests === 3, "the script's request of the second link");
+        page.releaseScript();
+        await page.settle(`${address} === "/links"`);
+        await until(() => views().length >= 1, "the page view of the second link");
+        await sleep(300);
+        assert.deepEqual(views().map((hit) => hit.dl), [`${base}/links${query}`]);
+    }, ask);
+
+    journey("V2c. No thanks takes the campaign out of the address at once, and nothing is sent", async (page) => {
+        await stubReporting(page);
+        const address = "location.pathname + location.search + location.hash";
+        await page.open("/links?utm_source=reddit&utm_campaign=evergreen", hasBox);
+        // The link that skips to the content adds an entry of the same page, and Back returns to the first one.
+        await page.evaluate("document.querySelector('a[href=\"#main\"]').click()");
+        await page.settle("location.hash === '#main'");
+        await page.clickButton("No thanks");
+        await page.settle(`${address} === "/links#main"`);
+        await page.evaluate("history.back()");
+        await page.settle(`${address} === "/links"`);
+        assert.deepEqual(page.hits, []);
+        assert.equal(page.scriptRequests, 0);
+    }, ask);
 
     if (mode === "fixtures") {
         journey("V10. An event while Google's script is still on its way is sent with the counted address and title", async (page) => {
@@ -2390,6 +2715,8 @@ async function stubReporting(page, { scriptFails = false, holdScript = false } =
     page.on(({ method, params }) => {
         if (method !== "Fetch.requestPaused") return;
         const url = new URL(params.request.url);
+        // Another stub may answer the API's own requests.
+        if (!hosts.includes(url.host)) return;
         const fulfill = (status, headers, body = "") =>
             page
                 .send("Fetch.fulfillRequest", {
@@ -2412,9 +2739,119 @@ async function stubReporting(page, { scriptFails = false, holdScript = false } =
             fulfill(204, {});
         }
     });
+    await interceptHosts(page, hosts);
+}
+
+/** Pauses the page's requests to [hosts], on top of those other stubs took, so each stub keeps its own. */
+async function interceptHosts(page, hosts) {
+    page.intercepted = [...new Set([...(page.intercepted ?? []), ...hosts])];
     await page.send("Fetch.enable", {
-        patterns: hosts.map((host) => ({ urlPattern: `https://${host}/*`, requestStage: "Request" })),
+        patterns: page.intercepted.map((host) => ({ urlPattern: `https://${host}/*`, requestStage: "Request" })),
     });
+}
+
+/**
+ * The sign-up routes of the API, answered from this computer with the headers a browser needs to accept them: the
+ * preflight of a request that carries JSON, and the page's origin with credentials. The answers follow the contract:
+ * the start says a code was sent, the verify signs in a new account, and the profile takes a username once. A name in
+ * [taken] answers 409 `handle_taken`, [failFirstClaim] makes the first change fail as a lost connection would, and
+ * everything else the API would answer fails like a connection that cannot be made. Every request is kept in
+ * `page.api`, with its body and whether it carried a token.
+ */
+async function stubSignUpApi(page, { taken = [], failFirstClaim = false } = {}) {
+    page.api = [];
+    let handle = null;
+    let claims = 0;
+    const origin = new URL(base).origin;
+    const json = (status, body) => ({ status, body: JSON.stringify(body), type: "application/json" });
+    const own = () => ({
+        handle,
+        display_name: null,
+        bio: null,
+        public_profile: false,
+        show_games: false,
+        show_wishlist: false,
+        hidden: false,
+    });
+    const answer = (request) => {
+        const path = new URL(request.url).pathname;
+        const body = request.postData ? JSON.parse(request.postData) : null;
+        if (path === "/v1/auth/email/sign-up") return json(200, { status: "sent", expires_in: 600 });
+        if (path === "/v1/auth/email/verify") {
+            return json(200, {
+                access_token: "e2e-token",
+                expires_in: 900,
+                session_id: "s",
+                user_id: "e2e-ann",
+                new_user: true,
+            });
+        }
+        if (path === "/v1/me/profile" && request.method === "PATCH") {
+            claims += 1;
+            if (failFirstClaim && claims === 1) return null;
+            if (taken.includes(body.handle)) {
+                return json(409, { error: { code: "handle_taken", message: "m", request_id: "r" } });
+            }
+            handle = body.handle;
+            return json(200, own());
+        }
+        if (path === "/v1/me/profile") return json(200, own());
+        if (path === "/v1/me") {
+            return json(200, {
+                id: "e2e-ann",
+                display_name: null,
+                profile_name: null,
+                handle,
+                created_at: "2026-12-01T00:00:00Z",
+                identities: [],
+                second_factors: { authenticator_app: false, recovery_codes_left: 0, passkeys: 0 },
+            });
+        }
+        if (path === "/v1/me/sessions" || path === "/v1/me/passkeys") return json(200, []);
+        return null;
+    };
+    page.on(({ method, params }) => {
+        if (method !== "Fetch.requestPaused") return;
+        const url = new URL(params.request.url);
+        if (url.host !== apiHost()) return;
+        const request = params.request;
+        const cors = [
+            { name: "access-control-allow-origin", value: origin },
+            { name: "access-control-allow-credentials", value: "true" },
+            { name: "vary", value: "Origin" },
+        ];
+        if (request.method === "OPTIONS") {
+            page.send("Fetch.fulfillRequest", {
+                requestId: params.requestId,
+                responseCode: 204,
+                responseHeaders: [
+                    ...cors,
+                    { name: "access-control-allow-methods", value: request.headers["Access-Control-Request-Method"] ?? "*" },
+                    { name: "access-control-allow-headers", value: request.headers["Access-Control-Request-Headers"] ?? "" },
+                ],
+            }).catch(() => {});
+            return;
+        }
+        page.api.push({
+            method: request.method,
+            path: url.pathname,
+            body: request.postData ?? null,
+            token: Object.keys(request.headers).some((name) => name.toLowerCase() === "authorization"),
+            url: request.url,
+        });
+        const reply = answer(request);
+        if (!reply) {
+            page.send("Fetch.failRequest", { requestId: params.requestId, errorReason: "Failed" }).catch(() => {});
+            return;
+        }
+        page.send("Fetch.fulfillRequest", {
+            requestId: params.requestId,
+            responseCode: reply.status,
+            responseHeaders: [...cors, { name: "content-type", value: reply.type }],
+            body: Buffer.from(reply.body).toString("base64"),
+        }).catch(() => {});
+    });
+    await interceptHosts(page, [apiHost()]);
 }
 
 const GTAG_STUB = `(() => {

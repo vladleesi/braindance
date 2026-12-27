@@ -96,4 +96,70 @@ class ListPublicAddressTest : ViewModelTest() {
 
             assertEquals("ann_renamed", page.state.value.publicHandle)
         }
+
+    // ---- What a link to a public list holds ----
+
+    private fun summaryOf(vararg lists: ListSummary) = FakeLibraryRepository.emptySummary().copy(lists = lists.toList())
+
+    private fun list(
+        id: String,
+        isPublic: Boolean = true,
+    ) = ListSummary(id, "List ${id.take(4)}", null, 0, emptyList(), isPublic)
+
+    @Test
+    fun aListNoOtherListStartsLikeIsLinkedByItsFirstEightCharacters() {
+        val summary = summaryOf(list(LIST_ID), list(OTHER_LIST_ID), list(PRIVATE_LIST_ID, isPublic = false))
+        assertEquals(LIST_ID.take(8), summary.linkId(LIST_ID))
+        assertEquals(OTHER_LIST_ID.take(8), summary.linkId(OTHER_LIST_ID))
+        assertEquals(PRIVATE_LIST_ID.take(8), summary.linkId(PRIVATE_LIST_ID))
+    }
+
+    @Test
+    fun anotherListThatStartsTheSamePublicOrPrivateKeepsBothLinksWhole() {
+        for (isPublic in listOf(true, false)) {
+            val summary = summaryOf(list(LIST_ID), list(SAME_START_LIST_ID, isPublic))
+            assertEquals(LIST_ID, summary.linkId(LIST_ID), "public: $isPublic")
+            assertEquals(SAME_START_LIST_ID, summary.linkId(SAME_START_LIST_ID), "public: $isPublic")
+        }
+    }
+
+    @Test
+    fun theListItselfNeverCountsAndASharedStartOfSevenCharactersIsNoCollision() {
+        assertEquals(LIST_ID.take(8), summaryOf(list(LIST_ID)).linkId(LIST_ID))
+        assertEquals(LIST_ID.take(8), summaryOf(list(LIST_ID), list(SEVEN_SAME_LIST_ID)).linkId(LIST_ID))
+        assertEquals(LIST_ID.take(8), summaryOf(list(LIST_ID.uppercase())).linkId(LIST_ID), "case is not a start")
+    }
+
+    @Test
+    fun aSummaryThatIsNotKnownYetGivesTheWholeId() =
+        runTest(dispatcher) {
+            val page = LibraryListViewModel(LIST_ID, FakeLibraryRepository(initialSummary = null), null)
+            page.load()
+            advanceUntilIdle()
+            assertEquals(LIST_ID, page.state.value.linkId)
+        }
+
+    @Test
+    fun aCollisionThatAppearsMakesTheNextLinkWholeAndOneThatGoesMakesItShortAgain() =
+        runTest(dispatcher) {
+            val alone = summaryOf(list(LIST_ID))
+            val library = FakeLibraryRepository(initialSummary = alone)
+            val page = LibraryListViewModel(LIST_ID, library, null)
+            page.load()
+            advanceUntilIdle()
+            assertEquals(LIST_ID.take(8), page.state.value.linkId)
+
+            library.setSummary(summaryOf(list(LIST_ID), list(SAME_START_LIST_ID, isPublic = false)))
+            advanceUntilIdle()
+            assertEquals(LIST_ID, page.state.value.linkId)
+
+            library.setSummary(alone)
+            advanceUntilIdle()
+            assertEquals(LIST_ID.take(8), page.state.value.linkId)
+        }
 }
+
+private const val OTHER_LIST_ID = "9c1d2e3f-0c5d-4e6f-8a7b-9c0d1e2f3a4b"
+private const val PRIVATE_LIST_ID = "b0a1c2d3-0c5d-4e6f-8a7b-9c0d1e2f3a4b"
+private const val SAME_START_LIST_ID = "4b1f3a2e-1111-4e6f-8a7b-9c0d1e2f3a4b"
+private const val SEVEN_SAME_LIST_ID = "4b1f3a2f-0c5d-4e6f-8a7b-9c0d1e2f3a4b"

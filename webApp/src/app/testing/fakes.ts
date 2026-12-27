@@ -174,7 +174,10 @@ export class FakeRoutes implements RouteTable {
         }
         const version = /^\/changelog\/((?:0|[1-9][0-9]{0,3})(?:\.(?:0|[1-9][0-9]{0,3})){2})$/.exec(path)?.[1];
         if (version) return pageRef(PageKind.Changelog, null, { version });
-        const user = /^\/u\/([A-Za-z0-9_]{3,30})(?:\/(games|wishlist|lists)(?:\/([0-9a-f-]{36}))?)?$/.exec(path);
+        const user =
+            /^\/u\/([A-Za-z0-9_]{3,30})(?:\/(games|wishlist|lists)(?:\/([0-9a-f]{8}(?:(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})?))?)?$/.exec(
+                path,
+            );
         if (user?.[1]) {
             const part = user[2]
                 ? UserPart.valueOf(user[2].charAt(0).toUpperCase() + user[2].slice(1))
@@ -646,7 +649,6 @@ export function fakeAuthRules(): AuthRules {
         NewPassword: 255,
         Code: 6,
         RecoveryCode: 64,
-        Name: 100,
     };
     const complete = (code: string) => /^[0-9]{6}$/.test(code);
     const ready = (email: string, secret: string, busy: boolean) => !busy && email.trim() !== "" && secret !== "";
@@ -656,7 +658,6 @@ export function fakeAuthRules(): AuthRules {
         maxEmail: 254,
         maxSecret: 256,
         maxRecoveryCode: 64,
-        maxName: 100,
         maxLength: (field: FieldKind) => limits[field.name] ?? 0,
         sanitize: (field: FieldKind, text: string) =>
             (field === FieldKind.Code ? text.replace(/[^0-9]/g, "") : text).slice(0, limits[field.name] ?? 0),
@@ -693,6 +694,8 @@ export function signInView(
         problem: null,
         emailProblem: false,
         notice: null,
+        username: "",
+        usernameProblem: null,
         email: stage === SignInStageKind.Options ? "" : "player@example.com",
         codeSentTo:
             stage === SignInStageKind.ConfirmEmail || stage === SignInStageKind.ResetPassword
@@ -717,7 +720,9 @@ export type FakeSignIn = Record<
     | "showCreateAccount"
     | "showForgotPassword"
     | "showOptions"
+    | "setUsername"
     | "signUp"
+    | "saveUsername"
     | "confirmEmail"
     | "resendCode"
     | "startPasswordReset"
@@ -744,7 +749,10 @@ function fakeSignIn(returnTo: string | null): FakeSignIn {
         showCreateAccount: command(),
         showForgotPassword: command(),
         showOptions: command(),
-        signUp: command(),
+        setUsername: command(),
+        // True: Kotlin took the sign-up. A test turns it down with mockReturnValue(false), as a refused username does.
+        signUp: vi.fn(() => true),
+        saveUsername: command(),
         confirmEmail: command(),
         resendCode: command(),
         startPasswordReset: command(),

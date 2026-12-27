@@ -7,7 +7,7 @@ import kotlinx.serialization.Serializable
 
 /** A page of a list's games. [list] is set on the first page only. */
 @Serializable
-data class ListGamesPage(
+class ListGamesPage(
     val list: LibraryList? = null,
     val items: List<ListGame>,
     val total: Long,

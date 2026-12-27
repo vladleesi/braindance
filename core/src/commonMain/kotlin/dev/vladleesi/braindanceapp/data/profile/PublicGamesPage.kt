@@ -7,7 +7,7 @@ import kotlinx.serialization.Serializable
 
 /** One page of a public profile's games or wishlist. [total] counts every match. */
 @Serializable
-data class PublicGamesPage(
+class PublicGamesPage(
     val items: List<PublicGame>,
     val total: Long,
     @SerialName("next_cursor") val nextCursor: String?,

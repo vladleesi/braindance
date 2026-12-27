@@ -7,7 +7,7 @@ import kotlinx.serialization.Serializable
 
 /** The answer to adding a game to a list: the item, and the list's game count now. */
 @Serializable
-data class ListGameAdded(
+class ListGameAdded(
     @SerialName("list_id") val listId: String,
     @SerialName("igdb_game_id") val igdbGameId: Long,
     @SerialName("added_at") val addedAt: String,
