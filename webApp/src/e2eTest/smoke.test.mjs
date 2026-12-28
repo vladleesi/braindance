@@ -1654,9 +1654,11 @@ function signUpJourneys() {
             page.api.filter((call) => call.method !== "GET").map((call) => `${call.method} ${call.path}`),
             ["POST /v1/auth/email/sign-up", "POST /v1/auth/email/verify", "PATCH /v1/me/profile"],
         );
-        const [start, , claim] = page.api.filter((call) => call.method !== "GET");
-        assert.deepEqual(JSON.parse(start.body), { email: "ann@example.com", password: "a long enough passphrase" });
-        assert.ok(!("display_name" in JSON.parse(start.body)));
+        const [start, verify, claim] = page.api.filter((call) => call.method !== "GET");
+        const { sign_up_key: signUpKey, ...account } = JSON.parse(start.body);
+        assert.deepEqual(account, { email: "ann@example.com", password: "a long enough passphrase" });
+        assert.match(signUpKey, /^[A-Za-z0-9_-]{43}$/);
+        assert.equal(JSON.parse(verify.body).sign_up_key, signUpKey, "the code goes with the key of its own start");
         assert.equal(claim.body, '{"handle":"ann_plays"}');
         assert.equal(claim.token, true, "the claim carries the new account's token");
         assert.equal(start.token, false);
@@ -1665,6 +1667,8 @@ function signUpJourneys() {
         assert.ok(!(await page.evaluate("location.href")).includes("ann_plays"));
         const stored = await page.evaluate("JSON.stringify([localStorage, sessionStorage, document.cookie])");
         assert.ok(!stored.includes("ann_plays"), "nor in storage or a cookie");
+        assert.ok(!stored.includes(signUpKey), "the sign-up key is kept in memory only");
+        assert.ok(page.api.every((call) => !call.url.includes(signUpKey)), "and is in no address");
     }, options);
 
     signUpJourney("S2. A taken name leaves the account on Choose a username, and the next name is saved", async (page) => {
