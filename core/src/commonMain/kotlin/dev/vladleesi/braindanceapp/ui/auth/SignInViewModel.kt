@@ -14,6 +14,7 @@ import dev.vladleesi.braindanceapp.data.auth.NativeProvider
 import dev.vladleesi.braindanceapp.data.auth.ProviderCredential
 import dev.vladleesi.braindanceapp.data.auth.SecondFactorMethod
 import dev.vladleesi.braindanceapp.data.auth.SignInStep
+import dev.vladleesi.braindanceapp.data.auth.SignUpKey
 import dev.vladleesi.braindanceapp.data.auth.firstToOffer
 import dev.vladleesi.braindanceapp.data.auth.isPlausibleEmail
 import dev.vladleesi.braindanceapp.data.profile.ProfileProblem
@@ -42,12 +43,17 @@ sealed interface SignInStage {
 
     data object EmailSignUp : SignInStage
 
-    /** The address got a 6-digit code to confirm a sign-up. */
+    /**
+     * The address got a 6-digit code to confirm a sign-up. [signUpKey] belongs to this flow alone: the start, every
+     * resend, and the verify send it, so the backend reads only this flow's code. It is kept in memory like the
+     * password.
+     */
     data class ConfirmEmail(
         val email: String,
         val password: String,
+        val signUpKey: String,
     ) : SignInStage {
-        // The password is kept for a new code and must not reach a log, an error, or a test report.
+        // The password is kept for a new code, and the key with it. Neither may reach a log, an error, or a report.
         override fun toString(): String = "ConfirmEmail"
     }
 
@@ -160,6 +166,13 @@ class SignInViewModel(
     /** Whether the typed username was longer than the state keeps, so it is refused and never claimed cut short. */
     private var usernameCut = false
 
+    /**
+     * The key of a start that has not been answered yet, with its address: a person who taps Continue again after a
+     * timeout sends the same key, so the retry replaces the first code in the same slot. A start for another address
+     * makes a new key. The key goes once the code is sent (the step holds it then) and when the person leaves the form.
+     */
+    private var unansweredStart: UnansweredStart? = null
+
     init {
         if (browserReturn == BrowserAuthReturn.Completed) completeBrowserSignIn()
         if (repository.state.value == AuthState.Unknown) {
@@ -235,6 +248,7 @@ class SignInViewModel(
 
     fun show(stage: SignInStage) {
         if (state.value.busy) return
+        unansweredStart = null
         mutableState.update { it.copy(stage = stage, problem = null, notice = null) }
     }
 
@@ -287,6 +301,7 @@ class SignInViewModel(
             }
         job?.cancel()
         cooldown?.cancel()
+        unansweredStart = null
         mutableState.update {
             it.copy(
                 stage = previous,
@@ -346,8 +361,13 @@ class SignInViewModel(
         }
         run {
             val email = state.value.email
-            when (val sent = repository.emailSignUp(email, password)) {
-                is AuthResult.Success -> Outcome.Next(SignInStage.ConfirmEmail(email, password), SignInNotice.CodeSent)
+            val signUpKey = unansweredStart?.takeIf { it.email == email }?.key ?: SignUpKey.create()
+            unansweredStart = UnansweredStart(email, signUpKey)
+            when (val sent = repository.emailSignUp(email, password, signUpKey)) {
+                is AuthResult.Success -> {
+                    unansweredStart = null
+                    Outcome.Next(SignInStage.ConfirmEmail(email, password, signUpKey), SignInNotice.CodeSent)
+                }
                 is AuthResult.Failure -> Outcome.Problem(sent.problem)
             }
         }
@@ -367,7 +387,7 @@ class SignInViewModel(
             verifying = true
             val verified =
                 try {
-                    repository.emailVerify(stage.email, code)
+                    repository.emailVerify(stage.email, code, stage.signUpKey)
                 } finally {
                     verifying = false
                 }
@@ -491,7 +511,8 @@ class SignInViewModel(
         run {
             if (state.value.resendSeconds > 0) return@run Outcome.Stay()
             val stage = state.value.stage as? SignInStage.ConfirmEmail ?: return@run Outcome.Stay()
-            when (val sent = repository.emailSignUp(stage.email, stage.password)) {
+            // The same key as the start: the new code replaces the old one in the flow's own slot.
+            when (val sent = repository.emailSignUp(stage.email, stage.password, stage.signUpKey)) {
                 is AuthResult.Success -> Outcome.Next(stage, SignInNotice.CodeSent)
                 is AuthResult.Failure -> Outcome.Problem(sent.problem)
             }
@@ -634,6 +655,14 @@ class SignInViewModel(
             this == AuthProblem.SessionEnded && stage is SignInStage.SecondFactor -> AuthProblem.Expired
             else -> this
         }
+
+    private class UnansweredStart(
+        val email: String,
+        val key: String,
+    ) {
+        // The key is a secret of the flow and must not reach a log or a test report.
+        override fun toString(): String = "UnansweredStart"
+    }
 
     private sealed interface Outcome {
         data class Next(

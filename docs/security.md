@@ -85,6 +85,9 @@ To report a vulnerability, see the [security policy](../SECURITY.md).
   neither remove nor write restores the session at the next start, until its first refresh is refused or for up to 15
   minutes. A sign-out on all devices waits for the backend and shows progress. The mechanics are in `SessionManager`
   and the token stores.
+- **Sign-up key:** each email sign-up makes one random key, keeps it in memory only, and sends it with the start, every
+  resend, and the verify. A code from someone else's start of the same address cannot finish this sign-up, so their
+  password cannot end up on the account. The key is never stored, logged, or put in an address.
 - **zizmor:** checks workflows against [the policy](../.github/zizmor.yml); external Actions are pinned to full commit SHAs. Version comments identify the releases.
 
 ## Repository settings

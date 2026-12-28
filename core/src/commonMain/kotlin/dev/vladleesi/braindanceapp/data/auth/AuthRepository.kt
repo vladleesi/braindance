@@ -222,17 +222,26 @@ class AuthRepository(
     ): AuthResult<SignInStep> =
         result { completing(LoginMethod.Email) { remote.passwordSignIn(email.trim(), password, deviceName.get()) } }
 
-    /** Starts a sign-up: a code goes to [email]. The request holds the address and the password and nothing else. */
+    /**
+     * Starts a sign-up: a code goes to [email]. The request holds the address, the password, and the flow's
+     * [signUpKey], which a resend and [emailVerify] send again, and nothing else.
+     */
     suspend fun emailSignUp(
         email: String,
         password: String,
-    ): AuthResult<Unit> = result { remote.emailSignUp(email.trim(), password) }
+        signUpKey: String,
+    ): AuthResult<Unit> = result { remote.emailSignUp(email.trim(), password, signUpKey) }
 
     suspend fun emailVerify(
         email: String,
         code: String,
+        signUpKey: String,
     ): AuthResult<SignInStep> =
-        result { completing(LoginMethod.Email) { remote.emailVerify(email.trim(), code.digits(), deviceName.get()) } }
+        result {
+            completing(LoginMethod.Email) {
+                remote.emailVerify(email.trim(), code.digits(), deviceName.get(), signUpKey)
+            }
+        }
 
     suspend fun passwordResetStart(email: String): AuthResult<Unit> = result { remote.passwordResetStart(email.trim()) }
 

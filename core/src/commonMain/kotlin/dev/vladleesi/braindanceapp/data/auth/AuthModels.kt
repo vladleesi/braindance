@@ -171,13 +171,15 @@ internal class WebStartRequest(
  * The start of an email sign-up. [displayName] is never set: only versions before 0.41.0 sent a name here, and the
  * backend still accepts it. Since 0.41.0 the username is claimed after the code is accepted, with the profile's own
  * route, so nothing typed on the form reaches this request. The field stays so that the contract check finds the
- * backend's whole request.
+ * backend's whole request. [signUpKey] is the flow's key, which this request, a resend, and the verify all carry.
  */
 @Serializable
 internal class SignUpRequest(
     val email: String,
     val password: String,
     @SerialName("display_name") val displayName: String? = null,
+    /** The flow's [SignUpKey]. */
+    @SerialName("sign_up_key") val signUpKey: String,
 )
 
 @Serializable
@@ -185,6 +187,8 @@ internal class EmailCodeRequest(
     val email: String,
     val code: String,
     @SerialName("device_name") val deviceName: String? = null,
+    /** The key the sign-up started with, so only that start's code is read. */
+    @SerialName("sign_up_key") val signUpKey: String,
 )
 
 @Serializable

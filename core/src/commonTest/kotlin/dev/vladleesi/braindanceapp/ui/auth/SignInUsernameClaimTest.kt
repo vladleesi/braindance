@@ -99,7 +99,12 @@ class SignInUsernameClaimTest : SignUpTestBase() {
                 viewModel.signUp(PASSWORD)
                 advanceUntilIdle()
                 afterStart +=
-                    Triple(viewModel.state.value.stage, viewModel.state.value.notice, viewModel.state.value.problem)
+                    Triple(
+                        viewModel.state.value.stage
+                            .withoutKey(),
+                        viewModel.state.value.notice,
+                        viewModel.state.value.problem,
+                    )
 
                 backend.verifyAnswer = { HttpStatusCode.Unauthorized to SignUpBackend.error("invalid_code") }
                 viewModel.confirmEmail("999999")

@@ -22,6 +22,7 @@ import dev.vladleesi.braindanceapp.data.library.SyncChange
 import dev.vladleesi.braindanceapp.data.profile.ProfileChange
 import dev.vladleesi.braindanceapp.data.profile.ProfileRemote
 import dev.vladleesi.braindanceapp.data.videos.ChannelVideoRemote
+import dev.vladleesi.braindanceapp.testing.TEST_SIGN_UP_KEY
 import dev.vladleesi.braindanceapp.testing.mockBackendClient
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.request.HttpRequestData
@@ -97,8 +98,8 @@ class ApiClientConformanceTest {
             "refresh" to { auth.refresh("refresh-token", RETRY_KEY, retryAttempt = 2).rotated() },
             "logout" to { auth.logout("refresh-token") },
             "logoutEverywhere" to { auth.logoutEverywhere() },
-            "emailSignUp" to { auth.emailSignUp(EMAIL, "a long password") },
-            "emailVerify" to { auth.emailVerify(EMAIL, CODE, DEVICE) },
+            "emailSignUp" to { auth.emailSignUp(EMAIL, "a long password", TEST_SIGN_UP_KEY) },
+            "emailVerify" to { auth.emailVerify(EMAIL, CODE, DEVICE, TEST_SIGN_UP_KEY) },
             "passwordSignIn" to { auth.passwordSignIn(EMAIL, "a long password", DEVICE) },
             "passwordResetStart" to { auth.passwordResetStart(EMAIL) },
             "passwordReset" to { auth.passwordReset(EMAIL, CODE, "a new password") },

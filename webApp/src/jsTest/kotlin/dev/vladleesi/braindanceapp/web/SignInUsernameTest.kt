@@ -72,15 +72,24 @@ internal class SignInUsernameTest : FacadeTest() {
 
             assertEquals(SignInStageKind.ConfirmEmail, screen.state.get().stage)
             assertEquals("ann_plays", screen.state.get().username)
-            assertEquals(
-                """{"email":"ann@example.com","password":"a long enough password"}""",
-                bodies.single { it.first == "POST /v1/auth/email/sign-up" }.second,
+            val start = bodies.single { it.first == "POST /v1/auth/email/sign-up" }.second
+            assertTrue(
+                Regex(
+                    """\{"email":"ann@example.com","password":"a long enough password",""" +
+                        """"sign_up_key":"[A-Za-z0-9_-]{43}"\}""",
+                ).matches(start),
+                "the start carries the address, the password and the flow's key, and no name",
             )
             assertEquals(0, requestsTo("/v1/me/profile"))
 
             screen.confirmEmail("123456")
             advanceUntilIdle()
 
+            val signUpKey = Regex(""""sign_up_key":"([A-Za-z0-9_-]{43})"""").find(start)?.groupValues?.get(1)
+            assertTrue(
+                """"sign_up_key":"$signUpKey"""" in bodies.single { it.first == "POST /v1/auth/email/verify" }.second,
+                "the verify sends the key the start made",
+            )
             assertEquals(SignInStageKind.Done, screen.state.get().stage)
             assertTrue(screen.state.get().newUser)
             assertEquals("""{"handle":"ann_plays"}""", bodies.single { it.first == "PATCH /v1/me/profile" }.second)

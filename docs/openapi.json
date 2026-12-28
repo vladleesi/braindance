@@ -2,7 +2,7 @@
     "openapi": "3.1.0",
     "info": {
         "title": "Braindance API (client contract)",
-        "version": "1.5.0",
+        "version": "1.6.0",
         "x-min-backend-version": "0.27.0",
         "description": "JSON API that serves game data from IGDB, giveaways from GamerPower, the newest video of the Braindance YouTube channel, the sign-in and account routes, and the library and lists the clients use. Sign-in requests are never retried, except a refresh, up to twice, with its retry key. Responses may contain fields not listed here, which clients ignore. Clients retry 502, 503, and 504 and treat 429 as rate limiting. A 429 or 503 may carry Retry-After in seconds, which browsers can read on the sign-in, account, and public profile routes. A request body may hold at most x-max-body-bytes bytes: 16,384 (16 KiB) as the document sets it, or what its operation's requestBody sets. A longer one is refused with 413 payload_too_large, and nothing in it applies. Text lengths (minLength, maxLength) count UTF-16 code units, as Kotlin and JavaScript strings do, so a character outside the Basic Multilingual Plane, such as most emoji, counts as two.",
         "license": {
@@ -4314,6 +4314,11 @@
                     },
                     "display_name": {
                         "type": "string"
+                    },
+                    "sign_up_key": {
+                        "type": "string",
+                        "description": "Optional. A key the client makes once for each sign-up flow: 32 bytes from a secure random source, as base64url without padding. Send it with the start, every resend, and the verify, and keep it in memory only. A code is then accepted only with the key of the start it was mailed for. Any other value is 400. API versions before 0.28.0 ignore it.",
+                        "pattern": "^[A-Za-z0-9_-]{43}$"
                     }
                 }
             },
@@ -4333,6 +4338,11 @@
                     "device_name": {
                         "type": "string",
                         "description": "A name for this device in the account's list of devices."
+                    },
+                    "sign_up_key": {
+                        "type": "string",
+                        "description": "Optional. The key the sign-up started with. Send it whenever the start sent one. A code is accepted only with the key of the start it was mailed for, and any other key is a wrong code (401 invalid_email_code).",
+                        "pattern": "^[A-Za-z0-9_-]{43}$"
                     }
                 }
             },

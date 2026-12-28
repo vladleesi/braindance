@@ -26,6 +26,7 @@ The Braindance API is versioned and released separately.
 ### Android, iOS, and Web
 
 - A game's page shows its first release date. It could show the date of a later version, or only the year.
+- A sign-up code now works only where the sign-up was started.
 
 ## 0.41.1 — 2026-12-27
 

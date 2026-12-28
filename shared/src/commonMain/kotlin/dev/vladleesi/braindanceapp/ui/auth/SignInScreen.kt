@@ -823,7 +823,7 @@ internal fun SignInChooseUsernamePreview() {
 internal fun SignInConfirmEmailPreview() {
     SignInPreview(
         SignInUiState(
-            stage = SignInStage.ConfirmEmail(PREVIEW_EMAIL, ""),
+            stage = SignInStage.ConfirmEmail(PREVIEW_EMAIL, "", signUpKey = ""),
             email = PREVIEW_EMAIL,
             resendSeconds = 42,
         ),
