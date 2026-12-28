@@ -281,9 +281,7 @@ class RemoteLibraryRepositoryTest {
         test {
             known()
             backend.intercept = { call ->
-                if (call.method == "PATCH" ||
-                    call.path == "v1/me/games/7"
-                ) {
+                if (call.method == "PATCH" || call.path == "v1/me/games/7") {
                     throw FakeLibraryBackend.LostAnswer()
                 } else {
                     null
@@ -441,9 +439,7 @@ class RemoteLibraryRepositoryTest {
             repository.refreshSummary()
             backend.intercept =
                 { call ->
-                    if (call.path ==
-                        "v1/me/library/overview"
-                    ) {
+                    if (call.path == "v1/me/library/overview") {
                         Reply(HttpStatusCode.NotModified, "", mapOf("ETag" to "\"s1\""))
                     } else {
                         null

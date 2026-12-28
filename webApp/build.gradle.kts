@@ -1023,9 +1023,7 @@ val webDistribution =
             // what the entry already loads. Dynamic imports, such as the media viewer, and CSS are left out.
             @Suppress("UNCHECKED_CAST")
             val manifest =
-                JsonSlurper().parseText(
-                    manifestFile.get().asFile.readText(),
-                ) as Map<String, Map<String, Any?>>
+                JsonSlurper().parseText(manifestFile.get().asFile.readText()) as Map<String, Map<String, Any?>>
 
             fun staticFiles(
                 key: String,

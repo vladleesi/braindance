@@ -255,6 +255,7 @@ jobs:
             fail "The content security policy must not allow eval or wildcard sources."
           fi
           for header in "Content-Security-Policy: frame-ancestors 'none'" "X-Frame-Options: DENY" \
+            "Content-Security-Policy-Report-Only: require-trusted-types-for 'script'" \
             "X-Content-Type-Options: nosniff" "Strict-Transport-Security: max-age=31536000"; do
             grep -qxF "  $header" _headers || fail "_headers must send $header for every page."
           done

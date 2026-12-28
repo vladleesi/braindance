@@ -14,6 +14,8 @@ import dev.vladleesi.braindanceapp.data.games.SimilarGame
 import dev.vladleesi.braindanceapp.data.games.TimeToBeat
 import dev.vladleesi.braindanceapp.data.games.WebsiteType
 import dev.vladleesi.braindanceapp.data.games.Websites
+import dev.vladleesi.braindanceapp.data.library.ReleasePrecision
+import dev.vladleesi.braindanceapp.data.library.label
 import dev.vladleesi.braindanceapp.logger.BLogger
 import dev.vladleesi.braindanceapp.ui.common.GameCardModel
 import dev.vladleesi.braindanceapp.ui.common.ScreenViewModel
@@ -26,11 +28,13 @@ import dev.vladleesi.braindanceapp.utils.parentPlatformTypes
 import dev.vladleesi.braindanceapp.utils.toCoverUrl
 import dev.vladleesi.braindanceapp.utils.toSafeExternalUrl
 import dev.vladleesi.braindanceapp.utils.toStoreTypes
+import dev.vladleesi.braindanceapp.utils.utcDateOrNull
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import dev.vladleesi.braindanceapp.data.library.ReleaseDate as DatedRelease
 
 class GameDetailsViewModel(
     private val gameId: Int,
@@ -194,6 +198,21 @@ private fun GameItem.toGameDetails(): GameDetails {
     )
 }
 
+/**
+ * The first release date, written as exactly as the API knows it: "Feb 24, 2017", "Feb 2017", "Q1 2017" or "2017".
+ * [GameItem.releaseDates] holds one date for each platform and region, in no order, and may hold early access too, so
+ * [GameItem.firstReleaseDate] decides which of them it is. Null without any date.
+ */
+private fun GameItem.releaseDateLabel(): String? {
+    val written = releaseDates.orEmpty().mapNotNull { it.human?.takeIf(String::isNotBlank) }
+    val firstDay = firstReleaseDate?.utcDateOrNull()
+    val fromExactToRough =
+        listOfNotNull(firstReleaseDate?.formatDate()) +
+            listOf(ReleasePrecision.Month, ReleasePrecision.Quarter, ReleasePrecision.Year)
+                .mapNotNull { precision -> firstDay?.let { DatedRelease(it, precision).label() } }
+    return fromExactToRough.firstOrNull(written::contains) ?: written.firstOrNull() ?: firstReleaseDate?.formatDate()
+}
+
 /** This release's own data, field by field, with [game]'s where this release has none. */
 private fun GameItem.withFallbackTo(game: GameItem): GameItem {
     val hasDate = !releaseDates.isNullOrEmpty() || firstReleaseDate != null
@@ -314,7 +333,7 @@ private fun GameItem.toPageDetails(
             ?.toCoverUrl(CoverSize.P_720)
             .orEmpty(),
     backdrop = backdrop?.url?.takeIf(String::isNotBlank)?.toBackdropImage(),
-    releaseDate = releaseDates?.firstOrNull()?.human ?: firstReleaseDate?.formatDate(),
+    releaseDate = releaseDateLabel(),
     platforms = platforms.orEmpty().parentPlatformTypes(),
     platformNames = platforms.orEmpty().mapNotNull { it.name?.trim()?.takeIf(String::isNotEmpty) }.distinct(),
     developer = developers.names().takeIf { it.isNotEmpty() }?.joinToString(", "),

@@ -171,9 +171,7 @@ class FakeLibraryRepository(
         val record = recordOf(gameId)
         val prior = record.standing
         val target =
-            if (status ==
-                LibraryStatus.Wishlist
-            ) {
+            if (status == LibraryStatus.Wishlist) {
                 GameStanding.OnWishlist
             } else {
                 GameStanding.InCollection(status)
@@ -253,9 +251,7 @@ class FakeLibraryRepository(
             val summary = memory.summary ?: return@update memory
             val lists =
                 summary.lists.map {
-                    if (it.id ==
-                        listId
-                    ) {
+                    if (it.id == listId) {
                         it.copy(gameCount = it.gameCount + if (onList) 1 else -1)
                     } else {
                         it
@@ -303,9 +299,7 @@ class FakeLibraryRepository(
             val summary = memory.summary ?: return@update memory
             val lists =
                 summary.lists.map {
-                    if (it.id ==
-                        listId
-                    ) {
+                    if (it.id == listId) {
                         it.copy(name = name, description = description)
                     } else {
                         it

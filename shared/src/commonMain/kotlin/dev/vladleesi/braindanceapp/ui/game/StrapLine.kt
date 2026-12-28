@@ -19,11 +19,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.em
-import androidx.compose.ui.unit.sp
 import dev.vladleesi.braindanceapp.resources.Res
 import dev.vladleesi.braindanceapp.resources.hero_developed_by
 import dev.vladleesi.braindanceapp.resources.hero_released
@@ -31,10 +28,10 @@ import dev.vladleesi.braindanceapp.resources.hero_released_developed
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.CornerShapes
 import dev.vladleesi.braindanceapp.ui.style.Dimens
-import dev.vladleesi.braindanceapp.ui.style.hero
-import dev.vladleesi.braindanceapp.ui.style.heroDivider
-import dev.vladleesi.braindanceapp.ui.style.heroTextMuted
+import dev.vladleesi.braindanceapp.ui.style.canvas
+import dev.vladleesi.braindanceapp.ui.style.line
 import dev.vladleesi.braindanceapp.ui.style.productType
+import dev.vladleesi.braindanceapp.ui.style.textMuted
 import dev.vladleesi.braindanceapp.utils.placeholder
 import org.jetbrains.compose.resources.stringResource
 
@@ -47,7 +44,7 @@ private val StrapGap = Dimens.space4
  * The date and the developer in capitals, as "DATE / DEVELOPER", then a 2 dp rule to the end of the line. Either alone
  * shows alone, and a game with neither shows no line. A long developer name wraps to a second line and is cut after
  * it. Screen readers get a sentence ("Released Oct 29, 2026, developed by S-Game.") in place of the capitals and the
- * slash. It is for the Ink hero, so it uses its colors in both themes.
+ * slash.
  */
 @Composable
 internal fun StrapLine(
@@ -78,14 +75,8 @@ internal fun StrapLine(
         Row(horizontalArrangement = Arrangement.spacedBy(StrapGap), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = text.uppercase(),
-                style =
-                    productType.caption.copy(
-                        fontSize = 12.sp,
-                        lineHeight = 20.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        letterSpacing = 0.16.em,
-                    ),
-                color = heroTextMuted,
+                style = productType.strap,
+                color = textMuted,
                 maxLines = STRAP_LINES,
                 overflow = TextOverflow.Ellipsis,
                 modifier =
@@ -98,7 +89,7 @@ internal fun StrapLine(
                 Modifier
                     .weight(1f)
                     .height(StrapRuleHeight)
-                    .background(heroDivider)
+                    .background(line)
                     .clearAndSetSemantics {},
             )
         }
@@ -110,7 +101,7 @@ internal fun StrapLine(
 internal fun StrapLinePreview() {
     BraindanceTheme {
         Column(
-            modifier = Modifier.background(hero).padding(Dimens.space4),
+            modifier = Modifier.background(canvas).padding(Dimens.space4),
             verticalArrangement = Arrangement.spacedBy(Dimens.space4),
         ) {
             StrapLine(releaseDate = "Oct 29, 2026", developer = "S-Game")

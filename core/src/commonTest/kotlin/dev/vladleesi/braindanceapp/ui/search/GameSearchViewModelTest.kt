@@ -468,9 +468,7 @@ class GameSearchViewModelTest : ViewModelTest() {
             val viewModel =
                 viewModel { query, page ->
                     if (available) {
-                        respondJson(
-                            page(query, page, count = 3),
-                        )
+                        respondJson(page(query, page, count = 3))
                     } else {
                         respondJson("{}", HttpStatusCode.BadGateway)
                     }

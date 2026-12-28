@@ -197,9 +197,7 @@ fun SearchFieldProgress(modifier: Modifier = Modifier) {
 @Composable
 internal fun SearchBarPreview() {
     BraindanceTheme {
-        Column(
-            modifier = Modifier.background(background).padding(Dimens.space4),
-        ) {
+        Column(modifier = Modifier.background(background).padding(Dimens.space4)) {
             SearchBar(
                 state = TextFieldState(),
                 onSearch = {},

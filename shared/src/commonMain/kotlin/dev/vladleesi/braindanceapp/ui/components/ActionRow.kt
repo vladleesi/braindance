@@ -117,9 +117,7 @@ fun ActionRow(
                 style =
                     productType.label.copy(
                         fontWeight =
-                            if (icon !=
-                                null
-                            ) {
+                            if (icon != null) {
                                 FontWeight.SemiBold
                             } else {
                                 FontWeight.Medium

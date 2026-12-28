@@ -123,7 +123,6 @@ class GameHeroLayoutTest {
                                 shareTarget = ShareTarget.Game(id = 1, name = "Hades"),
                                 onBack = {},
                                 scrolledPx = { 0 },
-                                circleButtons = true,
                             )
                         }
                     }

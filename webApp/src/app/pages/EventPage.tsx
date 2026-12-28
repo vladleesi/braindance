@@ -11,6 +11,7 @@ import { HeadingCount } from "../components/browse/HeadingCount";
 import { usePhoneLayout } from "../components/browse/PageParts";
 import { ShareButton } from "../components/browse/ShareButton";
 import { FailedPage, GoneBlock } from "../components/browse/StatusBlock";
+import { shareStrings } from "../components/browse/share";
 import { ArtHero, type Fact, HeroFacts, HeroSkeleton } from "../components/detail/DetailParts";
 import { eventStrings } from "../components/detail/detailStrings";
 import { ExternalButtonLink } from "../components/ui/Button";
@@ -66,7 +67,7 @@ function EventContent({ view, holder }: { view: EventView; holder: EventScreen }
         <ShareButton
             url={view.shareUrl}
             title={name}
-            label={strings.detail.shareThis(eventStrings.thisEvent)}
+            label={shareStrings.shareThis(eventStrings.thisEvent)}
             phoneIcon="shareNodes"
         />
     ) : undefined;

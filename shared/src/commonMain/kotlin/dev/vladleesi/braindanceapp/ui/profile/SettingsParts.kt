@@ -26,8 +26,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -44,23 +45,28 @@ import dev.vladleesi.braindanceapp.ui.style.text
 import dev.vladleesi.braindanceapp.ui.style.textMuted
 import dev.vladleesi.braindanceapp.utils.focusRing
 import dev.vladleesi.braindanceapp.utils.isFocusVisible
+import androidx.compose.ui.semantics.text as spokenText
 
 private val TileSize = 40.dp
 private val TileIconSize = 20.dp
 private val MarkSize = 18.dp
 private val RowMinHeight = 52.dp
 
-/** A muted label above a card, as Settings groups its rows: Account, Appearance, About, Community. */
+/** A strap line above a card, as Settings groups its rows: Account, Appearance, About, Community. */
 @Composable
 internal fun SettingsLabel(
     text: String,
     modifier: Modifier = Modifier,
 ) {
     Text(
-        text = text,
-        style = productType.caption.copy(fontWeight = FontWeight.SemiBold),
+        text = text.uppercase(),
+        style = productType.strap,
         color = textMuted,
-        modifier = modifier.padding(horizontal = Dimens.space1).semantics { heading() },
+        modifier =
+            modifier.padding(horizontal = Dimens.space1).clearAndSetSemantics {
+                heading()
+                spokenText = AnnotatedString(text)
+            },
     )
 }
 
@@ -133,9 +139,7 @@ internal fun SettingsLinkRow(
                 style =
                     productType.label.copy(
                         fontWeight =
-                            if (icon !=
-                                null
-                            ) {
+                            if (icon != null) {
                                 FontWeight.SemiBold
                             } else {
                                 FontWeight.Medium

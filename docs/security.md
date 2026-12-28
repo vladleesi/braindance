@@ -44,6 +44,15 @@ To report a vulnerability, see the [security policy](../SECURITY.md).
   and `_headers` sends
   `frame-ancestors 'none'`, `X-Frame-Options`, `nosniff`, and HSTS for every page. The web app's npm packages install
   from `webApp/package-lock.json` with `npm ci --ignore-scripts`.
+- **Trusted Types (web, report only):** every page also carries `Content-Security-Policy-Report-Only:
+  require-trusted-types-for 'script'`. It blocks nothing and sends no request: a browser that supports it logs a
+  violation in its console where page code hands text to an injection point such as `innerHTML` or a script's `src`.
+  The smoke test fails on any violation in its journeys, and the only page code that sets a script's address
+  (`analytics/googleAnalytics.ts`) goes through a policy that vouches for Google's `gtag/js` address alone. The limit is
+  that a violation only a real visitor's page reaches goes unseen, since error reports drop what has no frame in our
+  files, which includes Google's script. Enforcing is a later step, after a release has shipped with the report, the
+  journeys show none, a manual pass on staging is clean (signed-in pages, a playing video, and Google's script after
+  Allow analytics), and the owner approves.
 - **Visit counting and error reports (web):** the page loads Google's `gtag/js` and sends to Google Analytics only
   after someone presses Allow analytics, with ad settings denied, no user ID and no account value, and the policy names
   only that script path and the two collection hosts. Google's script runs on the page of someone who allowed it, which

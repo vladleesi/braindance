@@ -20,6 +20,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import dev.vladleesi.braindanceapp.data.profile.OwnProfile
+import dev.vladleesi.braindanceapp.ui.components.PageAbove
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -44,6 +45,7 @@ class ProfileSettingsContentTest {
             setContent {
                 BraindanceTheme {
                     ProfileSettingsContent(
+                        above = PageAbove("Settings") {},
                         state = ready(OwnProfile("yellowcomet", null, null, true, false, false, false)),
                         host = "app.example.test",
                         onBackButtonPressed = {},
@@ -73,6 +75,7 @@ class ProfileSettingsContentTest {
             setContent {
                 BraindanceTheme {
                     ProfileSettingsContent(
+                        above = PageAbove("Settings") {},
                         state =
                             ready(
                                 messages = mapOf(ProfileSwitch.Public to ProfileSwitchMessage.UsernameRequired),
@@ -100,6 +103,7 @@ class ProfileSettingsContentTest {
             setContent {
                 BraindanceTheme {
                     ProfileSettingsContent(
+                        above = PageAbove("Settings") {},
                         state = ready(),
                         host = "app.example.test",
                         onBackButtonPressed = {},
@@ -126,6 +130,7 @@ class ProfileSettingsContentTest {
             setContent {
                 BraindanceTheme {
                     ProfileSettingsContent(
+                        above = PageAbove("Settings") {},
                         state = ready(form = FormSave.Saving),
                         host = "app.example.test",
                         onBackButtonPressed = {},
@@ -149,6 +154,7 @@ class ProfileSettingsContentTest {
             setContent {
                 BraindanceTheme {
                     ProfileSettingsContent(
+                        above = PageAbove("Settings") {},
                         state = state,
                         host = "app.example.test",
                         onBackButtonPressed = {},
@@ -179,6 +185,7 @@ class ProfileSettingsContentTest {
             setContent {
                 BraindanceTheme {
                     ProfileSettingsContent(
+                        above = PageAbove("Settings") {},
                         state = state,
                         host = "app.example.test",
                         onBackButtonPressed = {},

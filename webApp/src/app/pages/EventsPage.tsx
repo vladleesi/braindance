@@ -6,7 +6,7 @@ import { useApp } from "../bridge/AppContext";
 import { useObservable } from "../bridge/useObservable";
 import { cardSizes, EventArt } from "../components/browse/cards";
 import { CardGrid, GridSkeleton } from "../components/browse/collections";
-import { groupEvents } from "../components/browse/groupEvents";
+import { eventsStrings, groupEvents } from "../components/browse/groupEvents";
 import { HeadingCount } from "../components/browse/HeadingCount";
 import { BackBar, PageTitleRow, PhoneHead, usePhoneLayout } from "../components/browse/PageParts";
 import { ShareButton } from "../components/browse/ShareButton";
@@ -42,7 +42,7 @@ export default function EventsPage(_: PageProps) {
             {view.phase.name === "Loading" && (
                 <>
                     <p className="bd-visually-hidden" role="status">
-                        {strings.events.loading}
+                        {eventsStrings.loading}
                     </p>
                     <GridSkeleton kind="art" shape="event" count={phone ? 3 : 8} />
                 </>
@@ -51,11 +51,11 @@ export default function EventsPage(_: PageProps) {
             {view.phase.name === "Ready" && (
                 <>
                     <EventSection
-                        title={strings.events.liveAndUpcoming}
+                        title={eventsStrings.liveAndUpcoming}
                         events={current}
-                        emptyMessage={strings.events.noLiveOrUpcoming}
+                        emptyMessage={eventsStrings.noLiveOrUpcoming}
                     />
-                    {past.length > 0 && <EventSection title={strings.events.past} events={past} />}
+                    {past.length > 0 && <EventSection title={eventsStrings.past} events={past} />}
                 </>
             )}
         </div>
@@ -71,7 +71,7 @@ function EventSection({ title, events, emptyMessage }: { title: string; events: 
                     {title}
                 </h2>
                 {events.length > 0 && (
-                    <HeadingCount count={events.length} word={strings.events.countUnit(events.length)} />
+                    <HeadingCount count={events.length} word={eventsStrings.countUnit(events.length)} />
                 )}
             </div>
             {events.length > 0 ? (

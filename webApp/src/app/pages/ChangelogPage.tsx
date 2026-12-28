@@ -75,7 +75,7 @@ export default function ChangelogPage({ page }: PageProps) {
                 ) : (
                     <aside className="bd-info-card bd-switcher" aria-label={text.chooseRelease}>
                         <PlatformChoice platform={platform} onChoose={setPlatform} />
-                        <ReleaseList current={release ?? null} />
+                        <ReleaseList current={release ?? null} monthHeading="h2" />
                     </aside>
                 )}
                 <div className="bd-changelog__release">
@@ -132,9 +132,18 @@ function PlatformChoice({
 
 /**
  * The switcher's list: a search field, then the releases by month, newest first, with the current one marked. The
- * platform filter narrows the open release's changes, not this list, so the open release always stays in it.
+ * platform filter narrows the open release's changes, not this list, so the open release always stays in it. The months
+ * are one level under the heading before them: the page's title, or the sheet's own.
  */
-function ReleaseList({ current, onOpen }: { current: Release | null; onOpen?: () => void }) {
+function ReleaseList({
+    current,
+    onOpen,
+    monthHeading: MonthHeading,
+}: {
+    current: Release | null;
+    onOpen?: () => void;
+    monthHeading: "h2" | "h3";
+}) {
     const { routes } = useApp();
     const [query, setQuery] = useState("");
     const [showAll, setShowAll] = useState(false);
@@ -164,7 +173,7 @@ function ReleaseList({ current, onOpen }: { current: Release | null; onOpen?: ()
             ) : (
                 months.map(({ month, items }) => (
                     <div key={month} className="bd-switcher__month">
-                        <h3 className="bd-switcher__month-title">{month}</h3>
+                        <MonthHeading className="bd-switcher__month-title">{month}</MonthHeading>
                         <ul className="bd-switcher__releases">
                             {items.map((release) => (
                                 <li key={release.version}>
@@ -253,7 +262,7 @@ function ReleasePicker({ current }: { current: Release }) {
                         </h2>
                         <IconButton icon="close" tone="filled" label={strings.close} onClick={() => setOpen(false)} />
                     </div>
-                    <ReleaseList current={current} onOpen={() => setOpen(false)} />
+                    <ReleaseList current={current} onOpen={() => setOpen(false)} monthHeading="h3" />
                 </Modal>
             )}
         </>

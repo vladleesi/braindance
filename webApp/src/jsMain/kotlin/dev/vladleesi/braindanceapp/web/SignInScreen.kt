@@ -203,9 +203,7 @@ class SignInScreen internal constructor(
     fun startPasswordReset() =
         act {
             val current = viewModel.state.value
-            if (current.stage == SignInStage.ForgotPassword &&
-                current.email.isNotBlank()
-            ) {
+            if (current.stage == SignInStage.ForgotPassword && current.email.isNotBlank()) {
                 viewModel.startPasswordReset()
             }
         }

@@ -23,6 +23,8 @@
 - When every branch of a `when` tests the same value, make it the subject:
   `when (stage)`, not `when { stage == … }`. Over a sealed type or enum, list
   the cases instead of `else` when a new one needs its own decision.
+- Keep a call's only argument, or a short condition, on the same line when it
+  fits: `.size(touchTarget)`, not three lines and a trailing comma.
 - On Android, use core library desugaring for Java APIs newer than `minSdk`.
   Exercise newly affected paths on a `minSdk` device.
 

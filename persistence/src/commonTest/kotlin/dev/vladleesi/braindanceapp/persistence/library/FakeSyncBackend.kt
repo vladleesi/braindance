@@ -195,9 +195,7 @@ internal class FakeSyncBackend(
                 igdbGameId = id,
                 name = name,
                 cover =
-                    if (cover &&
-                        !adult
-                    ) {
+                    if (cover && !adult) {
                         Cover(id.toInt(), "//images.igdb.com/igdb/image/upload/t_thumb/co$id.jpg")
                     } else {
                         null
@@ -679,9 +677,7 @@ internal class FakeSyncBackend(
         val text = checkNotNull((request.body as? TextContent)?.text)
         bodySizes += text.encodeToByteArray().size
         bodies += text
-        if (maxBody?.let { text.encodeToByteArray().size > it } ==
-            true
-        ) {
+        if (maxBody?.let { text.encodeToByteArray().size > it } == true) {
             return failWith(scope, HTTP_TOO_LARGE, "payload_too_large")
         }
         val changes =
@@ -874,9 +870,7 @@ internal class FakeSyncBackend(
         ) = SyncChangeResult("entry", gameId, null, null, outcome, error, entry = entry?.let { entryJson(gameId, it) })
         // No row for a game the device had: its tombstone was pruned, so it is judged against what pruning forgot.
         val judged =
-            if (current == null &&
-                change.known == true
-            ) {
+            if (current == null && change.known == true) {
                 prunedEntryAt?.let { prunedEntry(gameId, it) }
             } else {
                 null
@@ -1208,9 +1202,7 @@ internal class FakeSyncBackend(
         val forgotten = prunedAt.takeIf { !force && existing == null }
         if (forgotten != null && at <= forgotten) return ItemAdd.Ignored
         if (enforceCaps && liveItemCount(listId) >= limits.gamesPerList) return ItemAdd.Full("list_full")
-        if (enforceCaps &&
-            items.values.count { !it.removed } >= limits.listGamesTotal
-        ) {
+        if (enforceCaps && items.values.count { !it.removed } >= limits.listGamesTotal) {
             return ItemAdd.Full("list_items_full")
         }
         val presence = existing?.presenceAt?.takeIf { it > at } ?: at
@@ -1289,9 +1281,7 @@ internal class FakeSyncBackend(
         val oldest =
             buildList<Pair<Long, () -> Unit>> {
                 entries.entries.filter { it.value.removed }.forEach { (id, entry) ->
-                    add(
-                        entry.seq to { entries.remove(id) },
-                    )
+                    add(entry.seq to { entries.remove(id) })
                 }
                 items.entries.filter { it.value.removed }.forEach { (key, item) ->
                     add(item.seq to { items.remove(key) })

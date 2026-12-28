@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { SoonButton } from "../components/browse/PageParts";
 import { PlannedPanel } from "../components/browse/PlannedPanel";
-import { releaseWeek } from "../components/browse/releaseWeek";
+import { releasesStrings, releaseWeek } from "../components/browse/releaseWeek";
 import { WeekList } from "../components/browse/WeekList";
 import { useToast } from "../components/shell/Toast";
 import { IconButton } from "../components/ui/Button";
@@ -22,7 +22,7 @@ export default function ReleasesPage(_: PageProps) {
     const [today] = useState(() => new Date());
     const [monthsAway, setMonthsAway] = useState(0);
     const week = useMemo(() => releaseWeek(today, undefined, monthsAway), [today, monthsAway]);
-    const filters = [strings.releases.all, strings.releases.wishlist, strings.releases.events];
+    const filters = [releasesStrings.all, releasesStrings.wishlist, releasesStrings.events];
     return (
         <PlannedPage
             title={strings.pages.Releases}
@@ -32,7 +32,7 @@ export default function ReleasesPage(_: PageProps) {
                 <>
                     <IconButton
                         icon="chevronLeft"
-                        label={strings.releases.previousMonth}
+                        label={releasesStrings.previousMonth}
                         tone="filled"
                         iconSize={18}
                         iconStrokeWidth={2}
@@ -40,7 +40,7 @@ export default function ReleasesPage(_: PageProps) {
                     />
                     <IconButton
                         icon="chevronRight"
-                        label={strings.releases.nextMonth}
+                        label={releasesStrings.nextMonth}
                         tone="filled"
                         iconSize={18}
                         iconStrokeWidth={2}
@@ -52,26 +52,24 @@ export default function ReleasesPage(_: PageProps) {
                 <Chip
                     key={label}
                     selected={index === 0}
-                    onClick={index === 0 ? undefined : () => toast(strings.releases.filterComingSoon)}
+                    onClick={index === 0 ? undefined : () => toast(releasesStrings.filterComingSoon)}
                 >
                     {label}
                 </Chip>
             ))}
-            action={
-                <SoonButton icon="filter" label={strings.releases.filter} note={strings.releases.filterComingSoon} />
-            }
+            action={<SoonButton icon="filter" label={releasesStrings.filter} note={releasesStrings.filterComingSoon} />}
             phoneAction={
                 <SoonButton
                     round
                     tone="bare"
                     icon="filter"
-                    label={strings.releases.filter}
-                    note={strings.releases.filterComingSoon}
+                    label={releasesStrings.filter}
+                    note={releasesStrings.filterComingSoon}
                 />
             }
             lead={<WeekList week={week} />}
         >
-            <PlannedPanel title={strings.releases.title} description={strings.releases.description} />
+            <PlannedPanel title={releasesStrings.title} description={releasesStrings.description} />
         </PlannedPage>
     );
 }

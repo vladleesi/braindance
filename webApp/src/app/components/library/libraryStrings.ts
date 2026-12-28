@@ -58,6 +58,7 @@ import {
     libraryHeroInCollection,
     libraryHeroSignedOut,
     libraryHeroSignInTail,
+    libraryKicker,
     libraryListEdit,
     libraryListEditShort,
     libraryListEmpty,
@@ -128,7 +129,7 @@ const setStatus = "Set status";
 export const libraryStrings = {
     title: navigationLibrary,
     /** The running head of every Library view. It names what the page holds and never repeats its title. */
-    kicker: "Your collection and lists",
+    kicker: libraryKicker,
     viewYourProfile: settingsViewYourProfile,
     collection: libraryTabCollection,
     allGames: libraryChipAll,

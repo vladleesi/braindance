@@ -132,10 +132,11 @@ internal fun InlineAction(
         horizontalArrangement = Arrangement.spacedBy(Dimens.space1),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        // The color is in the style, since iOS draws an underline in the style's color and not in the text's.
+        val colored = style.copy(color = color)
         Text(
             text = label,
-            style = if (active) style.copy(textDecoration = TextDecoration.Underline) else style,
-            color = color,
+            style = if (active) colored.copy(textDecoration = TextDecoration.Underline) else colored,
             modifier = Modifier.weight(1f, fill = false),
         )
         trailing(active)

@@ -44,9 +44,7 @@ class LibraryRemote(
     /** Counts, lists with covers, and the account's limits. Pass the last [Revalidated.Fresh.etag] to save the body. */
     suspend fun overview(ifNoneMatch: String? = null): Revalidated<LibraryOverview> =
         revalidated {
-            httpClient.get(
-                LibraryEndpoints.OVERVIEW,
-            ) { ifNoneMatch?.let { header(HttpHeaders.IfNoneMatch, it) } }
+            httpClient.get(LibraryEndpoints.OVERVIEW) { ifNoneMatch?.let { header(HttpHeaders.IfNoneMatch, it) } }
         }
 
     /**
@@ -107,9 +105,7 @@ class LibraryRemote(
         ifMatch: Long? = null,
     ) {
         send {
-            httpClient.delete(
-                LibraryEndpoints.entry(gameId),
-            ) { requireVersion(ifMatch) }
+            httpClient.delete(LibraryEndpoints.entry(gameId)) { requireVersion(ifMatch) }
         }
     }
 

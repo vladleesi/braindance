@@ -17,6 +17,8 @@ export const settingsDisplayNameInvalid = "That name has characters that cannot 
 
 export const settingsGuestDescription = "Sign in to keep your library on every device and set up your profile.";
 
+export const settingsKicker = "Your account and the app";
+
 export const settingsLists = "Lists";
 
 export const settingsListsDetail = "Each list is public or private on its own.";

@@ -56,9 +56,7 @@ private class AndroidCredentials(
     private val manager = activity?.let(CredentialManager::create)
 
     override val nativeProviders: Set<NativeProvider> =
-        if (manager != null &&
-            googleClientId.isNotEmpty()
-        ) {
+        if (manager != null && googleClientId.isNotEmpty()) {
             setOf(NativeProvider.Google)
         } else {
             emptySet()
@@ -72,9 +70,7 @@ private class AndroidCredentials(
         provider: NativeProvider,
         nonce: String,
     ): ProviderCredential {
-        if (provider != NativeProvider.Google ||
-            provider !in nativeProviders
-        ) {
+        if (provider != NativeProvider.Google || provider !in nativeProviders) {
             throw AuthException(AuthProblem.Unsupported)
         }
         val option =
@@ -107,9 +103,8 @@ private class AndroidCredentials(
         val request =
             GetCredentialRequest
                 .Builder()
-                .addCredentialOption(
-                    GetPublicKeyCredentialOption(optionsJson),
-                ).build()
+                .addCredentialOption(GetPublicKeyCredentialOption(optionsJson))
+                .build()
         val credential = get(request) as? PublicKeyCredential ?: throw AuthException(AuthProblem.PasskeyRejected)
         return credential.authenticationResponseJson
     }

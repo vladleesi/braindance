@@ -344,9 +344,7 @@ internal class SyncController(
         val now = clock.now()
         // A run that hit its time bound counts as a failure to reach the server, so that backoff grows.
         val outcome =
-            if (report.outcome ==
-                RunOutcome.TimedOut
-            ) {
+            if (report.outcome == RunOutcome.TimedOut) {
                 RunOutcome.Failed(LibraryFailure.Network, null)
             } else {
                 report.outcome

@@ -29,9 +29,9 @@ import dev.vladleesi.braindanceapp.resources.hero_lists_more_description
 import dev.vladleesi.braindanceapp.resources.hero_more
 import dev.vladleesi.braindanceapp.ui.components.MorePill
 import dev.vladleesi.braindanceapp.ui.style.Dimens
-import dev.vladleesi.braindanceapp.ui.style.heroText
-import dev.vladleesi.braindanceapp.ui.style.heroTextMuted
+import dev.vladleesi.braindanceapp.ui.style.foreground
 import dev.vladleesi.braindanceapp.ui.style.productType
+import dev.vladleesi.braindanceapp.ui.style.textMuted
 import dev.vladleesi.braindanceapp.utils.designLineHeight
 import org.jetbrains.compose.resources.stringResource
 
@@ -43,8 +43,7 @@ private val LineTextSize = 13.sp
 /**
  * The player's [lists] a game is on, under the hero's row: "On your lists: Co-op nights, Favorites", each name a link
  * that opens its list. Past the first two a "+N more" pill opens the rest in place, and "Show less" closes them again.
- * It keeps through rotation and starts closed for another edition ([resetKey]). It is for the Ink hero, so it uses its
- * colors in both themes.
+ * It keeps through rotation and starts closed for another edition ([resetKey]).
  */
 @Composable
 internal fun OnYourLists(
@@ -58,11 +57,12 @@ internal fun OnYourLists(
     val lead = stringResource(Res.string.game_details_on_lists)
     val hidden = lists.size - NAMED_LISTS
     val named = if (expanded || hidden <= 0) lists else lists.take(NAMED_LISTS)
-    // The links are underlined text in the hero's text color, never colored, so they read as links on any art.
+    // The links are underlined text in the text's color, never colored.
+    val linkColor = foreground
     val linkStyles =
-        remember {
+        remember(linkColor) {
             val link =
-                SpanStyle(color = heroText, fontWeight = FontWeight.Medium, textDecoration = TextDecoration.Underline)
+                SpanStyle(color = linkColor, fontWeight = FontWeight.Medium, textDecoration = TextDecoration.Underline)
             TextLinkStyles(style = link, hoveredStyle = link, focusedStyle = link)
         }
     val text =
@@ -91,15 +91,13 @@ internal fun OnYourLists(
                     fontWeight = FontWeight.Normal,
                     lineHeight = designLineHeight(LINE_HEIGHT),
                 ),
-            color = heroTextMuted,
+            color = textMuted,
         )
         if (hidden > 0) {
             MorePill(
                 text =
                     if (expanded) {
-                        stringResource(
-                            Res.string.hero_less,
-                        )
+                        stringResource(Res.string.hero_less)
                     } else {
                         stringResource(Res.string.hero_more, hidden)
                     },

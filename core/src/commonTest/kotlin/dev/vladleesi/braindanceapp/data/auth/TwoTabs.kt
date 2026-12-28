@@ -54,9 +54,7 @@ internal class OneAtATimeLock : RefreshLock {
     var releaseTakesATurn = false
 
     override suspend fun <T> withLock(block: suspend () -> T): T {
-        if (currentCoroutineContext()[HoldingTheLock.Key] !=
-            null
-        ) {
+        if (currentCoroutineContext()[HoldingTheLock.Key] != null) {
             fail("the cross-tab lock was taken again by its holder")
         }
         val result = mutex.withLock { withContext(HoldingTheLock()) { block() } }

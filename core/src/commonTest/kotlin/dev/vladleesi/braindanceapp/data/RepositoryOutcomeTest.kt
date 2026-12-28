@@ -72,9 +72,7 @@ class RepositoryOutcomeTest {
             val client =
                 mockBackendClient(dispatcher) {
                     respondJson(
-                        if (it.url.encodedPath ==
-                            "/v1/games/details"
-                        ) {
+                        if (it.url.encodedPath == "/v1/games/details") {
                             "[]"
                         } else {
                             "null"

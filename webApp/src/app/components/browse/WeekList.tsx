@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import { useLayoutEffect, useRef } from "react";
-import { strings } from "../../strings";
 import { useMediaQuery } from "../shell/useMediaQuery";
 import { classes } from "../ui/classes";
 import { Tag } from "../ui/Tag";
 import type { ReleaseWeek } from "./releaseWeek";
+import { releasesStrings } from "./releaseWeek";
 
 /** The window sizes where the week is a row that scrolls sideways: 104px cells, and no room for seven of them. */
 const SCROLLING_WEEK_QUERY = "(width < 47.5em)";
@@ -28,7 +28,7 @@ export function WeekList({ week }: { week: ReleaseWeek }) {
         <ol
             ref={list}
             className="bd-week bd-edge-scroll"
-            aria-label={strings.releases.weekIn(week.month)}
+            aria-label={releasesStrings.weekIn(week.month)}
             // A row that scrolls must be reachable without a mouse, and the arrow keys then scroll it.
             tabIndex={scrolls ? 0 : undefined}
         >
@@ -41,7 +41,7 @@ export function WeekList({ week }: { week: ReleaseWeek }) {
                     <span className="bd-week__name">{day.weekday}</span>{" "}
                     <span className="bd-week__when">
                         <span className="bd-numeral bd-week__date">{day.dayOfMonth}</span>{" "}
-                        {day.today && <Tag tone="yellow">{strings.releases.today}</Tag>}
+                        {day.today && <Tag tone="yellow">{releasesStrings.today}</Tag>}
                     </span>
                 </li>
             ))}

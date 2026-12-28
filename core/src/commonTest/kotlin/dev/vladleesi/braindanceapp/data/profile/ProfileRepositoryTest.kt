@@ -419,9 +419,7 @@ class ProfileRepositoryTest {
     fun aWriteThatCannotBeSentIsNetwork() =
         runTest(dispatcher) {
             val offline =
-                ProfileRepository(
-                    ProfileRemote(mockBackendClient(dispatcher) { throw IOException("offline") }),
-                )
+                ProfileRepository(ProfileRemote(mockBackendClient(dispatcher) { throw IOException("offline") }))
             assertEquals(ProfileResult.Failed(ProfileProblem.Network), offline.change(isPublic = true))
             assertEquals(ProfileResult.Failed(ProfileProblem.Network), offline.overview("ann_plays"))
         }

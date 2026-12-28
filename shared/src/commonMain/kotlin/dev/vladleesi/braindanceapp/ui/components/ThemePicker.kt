@@ -174,9 +174,8 @@ private fun Miniature(
         ) {
             Box(
                 Modifier
-                    .fillMaxWidth(
-                        MINI_BAR_FRACTION,
-                    ).height(8.dp)
+                    .fillMaxWidth(MINI_BAR_FRACTION)
+                    .height(8.dp)
                     .background(palette.control, RoundedCornerShape(4.dp)),
             )
             Box(
@@ -190,9 +189,8 @@ private fun Miniature(
                 repeat(MINI_TILES) {
                     Box(
                         Modifier
-                            .weight(
-                                1f,
-                            ).height(MiniCardHeight)
+                            .weight(1f)
+                            .height(MiniCardHeight)
                             .background(palette.control, RoundedCornerShape(3.dp)),
                     )
                 }

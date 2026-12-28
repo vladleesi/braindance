@@ -210,7 +210,7 @@ private fun GateButtons(
         text = stringResource(Res.string.auth_try_again),
         onClick = onTryAgain,
         loading = retrying,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().padding(end = Dimens.space2),
     )
     DangerButton(
         text = stringResource(Res.string.sign_out_gate_sign_out_anyway),
@@ -250,7 +250,7 @@ internal fun LostChangesDialog(
             PrimaryButton(
                 text = stringResource(Res.string.lost_changes_close),
                 onClick = onClose,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().padding(end = Dimens.space2),
             )
         },
     ) {

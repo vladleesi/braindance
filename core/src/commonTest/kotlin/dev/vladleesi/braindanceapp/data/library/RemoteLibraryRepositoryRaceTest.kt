@@ -115,9 +115,7 @@ internal class RemoteLibraryRepositoryRaceTest : RepositoryFixture() {
             var page: LibraryRead<LibraryPage<ShelfEntry>>? = null
             scope.launch {
                 page =
-                    repository.shelf(
-                        ShelfRequest(wishlist = true, status = null, sort = LibrarySort.Added, null, null),
-                    )
+                    repository.shelf(ShelfRequest(wishlist = true, status = null, sort = LibrarySort.Added, null, null))
             }
             runCurrent()
             repository.setStatus(GAME, LibraryStatus.Playing)

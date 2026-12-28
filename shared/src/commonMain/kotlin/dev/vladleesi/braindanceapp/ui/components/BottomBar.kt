@@ -221,9 +221,7 @@ private fun NavigationItems(
                 Text(
                     text = stringResource(route.label),
                     style =
-                        productType.caption.copy(
-                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                        ),
+                        productType.caption.copy(fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal),
                     color = LocalContentColor.current,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

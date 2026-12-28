@@ -549,6 +549,8 @@ describe("An input method's composition in the field", () => {
         await userEvent.type(input, "ab");
         fake.searchCalls.submit.mockClear();
         fireEvent.keyDown(input, { key: "Enter", isComposing: true });
+        // Safari ends the composition before it reports the Enter that confirmed it, and only the key code still says so.
+        fireEvent.keyDown(input, { key: "Enter", keyCode: 229 });
         expect(fake.searchCalls.submit).not.toHaveBeenCalled();
         fireEvent.keyDown(input, { key: "Enter" });
         expect(fake.searchCalls.submit).toHaveBeenCalledOnce();

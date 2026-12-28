@@ -24,9 +24,7 @@ class TombstoneTest {
             store.setOnList("a", 2, true)
 
             val effects =
-                store.applyPage(
-                    changesOf(lists = listOf(serverList("a", null, deleted = true)), cursor = "2"),
-                )
+                store.applyPage(changesOf(lists = listOf(serverList("a", null, deleted = true)), cursor = "2"))
 
             assertNull(database.lists().get("a"))
             assertNull(database.listItems().get("a", 1))
@@ -41,9 +39,7 @@ class TombstoneTest {
             store.applyPage(changesOf(lists = listOf(serverList("a", "First"))))
 
             val effects =
-                store.applyPage(
-                    changesOf(lists = listOf(serverList("a", null, deleted = true)), cursor = "2"),
-                )
+                store.applyPage(changesOf(lists = listOf(serverList("a", null, deleted = true)), cursor = "2"))
 
             assertNull(database.lists().get("a"))
             assertEquals(false, effects.listGone)
@@ -56,9 +52,7 @@ class TombstoneTest {
             store.deleteList("a")
 
             val effects =
-                store.applyPage(
-                    changesOf(lists = listOf(serverList("a", null, deleted = true)), cursor = "2"),
-                )
+                store.applyPage(changesOf(lists = listOf(serverList("a", null, deleted = true)), cursor = "2"))
 
             assertEquals(false, effects.listGone)
         }

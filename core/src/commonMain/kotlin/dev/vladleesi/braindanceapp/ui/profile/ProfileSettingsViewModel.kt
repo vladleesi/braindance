@@ -251,9 +251,7 @@ class ProfileSettingsViewModel(
                             if (read.value is Read.Done) {
                                 read.value
                             } else {
-                                Read.Failed(
-                                    result.problem.toFailure(),
-                                )
+                                Read.Failed(result.problem.toFailure())
                             }
                     }
             }

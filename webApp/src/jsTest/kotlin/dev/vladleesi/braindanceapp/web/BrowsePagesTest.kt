@@ -115,9 +115,7 @@ internal class BrowsePagesTest : FacadeTest() {
             val releaseSeconds = today.atStartOfDayIn(TimeZone.UTC).epochSeconds
             val laterSeconds = today.plus(3, DateTimeUnit.DAY).atStartOfDayIn(TimeZone.UTC).epochSeconds
             val todays =
-                (1..6).joinToString(
-                    ",",
-                ) { """{"id":$it,"name":"Today $it","first_release_date":$releaseSeconds}""" }
+                (1..6).joinToString(",") { """{"id":$it,"name":"Today $it","first_release_date":$releaseSeconds}""" }
             val screen =
                 app { request ->
                     if (request.url.encodedPath == "/v1/games/this-week") {

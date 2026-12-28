@@ -2,7 +2,7 @@
 
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { act, fireEvent, screen, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { aboutStrings as text } from "../components/about/aboutStrings";
@@ -13,7 +13,8 @@ import { strings } from "../strings";
 import { cssAt } from "../testing/cssAt";
 import { fakeApp, latestVideoView } from "../testing/fakes";
 import { intersection } from "../testing/intersection";
-import { renderApp } from "../testing/render";
+import { media } from "../testing/media";
+import { nextPopState, renderApp } from "../testing/render";
 
 const CHANGELOG = `# Changelog
 
@@ -122,6 +123,64 @@ describe("The About, Changelog, and Roadmap pages", () => {
     it("show the latest release on Changelog", async () => {
         await renderApp("/changelog");
         expect(screen.getByText(latestRelease.version, { selector: ".bd-release-hero__version" })).toBeTruthy();
+    });
+
+    it("open a release from the phone's sheet, and Back closes the sheet or returns to the release before", async () => {
+        media.desktop = false;
+        const [latest, older] = releases;
+        if (!latest || !older) throw new Error("The changelog has one release");
+        await renderApp(`/changelog/${latest.version}`);
+        const back = async () => {
+            const popped = nextPopState();
+            act(() => window.history.back());
+            await act(() => popped);
+        };
+        const openSheet = async () => {
+            await userEvent.click(
+                screen.getByRole("button", { name: new RegExp(`^${text.release} ?${latest.version}`) }),
+            );
+            return screen.getByRole("dialog", { name: text.releases });
+        };
+        await openSheet();
+        await back();
+        expect(screen.queryByRole("dialog")).toBeNull();
+        expect(window.location.pathname).toBe(`/changelog/${latest.version}`);
+
+        const link = within(await openSheet()).getByRole("link", {
+            name: new RegExp(older.version.replaceAll(".", "\\.")),
+        });
+        await userEvent.click(link);
+        await waitFor(() => expect(window.location.pathname).toBe(`/changelog/${older.version}`));
+        expect(screen.queryByRole("dialog")).toBeNull();
+        await back();
+        expect(window.location.pathname).toBe(`/changelog/${latest.version}`);
+        expect(screen.queryByRole("dialog")).toBeNull();
+    });
+
+    it("order their headings without a gap, with the list of releases before the notes and in the phone's sheet", async () => {
+        const levels = () => [...document.querySelectorAll("h1, h2, h3, h4")].map((title) => Number(title.tagName[1]));
+        const expectNoGap = () => {
+            const found = levels();
+            expect(found[0]).toBe(1);
+            found.forEach((level, at) => {
+                expect(level, `after h${found[at - 1] ?? 0}`).toBeLessThanOrEqual((found[at - 1] ?? 0) + 1);
+            });
+        };
+        const { unmount } = await renderApp("/changelog");
+        expect(document.querySelector(".bd-switcher__month-title")).toBeTruthy();
+        expectNoGap();
+        unmount();
+
+        media.desktop = false;
+        await renderApp("/changelog");
+        await userEvent.click(document.querySelector(".bd-release-picker") as HTMLElement);
+        const sheet = screen.getByRole("dialog", { name: text.releases });
+        expect(
+            within(sheet)
+                .getAllByRole("heading")
+                .map((title) => title.tagName)
+                .slice(0, 2),
+        ).toEqual(["H2", "H3"]);
     });
 
     it("marks this build's release as seen when it opens, for any release, so the New tag goes", async () => {

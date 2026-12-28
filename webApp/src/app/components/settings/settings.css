@@ -908,6 +908,8 @@
 .bd-settings__version {
     text-align: center;
     font-size: 0.8125rem;
+    /* A whole number of pixels. Half a pixel at the page's end would leave a gap under the phone's bottom bar. */
+    line-height: 1.25rem;
     color: var(--bd-muted);
 }
 

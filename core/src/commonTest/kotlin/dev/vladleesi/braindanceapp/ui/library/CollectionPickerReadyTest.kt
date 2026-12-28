@@ -178,9 +178,7 @@ class CollectionPickerReadyTest : ViewModelTest() {
     fun saysTheListsFailedWhileTheStatusesStayReady() =
         test {
             backend.intercept = { call ->
-                if (call.toString() ==
-                    GAME_READ
-                ) {
+                if (call.toString() == GAME_READ) {
                     FakeLibraryBackend.error(HttpStatusCode.ServiceUnavailable, "x")
                 } else {
                     null

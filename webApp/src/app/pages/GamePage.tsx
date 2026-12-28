@@ -7,7 +7,8 @@ import { useObservable } from "../bridge/useObservable";
 import { usePhoneLayout } from "../components/browse/PageParts";
 import { ShareButton } from "../components/browse/ShareButton";
 import { FailedPage, NotFoundBlock } from "../components/browse/StatusBlock";
-import { mediaStrings } from "../components/detail/detailStrings";
+import { shareStrings } from "../components/browse/share";
+import { detailStrings, mediaStrings } from "../components/detail/detailStrings";
 import { GameHero, GameHeroSkeleton } from "../components/detail/GameHero";
 import {
     GameRail,
@@ -145,7 +146,7 @@ function GameContent({ game, view, holder }: { game: GameDetails; view: GameView
         <ShareButton
             url={game.shareUrl}
             title={game.name}
-            label={strings.detail.shareThis(game.name)}
+            label={shareStrings.shareThis(game.name)}
             phoneIcon="shareNodes"
         />
     ) : undefined;
@@ -180,7 +181,7 @@ function GameContent({ game, view, holder }: { game: GameDetails; view: GameView
                     <>
                         {loadingVersion && (
                             <p className="bd-visually-hidden" role="status">
-                                {strings.detail.updating}
+                                {detailStrings.updating}
                             </p>
                         )}
                         {overview}

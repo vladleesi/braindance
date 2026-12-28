@@ -149,9 +149,7 @@ class AuthRemote(
     ): CodeSentResponse =
         call {
             httpClient
-                .post(
-                    AuthEndpoints.EMAIL_SIGN_UP,
-                ) { jsonBody(SignUpRequest(email, password)) }
+                .post(AuthEndpoints.EMAIL_SIGN_UP) { jsonBody(SignUpRequest(email, password)) }
                 .body()
         }
 

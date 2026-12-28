@@ -127,9 +127,7 @@ private class BridgedCredentials(
         val bridge = bridge?.takeIf { supportsPasskeys } ?: throw AuthException(AuthProblem.Unsupported)
         return suspendCancellableCoroutine { continuation ->
             start(bridge) { json, error ->
-                if (json !=
-                    null
-                ) {
+                if (json != null) {
                     continuation.resume(json)
                 } else {
                     continuation.resumeWithException(deviceFailure("Passkey", problemFor(error)))

@@ -80,9 +80,7 @@ class CursorExpiredTest {
             val base = harness.backend.count("GET changes")
             harness.backend.script =
                 { route, index ->
-                    if (route == "GET changes" &&
-                        index == base + 1
-                    ) {
+                    if (route == "GET changes" && index == base + 1) {
                         Scripted.Status(400, "invalid_cursor")
                     } else {
                         null

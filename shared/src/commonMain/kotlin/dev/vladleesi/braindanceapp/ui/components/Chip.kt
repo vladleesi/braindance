@@ -21,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.semantics.Role
@@ -33,6 +34,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.CornerShapes
 import dev.vladleesi.braindanceapp.ui.style.Dimens
@@ -48,6 +50,7 @@ import dev.vladleesi.braindanceapp.utils.isFocusVisible
 import dev.vladleesi.braindanceapp.utils.placeholder
 
 // Desktop chips pad 18 dp at the sides; phones 16 dp.
+private val CountSize = 15.sp
 private val SelectionIconSize = 16.dp
 
 /** A selectable control, or a static outlined label when there is no action. */
@@ -62,6 +65,7 @@ fun Chip(
     placeholder: Boolean = false,
     count: Int? = null,
     minHeight: Dp = Dimens.touchMin,
+    trailingIcon: ImageVector? = null,
 ) {
     val isSelected = selected == true
     if (onClick == null && !isSelected && !placeholder) {
@@ -106,9 +110,7 @@ fun Chip(
                 .then(interaction)
                 .pointerHoverIcon(if (pressable) PointerIcon.Hand else PointerIcon.Default)
                 .then(
-                    if (accessibleText ==
-                        null
-                    ) {
+                    if (accessibleText == null) {
                         Modifier
                     } else {
                         Modifier.semantics { contentDescription = accessibleText }
@@ -130,9 +132,12 @@ fun Chip(
         if (count != null) {
             Text(
                 text = count.toString(),
-                style = productType.label,
+                style = productType.numeral(CountSize),
                 color = if (isSelected) contentColor else textMuted,
             )
+        }
+        trailingIcon?.let { icon ->
+            Icon(icon, contentDescription = null, tint = contentColor, modifier = Modifier.size(SelectionIconSize))
         }
     }
 }

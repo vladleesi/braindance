@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
-// Owner 2026-12-25 (the design changes on Home, About and Page not found): the poster headline as each page's one h1,
-// the last scene and its button, and the new page not found beside the error pages that stay as they were.
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { DetailPhase, ErrorKind, LoadStatus } from "braindance";
 import { describe, expect, it, vi } from "vitest";
 import { aboutStrings as text } from "../components/about/aboutStrings";
+// Owner 2026-12-25 (the design changes on Home, About and Page not found): the poster headline as each page's one h1,
+// the last scene and its button, and the new page not found beside the error pages that stay as they were.
+import { homeStrings } from "../components/browse/heroModel";
 import { strings } from "../strings";
 import { type FakeApp, fakeApp, game, gameView, homeView, igdbCover, sessionView, shelf } from "../testing/fakes";
 import { media } from "../testing/media";
@@ -24,7 +25,7 @@ function showHome(fake: FakeApp) {
 }
 
 const SENTENCES = [
-    ["Home", "/", strings.home.title, strings.home.titleLines],
+    ["Home", "/", homeStrings.title, homeStrings.titleLines],
     ["About", "/about", text.heroTitleLines.join(" "), text.heroTitleLines],
 ] as const;
 
@@ -44,7 +45,7 @@ describe("The poster headline", () => {
     }
 
     it("breaks each page's lines by hand without changing the words the apps share", () => {
-        expect(strings.home.titleLines.join(" ")).toBe(strings.home.title);
+        expect(homeStrings.titleLines.join(" ")).toBe(homeStrings.title);
     });
 
     it("gives the last line the echo and no other line", async () => {

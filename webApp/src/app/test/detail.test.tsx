@@ -17,7 +17,14 @@ import {
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "../App";
 import { cardSizes, eventDate } from "../components/browse/cards";
-import { eventStrings, gameStrings, giveawayStrings, mediaStrings } from "../components/detail/detailStrings";
+import { shareStrings } from "../components/browse/share";
+import {
+    detailStrings,
+    eventStrings,
+    gameStrings,
+    giveawayStrings,
+    mediaStrings,
+} from "../components/detail/detailStrings";
 import { libraryStrings } from "../components/library/libraryStrings";
 import { Router } from "../router/router";
 import { strings } from "../strings";
@@ -67,7 +74,7 @@ async function renderLoading(path: string, fake: FakeApp) {
     window.history.replaceState(null, "", path);
     const router = new Router(fake.app.routes, window, "/", null);
     render(<App app={fake.app} router={router} />);
-    await screen.findByText(strings.detail.loading);
+    await screen.findByText(detailStrings.loading);
     return router;
 }
 
@@ -114,7 +121,7 @@ describe("Game page", () => {
         await userEvent.click(share);
         expect(share.getAttribute("aria-expanded")).toBe("true");
         const menu = document.getElementById(share.getAttribute("aria-controls") ?? "") as HTMLElement;
-        const message = encodeURIComponent(strings.shareMessage("Phantom Blade Zero")).replaceAll("'", "%27");
+        const message = encodeURIComponent(shareStrings.message("Phantom Blade Zero")).replaceAll("'", "%27");
         expect(within(menu).getByRole("link", { name: /Email/ }).getAttribute("href")).toBe(
             `mailto:?subject=${message}&body=https%3A%2F%2Fapp.test%2Fgames%2F42`,
         );
@@ -124,7 +131,7 @@ describe("Game page", () => {
         expect(document.activeElement).toBe(share);
 
         await userEvent.click(share);
-        await userEvent.click(screen.getByRole("button", { name: strings.copyLink }));
+        await userEvent.click(screen.getByRole("button", { name: shareStrings.copyLink }));
         expect(writeText).toHaveBeenCalledWith("https://app.test/games/42");
         expect(share.getAttribute("aria-expanded")).toBe("false");
         vi.unstubAllEnvs();
@@ -140,7 +147,7 @@ describe("Game page", () => {
         const share = screen.getByRole("button", { name: "Share Phantom Blade Zero" });
         await userEvent.click(share);
         expect(sheet).toHaveBeenCalledWith({
-            title: strings.shareMessage("Phantom Blade Zero"),
+            title: shareStrings.message("Phantom Blade Zero"),
             url: "https://app.test/games/42",
         });
         expect(share.getAttribute("aria-expanded")).toBe("false");
@@ -161,7 +168,7 @@ describe("Game page", () => {
         expect(sheet).toHaveBeenCalled();
         expect(share.getAttribute("aria-expanded")).toBe("false");
         expect(writeText).not.toHaveBeenCalled();
-        expect(screen.queryByRole("status", { name: strings.linkCopied })).toBeNull();
+        expect(screen.queryByRole("status", { name: shareStrings.linkCopied })).toBeNull();
         vi.unstubAllEnvs();
     });
 
@@ -381,7 +388,7 @@ describe("Game page", () => {
         expect(shimmer()).toBeFalsy();
         act(() => vi.advanceTimersByTime(150));
         expect(busy()).toBeTruthy();
-        expect(screen.getByText(strings.detail.updating)).toBeTruthy();
+        expect(screen.getByText(detailStrings.updating)).toBeTruthy();
         expect(shimmer()).toBeTruthy();
 
         // Once it shows, the shimmer stays long enough to be seen, even if the version arrives right after.
@@ -405,7 +412,7 @@ describe("Game page", () => {
         act(() => vi.advanceTimersByTime(1000));
         expect(document.querySelector('.bd-detail-body[aria-busy="true"]')).toBeFalsy();
         expect(document.querySelector(".bd-detail-page--switching")).toBeFalsy();
-        expect(screen.queryByText(strings.detail.updating)).toBeNull();
+        expect(screen.queryByText(detailStrings.updating)).toBeNull();
         vi.useRealTimers();
     });
 
@@ -1022,7 +1029,7 @@ describe("Giveaway page", () => {
         startWith(fake, "openGiveaway", giveawayView(DetailPhase.Ready, giveawayPage()));
         await renderApp("/giveaway/7", fake);
         await userEvent.click(screen.getByRole("button", { name: "Share this giveaway" }));
-        await userEvent.click(screen.getByRole("button", { name: strings.copyLink }));
+        await userEvent.click(screen.getByRole("button", { name: shareStrings.copyLink }));
         expect(writeText).toHaveBeenCalledWith("https://app.test/giveaway/7");
     });
 

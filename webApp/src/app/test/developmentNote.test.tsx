@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
-// The WebHome boards' note under the banner: the app is still being built, and the Android alpha is open. It can be
-// closed, and it stays closed until the build's stage changes. The rules are in the phase 2 spec, P2.9 to P2.12.
 import { act, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { LoadStatus } from "braindance";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createPreferences } from "../bridge/preferences";
 import { developmentNoteStrings, developmentStage } from "../components/browse/developmentNoteStrings";
+// The WebHome boards' note under the banner: the app is still being built, and the Android alpha is open. It can be
+// closed, and it stays closed until the build's stage changes. The rules are in the phase 2 spec, P2.9 to P2.12.
+import { homeStrings } from "../components/browse/heroModel";
 import { strings } from "../strings";
 import { fakeApp, game, homeView, igdbCover, shelf } from "../testing/fakes";
 import { media } from "../testing/media";
@@ -154,7 +155,7 @@ describe("The development note", () => {
             close.focus();
             focus.mockClear();
             await userEvent.click(close);
-            const heading = screen.getByRole("heading", { level: 1, name: strings.home.title });
+            const heading = screen.getByRole("heading", { level: 1, name: homeStrings.title });
             expect(document.activeElement).toBe(heading);
             const onHeading = focus.mock.instances.indexOf(heading);
             expect(focus.mock.calls[onHeading]?.[0]).toEqual({ preventScroll: true });
@@ -170,12 +171,12 @@ describe("The development note", () => {
                 } as never),
             );
             await userEvent.click(screen.getByRole("button", { name: developmentNoteStrings.hide }));
-            expect(document.activeElement).toBe(screen.getByRole("heading", { level: 1, name: strings.home.title }));
+            expect(document.activeElement).toBe(screen.getByRole("heading", { level: 1, name: homeStrings.title }));
         });
 
         it("keeps focus on the heading when the covers arrive after it was closed", async () => {
             const { fake } = await showHome();
-            const heading = screen.getByRole("heading", { level: 1, name: strings.home.title });
+            const heading = screen.getByRole("heading", { level: 1, name: homeStrings.title });
             await userEvent.click(screen.getByRole("button", { name: developmentNoteStrings.hide }));
             act(() =>
                 fake.homes[fake.homes.length - 1]?.state.set({
@@ -183,7 +184,7 @@ describe("The development note", () => {
                     popular: shelf(LoadStatus.Ready, [game(1, "Alpha", null, null, igdbCover("c1"))]),
                 } as never),
             );
-            expect(screen.getByRole("heading", { level: 1, name: strings.home.title })).toBe(heading);
+            expect(screen.getByRole("heading", { level: 1, name: homeStrings.title })).toBe(heading);
             expect(document.activeElement).toBe(heading);
         });
 

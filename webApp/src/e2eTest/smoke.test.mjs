@@ -322,6 +322,7 @@ describe(`web app in ${mode} mode`, () => {
     readyMadeBannerJourney();
     developmentNoteJourney();
     pictureJourney();
+    trustedTypesJourney();
     libraryGuestJourney();
     libraryGuestHeadJourney();
     if (mode === "fixtures") {
@@ -1284,12 +1285,31 @@ function pictureJourney() {
         async (page) => {
             await page.open("/");
             const [plain, wrapped] = await page.evaluate(`(() => {
-                const image = '<img class="bd-picture-box" alt="" width="40" height="40">';
-                const source = '<source media="not all" srcset="unused.png 1w" sizes="40px">';
-                const rows = [image, '<picture class="bd-picture">' + source + image + '</picture>'].map((html) => {
+                // Built with DOM calls: the page may refuse markup text under Trusted Types.
+                const image = () => {
+                    const img = document.createElement('img');
+                    img.className = 'bd-picture-box';
+                    img.alt = '';
+                    img.width = 40;
+                    img.height = 40;
+                    return img;
+                };
+                const picture = () => {
+                    const wrapper = document.createElement('picture');
+                    wrapper.className = 'bd-picture';
+                    const source = document.createElement('source');
+                    source.media = 'not all';
+                    source.srcset = 'unused.png 1w';
+                    source.sizes = '40px';
+                    wrapper.append(source, image());
+                    return wrapper;
+                };
+                const rows = [image, picture].map((make) => {
                     const row = document.createElement('div');
                     row.style.cssText = 'display: flex; gap: 16px; position: absolute; top: 0; left: 0';
-                    row.innerHTML = html + '<span>text</span>';
+                    const label = document.createElement('span');
+                    label.textContent = 'text';
+                    row.append(make(), label);
                     document.body.append(row);
                     const rect = row.querySelector('img').getBoundingClientRect();
                     const text = row.querySelector('span').getBoundingClientRect();
@@ -1299,6 +1319,32 @@ function pictureJourney() {
                 return rows;
             })()`);
             assert.deepEqual(wrapped, plain, "the wrapped image and its neighbour sit where the plain ones do");
+        },
+        { allowedErrors: mode === "offline" ? API_FAILURE : null },
+    );
+}
+
+/**
+ * Trusted Types are reported and not enforced. The page is served with the report-only header, and a place that hands
+ * text to `innerHTML` is recorded as a violation and still works. Every other journey fails on a violation, so this one
+ * is what shows that a missing header cannot pass as clean.
+ */
+function trustedTypesJourney() {
+    journey(
+        "T. Trusted Types are reported, so a violation is recorded, and nothing is blocked",
+        async (page) => {
+            await page.open("/");
+            const served = await fetch(base + "/");
+            assert.equal(served.headers.get("content-security-policy-report-only"), "require-trusted-types-for 'script'");
+            const text = await page.evaluate(`(() => {
+                const probe = document.createElement('div');
+                probe.innerHTML = '<b>shown anyway</b>';
+                return probe.textContent;
+            })()`);
+            assert.equal(text, "shown anyway", "the assignment is not blocked");
+            await page.waitFor("window.__violations.some((violation) => violation.startsWith('require-trusted-types-for'))");
+            // The violation was the point of this journey, so the invariants that follow must not count it.
+            await page.evaluate("window.__violations = []");
         },
         { allowedErrors: mode === "offline" ? API_FAILURE : null },
     );
@@ -2181,7 +2227,14 @@ function countingJourneys() {
             await page.clickButton("Allow analytics");
             await until(() => page.hits.length >= 1, "the first page view");
             const goto = async (path) => {
-                await page.evaluate(`document.body.insertAdjacentHTML('beforeend', '<a id="go" href="${path}">go</a>'); document.getElementById('go').click()`);
+                await page.evaluate(`(() => {
+                    const link = document.createElement('a');
+                    link.id = 'go';
+                    link.href = ${q(path)};
+                    link.textContent = 'go';
+                    document.body.append(link);
+                    document.getElementById('go').click();
+                })()`);
                 await page.settle(`location.pathname.toLowerCase() === ${q(path.toLowerCase())} && !!document.querySelector('h1')`);
             };
             const list = "/lists/3f2a1c4e-8b7d-4e21-9a55-0c1d2e3f4a51";

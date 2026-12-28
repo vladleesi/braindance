@@ -107,9 +107,7 @@ internal class LibraryReads(
             // The query asks for one row more than the page to know whether another page follows.
             val shown = rows.take(SqlBuilder.pageSizeOf(page))
             val next =
-                if (rows.size >
-                    shown.size
-                ) {
+                if (rows.size > shown.size) {
                     shown.lastOrNull()?.let { PageCursor.encode(sort, it.sort.num, it.sort.text, it.gameId) }
                 } else {
                     null
@@ -124,10 +122,7 @@ internal class LibraryReads(
                 LibraryGameFacts(
                     name = statement.getText(NAME),
                     coverUrl =
-                        if (statement.isNull(
-                                COVER,
-                            )
-                        ) {
+                        if (statement.isNull(COVER)) {
                             null
                         } else {
                             statement.getText(COVER).toCoverUrl(CoverSize.P_720)

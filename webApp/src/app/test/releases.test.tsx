@@ -4,6 +4,7 @@ import { act, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ThemeKind } from "../bridge/preferences";
+import { releasesStrings } from "../components/browse/releaseWeek";
 import { strings } from "../strings";
 import { fakeApp } from "../testing/fakes";
 import { media } from "../testing/media";
@@ -40,8 +41,8 @@ describe("The month buttons of Releases", () => {
             expect((button as HTMLButtonElement).disabled).toBe(false);
             expect(button.getAttribute("aria-label")).not.toMatch(/soon/i);
         }
-        expect(strings.releases.previousMonth).toBe("Previous month");
-        expect(strings.releases.nextMonth).toBe("Next month");
+        expect(releasesStrings.previousMonth).toBe("Previous month");
+        expect(releasesStrings.nextMonth).toBe("Next month");
     });
 
     it("move one month per press, and the week is the one that holds that month's first", async () => {
@@ -169,10 +170,10 @@ describe("The month buttons of Releases", () => {
 
     it("leave the filters' own words as they were, with their toast", async () => {
         await renderApp("/releases");
-        await userEvent.click(screen.getByRole("button", { name: strings.releases.wishlist }));
-        expect(document.querySelector(".bd-toast")?.textContent).toContain(strings.releases.filterComingSoon);
-        await userEvent.click(screen.getByRole("button", { name: strings.releases.filter }));
-        expect(document.querySelector(".bd-toast")?.textContent).toContain(strings.releases.filterComingSoon);
+        await userEvent.click(screen.getByRole("button", { name: releasesStrings.wishlist }));
+        expect(document.querySelector(".bd-toast")?.textContent).toContain(releasesStrings.filterComingSoon);
+        await userEvent.click(screen.getByRole("button", { name: releasesStrings.filter }));
+        expect(document.querySelector(".bd-toast")?.textContent).toContain(releasesStrings.filterComingSoon);
     });
 });
 
@@ -327,7 +328,7 @@ describe("The head of Releases and News", () => {
             within(tools)
                 .getAllByRole("button")
                 .map((button) => button.textContent),
-        ).toEqual([strings.releases.all, strings.releases.wishlist, strings.releases.events, strings.releases.filter]);
+        ).toEqual([releasesStrings.all, releasesStrings.wishlist, releasesStrings.events, releasesStrings.filter]);
     });
 
     it("is a kicker without buttons on News, and a live region on neither of its words", async () => {
@@ -355,7 +356,7 @@ describe("The head of Releases and News", () => {
         expect(bar.querySelector("h1")?.textContent).toBe(strings.pages.Releases);
         expect(bar.querySelector(".bd-tag--outline")?.textContent).toBe(strings.soon.comingSoon);
         // A phone's round button is named by its note, as every such button is.
-        expect(within(bar).getByRole("button", { name: strings.releases.filterComingSoon })).toBeTruthy();
+        expect(within(bar).getByRole("button", { name: releasesStrings.filterComingSoon })).toBeTruthy();
         expect(within(bar).getByRole("link", { name: strings.settings })).toBeTruthy();
         // The week, the filters, and then the panel follow, and the filters leave the title row.
         const page = document.querySelector("main .bd-planned") as HTMLElement;
@@ -385,8 +386,8 @@ describe("The panel of Releases and News", () => {
 
     it("is one title and one line beside BD, with no tag and no icon tile of its own", async () => {
         await renderApp("/releases");
-        expect(within(panel()).getByRole("heading", { level: 2 }).textContent).toBe(strings.releases.title);
-        expect(panel().textContent).toContain(strings.releases.description);
+        expect(within(panel()).getByRole("heading", { level: 2 }).textContent).toBe(releasesStrings.title);
+        expect(panel().textContent).toContain(releasesStrings.description);
         expect(panel().querySelector(".bd-tag, .bd-icon-tile")).toBeNull();
         expect(panel().querySelectorAll("img")).toHaveLength(1);
         expect(mascot().getAttribute("alt")).toBe("");

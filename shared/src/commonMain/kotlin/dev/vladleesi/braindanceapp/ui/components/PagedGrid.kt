@@ -73,8 +73,8 @@ data class PagedGridCardWidth(
         /** Game covers: three columns on phones; wider windows show larger covers, like the desktop Home grids. */
         val Games = PagedGridCardWidth(compact = 100.dp, large = 150.dp)
 
-        /** Landscape giveaway cards: two columns on phones. */
-        val Giveaways = PagedGridCardWidth(compact = 150.dp, large = 240.dp)
+        /** Landscape giveaway cards: one column on phones. */
+        val Giveaways = PagedGridCardWidth(compact = 272.dp, large = 272.dp)
     }
 }
 

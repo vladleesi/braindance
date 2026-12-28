@@ -47,6 +47,7 @@ import dev.vladleesi.braindanceapp.resources.share_profile_message
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.Dimens
 import dev.vladleesi.braindanceapp.ui.style.background
+import dev.vladleesi.braindanceapp.ui.style.control
 import dev.vladleesi.braindanceapp.ui.style.foreground
 import dev.vladleesi.braindanceapp.ui.style.overlayBlackWith70Alpha
 import dev.vladleesi.kmpsharekit.ShareKit
@@ -142,17 +143,16 @@ internal fun rememberShareAction(message: String): ShareAction {
 /**
  * The share button for [target]: it shares a short message with the content's link ([shareUrl]), or copies it where
  * there is no share sheet and shows a check mark for a moment. It belongs in a screen's top bar, not on cards or list
- * rows. It renders only when [visible], and not at all for content without a valid link. [backgroundColor] gives the
- * icon a circular backdrop, as over artwork, 44 dp inside the 48 dp touch target when [circle] is set.
+ * rows. It renders only when [visible], and not at all for content without a valid link. It is a round button in
+ * the bar's fill, or in [backgroundColor], as over artwork.
  */
 @Composable
 fun ShareButton(
     target: ShareTarget,
     modifier: Modifier = Modifier,
-    backgroundColor: Color = Color.Transparent,
+    backgroundColor: Color = control,
     visible: Boolean = true,
     iconColor: Color = foreground,
-    circle: Boolean = false,
 ) {
     if (!visible) return
     val webOrigin = LocalAppEndpoints.current.webOrigin
@@ -173,25 +173,17 @@ fun ShareButton(
             action.usesShareSheet -> stringResource(Res.string.share_content_description, target.name)
             else -> stringResource(Res.string.share_copy_link_description, target.name)
         }
-    val hasBackdrop = backgroundColor != Color.Transparent
-    val backdrop = if (hasBackdrop && !circle) Modifier.background(backgroundColor, CircleShape) else Modifier
     IconButton(
         onClick = { copied = action.share() == ShareResult.Copied },
         modifier =
             modifier
                 .pointerHoverIcon(PointerIcon.Hand)
-                .then(backdrop)
                 // Screen readers announce the change to "Link copied".
                 .semantics { liveRegion = LiveRegionMode.Polite },
     ) {
-        // With [circle] the backdrop is a 44 dp circle inside the button's 48 dp touch target.
+        // The circle is 44 dp inside the button's 48 dp touch target.
         Box(
-            modifier =
-                if (circle && hasBackdrop) {
-                    Modifier.size(Dimens.touchMin).background(backgroundColor, CircleShape)
-                } else {
-                    Modifier
-                },
+            modifier = Modifier.size(Dimens.touchMin).background(backgroundColor, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
             Icon(

@@ -22,8 +22,10 @@
         "discover_filter_release_date": {
             "note": "The Discover release date filter."
         },
+        "discover_filters_tag": {},
         "discover_genres_description": {},
         "discover_genres_title": {},
+        "discover_kicker": {},
         "discover_popular_all_time": {},
         "discover_recommendations_description": {},
         "discover_recommendations_title": {},
@@ -44,15 +46,10 @@
         "event_future": {},
         "event_live": {},
         "event_today": {},
+        "events_live_and_upcoming": {},
         "events_loading": {},
-        "expandable_text_read_more": {},
-        "expandable_text_show_less": {
-            "note": "A long description on a game page."
-        },
-        "game_kind_game": {},
-        "hero_fact_platforms": {
-            "note": "The facts of the game hero."
-        },
+        "events_none_live_or_upcoming": {},
+        "events_past": {},
         "home_events_title": {},
         "home_hero_eyebrow": {},
         "home_notifications_coming_soon": {},
@@ -90,10 +87,10 @@
         "library_notice_removed_from_wishlist": {},
         "library_notice_undo": {},
         "library_notice_view_list": {},
-        "library_picker_remove_wishlist": {},
         "library_picker_remove_from_list": {
             "note": "The picker's first row when it is opened from a game on one of your lists. The list's name."
         },
+        "library_picker_remove_wishlist": {},
         "library_status_backlog": {},
         "library_status_completed": {},
         "library_status_dropped": {},
@@ -102,6 +99,7 @@
         "library_status_wishlist": {
             "note": "The wishlist as a status in a notice."
         },
+        "list_free_right_now": {},
         "navigation_discover": {},
         "navigation_home": {},
         "navigation_library": {
@@ -114,6 +112,7 @@
         "news_category_saved": {},
         "news_feed_description": {},
         "news_feed_title": {},
+        "news_kicker": {},
         "news_sources_coming_soon": {},
         "profile_about_braindance": {
             "note": "The footer and the Profile row that open About."
@@ -169,17 +168,28 @@
         "profile_whats_new": {
             "note": "The account menu and the Profile row that open the changelog."
         },
-        "release_day_today": {},
-        "release_day_tomorrow": {},
+        "release_day_today": {
+            "note": "Today's date in Releases and in Home's week."
+        },
+        "release_day_tomorrow": {
+            "note": "Tomorrow's date in Home's week."
+        },
+        "releases_filter_all": {
+            "note": "The first filter of Releases."
+        },
         "releases_filter_coming_soon": {},
         "releases_filter_events": {},
         "releases_filter_wishlist": {
             "note": "The Releases filter."
         },
+        "releases_next_month": {},
+        "releases_previous_month": {},
         "releases_upcoming_description": {},
         "releases_upcoming_title": {},
         "settings_view_your_profile": {},
-        "settings_your_profile": {},
+        "settings_your_profile": {
+            "note": "The row and link to your own profile."
+        },
         "share_content_description": {},
         "share_link_copied": {},
         "terms_of_use": {},
@@ -216,9 +226,14 @@
         "event_fact_date": {},
         "event_fact_time": {},
         "event_games_title": {},
+        "event_open_stream": {},
         "event_time_your_zone": {},
         "event_unavailable": {},
         "event_watch": {},
+        "expandable_text_read_more": {},
+        "expandable_text_show_less": {
+            "note": "A long description on a game page."
+        },
         "game_details_add_to_collection": {
             "note": "The game page button."
         },
@@ -253,6 +268,7 @@
         "game_kind_expanded_game": {},
         "game_kind_expansion": {},
         "game_kind_fork": {},
+        "game_kind_game": {},
         "game_kind_mod": {},
         "game_kind_other": {},
         "game_kind_pack": {},
@@ -313,10 +329,16 @@
         "giveaway_details_platforms": {
             "note": "The facts of a giveaway page."
         },
+        "giveaway_details_price": {},
         "giveaway_details_screen_about": {},
         "giveaway_details_screen_get_giveaway": {},
         "giveaway_details_screen_instruction": {},
+        "giveaway_details_see_current": {},
+        "giveaway_details_title": {},
         "giveaway_details_view_on_gamerpower": {},
+        "hero_fact_platforms": {
+            "note": "The facts of the game hero."
+        },
         "library_hero_add_to_wishlist": {},
         "library_hero_failed": {},
         "overview_title": {},
@@ -481,6 +503,7 @@
         "auth_error_unsupported": {},
         "auth_forgot_password": {},
         "auth_hide_password": {},
+        "auth_kicker": {},
         "auth_no_account": {},
         "auth_not_now": {},
         "auth_or": {},
@@ -560,7 +583,9 @@
             "note": "A Library card of a game that is gone."
         },
         "library_card_unavailable_body": {},
-        "library_chip_all": {},
+        "library_chip_all": {
+            "note": "The Library's first status chip."
+        },
         "library_delete_body": {},
         "library_delete_title": {},
         "library_dialog_cancel": {
@@ -603,6 +628,7 @@
         "library_hero_in_collection": {},
         "library_hero_sign_in_tail": {},
         "library_hero_signed_out": {},
+        "library_kicker": {},
         "library_list_edit": {
             "note": "The edit list button on a list page."
         },
@@ -732,6 +758,7 @@
         "settings_display_name": {},
         "settings_display_name_invalid": {},
         "settings_guest_description": {},
+        "settings_kicker": {},
         "settings_lists": {
             "note": "The Lists row of Public profile. library_tab_lists names the Library's tab."
         },

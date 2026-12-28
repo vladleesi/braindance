@@ -1395,9 +1395,7 @@ class RemoteLibraryRepository(
             val change = if (wanted) 1 else -1
             lists =
                 lists.map {
-                    if (it.id ==
-                        key.listId
-                    ) {
+                    if (it.id == key.listId) {
                         it.copy(gameCount = (it.gameCount + change).coerceAtLeast(0))
                     } else {
                         it

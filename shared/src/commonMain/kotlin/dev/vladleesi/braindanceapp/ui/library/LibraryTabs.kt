@@ -35,6 +35,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.sp
 import dev.vladleesi.braindanceapp.data.library.LibraryStatus
 import dev.vladleesi.braindanceapp.navigation.routes.LibrarySection
 import dev.vladleesi.braindanceapp.resources.Res
@@ -58,6 +59,7 @@ import dev.vladleesi.braindanceapp.utils.isFocusVisible
 import dev.vladleesi.braindanceapp.utils.withThousandsSeparators
 import org.jetbrains.compose.resources.stringResource
 
+private val CountSize = 15.sp
 private const val PREVIEW_TOTAL = 1234
 private const val PREVIEW_WISHLIST = 12
 private const val PREVIEW_PLAYING = 3
@@ -108,9 +110,7 @@ internal fun LibraryTabs(
             val (start, width) = segments[selected] ?: return@LaunchedEffect
             scroll.animateScrollTo((start + width / 2 - viewportWidth / 2).toInt().coerceIn(0, scroll.maxValue))
         }
-        Row(
-            modifier = Modifier.horizontalScroll(scroll).selectableGroup().padding(Dimens.micro),
-        ) {
+        Row(modifier = Modifier.horizontalScroll(scroll).selectableGroup().padding(Dimens.micro)) {
             for (tab in LibraryTab.entries) {
                 val name = tab.label()
                 val count = counts[tab]
@@ -151,7 +151,7 @@ internal fun LibraryTabs(
                     if (count != null) {
                         Text(
                             text = count.withThousandsSeparators(),
-                            style = productType.meta,
+                            style = productType.numeral(CountSize),
                             color = if (isSelected) inverseText else textMuted,
                             maxLines = 1,
                         )

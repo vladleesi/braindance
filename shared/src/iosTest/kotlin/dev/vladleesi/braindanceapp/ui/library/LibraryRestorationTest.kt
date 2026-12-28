@@ -180,9 +180,7 @@ class LibraryRestorationTest {
             setContent {
                 kill.Survives {
                     harness.Around {
-                        Box(
-                            Modifier.requiredSize(PhoneWidth, 640.dp),
-                        ) { LibraryScreen(Modifier, utcParts(gated)) }
+                        Box(Modifier.requiredSize(PhoneWidth, 640.dp)) { LibraryScreen(Modifier, utcParts(gated)) }
                     }
                 }
             }

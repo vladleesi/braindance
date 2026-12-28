@@ -32,7 +32,13 @@ class StatusBarIconsTest {
                 BraindanceTheme {
                     CompositionLocalProvider(LocalStatusBarIcons provides icons) {
                         if (shown) {
-                            HeroTopAppBar(title = "Hades", shareTarget = null, onBack = {}, scrolledPx = { scrolled })
+                            HeroTopAppBar(
+                                title = "Hades",
+                                shareTarget = null,
+                                onBack = {},
+                                scrolledPx = { scrolled },
+                                overPicture = true,
+                            )
                         }
                     }
                 }

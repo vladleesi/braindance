@@ -10,7 +10,7 @@ import { Shelf } from "../components/browse/collections";
 import { DevelopmentNote } from "../components/browse/DevelopmentNote";
 import { developmentStage } from "../components/browse/developmentNoteStrings";
 import { HomeHero } from "../components/browse/HomeHero";
-import { type HomeHeroModel, homeHeroOf } from "../components/browse/heroModel";
+import { type HomeHeroModel, homeHeroOf, homeStrings } from "../components/browse/heroModel";
 import { usePhoneLayout } from "../components/browse/PageParts";
 import { ReleasingThisWeek } from "../components/browse/ReleasingThisWeek";
 import { LastScene } from "../components/ui/LastScene";
@@ -61,7 +61,7 @@ export default function HomePage(_: PageProps) {
     return (
         <div ref={page} className="bd-page bd-home">
             <p className="bd-visually-hidden" aria-live="polite">
-                {firstLoad ? strings.home.loading : ""}
+                {firstLoad ? homeStrings.loading : ""}
             </p>
             <HomeHero hero={hero} phone={phone} />
             {noteShown && <DevelopmentNote phone={phone} onHide={hideNote} />}
@@ -110,7 +110,7 @@ export default function HomePage(_: PageProps) {
                 {(game) => <GameCover game={game} sizes={cardSizes.shelfCoverSmall} showLabel={false} />}
             </Shelf>
             <Shelf
-                title={strings.home.latestGiveaways}
+                title={homeStrings.latestGiveaways}
                 seeAll={routes.list(ListKind.Giveaways)}
                 status={view.giveaways.status}
                 error={view.giveaways.error}
@@ -140,7 +140,7 @@ export default function HomePage(_: PageProps) {
             {!phone && (
                 <section className="bd-on-the-way" aria-labelledby="bd-on-the-way">
                     <h2 id="bd-on-the-way" className="bd-section-header__title">
-                        {strings.home.onTheWay}
+                        {homeStrings.onTheWay}
                     </h2>
                     <ul className="bd-on-the-way__grid">
                         <OnTheWayCard

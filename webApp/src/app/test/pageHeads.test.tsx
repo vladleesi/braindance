@@ -3,6 +3,7 @@
 import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import { ErrorKind, EventStatusKey, ListKind, LoadStatus, MoreKind, SearchPhase, UserListPhase } from "braindance";
 import { describe, expect, it } from "vitest";
+import { eventsStrings } from "../components/browse/groupEvents";
 import { Count } from "../components/ui/Count";
 import { strings } from "../strings";
 import { getCount } from "../testing/counts";
@@ -281,21 +282,21 @@ describe("The events' section counts", () => {
             ),
         );
         // The heading's name is its words alone.
-        expect(screen.getByRole("heading", { level: 2, name: strings.events.liveAndUpcoming })).toBeTruthy();
-        const current = sectionCount(strings.events.liveAndUpcoming) as HTMLElement;
+        expect(screen.getByRole("heading", { level: 2, name: eventsStrings.liveAndUpcoming })).toBeTruthy();
+        const current = sectionCount(eventsStrings.liveAndUpcoming) as HTMLElement;
         expect(current.querySelector(".bd-numeral")?.textContent).toBe("2");
         expect(current.textContent).toBe("2 events");
         expect(current.querySelector(".bd-visually-hidden")?.textContent).toBe(" events");
-        expect(sectionCount(strings.events.past)?.textContent).toBe("1 event");
+        expect(sectionCount(eventsStrings.past)?.textContent).toBe("1 event");
     });
 
     it("shows no number for a section with no events, only today's sentence", async () => {
         const fake = fakeApp();
         await renderApp("/events", fake);
         act(() => fake.eventLists[0]?.state.set(eventsView(LoadStatus.Ready, [eventCard(3, EventStatusKey.Ended)])));
-        expect(sectionCount(strings.events.liveAndUpcoming)).toBeNull();
-        expect(main().getByText(strings.events.noLiveOrUpcoming)).toBeTruthy();
-        expect(sectionCount(strings.events.past)?.textContent).toBe("1 event");
+        expect(sectionCount(eventsStrings.liveAndUpcoming)).toBeNull();
+        expect(main().getByText(eventsStrings.noLiveOrUpcoming)).toBeTruthy();
+        expect(sectionCount(eventsStrings.past)?.textContent).toBe("1 event");
     });
 
     it("gives a phone the way back under the Back bar", async () => {

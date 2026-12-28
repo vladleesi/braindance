@@ -114,9 +114,8 @@ class AddedDateZonesTest : ViewModelTest() {
             Zones.associate {
                 it.label to
                     addedAt
-                        .dayIn(
-                            it.zone,
-                        ).formatDateOmittingThisYear(LastNoonOf2026.dayIn(it.zone))
+                        .dayIn(it.zone)
+                        .formatDateOmittingThisYear(LastNoonOf2026.dayIn(it.zone))
             }
         assertEquals(
             mapOf(

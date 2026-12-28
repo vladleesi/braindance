@@ -112,7 +112,7 @@ or distribution.
 ## Code style
 
 - Follow `.editorconfig`: four-space indentation, 120-character lines, and trailing commas. `./gradlew ktlintFormat
-  detekt` applies and checks most rules.
+  detekt` applies and checks most rules. ktlint does not join a call's only argument with its line, so do it by hand.
 - Use explicit imports and short names instead of fully qualified ones; use import aliases for name conflicts.
 - Name every parameter, property, local, and lambda parameter for the value it holds, so a reader can tell its type
   and role from the name alone. A view model parameter is `viewModel` when a function takes one. When it takes several,
@@ -215,10 +215,12 @@ default content color.
 | `SurfaceCard`, `SurfaceTile` | `components/Surfaces.kt` | Containers: cards and panels, and compact tiles |
 | `LinkRow`, `LinkDivider` | `components/LinkRow.kt` | Rows of links on a card, such as Profile's links |
 | `GameLinks` | `game/GameLinks.kt` | A compact panel for a game's stores, websites, and social links |
-| `Tag`, `ComingSoonLabel`, `ComingSoonCard` | `components/Tag.kt`, `ComingSoon.kt` | Status labels and placeholders for planned features |
-| `SlantedTag` | `components/SlantedTag.kt` | A game hero's status tags, such as "Early access" or "Adult": a slanted outlined parallelogram on Ink |
+| `Tag` | `components/Tag.kt` | The slanted label for every state, kind and rank, in a `TagTone` and a `TagSize` |
+| `RunningHead`, `PageHead`, `PageAbove` | `components/` | The strap line over a page: a kicker, or the way back to the page above |
+| `CountHeading`, `CountText` | `components/` | A number as an italic numeral beside its title or its word |
+| `PlannedPage`, `PlannedPanel`, `ComingSoonAction` | `components/PlannedPage.kt`, `PlannedPanel.kt`, `ComingSoon.kt` | Placeholders for planned features |
+| `PosterHeading`, `LastScene`, `Mascot` | `components/` | Home's headline, its closing panel, and BD |
 | `MorePill` | `components/MorePill.kt` | The outlined "+N more" and "Show less" pill of a game hero's lists line (24 dp) and editions (40 dp on phones, 36 dp from a tablet up). Platforms draw their own inline pill in `PlatformFact` |
-| `StatusBadge` | `components/StatusBadge.kt` | A neutral outlined status: the "Coming soon" labels and Profile's version status |
 | `CardCover`, `CarouselSection` | `components/` | Game covers and horizontal rows of them |
 | `MediaGallery`, `MediaViewer`, `MediaGalleryState` | `components/media/` | A game's videos and screenshots: a preview, thumbnails, and the full-screen viewer |
 | `ShareButton` | `components/Share.kt` | Sharing a game, giveaway, event, or list; see [sharing](#sharing) |
@@ -280,12 +282,11 @@ footer, and phone bars follow the [product design guide](design/README.md). The 
   clear and fills with the page title as the content scrolls under it. Loading and error states use the same Back
   position. On dark backgrounds, Back uses a stronger light ripple clipped to the circle.
 - The status bar has no background on Android or iOS: every screen draws under it, and a hero's art reaches the top
-  of the screen. Its icons follow the theme, except over dark art. `HeroTopAppBar` asks for light icons with
+  of the screen. Its icons follow the theme, except over a picture. `HeroTopAppBar` asks for light icons with
   `LightStatusBarIcons` until its bar is half full, and the hosts color the icons as `BraindanceApp` tells them.
-- Heroes with artwork (game and giveaway pages) leave a band of it between the bar and their content: 16 dp on phones
-  and 32 dp on large screens. The game's picture is the smallest IGDB size that fills its band in the screen's own
+- The game's picture is the smallest IGDB size that fills its band in the screen's own
   pixels, up to 1080p (`BackdropImage.urlFor`, `heroPictureWidth`), on phones too, where it shows in full color. The
-  artwork moves with a parallax as the page scrolls (`HeroBackdrop`), shifted while drawing, so scrolling never
+  artwork moves with a parallax as the page scrolls (`GameHeroPicture`), shifted while drawing, so scrolling never
   recomposes. Decorative motion like this stays still when the system asks for less motion (`prefersReducedMotion()`).
 - Discover's search (`SearchQueryState`) is held by `NavigationScaffold` and provided as `LocalSearchQuery`, so the
   typed text outlives Discover's screen. `Navigator.openSearch`, which every search button calls, opens Discover and
@@ -688,9 +689,11 @@ web command with the Node.js the Kotlin plugin downloads (`webApp/build.gradle.k
   settings pages and Home's Releasing this week, so those words load with their pages. Never edit a generated file. A
   web-only word stays in `strings.ts` or beside its pages: `components/detail/detailStrings.ts`,
   `components/auth/authStrings.ts`, `components/library/libraryStrings.ts`, `components/settings/settingsStrings.ts`,
-  or `components/browse/releasingThisWeekStrings.ts`. Take a key from the surface the web shows it on, not by its
-  words: a key whose words another string also has needs a `note` in the manifest saying which surface it is for, and
-  a generic word with no key of its own, such as Close or Loading, is recorded under `webOnly` with the reason.
+  `components/browse/releasingThisWeekStrings.ts`, or the module that uses it, as the cards' words in
+  `components/browse/formatting.ts`. Only words the shell shows belong in `strings.ts`, since every visit loads it. Take
+  a key from the surface the web shows it on, not by its words: a key whose words another string also has needs a `note`
+  in the manifest saying which surface it is for, and a generic word with no key of its own, such as Close or Loading,
+  is recorded under `webOnly` with the reason.
 - **Startup:** `startBraindance` runs once per page (`bridge/start.ts`). It checks the build's settings, starts the
   Kotlin graph, and takes a sign-in return marker from the address before the router reads it. A second start would
   share the first one's HTTP client, so hot reload keeps the started app on the page.

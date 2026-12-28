@@ -25,7 +25,7 @@ describe("Notifications and feedback", () => {
         expect(region.textContent).not.toContain(strings.notifications);
     });
 
-    it("keeps an action toast for six seconds, and holds any toast while the pointer or focus is on it", async () => {
+    it("keeps an action toast for ten seconds, and holds any toast while the pointer or focus is on it", async () => {
         const fake = fakeApp();
         await renderApp("/", fake);
         vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
@@ -37,7 +37,7 @@ describe("Notifications and feedback", () => {
         act(() => vi.advanceTimersByTime(60000));
         expect(region.textContent).toContain("Added to Playing");
         fireEvent.pointerLeave(region);
-        act(() => vi.advanceTimersByTime(5999));
+        act(() => vi.advanceTimersByTime(9999));
         expect(region.textContent).toContain("Added to Playing");
         act(() => vi.advanceTimersByTime(1));
         expect(region.textContent).not.toContain("Added to Playing");
@@ -62,7 +62,7 @@ describe("Notifications and feedback", () => {
         });
         act(() => fake.notices.state.set(noticeView({ id: 8 })));
         const region = screen.getByRole("status");
-        act(() => vi.advanceTimersByTime(5999));
+        act(() => vi.advanceTimersByTime(9999));
         expect(region.textContent).toContain("Added to Playing");
         act(() => vi.advanceTimersByTime(1));
         expect(region.textContent, "gone under the dialog").not.toContain("Added to Playing");
@@ -89,7 +89,7 @@ describe("Notifications and feedback", () => {
         expect(region.textContent).not.toContain("Added to Playing");
         act(() => fake.notices.state.set(noticeView({ id: 10, status: { name: "Backlog" } })));
         expect(region.textContent).toContain("Added to Backlog");
-        act(() => vi.advanceTimersByTime(6000));
+        act(() => vi.advanceTimersByTime(10_000));
         expect(region.textContent, "the next toast still leaves").not.toContain("Added to Backlog");
     });
 

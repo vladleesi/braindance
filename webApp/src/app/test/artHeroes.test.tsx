@@ -5,6 +5,7 @@ import userEvent from "@testing-library/user-event";
 import type { EventCard } from "braindance";
 import { DetailPhase, EventPhase, EventStatusKey, GiveawayEndingKind } from "braindance";
 import { describe, expect, it, vi } from "vitest";
+import { cardStrings } from "../components/browse/formatting";
 import { HeroSkeleton } from "../components/detail/DetailParts";
 import { eventStrings, giveawayStrings } from "../components/detail/detailStrings";
 import { strings } from "../strings";
@@ -215,7 +216,7 @@ describe("A giveaway's tags", () => {
     it("are a yellow Ends tomorrow and then the kind, and never Free", async () => {
         await openGiveaway({ daysLeft: 1 });
         expect(tags()).toEqual([
-            { text: strings.endsTomorrow, tone: "yellow" },
+            { text: cardStrings.endsTomorrow, tone: "yellow" },
             { text: "Game", tone: "outline" },
         ]);
         expect(

@@ -5,6 +5,29 @@ what changed.
 History begins with the introduction of shared version tracking in `version.xcconfig`.
 The Braindance API is versioned and released separately.
 
+## Unreleased
+
+**The new look comes to Android and iOS.** The apps now match the web app, in both themes.
+
+### Android and iOS
+
+- Home opens with new games to discover, and shows how many games come out this week, how many giveaways are free, and
+  how many events are live.
+- Game, giveaway, and event pages follow the light or dark theme, with the picture in full color at the top.
+- Tap Wishlist on a game's page to add it or take it off right there.
+- An event without a picture shows its date, and an upcoming event has a link to its stream.
+- Giveaways show how many days are left, and one that has ended leads to the current ones.
+- The line above a page's title says where you are. On a list or a settings page, tap it to go back.
+
+### Web
+
+- On phones, Back now closes an open menu or window instead of leaving the page.
+- Undo stays on screen for 10 seconds, so there is more time to press it.
+
+### Android, iOS, and Web
+
+- A game's page shows its first release date. It could show the date of a later version, or only the year.
+
 ## 0.41.1 — 2026-12-27
 
 Zoom into screenshots, and fixes for the web app on phones.

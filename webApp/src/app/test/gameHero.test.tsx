@@ -4,7 +4,8 @@ import { act, cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { DetailPhase } from "braindance";
 import { describe, expect, it, vi } from "vitest";
-import { gameStrings, mediaStrings } from "../components/detail/detailStrings";
+import { shareStrings } from "../components/browse/share";
+import { detailStrings, gameStrings, mediaStrings } from "../components/detail/detailStrings";
 import { libraryStrings } from "../components/library/libraryStrings";
 import { strings } from "../strings";
 import { type FakeApp, fakeApp, gamePage, gameView } from "../testing/fakes";
@@ -104,7 +105,7 @@ describe("A game's hero", () => {
         it("shows three by name after a visually hidden label, then +2 more, which opens the rest in place", async () => {
             await openGame({ platformNames: many });
             const line = document.querySelector(".bd-game-platforms") as HTMLElement;
-            expect(line.querySelector(".bd-visually-hidden")?.textContent).toBe(`${strings.detail.platforms}: `);
+            expect(line.querySelector(".bd-visually-hidden")?.textContent).toBe(`${detailStrings.platforms}: `);
             expect(line.textContent).toContain("PC, PlayStation 5, Xbox Series X|S");
             expect(line.textContent).not.toContain("PlayStation 4");
             const more = within(line).getByRole("button", { name: words.morePlatforms(2) });
@@ -200,7 +201,7 @@ describe("A game's hero", () => {
                     ".bd-game-row__pills > a, .bd-game-row__pills > button, .bd-game-row__pills .bd-share button",
                 ),
             ];
-            expect(pills.at(-1)?.getAttribute("aria-label")).toBe(strings.detail.shareThis("Phantom Blade Zero"));
+            expect(pills.at(-1)?.getAttribute("aria-label")).toBe(shareStrings.shareThis("Phantom Blade Zero"));
             expect(document.querySelector(".bd-game-top")).toBeNull();
         });
 

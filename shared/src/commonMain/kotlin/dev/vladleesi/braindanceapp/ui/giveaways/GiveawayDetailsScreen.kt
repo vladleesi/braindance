@@ -24,6 +24,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.vladleesi.braindanceapp.navigation.LocalNavigator
 import dev.vladleesi.braindanceapp.navigation.ShareTarget
+import dev.vladleesi.braindanceapp.navigation.routes.Compilation
+import dev.vladleesi.braindanceapp.navigation.routes.CompilationRoute
 import dev.vladleesi.braindanceapp.resources.Res
 import dev.vladleesi.braindanceapp.resources.giveaway_details_not_found
 import dev.vladleesi.braindanceapp.resources.giveaway_details_screen_about
@@ -65,21 +67,21 @@ fun GiveawayDetailsScreen(
 
     when (val currentState = state) {
         is GiveawayDetailsState.Error ->
-            BackOnlyFrame(onBack = navigator::goBack, modifier = modifier, onHero = true) { content ->
+            BackOnlyFrame(onBack = navigator::goBack, modifier = modifier) { content ->
                 ErrorScreen(errorMessage = currentState.error.userMessage(), modifier = content) {
                     viewModel.refresh()
                 }
             }
 
         GiveawayDetailsState.NotFound ->
-            BackOnlyFrame(onBack = navigator::goBack, modifier = modifier, onHero = true) { content ->
+            BackOnlyFrame(onBack = navigator::goBack, modifier = modifier) { content ->
                 ErrorScreen(errorMessage = stringResource(Res.string.giveaway_details_not_found), modifier = content) {
                     viewModel.refresh()
                 }
             }
 
         GiveawayDetailsState.Loading ->
-            BackOnlyFrame(onBack = navigator::goBack, modifier = modifier, onHero = true) { content ->
+            BackOnlyFrame(onBack = navigator::goBack, modifier = modifier) { content ->
                 GlobalLoading(modifier = content)
             }
 
@@ -89,12 +91,13 @@ fun GiveawayDetailsScreen(
                 state = currentState,
                 modifier = modifier,
                 onBackButtonPressed = { navigator.goBack() },
+                onSeeCurrent = { navigator.navigate(CompilationRoute(Compilation.Giveaways)) },
             )
     }
 }
 
 /**
- * The loaded giveaway [id]: a hero over its artwork with the action that opens it, then its facts, description, and
+ * The loaded giveaway [id]: a hero with its image and the action that opens it, then its facts, description, and
  * claim steps, and a link to its page on GamerPower. Wide windows put the facts in a panel beside the text. Its top
  * bar offers Share.
  */
@@ -104,6 +107,7 @@ fun GiveawayDetailsScreen(
     state: GiveawayDetailsState.Success,
     modifier: Modifier,
     onBackButtonPressed: (() -> Unit),
+    onSeeCurrent: () -> Unit,
     uriHandler: UriHandler = LocalUriHandler.current,
 ) {
     val details = state.giveawayDetails
@@ -123,10 +127,7 @@ fun GiveawayDetailsScreen(
                     details = details,
                     expanded = contentWidth >= HeroBesideImageMinWidth,
                     onGetGiveaway = details.openUrl?.let { url -> { uriHandler.openExternalUrl(url) } },
-                    // The hero is the first item, so its scroll offset is how far it has moved.
-                    scrolledPx = {
-                        if (lazyListState.firstVisibleItemIndex == 0) lazyListState.firstVisibleItemScrollOffset else 0
-                    },
+                    onSeeCurrent = onSeeCurrent,
                 )
             }
             item(key = BODY_KEY) {
@@ -183,7 +184,11 @@ private fun GiveawayBody(
                 platformNames = details.platformNames,
             )
         }
-    val source = @Composable { onOpenSource?.let { onClick -> GiveawaySourceButton(onClick = onClick) } }
+    val source = @Composable {
+        onOpenSource?.let { onClick ->
+            GiveawaySourceButton(onClick = onClick, modifier = Modifier.fillMaxWidth())
+        }
+    }
     if (withSidePanel) {
         SupportingPaneLayout(
             main = { GiveawayText(details = details, modifier = Modifier.widthIn(max = Dimens.readableTextWidth)) },

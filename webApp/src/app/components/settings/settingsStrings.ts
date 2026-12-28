@@ -14,6 +14,7 @@ import {
     settingsDisplayName,
     settingsDisplayNameInvalid,
     settingsGuestDescription,
+    settingsKicker,
     settingsLists,
     settingsListsDetail,
     settingsManageInLibrary,
@@ -55,7 +56,7 @@ import {
 
 export const settingsStrings = {
     /** The running head of Settings and of each of its parts on a computer, and of the phone's list of parts. */
-    kicker: "Your account and the app",
+    kicker: settingsKicker,
     sections: "Settings sections",
     account: accountTitle,
     publicProfile: settingsPublicProfile,

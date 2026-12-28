@@ -82,9 +82,7 @@ private fun MockRequestHandleScope.respondProfileError(
     retryAfter: String? = null,
 ): HttpResponseData {
     val headers =
-        if (retryAfter ==
-            null
-        ) {
+        if (retryAfter == null) {
             jsonHeaders
         } else {
             headersOf(

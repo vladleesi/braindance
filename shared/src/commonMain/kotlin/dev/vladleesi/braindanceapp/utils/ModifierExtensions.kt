@@ -43,6 +43,7 @@ import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
@@ -246,6 +247,21 @@ private class SmoothResizeNode :
         return layout(placeable.width, shown) { placeable.place(0, 0) }
     }
 }
+
+/**
+ * Gives one line of text [size] tall letters a box of [lineHeight] times that size, with the letters in its middle, as
+ * CSS does. A line height below the font's own height does not shrink a text of one line, so the text is measured
+ * without the parent's height limit: in the space left for the line it would be pushed down and cut.
+ */
+internal fun Modifier.lineBox(
+    size: TextUnit,
+    lineHeight: Float,
+): Modifier =
+    layout { measurable, constraints ->
+        val placeable = measurable.measure(constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity))
+        val height = (size.toPx() * lineHeight).roundToInt()
+        layout(placeable.width, height) { placeable.place(0, (height - placeable.height) / 2) }
+    }
 
 /**
  * Takes [top] and [bottom] back from a large heading's box. Compose leaves more room above the first line and below the

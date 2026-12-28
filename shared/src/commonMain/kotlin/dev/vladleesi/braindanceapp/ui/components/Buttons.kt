@@ -19,10 +19,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.Button
 import androidx.compose.material.ButtonDefaults
 import androidx.compose.material.CircularProgressIndicator
+import androidx.compose.material.ExperimentalMaterialApi
 import androidx.compose.material.Icon
 import androidx.compose.material.LocalContentColor
+import androidx.compose.material.LocalMinimumInteractiveComponentEnforcement
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -115,6 +118,7 @@ private val ProgressStrokeWidth = 2.dp
  * Pass [ButtonPalette.OnDarkBackground] as [palette] when the background stays dark in both themes. A
  * [contentDescription] is what a screen reader reads in place of [text], for a label that says more than the text does.
  */
+@OptIn(ExperimentalMaterialApi::class)
 @Composable
 fun PrimaryButton(
     text: String,
@@ -127,6 +131,8 @@ fun PrimaryButton(
     palette: ButtonPalette = ButtonPalette.Theme,
     leadingIcon: ImageVector? = null,
     contentDescription: String? = null,
+    contentPadding: PaddingValues = ButtonContentPadding,
+    minHeight: Dp = Dimens.controlXl,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val hovered by interactionSource.collectIsHoveredAsState()
@@ -147,62 +153,65 @@ fun PrimaryButton(
             onDarkBackground -> DarkAppColors.disabledText
             else -> disabledText
         }
-    Button(
-        onClick = onClick,
-        modifier =
-            modifier
-                .heightIn(min = Dimens.controlXl)
-                .focusRing(interactionSource.isFocusVisible(), CornerShapes.pill)
-                .echoMovement(shift)
-                .echoTrail(
-                    step = if (hovered && interactive) Dimens.trailMd else Dimens.trailSm,
-                    radius = Dimens.radiusPill,
-                    visible = enabled && !pressed,
-                ).pointerHoverIcon(if (interactive) PointerIcon.Hand else PointerIcon.Default),
-        enabled = interactive,
-        interactionSource = interactionSource,
-        elevation = null,
-        colors =
-            ButtonDefaults.buttonColors(
-                backgroundColor = fill,
-                contentColor = contentColor,
-                disabledBackgroundColor =
-                    when {
-                        enabled -> fill
-                        onDarkBackground -> DarkAppColors.disabledFill
-                        else -> disabledFill
-                    },
-                disabledContentColor = contentColor,
-            ),
-        contentPadding = ButtonContentPadding,
-    ) {
-        if (leadingIcon != null && !loading) {
-            Icon(leadingIcon, contentDescription = null, modifier = Modifier.size(TrailingIconSize))
-            Spacer(Modifier.width(Dimens.space2))
-        }
-        Text(
-            text = text,
-            style = buttonTextStyle(FontWeight.SemiBold),
-            color = contentColor,
-            // The label replaces the text, so a screen reader reads one thing and not the label and then the text.
+    // [minHeight] is the height, so Material adds no room of its own around a pill lower than 48 dp.
+    CompositionLocalProvider(LocalMinimumInteractiveComponentEnforcement provides false) {
+        Button(
+            onClick = onClick,
             modifier =
-                if (contentDescription == null) {
-                    Modifier
-                } else {
-                    Modifier.clearAndSetSemantics { this.contentDescription = contentDescription }
-                },
-        )
-        if (loading) {
-            Spacer(Modifier.width(Dimens.space2))
-            ButtonProgress(color = contentColor)
-        } else if (trailingIcon != null) {
-            Spacer(Modifier.width(Dimens.space2))
-            Icon(
-                imageVector = trailingIcon,
-                contentDescription = trailingIconDescription,
-                tint = contentColor,
-                modifier = Modifier.size(TrailingIconSize),
+                modifier
+                    .heightIn(min = minHeight)
+                    .focusRing(interactionSource.isFocusVisible(), CornerShapes.pill)
+                    .echoMovement(shift)
+                    .echoTrail(
+                        step = if (hovered && interactive) Dimens.trailMd else Dimens.trailSm,
+                        radius = Dimens.radiusPill,
+                        visible = enabled && !pressed,
+                    ).pointerHoverIcon(if (interactive) PointerIcon.Hand else PointerIcon.Default),
+            enabled = interactive,
+            interactionSource = interactionSource,
+            elevation = null,
+            colors =
+                ButtonDefaults.buttonColors(
+                    backgroundColor = fill,
+                    contentColor = contentColor,
+                    disabledBackgroundColor =
+                        when {
+                            enabled -> fill
+                            onDarkBackground -> DarkAppColors.disabledFill
+                            else -> disabledFill
+                        },
+                    disabledContentColor = contentColor,
+                ),
+            contentPadding = contentPadding,
+        ) {
+            if (leadingIcon != null && !loading) {
+                Icon(leadingIcon, contentDescription = null, modifier = Modifier.size(TrailingIconSize))
+                Spacer(Modifier.width(Dimens.space2))
+            }
+            Text(
+                text = text,
+                style = buttonTextStyle(FontWeight.SemiBold),
+                color = contentColor,
+                // The label replaces the text, so a screen reader reads one thing and not the label and then the text.
+                modifier =
+                    if (contentDescription == null) {
+                        Modifier
+                    } else {
+                        Modifier.clearAndSetSemantics { this.contentDescription = contentDescription }
+                    },
             )
+            if (loading) {
+                Spacer(Modifier.width(Dimens.space2))
+                ButtonProgress(color = contentColor)
+            } else if (trailingIcon != null) {
+                Spacer(Modifier.width(Dimens.space2))
+                Icon(
+                    imageVector = trailingIcon,
+                    contentDescription = trailingIconDescription,
+                    tint = contentColor,
+                    modifier = Modifier.size(TrailingIconSize),
+                )
+            }
         }
     }
 }

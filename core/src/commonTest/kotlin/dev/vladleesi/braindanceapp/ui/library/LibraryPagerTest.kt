@@ -38,9 +38,7 @@ class LibraryPagerTest {
                     listOf((query?.length ?: 0) * 100 + (cursor?.toInt() ?: 0) + 1),
                     total = 10,
                     nextCursor =
-                        if (cursor ==
-                            null
-                        ) {
+                        if (cursor == null) {
                             "1"
                         } else {
                             null

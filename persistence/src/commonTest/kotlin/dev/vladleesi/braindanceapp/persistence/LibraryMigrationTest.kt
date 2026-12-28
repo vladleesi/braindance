@@ -63,9 +63,7 @@ class LibraryMigrationTest {
             try {
                 val old = helper.createDatabase(1)
                 // A tester's database: a list the server has, a list only this device made, and the changes waiting.
-                old.execSQL(
-                    "INSERT INTO lists VALUES ('served', 1, 'Co-op', 'Notes', 1000, 'Co-op', 'Notes', 7, 3)",
-                )
+                old.execSQL("INSERT INTO lists VALUES ('served', 1, 'Co-op', 'Notes', 1000, 'Co-op', 'Notes', 7, 3)")
                 old.execSQL("INSERT INTO lists VALUES ('local', 1, 'Mine', NULL, 2000, NULL, NULL, NULL, 3)")
                 old.execSQL(
                     "INSERT INTO pending_changes VALUES ('list', 'local', 'local', NULL, " +

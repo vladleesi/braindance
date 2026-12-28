@@ -152,7 +152,9 @@ class LibraryLayoutTest {
             // The track pads its segments by 2 dp, so the page column is that much outside them.
             val slack = 3 * density.density
             assertTrue(abs(button.left - bounds.minOf { it.left }) <= slack, "no second gutter: $button $bounds")
-            assertTrue(abs(button.right - bounds.maxOf { it.right }) <= slack, "full width: $button $bounds")
+            // The button ends 8 dp before the column's edge, which is the room its trail takes.
+            val withTrail = button.right + 8 * density.density
+            assertTrue(abs(withTrail - bounds.maxOf { it.right }) <= slack, "full width: $button $bounds")
         }
 
     @Test

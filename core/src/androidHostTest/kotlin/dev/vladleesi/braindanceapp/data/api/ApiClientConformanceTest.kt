@@ -61,9 +61,7 @@ class ApiClientConformanceTest {
             requests += request
             val (status, body) = answer
             val headers =
-                if (body ==
-                    null
-                ) {
+                if (body == null) {
                     headersOf()
                 } else {
                     headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString())

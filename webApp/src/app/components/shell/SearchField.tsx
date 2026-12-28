@@ -7,6 +7,7 @@ import { useLocation, useRouter } from "../../router/RouterContext";
 import { strings } from "../../strings";
 import { classes } from "../ui/classes";
 import { Icon } from "../ui/Icon";
+import { isComposing } from "../ui/isComposing";
 
 /**
  * What the header owns of its field: the input, which it focuses from the shortcuts and the round button, and the
@@ -61,7 +62,7 @@ export function SearchField({ variant, header }: { variant: "desktop" | "mobile"
         header?.engage();
     };
     const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-        if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+        if (event.key === "Enter" && !isComposing(event.nativeEvent)) {
             event.preventDefault();
             // An empty compact field has nothing to search, so Enter leaves it open.
             if (closable && text.trim() === "") return;
@@ -71,7 +72,7 @@ export function SearchField({ variant, header }: { variant: "desktop" | "mobile"
             if (opensPage) router.navigate(app.routes.discover());
         } else if (event.key === "Escape") {
             // Escape cancels an input method's composition first. It neither clears nor closes the field.
-            if (event.nativeEvent.isComposing) return;
+            if (isComposing(event.nativeEvent)) return;
             event.preventDefault();
             change("");
             if (closable) header?.close();
@@ -164,7 +165,7 @@ export function useSearchShortcuts(shortcuts: SearchShortcuts | null) {
     useEffect(() => {
         const onKey = (event: globalThis.KeyboardEvent) => {
             const run = latest.current;
-            if (!run || event.defaultPrevented || event.isComposing || dialogIsOpen()) return;
+            if (!run || event.defaultPrevented || isComposing(event) || dialogIsOpen()) return;
             const commandK = (event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === "k";
             if (commandK) {
                 event.preventDefault();

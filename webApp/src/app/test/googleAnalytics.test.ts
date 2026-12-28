@@ -474,3 +474,69 @@ describe("Google Analytics with the compiled Kotlin rules", () => {
         expect(JSON.stringify(commands())).not.toContain(listId.slice(0, 8));
     });
 });
+
+describe("The analytics script under Trusted Types", () => {
+    const address = `https://www.googletagmanager.com/gtag/js?id=${ID}`;
+    type Rules = { createScriptURL(address: string): string };
+    const options = (pages: FakePages) => ({
+        measurementId: ID,
+        pages,
+        countedPage: (page: PageRef) => ({ name: page.kind.name, path: "/" }),
+        arrival: { campaign: "", referrer: "" },
+        origin: ORIGIN,
+        onReady: () => undefined,
+        onFailed: () => undefined,
+    });
+
+    afterEach(() => {
+        vi.unstubAllGlobals();
+        vi.resetModules();
+        for (const script of scripts()) script.remove();
+    });
+
+    it("makes one policy, which vouches for the tag's address and for no other", async () => {
+        const made: Array<{ name: string; rules: Rules }> = [];
+        const vouched: string[] = [];
+        vi.stubGlobal("trustedTypes", {
+            createPolicy: (name: string, rules: Rules) => {
+                made.push({ name, rules });
+                return {
+                    createScriptURL: (given: string) => {
+                        vouched.push(given);
+                        return rules.createScriptURL(given);
+                    },
+                };
+            },
+        });
+        vi.resetModules();
+        const fresh = await import("../analytics/googleAnalytics");
+
+        fresh.startGoogleAnalytics(options(new FakePages())).stop();
+        fresh.startGoogleAnalytics(options(new FakePages())).stop();
+
+        expect(made.map((policy) => policy.name)).toEqual(["braindance-analytics"]);
+        expect(vouched).toEqual([address, address]);
+        const rules = made[0]?.rules as Rules;
+        expect(rules.createScriptURL(address)).toBe(address);
+        for (const other of [
+            "https://www.googletagmanager.com/gtm.js?id=GTM-X",
+            "https://www.googletagmanager.com.example.test/gtag/js?id=G-X",
+            "https://example.test/gtag/js?id=G-X",
+            "data:text/plain,1",
+            "/gtag/js",
+        ]) {
+            expect(() => rules.createScriptURL(other), other).toThrow();
+        }
+    });
+
+    it("takes the address as it is in a browser without Trusted Types", async () => {
+        vi.stubGlobal("trustedTypes", undefined);
+        vi.resetModules();
+        const fresh = await import("../analytics/googleAnalytics");
+
+        const counter = fresh.startGoogleAnalytics(options(new FakePages()));
+
+        expect(scripts().map((script) => script.src)).toEqual([address]);
+        counter.stop();
+    });
+});

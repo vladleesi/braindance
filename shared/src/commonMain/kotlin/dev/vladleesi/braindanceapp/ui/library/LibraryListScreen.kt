@@ -4,6 +4,7 @@ package dev.vladleesi.braindanceapp.ui.library
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -15,11 +16,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyGridState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.material.Icon
 import androidx.compose.material.IconButton
-import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -31,8 +30,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
@@ -67,19 +66,22 @@ import dev.vladleesi.braindanceapp.resources.library_list_public_tag
 import dev.vladleesi.braindanceapp.resources.library_list_title_fallback
 import dev.vladleesi.braindanceapp.resources.library_no_match
 import dev.vladleesi.braindanceapp.resources.library_session_unreadable
+import dev.vladleesi.braindanceapp.resources.navigation_library
 import dev.vladleesi.braindanceapp.system.LocalLibraryViewChoice
 import dev.vladleesi.braindanceapp.ui.common.PagerPhase
+import dev.vladleesi.braindanceapp.ui.components.PageAbove
+import dev.vladleesi.braindanceapp.ui.components.PageHead
 import dev.vladleesi.braindanceapp.ui.components.PrimaryButton
 import dev.vladleesi.braindanceapp.ui.components.ShareButton
 import dev.vladleesi.braindanceapp.ui.components.SpacerStatusBarInsets
 import dev.vladleesi.braindanceapp.ui.components.Tag
 import dev.vladleesi.braindanceapp.ui.components.TopAppBar
 import dev.vladleesi.braindanceapp.ui.components.bleedPast
-import dev.vladleesi.braindanceapp.ui.components.topBarActionInset
+import dev.vladleesi.braindanceapp.ui.style.CornerShapes
 import dev.vladleesi.braindanceapp.ui.style.Dimens
+import dev.vladleesi.braindanceapp.ui.style.control
 import dev.vladleesi.braindanceapp.ui.style.foreground
 import dev.vladleesi.braindanceapp.ui.style.icons.Pencil
-import dev.vladleesi.braindanceapp.ui.style.navBar
 import dev.vladleesi.braindanceapp.ui.style.productType
 import dev.vladleesi.braindanceapp.ui.style.textMuted
 import org.jetbrains.compose.resources.stringResource
@@ -87,7 +89,6 @@ import org.jetbrains.compose.resources.stringResource
 private const val NO_DIALOG = 0
 private const val EDIT_DIALOG = 1
 private const val DELETE_DIALOG = 2
-private val EditTarget = 44.dp
 private val EditIconSize = 20.dp
 
 // The label and the description under the bar are 10 dp apart.
@@ -344,7 +345,7 @@ private fun LazyGridScope.listHeader(
             SpacerStatusBarInsets()
             TopAppBar(
                 title = title,
-                titleStyle = MaterialTheme.typography.h2,
+                titleStyle = productType.h2Mobile,
                 showBackButton = true,
                 onBackButtonPressed = onBack,
                 modifier = Modifier.bleedPast(sidePadding),
@@ -352,6 +353,9 @@ private fun LazyGridScope.listHeader(
                 actions = if (canEdit) ({ ListActions(shareTarget = shareTarget, onEdit = onEdit) }) else null,
             )
         }
+    }
+    fullSpanItem("page-head") {
+        PageHead(above = PageAbove(stringResource(Res.string.navigation_library), open = onBackToLibrary))
     }
     when (state.account) {
         LibraryAccount.Unknown -> Unit
@@ -376,7 +380,7 @@ private fun LazyGridScope.listHeader(
                         PrimaryButton(
                             text = stringResource(Res.string.library_back_to_library),
                             onClick = onBackToLibrary,
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth().padding(end = Dimens.space2),
                         )
                     }
                 }
@@ -436,9 +440,7 @@ private fun ListAbout(
     Column(verticalArrangement = Arrangement.spacedBy(AboutGap)) {
         Tag(
             text =
-                stringResource(
-                    if (isPublic) Res.string.library_list_public_tag else Res.string.library_list_private,
-                ),
+                stringResource(if (isPublic) Res.string.library_list_public_tag else Res.string.library_list_private),
         )
         val shownDescription = description?.takeIf { it.isNotBlank() }
         Text(
@@ -460,36 +462,25 @@ private fun RowScope.ListActions(
     shareTarget: ShareTarget,
     onEdit: () -> Unit,
 ) {
-    // The same circle as Back and Edit, 8 dp before Edit.
-    ShareButton(
-        target = shareTarget,
-        backgroundColor = navBar,
-        modifier = Modifier.size(EditTarget).clip(CircleShape),
-    )
-    Spacer(Modifier.width(Dimens.space2))
+    ShareButton(target = shareTarget)
+    Spacer(Modifier.width(Dimens.space1))
     EditAction(onEdit)
 }
 
 @Composable
-private fun RowScope.EditAction(onClick: () -> Unit) {
-    val label = stringResource(Res.string.library_list_edit)
-    // The same circle as the Back button on the other side of the bar.
-    IconButton(
-        onClick = onClick,
-        modifier =
-            Modifier
-                // The bar leaves room for an icon inside its target, and this circle is the target.
-                .padding(end = topBarActionInset)
-                .size(EditTarget)
-                .clip(CircleShape)
-                .background(navBar)
-                .pointerHoverIcon(PointerIcon.Hand),
-    ) {
-        Icon(
-            imageVector = Pencil,
-            contentDescription = label,
-            tint = foreground,
-            modifier = Modifier.size(EditIconSize),
-        )
+private fun EditAction(onClick: () -> Unit) {
+    IconButton(onClick = onClick, modifier = Modifier.pointerHoverIcon(PointerIcon.Hand)) {
+        // The same circle as Back and Share, inside the 48 dp touch target.
+        Box(
+            modifier = Modifier.size(Dimens.touchMin).background(control, CornerShapes.pill),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = Pencil,
+                contentDescription = stringResource(Res.string.library_list_edit),
+                tint = foreground,
+                modifier = Modifier.size(EditIconSize),
+            )
+        }
     }
 }

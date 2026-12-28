@@ -91,9 +91,7 @@ private val authModule =
                 // The browser's guard joins in by declaring a SessionReplacedListener: a page whose account was
                 // replaced by another tab's hides and loads again as the account the browser now holds.
                 onReplaced = {
-                    koin.getAll<SessionReplacedListener>().forEach(
-                        SessionReplacedListener::accountReplaced,
-                    )
+                    koin.getAll<SessionReplacedListener>().forEach(SessionReplacedListener::accountReplaced)
                 },
                 // A sign-out's revoke lives as long as the app: no screen's end cancels it.
                 revokeScope = CoroutineScope(SupervisorJob() + Dispatchers.Main),

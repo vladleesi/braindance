@@ -498,9 +498,7 @@ class SignInViewModelTest : ViewModelTest() {
     fun aSignInOfItsOwnKeepsWhatTheServerSaid() =
         runTest(dispatcher) {
             val viewModel =
-                viewModel(
-                    routes = mapOf("/v1/auth/password" to (TOKENS_NEW_USER to HttpStatusCode.OK)),
-                )
+                viewModel(routes = mapOf("/v1/auth/password" to (TOKENS_NEW_USER to HttpStatusCode.OK)))
             viewModel.onEmailChanged("ann@example.test")
             viewModel.continueWithEmail()
 

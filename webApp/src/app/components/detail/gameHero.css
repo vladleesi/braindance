@@ -233,7 +233,6 @@
     line-height: 1.05;
     font-weight: 700;
     letter-spacing: -0.03em;
-    text-wrap: balance;
     /* Three lines at most, the whole name in the tooltip and for screen readers. The padding keeps the last line's
        descenders out of the clip. */
     display: -webkit-box;

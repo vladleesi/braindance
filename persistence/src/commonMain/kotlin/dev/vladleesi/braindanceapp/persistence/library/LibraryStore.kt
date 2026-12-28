@@ -173,9 +173,7 @@ internal class LibraryStore(
                 return@dateTransaction WriteResult.Refused(LibraryFailure.ListLimit(cap))
             }
             val now = now()
-            lists.upsert(
-                ListRow(id, true, name, description, now, null, null, null, sync.generation),
-            )
+            lists.upsert(ListRow(id, true, name, description, now, null, null, null, sync.generation))
             merge(PendingTarget.list(id), listFields(name, description), removed = false, now)
             done()
         }
@@ -1055,9 +1053,7 @@ internal class LibraryStore(
                 seenGeneration = generation,
                 // A visibility waiting to be sent stays what the player chose. Otherwise the server's value shows.
                 isPublic =
-                    if (change != null &&
-                        PUBLIC_FIELD in parseObject(change.fields)
-                    ) {
+                    if (change != null && PUBLIC_FIELD in parseObject(change.fields)) {
                         row?.isPublic ?: list.isPublic
                     } else {
                         list.isPublic
@@ -1065,9 +1061,7 @@ internal class LibraryStore(
                 serverIsPublic = list.isPublic,
             )
         lists.upsert(
-            if (change ==
-                null
-            ) {
+            if (change == null) {
                 shadowed.copy(name = name, description = list.description, createdAt = created)
             } else {
                 shadowed.copy(

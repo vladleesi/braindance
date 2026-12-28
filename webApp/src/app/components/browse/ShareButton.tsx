@@ -3,7 +3,6 @@
 import { useCallback, useId, useLayoutEffect, useRef, useState } from "react";
 import { useApp } from "../../bridge/AppContext";
 import { report } from "../../errors/errorReports";
-import { strings } from "../../strings";
 import { useToast } from "../shell/Toast";
 import { Button, IconButton } from "../ui/Button";
 import { classes } from "../ui/classes";
@@ -11,7 +10,7 @@ import { Icon, type IconName } from "../ui/Icon";
 import { ExternalLink } from "../ui/TextLink";
 import { useDismiss } from "../ui/useDismiss";
 import { usePhoneLayout } from "./PageParts";
-import { openShareSheet, type ShareMethodWord, shareTargets } from "./share";
+import { openShareSheet, type ShareMethodWord, shareStrings, shareTargets } from "./share";
 
 /** The least room the open menu keeps between itself and the window's left and right edges. */
 const MENU_EDGE_PX = 8;
@@ -25,7 +24,7 @@ const MENU_EDGE_PX = 8;
 export function ShareButton({
     url,
     title,
-    label = strings.shareList(title),
+    label = shareStrings.shareThis(title),
     phoneIcon = "share",
     inTitleRow = false,
 }: {
@@ -71,7 +70,7 @@ export function ShareButton({
             menu.style.removeProperty("translate");
         };
     }, [open]);
-    const message = strings.shareMessage(title);
+    const message = shareStrings.message(title);
 
     // The shared code decides whether this is a link of ours and what it is. It is told only after the link left.
     const shared = (method: ShareMethodWord) => {
@@ -87,9 +86,9 @@ export function ShareButton({
         try {
             await navigator.clipboard.writeText(url);
             shared("copy");
-            toast(strings.linkCopied, "check");
+            toast(shareStrings.linkCopied, "check");
         } catch {
-            toast(strings.linkNotCopied);
+            toast(shareStrings.linkNotCopied);
         }
     };
     // Called straight from the click: browsers open the sheet only during the gesture that asks for it.
@@ -126,14 +125,14 @@ export function ShareButton({
                 aria-controls={panelId}
                 onClick={share}
             >
-                {strings.share}
+                {shareStrings.share}
             </Button>
             <div ref={panel} id={panelId} className="bd-menu bd-share__menu" hidden={!open}>
                 {open && (
                     <>
                         <button type="button" className="bd-row" onClick={() => void copy()}>
                             <Icon name="link" size={18} />
-                            <span className="bd-row__label">{strings.copyLink}</span>
+                            <span className="bd-row__label">{shareStrings.copyLink}</span>
                         </button>
                         {targets.length > 0 && <span className="bd-menu__divider" aria-hidden="true" />}
                         {targets.map((target) => (
@@ -149,7 +148,7 @@ export function ShareButton({
                                     if (event.button === 1) shared(target.method);
                                 }}
                             >
-                                <span className="bd-row__label">{strings.shareTargets[target.kind]}</span>
+                                <span className="bd-row__label">{shareStrings.targets[target.kind]}</span>
                             </ExternalLink>
                         ))}
                     </>

@@ -16,6 +16,32 @@ export { readArrival } from "./arrival";
 
 const SCRIPT_ADDRESS = "https://www.googletagmanager.com/gtag/js";
 
+/**
+ * The part of the Trusted Types API this module uses. TypeScript's DOM library has no types for it. A policy answers
+ * with a TrustedScriptURL, which a script's `src` takes as it takes a string, so the answer is typed as one.
+ */
+interface ScriptUrlPolicy {
+    createScriptURL(address: string): string;
+}
+
+interface TrustedTypesGlobal {
+    trustedTypes?: {
+        createPolicy(name: string, rules: ScriptUrlPolicy): ScriptUrlPolicy;
+    };
+}
+
+/**
+ * The only page code that sets a script's address, so the page's Trusted Types report has nothing of ours to name. It
+ * vouches for the tag's one address and refuses any other. A browser without Trusted Types has no policy and takes the
+ * address as it is.
+ */
+const scriptPolicy = (globalThis as TrustedTypesGlobal).trustedTypes?.createPolicy("braindance-analytics", {
+    createScriptURL(address) {
+        if (!address.startsWith(`${SCRIPT_ADDRESS}?id=`)) throw new TypeError("Not the analytics script");
+        return address;
+    },
+});
+
 /** What the counter needs of the router: where the app is, and a way to hear that it moved. */
 export interface PageSource {
     getLocation(): RouterLocation;
@@ -161,7 +187,8 @@ export function startGoogleAnalytics(options: GoogleAnalyticsOptions): GoogleAna
     const script = document.createElement("script");
     script.async = true;
     script.setAttribute("fetchpriority", "low");
-    script.src = `${SCRIPT_ADDRESS}?id=${encodeURIComponent(measurementId)}`;
+    const address = `${SCRIPT_ADDRESS}?id=${encodeURIComponent(measurementId)}`;
+    script.src = scriptPolicy ? scriptPolicy.createScriptURL(address) : address;
     script.onload = () => {
         if (stopped) return;
         loaded = true;

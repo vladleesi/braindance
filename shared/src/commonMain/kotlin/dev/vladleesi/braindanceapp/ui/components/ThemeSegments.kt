@@ -117,9 +117,7 @@ fun ThemeSegments(
                 Text(
                     text = stringResource(mode.label),
                     style =
-                        productType.label.copy(
-                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                        ),
+                        productType.label.copy(fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium),
                     color = if (selected) inverseText else text,
                 )
             }

@@ -812,9 +812,7 @@ internal class OfflineLibraryRepository(
     private suspend fun refreshSummaryInMemory() {
         val current = handles.value?.takeIf { it.epoch == epoch.value } ?: return
         val summary = current.reads.summary()
-        if (epoch.value ==
-            current.epoch
-        ) {
+        if (epoch.value == current.epoch) {
             mutableMemory.update { if (it.userId == current.user) it.copy(summary = summary) else it }
         }
     }
@@ -857,9 +855,7 @@ internal class OfflineLibraryRepository(
         val record = current.reads.record(gameId)
         if (epoch.value == current.epoch) {
             mutableMemory.update {
-                if (it.userId ==
-                    current.user
-                ) {
+                if (it.userId == current.user) {
                     it.copy(games = it.games + (gameId to record))
                 } else {
                     it
@@ -1152,9 +1148,7 @@ internal class OfflineLibraryRepository(
                             summary.copy(
                                 lists =
                                     summary.lists.map {
-                                        if (it.id ==
-                                            listId
-                                        ) {
+                                        if (it.id == listId) {
                                             it.copy(name = name, description = description)
                                         } else {
                                             it
@@ -1252,9 +1246,7 @@ internal class OfflineLibraryRepository(
         scope.launch {
             when (val result = readGame(gameId)) {
                 is LibraryRead.Value ->
-                    if (epoch.value == started &&
-                        signedInUser() == user
-                    ) {
+                    if (epoch.value == started && signedInUser() == user) {
                         command(user, result.value)
                     }
                 is LibraryRead.Failed -> post(LibraryNoticeContent.Failed(result.failure.toFailure()), null)
@@ -1492,9 +1484,7 @@ internal class OfflineLibraryRepository(
             val wait = controller.retryAfterRemaining()
             if (wait != null) {
                 // A wait the server asked for that does not fit in the time left is not worth waiting for.
-                if (wait >
-                    deadline - clock.now()
-                ) {
+                if (wait > deadline - clock.now()) {
                     return notSaved(LibraryFailure.TooManyRequests)
                 }
                 delay(wait)
@@ -1513,9 +1503,7 @@ internal class OfflineLibraryRepository(
             }
             if (mutablePending.value == 0) return FlushResult.Saved
             // Changes the server put off wait for their own time, which this sign-out cannot.
-            if (report.deferredLeft &&
-                !report.moreWork
-            ) {
+            if (report.deferredLeft && !report.moreWork) {
                 return notSaved(LibraryFailure.Unavailable)
             }
         }
@@ -1556,9 +1544,7 @@ internal class OfflineLibraryRepository(
         requestAdopt(signedInUser() ?: return SyncResult.SignedOut)
         barrier()
         controller.retryAfterRemaining()?.let {
-            return SyncResult.Failed(
-                controller.lastFailure ?: LibraryFailure.TooManyRequests,
-            )
+            return SyncResult.Failed(controller.lastFailure ?: LibraryFailure.TooManyRequests)
         }
         val report = controller.request(RunKind.User)
         if (epoch.value != started) return SyncResult.SignedOut
@@ -1631,9 +1617,7 @@ private fun LibrarySummary.withListCount(
     copy(
         lists =
             lists.map {
-                if (it.id ==
-                    listId
-                ) {
+                if (it.id == listId) {
                     it.copy(gameCount = (it.gameCount + delta).coerceAtLeast(0))
                 } else {
                     it

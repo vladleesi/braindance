@@ -84,9 +84,7 @@ class FlushTest {
             harness.withPending()
             harness.backend.script =
                 { route, _ ->
-                    if (route ==
-                        "POST sync"
-                    ) {
+                    if (route == "POST sync") {
                         Scripted.Status(429, "rate_limited", retryAfter = 60)
                     } else {
                         null

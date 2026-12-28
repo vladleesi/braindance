@@ -75,8 +75,7 @@ import dev.vladleesi.braindanceapp.ui.style.CornerShapes
 import dev.vladleesi.braindanceapp.ui.style.Dimens
 import dev.vladleesi.braindanceapp.ui.style.background
 import dev.vladleesi.braindanceapp.ui.style.control
-import dev.vladleesi.braindanceapp.ui.style.heroText
-import dev.vladleesi.braindanceapp.ui.style.heroTextMuted
+import dev.vladleesi.braindanceapp.ui.style.foreground
 import dev.vladleesi.braindanceapp.ui.style.productType
 import dev.vladleesi.braindanceapp.ui.style.text
 import dev.vladleesi.braindanceapp.ui.style.textMuted
@@ -120,11 +119,16 @@ fun OriginLine(
             OriginRelation.OF -> stringResource(Res.string.game_relation_of, kind, origin.gameName)
             OriginRelation.PART_OF -> stringResource(Res.string.game_relation_part_of, origin.gameName)
         }
-    // The link is underlined text in the hero's text color, never colored, so it reads as a link on any art.
+    // The link is underlined text in the text's color, never colored.
+    val linkColor = foreground
     val linkStyles =
-        remember {
+        remember(linkColor) {
             val link =
-                SpanStyle(color = heroText, fontWeight = FontWeight.SemiBold, textDecoration = TextDecoration.Underline)
+                SpanStyle(
+                    color = linkColor,
+                    fontWeight = FontWeight.SemiBold,
+                    textDecoration = TextDecoration.Underline,
+                )
             TextLinkStyles(style = link, hoveredStyle = link, focusedStyle = link)
         }
     // The name is found in the formatted sentence, so translations may place it anywhere.
@@ -150,7 +154,7 @@ fun OriginLine(
                 fontWeight = FontWeight.Normal,
                 lineHeight = designLineHeight(ORIGIN_LINE_HEIGHT),
             ),
-        color = heroTextMuted,
+        color = textMuted,
         modifier = modifier,
     )
 }

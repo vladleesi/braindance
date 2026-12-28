@@ -155,9 +155,7 @@ class FakeSyncBackendRecordingTest {
         answer: Answer,
     ): String? {
         val recorded = step.answer
-        if (answer.status !=
-            recorded.status
-        ) {
+        if (answer.status != recorded.status) {
             return "status ${answer.status}, recorded ${recorded.status}: ${answer.body}"
         }
         if (answer.headers != recorded.headers) return "headers ${answer.headers}, recorded ${recorded.headers}"

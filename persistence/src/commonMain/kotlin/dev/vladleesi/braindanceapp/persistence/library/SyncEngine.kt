@@ -138,9 +138,7 @@ internal class SyncEngine(
             if (kind != RunKind.Flush) refreshFacts()
             push(context)
             val refused =
-                if (context.refusal !=
-                    null
-                ) {
+                if (context.refusal != null) {
                     RunOutcome.Failed(LibraryFailure.Other, retryAfter = null)
                 } else {
                     null
@@ -191,9 +189,7 @@ internal class SyncEngine(
                 }
             is LibraryProblem.Unknown ->
                 RunOutcome.Failed(
-                    if (problem.status >=
-                        SERVER_ERROR
-                    ) {
+                    if (problem.status >= SERVER_ERROR) {
                         LibraryFailure.Unavailable
                     } else {
                         LibraryFailure.Other

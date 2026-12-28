@@ -34,7 +34,8 @@ step. No blur, glow, gradient, or gap. Draw it with `Modifier.echoTrail(step, ra
 
 - The primary button, one per screen or hero. Pressed, it slides 2 dp into the trail and the trail disappears. Leave
   `Dimens.buttonGap` (12 dp, `--bd-button-gap` on the web) between it and a button below or beside it: the trail
-  reaches 6 dp, 9 dp on hover, so a smaller gap lets it touch the next button.
+  reaches 6 dp, 9 dp on hover, so a smaller gap lets it touch the next button. A full-width one ends 8 dp before the
+  column's edge, so the trail stays inside the column.
 - The chosen theme. Static, with no hover change.
 - Cover cards on hover and keyboard focus, desktop only. Never at rest, never on touch.
 - The active navigation item: a three-stripe mark (`NavMarker`, 7 × 3 dp bars). The parent tab stays selected when
@@ -70,16 +71,10 @@ Neutrals do the work. Cyan alone is reserved for the keyboard focus ring (`focus
 | `danger` / `onDanger` | `#FF7A7A` / `#0A0D14` | `#C42B3A` / `#FFFFFF` | Errors and destructive actions: field outline and message text, the Remove and Delete labels, the `DangerButton` fill and its label. The design's red, lighter on dark and deeper on light |
 | `success` / `onSuccess` | `#009F6B` / `#0A0D14` | `#009F6B` / `#0A0D14` | What worked: a confirmation message with its check icon, a completed step, a success fill and its label. Digital green, the same in both themes |
 
-**The hero is Ink in both themes, in the apps.** On the web only the Home and About banners are: the heroes of the game,
-event and giveaway pages take the theme's own colours (see Game hero (web only)). `hero` `#0A0D14`, `heroText`
-`#F4F6FA`, `heroTextMuted` `#A9B1C2`, `heroLine` `#39414F`, and `heroControl` `#1B202B` are the same in both themes.
-Cover art stays in full color under an Ink fade (Android and iOS only: the web's game hero is a plate with no fade,
-shade or scrim, see Game hero (web)): on a computer a game's picture fades into Ink on its left (Ink at the edge, 85% at
-a quarter, 40% at half, clear from 70%) and at its foot (clear to half its height, 70% at 80%, then Ink). On phones the
-picture fades into Ink from the top down behind the title block (clear, 80% Ink 112 px down, then Ink), over the
-picture's own scrims. For hairlines inside the hero, `heroDivider` uses the dark theme's `line`. In the light theme, the
-page below the hero uses the light palette. The web's Home banner is Ink in both themes too, as the Home banner pattern
-below describes.
+**Two banners are Ink in both themes.** Home's banner on every platform and About's on the web stay dark: `hero`
+`#0A0D14`, `heroText` `#F4F6FA`, `heroTextMuted` `#A9B1C2`, `heroLine` `#39414F`, and `heroControl` `#1B202B` are the
+same in both themes. The heroes of the game, event and giveaway pages take the theme's own colours everywhere (see Game
+hero). Cover art stays in full colour on a plate with hard edges, with no fade or scrim.
 
 **Status colors.** Error uses the design's red, `#FF7A7A` on dark and `#C42B3A` on light, and success uses digital
 green `#009F6B` in both themes. Use no other red or green. Red passes 4.5:1 as text in both themes: 7.7 on Ink and 7.2
@@ -101,13 +96,16 @@ available as `productType`.
 | --- | --- | --- | --- |
 | `displayLg` | 48 / 1.05 Bold (`gameTitleLong` 40 over 40 characters) | `gameTitleMobile` 26 (`gameTitleMobileLong` 20 over 40) | Game title |
 | `display` | 44 / 1.1 Bold | `homeTitleMobile` 30 | Home headline |
-| `title` | 32 Bold | `pageTitleMobile` 22 | Page title without a hero. On the web: 32 at -3% from 600 px, 28 under it |
+| `title` | 32 Bold | `titleMobile` 28 | Page title, and a giveaway's, an event's or a player's name on a phone |
 | `h2` | 22 / 1.3 Bold | `h2Mobile` 20 | Section heading |
 | `h3` | 17 / 1.4 SemiBold | `h3Mobile` 16 | Card title |
 | `body` | 16 / 1.7 | `bodyMobile` 15 / 1.65 | Overview text, at most 720 dp wide |
 | `bodySmall` | 14 / 1.6 | 14 / 1.6 | Short supporting text under a title, such as the body of an empty or signed-out block |
 | `label` | 14 Medium | 14 | Rows, fact values. Buttons use 15 (16 on phones) |
 | `meta` | 13 Medium | 13 | Field labels, notes |
+| `strap` | 12 / 20 SemiBold capitals, +16% | 12 | The running head and a settings card's label |
+| `numeral` | Bold italic, −3%, line height 1 | same | A count, a rank, a date, a score |
+| `poster` | 44 / 0.94 Bold italic capitals, −4% | 44 | Home's headline |
 | `caption` | 12 | 12 | Fact labels, badges, cover meta |
 | `score` | 28 Bold | `scoreMobile` 24 | A score number, with a caption under it |
 
@@ -139,9 +137,6 @@ every page without a hero.
   back button never jump between pages. Use `Modifier.pageColumn(gutter)`.
 - **Spacing steps.** `space1` 4, `space2` 8, `space3` 12, `space4` 16, `space5` 20, `space6` 24, `space8` 32,
   `space10` 40, `space12` 48, `space16` 64, `space18` 72 dp.
-- **Home (Android and iOS).** The banner puts its text and covers beside each other when they fit. The two widgets use
-  columns below the banner on medium widths, stack on narrow widths, and sit beside the banner when the full desktop
-  layout fits. Tablet widgets use the compact card row. Desktop widgets size to their description.
 - **Rhythm.** 48 dp between sections on desktop, 40 dp on phones. 16 dp from a heading to its content. Cards pad 24 dp
   (20 dp on phones).
 - **Chrome.** Phone bar `mobileAppBarHeight` 64 dp and a 5-item bottom bar. Tablets get the navigation rail in its
@@ -176,22 +171,23 @@ every page without a hero.
   and a field with text stays. A page change puts it away unless that page shows the search's results, where it is
   open. "/" and Ctrl or ⌘ K open and focus it, do nothing while a dialog is open, and do nothing in the minimal header.
   The states are tested in `headerSearch.test.tsx`.
-- **Web running head.** A page without a picture hero starts with a strap line and a 2 px `line` rule filling the row
+- **Running head.** A page without a picture hero starts with a strap line and a 2 px `line` rule filling the row
   (`RunningHead.tsx`), then the title 24 px below. A main page gives a short kicker that never repeats its title ("From
   your sources"). A deeper page gives the way back: the page above as a link, with 44 px targets, levels split by a
-  slash, and its own name as hidden text with `aria-current`. Phones keep Back in the top bar and draw the way back as a
-  running head 8 px under it (`PhoneHead`), and a main phone page draws its kicker 16 px from the top of the screen,
-  right above its 64 px bar. Other main pages get their kicker with their own pages. The Library's is "Your collection
-  and lists" on every view, and its opened list has no way back on a computer (the side column leads back). The head can
-  hold round buttons between its strap and its rule (`actions`): they are 44 px high and add nothing to the row's 20 px.
-  A strap that the buttons change is a polite live region (`live`). The account pages take it too. Settings says "Your
-  account and the app" across both of its columns on a computer, and under the bar of the phone's list, and each part on
-  a phone has "Settings" as its way back under the bar (a `nav` named Breadcrumb). A profile says "Player profile", or
-  "Your public profile" on your own, or "Your profile" while it is private, since "public" beside a Private tag would
-  contradict itself. A profile that is private, hidden, unknown or a bad link has none, and while one loads there is an
-  empty 20 px row with no words, because whose page it is is not known yet. Sign-in and its focused steps say "Your
-  Braindance account" at the top of the column, or first under the phone's bar. The words never name an address or a
-  state, and none of these is a heading, a link or a tab stop. The error pages are centred and have none.
+  slash, and its own name as hidden text with `aria-current`. Phones and the apps keep Back in the top bar and draw the
+  way back as a running head 8 px under it (`PhoneHead`, `PageHead` in the apps), and a main phone page draws its kicker
+  16 px from the top of the screen, right above its 64 px bar. Other main pages get their kicker with their own pages.
+  The Library's is "Your collection and lists" on every view, and its opened list has no way back on a computer (the
+  side column leads back). The head can hold round buttons between its strap and its rule (`actions`): they are 44 px
+  high and add nothing to the row's 20 px. A strap that the buttons change is a polite live region (`live`). The account
+  pages take it too. Settings says "Your account and the app" across both of its columns on a computer, and under the
+  bar of the phone's list, and each part on a phone has "Settings" as its way back under the bar (a `nav` named
+  Breadcrumb). A profile says "Player profile", or "Your public profile" on your own, or "Your profile" while it is
+  private, since "public" beside a Private tag would contradict itself. A profile that is private, hidden, unknown or a
+  bad link has none, and while one loads there is an empty 20 px row with no words, because whose page it is is not
+  known yet. Sign-in and its focused steps say "Your Braindance account" at the top of the column, or first under the
+  phone's bar. The words never name an address or a state, and none of these is a heading, a link or a tab stop. The
+  error pages are centred and have none.
 - **Discover, search results, full lists, Giveaways and Events (web only).** The WebDiscover, WebSearch, WebList,
   WebGiveaways and WebEvents boards and their phone versions. Discover's kicker is "Browse the catalogue", and its
   title, the three filters and the outline tag "Filters coming soon" are one row, 12 px apart, that wraps when it is
@@ -232,8 +228,9 @@ every page without a hero.
   64 px tile, a 22 px heading, 48 px buttons) and have no card on a phone, where they stand in the room the page leaves.
   Profile's empty states are the same block. The table's status pill is never trimmed: its narrowest cell, 272 px at 600
   px, holds "Completed". The row menus, the sort list and sheet, the dialogs and the picker are as before.
-- **Count (web only).** A number as an italic numeral (20 px, 16 on phones) with its word after it in muted 14 px (13),
-  as one phrase of plain text with a real space, so "33 games" reads whole (`Count.tsx`).
+- **Count.** A number as an italic numeral (20 px, 16 on phones) with its word after it in muted 14 px (13),
+  as one phrase of plain text with a real space, so "33 games" reads whole (`Count.tsx`, `CountText` and
+  `CountHeading` in the apps).
 - **Web info pages.** About, Changelog, and Roadmap follow WebAbout, WebChangelog, WebRoadmap, and their WebM phone
   boards, styled in `components/about/about.css`. Three tabs link them, and each opens with an Ink hero that stays
   dark in both themes, so a primary button on it keeps the dark theme's light fill. Sections open with a spaced
@@ -270,24 +267,23 @@ every page without a hero.
 
 `CornerShapes` (`ui/style/CornerShapes.kt`): `thumbnail` 6 dp (`radiusSm`), `small` 8 dp for imagery (covers, media,
 icon tiles), `row` 12 dp (`radiusLg`, hover rows, theme previews), `large` 16 dp (`radiusXl`, cards and panels), `pill`
-for everything pressable or labelling. Icon buttons and the avatar are circles. On the web a label is never a pill:
-it is a slanted tag (Tags, web only), so print reads and round presses.
+for everything pressable or labelling. Icon buttons and the avatar are circles. A label is never a pill: it is
+a slanted tag (Tags), so print reads and round presses.
 
 Cards use a `surface` fill. Tags and badges have a 1 dp `line` border and no fill. Unselected chips use a neutral fill.
 A selected chip uses the inverse colors and a checkmark. On the web's game page a choice is an option pill
 (`.bd-game-option`) instead: the hero's editions and the kinds under Related. The chosen one is a ring and a heavier
 label with no checkmark, because the page's one white fill belongs to its main button. The apps draw the editions so
-too, and keep the chip for their Related tabs. The trail marks the primary action of a screen. On Android and iOS it is
-never on the game page's white button. On the web the white "Add to collection" is the game page's one sliced button
-until the game is in the collection, and the status that replaces it is plain.
+too, and keep the chip for their Related tabs. The trail marks the primary action of a screen. "Add to collection" is
+the game page's one sliced button until the game is in the collection, and the status that replaces it is plain.
 
 ## Patterns
 
 **Buttons.** Buttons follow the current theme by default. Use `ButtonPalette.OnDarkBackground` for buttons over
 artwork or another surface that stays dark in both themes.
 
-**Game hero.** Ink in both themes in the apps. The picture (key art) starts right under the header, and its band places
-the cover and the title. Its measures follow the hero scaling guide (`RefineHeroSpec`), by window width:
+**Game hero.** The same on Android, iOS and the web. The picture (key art) starts at the top, right under the web's
+header, and its band places the cover. Its measures follow the hero scaling guide (`RefineHeroSpec`), by window width:
 
 | Width | Band (and never over 58% of the window's height) | Cover | Reach into the band | Title (over 40 characters) | Side padding |
 | --- | --- | --- | --- | --- | --- |
@@ -298,58 +294,46 @@ the cover and the title. Its measures follow the hero scaling guide (`RefineHero
 | 1280 and up | 30.56%, 400 to 520 | 204 × 272 | 136 | 48 (40) | 40 |
 
 The wide layout starts at 600 px on the web, where the whole web page leaves its phone layout, and at 600 dp in the
-apps. The rest of this paragraph and the bullets under it describe Android and iOS, and the web's differences follow
-under Game hero (web only). The picture spans the band's width, up to 1920 px, when at least a third of it stays in view
-and it is enlarged no more than 1.5 times, judged from the loaded file. Otherwise a wide layout shows it as a 16:9
-picture against the right edge, fading in over 200 px, and otherwise the hero closes up on plain Ink, as it does for a
-game without key art or whose art fails to load: the cover is never the picture. Past 1920 px the picture is centred and
-fades out over 120 px at both ends. Cropped, its subject is taken to sit a third of the way down and centred, and goes
-30% down the band (35% on phones) and 60% across a full picture. The band's height comes from the window, never the
-content, so the picture holds still while "+N more" opens a row, and the pills it opens fade in. No word sits on the
-bare picture. On a wide layout the title block sits on a shade tied to its text: clear 80, 96 or 112 px above its first
-line (by the classes above), 80% Ink at it, and Ink 16 px past its last, and the band's last 32 px fade to Ink under it.
-Phones keep the picture's own scrim, and their title starts 8 px below the band. The parallax moves the picture by 45%
-of the band, from the first pixel of scrolling until the band is gone. Order beside the cover: the web's trail (above the title, without the game's own name, which stays for
-screen readers), status tags, the title, "Remake of …", the strap line, the editions, your row, the lists line, the
-platforms with the genre chips. The scores sit under the cover from 1280 px and after the genres below it. Phones put
-Back and Share over the picture and the tag above the title. Tablets in Android and iOS use the computer's hero with no
-trail, Share in the top bar, and one body column.
+apps. The band's height comes from the window, never the content, so the picture holds still while "+N more" opens a
+row, and the pills it opens fade in. The parallax moves the picture by 45% of the band, from the first pixel of
+scrolling until the band is gone. Order beside the cover: the web's trail (above the title, without the game's own name,
+which stays for screen readers), status tags, the title, "Remake of …", the strap line, the editions, your row, the
+lists line, the platforms with the genre tags. The scores sit under the cover from 1280 px and after the genres below
+it. Phones put Back and Share over the picture and the tag above the title. Tablets in Android and iOS use the
+computer's hero with no trail, Share in the top bar, and one body column.
 
-- **Strap line.** "DATE / DEVELOPER" in 12 px 600 capitals with 0.16em spacing, `heroTextMuted`, at most two lines,
-  then a 2 px `heroDivider` rule at least 24 px long. Either part alone shows alone, neither shows no line. Screen
+- **Strap line.** "DATE / DEVELOPER" in 12 px 600 capitals with 0.16em spacing, `textMuted`, at most two lines,
+  then a 2 px `line` rule at least 24 px long. Either part alone shows alone, neither shows no line. Screen
   readers get a sentence ("Released Oct 29, 2026, developed by S-Game.").
-- **Status tags.** Slanted outlined tags: skewed 12.5 degrees, 22 px tall, a 1.5 px ring in `heroText`, 11 px italic
-  700 capitals. On the web they are the Tag part (`Tag.tsx`) in the hero's text colour.
+- **Status tags.** Outline tags (Tags) in the text colour.
 - **Editions.** Pills in the hero, one radio group named "Editions and updates": 36 px tall (40 on phones), the chosen
-  one a 1.5 px `heroText` ring that cannot be pressed again, the others `heroControl`. Names cut at 240 with the whole
+  one a 1.5 px `text` ring that cannot be pressed again, the others `control`. Names cut at 240 with the whole
   name in the tooltip. A name that is not a plain edition has its kind after it ("The Final Draft · Update"), and
   two editions with one name each show their year ("Deluxe Edition 2023").
-- **Your row** (Android and iOS, the web's is under Game hero (web only)). Pills 44 tall, 8 apart, with no trail. One
-  white pill (`heroText` fill): "Add to collection" before a choice, then the status with its icon, or "On wishlist". It
-  opens the picker's statuses. Tonal pills (`heroControl`): "Wishlist" only before a choice, "Add to list", and Share on
-  a computer. A guest's pills lead to sign-in, with "Signed out. Sign in to save it." under them. While the answer is
-  not there, two placeholders keep the row's size.
+- **Your row.** Described under Your row below. The apps have no Share in it, since it is in the top bar. While the
+  answer is not there, three placeholders keep the row's size.
 - **The "+N more" pill.** Platforms, editions, and the lists line share one 24 px outlined control: "+N more", then
   "Show less", opening the rest in place with the focus kept.
 
-**Game hero (web only).** The apps keep the hero above. The web draws the WebHeroSpec and WebGameHeroV2 boards, which
-differ in these ways. The picture is a plate: hard edges, no shade, fade or scrim, and nothing printed on it. Only the
-cover stands on it, with a 4 px edge in the page's colour, and on phones Back and Share, each on its own 44 px circle of
-dark glass. Every word starts under the plate, on the page's colour: the text starts half the side padding under it (20,
-16, 12, 8) and the cover reaches 136, 120, 100 and 80 px into it. On a computer the band is also never taller than the
-window less 349 px (at least 200), so the title and the buttons stay on the first screen: 1280 × 650 gives 301 and 844 ×
-390 gives 200. Past 1920 px the band keeps the shape of 1920 × 520, so a 2560 px window gives 693, or 601 when it is 950
-px tall. The picture spans the window up to 1.5 times its image, 2880 px for a 1920 px one, and past that is centred
-with hard sides and rounded bottom corners. The text, the cover and the controls do not grow, and neither does an empty
-band. A picture always fills the plate, or the hero has none: it shows when it is enlarged at most 2 times on that
-screen, judged by its 1080p file, however much of it is cropped. So a small file can show on a laptop and not on a
-desktop. There is no framed picture. A picture between square and 16:9, as old games' 4:3 screenshots are, grows past
-1920 px as a 16:9 one of its height does, up to 2 times its own width. Its crop is lower the squarer it is, since old
-games' characters stand in the lower half: from 30% down at 16:9 to half the height at 4:3 and 0.59 at 8:7. Without a
-picture the hero closes up. The title balances its lines. Status tags are outline Tags in `text` and genres in the Tag's
-own `textMuted`. The scores are 28 px italic numerals (26 on phones) with -0.02em, one alone when only one is known.
+**The picture is a plate.** The WebHeroSpec and WebGameHeroV2 boards. The plate has hard edges, no shade, fade or scrim,
+and nothing printed on it. Only the cover stands on it, with a 4 px edge in the page's colour, and on phones Back and
+Share, each on its own 44 px circle of dark glass. The apps add a short shade behind the status bar, so its light icons
+read on any picture. They keep 16 dp at the sides at every width. Every word starts under the plate, on the page's
+colour: the text starts half the side padding under it (20, 16, 12, 8) and the cover reaches 136, 120, 100 and 80 px
+into it. On a computer the band is also never taller than the window less 349 px (at least 200), so the title and the
+buttons stay on the first screen: 1280 × 650 gives 301 and 844 × 390 gives 200. On the web, past 1920 px the band keeps
+the shape of 1920 × 520, so a 2560 px window gives 693, or 601 when it is 950 px tall. The picture spans the window up
+to 1.5 times its image, 2880 px for a 1920 px one, and past that is centred with hard sides and rounded bottom corners.
+The text, the cover and the controls do not grow, and neither does an empty band. A picture always fills the plate, or
+the hero has none: it shows when it is enlarged at most 2 times on that screen, judged by its 1080p file, however much
+of it is cropped. So a small file can show on a laptop and not on a desktop. There is no framed picture. A picture
+between square and 16:9, as old games' 4:3 screenshots are, grows past 1920 px as a 16:9 one of its height does, up to 2
+times its own width. Its crop is lower the squarer it is, since old games' characters stand in the lower half: from 30%
+down at 16:9 to half the height at 4:3 and 0.59 at 8:7. Without a picture the hero closes up. The title balances its
+lines. Status tags are outline Tags in `text` and genres in the Tag's own `textMuted`. The scores are 28 px italic
+numerals (26 on phones) with -0.02em, one alone when only one is known.
 
-**The web's detail heroes follow the theme.** The heroes of Game, Event and Giveaway details stand on the page's own
+**Detail heroes follow the theme.** The heroes of Game, Event and Giveaway details stand on the page's own
 colour, `canvas`, with `text`, `textMuted`, `control` pills, `line` rules and an `inverse` main button, and end in a 1
 px `line` in both themes. The line crosses the whole width, and ends with the text's column where a game's rail stands
 beside the hero. In the light theme the plate shows `#E1E5EC` while its picture loads, and the "+N more" outline is
@@ -365,7 +349,7 @@ above the text. Each is cut to four lines, five on phones, runs as one block whi
 Read more. Overview has no tags: the About card names the modes, the perspective and every theme, and Time to beat has
 the hours. The apps keep their chips.
 
-Your row on the web: pills 44 tall, 8 apart. "Add to collection" is `inverse` and sliced (the trail at rest, lifting on
+**Your row.** Pills 44 tall, 8 apart. "Add to collection" is `inverse` and sliced (the trail at rest, lifting on
 hover, pressed flat, 6 px of room for it) before a choice, also while the game is on the wishlist, and for a guest,
 where it leads to sign-in. In the collection it is plain and names the status. The Wishlist pill is one button in both
 states and toggles in place: an outline heart and "Wishlist", or a pink heart (`trailMagenta`, 4.7:1 on the dark pill)
@@ -375,13 +359,9 @@ the width of "On wishlist" in both states, so a press never wraps it. The page r
 back, since another tab may have moved it. "YouTube" over a video's still is an ink Tag 12 px from the bottom left (10
 on phones), and the hours of Time to beat are 16 px italic numerals.
 
-**Event hero.** Ink in both themes in the apps, under the top bar. Order: the logo (450 dp wide beside the text from 720
-dp of page width, otherwise across the width above it), the status tag, the title, the facts (Date and Time), and Watch
-with its trail. The time reads "your time" only beside the logo. Phones set the facts in a row between hairlines and
-Watch spans the width. Featured games follow on the page ground, with their count beside the heading.
-
-**Event and giveaway heroes (web only).** The WebEvent, WebEventLive, WebEventUpcoming, WebGiveaway and WebGiveawayEnded
-boards and their phone versions. The apps keep the Event hero above. Both pages share `ArtHero`: in the theme's colours
+**Event and giveaway heroes.** The WebEvent, WebEventLive, WebEventUpcoming, WebGiveaway and WebGiveawayEnded
+boards and their phone versions. The apps follow the phone boards, with Share in the top bar, and set a tablet's
+picture beside the text. On the web both pages share `ArtHero`: in the theme's colours
 with the line at its end, padded 32 px at the top and 48 at the bottom from 600 px (12 and 28 on a phone) with the
 page's gutter at the sides, and with nothing clipped, so the Share menu can open below its button over the page and
 starts at the button's left edge. The picture is 448 px wide, 16:9 for an event and 460:215 for a giveaway, with an 8 px
@@ -434,7 +414,7 @@ saved answer and its day, a Close button, no BD, and "Turn off" and "Keep on" or
 the focus, and gives it back to what opened it. While the first question is open every other BD on the page is hidden
 and keeps its space (`bd-app--one-bd`).
 
-**Releases and News (web only).** The WebReleases, WebReleaseWeek, WebNews boards and their phone versions. Both have
+**Releases and News.** The WebReleases, WebReleaseWeek, WebNews boards and their phone versions. Both have
 the running head, then the title with one outline "Coming soon" tag, the filters (40 px chips) and the page's action
 (44 px), and the planned panel. Releases' head is the month, for example "December 2026", with two 44 px round buttons
 named "Previous month" and "Next month". They change the month one press at a time, counting from the 1st so a press
@@ -449,7 +429,7 @@ surface, 150 px high (120 on phones): BD beside one title and one line. On a com
 frames and the still pose slides past a window three times, 3.84 s in all, and then rests on the still pose, with
 reduced motion too. Phones show the still file.
 
-**Home banner (web only).** The WebHome and WebMHome boards, and the apps keep their Ink hero (MobileHome). It is Ink
+**Home banner.** The WebHome and WebMHome boards. The apps draw the same banner from the phone's row. It is Ink
 in both themes, so the poster headline's echo never sits on a light surface: the banner takes the dark theme's colours
 for itself and everything inside it (`hero` colours, a `heroLine` edge, and the hero's own buttons and counts). The
 text is on the left: an eyebrow with a rule, the poster headline (below), the lead, Explore games (primary, the page's
@@ -483,25 +463,25 @@ page file before the code arrives (`webApp/home-frame.html`, which a test keeps 
 answer, the covers are empty plates and the counts' room is kept unseen, so nothing moves when they arrive, except where
 a count is left out. It holds through a refresh. A count whose section failed is left out.
 
-**Poster headline (web only).** The headline of Home and About (`PosterHeading.tsx`): Poppins 700 italic capitals,
-line height 0.94, letter spacing -0.04em, `heroText` white, in three lines broken by hand, the last with the logo's
-echo as a text shadow (4, 8 and 12 px in cyan, magenta and yellow, and 2, 4 and 6 px on phones). It stands only on an
-Ink plate and is the page's one h1, so the phone's top bar of About is plain text. A screen reader reads it as one
-sentence. Sizes: 84 from 1280, 64 (Home) or 68 (About) under 1280, 48 or 52 under 900, 44 on phones and 38 under 360.
-A line never wraps and a word is never cut: each size is capped at the share of its container that the widest line
-takes (Home's "Obsession." is 5.57 times the size, About's "Your backlog" 7.45), which only binds where a size is
-wider than its room, such as About from 1280 to 1325 px (81 px at 1280), phones narrower than 400 px (42 px at 390
-and 32 at 320 on About) and large text.
+**Poster headline.** The headline of Home, and of About on the web (`PosterHeading.tsx`, `PosterHeading.kt`): Poppins
+700 italic capitals, line height 0.94, letter spacing -0.04em, `heroText` white, in three lines broken by hand, the last
+with the logo's echo as a text shadow (4, 8 and 12 px in cyan, magenta and yellow, and 2, 4 and 6 px on phones). It
+stands only on an Ink plate and is the page's one h1, so the phone's top bar of About is plain text. A screen reader
+reads it as one sentence. Sizes: 84 from 1280, 64 (Home) or 68 (About) under 1280, 48 or 52 under 900, 44 on phones and
+38 under 360. A line never wraps and a word is never cut: each size is capped at the share of its container that the
+widest line takes (Home's "Obsession." is 5.57 times the size, About's "Your backlog" 7.45), which only binds where a
+size is wider than its room, such as About from 1280 to 1325 px (81 px at 1280), phones narrower than 400 px (42 px at
+390 and 32 at 320 on About) and large text.
 
-**Last scene (web only).** The block that closes Home and About (`LastScene.tsx`), the board "The last scene". It takes
-nothing from its page: a `surface` panel, 16 px radius, 300 px high at least, with the word PLAY behind the card
-(Poppins 700 italic capitals, 340 px, 240 under 820 px of panel, `control` colour, cropped, hidden from screen
-readers), and a card of at most 440 px with two lines, one round Explore games button to Discover with an arrow, and
-BD standing still on its edge (76 px, 66 px above it, 20 px from the right). On a computer it is the last block of
-the page, 72 px under the content and above the footer. On a phone it is the last block above the bar, with the word
-at 132 px (capped at 41% of the panel's content width so it shows whole under about 365 px, and moved back by 0.14em,
-since the slant and the letter spacing push its ink to the right), 18 px from the top, and the card the panel's
-width. No other page has it.
+**Last scene.** The block that closes Home, and About on the web (`LastScene.tsx`, `LastScene.kt`), the board "The last
+scene". It takes nothing from its page: a `surface` panel, 16 px radius, 300 px high at least, with the word PLAY behind
+the card (Poppins 700 italic capitals, 340 px, 240 under 820 px of panel, `control` colour, cropped, hidden from screen
+readers), and a card of at most 440 px with two lines, one round Explore games button to Discover with an arrow, and BD
+standing still on its edge (76 px, 66 px above it, 20 px from the right). On a computer it is the last block of the
+page, 72 px under the content and above the footer. On a phone it is the last block above the bar, with the word at 132
+px (capped at 41% of the panel's content width so it shows whole under about 365 px, and moved back by 0.14em, since the
+slant and the letter spacing push its ink to the right), 18 px from the top, and the card the panel's width. No other
+page has it.
 
 **Page not found (web only).** `StatusBlock` with a giant 404 behind it (560 px, 230 on phones, `surface` colour,
 cropped by the block, hidden from screen readers): BD, "Error 404", "This page rage-quit.", "It was here a moment ago.
@@ -527,7 +507,7 @@ blocked or full store closes it for the page only. A tab that is open keeps what
 theme does. It is not tied to an account, so another device shows it, and the note goes at version 1.0. The privacy
 policy lists the stored word.
 
-**Tags (web only).** One slanted part labels everything the web used to label with a rounded badge or an outline
+**Tags.** One slanted part labels everything Braindance used to label with a rounded badge or an outline
 pill: 22 px tall (20 small), 9 px side padding, leaning 12.5 degrees with its words upright in 11 px italic Bold
 capitals at 0.05em (12 px for a rank). Yellow (`yellow` fill, Ink words) is for what should stand out: a rank, "Ends
 tomorrow", "Live now", "Out today", "New". Outline (a 1.5 px ring in the text colour, `muted`) is a quiet state on a
@@ -543,14 +523,14 @@ ISO date in the zone the card's dates are written in (`EventCard.startDateIso`) 
 A logo that fails to load keeps the plate for pictures. A tag is one line while it fits. A column narrower than its
 words, such as a long genre on a phone with large text, wraps it and grows its height from 22 px.
 
-**BD (web only).** The mascot is a picture file, never drawn by the page: `Mascot.tsx` shows the error pose, with the
-last frame held, on the not-found and no-longer-available pages (160 px, 132 on phones), and standing still in the
-development note and in the panels of Releases and News on phones (72 px), and on the last scene's card (76 px). On a
-computer the panels use the scan, one file of nine frames (`scan-dark.svg`, `scan-light.svg`), which the page's own
-stylesheet slides. The two themes differ only in the ground shadow. BD shows where something is missing and never
-twice in view. Home is the one page with two: the development note at the top and the last scene at the very end,
-which are in view together only in a window taller than about 1,500 px, the least distance between them when every
-shelf failed.
+**BD.** The apps show the two still files (`Mascot.kt`) in the same places, without the development note and the scan.
+The mascot is a picture file, never drawn by the page: `Mascot.tsx` shows the error pose, with the last frame held, on
+the not-found and no-longer-available pages (160 px, 132 on phones), and standing still in the development note and in
+the panels of Releases and News on phones (72 px), and on the last scene's card (76 px). On a computer the panels use
+the scan, one file of nine frames (`scan-dark.svg`, `scan-light.svg`), which the page's own stylesheet slides. The two
+themes differ only in the ground shadow. BD shows where something is missing and never twice in view. Home is the one
+page with two: the development note at the top and the last scene at the very end, which are in view together only in a
+window taller than about 1,500 px, the least distance between them when every shelf failed.
 
 **Card art frames.** Each kind of card art has one fixed frame, so a row lines up: covers 3:4, event logos 16:9 drawn
 whole (an off-shape logo sits inside the frame on its plate), and giveaway images 460:215, GamerPower's own shape, so
@@ -686,16 +666,16 @@ outline tag. Save changes and the chosen theme card keep the trail, as the board
 
 **Profile (public).** Someone's profile (WebUser, WebMUser and the boards beside them) is one page for everyone, at
 `/u/{handle}`. The picture is the initial of the name on `control` (96 dp, 72 on phones, no photo upload yet). The name
-is the page's `h1` in 32 px `Bold` (24 on Android and iOS phones, 28 on the web's), with `@username · Joined March 2026`
+is the page's `h1` in 32 px `Bold` (28 on phones), with `@username · Joined March 2026`
 under it in muted type and the bio under that, which is plain text and keeps its line breaks. On the web the header
 wraps, with the text at least 360 px wide, 24 px between rows and 28 px between the picture and the text, so the actions
 drop under the name when the row is short. Share and More (a circle with three dots, only on other people's profiles)
 sit at the end on a computer and in a bar with Back on a phone. Your own profile has Edit profile, which opens Settings:
 a button before Share on a computer, and on a phone a round pencil of 44 dp in the bar, before Share and 8 dp from it
-(WebMUser draws the owner's bar as Back, then the pencil and Share). On the web it also has a Public or Private outline
+(WebMUser draws the owner's bar as Back, then the pencil and Share). It also has a Public or Private outline
 tag, the word alone at every width. The tabs are pills on `control`, the current one filled inverse with a check, each
-with its count, and they scroll sideways where they do not fit. On the web a count on a tab or a status chip is a 15 px
-italic numeral in the label's colour at 70%, so a tab's text runs "Games60" together, and
+with its count, and they scroll sideways where they do not fit. A count on a tab or a status chip is a 15 px
+italic numeral, quieter than its label. On the web a tab's text runs "Games60" together, and
 its accessible name is "Games 60". On the web
 the tabs are one page: a tab changes only what is under it, the header, the scroll and the focus stay, and a tab shown
 again has its games at once. Overview
@@ -771,8 +751,8 @@ attention. Nothing else in the app asks this way.
 (`ComingSoonToastHost`), centered and clear of the bottom bar. On the web's phones it is 12 px above the bar.
 
 **Toasts with an action.** The library's toast is the same inverse pill with one underlined action at its end, such as
-Undo or View list, with a 44 dp target. It stays 6 seconds, or 4 without an action, and waits while a sheet or dialog
-covers the page (`LibraryNoticeHost`, `Toast`).
+Undo or View list, with a 44 dp target. It stays 10 seconds on the web and 6 in the apps, or 4 without an action, and waits
+while a sheet or dialog covers the page (`LibraryNoticeHost`, `Toast`).
 
 **Collection picker.** One picker adds a game to the collection and the lists, everywhere: the game page's row,
 a cover's "…", a row's status pill and "…", and the phone's sheet. It opens ready from where the screen shows the game,
@@ -826,7 +806,7 @@ press. External destinations carry an arrow.
 
 All transitions take `Dimens.MOTION_MILLIS` (120 ms). The primary button lifts 1 dp on hover and slides 2 dp when
 pressed. Cover cards lift 3 dp on hover. The theme switch's selected circle glides. Nothing flashes or pulses, and
-nothing loops, except the web's BD scan, which runs three times and rests (BD, web only).
+nothing loops, except the web's BD scan, which runs three times and rests (BD).
 With reduced motion on (`prefersReducedMotion()`), keep every state and drop the movement.
 
 ## Accessibility
@@ -921,7 +901,7 @@ add or update its story in the same change. A component the app does not use yet
 | --- | --- |
 | One trail-marked primary action per screen | A trail on headings, cards, or secondary buttons |
 | Outline static tags and mark current selections with a checkmark. On the web a label is a slanted Tag: yellow for what stands out, outline for a quiet state, Ink on a picture | A selection chip with a trail, or a rounded badge as a label on the web |
-| Ink game and event heroes in both themes in the apps, and in the theme's own colours on the web, art in color | Desaturate or wash out the art |
+| Detail heroes in the theme's own colours, art in color | Desaturate or wash out the art |
 | Keep shelves on one line | Let cover rows wrap into a grid |
 | A coming-soon note under an enabled control | A disabled grey button |
 | Hide missing facts | "Unknown", "—", "N/A" |

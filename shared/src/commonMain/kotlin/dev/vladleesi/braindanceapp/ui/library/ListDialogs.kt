@@ -192,9 +192,7 @@ internal fun LibraryTextField(
                             .heightIn(min = FieldHeight)
                             .background(control, CornerShapes.row)
                             .then(
-                                if (outline !=
-                                    null
-                                ) {
+                                if (outline != null) {
                                     Modifier.border(Dimens.focusStroke, outline, CornerShapes.row)
                                 } else {
                                     Modifier
@@ -248,9 +246,7 @@ internal fun ListFormDialog(
     AppDialog(
         title =
             stringResource(
-                if (mode ==
-                    ListFormMode.New
-                ) {
+                if (mode == ListFormMode.New) {
                     Res.string.library_dialog_new_title
                 } else {
                     Res.string.library_dialog_edit_title
@@ -263,16 +259,14 @@ internal fun ListFormDialog(
             PrimaryButton(
                 text =
                     stringResource(
-                        if (mode ==
-                            ListFormMode.New
-                        ) {
+                        if (mode == ListFormMode.New) {
                             Res.string.library_dialog_create
                         } else {
                             Res.string.library_dialog_save
                         },
                     ),
                 onClick = submit,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().padding(end = Dimens.space2),
             )
             TonalButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) {
                 Text(text = stringResource(Res.string.library_dialog_cancel), style = productType.label)

@@ -48,6 +48,7 @@ import dev.vladleesi.braindanceapp.resources.auth_different_email
 import dev.vladleesi.braindanceapp.resources.auth_email
 import dev.vladleesi.braindanceapp.resources.auth_email_placeholder
 import dev.vladleesi.braindanceapp.resources.auth_forgot_password
+import dev.vladleesi.braindanceapp.resources.auth_kicker
 import dev.vladleesi.braindanceapp.resources.auth_legal_signin
 import dev.vladleesi.braindanceapp.resources.auth_legal_signup
 import dev.vladleesi.braindanceapp.resources.auth_no_account
@@ -280,9 +281,8 @@ internal fun SignInContent(
     AuthPage(
         // The account is made and the username is being claimed: the page still reads as signing in, not as a question.
         title =
-            stringResource(
-                if (state.stage.isClaiming(state)) Res.string.auth_sign_in_title else state.stage.title(),
-            ),
+            stringResource(if (state.stage.isClaiming(state)) Res.string.auth_sign_in_title else state.stage.title()),
+        kicker = stringResource(Res.string.auth_kicker),
         onBackButtonPressed = onBackButtonPressed,
         modifier = modifier,
         contentWidth = Dimens.authFormWidth,
@@ -345,7 +345,7 @@ private fun ColumnScope.OptionsStep(
             text = stringResource(Res.string.auth_continue),
             onClick = continueEmail,
             enabled = !state.busy,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().padding(end = Dimens.space2),
         )
     }
     val providers = NativeProvider.entries.filter { it in actions.nativeProviders || it in actions.redirectProviders }
@@ -424,7 +424,7 @@ private fun EmailSignInStep(
         onClick = submit,
         enabled = ready,
         loading = state.busy,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().padding(end = Dimens.space2),
     )
     // Nothing here says whether the address has an account: someone new picks this, and a returning person is not told.
     TonalButton(
@@ -460,7 +460,7 @@ private fun EmailSignUpStep(
         onClick = submit,
         enabled = ready,
         loading = state.busy,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().padding(end = Dimens.space2),
     )
     LegalNote(Res.string.auth_legal_signup, actions::openTerms, actions::openPrivacy)
 }
@@ -525,7 +525,7 @@ private fun ChooseUsernameStep(
     PrimaryButton(
         text = stringResource(Res.string.account_save),
         onClick = save,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().padding(end = Dimens.space2),
     )
     AuthLink(stringResource(Res.string.auth_not_now), actions::notNow)
 }
@@ -581,7 +581,7 @@ private fun ConfirmEmailStep(
         onClick = submit,
         enabled = code.text.length == CODE_LENGTH,
         loading = state.busy,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().padding(end = Dimens.space2),
     )
     if (state.resendSeconds > 0) {
         AuthBody(stringResource(Res.string.auth_code_wait, state.resendSeconds.asClock()))
@@ -630,7 +630,7 @@ private fun ForgotPasswordStep(
         onClick = sendCode,
         enabled = email.state.text.isNotBlank(),
         loading = state.busy,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().padding(end = Dimens.space2),
     )
 }
 
@@ -652,7 +652,7 @@ private fun ResetPasswordStep(
         onClick = submit,
         enabled = ready,
         loading = state.busy,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().padding(end = Dimens.space2),
     )
 }
 
@@ -670,7 +670,7 @@ private fun SecondFactorStep(
                 text = stringResource(Res.string.auth_use_passkey),
                 onClick = actions::verifyPasskey,
                 loading = state.busy,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().padding(end = Dimens.space2),
             )
         }
         SecondFactorMethod.AuthenticatorApp, SecondFactorMethod.RecoveryCode -> {
@@ -707,7 +707,7 @@ private fun SecondFactorStep(
                 onClick = submit,
                 enabled = ready,
                 loading = state.busy,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().padding(end = Dimens.space2),
             )
         }
     }

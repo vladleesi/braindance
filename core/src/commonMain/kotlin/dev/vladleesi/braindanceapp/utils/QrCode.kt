@@ -51,9 +51,7 @@ class QrCode private constructor(
         }
 
         private fun countBits(version: Int) =
-            if (version <=
-                LAST_SMALL_COUNT_VERSION
-            ) {
+            if (version <= LAST_SMALL_COUNT_VERSION) {
                 COUNT_BITS_SMALL
             } else {
                 COUNT_BITS_LARGE

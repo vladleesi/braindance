@@ -6,7 +6,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -14,18 +13,22 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material.MaterialTheme
+import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -33,48 +36,52 @@ import coil3.compose.AsyncImage
 import dev.vladleesi.braindanceapp.resources.Res
 import dev.vladleesi.braindanceapp.resources.giveaway_details_ended
 import dev.vladleesi.braindanceapp.resources.giveaway_details_ended_action
+import dev.vladleesi.braindanceapp.resources.giveaway_details_ends_tomorrow
 import dev.vladleesi.braindanceapp.resources.giveaway_details_free
+import dev.vladleesi.braindanceapp.resources.giveaway_details_platforms
+import dev.vladleesi.braindanceapp.resources.giveaway_details_price
 import dev.vladleesi.braindanceapp.resources.giveaway_details_screen_get_giveaway
+import dev.vladleesi.braindanceapp.resources.giveaway_details_see_current
 import dev.vladleesi.braindanceapp.resources.giveaway_details_worth
-import dev.vladleesi.braindanceapp.ui.components.ButtonPalette
-import dev.vladleesi.braindanceapp.ui.components.PlatformLogoList
+import dev.vladleesi.braindanceapp.ui.components.InlineAction
 import dev.vladleesi.braindanceapp.ui.components.PrimaryButton
 import dev.vladleesi.braindanceapp.ui.components.SpacerTopBarWithStatusBarInsets
 import dev.vladleesi.braindanceapp.ui.components.Tag
+import dev.vladleesi.braindanceapp.ui.components.TagTone
 import dev.vladleesi.braindanceapp.ui.components.pageColumn
 import dev.vladleesi.braindanceapp.ui.components.pageGutter
-import dev.vladleesi.braindanceapp.ui.game.HeroBackdrop
+import dev.vladleesi.braindanceapp.ui.game.Fact
+import dev.vladleesi.braindanceapp.ui.game.FactValue
+import dev.vladleesi.braindanceapp.ui.game.bottomLine
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.CornerShapes
 import dev.vladleesi.braindanceapp.ui.style.Dimens
 import dev.vladleesi.braindanceapp.ui.style.background
-import dev.vladleesi.braindanceapp.ui.style.heroControl
-import dev.vladleesi.braindanceapp.ui.style.heroLine
-import dev.vladleesi.braindanceapp.ui.style.heroText
-import dev.vladleesi.braindanceapp.ui.style.heroTextMuted
+import dev.vladleesi.braindanceapp.ui.style.control
 import dev.vladleesi.braindanceapp.ui.style.icons.ArrowUpRight
+import dev.vladleesi.braindanceapp.ui.style.icons.ChevronRight
+import dev.vladleesi.braindanceapp.ui.style.line
+import dev.vladleesi.braindanceapp.ui.style.productType
+import dev.vladleesi.braindanceapp.ui.style.textMuted
 import dev.vladleesi.braindanceapp.utils.ParentPlatformType
-import dev.vladleesi.braindanceapp.utils.iconRes
 import dev.vladleesi.braindanceapp.utils.rememberCachedImageRequest
 import dev.vladleesi.braindanceapp.utils.toContentDescription
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.stringResource
 
 // Beside the text in wide layouts, the image is about as wide as GamerPower made it.
-private val ExpandedImageWidth = 400.dp
-private val LogoSize = 18.dp
-
-// The hero calls out the end only when it is close enough to act on; the details list always shows it.
-private const val URGENT_DAYS = 7
+private val ExpandedImageWidth = 448.dp
+private val FactGap = Dimens.space10
+private const val ENDED_IMAGE_ALPHA = 0.55f
 
 /**
- * The top of the giveaway screen over its own artwork: the image, then what is given away and whether it ends soon,
- * the title, the price and platforms, and the action that opens the giveaway. [expanded] puts the text beside the
- * image, for tablets and wide windows; on phones it stacks under the image and the action spans the width.
+ * The top of the giveaway screen, in the theme's own colors with a 1 dp line at its end: the image, then what is given
+ * away and whether it ends tomorrow, the title, until when it runs and its price, and the action that opens it.
+ * [expanded] puts the text beside the image, for tablets and wide windows; on phones it stacks under the image and the
+ * action spans the width.
  *
- * [onGetGiveaway] is null when there is no safe link. An ended giveaway shows the action disabled, so nobody follows
- * a link that no longer gives anything away. [scrolledPx] moves the artwork with a parallax as the page scrolls (see
- * [HeroBackdrop]).
+ * [onGetGiveaway] is null when there is no safe link. An ended giveaway dims its image and shows the action disabled,
+ * so nobody follows a link that no longer gives anything away, with [onSeeCurrent] leading to the ones that do.
  */
 @Composable
 fun GiveawayHero(
@@ -82,36 +89,26 @@ fun GiveawayHero(
     details: GiveawayDetails,
     expanded: Boolean,
     onGetGiveaway: (() -> Unit)?,
+    onSeeCurrent: () -> Unit,
     modifier: Modifier = Modifier,
-    scrolledPx: () -> Int = { 0 },
 ) {
-    Box(modifier = modifier.fillMaxWidth()) {
-        HeroBackdrop(
-            imageUrl = details.imageUrl.ifEmpty { null },
-            modifier = Modifier.matchParentSize(),
-            scrolledPx = scrolledPx,
-        )
-        Column(modifier = Modifier.pageColumn(pageGutter()).fillMaxWidth()) {
-            SpacerTopBarWithStatusBarInsets()
-            // A band of artwork between the bar and the image, wider on large screens, where there is room for it.
-            Spacer(Modifier.height(if (expanded) Dimens.space8 else Dimens.space4))
-            if (expanded) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    GiveawayImage(id = id, details = details, modifier = Modifier.width(ExpandedImageWidth))
-                    Spacer(Modifier.width(Dimens.space8))
-                    HeroText(
-                        details = details,
-                        expanded = true,
-                        onGetGiveaway = onGetGiveaway,
-                        modifier = Modifier.weight(1f, fill = false).widthIn(max = Dimens.readableTextWidth),
-                    )
-                }
-            } else {
-                GiveawayImage(id = id, details = details, modifier = Modifier.fillMaxWidth())
-                Spacer(Modifier.height(Dimens.space4))
-                HeroText(details = details, expanded = false, onGetGiveaway = onGetGiveaway)
+    Column(modifier = modifier.bottomLine(line).pageColumn(pageGutter()).fillMaxWidth()) {
+        SpacerTopBarWithStatusBarInsets()
+        Spacer(Modifier.height(if (expanded) Dimens.space5 else Dimens.space1))
+        if (expanded) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(Dimens.space10),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                GiveawayImage(id = id, details = details, modifier = Modifier.width(ExpandedImageWidth))
+                HeroText(details, expanded = true, onGetGiveaway, onSeeCurrent, Modifier.weight(1f))
             }
-            Spacer(Modifier.height(Dimens.space8))
+            Spacer(Modifier.height(Dimens.space12))
+        } else {
+            GiveawayImage(id = id, details = details, modifier = Modifier.fillMaxWidth())
+            Spacer(Modifier.height(Dimens.space4))
+            HeroText(details, expanded = false, onGetGiveaway, onSeeCurrent)
+            Spacer(Modifier.height(Dimens.space6))
         }
     }
 }
@@ -131,8 +128,9 @@ private fun GiveawayImage(
         modifier =
             modifier
                 .aspectRatio(GIVEAWAY_IMAGE_ASPECT_RATIO)
+                .alpha(if (details.ending is GiveawayEnding.Ended) ENDED_IMAGE_ALPHA else 1f)
                 .clip(CornerShapes.small)
-                .background(heroControl),
+                .background(control),
     )
 }
 
@@ -141,92 +139,129 @@ private fun HeroText(
     details: GiveawayDetails,
     expanded: Boolean,
     onGetGiveaway: (() -> Unit)?,
+    onSeeCurrent: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Dimens.space2)) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Dimens.space4)) {
         HeroTags(type = details.type, ending = details.ending)
         Text(
             text = details.title,
-            style = if (expanded) MaterialTheme.typography.h1 else MaterialTheme.typography.h2,
-            color = heroText,
+            style =
+                (if (expanded) productType.display else productType.titleMobile)
+                    .copy(lineBreak = LineBreak.Heading),
             modifier = Modifier.semantics { heading() },
         )
-        PriceAndPlatforms(worth = details.worth, platforms = details.platforms)
-        val ended = details.ending is GiveawayEnding.Ended
-        if (ended || onGetGiveaway != null) {
-            val action =
-                if (ended) Res.string.giveaway_details_ended_action else Res.string.giveaway_details_screen_get_giveaway
+        HeroFacts(details, expanded)
+        if (details.ending is GiveawayEnding.Ended) {
+            EndedAction(expanded, onSeeCurrent)
+        } else if (onGetGiveaway != null) {
             PrimaryButton(
-                text = stringResource(action),
-                onClick = { onGetGiveaway?.invoke() },
-                enabled = !ended,
-                palette = ButtonPalette.OnDarkBackground,
-                trailingIcon = if (ended) null else ArrowUpRight,
-                modifier =
-                    Modifier
-                        .padding(top = Dimens.space3)
-                        .then(if (expanded) Modifier else Modifier.fillMaxWidth()),
+                text = stringResource(Res.string.giveaway_details_screen_get_giveaway),
+                onClick = onGetGiveaway,
+                trailingIcon = ArrowUpRight,
+                modifier = Modifier.padding(top = Dimens.space1).actionWidth(expanded),
             )
         }
     }
 }
 
-/** What is given away and, when it ends within a week or is over, when it ends. */
-@OptIn(ExperimentalLayoutApi::class)
+/** A button spans a phone's width, less the room its trail needs, and is as wide as its words beside the image. */
+private fun Modifier.actionWidth(expanded: Boolean): Modifier =
+    padding(end = Dimens.space2, bottom = Dimens.space1).then(if (expanded) Modifier else Modifier.fillMaxWidth())
+
+/** A button that only says the giveaway is over, and the way to the current ones. */
+@Composable
+private fun EndedAction(
+    expanded: Boolean,
+    onSeeCurrent: () -> Unit,
+) {
+    Column(horizontalAlignment = if (expanded) Alignment.Start else Alignment.CenterHorizontally) {
+        PrimaryButton(
+            text = stringResource(Res.string.giveaway_details_ended_action),
+            onClick = {},
+            enabled = false,
+            modifier = Modifier.actionWidth(expanded),
+        )
+        InlineAction(
+            label = AnnotatedString(stringResource(Res.string.giveaway_details_see_current)),
+            onClick = onSeeCurrent,
+        ) {
+            Icon(ChevronRight, contentDescription = null, modifier = Modifier.size(Dimens.space4))
+        }
+    }
+}
+
+/** "Ends tomorrow" in yellow or "Ended", then what is given away. Nothing says "Free", since every giveaway is. */
 @Composable
 private fun HeroTags(
     type: String,
     ending: GiveawayEnding,
 ) {
-    val endingTag =
-        when (ending) {
-            is GiveawayEnding.Ended -> stringResource(Res.string.giveaway_details_ended)
-            is GiveawayEnding.EndsOn -> if (ending.daysLeft <= URGENT_DAYS) endingSummary(ending.daysLeft) else null
-            GiveawayEnding.OpenEnded -> null
-        }
-    if (type.isEmpty() && endingTag == null) return
+    val endsTomorrow = ending is GiveawayEnding.EndsOn && ending.daysLeft == 1
+    val ended = ending is GiveawayEnding.Ended
+    if (type.isEmpty() && !endsTomorrow && !ended) return
     FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(Dimens.space2),
-        verticalArrangement = Arrangement.spacedBy(Dimens.space2),
+        horizontalArrangement = Arrangement.spacedBy(Dimens.space1),
+        verticalArrangement = Arrangement.spacedBy(Dimens.space1),
     ) {
-        if (type.isNotEmpty()) Tag(text = type, color = heroTextMuted, borderColor = heroLine)
-        endingTag?.let { text -> Tag(text = text, color = heroTextMuted, borderColor = heroLine) }
+        if (endsTomorrow) {
+            Tag(text = stringResource(Res.string.giveaway_details_ends_tomorrow), tone = TagTone.Yellow)
+        }
+        if (ended) Tag(text = stringResource(Res.string.giveaway_details_ended), color = textMuted)
+        if (type.isNotEmpty()) Tag(text = type, color = textMuted)
     }
 }
 
-/** "Free", the struck-through original price, and the platform logos, quieter than the title. */
-@OptIn(ExperimentalLayoutApi::class)
+/** Until when it runs and its price, and beside the image its platforms too, each under a small label. */
 @Composable
-private fun PriceAndPlatforms(
-    worth: String,
-    platforms: List<ParentPlatformType>,
+private fun HeroFacts(
+    details: GiveawayDetails,
+    expanded: Boolean,
 ) {
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(Dimens.space3),
-        verticalArrangement = Arrangement.spacedBy(Dimens.space2),
-        itemVerticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = stringResource(Res.string.giveaway_details_free),
-            style = MaterialTheme.typography.h3,
-            color = heroText,
-        )
+    val ends = endsFact(details.ending)
+    val price: @Composable () -> Unit = {
+        Fact(Res.string.giveaway_details_price) { Price(details.worth) }
+    }
+    if (expanded) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(FactGap),
+            verticalArrangement = Arrangement.spacedBy(Dimens.space3),
+        ) {
+            ends?.let { fact -> Fact(fact.label) { FactValue(fact.value) } }
+            price()
+            if (details.platformNames.isNotEmpty()) {
+                Fact(Res.string.giveaway_details_platforms) {
+                    FactValue(details.platformNames.joinToString(", "))
+                }
+            }
+        }
+    } else {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Dimens.space4)) {
+            ends?.let { fact ->
+                Box(Modifier.weight(1f)) { Fact(fact.label) { FactValue(fact.value) } }
+            }
+            Box(Modifier.weight(1f)) { price() }
+        }
+    }
+}
+
+/** "Free", with what it is [worth] struck through. */
+@Composable
+private fun Price(worth: String) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Dimens.space2 - Dimens.micro)) {
+        FactValue(stringResource(Res.string.giveaway_details_free))
         if (worth.isNotEmpty()) {
             val worthLabel = stringResource(Res.string.giveaway_details_worth, worth)
             Text(
                 text = worth,
-                style = MaterialTheme.typography.subtitle1,
-                color = heroTextMuted,
-                textDecoration = TextDecoration.LineThrough,
+                // The color is in the style, since iOS draws the line in the style's color.
+                style =
+                    productType.label.copy(
+                        color = textMuted,
+                        fontWeight = FontWeight.Normal,
+                        textDecoration = TextDecoration.LineThrough,
+                    ),
                 modifier = Modifier.semantics { contentDescription = worthLabel },
-            )
-        }
-        if (platforms.any { platform -> platform.iconRes != null }) {
-            PlatformLogoList(
-                platforms = platforms,
-                imageSize = LogoSize,
-                horizontalSpacing = Dimens.space2,
-                color = heroText,
             )
         }
     }
@@ -258,6 +293,7 @@ internal fun GiveawayHeroCompactPreview() {
             details = PreviewDetails,
             expanded = false,
             onGetGiveaway = {},
+            onSeeCurrent = {},
             modifier = Modifier.background(background),
         )
     }
@@ -272,6 +308,7 @@ internal fun GiveawayHeroExpandedPreview() {
             details = PreviewDetails.copy(ending = GiveawayEnding.Ended(date = null)),
             expanded = true,
             onGetGiveaway = {},
+            onSeeCurrent = {},
             modifier = Modifier.background(background),
         )
     }

@@ -27,9 +27,8 @@ class ApiContractCompatibilityTest {
     private val released = File(System.getProperty("apiReleasedContractFile"))
     private val accepted =
         Json
-            .parseToJsonElement(
-                File(System.getProperty("apiAcceptedChangesFile")).readText(),
-            ).jsonObject
+            .parseToJsonElement(File(System.getProperty("apiAcceptedChangesFile")).readText())
+            .jsonObject
     private val changelog = File(System.getProperty("releaseNotesFile"))
     private val versionFile = File(System.getProperty("releaseVersionFile"))
 
@@ -97,9 +96,7 @@ class ApiContractCompatibilityTest {
                 }
                 if (stale.isNotEmpty()) appendLine("Records without a finding, to remove: $stale")
                 if (withoutReason.isNotEmpty()) appendLine("Records without a reason: $withoutReason")
-                if (ids.size !=
-                    ids.toSet().size
-                ) {
+                if (ids.size != ids.toSet().size) {
                     appendLine("Repeated records: ${ids.groupingBy { it }.eachCount().filter { it.value > 1 }}")
                 }
             }
@@ -325,9 +322,7 @@ class ContractCompatibility(
     ) {
         val pair = refName(beforeSchema) to refName(afterSchema)
         if (pair.first != null && pair in seen) return
-        if ("oneOf" in beforeSchema ||
-            "oneOf" in afterSchema
-        ) {
+        if ("oneOf" in beforeSchema || "oneOf" in afterSchema) {
             throw UnsupportedContractFeature(pointer, "oneOf in a request")
         }
         val before = resolve(old, beforeSchema)
@@ -390,9 +385,7 @@ class ContractCompatibility(
             newBranches.forEach { branch ->
                 val name = refName(branch) ?: throw UnsupportedContractFeature(pointer, "an unnamed oneOf branch")
                 val match = byName[name]
-                if (match ==
-                    null
-                ) {
+                if (match == null) {
                     add("response-type-widened", at, pointer = pointer)
                 } else {
                     response(at, match, branch, pointer, seen)

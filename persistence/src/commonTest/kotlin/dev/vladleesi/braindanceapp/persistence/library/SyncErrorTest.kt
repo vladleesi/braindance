@@ -49,9 +49,7 @@ class SyncErrorTest {
             harness.withOneChange()
             harness.backend.script =
                 { route, _ ->
-                    if (route ==
-                        "POST sync"
-                    ) {
+                    if (route == "POST sync") {
                         Scripted.Status(429, "rate_limited", retryAfter = 40)
                     } else {
                         null

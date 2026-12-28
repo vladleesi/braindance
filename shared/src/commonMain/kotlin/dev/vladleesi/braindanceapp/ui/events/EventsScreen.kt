@@ -6,11 +6,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -20,13 +20,12 @@ import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -44,15 +43,23 @@ import dev.vladleesi.braindanceapp.resources.event_empty
 import dev.vladleesi.braindanceapp.resources.event_games_title
 import dev.vladleesi.braindanceapp.resources.event_loading
 import dev.vladleesi.braindanceapp.resources.event_unavailable
+import dev.vladleesi.braindanceapp.resources.events_count
+import dev.vladleesi.braindanceapp.resources.events_live_and_upcoming
 import dev.vladleesi.braindanceapp.resources.events_loading
+import dev.vladleesi.braindanceapp.resources.events_none_live_or_upcoming
+import dev.vladleesi.braindanceapp.resources.events_past
 import dev.vladleesi.braindanceapp.resources.home_events_title
+import dev.vladleesi.braindanceapp.resources.release_week_games
 import dev.vladleesi.braindanceapp.ui.common.GameCardModel
 import dev.vladleesi.braindanceapp.ui.common.SectionState
 import dev.vladleesi.braindanceapp.ui.components.CardGrid
+import dev.vladleesi.braindanceapp.ui.components.CountHeading
 import dev.vladleesi.braindanceapp.ui.components.GameCard
 import dev.vladleesi.braindanceapp.ui.components.GameCardSkeleton
 import dev.vladleesi.braindanceapp.ui.components.HeroTopAppBar
 import dev.vladleesi.braindanceapp.ui.components.LOADING_ROWS
+import dev.vladleesi.braindanceapp.ui.components.PageAbove
+import dev.vladleesi.braindanceapp.ui.components.PageHead
 import dev.vladleesi.braindanceapp.ui.components.PagedGridCardWidth
 import dev.vladleesi.braindanceapp.ui.components.SectionEmpty
 import dev.vladleesi.braindanceapp.ui.components.SectionError
@@ -65,6 +72,7 @@ import dev.vladleesi.braindanceapp.ui.components.bleedPast
 import dev.vladleesi.braindanceapp.ui.components.pageContentWidth
 import dev.vladleesi.braindanceapp.ui.components.pageGutter
 import dev.vladleesi.braindanceapp.ui.components.pageSidePadding
+import dev.vladleesi.braindanceapp.ui.components.rememberTabAbove
 import dev.vladleesi.braindanceapp.ui.components.userMessage
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.Dimens
@@ -74,6 +82,8 @@ import dev.vladleesi.braindanceapp.ui.style.productType
 import dev.vladleesi.braindanceapp.ui.style.secondaryText
 import dev.vladleesi.braindanceapp.utils.openExternalUrl
 import dev.vladleesi.braindanceapp.utils.rememberLazyCacheWindow
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -101,7 +111,7 @@ internal fun EventsScreen(
                     SpacerStatusBarInsets()
                     TopAppBar(
                         title = stringResource(Res.string.home_events_title),
-                        titleStyle = MaterialTheme.typography.h2,
+                        titleStyle = productType.h2Mobile,
                         showBackButton = true,
                         onBackButtonPressed = { navigator.goBack() },
                     )
@@ -114,6 +124,7 @@ internal fun EventsScreen(
                 onRetry = viewModel::refresh,
                 onOpenEvent = { navigator.navigate(EventsRoute(it)) },
                 grid = grid,
+                above = rememberTabAbove(),
             )
         }
     } else {
@@ -136,6 +147,7 @@ private fun EventsList(
     onRetry: () -> Unit,
     onOpenEvent: (Int) -> Unit,
     grid: LazyGridState,
+    above: PageAbove? = null,
 ) {
     val gutter = pageGutter()
     val loading = state == SectionState.Loading
@@ -153,7 +165,7 @@ private fun EventsList(
         val spacing = Dimens.space4
         val pageWidth = pageContentWidth(maxWidth, gutter)
         val sidePadding = pageSidePadding(maxWidth, gutter)
-        val columns = ((pageWidth + spacing) / (Dimens.giveAwayCardWidth + spacing)).toInt().coerceAtLeast(1)
+        val columns = ((pageWidth + spacing) / (EventCardMinWidth + spacing)).toInt().coerceAtLeast(1)
         LazyVerticalGrid(
             columns = GridCells.Fixed(columns),
             modifier = Modifier.fillMaxSize().then(loadingSemantics),
@@ -161,14 +173,19 @@ private fun EventsList(
             contentPadding =
                 PaddingValues(
                     start = sidePadding,
-                    top = Dimens.space4,
+                    top = Dimens.space1,
                     end = sidePadding,
                     bottom = Dimens.space4,
                 ),
             horizontalArrangement = Arrangement.spacedBy(spacing),
-            verticalArrangement = Arrangement.spacedBy(spacing),
+            verticalArrangement = Arrangement.spacedBy(EventRowGap),
             userScrollEnabled = !loading,
         ) {
+            if (above != null) {
+                item(key = "page-head", span = { GridItemSpan(maxLineSpan) }, contentType = "page-head") {
+                    PageHead(above = above)
+                }
+            }
             when (state) {
                 SectionState.Loading ->
                     items(columns * LOADING_ROWS, key = { "event-skeleton-$it" }, contentType = { "event-skeleton" }) {
@@ -179,9 +196,20 @@ private fun EventsList(
                         SectionError(state.error.userMessage(), onRetry)
                     }
                 is SectionState.Success -> {
-                    if (state.items.isEmpty()) item { SectionEmpty() }
-                    items(state.items, key = { it.id }, contentType = { "event" }) { event ->
-                        EventCard(event, { onOpenEvent(event.id) })
+                    val (past, current) = state.items.partition { it.status == EventStatus.ENDED }
+                    if (state.items.isEmpty()) {
+                        item(span = { GridItemSpan(maxLineSpan) }) { SectionEmpty() }
+                    } else {
+                        eventSection(Res.string.events_live_and_upcoming, current, onOpenEvent)
+                        if (current.isEmpty()) {
+                            item(key = "no-current", span = { GridItemSpan(maxLineSpan) }) {
+                                Text(
+                                    text = stringResource(Res.string.events_none_live_or_upcoming),
+                                    style = MaterialTheme.typography.caption,
+                                )
+                            }
+                        }
+                        if (past.isNotEmpty()) eventSection(Res.string.events_past, past, onOpenEvent)
                     }
                 }
             }
@@ -189,6 +217,34 @@ private fun EventsList(
     }
 }
 
+/** A heading with its count over the whole width, then the [events] in the API's order. */
+private fun LazyGridScope.eventSection(
+    title: StringResource,
+    events: List<EventCardModel>,
+    onOpenEvent: (Int) -> Unit,
+) {
+    item(key = title.key, span = { GridItemSpan(maxLineSpan) }, contentType = "section-title") {
+        CountHeading(
+            title = stringResource(title),
+            count = events.size,
+            spokenCount = pluralStringResource(Res.plurals.events_count, events.size, events.size),
+            // The gap to the cards is 12 dp, less than the one between rows.
+            modifier = Modifier.padding(top = Dimens.space1).layoutGapBelow(HeadingToCards - EventRowGap),
+        )
+    }
+    items(events, key = { it.id }, contentType = { "event" }) { event -> EventCard(event, { onOpenEvent(event.id) }) }
+}
+
+/** Changes the space under this element by [change], which may be negative, without moving the element. */
+private fun Modifier.layoutGapBelow(change: Dp): Modifier =
+    layout { measurable, constraints ->
+        val placeable = measurable.measure(constraints)
+        layout(placeable.width, placeable.height + change.roundToPx()) { placeable.place(0, 0) }
+    }
+
+private val EventCardMinWidth = 272.dp
+private val EventRowGap = 28.dp
+private val HeadingToCards = 12.dp
 private val GamesTitleTopPadding = Dimens.space8
 
 @Composable
@@ -276,14 +332,12 @@ private fun GamesTitle(
     count: Int,
     modifier: Modifier = Modifier,
 ) {
-    Row(
-        modifier = modifier.semantics(mergeDescendants = true) { heading() },
-        horizontalArrangement = Arrangement.spacedBy(Dimens.space2),
-        verticalAlignment = Alignment.Bottom,
-    ) {
-        Text(stringResource(Res.string.event_games_title), style = MaterialTheme.typography.h3)
-        if (count > 0) Text(count.toString(), style = productType.meta, color = secondaryText)
-    }
+    CountHeading(
+        title = stringResource(Res.string.event_games_title),
+        count = count,
+        spokenCount = pluralStringResource(Res.plurals.release_week_games, count, count),
+        modifier = modifier,
+    )
 }
 
 /**
@@ -320,7 +374,6 @@ private fun EventDetailsTopBar(
                     titleColor = foreground,
                     titleStyle = MaterialTheme.typography.subtitle1.copy(fontWeight = FontWeight.SemiBold),
                     showBackButton = true,
-                    backButtonBackgroundColor = Color.Transparent,
                     onBackButtonPressed = onBack,
                 )
             }

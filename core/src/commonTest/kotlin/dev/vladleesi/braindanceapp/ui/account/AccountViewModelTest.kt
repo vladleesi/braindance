@@ -64,9 +64,7 @@ class AccountViewModelTest : ViewModelTest() {
                     MemoryTokenStore(),
                     clock = FixedClock(Instant.fromEpochSeconds(1_800_000_000)),
                     revokeScope =
-                        CoroutineScope(
-                            SupervisorJob() + dispatcher,
-                        ),
+                        CoroutineScope(SupervisorJob() + dispatcher),
                 )
             session.signedIn(TokenResponse("a", 900, "r", "s", "u"))
             val viewModel =
@@ -472,9 +470,7 @@ class AccountViewModelTest : ViewModelTest() {
                 MemoryTokenStore(),
                 clock = FixedClock(Instant.fromEpochSeconds(NOW)),
                 revokeScope =
-                    CoroutineScope(
-                        SupervisorJob() + dispatcher,
-                    ),
+                    CoroutineScope(SupervisorJob() + dispatcher),
             )
         session.signedIn(TokenResponse("a", 900, "r", "s", "u"))
         return AccountViewModel(
@@ -498,9 +494,7 @@ class AccountViewModelTest : ViewModelTest() {
                 calls += "${request.method.value} $path"
                 when (path) {
                     "/v1/me" ->
-                        if (accountStatus ==
-                            HttpStatusCode.OK
-                        ) {
+                        if (accountStatus == HttpStatusCode.OK) {
                             respondJson(ME)
                         } else {
                             respondJson(ERROR_UNAVAILABLE, accountStatus)
@@ -582,9 +576,7 @@ class AccountViewModelTest : ViewModelTest() {
                 MemoryTokenStore(),
                 clock = FixedClock(Instant.fromEpochSeconds(NOW)),
                 revokeScope =
-                    CoroutineScope(
-                        SupervisorJob() + dispatcher,
-                    ),
+                    CoroutineScope(SupervisorJob() + dispatcher),
             )
         session.signedIn(TokenResponse("a", accessExpiresIn, "r", "s", "u"))
         return AccountViewModel(

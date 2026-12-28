@@ -46,6 +46,13 @@ val overlayWhiteWith80Alpha = Color(0xCCFFFFFF)
 val overlayBlackWith70Alpha = Color(0xB2000000)
 val overlayBlackWith80Alpha = Color(0xCC000000)
 
+private const val MASCOT_SHADOW_ALPHA_LIGHT = 0.14f
+
+/** The shadow on the ground under BD, the mascot. */
+internal val mascotShadow: Color
+    @Composable @ReadOnlyComposable
+    get() = if (LocalAppColors.current.isLight) brandInk.copy(alpha = MASCOT_SHADOW_ALPHA_LIGHT) else brandNavy
+
 /** The plate a picture box shows when its picture cannot be shown: three quiet tones and the marks over them. */
 @Immutable
 class PlateTones(

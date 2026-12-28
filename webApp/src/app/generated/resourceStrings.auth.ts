@@ -273,6 +273,8 @@ export const authForgotPassword = "Forgot password?";
 
 export const authHidePassword = "Hide password";
 
+export const authKicker = "Your Braindance account";
+
 export const authNoAccount = "New here? Create an account";
 
 export const authNotNow = "Not now";

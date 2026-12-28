@@ -310,6 +310,147 @@ describe("Router with Back and Forward", () => {
         expect(router.getLocation().overlay).toBeNull();
     });
 
+    describe("with a dialog open", () => {
+        /** Opens a dialog that closes as React's do: its [close] releases it. */
+        function openDialog(on: Router) {
+            const close = vi.fn(() => release());
+            const release = on.holdDialog(close);
+            return { close, release };
+        }
+        const settled = () => new Promise<void>((resolve) => queueMicrotask(resolve));
+
+        it("closes the dialog on Back and stays on the page", async () => {
+            router = start("/");
+            // A push drops what earlier tests left ahead, so the length says what the dialog adds.
+            router.navigate("/games/5");
+            const { key } = router.getLocation();
+            const length = window.history.length;
+            const dialog = openDialog(router);
+            await settled();
+            expect(window.history.length).toBe(length + 1);
+
+            window.history.back();
+            await nextPopState();
+            await settled();
+
+            expect(dialog.close).toHaveBeenCalledOnce();
+            expect(router.getLocation()).toMatchObject({ key, overlay: null });
+            expect(window.location.pathname).toBe("/games/5");
+        });
+
+        it("leaves no entry behind when the dialog closes by itself", async () => {
+            router = start("/discover");
+            router.navigate("/games/5");
+            const dialog = openDialog(router);
+            await settled();
+            dialog.release();
+            await nextPopState();
+            expect(dialog.close).not.toHaveBeenCalled();
+            expect(router.getLocation()).toMatchObject({ path: "/games/5", overlay: null });
+
+            window.history.back();
+            await nextPopState();
+            expect(router.getLocation().path).toBe("/discover");
+        });
+
+        it("keeps one entry for a dialog that takes another's place, and for one over another", async () => {
+            router = start("/");
+            router.navigate("/games/5");
+            const length = window.history.length;
+            const first = openDialog(router);
+            await settled();
+            first.release();
+            const second = openDialog(router);
+            const third = openDialog(router);
+            await settled();
+            expect(window.history.length).toBe(length + 1);
+
+            window.history.back();
+            await nextPopState();
+            await settled();
+            expect(third.close).toHaveBeenCalledOnce();
+            expect(second.close, "Back closes the top one only").not.toHaveBeenCalled();
+
+            window.history.back();
+            await nextPopState();
+            await settled();
+            expect(second.close).toHaveBeenCalledOnce();
+            expect(router.getLocation()).toMatchObject({ path: "/games/5", overlay: null });
+        });
+
+        it("goes back to the page, not to the dialog, from a page a dialog's link opened", async () => {
+            router = start("/games/5");
+            const dialog = openDialog(router);
+            await settled();
+            router.navigate("/discover");
+            dialog.release();
+            await settled();
+            expect(router.getLocation()).toMatchObject({ path: "/discover", from: "/games/5", overlay: null });
+
+            window.history.back();
+            await nextPopState();
+            expect(router.getLocation()).toMatchObject({ path: "/games/5", overlay: null });
+        });
+
+        it("replaces the page under the dialog, not the dialog's entry", async () => {
+            router = start("/discover");
+            router.navigate("/games/5");
+            const dialog = openDialog(router);
+            await settled();
+            router.navigate("/library", { replace: true });
+            dialog.release();
+            await nextPopState();
+            await settled();
+            expect(router.getLocation().path).toBe("/library");
+
+            window.history.back();
+            await nextPopState();
+            expect(router.getLocation().path).toBe("/discover");
+        });
+
+        it("opens a page asked for while the browser is still going back", async () => {
+            router = start("/games/5");
+            const dialog = openDialog(router);
+            await settled();
+            dialog.release();
+            await settled();
+            router.navigate("/discover");
+            await nextPopState();
+            await settled();
+            expect(router.getLocation().path).toBe("/discover");
+            expect(window.location.pathname).toBe("/discover");
+
+            window.history.back();
+            await nextPopState();
+            expect(router.getLocation()).toMatchObject({ path: "/games/5", overlay: null });
+        });
+
+        it("gives a dialog opened while the browser is still going back an entry of its own", async () => {
+            router = start("/games/5");
+            const first = openDialog(router);
+            await settled();
+            first.release();
+            await settled();
+            const second = openDialog(router);
+            await nextPopState();
+            await settled();
+            expect(second.close).not.toHaveBeenCalled();
+            expect(router.getLocation().overlay).not.toBeNull();
+        });
+
+        it("steps back out of a closed dialog's entry on Forward", async () => {
+            router = start("/games/5");
+            openDialog(router);
+            await settled();
+            window.history.back();
+            await nextPopState();
+            window.history.forward();
+            await nextPopState();
+            await nextPopState();
+            expect(router.getLocation()).toMatchObject({ path: "/games/5", overlay: null });
+        });
+    });
+
     it("adopts an entry it did not write for the page already open", async () => {
         router = start("/discover");
         const key = router.getLocation().key;

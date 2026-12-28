@@ -213,9 +213,8 @@ class FakeLibraryBackend(
     private fun shelf(query: String): Reply {
         val params =
             query
-                .split(
-                    '&',
-                ).filter { '=' in it }
+                .split('&')
+                .filter { '=' in it }
                 .associate { it.substringBefore('=') to it.substringAfter('=') }
         val wishlist = params["shelf"] == "wishlist"
         val status = params["status"]

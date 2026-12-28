@@ -150,12 +150,12 @@ private fun GameDetailsContent(
 ) {
     when (state) {
         is GameDetailsState.Error ->
-            BackOnlyFrame(onBack = onBack, modifier = modifier, onHero = true) { content ->
+            BackOnlyFrame(onBack = onBack, modifier = modifier) { content ->
                 ErrorScreen(errorMessage = state.error.userMessage(), modifier = content, onRetry = onRetry)
             }
 
         GameDetailsState.NotFound ->
-            BackOnlyFrame(onBack = onBack, modifier = modifier, onHero = true) { content ->
+            BackOnlyFrame(onBack = onBack, modifier = modifier) { content ->
                 ErrorScreen(
                     errorMessage = stringResource(Res.string.game_details_not_found),
                     modifier = content,
@@ -164,7 +164,7 @@ private fun GameDetailsContent(
             }
 
         GameDetailsState.Loading ->
-            BackOnlyFrame(onBack = onBack, modifier = modifier, onHero = true) { content ->
+            BackOnlyFrame(onBack = onBack, modifier = modifier) { content ->
                 GlobalLoading(modifier = content)
             }
 
@@ -209,6 +209,7 @@ private fun GameDetailsPage(
     // Shared by the gallery and its full-screen viewer, and kept at the screen so the viewer stays open however far
     // the list scrolls and across recreation.
     val media = rememberMediaGalleryState(state.gameDetails.media)
+    var overPicture by remember { mutableStateOf(state.gameDetails.backdrop != null) }
     val watchOnYouTube: (GameMedia.YouTubeVideo) -> Unit = { video -> uriHandler.openExternalUrl(video.watchUrl) }
 
     Box(modifier.fillMaxSize()) {
@@ -241,6 +242,7 @@ private fun GameDetailsPage(
                             { OriginLine(origin = origin, onOpenGame = onOpenGame) }
                         },
                     loadingRelease = loadingRelease,
+                    onPictureShown = { overPicture = it },
                 )
             }
             key(state.gameDetails.releaseId) {
@@ -282,7 +284,7 @@ private fun GameDetailsPage(
             scrolledPx = { scrollState.value },
             subtitle = state.gameDetails.releaseDate.orEmpty(),
             titleStyle = MaterialTheme.typography.subtitle1.copy(fontWeight = FontWeight.SemiBold),
-            circleButtons = true,
+            overPicture = overPicture,
         )
     }
     if (media.isViewerOpen) {

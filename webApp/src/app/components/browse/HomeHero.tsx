@@ -8,8 +8,9 @@ import { ButtonLink } from "../ui/Button";
 import { CoverPicture } from "../ui/CoverCard";
 import { PosterHeading } from "../ui/PosterHeading";
 import { Tag } from "../ui/Tag";
-import { twoDigits } from "./formatting";
+import { cardStrings, twoDigits } from "./formatting";
 import type { HeroCover, HomeHeroModel } from "./heroModel";
+import { homeStrings } from "./heroModel";
 
 /**
  * Home's welcome, as the WebHome and WebMHome boards draw it: what Braindance is for, the ways in, what is on it
@@ -23,10 +24,10 @@ import type { HeroCover, HomeHeroModel } from "./heroModel";
  */
 export function HomeHero({ hero, phone }: { hero: HomeHeroModel | null; phone: boolean }) {
     return (
-        <section className="bd-hero" aria-label={strings.home.heroLabel}>
+        <section className="bd-hero" aria-label={homeStrings.heroLabel}>
             <div className="bd-hero__text">
                 <div className="bd-hero__eyebrow">
-                    <span>{strings.home.eyebrow}</span>
+                    <span>{homeStrings.eyebrow}</span>
                     <span className="bd-hero__rule" aria-hidden="true" />
                 </div>
                 <HeroLead />
@@ -42,18 +43,18 @@ function HeroLead() {
     const app = useApp();
     return (
         <div className="bd-hero__lead-block">
-            <PosterHeading lines={strings.home.titleLines} />
-            <p className="bd-hero__lead">{strings.home.lead}</p>
+            <PosterHeading lines={homeStrings.titleLines} />
+            <p className="bd-hero__lead">{homeStrings.lead}</p>
             <div className="bd-hero__actions">
                 <ButtonLink to={app.routes.discover()} variant="primary">
-                    {strings.home.exploreGames}
+                    {homeStrings.exploreGames}
                 </ButtonLink>
                 <ButtonLink to={app.routes.list(ListKind.Giveaways)} variant="secondary" className="bd-hero__secondary">
-                    {strings.home.seeGiveaways}
+                    {homeStrings.seeGiveaways}
                 </ButtonLink>
                 <div className="bd-hero__about-row">
                     <Link to={app.routes.about()} className="bd-hero__about">
-                        {strings.home.whatIsBraindance}
+                        {homeStrings.whatIsBraindance}
                     </Link>
                 </div>
             </div>
@@ -63,10 +64,10 @@ function HeroLead() {
 
 /** "On Braindance today" with a pulsing plate in the size of each number and label, until the sections answer. */
 function TodayPlaceholder() {
-    const labels = [strings.home.outThisWeek, strings.home.freeGiveaways(0), strings.home.liveEvents(0)];
+    const labels = [homeStrings.outThisWeek, homeStrings.freeGiveaways(0), homeStrings.liveEvents(0)];
     return (
         <div className="bd-hero__today bd-hero__today--loading" aria-hidden="true">
-            <span className="bd-hero__today-title">{strings.home.today}</span>
+            <span className="bd-hero__today-title">{homeStrings.today}</span>
             <ul className="bd-hero__counts">
                 {labels.map((label) => (
                     <li key={label}>
@@ -109,24 +110,24 @@ function CoversPlaceholder({ phone }: { phone: boolean }) {
 function Today({ hero }: { hero: HomeHeroModel }) {
     const { routes } = useApp();
     const counts = [
-        { key: "week", count: hero.outThisWeek, label: strings.home.outThisWeek, to: routes.releases() },
+        { key: "week", count: hero.outThisWeek, label: homeStrings.outThisWeek, to: routes.releases() },
         {
             key: "giveaways",
             count: hero.freeGiveaways,
-            label: strings.home.freeGiveaways(hero.freeGiveaways ?? 0),
+            label: homeStrings.freeGiveaways(hero.freeGiveaways ?? 0),
             to: routes.list(ListKind.Giveaways),
         },
         {
             key: "events",
             count: hero.liveEvents,
-            label: strings.home.liveEvents(hero.liveEvents ?? 0),
+            label: homeStrings.liveEvents(hero.liveEvents ?? 0),
             to: routes.events(),
         },
     ].filter((item) => (item.count ?? 0) > 0);
     if (counts.length === 0) return null;
     return (
         <div className="bd-hero__today">
-            <span className="bd-hero__today-title">{strings.home.today}</span>
+            <span className="bd-hero__today-title">{homeStrings.today}</span>
             <ul className="bd-hero__counts">
                 {counts.map(({ key, count, label, to }) => (
                     <li key={key}>
@@ -167,7 +168,7 @@ function HeroCovers({ covers, phone }: { covers: HeroCover[]; phone: boolean }) 
                         <Link
                             to={game.path}
                             className="bd-hero__cover"
-                            aria-label={`${game.title}, ${shelf}, ${strings.rank(rank)}`}
+                            aria-label={`${game.title}, ${shelf}, ${cardStrings.rank(rank)}`}
                         >
                             <span className="bd-hero__art">
                                 {game.image && (

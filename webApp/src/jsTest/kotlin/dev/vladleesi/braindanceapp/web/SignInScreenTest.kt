@@ -210,9 +210,7 @@ internal class SignInScreenTest : FacadeTest() {
         runFacadeTest {
             val screen =
                 app {
-                    json(
-                        """{"status":"sent","expires_in":600}""",
-                    )
+                    json("""{"status":"sent","expires_in":600}""")
                 }.openSignIn(null).alsoDisposeLater { dispose() }
             screen.setEmail("ann@example.com")
             screen.continueWithEmail()

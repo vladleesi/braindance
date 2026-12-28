@@ -5,6 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { DetailPhase } from "braindance";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../App";
+import { homeStrings } from "../components/browse/heroModel";
 import { gameStrings, mediaStrings } from "../components/detail/detailStrings";
 import { Router } from "../router/router";
 import { strings } from "../strings";
@@ -91,7 +92,7 @@ describe("A page whose code cannot load", () => {
         expect(window.location.pathname).toBe("/news");
 
         await userEvent.click(within(navigation).getByRole("link", { name: strings.navigation.home }));
-        expect(await findPage(strings.home.title)).toBeTruthy();
+        expect(await findPage(homeStrings.title)).toBeTruthy();
 
         let popped = nextPopState();
         act(() => window.history.back());
@@ -102,7 +103,7 @@ describe("A page whose code cannot load", () => {
         popped = nextPopState();
         act(() => window.history.forward());
         await popped;
-        expect(await findPage(strings.home.title)).toBeTruthy();
+        expect(await findPage(homeStrings.title)).toBeTruthy();
     });
 });
 

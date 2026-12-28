@@ -2,12 +2,11 @@
 
 import type { EventCard, GameCard, GiveawayCard } from "braindance";
 import { Fragment, type ReactNode } from "react";
-import { strings } from "../../strings";
 import { CoverCard } from "../ui/CoverCard";
 import { classes } from "../ui/classes";
 import { Tag } from "../ui/Tag";
 import { DatePlate } from "./DatePlate";
-import { twoDigits } from "./formatting";
+import { cardStrings, twoDigits } from "./formatting";
 
 /**
  * The browser's `sizes` for each card width, phone first. Kotlin gives covers in widths from 180 to 540 px. Below 37.5em
@@ -29,11 +28,11 @@ export function gameLabel(game: GameCard): string | null {
     if (!kind) return null;
     switch (kind.name) {
         case "NewPlatform":
-            return game.labelValue ? strings.nowOnPlatform(game.labelValue) : strings.cardLabels.NewPlatform;
+            return game.labelValue ? cardStrings.nowOnPlatform(game.labelValue) : cardStrings.labels.NewPlatform;
         case "ReleaseYear":
             return game.labelValue ?? null;
         default:
-            return strings.cardLabels[kind.name];
+            return cardStrings.labels[kind.name];
     }
 }
 
@@ -70,7 +69,7 @@ export function GameCover({
             tags={
                 rank === undefined ? undefined : (
                     <Tag tone="yellow" rank className="bd-card__tag">
-                        <span className="bd-visually-hidden">{strings.rank(rank)}</span>
+                        <span className="bd-visually-hidden">{cardStrings.rank(rank)}</span>
                         <span aria-hidden="true">{twoDigits(rank)}</span>
                     </Tag>
                 )
@@ -81,7 +80,7 @@ export function GameCover({
 
 /** The platforms a giveaway is for, by name, without "Other". */
 function platformNames(giveaway: GiveawayCard): string[] {
-    return giveaway.platforms.map((platform) => strings.platforms[platform.name]).filter((name) => name !== "");
+    return giveaway.platforms.map((platform) => cardStrings.platforms[platform.name]).filter((name) => name !== "");
 }
 
 /**
@@ -96,7 +95,7 @@ export function GiveawayArt({ giveaway, lazy = true }: { giveaway: GiveawayCard;
             key: "worth",
             node: (
                 <s>
-                    <span className="bd-visually-hidden">{strings.worth} </span>
+                    <span className="bd-visually-hidden">{cardStrings.worth} </span>
                     {giveaway.worth}
                 </s>
             ),
@@ -118,7 +117,7 @@ export function GiveawayArt({ giveaway, lazy = true }: { giveaway: GiveawayCard;
                 <>
                     {giveaway.endsTomorrow && (
                         <Tag tone="yellow" className="bd-card__tag">
-                            {strings.endsTomorrow}
+                            {cardStrings.endsTomorrow}
                         </Tag>
                     )}
                     {giveaway.type && (
@@ -139,9 +138,9 @@ export function GiveawayArt({ giveaway, lazy = true }: { giveaway: GiveawayCard;
 export function eventDate(event: EventCard): string {
     switch (event.dateKind.name) {
         case "Today":
-            return strings.eventToday(event.dateValue);
+            return cardStrings.eventToday(event.dateValue);
         case "InDays":
-            return strings.eventInDays(event.daysAway ?? 0);
+            return cardStrings.eventInDays(event.daysAway ?? 0);
         default:
             return event.startDay;
     }
@@ -175,7 +174,7 @@ export function EventArt({
             tags={
                 status === "Upcoming" ? undefined : (
                     <Tag tone={status === "Live" ? "yellow" : "ink"} className="bd-card__tag">
-                        {strings.eventStatus[status]}
+                        {cardStrings.eventStatus[status]}
                     </Tag>
                 )
             }

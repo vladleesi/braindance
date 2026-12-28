@@ -5,7 +5,6 @@ import type { GameBadgeView, GamePage, GameScreen, VersionChip } from "braindanc
 import { type ReactNode, useState } from "react";
 import { Link } from "../../router/Link";
 import { PageHeading } from "../../router/PageHeading";
-import { strings } from "../../strings";
 import { BackLink, usePhoneLayout } from "../browse/PageParts";
 import { libraryStrings } from "../library/libraryStrings";
 import { useMediaQuery } from "../shell/useMediaQuery";
@@ -16,7 +15,7 @@ import { FallbackPlate } from "../ui/FallbackPlate";
 import { imageSrc, imageSrcSet } from "../ui/images";
 import { Skeleton } from "../ui/Skeleton";
 import { Tag } from "../ui/Tag";
-import { gameStrings } from "./detailStrings";
+import { detailStrings, gameStrings } from "./detailStrings";
 import { GameRow } from "./GameRow";
 import { HeroEditions } from "./HeroEditions";
 import { PICTURE_MAX_WIDTH, type PicturePlacement } from "./heroPicture";
@@ -261,7 +260,7 @@ export function Platforms({ names }: { names: string[] }) {
     const shown = open || hidden <= 0 ? names : names.slice(0, PLATFORMS_SHOWN);
     return (
         <p className="bd-game-platforms">
-            <span className="bd-visually-hidden">{strings.detail.platforms}: </span>
+            <span className="bd-visually-hidden">{detailStrings.platforms}: </span>
             {shown.join(", ")}
             {hidden > 0 && (
                 <MoreToggle
@@ -327,7 +326,7 @@ export function GameHeroSkeleton() {
                 {phone && info}
             </div>
             <p className="bd-visually-hidden" role="status">
-                {strings.detail.loading}
+                {detailStrings.loading}
             </p>
         </div>
     );

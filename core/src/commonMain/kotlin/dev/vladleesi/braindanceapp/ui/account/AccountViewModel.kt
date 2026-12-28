@@ -736,9 +736,7 @@ class AccountViewModel(
             is AuthProblem.StepUpRequired -> {
                 awaitingStepUp = {
                     retry().also { result ->
-                        if (result is AuthResult.Success &&
-                            notice != null
-                        ) {
+                        if (result is AuthResult.Success && notice != null) {
                             mutableState.update { it.copy(notice = notice) }
                         }
                     }

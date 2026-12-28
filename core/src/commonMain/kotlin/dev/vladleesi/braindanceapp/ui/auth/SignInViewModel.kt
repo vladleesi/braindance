@@ -547,9 +547,7 @@ class SignInViewModel(
             when (val done = repository.completeBrowserSignIn()) {
                 is AuthResult.Success ->
                     if (done.value) {
-                        Outcome.Next(
-                            SignInStage.Done(newUser = false),
-                        )
+                        Outcome.Next(SignInStage.Done(newUser = false))
                     } else {
                         Outcome.Failed(AuthProblem.Expired)
                     }

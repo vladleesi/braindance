@@ -7,6 +7,7 @@ import userEvent from "@testing-library/user-event";
 import { LibrarySection, LibrarySortKey, ListProblemKey, LoadStatus, MoreKind } from "braindance";
 import { describe, expect, it, vi } from "vitest";
 import { LibraryViewKind } from "../bridge/preferences";
+import { shareStrings } from "../components/browse/share";
 import { libraryStrings } from "../components/library/libraryStrings";
 import { strings } from "../strings";
 import { getCount } from "../testing/counts";
@@ -23,7 +24,7 @@ import {
     overviewView,
 } from "../testing/libraryFakes";
 import { media } from "../testing/media";
-import { renderApp } from "../testing/render";
+import { nextPopState, renderApp } from "../testing/render";
 
 const words = libraryStrings;
 
@@ -666,7 +667,7 @@ describe("A list's page", () => {
         const view = await renderApp(`/lists/${LIST_ID}`, listApp(libraryListView()));
         const row = screen.getByRole("heading", { level: 1, name: "Co-op nights" }).closest(".bd-lib-content-title");
         if (!(row instanceof HTMLElement)) throw new Error("the title row");
-        const share = within(row).getByRole("button", { name: strings.shareList("Co-op nights") });
+        const share = within(row).getByRole("button", { name: shareStrings.shareThis("Co-op nights") });
         const edit = within(row).getByRole("button", { name: words.editList });
         expect(share.compareDocumentPosition(edit) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
         // Lists are private: the page has no "Public" badge.
@@ -675,7 +676,7 @@ describe("A list's page", () => {
         // A phone has both in its top bar.
         media.desktop = false;
         await renderApp(`/lists/${LIST_ID}`, listApp(libraryListView()));
-        expect(screen.getByRole("button", { name: strings.shareList("Co-op nights") })).toBeTruthy();
+        expect(screen.getByRole("button", { name: shareStrings.shareThis("Co-op nights") })).toBeTruthy();
         expect(screen.getByRole("button", { name: words.editList })).toBeTruthy();
     });
 
@@ -726,6 +727,29 @@ describe("A list's page", () => {
         await userEvent.click(within(dialog).getByRole("button", { name: words.confirmDelete.confirm }));
         expect(fake.libraryLists[0]?.delete).toHaveBeenCalledOnce();
         await waitFor(() => expect(window.location.pathname).toBe("/library/lists"));
+    });
+
+    it("closes each dialog with the browser's Back, and never goes back to a deleted list", async () => {
+        const { router } = await renderApp("/library/lists", listApp(libraryListView()));
+        act(() => router.navigate(`/lists/${LIST_ID}`));
+        const back = async () => {
+            const popped = nextPopState();
+            act(() => window.history.back());
+            await act(() => popped);
+        };
+        await userEvent.click(await screen.findByRole("button", { name: words.editList }));
+        await userEvent.click(screen.getByRole("button", { name: words.form.delete }));
+        await back();
+        expect(screen.queryByRole("dialog")).toBeNull();
+        expect(window.location.pathname, "Back closed the dialog only").toBe(`/lists/${LIST_ID}`);
+
+        await userEvent.click(screen.getByRole("button", { name: words.editList }));
+        await userEvent.click(screen.getByRole("button", { name: words.form.delete }));
+        await userEvent.click(screen.getByRole("button", { name: words.confirmDelete.confirm }));
+        await waitFor(() => expect(window.location.pathname).toBe("/library/lists"));
+        expect(screen.queryByRole("dialog")).toBeNull();
+        await back();
+        expect(window.location.pathname).toBe("/library/lists");
     });
 
     it("Cancel and Escape leave the list alone", async () => {

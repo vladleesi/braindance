@@ -24,16 +24,16 @@ import androidx.compose.ui.unit.dp
 import dev.vladleesi.braindanceapp.resources.Res
 import dev.vladleesi.braindanceapp.resources.badge_adult
 import dev.vladleesi.braindanceapp.resources.game_score_accessibility
-import dev.vladleesi.braindanceapp.ui.components.SlantedTag
+import dev.vladleesi.braindanceapp.ui.components.Tag
 import dev.vladleesi.braindanceapp.ui.components.label
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.CornerShapes
 import dev.vladleesi.braindanceapp.ui.style.Dimens
-import dev.vladleesi.braindanceapp.ui.style.hero
-import dev.vladleesi.braindanceapp.ui.style.heroDivider
-import dev.vladleesi.braindanceapp.ui.style.heroText
-import dev.vladleesi.braindanceapp.ui.style.heroTextMuted
+import dev.vladleesi.braindanceapp.ui.style.canvas
+import dev.vladleesi.braindanceapp.ui.style.foreground
+import dev.vladleesi.braindanceapp.ui.style.line
 import dev.vladleesi.braindanceapp.ui.style.productType
+import dev.vladleesi.braindanceapp.ui.style.textMuted
 import dev.vladleesi.braindanceapp.utils.placeholder
 import dev.vladleesi.braindanceapp.utils.placeholderSemantics
 import org.jetbrains.compose.resources.stringResource
@@ -62,8 +62,9 @@ internal fun GameStatusBadges(
     if (labels.isEmpty()) return
     FlowRow(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(Dimens.space2)) {
         labels.forEach { label ->
-            SlantedTag(
+            Tag(
                 text = stringResource(label),
+                color = foreground,
                 modifier = Modifier.placeholder(placeholder, CornerShapes.pill),
             )
         }
@@ -93,7 +94,7 @@ internal fun GameScores(
                     Modifier
                         .width(Dimens.one)
                         .height(if (compact) DividerHeightCompact else DividerHeightDesktop)
-                        .background(heroDivider),
+                        .background(line),
                 )
             }
             Score(score = score, compact = compact, placeholder = placeholder)
@@ -122,14 +123,14 @@ private fun Score(
         Text(
             text = score.score.toString(),
             style = if (compact) productType.scoreMobile else productType.score,
-            color = heroText,
+            color = foreground,
             modifier = Modifier.placeholder(visible = placeholder, shape = CornerShapes.small),
         )
         // As wide as its longest word, so "critics score" stacks on two lines and never breaks inside a word.
         Text(
             text = label.lowercase(),
             style = productType.caption,
-            color = heroTextMuted,
+            color = textMuted,
             modifier = Modifier.width(IntrinsicSize.Min),
         )
     }
@@ -142,7 +143,7 @@ private const val PREVIEW_PLAYER_SCORE = 89
 @Composable
 internal fun GameScoresPreview() {
     BraindanceTheme {
-        Column(Modifier.background(hero), verticalArrangement = Arrangement.spacedBy(Dimens.space4)) {
+        Column(Modifier.background(canvas), verticalArrangement = Arrangement.spacedBy(Dimens.space4)) {
             GameStatusBadges(listOf(GameBadge.Status.EarlyAccess))
             GameScores(
                 scores =
