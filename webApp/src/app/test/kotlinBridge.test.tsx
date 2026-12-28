@@ -224,5 +224,7 @@ describe("the Kotlin bridge", () => {
         expect(app.libraryRules.maxName).toBe(60);
         expect(app.libraryRules.maxDescription).toBe(300);
         expect(app.libraryRules.maxSearch).toBe(100);
+        expect(app.toastRules.shownMillis).toBe(4000);
+        expect(app.toastRules.shownWithActionMillis).toBe(6000);
     });
 });

@@ -141,6 +141,8 @@ class BraindanceWeb internal constructor(
 
     val libraryRules: LibraryFormRules = LibraryFormRules()
 
+    val toastRules: ToastRules = ToastRules()
+
     val profileRules: ProfileFormRules = ProfileFormRules()
 
     /** Where the account menu's profile row goes: the player's own page once they have a username, otherwise null. */

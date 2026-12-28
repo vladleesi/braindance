@@ -181,6 +181,7 @@ export function fakeLibraryParts() {
     const parts = {
         libraryNotices: notices,
         libraryRules: { maxName: 60, maxDescription: 300, maxSearch: 100 },
+        toastRules: { shownMillis: 4000, shownWithActionMillis: 6000 },
         openLibrary: vi.fn((section: LibrarySection): LibraryScreen => {
             const screen = fakeLibrary(section);
             libraries.push(screen);

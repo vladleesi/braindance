@@ -918,14 +918,14 @@ describe("The picker", () => {
 });
 
 describe("Library notices", () => {
-    it("show Undo for a change, keep it ten seconds, and undo through Kotlin", async () => {
+    it("show Undo for a change, keep it six seconds, and undo through Kotlin", async () => {
         const fake = fakeApp();
         await renderApp("/", fake);
         vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
         act(() => fake.notices.state.set(noticeView()));
         const region = screen.getByRole("status");
         expect(region.textContent).toContain("Added to Playing");
-        act(() => vi.advanceTimersByTime(9999));
+        act(() => vi.advanceTimersByTime(5999));
         expect(region.textContent).toContain("Added to Playing");
         await act(async () => {
             fireEvent.click(within(region).getByRole("button", { name: strings.libraryNotice.undo }));
@@ -934,12 +934,12 @@ describe("Library notices", () => {
         vi.useRealTimers();
     });
 
-    it("end after ten seconds by dismissing the notice, so its Undo cannot be used", async () => {
+    it("end after six seconds by dismissing the notice, so its Undo cannot be used", async () => {
         const fake = fakeApp();
         await renderApp("/", fake);
         vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
         act(() => fake.notices.state.set(noticeView()));
-        act(() => vi.advanceTimersByTime(10_000));
+        act(() => vi.advanceTimersByTime(6000));
         expect(screen.getByRole("status").textContent).not.toContain("Added to Playing");
         expect(fake.notices.dismiss).toHaveBeenCalledWith(1);
         vi.useRealTimers();

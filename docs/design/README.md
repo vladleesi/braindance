@@ -751,8 +751,8 @@ attention. Nothing else in the app asks this way.
 (`ComingSoonToastHost`), centered and clear of the bottom bar. On the web's phones it is 12 px above the bar.
 
 **Toasts with an action.** The library's toast is the same inverse pill with one underlined action at its end, such as
-Undo or View list, with a 44 dp target. It stays 10 seconds on the web and 6 in the apps, or 4 without an action, and waits
-while a sheet or dialog covers the page (`LibraryNoticeHost`, `Toast`).
+Undo or View list, with a 44 dp target. It stays 6 seconds, or 4 without an action, on every platform (`ToastTimes`).
+In the apps it waits while a sheet or dialog covers the page (`LibraryNoticeHost`, `Toast`).
 
 **Collection picker.** One picker adds a game to the collection and the lists, everywhere: the game page's row,
 a cover's "…", a row's status pill and "…", and the phone's sheet. It opens ready from where the screen shows the game,

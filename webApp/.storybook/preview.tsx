@@ -32,7 +32,8 @@ function themeOnlyApp(light: boolean): BraindanceWeb {
     const view = { lightOverride: light };
     const state = { get: () => view, subscribe: () => () => {} };
     // Anything else a story reads from the app fails loudly with a TypeError instead of showing made-up data.
-    return { theme: { state } } as unknown as BraindanceWeb;
+    const toastRules = { shownMillis: 4000, shownWithActionMillis: 6000 };
+    return { theme: { state }, toastRules } as unknown as BraindanceWeb;
 }
 
 /**

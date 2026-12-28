@@ -11,14 +11,10 @@ import {
     useRef,
     useState,
 } from "react";
+import { useApp } from "../../bridge/AppContext";
 import { Link } from "../../router/Link";
 import { strings } from "../../strings";
 import { Icon } from "../ui/Icon";
-
-/** A plain toast stays this long. */
-const SHOWN_MS = 4000;
-/** A toast with an action or a link stays longer, so there is time to reach it. */
-const SHOWN_WITH_ACTION_MS = 10_000;
 
 type ToastIcon = "check" | "clock" | "info" | "alert";
 
@@ -54,11 +50,13 @@ interface ShownToast {
 
 /**
  * Short confirmations, such as "Link copied" or a coming-soon note: an inverse pill above the bottom bar, announced
- * politely, gone after four seconds unless the pointer or focus is on it. A toast with an action or a link stays eight
- * seconds. A modal dialog over the page does not hold it: the dialog, such as the picker, already shows what changed,
- * and a toast that waited behind it would come back stale once it closes. A new message replaces the one showing.
+ * politely, gone after four seconds unless the pointer or focus is on it. A toast with an action or a link stays six
+ * seconds. Kotlin holds both times, which the apps share. A modal dialog over the page does not hold it: the dialog, such
+ * as the picker, already shows what changed, and a toast that waited behind it would come back stale once it closes. A
+ * new message replaces the one showing.
  */
 export function ToastProvider({ children }: { children: ReactNode }) {
+    const { shownMillis, shownWithActionMillis } = useApp().toastRules;
     const [toast, setToast] = useState<ShownToast | null>(null);
     const [held, setHeld] = useState(false);
     const region = useRef<HTMLDivElement>(null);
@@ -84,9 +82,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     }, [toast]);
     useEffect(() => {
         if (!toast || held) return;
-        const timer = window.setTimeout(() => close(toast), lasting ? SHOWN_WITH_ACTION_MS : SHOWN_MS);
+        const timer = window.setTimeout(() => close(toast), lasting ? shownWithActionMillis : shownMillis);
         return () => window.clearTimeout(timer);
-    }, [toast, held, lasting, close]);
+    }, [toast, held, lasting, close, shownMillis, shownWithActionMillis]);
     return (
         <ToastContext.Provider value={show}>
             <ToastPresenceContext.Provider value={presence}>{children}</ToastPresenceContext.Provider>

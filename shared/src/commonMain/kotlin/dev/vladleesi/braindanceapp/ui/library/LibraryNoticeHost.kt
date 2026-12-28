@@ -56,6 +56,7 @@ import dev.vladleesi.braindanceapp.resources.Res
 import dev.vladleesi.braindanceapp.resources.library_notice_undo
 import dev.vladleesi.braindanceapp.resources.library_notice_view_list
 import dev.vladleesi.braindanceapp.system.prefersReducedMotion
+import dev.vladleesi.braindanceapp.ui.common.ToastTimes
 import dev.vladleesi.braindanceapp.ui.components.LocalModalCover
 import dev.vladleesi.braindanceapp.ui.components.LocalOverlayHost
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
@@ -69,13 +70,6 @@ import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.seconds
-
-/** How long a toast with an action stays, before the system's own wish for more time. */
-internal val ACTION_NOTICE = 6.seconds
-
-/** How long a toast without an action stays. */
-internal val PLAIN_NOTICE = 4.seconds
 
 /** The wait before a toast shows, so a screen that is still moving in has settled (route changes take 300 ms). */
 internal val NOTICE_SETTLE = 350.milliseconds
@@ -139,15 +133,15 @@ internal fun LibraryNoticeHost(
         // A toast already on screen is replaced at once: only a first one waits for the screen to settle.
         if (shownId == null) delay(NOTICE_SETTLE)
         shownId = current.id
-        val base = if (current.action() != null) ACTION_NOTICE else PLAIN_NOTICE
+        val base = if (current.action() != null) ToastTimes.WITH_ACTION_MILLIS else ToastTimes.PLAIN_MILLIS
         var remaining =
             accessibility
                 ?.calculateRecommendedTimeoutMillis(
-                    originalTimeoutMillis = base.inWholeMilliseconds,
+                    originalTimeoutMillis = base.toLong(),
                     containsIcons = true,
                     containsText = true,
                     containsControls = current.action() != null,
-                )?.milliseconds ?: base
+                )?.milliseconds ?: base.milliseconds
         while (remaining > Duration.ZERO) {
             delay(TICK)
             if (!paused) remaining -= TICK

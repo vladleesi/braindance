@@ -22,7 +22,6 @@ The Braindance API is versioned and released separately.
 ### Web
 
 - On phones, Back now closes an open menu or window instead of leaving the page.
-- Undo stays on screen for 10 seconds, so there is more time to press it.
 
 ### Android, iOS, and Web
 
