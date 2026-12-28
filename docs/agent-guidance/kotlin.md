@@ -10,7 +10,15 @@
 - Expose read-only state. Keep updates atomic and owner-controlled.
 - Respect Android lifecycle, permissions and background limits. Save only
   necessary process recreation state. Never retain activities or views in
-  longer-lived owners.
+  longer-lived owners. Fix state loss by saving state, not by opting out of
+  activity recreation or locking orientation.
+- On Android, request a runtime permission where its feature starts, and prefer
+  a system picker that needs none. Check the grant at each use instead of
+  caching it. Handle denial without asking again in a loop.
+- Add an R8 keep rule only for a failure reproduced in a minified build, scoped
+  to the members that need it, with the reason. Never keep whole packages,
+  repeat a library's own rules or switch shrinking, optimization or
+  obfuscation off globally.
 - Reuse Gradle wrapper, catalog and conventions. Align plugins, Kotlin, runtime,
   SDK and compiler. Check library compiler versions before upgrades. Limit opt-ins
   and verify migrations on supported targets.

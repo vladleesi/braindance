@@ -6,8 +6,8 @@ converting, bundling, or distributing them. Include the full applicable license 
 ## Agent guidelines
 
 The imported rules in `AGENTS.md` and `docs/agent-guidance/*.md` come from
-[vladleesi/agent-guidelines v4.9.2](https://github.com/vladleesi/agent-guidelines/tree/v4.9.2),
-commit `67cf5a1d5013d3498af9c345cd86ed6ba408cbf1`.
+[vladleesi/agent-guidelines v4.10.0](https://github.com/vladleesi/agent-guidelines/tree/v4.10.0),
+commit `bb163839f65eb43a6c8a8742de3fc172c8808e7d`.
 Selected modules in order: agent-workflow, general, product, testing, security, git, ci, release, deployment,
 kotlin, compose, python and frontend. The imported rules are reproduced verbatim.
 The copyright and permission notice is retained in the

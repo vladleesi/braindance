@@ -1,10 +1,10 @@
 # Working on Braindance
 
-These rules apply to this repository and its descendants. For shared engineering guidance, v4.9.2 supersedes earlier
+These rules apply to this repository and its descendants. For shared engineering guidance, v4.10.0 supersedes earlier
 imports and conflicting local defaults. Braindance-specific requirements supplement it.
 
-One-time import from [agent-guidelines v4.9.2](https://github.com/vladleesi/agent-guidelines/tree/v4.9.2),
-commit `67cf5a1d5013d3498af9c345cd86ed6ba408cbf1`. Selected modules in order: agent-workflow, general, product,
+One-time import from [agent-guidelines v4.10.0](https://github.com/vladleesi/agent-guidelines/tree/v4.10.0),
+commit `bb163839f65eb43a6c8a8742de3fc172c8808e7d`. Selected modules in order: agent-workflow, general, product,
 testing, security, git, ci, release, deployment, kotlin, compose, python, frontend. The former readable-Action-tag exception is retired.
 Update checks follow Agent workflow below. Updating requires explicit approval.
 Retain the [MIT notice](LICENSES/Agent-guidelines-MIT.txt) and [attribution](THIRD_PARTY_NOTICES.md#agent-guidelines).
@@ -40,6 +40,9 @@ Retain the [MIT notice](LICENSES/Agent-guidelines-MIT.txt) and [attribution](THI
   and gaps. Never declare readiness while a required check is unresolved.
   Require evidence before claiming a push, publication or deployment.
 - Copy identifiers directly from tool output. Never retype or complete them.
+- Before work that relies on a skill or instructions from another repository,
+  check for a newer version and suggest the update before implementing. Read
+  Task guidance first.
 - After interactive edits, only the top-level agent checks for agent-guidelines
   updates, when local Git `agentGuidelines.lastCheck` is absent or 30 days old.
   Honor opt-outs until re-enabled. Read Task guidance for the check and before
@@ -96,6 +99,8 @@ Retain the [MIT notice](LICENSES/Agent-guidelines-MIT.txt) and [attribution](THI
 - Never commit credentials. Exclude secrets from URLs, bundles, logs, errors
   and public artifacts. Use managed secrets, least privilege and limited lifetimes
   where supported. Access only necessary secrets. Verify redaction before sharing.
+- When a change adds collected data, a device permission or a third-party SDK,
+  update the privacy policy and store data declarations with it.
 - Before commits or sharing, run configured secret scans and review all changed
   content including ignored files, config, fixtures, logs and generated artifacts
   for secrets and private identifiers. Use synthetic data or placeholders,
@@ -172,6 +177,12 @@ Retain the [MIT notice](LICENSES/Agent-guidelines-MIT.txt) and [attribution](THI
 
 - Verify dependency and API support for every affected target and source set.
   For each target, compile affected source sets.
+- In mobile apps, protect stored keys and tokens with the platform key store.
+  Keep them, and data only that device can decrypt, out of backups and device
+  transfers.
+- Treat intents and deep links from other apps as untrusted at every entry
+  point, including delivery to a running screen. Never take the sender's
+  identity from the message.
 
 ## Compose UI
 

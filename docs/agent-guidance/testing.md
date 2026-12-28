@@ -6,6 +6,8 @@
   regression tests. Check causes across integrations and affected paths.
 - Test distinct outcomes, next states and effects by initial state and event
   order, including late results after edits or cancellation.
+- Replace a slow or external dependency with a fake behind an interface. Mock
+  only what cannot be faked.
 - Keep integration tests for serialization, persistence, frameworks and contracts.
   Check service fakes against isolated real instances via shared tests or
   sanitized fixtures refreshed on contract changes. Cover omissions, errors

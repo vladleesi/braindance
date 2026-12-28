@@ -9,18 +9,23 @@
   outlive a background action in the holder. Preserve back navigation,
   restoration and deep links.
 - Design for available space, text scaling, localization, input methods and insets.
+  Apply each window inset once, consuming what a parent already applied.
   Verify semantics, actions, focus and targets. Exercise relevant inputs and
   assistive technology when semantics or announcements change.
 - Virtualize with lazy layouts when needed. Give heterogeneous items content
   types. Scope opt-ins narrowly.
+- Lazy items compose before they are visible. Count impressions and start
+  per-item work from visibility, not from an item's effects. Keep subcomposition,
+  such as `BoxWithConstraints`, out of lazy items.
 - Keep containers needed for semantics, clipping, insets or touch targets.
   Size image requests for display. Preserve variant, freshness and cache keys.
 - Prefer existing modifiers. For custom behavior prefer `Modifier.Node` over
   `Modifier.composed`. Avoid unnecessary offscreen rendering while scrolling.
 - For expensive recomposition, move work out or cache by input. Check compiler
-  settings before memoizing. Verify declared stability. Defer scroll, animation
-  and pointer reads to layout or draw where possible. Use derived state for
-  decisions changing less often than inputs.
+  settings before memoizing. Verify declared stability. With strong skipping
+  on, leave models holding collections unannotated unless a measurement shows
+  a gain. Defer scroll, animation and pointer reads to layout or draw where
+  possible. Use derived state for decisions changing less often than inputs.
 - Attribute slow frames with matched Android runs and traces. Use overdraw
   diagnostically. Remove fills only with correct visual coverage through
   startup, transitions and insets.
