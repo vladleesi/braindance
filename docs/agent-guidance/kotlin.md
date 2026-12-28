@@ -2,6 +2,10 @@
 
 - Keep platform APIs out of common sources. Use small interfaces or
   `expect`/`actual` only for required platform behavior.
+- Apply guidance written for one platform, such as an Android skill or
+  document, only in that platform's source sets and modules. Before using it
+  in common code, confirm the API in every declared target. Prefer a
+  multiplatform migration path where one exists.
 - Scope structured concurrency to the work's lifetime. Preserve lifecycle
   cancellation, inject dispatchers and keep blocking I/O off UI and event loops.
 - In suspend code, rethrow `CancellationException` even with `runCatching` or

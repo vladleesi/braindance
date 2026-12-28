@@ -7,6 +7,9 @@
 - Size layouts to space and content. Reuse design tokens and components.
   Check text zoom, contrast, reduced motion, themes and input methods. Preserve
   essential content and links without JavaScript under progressive enhancement.
+- Use platform features within the project's supported browsers. Outside
+  them, add a fallback or enhance progressively. Where the project names no
+  target, state the one you assumed.
 - With visual tests, cover supported themes, widths and zoom for changed shared
   components or pages. Review diffs before updating baselines for intended changes.
 - Prevent duplicate subscriptions and stale overwrites. Isolate storage and
