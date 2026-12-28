@@ -1159,6 +1159,7 @@ registerNodeTask(
     "webE2e",
     "Walks the built web app's main journeys in headless Chrome.",
     nodeTestFlag,
+    "src/e2eTest/analyticsCheck.test.mjs",
     "src/e2eTest/smoke.test.mjs",
 ).apply {
     configure {

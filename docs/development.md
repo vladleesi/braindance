@@ -973,7 +973,9 @@ no box, no link, no script, and no host for it in the policy.
   Reports do not depend on the answer about counting and store nothing in the browser. Source maps are not uploaded: the
   public ones in `assets/` stay, and a staging error behind Cloudflare Access stays minified.
 - **Tests** run with made-up IDs and answered hosts, never with Google or Sentry: `smoke.test.mjs` answers
-  `googletagmanager.com` with a script that does what Google's does for the page, and keeps every hit and report.
+  `googletagmanager.com` with a script that does what Google's does for the page, and keeps every hit and report. Every
+  hit is also checked against the tables of [Analytics events](analytics.md). See
+  [Checking analytics and error reports](analytics-qa.md), and the `analytics-qa` skill that follows it.
 
 ## Optional independent hosting
 

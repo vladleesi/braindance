@@ -27,6 +27,7 @@ import https from "node:https";
 import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
+import { findProblems, readContract } from "./analyticsCheck.mjs";
 import { launchChrome, sleep } from "./cdp.mjs";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
@@ -96,6 +97,10 @@ let policyHosts = [];
 let reporting = { id: null, sentryHost: null };
 // Read when the journeys are registered, since which of them exist depends on it.
 if (!live && (mode === "fixtures" || mode === "offline")) reporting = readReporting();
+// Every event the running journey would have sent to Google, from all its tabs, and what docs/analytics.md allows.
+let sentEvents = [];
+let tabs = 0;
+const analyticsContract = readContract();
 let liveOrigins = [];
 let redactedOrigins = [];
 
@@ -2700,10 +2705,12 @@ function errorReportJourneys() {
  */
 function journey(name, body, { width = 1440, allowedErrors = null, unanswered = false } = {}) {
     it(name, async () => {
+        sentEvents = [];
         const page = await openPage(width, allowedErrors, null, unanswered);
         try {
             await body(page);
             await page.checkInvariants();
+            assert.deepEqual(findProblems(sentEvents, analyticsContract, base), [], "every event follows docs/analytics.md");
         } catch (error) {
             await saveArtifacts(name, page, error);
             throw live ? new Error(redact(String(error?.stack ?? error))) : error;
@@ -2869,6 +2876,7 @@ async function openPage(width, allowedErrors, sameContextAs = null, unanswered =
  */
 async function stubReporting(page, { scriptFails = false, holdScript = false } = {}) {
     page.hits = [];
+    const tab = ++tabs;
     page.reports = [];
     page.scriptRequests = 0;
     // With [holdScript], Google's script is answered only when the journey says so, as a slow connection would.
@@ -2903,7 +2911,14 @@ async function stubReporting(page, { scriptFails = false, holdScript = false } =
             page.reports.push({ url: url.href, body: params.request.postData ?? "" });
             fulfill(200, { "content-type": "application/json", "access-control-allow-origin": "*" }, "{}");
         } else {
-            page.hits.push(JSON.parse(params.request.postData ?? "{}"));
+            const hit = JSON.parse(params.request.postData ?? "{}");
+            page.hits.push(hit);
+            sentEvents.push({
+                name: hit.en,
+                parameters: { ...hit.ep, page_location: hit.dl, page_title: hit.dt, page_referrer: hit.dr },
+                at: Date.now(),
+                tab,
+            });
             fulfill(204, {});
         }
     });

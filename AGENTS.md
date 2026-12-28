@@ -275,7 +275,7 @@ If required guidance is unavailable, stop the affected action and report the gap
 | Code changes, builds, changed behavior, interactive workflow, broad UI redesign, tests, failed or flaky checks, service fakes, migration, packaging, integration risks, or delivery and deployment verification | testing.md |
 | Kotlin, Gradle, Android, or Multiplatform | kotlin.md |
 | Compose UI, rendering, Baseline Profiles, or host integration | compose.md; for UI read `docs/design/README.md`, for brand work also `docs/branding/README.md` |
-| Analytics events, visit counting, or campaign links | `docs/analytics.md`; security.md |
+| Analytics events, visit counting, error reports, or campaign links | `docs/analytics.md`; security.md; to check them, `docs/analytics-qa.md` |
 | Python code, interpreter, packaging, or dependencies | python.md |
 | Browser UI (the web app's React UI and Kotlin facade), navigation, assets, or public pages | frontend.md; for web app code, static files, builds, npm or Kotlin/JS upgrades, or delivery also web-app.md |
 | About, Links, Roadmap or legal pages, user-visible frontend versions, platform/feature/milestone changes, or privacy and service changes | public-pages.md |
