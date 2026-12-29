@@ -224,7 +224,7 @@ describe("game pages", () => {
         const { html } = await open("/games/7");
 
         assert.equal(meta(html, "og:image"), `${PUBLIC_ORIGIN}/og-image.png`);
-        assert.equal(meta(html, "og:image:alt"), "Braindance logo");
+        assert.equal(meta(html, "og:image:alt"), "Braindance: Find what to play next");
         assert.equal(meta(html, "twitter:card"), "summary_large_image");
         assert.equal(
             meta(html, "description"),

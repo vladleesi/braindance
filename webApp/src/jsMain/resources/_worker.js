@@ -338,7 +338,7 @@ function genericMeta() {
 /** The head tags for [meta]; every value is escaped, since it comes from the API. */
 function renderMeta(meta) {
     const image = meta.image ?? `${PUBLIC_ORIGIN}${DEFAULT_IMAGE_PATH}`;
-    const imageAlt = meta.image ? meta.imageAlt : `${SITE_NAME} logo`;
+    const imageAlt = meta.image ? meta.imageAlt : `${SITE_NAME}: Find what to play next`;
     const tags = [
         `<title>${escapeHtml(meta.title)}</title>`,
         `<meta name="description" content="${escapeHtml(meta.description)}">`,

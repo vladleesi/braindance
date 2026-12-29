@@ -445,7 +445,7 @@ fun pageMeta(
                 add("""<meta property="og:url" content="${escapeHtml(canonicalUrl(page, siteUrl))}">""")
             }
             add("""<meta property="og:image" content="${escapeHtml(image)}">""")
-            add("""<meta property="og:image:alt" content="Braindance logo">""")
+            add("""<meta property="og:image:alt" content="Braindance: Find what to play next">""")
             add("""<meta name="twitter:card" content="summary_large_image">""")
         }
     return tags.joinToString("\n") { tag -> "    $tag" }

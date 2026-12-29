@@ -24,6 +24,7 @@ The Braindance API is versioned and released separately.
 - On phones, Back now closes an open menu or window instead of leaving the page.
 - Editing a list keeps the form open until it is saved, so what you typed is never lost. If the list changed on another
   device, the form says so and shows what is saved now.
+- A link to Braindance shows a new picture when you share it.
 
 ### Android, iOS, and Web
 

@@ -4,7 +4,7 @@
 <div align="center">
 
 <a href="https://braindancegg.com/"><img src="docs/branding/marketing/banner-1600x500.png"
-  alt="braindance — Find what to play next. Android · iOS · Web" width="100%"></a>
+  alt="Find what to play next. braindancegg.com, for Android, iOS, and Web" width="100%"></a>
 
 ### Find what to play next.
 

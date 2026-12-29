@@ -138,10 +138,12 @@ reserved.
   the wordmark, and lockups with outlined Poppins Bold lettering (Poppins is listed under bundled fonts above),
   platform icons, and social and marketing images. No separate asset license was supplied. See the
   [brand usage guide](docs/branding/README.md). The cover and banner images in `docs/branding/social/` and
-  `docs/branding/marketing/` include game covers, which remain the property of their games' rights holders.
+  `docs/branding/marketing/`, the Google Play feature graphic in `docs/branding/android/play-store/`, and the link
+  preview in `docs/branding/web/` include game covers from IGDB, which remain the property of their games' rights
+  holders.
 - BD, the mascot, in `docs/branding/mascot/svg/`: the Braindance project's own character, drawn on the design canvas
   and supplied by the repository owner with the redesign. No separate asset license was supplied. The web app bundles
-  its SVGs. See [BD](docs/branding/README.md#bd-the-mascot-web-only).
+  its SVGs. See [BD](docs/branding/README.md#bd-the-mascot).
 - Copies of that kit in the apps: `androidApp/src/main/ic_launcher-playstore.png`, the launcher icons in
   `androidApp/src/main/res/mipmap-*/`, and `androidApp/src/main/res/values/ic_launcher_background.xml`;
   `iosApp/iosApp/Assets.xcassets/AppIcon.appiconset/*.png`; the icons and `og-image.png` in
