@@ -3,6 +3,8 @@
 package dev.vladleesi.braindanceapp.persistence.library
 
 import androidx.room3.withWriteTransaction
+import dev.vladleesi.braindanceapp.analytics.AnalyticsEvent
+import dev.vladleesi.braindanceapp.analytics.PublicContent
 import dev.vladleesi.braindanceapp.data.library.LibraryChanges
 import dev.vladleesi.braindanceapp.data.library.LibraryEntry
 import dev.vladleesi.braindanceapp.data.library.LibraryFailure
@@ -10,6 +12,7 @@ import dev.vladleesi.braindanceapp.data.library.LibraryGame
 import dev.vladleesi.braindanceapp.data.library.LibraryGameFacts
 import dev.vladleesi.braindanceapp.data.library.LibraryList
 import dev.vladleesi.braindanceapp.data.library.LibraryOverview
+import dev.vladleesi.braindanceapp.data.library.LibraryStatus
 import dev.vladleesi.braindanceapp.data.library.ListGameKey
 import dev.vladleesi.braindanceapp.data.library.ListItem
 import dev.vladleesi.braindanceapp.data.library.SyncChangeResult
@@ -19,10 +22,14 @@ import dev.vladleesi.braindanceapp.persistence.EMPTY_OBJECT
 import dev.vladleesi.braindanceapp.persistence.normalizedJson
 import dev.vladleesi.braindanceapp.persistence.parseObject
 import dev.vladleesi.braindanceapp.persistence.parseServerTime
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.contentOrNull
 import kotlin.random.Random
 import kotlin.time.Clock
 
@@ -45,6 +52,16 @@ internal class LibraryStore(
     private val queue = database.queue()
     private val pending = database.pending()
     private val state = database.syncState()
+
+    /**
+     * What visit counting must know and the database does not keep, in memory and per account, changed inside the
+     * transaction of the write that causes it so that a batch reads a waiting change and its marks together.
+     * [removedOnServer]: games the phone knew the server held when the player removed them, or whose removal the server
+     * answered as applied. A removal of a game that Undo put back keeps it. [putBack]: games Undo put back, whether or
+     * not the server held them, until the player's own add by hand. Both together make an Undo that is no add.
+     */
+    private val removedOnServer = MutableStateFlow(emptySet<Long>())
+    private val putBack = MutableStateFlow(emptySet<Long>())
 
     private fun now(): Long = clock.now().toEpochMilliseconds()
 
@@ -99,6 +116,8 @@ internal class LibraryStore(
         restoreFields: String?,
         /** What the game's page showed of it, for a game the server's own facts have not reached yet. */
         hint: LibraryGameFacts? = null,
+        /** The player took back the removal of a game that is off the shelf, with Undo. */
+        undoOfRemoval: Boolean = false,
     ): WriteResult =
         dateTransaction {
             val sync = checkNotNull(state.get())
@@ -147,6 +166,13 @@ internal class LibraryStore(
             merge(PendingTarget.entry(gameId), JsonObject(set), removed = false, now)
             dropEntryIfNoop(gameId)
             hint?.let { storeHint(gameId, it) }
+            // Only the player's own press from outside the library ends the mark. A move, a removal or a later Undo of
+            // the same game does not.
+            if (undoOfRemoval) {
+                putBack.update { it + gameId }
+            } else if (!onShelf) {
+                putBack.update { it - gameId }
+            }
             done()
         }
 
@@ -155,6 +181,13 @@ internal class LibraryStore(
         dateTransaction {
             val row = entries.get(gameId) ?: return@dateTransaction RemovedEntry(null, changed())
             val old = row.fields
+            removedOnServer.update {
+                when {
+                    row.serverStatus != null -> it + gameId
+                    gameId in putBack.value -> it
+                    else -> it - gameId
+                }
+            }
             putEntry(row, row.copy(shelf = SHELF_ABSENT, status = null))
             merge(PendingTarget.entry(gameId), EMPTY_OBJECT, removed = true, now())
             dropEntryIfNoop(gameId)
@@ -496,8 +529,23 @@ internal class LibraryStore(
             // Read with the marks, in this transaction: what the server delivered or answered about a key is a fact
             // the change must carry, whatever happens to the row afterwards.
             val known = chosen.filter { hasBeenSeenOnServer(it) }.map { it.kind to it.entityKey }.toSet()
+            // What visit counting may take from the answers is decided here, with the changes themselves.
+            val counting = chosen.mapNotNull { row -> countingReadOf(row)?.let { (row.kind to row.entityKey) to it } }
             chosen.forEach { queue.markSent(it.kind, it.entityKey) }
-            SentBatch(chosen.map { it.copy(sentRevision = it.revision) }, known)
+            SentBatch(chosen.map { it.copy(sentRevision = it.revision) }, known, counting.toMap())
+        }
+
+    private suspend fun countingReadOf(row: PendingRow): CountingRead? =
+        when (row.kind) {
+            KIND_ENTRY -> {
+                val gameId = checkNotNull(row.gameId)
+                // A game that Undo put back after the server held it is no add: nothing of its batch counts. The two
+                // marks are read here, with the change, because the removal may be answered after the Undo.
+                val putBackAfterHeld = gameId in putBack.value && gameId in removedOnServer.value
+                if (putBackAfterHeld) null else CountingRead(entries.get(gameId)?.serverStatus != null, false)
+            }
+            KIND_LIST -> lists.get(row.entityKey)?.let { CountingRead(it.serverName != null, it.serverIsPublic) }
+            else -> null
         }
 
     /**
@@ -517,8 +565,7 @@ internal class LibraryStore(
         chosen: List<PendingRow>,
     ): Boolean {
         val listId = checkNotNull(item.listId)
-        val create = pending.get(KIND_LIST, listId)
-        if (create == null) return true
+        pending.get(KIND_LIST, listId) ?: return true
         // A list change waiting with the server not having the list means its creation is still to come.
         val list = lists.get(listId)
         if (list?.serverName != null) return true
@@ -531,9 +578,13 @@ internal class LibraryStore(
     /** Makes every waiting change due now, for a request the player made. */
     suspend fun makeAllDue() = queue.makeDueBy(now())
 
-    /** Applies what the server answered for [sent]. [sent] has the revision each change was sent at. */
+    /**
+     * Applies what the server answered for [sent]. [sent] has the revision each change was sent at. What the answers
+     * made true for the first time comes back in [Pushed.counted], for the caller to report after this transaction
+     * committed.
+     */
     suspend fun applyResults(
-        sent: List<PendingRow>,
+        sent: SentBatch,
         response: SyncResponse,
     ): Pushed =
         dateTransaction {
@@ -543,6 +594,7 @@ internal class LibraryStore(
             var serverChanged = false
             var unmatched = 0
             val touched = HashSet<Long>()
+            val counted = ArrayList<AnalyticsEvent>()
             val ordered = sent.sortedBy { order(it.kind) }
             for (row in ordered) {
                 val current = pending.get(row.kind, row.entityKey) ?: continue
@@ -554,12 +606,23 @@ internal class LibraryStore(
                 }
                 row.gameId?.let { touched += it }
                 when (result.outcome) {
-                    OUTCOME_APPLIED, OUTCOME_IGNORED ->
+                    OUTCOME_APPLIED, OUTCOME_IGNORED -> {
                         if (accepted(row, current, result)) {
                             serverChanged = true
+                            // Only `applied` says this answer is the one that changed the server.
+                            if (result.outcome == OUTCOME_APPLIED) {
+                                counted += firstTimeOf(row, result, sent.readOf(row))
+                                // A removal the server applied is proof that it held the game, whenever it was pressed.
+                                if (row.removed &&
+                                    row.kind == KIND_ENTRY
+                                ) {
+                                    removedOnServer.update { it + checkNotNull(row.gameId) }
+                                }
+                            }
                         } else {
                             unmatched += 1
                         }
+                    }
                     OUTCOME_REJECTED -> {
                         val rejected = rejected(current, result.error)
                         failure = rejected.failure ?: failure
@@ -574,8 +637,47 @@ internal class LibraryStore(
                     }
                 }
             }
-            Pushed(PushEffects(failure, capsStale, serverChanged, touched, unmatched), changed())
+            Pushed(PushEffects(failure, capsStale, serverChanged, touched, unmatched), changed(), counted)
         }
+
+    /**
+     * What an `applied` answer made true that a press began, judged by [read], what the device knew when the batch was
+     * read. The answer tells a row the change made from one that was there: see "Where each action is reported" in
+     * `docs/analytics.md` for the rules and what they miss.
+     */
+    private fun firstTimeOf(
+        sent: PendingRow,
+        result: SyncChangeResult,
+        read: CountingRead?,
+    ): List<AnalyticsEvent> {
+        if (sent.removed || read == null) return emptyList()
+        val fields = parseObject(sent.fields)
+        return when (sent.kind) {
+            KIND_ENTRY -> {
+                val status = LibraryStatus.fromApiName((fields["status"] as? JsonPrimitive)?.contentOrNull)
+                val entry = result.entry
+                val madeNow =
+                    entry != null &&
+                        !entry.removed &&
+                        entry.status != null &&
+                        // Version 1 holds for a phone whose clock is ahead, whose change is dated by the server.
+                        (entry.version == FIRST_VERSION || parseServerTime(entry.addedAt) == sent.modifiedAt)
+                val add = status?.let(AnalyticsEvent::LibraryAdd)
+                listOfNotNull(add.takeIf { madeNow && !read.onServer })
+            }
+            else -> {
+                val list = result.list?.takeUnless { it.deleted }
+                val chosePublic = (fields[PUBLIC_FIELD] as? JsonPrimitive)?.booleanOrNull == true
+                val madeNow = list != null && list.version == FIRST_VERSION
+                listOfNotNull(
+                    AnalyticsEvent.ListCreate().takeIf { madeNow && !read.onServer },
+                    AnalyticsEvent.MakePublic(PublicContent.List).takeIf {
+                        list != null && chosePublic && list.isPublic && !read.isPublic && (read.onServer || madeNow)
+                    },
+                )
+            }
+        }
+    }
 
     /**
      * The server could not decide now, and did nothing: the change waits for its backoff, and nothing is in flight.
@@ -1255,6 +1357,7 @@ internal class LibraryStore(
         const val ERROR_LIST_ITEMS_FULL = "list_items_full"
         const val ERROR_GAME_NOT_FOUND = "game_not_found"
         private const val DUE_SCAN_LIMIT = 2_000
+        private const val FIRST_VERSION = 1L
 
         /** What the contract allows of a feed cursor: opaque text of base64url characters, at most 72. */
         private val CURSOR_FORMAT = Regex("[A-Za-z0-9_-]{1,72}")

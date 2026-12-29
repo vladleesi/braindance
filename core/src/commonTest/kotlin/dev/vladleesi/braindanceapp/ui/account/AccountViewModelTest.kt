@@ -2,6 +2,7 @@
 
 package dev.vladleesi.braindanceapp.ui.account
 
+import dev.vladleesi.braindanceapp.analytics.noAnalytics
 import dev.vladleesi.braindanceapp.data.auth.AccountCache
 import dev.vladleesi.braindanceapp.data.auth.AuthException
 import dev.vladleesi.braindanceapp.data.auth.AuthProblem
@@ -69,11 +70,7 @@ class AccountViewModelTest : ViewModelTest() {
             session.signedIn(TokenResponse("a", 900, "r", "s", "u"))
             val viewModel =
                 AccountViewModel(
-                    AuthRepository(
-                        remote,
-                        session,
-                        DeviceName { null },
-                    ),
+                    AuthRepository(remote, session, DeviceName { null }, analytics = noAnalytics),
                 )
 
             viewModel.newRecoveryCodes()
@@ -474,11 +471,7 @@ class AccountViewModelTest : ViewModelTest() {
             )
         session.signedIn(TokenResponse("a", 900, "r", "s", "u"))
         return AccountViewModel(
-            AuthRepository(
-                remote,
-                session,
-                DeviceName { null },
-            ),
+            AuthRepository(remote, session, DeviceName { null }, analytics = noAnalytics),
         )
     }
 
@@ -520,6 +513,7 @@ class AccountViewModelTest : ViewModelTest() {
             session,
             DeviceName { null },
             cache,
+            analytics = noAnalytics,
         )
     }
 
@@ -580,11 +574,7 @@ class AccountViewModelTest : ViewModelTest() {
             )
         session.signedIn(TokenResponse("a", accessExpiresIn, "r", "s", "u"))
         return AccountViewModel(
-            AuthRepository(
-                remote,
-                session,
-                DeviceName { null },
-            ),
+            AuthRepository(remote, session, DeviceName { null }, analytics = noAnalytics),
         )
     }
 

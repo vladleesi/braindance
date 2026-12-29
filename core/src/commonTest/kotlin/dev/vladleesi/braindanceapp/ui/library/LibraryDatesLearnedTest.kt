@@ -2,6 +2,7 @@
 
 package dev.vladleesi.braindanceapp.ui.library
 
+import dev.vladleesi.braindanceapp.analytics.noAnalytics
 import dev.vladleesi.braindanceapp.data.auth.AuthState
 import dev.vladleesi.braindanceapp.data.library.FakeLibraryBackend
 import dev.vladleesi.braindanceapp.data.library.LibrarySort
@@ -49,7 +50,14 @@ class LibraryDatesLearnedTest : ViewModelTest() {
     private val scope = CoroutineScope(dispatcher + Job())
     private val time = TestTimeSource()
     private val repository =
-        RemoteLibraryRepository(backend.remote, session, endSession = {}, scope = scope, timeSource = time)
+        RemoteLibraryRepository(
+            backend.remote,
+            session,
+            endSession = {},
+            scope = scope,
+            timeSource = time,
+            analytics = noAnalytics,
+        )
     private val zone = offset(1)
 
     private fun test(block: suspend TestScope.() -> Unit) =

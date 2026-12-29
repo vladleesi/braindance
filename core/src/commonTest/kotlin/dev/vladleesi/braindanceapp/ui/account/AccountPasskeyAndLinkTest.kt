@@ -2,6 +2,7 @@
 
 package dev.vladleesi.braindanceapp.ui.account
 
+import dev.vladleesi.braindanceapp.analytics.noAnalytics
 import dev.vladleesi.braindanceapp.data.auth.AccountCache
 import dev.vladleesi.braindanceapp.data.auth.AuthException
 import dev.vladleesi.braindanceapp.data.auth.AuthProblem
@@ -451,7 +452,7 @@ class AccountPasskeyAndLinkTest : ViewModelTest() {
                 onEnded = cache::clear,
             )
         session.signedIn(TokenResponse("a", 900, "r", "s", "u"))
-        val repository = AuthRepository(remote, session, DeviceName { null }, cache)
+        val repository = AuthRepository(remote, session, DeviceName { null }, cache, analytics = noAnalytics)
         holder = Setup(repository, session, AccountViewModel(repository), calls, verify)
         holder.passkeysStatus = passkeysStatus
         return holder

@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
+import dev.vladleesi.braindanceapp.analytics.noAnalytics
 import dev.vladleesi.braindanceapp.data.games.GameSearchRepo
 import dev.vladleesi.braindanceapp.data.games.GamesRemote
 import dev.vladleesi.braindanceapp.data.games.HomeRepo
@@ -95,6 +96,7 @@ class DiscoverScreenTest {
         val searchViewModel =
             GameSearchViewModel(
                 GameSearchRepo(GamesRemote(mockBackendClient(Dispatchers.Default) { respondJson("[]") })),
+                analytics = noAnalytics,
             )
         setContent {
             val density = LocalDensity.current

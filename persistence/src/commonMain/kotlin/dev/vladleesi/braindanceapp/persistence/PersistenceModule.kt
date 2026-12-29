@@ -56,6 +56,7 @@ internal fun persistenceModule(
                 remote = lazy { LibraryRemote(koin.get()) },
                 sessions = KoinSessionSource(lazy { koin.get<SessionManager>() }),
                 parentScope = CoroutineScope(SupervisorJob() + startContext),
+                analytics = get(),
             )
         } onClose { it?.close() } binds
             arrayOf(

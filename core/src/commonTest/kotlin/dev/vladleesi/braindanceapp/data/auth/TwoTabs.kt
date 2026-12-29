@@ -3,6 +3,7 @@
 package dev.vladleesi.braindanceapp.data.auth
 
 import dev.vladleesi.braindanceapp.analytics.Analytics
+import dev.vladleesi.braindanceapp.analytics.noAnalytics
 import dev.vladleesi.braindanceapp.data.api.backendJson
 import dev.vladleesi.braindanceapp.testing.mockBackendClient
 import dev.vladleesi.braindanceapp.testing.respondJson
@@ -152,7 +153,7 @@ internal class Browser(
         attestation: ClientAttestation = ClientAttestation.None,
         store: TokenStore? = null,
         lock: RefreshLock? = null,
-        analytics: Analytics = Analytics.None,
+        analytics: Analytics = noAnalytics,
     ): Tab = Tab(this, name, dispatcher, attestation, store, lock, analytics)
 
     suspend fun MockRequestHandleScope.handle(
@@ -299,7 +300,7 @@ internal class Tab(
     attestation: ClientAttestation = ClientAttestation.None,
     own: TokenStore? = null,
     ownLock: RefreshLock? = null,
-    analytics: Analytics = Analytics.None,
+    analytics: Analytics = noAnalytics,
 ) {
     /** The page's store: the browser's flag as a store of its own, unless a test brings the real one. */
     val store: TokenStore = own ?: SharedFlagStore(browser)

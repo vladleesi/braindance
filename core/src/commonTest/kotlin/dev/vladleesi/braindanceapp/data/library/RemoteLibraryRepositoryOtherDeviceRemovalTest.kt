@@ -2,6 +2,7 @@
 
 package dev.vladleesi.braindanceapp.data.library
 
+import dev.vladleesi.braindanceapp.analytics.noAnalytics
 import dev.vladleesi.braindanceapp.data.auth.AuthState
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -312,7 +313,15 @@ internal class RemoteLibraryRepositoryOtherDeviceRemovalTest : OtherDeviceFixtur
     fun anAccountChangeWhileTheCheckAfterARefusedSaveIsHeldSendsNothingMore() =
         test {
             val silent = UnnotifiedSession(AuthState.SignedIn("ann"))
-            val own = RemoteLibraryRepository(backend.remote, silent, endSession = {}, scope = scope, timeSource = time)
+            val own =
+                RemoteLibraryRepository(
+                    backend.remote,
+                    silent,
+                    endSession = {},
+                    scope = scope,
+                    timeSource = time,
+                    analytics = noAnalytics,
+                )
             backend.statuses[GAME] = "wishlist"
             own.readGame(GAME)
             advanceUntilIdle()
@@ -334,7 +343,15 @@ internal class RemoteLibraryRepositoryOtherDeviceRemovalTest : OtherDeviceFixtur
     fun anAccountChangeWhileTheEntryOfARemovalIsBeingReadSendsNoDelete() =
         test {
             val silent = UnnotifiedSession(AuthState.SignedIn("ann"))
-            val own = RemoteLibraryRepository(backend.remote, silent, endSession = {}, scope = scope, timeSource = time)
+            val own =
+                RemoteLibraryRepository(
+                    backend.remote,
+                    silent,
+                    endSession = {},
+                    scope = scope,
+                    timeSource = time,
+                    analytics = noAnalytics,
+                )
             backend.statuses[GAME] = "wishlist"
             own.readGame(GAME)
             advanceUntilIdle()
@@ -353,7 +370,15 @@ internal class RemoteLibraryRepositoryOtherDeviceRemovalTest : OtherDeviceFixtur
     fun anAccountChangeWhileTheCheckBeforeAMoveIsHeldSendsNoSave() =
         test {
             val silent = UnnotifiedSession(AuthState.SignedIn("ann"))
-            val own = RemoteLibraryRepository(backend.remote, silent, endSession = {}, scope = scope, timeSource = time)
+            val own =
+                RemoteLibraryRepository(
+                    backend.remote,
+                    silent,
+                    endSession = {},
+                    scope = scope,
+                    timeSource = time,
+                    analytics = noAnalytics,
+                )
             backend.statuses[GAME] = "wishlist"
             own.readGame(GAME)
             advanceUntilIdle()

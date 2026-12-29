@@ -2,6 +2,7 @@
 
 package dev.vladleesi.braindanceapp.persistence.library
 
+import dev.vladleesi.braindanceapp.analytics.Analytics
 import dev.vladleesi.braindanceapp.data.auth.AuthState
 import dev.vladleesi.braindanceapp.data.auth.SessionEndListener
 import dev.vladleesi.braindanceapp.data.library.FlushResult
@@ -104,6 +105,8 @@ internal class OfflineLibraryRepository(
     private val limits: RunLimits = RunLimits(),
     /** Told about every finished run before the people waiting for it are released. Tests read what a run did. */
     private val runObserver: (RunKind, RunReport) -> Unit = { _, _ -> },
+    /** Told what the server confirmed, by the sync. */
+    private val analytics: Analytics,
 ) : LibraryRepository,
     SessionEndListener,
     LibraryOutbox,
@@ -560,6 +563,7 @@ internal class OfflineLibraryRepository(
                     { sessions.endSessionOf(user) },
                     limits,
                     onCancelled = ::afterCancelledRun,
+                    analytics = analytics,
                 )
             return Opened.Ready(Handles(epochNow, user, database, store, reads, engine))
         } catch (error: CancellationException) {
@@ -683,7 +687,9 @@ internal class OfflineLibraryRepository(
     private suspend fun restore(command: Command.Restore) {
         val current = handlesForWrite(command.epoch) ?: return
         val fields = removedFields.remove(command.gameId)
-        val result = current.store.setStatus(command.gameId, command.status, fields, hints[command.gameId])
+        // Only Undo restores a removed game with its fields.
+        val result =
+            current.store.setStatus(command.gameId, command.status, fields, hints[command.gameId], undoOfRemoval = true)
         committedPending.value = current.store.pendingCount()
         uncommittedWrites.update { (it - 1).coerceAtLeast(0) }
         publishPending()
@@ -1391,7 +1397,13 @@ internal class OfflineLibraryRepository(
         when {
             status == null -> enqueueRemoval(plan.gameId)
             plan.restoreFields -> restoreAt(epoch.value, plan.gameId, status)
-            else -> enqueueWrite(plan.gameId) { it.setStatus(plan.gameId, status.apiName, null, hints[plan.gameId]) }
+            else -> {
+                // The server makes a game that is off the shelf anew, and visit counting must know it was put back.
+                val putBack = record.standing == GameStanding.NotInLibrary
+                enqueueWrite(plan.gameId) {
+                    it.setStatus(plan.gameId, status.apiName, null, hints[plan.gameId], undoOfRemoval = putBack)
+                }
+            }
         }
     }
 

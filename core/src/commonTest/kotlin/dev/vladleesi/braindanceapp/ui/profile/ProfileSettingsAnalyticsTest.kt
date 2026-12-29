@@ -3,6 +3,7 @@
 package dev.vladleesi.braindanceapp.ui.profile
 
 import dev.vladleesi.braindanceapp.analytics.RecordingAnalytics
+import dev.vladleesi.braindanceapp.analytics.failingAnalytics
 import dev.vladleesi.braindanceapp.testing.ViewModelTest
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.CompletableDeferred
@@ -47,6 +48,28 @@ class ProfileSettingsAnalyticsTest : ViewModelTest() {
             harness.patchGate?.complete(Unit)
             advanceUntilIdle()
             assertEquals(listOf(madePublic), analytics.reported)
+        }
+
+    @Test
+    fun aSwitchStaysOnWhenCountingFails() =
+        runTest(dispatcher) {
+            val harness = ProfileHarness(dispatcher)
+            harness.mine = ProfileHarness.OwnState(handle = "Ann_Plays")
+            harness.restore()
+            val viewModel =
+                ProfileSettingsViewModel(
+                    harness.profiles,
+                    harness.auth,
+                    failingAnalytics(),
+                )
+            viewModel.load()
+            advanceUntilIdle()
+
+            viewModel.setSwitch(ProfileSwitch.Public, true)
+            advanceUntilIdle()
+
+            assertEquals(true, harness.mine.publicProfile, "the backend has it")
+            assertEquals(1, harness.patches().size)
         }
 
     @Test

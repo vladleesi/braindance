@@ -2,6 +2,8 @@
 
 package dev.vladleesi.braindanceapp.persistence
 
+import dev.vladleesi.braindanceapp.analytics.Analytics
+import dev.vladleesi.braindanceapp.analytics.AnalyticsGate
 import dev.vladleesi.braindanceapp.data.auth.AuthRemote
 import dev.vladleesi.braindanceapp.data.auth.SessionManager
 import dev.vladleesi.braindanceapp.data.auth.StoredSession
@@ -19,6 +21,7 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
+import org.koin.dsl.bind
 import org.koin.dsl.module
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -68,6 +71,7 @@ class StartupWorkTest {
                     counts.managers += 1
                     SessionManager(AuthRemote(get()), store)
                 }
+                single { AnalyticsGate() } bind Analytics::class
             }
         val koin =
             startKoin {

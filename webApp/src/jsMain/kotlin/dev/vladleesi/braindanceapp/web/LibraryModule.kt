@@ -2,7 +2,6 @@
 
 package dev.vladleesi.braindanceapp.web
 
-import dev.vladleesi.braindanceapp.analytics.Analytics
 import dev.vladleesi.braindanceapp.data.auth.SessionEndListener
 import dev.vladleesi.braindanceapp.data.auth.SessionManager
 import dev.vladleesi.braindanceapp.data.library.LibraryRemote
@@ -26,7 +25,7 @@ internal fun libraryModule(scope: CoroutineScope) =
                 sessions = sessions.state,
                 endSession = sessions::endSessionOf,
                 scope = scope,
-                analytics = get<Analytics>(),
+                analytics = get(),
             )
         } binds arrayOf(LibraryRepository::class, SessionEndListener::class)
     }

@@ -2,6 +2,7 @@
 
 package dev.vladleesi.braindanceapp.ui.profile
 
+import dev.vladleesi.braindanceapp.analytics.noAnalytics
 import dev.vladleesi.braindanceapp.navigation.routes.UserSection
 import dev.vladleesi.braindanceapp.testing.ViewModelTest
 import io.ktor.http.HttpStatusCode
@@ -26,7 +27,7 @@ class ProfileAccountSwitchTest : ViewModelTest() {
 
     private suspend fun TestScope.settingsFor(harness: ProfileHarness): ProfileSettingsViewModel {
         harness.restore()
-        val viewModel = ProfileSettingsViewModel(harness.profiles, harness.auth)
+        val viewModel = ProfileSettingsViewModel(harness.profiles, harness.auth, analytics = noAnalytics)
         viewModel.load()
         advanceUntilIdle()
         return viewModel

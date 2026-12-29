@@ -88,15 +88,11 @@ internal fun createBraindance(
     // The page's guard learns that its account was replaced through this (see PageCacheAccess.onAccountReplaced).
     val relay = ReplacedRelay()
     val replaced = module { single { relay } bind SessionReplacedListener::class }
-    // One gate for the page, closed until the page lets visit counting start. Only the web graph binds one: the phones
-    // register none, so their sign-in, search and library report into Analytics.None.
-    val counting = module { single { AnalyticsGate() } bind Analytics::class }
     val modules =
         buildList {
             addAll(coreModules(endpoints, config.debug))
             add(library)
             add(replaced)
-            add(counting)
             addAll(noApi)
             addAll(overrides)
         }

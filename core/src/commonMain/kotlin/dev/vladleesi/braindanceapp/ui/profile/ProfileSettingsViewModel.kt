@@ -40,7 +40,7 @@ import kotlinx.coroutines.launch
 class ProfileSettingsViewModel(
     private val profiles: ProfileRepository,
     private val auth: AuthRepository,
-    private val analytics: Analytics = Analytics.None,
+    private val analytics: Analytics,
 ) : ScreenViewModel() {
     private val read = MutableStateFlow<Read>(Read.Idle)
     private val wanted = MutableStateFlow<Map<ProfileSwitch, Boolean>>(emptyMap())

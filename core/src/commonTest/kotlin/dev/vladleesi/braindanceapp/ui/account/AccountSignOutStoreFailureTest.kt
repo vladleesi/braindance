@@ -2,6 +2,7 @@
 
 package dev.vladleesi.braindanceapp.ui.account
 
+import dev.vladleesi.braindanceapp.analytics.noAnalytics
 import dev.vladleesi.braindanceapp.data.auth.AuthRemote
 import dev.vladleesi.braindanceapp.data.auth.AuthRepository
 import dev.vladleesi.braindanceapp.data.auth.AuthState
@@ -49,7 +50,8 @@ class AccountSignOutStoreFailureTest : ViewModelTest() {
                 revokeScope = CoroutineScope(SupervisorJob() + dispatcher),
             )
         session.signedIn(TokenResponse("a", 900, "r", "s", "u"))
-        return AccountViewModel(AuthRepository(remote, session, DeviceName { null })) to session
+        return AccountViewModel(AuthRepository(remote, session, DeviceName { null }, analytics = noAnalytics)) to
+            session
     }
 
     @Test

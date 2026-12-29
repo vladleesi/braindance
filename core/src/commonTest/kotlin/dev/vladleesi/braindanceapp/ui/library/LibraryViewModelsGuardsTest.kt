@@ -2,6 +2,7 @@
 
 package dev.vladleesi.braindanceapp.ui.library
 
+import dev.vladleesi.braindanceapp.analytics.noAnalytics
 import dev.vladleesi.braindanceapp.data.auth.AuthState
 import dev.vladleesi.braindanceapp.data.library.FakeLibraryBackend
 import dev.vladleesi.braindanceapp.data.library.GameRecord
@@ -51,7 +52,8 @@ class LibraryViewModelsGuardsTest : ViewModelTest() {
     private val backend = FakeLibraryBackend(dispatcher)
     private val session = MutableStateFlow<AuthState>(AuthState.SignedIn("ann"))
     private val scope = CoroutineScope(dispatcher + Job())
-    private val real = RemoteLibraryRepository(backend.remote, session, endSession = {}, scope = scope)
+    private val real =
+        RemoteLibraryRepository(backend.remote, session, endSession = {}, scope = scope, analytics = noAnalytics)
     private val rec = Recording(real)
 
     /** The repository, recording what the view models send, and able to return an id it never added. */

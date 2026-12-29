@@ -83,7 +83,7 @@ private val viewModelModule =
         viewModelOf(::AnticipatedGamesViewModel)
         viewModelOf(::AllTimeGamesViewModel)
         viewModelOf(::GiveawaysListViewModel)
-        viewModel { GameSearchViewModel(searchRepo = get()) }
+        viewModel { GameSearchViewModel(searchRepo = get(), analytics = get()) }
         viewModel { (id: Int) -> GameDetailsViewModel(gameId = id, gameDetailsRepo = get()) }
         viewModel { (id: Int) -> GiveawayDetailsViewModel(giveawayId = id, gamerPowerRepo = get()) }
         viewModel { SignInViewModel(repository = get(), profiles = get()) }
@@ -95,7 +95,7 @@ private val viewModelModule =
         viewModel { (handle: String, section: UserSection, listId: String?) ->
             PublicProfileViewModel(handle, section, listId, profiles = get(), auth = get())
         }
-        viewModel { ProfileSettingsViewModel(profiles = get(), auth = get()) }
+        viewModel { ProfileSettingsViewModel(profiles = get(), auth = get(), analytics = get()) }
         viewModel { OwnProfileViewModel(profiles = get(), auth = get()) }
         viewModel { CollectionPickerViewModel(repository = get()) }
         viewModel { (gameIds: StateFlow<Long>) -> GameLibraryViewModel(gameIds = gameIds, repository = get()) }

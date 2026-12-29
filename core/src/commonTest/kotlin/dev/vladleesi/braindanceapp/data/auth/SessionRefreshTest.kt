@@ -2,6 +2,7 @@
 
 package dev.vladleesi.braindanceapp.data.auth
 
+import dev.vladleesi.braindanceapp.analytics.noAnalytics
 import dev.vladleesi.braindanceapp.testing.mockBackendClient
 import dev.vladleesi.braindanceapp.testing.respondJson
 import io.ktor.client.request.get
@@ -192,6 +193,7 @@ class SessionRefreshTest : SessionRefreshTestBase() {
                     AuthRemote(client),
                     SessionManager(AuthRemote(client), store, clock = clock),
                     DeviceName { null },
+                    analytics = noAnalytics,
                 )
 
             assertEquals(AuthResult.Failure(AuthProblem.Network), repository.passwordSignIn("a@example.com", "p"))

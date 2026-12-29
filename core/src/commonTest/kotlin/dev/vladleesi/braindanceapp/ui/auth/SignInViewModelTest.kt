@@ -2,6 +2,7 @@
 
 package dev.vladleesi.braindanceapp.ui.auth
 
+import dev.vladleesi.braindanceapp.analytics.noAnalytics
 import dev.vladleesi.braindanceapp.data.auth.AuthException
 import dev.vladleesi.braindanceapp.data.auth.AuthProblem
 import dev.vladleesi.braindanceapp.data.auth.AuthRemote
@@ -557,7 +558,7 @@ class SignInViewModelTest : ViewModelTest() {
         lastSession = session
         if (restored) session.restore()
         return SignInViewModel(
-            AuthRepository(remote, session, DeviceName { null }),
+            AuthRepository(remote, session, DeviceName { null }, analytics = noAnalytics),
             ProfileRepository(ProfileRemote(client)),
             browserReturn,
         )

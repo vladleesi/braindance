@@ -81,7 +81,7 @@ private fun SearchState.moreResults(): MoreResults = (this as? SearchState.Resul
 @JsExport
 class SearchHolder internal constructor(
     searchRepo: GameSearchRepo,
-    analytics: Analytics = Analytics.None,
+    analytics: Analytics,
 ) {
     private val scope = HolderScope()
     private val viewModel = scope.viewModel("search") { GameSearchViewModel(searchRepo, analytics = analytics) }

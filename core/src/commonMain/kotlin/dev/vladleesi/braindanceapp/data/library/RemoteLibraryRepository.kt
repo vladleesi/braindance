@@ -67,7 +67,7 @@ class RemoteLibraryRepository(
      * Told when the server confirms that a game entered the library because of a press here ([runEntryWork]), that a
      * list was made, or that a list became public ([applyListStep]).
      */
-    private val analytics: Analytics = Analytics.None,
+    private val analytics: Analytics,
 ) : LibraryRepository,
     SessionEndListener {
     private var owner: String? = null

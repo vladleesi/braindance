@@ -3,6 +3,7 @@
 package dev.vladleesi.braindanceapp.ui.account
 
 import androidx.lifecycle.viewModelScope
+import dev.vladleesi.braindanceapp.analytics.noAnalytics
 import dev.vladleesi.braindanceapp.data.auth.AccountCache
 import dev.vladleesi.braindanceapp.data.auth.AccountSnapshot
 import dev.vladleesi.braindanceapp.data.auth.AuthProblem
@@ -104,6 +105,7 @@ class AccountSessionEndTest : ViewModelTest() {
                 session,
                 DeviceName { null },
                 cache,
+                analytics = noAnalytics,
             )
         if (showingTheAccount) {
             cache.put(

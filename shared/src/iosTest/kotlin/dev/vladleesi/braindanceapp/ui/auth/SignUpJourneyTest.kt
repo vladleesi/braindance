@@ -25,6 +25,7 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import dev.vladleesi.braindanceapp.analytics.noAnalytics
 import dev.vladleesi.braindanceapp.data.auth.AuthRemote
 import dev.vladleesi.braindanceapp.data.auth.AuthRepository
 import dev.vladleesi.braindanceapp.data.auth.DeviceName
@@ -100,7 +101,7 @@ class SignUpJourneyTest {
             }
         val remote = AuthRemote(client)
         session = SessionManager(remote, MemoryTokenStore())
-        auth = AuthRepository(remote, session, DeviceName { null })
+        auth = AuthRepository(remote, session, DeviceName { null }, analytics = noAnalytics)
         viewModel = SignInViewModel(auth, ProfileRepository(ProfileRemote(client)))
     }
 

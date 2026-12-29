@@ -2,6 +2,7 @@
 
 package dev.vladleesi.braindanceapp.data.library
 
+import dev.vladleesi.braindanceapp.analytics.noAnalytics
 import dev.vladleesi.braindanceapp.data.auth.AuthState
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.CompletableDeferred
@@ -149,6 +150,7 @@ internal class RemoteLibraryRepositoryFailureTest : RepositoryFixture() {
                     endSession = { ended += it },
                     scope = scope,
                     timeSource = time,
+                    analytics = noAnalytics,
                 )
             own.readGame(GAME)
             advanceUntilIdle()
@@ -220,7 +222,15 @@ internal class RemoteLibraryRepositoryFailureTest : RepositoryFixture() {
     fun undoNeverAppliesAPlanMadeForAnotherAccount() =
         test {
             val silent = UnnotifiedSession(AuthState.SignedIn("ann"))
-            val own = RemoteLibraryRepository(backend.remote, silent, endSession = {}, scope = scope, timeSource = time)
+            val own =
+                RemoteLibraryRepository(
+                    backend.remote,
+                    silent,
+                    endSession = {},
+                    scope = scope,
+                    timeSource = time,
+                    analytics = noAnalytics,
+                )
             own.readGame(GAME)
             advanceUntilIdle()
             own.setStatus(GAME, LibraryStatus.Playing)

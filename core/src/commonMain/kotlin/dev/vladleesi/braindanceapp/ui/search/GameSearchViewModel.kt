@@ -69,7 +69,7 @@ class GameSearchViewModel(
     private val searchRepo: GameSearchRepo,
     private val timeSource: TimeSource = TimeSource.Monotonic,
     /** Told how many results each search the server answered had, never what was searched for. */
-    private val analytics: Analytics = Analytics.None,
+    private val analytics: Analytics,
 ) : ViewModel() {
     private val _state = MutableStateFlow<SearchState>(SearchState.Idle)
     val state: StateFlow<SearchState> = _state.asStateFlow()

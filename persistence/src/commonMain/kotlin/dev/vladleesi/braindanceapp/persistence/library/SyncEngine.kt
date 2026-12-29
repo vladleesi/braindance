@@ -2,6 +2,7 @@
 
 package dev.vladleesi.braindanceapp.persistence.library
 
+import dev.vladleesi.braindanceapp.analytics.Analytics
 import dev.vladleesi.braindanceapp.data.library.LibraryException
 import dev.vladleesi.braindanceapp.data.library.LibraryFailure
 import dev.vladleesi.braindanceapp.data.library.LibraryOverview
@@ -43,6 +44,8 @@ internal class SyncEngine(
      * ended. It does not suspend, so that the cancelled run is never held up by the answer.
      */
     private val onCancelled: (RunReport) -> Unit = {},
+    /** Told what a push made true for the first time, once, after the push was committed. */
+    private val analytics: Analytics,
 ) {
     /** How many changes the next request may carry. A rejected batch halves it, a good one doubles it back. */
     private var batchLimit = limits.maxChanges
@@ -232,7 +235,11 @@ internal class SyncEngine(
                 }
             val effects =
                 commit(context) {
-                    store.applyResults(batch, response).also { context.changedDates += it.changedDates }
+                    store.applyResults(batch, response).also {
+                        context.changedDates += it.changedDates
+                        // The transaction is committed, and a cancellation cannot cut this step off before the report.
+                        it.counted.forEach(analytics::track)
+                    }
                 }.effects
             context.serverChanged = context.serverChanged || effects.serverChanged
             context.touched += effects.touchedGames

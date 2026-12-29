@@ -1,8 +1,9 @@
 # Analytics events
 
 Every event Braindance counts, when it is sent, what it holds, and which question it answers. The web app counts with
-Google Analytics for the people who allow it. The Android and iOS apps count nothing yet. How the script loads, how a
-build switches counting off, and error reports are in
+Google Analytics for the people who allow it. The Android and iOS apps send nothing yet: their shared code is ready to
+report each action below, as [Where each action is reported](#where-each-action-is-reported) says, and no host has
+registered a counting service. How the script loads, how a build switches counting off, and error reports are in
 [Visit counting and error reports](development.md#visit-counting-and-error-reports). The settings Google Analytics
 needs are in [Releases](releases.md#repository-setup-and-first-transition).
 
@@ -15,6 +16,44 @@ needs are in [Releases](releases.md#repository-setup-and-first-transition).
   a link, is reported by the screen through that same class.
 - An event is finished when every platform that counts sends it. A platform that starts counting sends all of them.
 - Before you add an event, look for one below that already covers the action, and add a value to it instead.
+
+## Where each action is reported
+
+The same shared class reports an action on every platform, and the table of scenarios in `core`'s test support
+(`CountedScenarios.kt`) holds the web's online path and the phones' offline path to the same events. A part that counts
+more adds its actions and rows there.
+
+| Action | Event | Web | Android and iOS |
+| --- | --- | --- | --- |
+| Sign in or sign up | `login`, `sign_up` | `AuthRepository`, when the session is stored | The same class. The graph gives it the app's one `AnalyticsGate`, as it does every reporter below |
+| Search | `search` | `GameSearchViewModel`, when the answer is shown | The same class |
+| Make the profile public | `make_public` | `ProfileSettingsViewModel`, when the backend confirmed it | The same class |
+| Add a game, make a list, make a list public | `library_add`, `list_create`, `make_public` | `RemoteLibraryRepository`, when the server answered the press | `SyncEngine` of the offline library, when the server answered the sync and the device committed the answer |
+| Page, link, share | `page_view`, `open_link`, `share` | The page | Not reported yet |
+
+On the phones the offline library reports once, after the transaction that holds the server's answer committed. An add
+made offline is reported when the server confirms it, also after a restart, and is lost, not repeated, if the app ends
+between the commit and the report. It counts what the server's `applied` answer made new, judged by what the device
+knew when the request was read:
+
+- A game is an add when the device did not know the game on the server and the answer says the change made it: its
+  `version` is 1, or its `added_at` is the change's own time. A game that another device had added is at version 1
+  with an older `added_at`, so a change of it from here answers above version 1 and counts nothing. A retry whose first
+  answer was lost is answered `ignored`, or with an older `added_at` and a higher version when the player changed the
+  game meanwhile, so it is not counted either. If the player instead moves that game between the wishlist and the
+  collection before the device has heard of it, the move starts `added_at` again at its own time and counts once, with
+  the new status. If the feed delivered the game first, nothing counts.
+- A list is made when the answer is its version 1, and made public when the device knew it as private.
+- Undo of a removal is not an add when the phone knew that the server held the game: its last answer said so when the
+  removal was pressed, or the server answered the removal as applied, which may come after the Undo. The phone keeps in
+  memory, for the game, that the server held it and that Undo put it back. A status change, a move, a removal and
+  another Undo leave both as they are, so removing and putting back again is still no add, before or after the next
+  sync. Both are read when the request is built, so a press made while it is on its way changes nothing about it. Only
+  the player's own add by hand, a press from outside the library, ends the second. An Undo that takes back the removal
+  of an add the server has not made yet, such as one made offline, counts like that add.
+
+It also leaves out a status change of a game that was in the library, what another device did, a list made private, and
+a rename. A counting service that fails never fails the sync, the sign-in or the search it counts.
 
 ## Events
 
@@ -57,7 +96,16 @@ missing, which is worth fixing.
   first refresh does not say that the account is new, or when the account was made more than a minute before the browser
   came back. The number of accounts in the backend is exact.
 - `library_add`: a change of status, a removal, Undo, a game that another device had added, and an add whose answer was
-  lost.
+  lost, except that moving it between the wishlist and the collection before the phone has heard of it counts once, as
+  the section above says. Adding a game again after its removal is not counted on a phone whose clock is still ahead of
+  the server's when the change is sent: the server revives the entry at a version above 1 and dates it by its own
+  clock. Three cases on the phones count too much:
+  - A removal that was sent, taken back with Undo, and not sent again before the app ended counts as an add after the
+    restart, because Undo is remembered in memory only.
+  - A game that another device had added and this one had not pulled, and that is moved here between the wishlist and
+    the collection, counts as an add, because that move starts `added_at` again at the change's own time.
+  - A change of status, a move, or an Undo of either can count as an add when another device removed the game and the
+    phone learned it before the change was sent, because the server then makes the game again.
 - `make_public`: turning something off, and something that was public already. The switches for games and the wishlist.
 - `share`: a share sheet that was closed, and a copy that failed. A sheet never says whether the message was sent.
 - `open_link`: the legal pages, licences, the credits to IGDB and GamerPower, share targets, which are `share`, links

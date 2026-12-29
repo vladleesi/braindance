@@ -958,11 +958,21 @@ no box, no link, no script, and no host for it in the policy.
 - **What is sent.** [Analytics events](analytics.md) lists every event, its values, and when it is sent, and how to add
   one. The shared Kotlin code in `core` (`analytics/`) defines them, and the web facade hands them to the page's
   counting.
-- **Phones.** Android and iOS count nothing: their graph registers no `Analytics`
-  (`InitKoinTest.thePhonesHaveNoAnalytics`), and the shared code reports into `Analytics.None`. To count they need an
-  adapter from `Analytics` to their SDK behind an `AnalyticsGate`, a stored answer through `AnalyticsChoice`, their own
-  row to change it, `screen_view` with `countedName`, every event in that list, with the library's reports coming from
-  the sync engine and not from inside its database transaction, and the store disclosures.
+- **One gate.** `coreModules` registers one `AnalyticsGate` for the app on every platform. It is closed until the
+  platform opens it, and a closed gate drops every event. What reports takes `Analytics` as a required argument, so
+  leaving it out does not compile. Only the code that opens and closes the gate asks for `AnalyticsGate`. The gate keeps
+  a service that throws away from what it counts, so no reporter protects itself, and it may be called from any thread.
+  Start a counting service before opening the gate to it, and leave the gate closed when the service does not start.
+- **Phones.** Android and iOS still send nothing, because nothing opens their gate
+  (`InitKoinTest.thePhonesHaveOneGateAndNothingOpensIt`). Sign-in, search and the public profile are the web's classes,
+  built by the graph (`PhoneCountingTest`). The offline library reports `library_add`, `list_create` and `make_public`
+  from `SyncEngine`, after the transaction that applied the server's answer committed (`OfflineLibraryAnalyticsTest`,
+  `OfflineLibraryCountingRulesTest` for Undo, restarts and games another device added, `SyncEngineAnalyticsTest`, and
+  `AnalyticsWiringTest` for the graph's own wiring). To count they still need an adapter from `Analytics` to their SDK
+  that opens the gate, a stored answer through `AnalyticsChoice`, their own row to change it, `page_view` with
+  `countedName`, `open_link` and `share` from the screens, and the store disclosures. `CountedScenarios.kt` in `core`'s
+  test support holds the web and the phones to one table of scenarios: add the actions of a new report there, and its
+  rows, and both paths are tested against them.
 - **Errors.** `errors/errorReports.ts` listens for uncaught errors and unhandled rejections, and `report` is for the
   errors React catches. The first error loads Sentry's client (`errors/sentry.ts`, about 19 KB compressed), so a page
   without an error never downloads it. At most 5 reports leave one page load. A report is built new from an allowed

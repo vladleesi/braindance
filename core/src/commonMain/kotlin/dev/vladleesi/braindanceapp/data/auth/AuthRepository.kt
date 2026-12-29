@@ -143,7 +143,7 @@ class AuthRepository(
     private val cache: AccountCache = AccountCache(),
     private val clock: Clock = Clock.System,
     /** Told once for each sign-in this page or app completed, after it succeeded. See [reportSignIn]. */
-    private val analytics: Analytics = Analytics.None,
+    private val analytics: Analytics,
 ) {
     val state: StateFlow<AuthState> = session.state
 

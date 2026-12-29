@@ -2,6 +2,7 @@
 
 package dev.vladleesi.braindanceapp.persistence.library
 
+import dev.vladleesi.braindanceapp.analytics.noAnalytics
 import dev.vladleesi.braindanceapp.data.library.LibraryRemote
 import dev.vladleesi.braindanceapp.persistence.newTestDatabaseFiles
 import dev.vladleesi.braindanceapp.persistence.open
@@ -66,6 +67,7 @@ class AccountSwitchRaceTest {
                     clock,
                     epoch = { epoch },
                     endSession = {},
+                    analytics = noAnalytics,
                 )
             try {
                 val report = engine.run(RunKind.Auto, startedEpoch = 0)
@@ -109,6 +111,7 @@ class AccountSwitchRaceTest {
                     clock,
                     epoch = { epoch },
                     endSession = { ended += 1 },
+                    analytics = noAnalytics,
                 )
             try {
                 engine.run(RunKind.Auto, startedEpoch = 0)

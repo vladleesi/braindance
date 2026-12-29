@@ -3,6 +3,7 @@
 package dev.vladleesi.braindanceapp.koin
 
 import dev.vladleesi.braindanceapp.analytics.Analytics
+import dev.vladleesi.braindanceapp.analytics.AnalyticsGate
 import dev.vladleesi.braindanceapp.data.api.apiFixtureEngine
 import dev.vladleesi.braindanceapp.data.api.clients.BackendClient
 import dev.vladleesi.braindanceapp.data.auth.AccountCache
@@ -31,6 +32,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.singleOf
+import org.koin.dsl.bind
 import org.koin.dsl.module
 
 /**
@@ -46,6 +48,7 @@ fun coreModules(
         remoteModule,
         repositoryModule,
         httpClientModule(isDebugBuild),
+        analyticsModule,
         authModule,
         platformAuthModule(),
     )
@@ -69,6 +72,14 @@ private fun httpClientModule(isDebugBuild: Boolean) =
                 this.credentials = credentials
             }
         }
+    }
+
+// One gate for the whole app, on every platform. It is closed until the platform opens it, so an app that does not
+// count yet, or whose player said no, sends nothing. What reports asks for Analytics. Only the code that opens and
+// closes the gate asks for AnalyticsGate.
+private val analyticsModule =
+    module {
+        single { AnalyticsGate() } bind Analytics::class
     }
 
 private val authModule =
@@ -103,8 +114,7 @@ private val authModule =
                 session = get(),
                 deviceName = get(),
                 cache = get(),
-                // Only a host that counts visits registers one, as an App Check provider is. The phones register none.
-                analytics = getOrNull<Analytics>() ?: Analytics.None,
+                analytics = get(),
             )
         }
     }

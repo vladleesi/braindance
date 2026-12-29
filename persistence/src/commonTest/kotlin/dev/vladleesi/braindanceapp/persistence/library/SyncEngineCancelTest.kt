@@ -2,6 +2,7 @@
 
 package dev.vladleesi.braindanceapp.persistence.library
 
+import dev.vladleesi.braindanceapp.analytics.noAnalytics
 import dev.vladleesi.braindanceapp.data.library.LibraryRemote
 import dev.vladleesi.braindanceapp.persistence.BraindanceDatabase
 import dev.vladleesi.braindanceapp.persistence.newTestDatabaseFiles
@@ -49,6 +50,7 @@ class SyncEngineCancelTest {
                     endSession = {},
                     limits = RunLimits(pageSize = 1),
                     onCancelled = { cancelled += it },
+                    analytics = noAnalytics,
                 )
             try {
                 body(Setup(engine, store, database, backend, cancelled))

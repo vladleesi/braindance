@@ -2,6 +2,7 @@
 
 package dev.vladleesi.braindanceapp.ui.profile
 
+import dev.vladleesi.braindanceapp.analytics.noAnalytics
 import dev.vladleesi.braindanceapp.data.auth.AccountCache
 import dev.vladleesi.braindanceapp.data.auth.AuthRemote
 import dev.vladleesi.braindanceapp.data.auth.AuthRepository
@@ -116,7 +117,7 @@ internal class ProfileHarness(
                 clock = FixedClock(Instant.fromEpochSeconds(NOW)),
                 onEnded = cache::clear,
             )
-        auth = AuthRepository(AuthRemote(client), session, DeviceName { null }, cache)
+        auth = AuthRepository(AuthRemote(client), session, DeviceName { null }, cache, analytics = noAnalytics)
         profiles = ProfileRepository(ProfileRemote(client))
     }
 
