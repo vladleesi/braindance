@@ -10,7 +10,7 @@ import kotlinx.serialization.Serializable
  * on the game's page; extras, other versions, and bundles have pages of their own.
  */
 @Serializable
-data class GameFamily(
+class GameFamily(
     /** The game a DLC, remaster, or port belongs to. */
     val parent: FamilyGame? = null,
     val variants: List<FamilyGame>? = null,
@@ -24,7 +24,7 @@ data class GameFamily(
 
 /** A card in a [GameFamily] list. */
 @Serializable
-data class FamilyGame(
+class FamilyGame(
     val id: Int?,
     val name: String?,
     val kind: GameKind? = null,

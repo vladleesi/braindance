@@ -21,20 +21,20 @@ class PublicProfile(
     val lists: Lists,
 ) {
     @Serializable
-    data class Games(
+    class Games(
         val counts: StatusCounts,
         val playing: List<PublicGame>,
         val completed: List<PublicGame>,
     )
 
     @Serializable
-    data class Wishlist(
+    class Wishlist(
         val count: Int,
         val items: List<PublicGame>,
     )
 
     @Serializable
-    data class Lists(
+    class Lists(
         val count: Int,
         val items: List<PublicListCard>,
     )

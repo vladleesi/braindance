@@ -5,7 +5,7 @@ package dev.vladleesi.braindanceapp.data.games
 import kotlinx.serialization.Serializable
 
 @Serializable
-data class NamedItem(
+class NamedItem(
     val id: Int,
     val name: String,
 )
