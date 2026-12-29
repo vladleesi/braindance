@@ -46,10 +46,10 @@ internal class SeenRequest(
  */
 internal class SignUpBackend(
     dispatcher: TestDispatcher,
+    val store: MemoryTokenStore = MemoryTokenStore(),
 ) {
     val requests = mutableListOf<SeenRequest>()
     val analytics = RecordingAnalytics()
-    val store = MemoryTokenStore()
 
     var startStatus = HttpStatusCode.OK
     var startFails = false
