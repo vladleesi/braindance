@@ -1,10 +1,10 @@
 # Working on Braindance
 
-These rules apply to this repository and its descendants. For shared engineering guidance, v4.13.0 supersedes earlier
+These rules apply to this repository and its descendants. For shared engineering guidance, v4.14.1 supersedes earlier
 imports and conflicting local defaults. Braindance-specific requirements supplement it.
 
-One-time import from [agent-guidelines v4.13.0](https://github.com/vladleesi/agent-guidelines/tree/v4.13.0),
-commit `558b019baf6d6a992cd5de4b58f2dbb75bb49566`. Selected modules in order: agent-workflow, general, product,
+One-time import from [agent-guidelines v4.14.1](https://github.com/vladleesi/agent-guidelines/tree/v4.14.1),
+commit `9f42a3e16d2e71c59fed184ee9fb85572e258924`. Selected modules in order: agent-workflow, general, product,
 testing, security, git, ci, release, deployment, kotlin, compose, python, frontend. The former readable-Action-tag exception is retired.
 Update checks follow Agent workflow below. Updating requires explicit approval.
 Retain the [MIT notice](LICENSES/Agent-guidelines-MIT.txt) and [attribution](THIRD_PARTY_NOTICES.md#agent-guidelines).
@@ -270,7 +270,7 @@ If required guidance is unavailable, stop the affected action and report the gap
 | Work | Read first |
 | --- | --- |
 | Decisions, engineering design, new or renamed files or names, dependencies, abstractions, state, caches, compatibility code, failure or cleanup handling, optimization, reverts, comments, behavior, contracts (including client API and fixtures), or any prose for people, such as docs, UI text, error messages, landing pages, release notes, commit and PR text or posts | general.md |
-| Investigations, unknown causes, stalled attempts, version-sensitive claims, checkpoints, change reviews, interruptible work, skills, plugins, MCP servers or instructions from outside the project, or due agent-guidelines update checks | agent-workflow.md |
+| Investigations, unknown causes, stalled attempts, version-sensitive claims, checkpoints, change reviews, edits ready for the user's review when difficode is installed, interruptible work, skills, plugins, MCP servers or instructions from outside the project, or due agent-guidelines update checks | agent-workflow.md |
 | Feature, redesign, creative options, milestone or product decisions | product.md and roadmap in `webApp/src/app/components/about/roadmap.ts` |
 | Code changes, builds, changed behavior, interactive workflow, broad UI redesign, tests, failed or flaky checks, service fakes, migration, packaging, integration risks, or delivery and deployment verification | testing.md |
 | Kotlin, Gradle, Android, or Multiplatform | kotlin.md |
