@@ -52,7 +52,7 @@ internal class RemoteLibraryRepositoryFailureTest : RepositoryFixture() {
         }
 
     @Test
-    fun anEditOfAListThatIsGoneDropsTheListAndSaysSo() =
+    fun aSaveOfAListThatIsGoneDropsTheListAndTellsTheFormSo() =
         test {
             repository.refreshSummary()
             val id = repository.createList("Temp", null)
@@ -60,9 +60,10 @@ internal class RemoteLibraryRepositoryFailureTest : RepositoryFixture() {
             backend.intercept = { call ->
                 FakeLibraryBackend.error(HttpStatusCode.Conflict, "list_deleted").takeIf { call.method == "PATCH" }
             }
-            repository.editList(id, "Renamed", null)
+            var told: ListSave? = null
+            repository.saveList(id, ListHeader(id, "Temp", null, 0, false), ListDraft(name = "Renamed")) { told = it }
             advanceUntilIdle()
-            assertEquals(LibraryNoticeContent.Failed(LibraryFailure.ListGone), noticeContent())
+            assertEquals(ListSave.Gone, told)
             assertFalse(id in listIds())
         }
 
@@ -131,7 +132,7 @@ internal class RemoteLibraryRepositoryFailureTest : RepositoryFixture() {
             assertEquals(2, sessionEndedCalls, "a list membership write")
             assertFalse(record(OTHER)?.listIds?.contains(listId) == true)
 
-            repository.editList(listId, "Renamed", null)
+            repository.saveList(listId, ListHeader(listId, "Co-op", null, 0, false), ListDraft(name = "Renamed")) {}
             advanceUntilIdle()
             assertEquals(3, sessionEndedCalls, "a list write")
         }

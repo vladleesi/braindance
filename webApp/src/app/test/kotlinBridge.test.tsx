@@ -219,6 +219,16 @@ describe("the Kotlin bridge", () => {
         expect(screenHolder.state.get()).toBe(view);
     });
 
+    it("gives a list's page the count of account changes and a save that a guest never reaches", () => {
+        const list = app.openLibraryList("00000000-0000-4000-8000-0000000000aa");
+        const view = list.state.get();
+        expect(typeof view.accountChanges).toBe("number");
+        expect(view.header).toBeNull();
+        expect(typeof list.save).toBe("function");
+        expect(list.state.get()).toBe(view);
+        list.dispose();
+    });
+
     it("refuses a list address that is not a list ID with an Error TypeScript can read", () => {
         expect(() => app.openLibraryList("not-a-list")).toThrow(Error);
         expect(app.libraryRules.maxName).toBe(60);

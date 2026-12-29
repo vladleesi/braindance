@@ -177,7 +177,13 @@ class BraindanceWeb internal constructor(
     /** The list with [id], a canonical lowercase UUID. Any other value is a programming error. */
     fun openLibraryList(id: String): LibraryListScreen {
         require(LibraryRules.isListId(id)) { "Not a list ID" }
-        return LibraryListScreen(id, koin.get<LibraryRepository>(), koin.get<ProfileRepository>(), origins)
+        return LibraryListScreen(
+            id,
+            koin.get<LibraryRepository>(),
+            koin.get<RemoteLibraryRepository>(),
+            koin.get<ProfileRepository>(),
+            origins,
+        )
     }
 
     /** Someone's public profile or one part of it. [handle] and [listId] are checked as the route table does. */

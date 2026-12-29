@@ -384,7 +384,7 @@ class LibraryViewModelsTest : ViewModelTest() {
         }
 
     @Test
-    fun aListThatIsNotInTheOverviewIsNotFoundAndAnEditIsCleanedFirst() =
+    fun aListThatIsNotInTheOverviewIsNotFound() =
         test {
             session.value = AuthState.SignedIn("ann")
             val id = repository.createList("Temp", null)
@@ -397,10 +397,6 @@ class LibraryViewModelsTest : ViewModelTest() {
                 list.state.value.header
                     ?.name,
             )
-            assertEquals(ListFormProblem.Name, list.edit("x".repeat(61), ""))
-            assertNull(list.edit("  Renamed ", ""))
-            advanceUntilIdle()
-            assertEquals("Renamed", backend.lists.getValue(id)["name"])
             list.delete()
             advanceUntilIdle()
             assertTrue(list.state.value.notFound, "a deleted list is not found")

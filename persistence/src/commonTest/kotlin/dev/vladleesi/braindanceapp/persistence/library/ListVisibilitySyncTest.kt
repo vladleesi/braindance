@@ -151,6 +151,25 @@ class ListVisibilitySyncTest {
         }
 
     @Test
+    fun aListMadePublicFromTheStartShowsSoAtOnceAndReachesTheServerPublicAfterTimeOffline() =
+        harnessTest { harness ->
+            harness.signInAndSync()
+            harness.goOffline()
+
+            val id = harness.repository.createList("Mine", null, isPublic = true)
+            val shown = checkNotNull(harness.repository.memory.value.summary).lists.single { it.id == id }
+            assertTrue(shown.isPublic, "shown with the press")
+            harness.pass(30.seconds)
+            assertFalse(harness.backend.listExists(id))
+            harness.goOnline()
+            harness.pass(LONG_WAIT)
+
+            assertEquals(true, harness.backend.listIsPublic(id))
+            assertEquals(true, checkNotNull(harness.list(id)).isPublic)
+            assertEquals(0, harness.pendingRows().size)
+        }
+
+    @Test
     fun aChoiceForAListThatIsGoneIsTakenBackWithTheList() =
         harnessTest { harness ->
             harness.backend.serverCreateList(LIST_A, "A")

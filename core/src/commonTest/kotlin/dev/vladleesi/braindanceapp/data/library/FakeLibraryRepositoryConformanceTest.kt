@@ -129,7 +129,6 @@ class FakeLibraryRepositoryConformanceTest : ViewModelTest() {
             val before = subject.repository.memory.value.games[GAME]
             subject.repository.setOnList("00000000-0000-4000-8000-0000000000aa", GAME, true)
             subject.repository.deleteList("00000000-0000-4000-8000-0000000000aa")
-            subject.repository.editList("00000000-0000-4000-8000-0000000000aa", "Renamed", null)
             advanceUntilIdle()
             assertNull(subject.repository.notice.value)
             assertEquals(before, subject.repository.memory.value.games[GAME])

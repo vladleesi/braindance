@@ -707,6 +707,21 @@ library's stack on every platform, at the profile's size.
 switch, "Show on my public profile", and a list shows a Public or Private tag. The choice is saved with the list and
 works offline like its name.
 
+**Edit list on the web.** The dialog stays open while it saves: Save reads "Saving…", the text is read-only and the
+switch and Delete are off, and Cancel and Close still close it, with a toast telling how the save ended. It closes by
+itself only when the server holds what was typed, or at once when nothing was touched. Otherwise it keeps every typed
+character and says why in a line above the buttons, announced again each time, in the words of the state: the list
+changed ("Not saved, because this list changed since you opened it. Check it, then save again.", and "The list is
+private now. The rest is not saved, …" when the switch was turned off first), the answer was lost ("We can't tell if
+this was saved. Check your connection, then save again."), the server asked to wait or could not, or the list is gone.
+Under each field that differs from what the dialog showed, tied to it, a line says "Saved now: …" with the value the
+server holds ("Saved now: no description", "Saved now: Public" for the switch). "Delete list?" asks inside the same
+dialog, so Cancel brings back the form with its text, the browser's Back returns from the question to the form, and a
+second Back closes the form. A form of one account is closed, with its text, when another account signs in or this one
+signs out. A long value in a "Saved now" line wraps inside the dialog, and a dialog taller than the window scrolls inside
+with its buttons within reach (checked at 320 by 568, 375 by 667 and 844 by 390, and at 200% text). It uses the dialog's
+existing classes, and the dialog's scrolling is a few lines on `.bd-list-form`.
+
 **Switch.** A 52 by 32 switch (`Switch.kt`, `Switch.tsx`) with a 26 px thumb in a 3 px frame, for a setting that applies
 at once. On is the inverse fill with the thumb at the end, off is the `control` fill with the thumb at the start, so
 the position says the state as well as the colour. The caller owns the state, so a switch whose save fails goes back. It

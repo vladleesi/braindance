@@ -300,6 +300,17 @@ export const libraryStrings = {
         atLimit: libraryProblemAtLimit,
         notAvailable: libraryProblemNotAvailable,
         delete: libraryDialogDelete,
+        /** On Save while a save waits for the server. */
+        saving: "Saving\u2026",
+        changed: "Not saved, because this list changed since you opened it. Check it, then save again.",
+        changedPrivate:
+            "The list is private now. The rest is not saved, because it changed since you opened it. Check it, then save again.",
+        unknown: "We can't tell if this was saved. Check your connection, then save again.",
+        /** Under a field that another device changed, with the value the server holds. */
+        savedNow: (value: string) => `Saved now: ${value}`,
+        savedNowNoDescription: "Saved now: no description",
+        /** The toast for a publish that finished after its form was closed. */
+        publicNow: "The list is public now.",
     },
 
     confirmDelete: {

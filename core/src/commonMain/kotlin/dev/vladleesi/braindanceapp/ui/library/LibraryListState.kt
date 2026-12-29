@@ -22,6 +22,8 @@ data class LibraryListState(
      * Share gives. Null when it is private, the profile is off, or the answer is not in yet.
      */
     val publicHandle: String? = null,
+    /** Grows whenever another account signs in. */
+    val accountChanges: Int = 0,
 ) {
     /** What the list's public address holds in place of its whole ID: [LibrarySummary.linkId], or the whole ID. */
     val linkId: String get() = summary?.linkId(listId) ?: listId

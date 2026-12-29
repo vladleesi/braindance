@@ -1702,6 +1702,174 @@ function signUpJourneys() {
         assert.ok(profile.slice(3).every((call) => call.startsWith("GET")), "after the second name only reads follow");
     }, options);
 
+    const edit = "document.querySelector('button[aria-label=\"Edit list\"]')";
+    const dialog = "document.querySelector('[role=dialog]')";
+    /** Signs up against the stub, and opens the list by the links of the app, so the page never loads again. */
+    const openList = async (page) => {
+        await stubSignUpApi(page, { library: true });
+        await fillSignUp(page, "ann_plays");
+        await page.clickButton("Create account");
+        await confirmCode(page);
+        await page.waitFor("location.pathname === '/'", 15_000);
+        const link = (path) => `document.querySelector('a[href="${path}"]')`;
+        for (const path of ["/library", "/library/lists", `/lists/${LIST_E2E}`]) {
+            await page.settle(`!!${link(path)}`);
+            await page.evaluate(`${link(path)}.click()`);
+        }
+        await page.settle(`!!${edit}`);
+    };
+    const patchesOf = (page) => page.api.filter((call) => call.method === "PATCH" && call.path === `/v1/me/lists/${LIST_E2E}`);
+
+    signUpJourney("E1. Editing a list keeps the form open until the server answers, and keeps what was typed when it fails", async (page) => {
+        await openList(page);
+        const typeName = async (text) => {
+            await page.evaluate(`${dialog}.querySelector('input').select()`);
+            await page.send("Input.insertText", { text });
+        };
+        const buttonText = (name) =>
+            `[...${dialog}.querySelectorAll('button')].some((button) => button.textContent.trim() === ${JSON.stringify(name)})`;
+        await page.evaluate(`${edit}.click()`);
+        await page.settle(`!!${dialog}`);
+
+        // The save waits for the server: the form stays open, says so, and keeps the text read-only.
+        let release;
+        page.holdPatch = new Promise((resolve) => {
+            release = resolve;
+        });
+        await typeName("Friday night");
+        await page.clickButton("Save");
+        await page.settle(buttonText("Saving\u2026"));
+        assert.equal(await page.evaluate(`${dialog}.querySelector('input').readOnly`), true);
+        assert.equal(await page.evaluate(`${dialog}.querySelector('input').value`), "Friday night");
+        const sent = () => page.api.filter((call) => call.method === "PATCH" && call.path === `/v1/me/lists/${LIST_E2E}`);
+        assert.deepEqual(sent().map((call) => [call.body, call.ifMatch]), [['{"name":"Friday night"}', '"1"']]);
+        assert.equal(await page.evaluate(`!!${dialog}`), true, "still open");
+        release();
+        page.holdPatch = null;
+        await page.settle(`!${dialog}`);
+        await page.settle("document.querySelector('main h1')?.textContent.includes('Friday night')");
+
+        // A refusal keeps the form and the text, says why, and the next Save sends again with the version it read.
+        page.refusePatch = true;
+        await page.evaluate(`${edit}.click()`);
+        await page.settle(`!!${dialog}`);
+        await typeName("Saturday night");
+        await page.clickButton("Save");
+        await page.settle(`!!${dialog}.querySelector('[role=alert]')`);
+        assert.equal(
+            await page.evaluate(`${dialog}.querySelector('[role=alert]').textContent`),
+            "Too many changes at once. Try again in a moment.",
+        );
+        assert.equal(await page.evaluate(`${dialog}.querySelector('input').value`), "Saturday night");
+        await page.clickButton("Save");
+        await page.settle(`!${dialog}`);
+        await page.settle("document.querySelector('main h1')?.textContent.includes('Saturday night')");
+        assert.deepEqual(sent().map((call) => [call.body, call.ifMatch]).slice(1), [
+            ['{"name":"Saturday night"}', '"2"'],
+            ['{"name":"Saturday night"}', '"2"'],
+        ]);
+    }, options);
+
+    signUpJourney("E2. A publish without an answer, then private: a read settles the page, and private is sent twice", async (page) => {
+        await openList(page);
+        const tag = "document.querySelector('.bd-lib-privacy')?.textContent.trim()";
+        await page.evaluate(`${edit}.click()`);
+        await page.settle(`!!${dialog}`);
+
+        // Nothing reaches the list and nothing is answered, so the form cannot tell whether the list is public.
+        page.losePatch = 99;
+        await page.evaluate(`${dialog}.querySelector('[role=switch]').click()`);
+        await page.clickButton("Save");
+        await page.waitFor(`!!${dialog}.querySelector('[role=alert]')`, 40_000);
+        assert.equal(
+            await page.evaluate(`${dialog}.querySelector('[role=alert]').textContent`),
+            "We can't tell if this was saved. Check your connection, then save again.",
+        );
+        // The overview read that follows the lost answer says private, which settles the page.
+        await page.settle(`${tag} === 'Private'`);
+        page.losePatch = 0;
+
+        // The switch goes back to private. The list is still private at the version the publish named, so the server
+        // takes the choice as no change, and the choice is sent once more a little later.
+        await page.evaluate(`${dialog}.querySelector('[role=switch]').click()`);
+        await page.clickButton("Save");
+        await page.settle(`!${dialog}`);
+        const answered = Date.now();
+        const unpublished = () => patchesOf(page).filter((call) => call.body === '{"public":false}');
+        assert.equal(unpublished().length, 1, "the first private choice");
+        // The lost publish lands late, after the first private choice was answered.
+        page.other({ public: true });
+        const deadline = answered + 15_000;
+        while (unpublished().length < 2 && Date.now() < deadline) await sleep(200);
+        assert.equal(unpublished().length, 2, "the repeat");
+        assert.ok(Date.now() - answered >= 4_000, "after about five seconds");
+        assert.ok(unpublished().every((call) => call.ifMatch === null), "neither names a version");
+        await page.settle(`${tag} === 'Private'`);
+    }, options);
+
+    signUpJourney("E3. The edit form, with a long text it must wrap, fits and scrolls at every size, in both themes, and at 200% text", async (page) => {
+        await openList(page);
+        const words = "Some longer words here ".repeat(13).slice(0, 299);
+        const address = `From https://www.example.test/${"a".repeat(260)}`.slice(0, 299);
+        const sizes = [[1440, 900, 100], [390, 844, 100], [375, 667, 100], [320, 568, 100], [844, 390, 100], [320, 568, 200], [375, 667, 200]];
+        let round = 0;
+        for (const scheme of ["light", "dark"]) {
+            await page.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: scheme }] });
+            for (const [width, height, size] of sizes) {
+                round += 1;
+                await page.resize(width, height);
+                await page.evaluate(`document.documentElement.style.fontSize = '${size}%'`);
+                await page.settle(`!!${edit}`);
+                await page.evaluate(`${edit}.click()`);
+                await page.settle(`!!${dialog}`);
+                await page.evaluate(`${dialog}.querySelector('input').select()`);
+                await page.send("Input.insertText", { text: "Saturday night" });
+                // Another device changed the list: a name without a break, and a description of 299 characters.
+                page.other({ name: `Name${round}${"N".repeat(55)}`, description: round % 2 ? address : words });
+                await page.clickButton("Save");
+                await page.settle(`!!${dialog}.querySelector('[role=alert]')`);
+                await sleep(300);
+                const where = `${scheme}-${width}x${height}-${size}`;
+                const shoot = async (what) => {
+                    const shot = await page.send("Page.captureScreenshot", { format: "png" });
+                    mkdirSync(join(artifacts, "list-form"), { recursive: true });
+                    writeFileSync(join(artifacts, "list-form", `${where}-${what}.png`), Buffer.from(shot.data, "base64"));
+                };
+                await shoot("top");
+                const measured = await page.evaluate(`(() => {
+                    const box = ${dialog};
+                    const panel = box.getBoundingClientRect();
+                    const inside = (el) => { const r = el.getBoundingClientRect(); return r.top >= -0.5 && r.bottom <= innerHeight + 0.5 && r.left >= -0.5 && r.right <= innerWidth + 0.5; };
+                    box.scrollTop = box.scrollHeight;
+                    const buttons = [...box.querySelectorAll('.bd-list-form__actions button')];
+                    const reach = buttons.map((b) => b.textContent.trim() + ':' + inside(b));
+                    // Focus brings a button that is out of view into it.
+                    box.scrollTop = 0;
+                    const save = buttons.find((b) => b.textContent.trim() === 'Save');
+                    save.focus();
+                    return {
+                        panelInside: panel.top >= -0.5 && panel.bottom <= innerHeight + 0.5,
+                        sideways: box.scrollWidth - box.clientWidth,
+                        pageSideways: document.documentElement.scrollWidth - innerWidth,
+                        reach,
+                        saveInside: inside(save),
+                        scrolls: box.scrollHeight > box.clientHeight,
+                    };
+                })()`);
+                await shoot("save-focused");
+                assert.equal(measured.panelInside, true, `${where}: the dialog is inside the window`);
+                assert.ok(measured.sideways <= 0, `${where}: the dialog scrolls sideways by ${measured.sideways}`);
+                assert.ok(measured.pageSideways <= 0, `${where}: the page scrolls sideways`);
+                assert.deepEqual(measured.reach, ["Delete list:true", "Cancel:true", "Save:true"], `${where}: every button can be reached`);
+                assert.equal(measured.saveInside, true, `${where}: focus puts Save in view`);
+                await page.evaluate(`${dialog}.querySelector('.bd-list-form__actions button:nth-child(2)').click()`);
+                await page.settle(`!${dialog}`);
+            }
+        }
+        await page.send("Emulation.setEmulatedMedia", { features: [] });
+        await page.evaluate("document.documentElement.style.fontSize = ''");
+    }, options);
+
     signUpJourney("S3. Not now on Choose a username leaves signed in, and Back never returns to the form", async (page) => {
         await stubSignUpApi(page, { taken: ["ann_plays"] });
         await fillSignUp(page, "ann_plays");
@@ -2945,8 +3113,29 @@ async function interceptHosts(page, hosts) {
  * everything else the API would answer fails like a connection that cannot be made. Every request is kept in
  * `page.api`, with its body and whether it carried a token.
  */
-async function stubSignUpApi(page, { taken = [], failFirstClaim = false } = {}) {
+async function stubSignUpApi(page, { taken = [], failFirstClaim = false, library = false } = {}) {
     page.api = [];
+    // The library of one list, for the journeys that edit it: its version grows with each change, a PATCH waits for
+    // `page.holdPatch` (a promise) when there is one, `page.refusePatch` makes the next PATCH a 429, and `page.losePatch`
+    // counts the PATCHes that never reach the list and get no answer. `page.other` changes the list as another device
+    // does, or as a request that was lost on its way and lands late.
+    const list = { name: "Co-op nights", description: "Games for Friday", public: false, version: 1 };
+    const held = () => [list.name, list.description, list.public].join("\u0000");
+    page.other = (change) => {
+        Object.assign(list, change);
+        list.version += 1;
+    };
+    const listJson = () => ({
+        id: LIST_E2E,
+        name: list.name,
+        description: list.description,
+        game_count: 0,
+        public: list.public,
+        deleted: false,
+        version: list.version,
+        created_at: "2026-12-01T00:00:00Z",
+        updated_at: "2026-12-01T00:00:00Z",
+    });
     let handle = null;
     let claims = 0;
     const origin = new URL(base).origin;
@@ -2995,6 +3184,39 @@ async function stubSignUpApi(page, { taken = [], failFirstClaim = false } = {}) 
             });
         }
         if (path === "/v1/me/sessions" || path === "/v1/me/passkeys") return json(200, []);
+        if (library && path === "/v1/me/library/overview") {
+            return json(200, {
+                collection: { total: 0, playing: 0, completed: 0, backlog: 0, paused: 0, dropped: 0 },
+                wishlist: 0,
+                lists: [{ ...listJson(), covers: [] }],
+                limits: { games: 5000, lists: 50, games_per_list: 500, list_games_total: 5000 },
+            });
+        }
+        if (library && path === `/v1/me/lists/${LIST_E2E}/games`) {
+            return json(200, { list: listJson(), items: [], total: 0, next_cursor: null });
+        }
+        if (library && path === `/v1/me/lists/${LIST_E2E}` && request.method === "PATCH") {
+            if (page.losePatch > 0) {
+                page.losePatch -= 1;
+                return null;
+            }
+            if (page.refusePatch) {
+                page.refusePatch = false;
+                return json(429, { error: { code: "rate_limited", message: "m", request_id: "r" } });
+            }
+            // A private choice has no version to name. Every other change must find the version it read.
+            if ("public" in body && Object.keys(body).length === 1 && body.public === false) {
+                // Nothing to name.
+            } else if (request.headers["If-Match"] !== `"${list.version}"`) {
+                return json(412, { error: { code: "precondition_failed", message: "m", request_id: "r" } });
+            }
+            const before = held();
+            if ("name" in body) list.name = body.name;
+            if ("description" in body) list.description = body.description;
+            if ("public" in body) list.public = body.public;
+            if (held() !== before) list.version += 1;
+            return { ...json(200, listJson()), wait: page.holdPatch ?? null };
+        }
         return null;
     };
     page.on(({ method, params }) => {
@@ -3024,6 +3246,7 @@ async function stubSignUpApi(page, { taken = [], failFirstClaim = false } = {}) 
             path: url.pathname,
             body: request.postData ?? null,
             token: Object.keys(request.headers).some((name) => name.toLowerCase() === "authorization"),
+            ifMatch: request.headers["If-Match"] ?? null,
             url: request.url,
         });
         const reply = answer(request);
@@ -3031,15 +3254,20 @@ async function stubSignUpApi(page, { taken = [], failFirstClaim = false } = {}) 
             page.send("Fetch.failRequest", { requestId: params.requestId, errorReason: "Failed" }).catch(() => {});
             return;
         }
-        page.send("Fetch.fulfillRequest", {
-            requestId: params.requestId,
-            responseCode: reply.status,
-            responseHeaders: [...cors, { name: "content-type", value: reply.type }],
-            body: Buffer.from(reply.body).toString("base64"),
-        }).catch(() => {});
+        const respond = () =>
+            page.send("Fetch.fulfillRequest", {
+                requestId: params.requestId,
+                responseCode: reply.status,
+                responseHeaders: [...cors, { name: "content-type", value: reply.type }],
+                body: Buffer.from(reply.body).toString("base64"),
+            }).catch(() => {});
+        if (reply.wait) reply.wait.then(respond);
+        else respond();
     });
     await interceptHosts(page, [apiHost()]);
 }
+
+const LIST_E2E = "4b1f3a2e-0c5d-4e6f-8a7b-9c0d1e2f3a4b";
 
 const GTAG_STUB = `(() => {
     // Like Google's tag in what matters here: it works through the commands in order, sends an event whenever it is

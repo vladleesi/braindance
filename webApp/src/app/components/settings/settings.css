@@ -209,17 +209,6 @@
     color: var(--bd-muted);
 }
 
-/* The link under the username has no space to break at, and a long address must not widen the page. */
-.bd-settings .bd-field__hint {
-    overflow-wrap: anywhere;
-}
-
-.bd-settings__counter {
-    font-size: 0.75rem;
-    color: var(--bd-muted);
-    font-variant-numeric: tabular-nums;
-}
-
 /* With the field's own class, so it wins over it in whichever order the two sheets load. */
 .bd-field__input.bd-settings__textarea {
     min-height: 96px;

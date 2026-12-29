@@ -2,7 +2,6 @@
 
 package dev.vladleesi.braindanceapp.data.library
 
-import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -11,7 +10,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
-/** A list's visibility on the public profile: private until chosen, shown at once, saved alone, and taken back. */
+/** A list's visibility on the public profile: private until chosen, and saved with its name in one request. */
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class ListVisibilityTest : RepositoryFixture() {
     private fun isPublic(id: String) =
@@ -35,70 +34,22 @@ internal class ListVisibilityTest : RepositoryFixture() {
         }
 
     @Test
-    fun theChoiceShowsAtOnceAndGoesOutAsThatFieldAlone() =
+    fun aRenameAndAVisibilityChosenTogetherAreOneRequestWithBothAndTheVersionRead() =
         test {
             repository.refreshSummary()
             val id = repository.createList("Co-op", null)
             advanceUntilIdle()
-            val gate = CompletableDeferred<Unit>()
-            backend.gates["PATCH"] = gate
+            val header = ListHeader(id, "Co-op", null, 0, false)
 
-            repository.setListPublic(id, true)
-            runCurrent()
-            assertEquals(true, isPublic(id), "on before the backend answers")
-
-            backend.gates.clear()
-            gate.complete(Unit)
+            repository.saveList(id, header, ListDraft(name = "Second", description = "Notes", isPublic = true)) {}
             advanceUntilIdle()
-            assertEquals(listOf("""{"public":true}"""), patches())
+
+            assertEquals(listOf("""{"name":"Second","description":"Notes","public":true}"""), patches())
             assertEquals(true, isPublic(id))
         }
 
     @Test
-    fun aRenameDoesNotSendTheVisibilityAndTheVisibilityDoesNotSendTheName() =
-        test {
-            repository.refreshSummary()
-            val id = repository.createList("Co-op", null)
-            advanceUntilIdle()
-
-            repository.editList(id, "Renamed", null)
-            advanceUntilIdle()
-            repository.setListPublic(id, true)
-            advanceUntilIdle()
-
-            assertEquals(listOf("""{"name":"Renamed","description":null}""", """{"public":true}"""), patches())
-        }
-
-    @Test
-    fun aRenameAndAVisibilityChosenTogetherAreOneRequestWithBoth() =
-        test {
-            repository.refreshSummary()
-            val id = repository.createList("Co-op", null)
-            advanceUntilIdle()
-            val gate = CompletableDeferred<Unit>()
-            backend.gates["PATCH"] = gate
-            repository.editList(id, "First", null)
-            runCurrent()
-
-            // These two arrive while the first request is held, so they merge into the next one.
-            repository.editList(id, "Second", "Notes")
-            repository.setListPublic(id, true)
-            backend.gates.clear()
-            gate.complete(Unit)
-            advanceUntilIdle()
-
-            assertEquals(
-                listOf(
-                    """{"name":"First","description":null}""",
-                    """{"name":"Second","description":"Notes","public":true}""",
-                ),
-                patches(),
-            )
-            assertEquals(true, isPublic(id))
-        }
-
-    @Test
-    fun theLastChoiceWinsWhenTheSwitchIsTappedWhileSaving() =
+    fun aChoiceMadeWhileAnotherIsSavedWaitsForItAndTheLastOneStands() =
         test {
             repository.refreshSummary()
             val id = repository.createList("Co-op", null)
@@ -106,12 +57,9 @@ internal class ListVisibilityTest : RepositoryFixture() {
             val gate = CompletableDeferred<Unit>()
             backend.gates["PATCH"] = gate
 
-            repository.setListPublic(id, true)
+            repository.saveList(id, ListHeader(id, "Co-op", null, 0, false), ListDraft(isPublic = true)) {}
             runCurrent()
-            repository.setListPublic(id, false)
-            repository.setListPublic(id, true)
-            repository.setListPublic(id, false)
-            assertEquals(false, isPublic(id))
+            repository.saveList(id, ListHeader(id, "Co-op", null, 0, true), ListDraft(isPublic = false)) {}
             backend.gates.clear()
             gate.complete(Unit)
             advanceUntilIdle()
@@ -121,32 +69,17 @@ internal class ListVisibilityTest : RepositoryFixture() {
         }
 
     @Test
-    fun aRefusedChoiceIsTakenBackWithAFailedNotice() =
+    fun aListThatIsNotThereIsNotChangedAndTheFormIsToldSo() =
         test {
             repository.refreshSummary()
-            val id = repository.createList("Co-op", null)
-            advanceUntilIdle()
-            backend.intercept = { call ->
-                FakeLibraryBackend.error(HttpStatusCode.ServiceUnavailable, "library_busy").takeIf {
-                    call.method ==
-                        "PATCH"
-                }
+            var told: ListSave? = null
+            val phantom = "00000000-0000-4000-8000-0000000000aa"
+            repository.saveList(phantom, ListHeader(phantom, "Co-op", null, 0, false), ListDraft(isPublic = true)) {
+                told = it
             }
-
-            repository.setListPublic(id, true)
             advanceUntilIdle()
 
-            assertEquals(false, isPublic(id))
-            assertEquals(LibraryNoticeContent.Failed(LibraryFailure.Unavailable), noticeContent())
-        }
-
-    @Test
-    fun aListThatIsNotThereIsNotChanged() =
-        test {
-            repository.refreshSummary()
-            repository.setListPublic("00000000-0000-4000-8000-0000000000aa", true)
-            advanceUntilIdle()
-
+            assertEquals(ListSave.Gone, told)
             assertEquals(emptyList(), patches())
         }
 

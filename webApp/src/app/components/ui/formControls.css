@@ -124,6 +124,15 @@
     font-size: 0.75rem;
     line-height: 1.5;
     color: var(--bd-muted);
+    /* A value that has no space to break at, such as an address, must not widen the page or a dialog. */
+    overflow-wrap: anywhere;
+}
+
+.bd-field__counter,
+.bd-settings__counter {
+    font-size: 0.75rem;
+    color: var(--bd-muted);
+    font-variant-numeric: tabular-nums;
 }
 
 .bd-field__error {

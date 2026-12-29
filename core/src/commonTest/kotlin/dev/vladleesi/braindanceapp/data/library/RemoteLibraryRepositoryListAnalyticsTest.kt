@@ -26,6 +26,25 @@ internal class RemoteLibraryRepositoryListAnalyticsTest : RepositoryFixture() {
 
     private fun isCreation(call: Seen) = call.method == "POST" && call.path.endsWith("/lists")
 
+    private fun listHeader(
+        id: String,
+        isPublic: Boolean,
+    ) = ListHeader(id, "Co-op", null, 0, isPublic)
+
+    /** Saves as the form does, from the list as the page shows it now. */
+    private fun save(
+        id: String,
+        draft: ListDraft,
+    ) {
+        val list =
+            checkNotNull(
+                repository.memory.value.summary
+                    ?.lists
+                    ?.firstOrNull { it.id == id },
+            )
+        repository.saveList(id, ListHeader(id, list.name, list.description, list.gameCount, list.isPublic), draft) {}
+    }
+
     private fun patches() = backend.seen.filter { it.method == "PATCH" }.map { it.body.toString() }
 
     @Test
@@ -115,19 +134,26 @@ internal class RemoteLibraryRepositoryListAnalyticsTest : RepositoryFixture() {
         test {
             repository.refreshSummary()
 
-            val id = repository.createList("Co-op", null)
-            repository.setListPublic(id, true)
+            val id = repository.createList("Co-op", null, isPublic = true)
             advanceUntilIdle()
 
             assertEquals(listOf(created, madePublic), reported())
-            assertEquals(listOf("""{"public":true}"""), patches())
+            assertEquals(emptyList(), patches(), "the choice joined the request that made the list")
+            assertEquals(
+                "true",
+                backend.seen
+                    .first(::isCreation)
+                    .body
+                    ?.get("public")
+                    ?.jsonPrimitive
+                    ?.content,
+            )
         }
 
     @Test
     fun aListMadePublicTogetherWithItsCreationBeforeTheOverviewWasReadIsReportedToo() =
         test {
-            val id = repository.createList("Co-op", null)
-            repository.setListPublic(id, true)
+            val id = repository.createList("Co-op", null, isPublic = true)
             advanceUntilIdle()
 
             assertEquals(listOf(created, madePublic), reported())
@@ -143,7 +169,7 @@ internal class RemoteLibraryRepositoryListAnalyticsTest : RepositoryFixture() {
             val gate = CompletableDeferred<Unit>()
             backend.gates["PATCH"] = gate
 
-            repository.setListPublic(id, true)
+            save(id, ListDraft(isPublic = true))
             runCurrent()
             assertEquals(emptyList(), reported(), "the press is not the confirmation")
             backend.gates.clear()
@@ -151,31 +177,9 @@ internal class RemoteLibraryRepositoryListAnalyticsTest : RepositoryFixture() {
             advanceUntilIdle()
             assertEquals(listOf(madePublic), reported())
 
-            repository.setListPublic(id, false)
+            save(id, ListDraft(isPublic = false))
             advanceUntilIdle()
             assertEquals(listOf(madePublic), reported(), "turning it off is no news")
-        }
-
-    @Test
-    fun onThenOffThenOnBeforeTheFirstAnswerReportsOnlyWhatTheServerConfirmed() =
-        test {
-            repository.refreshSummary()
-            val id = repository.createList("Co-op", null)
-            advanceUntilIdle()
-            analytics.clear()
-            val gate = CompletableDeferred<Unit>()
-            backend.gates["PATCH"] = gate
-
-            repository.setListPublic(id, true)
-            runCurrent()
-            repository.setListPublic(id, false)
-            repository.setListPublic(id, true)
-            backend.gates.clear()
-            gate.complete(Unit)
-            advanceUntilIdle()
-
-            assertEquals(listOf("""{"public":true}"""), patches(), "the last choice is what the server already holds")
-            assertEquals(listOf(madePublic), reported())
         }
 
     @Test
@@ -188,9 +192,10 @@ internal class RemoteLibraryRepositoryListAnalyticsTest : RepositoryFixture() {
             val gate = CompletableDeferred<Unit>()
             backend.gates["PATCH"] = gate
 
-            repository.setListPublic(id, true)
+            // A form that was closed and opened again saves behind the first, which is still on its way.
+            repository.saveList(id, listHeader(id, isPublic = false), ListDraft(isPublic = true)) {}
             runCurrent()
-            repository.setListPublic(id, false)
+            repository.saveList(id, listHeader(id, isPublic = true), ListDraft(isPublic = false)) {}
             backend.gates.clear()
             gate.complete(Unit)
             advanceUntilIdle()
@@ -198,7 +203,7 @@ internal class RemoteLibraryRepositoryListAnalyticsTest : RepositoryFixture() {
             assertEquals(listOf("""{"public":true}""", """{"public":false}"""), patches())
             assertEquals(listOf(madePublic), reported())
 
-            repository.setListPublic(id, true)
+            save(id, ListDraft(isPublic = true))
             advanceUntilIdle()
             assertEquals(listOf(madePublic, madePublic), reported(), "private again, so public is news again")
         }
@@ -210,12 +215,12 @@ internal class RemoteLibraryRepositoryListAnalyticsTest : RepositoryFixture() {
             backend.lists[id] = mutableMapOf("name" to "Shared", "description" to null, "public" to "true")
             repository.refreshSummary()
 
-            repository.setListPublic(id, true)
+            save(id, ListDraft(isPublic = true))
             advanceUntilIdle()
-            repository.editList(id, "Renamed", null)
+            save(id, ListDraft(name = "Renamed"))
             advanceUntilIdle()
 
-            assertEquals(listOf("""{"public":true}""", """{"name":"Renamed","description":null}"""), patches())
+            assertEquals(listOf("""{"name":"Renamed"}"""), patches(), "public already: nothing to send for it")
             assertEquals(emptyList(), reported())
         }
 
@@ -232,7 +237,7 @@ internal class RemoteLibraryRepositoryListAnalyticsTest : RepositoryFixture() {
                 }
             }
 
-            repository.setListPublic(id, true)
+            save(id, ListDraft(isPublic = true))
             advanceUntilIdle()
 
             assertEquals(emptyList(), reported())
@@ -247,7 +252,7 @@ internal class RemoteLibraryRepositoryListAnalyticsTest : RepositoryFixture() {
             analytics.clear()
             val gate = CompletableDeferred<Unit>()
             backend.gates["PATCH"] = gate
-            repository.setListPublic(id, true)
+            save(id, ListDraft(isPublic = true))
             runCurrent()
 
             session.value = AuthState.SignedOut
@@ -267,7 +272,7 @@ internal class RemoteLibraryRepositoryListAnalyticsTest : RepositoryFixture() {
             advanceUntilIdle()
             analytics.clear()
 
-            repository.editList(id, "Renamed", "Notes")
+            save(id, ListDraft(name = "Renamed", description = "Notes"))
             advanceUntilIdle()
             repository.deleteList(id)
             advanceUntilIdle()

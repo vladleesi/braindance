@@ -9,7 +9,7 @@ import kotlin.js.JsExport
 /** What a list's header shows. [isPublic] is whether the list shows on the player's public profile. */
 @JsExport
 class ListHeaderView internal constructor(
-    header: ListHeader,
+    internal val header: ListHeader,
 ) {
     val id: String = header.id
     val name: String = header.name

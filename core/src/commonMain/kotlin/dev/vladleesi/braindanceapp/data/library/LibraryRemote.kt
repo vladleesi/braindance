@@ -131,15 +131,21 @@ class LibraryRemote(
         send { httpClient.post(LibraryEndpoints.SYNC) { jsonBody(SyncRequest(changes)) } }.read()
 
     /**
-     * Makes a list with the ID the client chose. Sending it again answers with the stored list. The ID of a deleted
-     * list is refused with `list_deleted`, and an ID is never reused.
+     * Makes a list with the ID the client chose, public when [isPublic] is true. Sending it again answers with the
+     * stored list. The ID of a deleted list is refused with `list_deleted`, and an ID is never reused.
      */
     suspend fun createList(
         id: String,
         name: String,
         description: String? = null,
+        isPublic: Boolean = false,
     ): CreatedList {
-        val response = send { httpClient.post(LibraryEndpoints.LISTS) { jsonBody(NewList(id, name, description)) } }
+        val response =
+            send {
+                httpClient.post(
+                    LibraryEndpoints.LISTS,
+                ) { jsonBody(NewList(id, name, description, isPublic.takeIf { it })) }
+            }
         return CreatedList(response.read(), created = response.status == HttpStatusCode.Created)
     }
 

@@ -21,6 +21,9 @@ class LibraryListView internal constructor(
     val header: ListHeaderView? = state.header?.let(::ListHeaderView)
     val overview: OverviewView? = state.summary?.let(::OverviewView)
     val notFound: Boolean = state.notFound
+
+    /** Grows with every change of account, so a form opened for the account before can be told from a new one. */
+    val accountChanges: Int = state.accountChanges
     val shareUrl: String? =
         state.header
             ?.takeUnless { state.notFound }

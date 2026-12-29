@@ -1,6 +1,14 @@
 // SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
-import { type LibraryCard, LibrarySection, LibrarySortKey, type NewListView, type OverviewView } from "braindance";
+import {
+    type LibraryCard,
+    LibrarySection,
+    LibrarySortKey,
+    type ListHeaderView,
+    type ListSaveView,
+    type NewListView,
+    type OverviewView,
+} from "braindance";
 import { type ReactNode, useEffect, useState } from "react";
 import { useApp } from "../bridge/AppContext";
 import { useObservable } from "../bridge/useObservable";
@@ -11,10 +19,11 @@ import { EmptyBlock } from "../components/library/EmptyBlock";
 import { ContentTitle, CountSkeleton, LibraryTabs, SideColumn } from "../components/library/LibraryNav";
 import { ResultsBody, ResultsToolbar } from "../components/library/LibraryResults";
 import type { OpenRowPicker, RowButton } from "../components/library/LibraryTable";
-import { DeleteListDialog, ListFormDialog } from "../components/library/ListDialogs";
+import { EditListDialog, type ListDraft, ListFormDialog, saveNotice } from "../components/library/ListDialogs";
 import { ListStack } from "../components/library/ListStack";
 import { libraryStrings } from "../components/library/libraryStrings";
 import { PickerHost, type PickerTarget, usePickerTarget } from "../components/library/PickerParts";
+import { useToast } from "../components/shell/Toast";
 import { Button, ButtonLink, IconButton } from "../components/ui/Button";
 import { Count } from "../components/ui/Count";
 import { Icon } from "../components/ui/Icon";
@@ -237,7 +246,6 @@ function NewListDialog({
     const router = useRouter();
     return (
         <ListFormDialog
-            initial={null}
             onClose={onClose}
             onSubmit={(name, description, isPublic) => {
                 const created = create(name, description, isPublic);
@@ -454,8 +462,18 @@ function ListRoute({ listId }: { listId: string }) {
     const view = useObservable(holder.state);
     const phone = usePhoneLayout();
     const picker = usePickerTarget(holder.picker);
-    const [dialog, setDialog] = useState<"new" | "edit" | "delete" | null>(null);
+    const toast = useToast();
+    const [dialog, setDialog] = useState<"new" | null>(null);
+    // The list as the edit form opened on it. The form keeps its own text, so it outlives the page behind it.
+    const [editing, setEditing] = useState<ListHeaderView | null>(null);
     useEffect(() => holder.revalidate(), [holder]);
+    // A form of one account never goes on for the next, nor after a sign-out: it closes, and its text goes with it.
+    const signedInNow = view.account.name === "SignedIn";
+    // biome-ignore lint/correctness/useExhaustiveDependencies: it runs when the account changed, and only then.
+    useEffect(() => {
+        setEditing(null);
+        setDialog(null);
+    }, [view.accountChanges, signedInNow]);
     const header = view.header;
     usePageTitle(view.notFound ? words.listNotFound : (header?.name ?? words.title));
     const overview = view.overview;
@@ -470,13 +488,15 @@ function ListRoute({ listId }: { listId: string }) {
     };
     const title = view.notFound ? words.listNotFound : (header?.name ?? words.title);
     const share = view.shareUrl ? <ShareButton url={view.shareUrl} title={title} inTitleRow /> : undefined;
-    const edit = header && (
+    // A list can be saved once the overview holds it, since Kotlin saves to the list it knows.
+    const editable = view.overview ? header : null;
+    const edit = editable && (
         <Button
             variant="secondary"
             icon="edit"
             className="bd-lib-edit"
             aria-label={words.editList}
-            onClick={() => setDialog("edit")}
+            onClick={() => setEditing(editable)}
         >
             {words.editListShort}
         </Button>
@@ -484,8 +504,46 @@ function ListRoute({ listId }: { listId: string }) {
     const privacy = header && (
         <Tag className="bd-lib-privacy">{header.isPublic ? words.listPublic : words.listPrivate}</Tag>
     );
+    const saveList = (saved: ListHeaderView, draft: ListDraft, done: (result: ListSaveView) => void) =>
+        holder.save(saved, draft.name, draft.description, draft.isPublic, done);
+    // A save that ends after its form was closed says so in a toast, in the words of the form.
+    const late = (result: ListSaveView, draft: ListDraft) => {
+        if (result.problem === null) {
+            if (draft.isPublic === true) toast(words.form.publicNow, "check");
+            return;
+        }
+        const message = saveNotice(result, draft);
+        if (message) toast(message, "alert");
+    };
+    // Both sit at the same place whatever the page behind them shows, so a page that fails does not close the form.
+    const dialogs = (
+        <>
+            {dialog === "new" && (
+                <NewListDialog onClose={() => setDialog(null)} create={(n, d, p) => holder.createList(n, d, p)} />
+            )}
+            {editing && (
+                <EditListDialog
+                    key={view.accountChanges}
+                    header={editing}
+                    save={saveList}
+                    onClose={() => setEditing(null)}
+                    onLate={late}
+                    onDelete={() => {
+                        setEditing(null);
+                        holder.delete();
+                        router.navigate(app.routes.librarySection(LibrarySection.Lists), { replace: true });
+                    }}
+                />
+            )}
+        </>
+    );
     if (view.results.phase.name === "Failed" && !view.notFound && view.account.name === "SignedIn") {
-        return <FailedPage error={view.results.error} onRetry={() => holder.retry()} />;
+        return (
+            <>
+                <FailedPage error={view.results.error} onRetry={() => holder.retry()} />
+                {dialogs}
+            </>
+        );
     }
     const signedIn = view.account.name === "SignedIn";
     const listCount = header ? (
@@ -496,135 +554,117 @@ function ListRoute({ listId }: { listId: string }) {
     // "Library" on a phone leads to the lists, which is where the player came from to open a list.
     const trail = [{ label: words.title, to: app.routes.librarySection(LibrarySection.Lists) }, { label: title }];
     return (
-        <div className="bd-page bd-library">
-            {phone ? (
-                <BackBar
-                    name
-                    title={title}
-                    action={
-                        <>
-                            {share}
-                            {edit && (
-                                <IconButton
-                                    icon="edit"
-                                    label={words.editList}
-                                    tone="filled"
-                                    onClick={() => setDialog("edit")}
-                                />
-                            )}
-                        </>
-                    }
-                />
-            ) : (
-                <>
-                    {/* The side column leads back to the library, so a list's head has no way back. */}
-                    <RunningHead kicker={words.kicker} />
-                    {!signedIn && <PageHeading className="bd-title">{words.title}</PageHeading>}
-                </>
-            )}
-            {phone && signedIn && <ListAbout trail={trail} label={privacy} description={header?.description} />}
-            {view.account.name === "Unknown" && <LibrarySkeleton />}
-            {view.account.name === "Unreadable" && <UnreadableBlock onRetry={() => holder.retry()} />}
-            {view.account.name === "SignedOut" && <GuestBlock />}
-            {signedIn && (
-                <div className="bd-lib-layout">
-                    {!phone && (
-                        <SideColumn
-                            heading={false}
-                            overview={overview}
-                            place={place}
-                            // A list's page is not told when the overview fails, so its placeholders stop when the
-                            // list itself fails.
-                            loading={view.results.phase.name !== "Failed"}
-                            onNewList={() => setDialog("new")}
-                        />
-                    )}
-                    <div className="bd-lib-content">
+        <>
+            <div className="bd-page bd-library">
+                {phone ? (
+                    <BackBar
+                        name
+                        title={title}
+                        action={
+                            <>
+                                {share}
+                                {edit && (
+                                    <IconButton
+                                        icon="edit"
+                                        label={words.editList}
+                                        tone="filled"
+                                        onClick={() => setEditing(editable)}
+                                    />
+                                )}
+                            </>
+                        }
+                    />
+                ) : (
+                    <>
+                        {/* The side column leads back to the library, so a list's head has no way back. */}
+                        <RunningHead kicker={words.kicker} />
+                        {!signedIn && <PageHeading className="bd-title">{words.title}</PageHeading>}
+                    </>
+                )}
+                {phone && signedIn && <ListAbout trail={trail} label={privacy} description={header?.description} />}
+                {view.account.name === "Unknown" && <LibrarySkeleton />}
+                {view.account.name === "Unreadable" && <UnreadableBlock onRetry={() => holder.retry()} />}
+                {view.account.name === "SignedOut" && <GuestBlock />}
+                {signedIn && (
+                    <div className="bd-lib-layout">
                         {!phone && (
-                            <ContentTitle
-                                pageHeading
-                                title={title}
-                                note={listCount}
-                                badge={privacy}
-                                action={
-                                    (share || edit) && (
-                                        <span className="bd-lib-content-title__buttons">
-                                            {share}
-                                            {edit}
-                                        </span>
-                                    )
-                                }
+                            <SideColumn
+                                heading={false}
+                                overview={overview}
+                                place={place}
+                                // A list's page is not told when the overview fails, so its placeholders stop when the
+                                // list itself fails.
+                                loading={view.results.phase.name !== "Failed"}
+                                onNewList={() => setDialog("new")}
                             />
                         )}
-                        {view.notFound ? (
-                            <EmptyBlock
-                                title={words.listNotFound}
-                                titleId="bd-lib-gone"
-                                actions={
-                                    <ButtonLink to={app.routes.library()} variant="primary" size="lg">
-                                        {words.backToLibrary}
-                                    </ButtonLink>
-                                }
-                            >
-                                {words.listNotFoundBody}
-                            </EmptyBlock>
-                        ) : (
-                            <>
-                                {!phone && header?.description && (
-                                    <p className="bd-lib-description">{header.description}</p>
-                                )}
-                                <ResultsToolbar
-                                    results={view.results}
-                                    sorts={listSorts}
-                                    count={listCount}
-                                    onSort={(key) => holder.setSort(key)}
-                                    onSearch={(text) => holder.setSearch(text)}
+                        <div className="bd-lib-content">
+                            {!phone && (
+                                <ContentTitle
+                                    pageHeading
+                                    title={title}
+                                    note={listCount}
+                                    badge={privacy}
+                                    action={
+                                        (share || edit) && (
+                                            <span className="bd-lib-content-title__buttons">
+                                                {share}
+                                                {edit}
+                                            </span>
+                                        )
+                                    }
                                 />
-                                <ResultsBody
-                                    results={view.results}
-                                    heading={title}
-                                    empty={words.emptyList}
-                                    onList
-                                    showRelease={false}
-                                    onPick={onPick}
-                                    intent={picker.prefetch}
-                                    openPicker={openRowPicker(picker.target)}
-                                    onRowButton={onRowButton}
-                                    onLoadMore={() => holder.loadMore()}
-                                    onRetry={() => holder.retry()}
-                                />
-                            </>
-                        )}
+                            )}
+                            {view.notFound ? (
+                                <EmptyBlock
+                                    title={words.listNotFound}
+                                    titleId="bd-lib-gone"
+                                    actions={
+                                        <ButtonLink to={app.routes.library()} variant="primary" size="lg">
+                                            {words.backToLibrary}
+                                        </ButtonLink>
+                                    }
+                                >
+                                    {words.listNotFoundBody}
+                                </EmptyBlock>
+                            ) : (
+                                <>
+                                    {!phone && header?.description && (
+                                        <p className="bd-lib-description">{header.description}</p>
+                                    )}
+                                    <ResultsToolbar
+                                        results={view.results}
+                                        sorts={listSorts}
+                                        count={listCount}
+                                        onSort={(key) => holder.setSort(key)}
+                                        onSearch={(text) => holder.setSearch(text)}
+                                    />
+                                    <ResultsBody
+                                        results={view.results}
+                                        heading={title}
+                                        empty={words.emptyList}
+                                        onList
+                                        showRelease={false}
+                                        onPick={onPick}
+                                        intent={picker.prefetch}
+                                        openPicker={openRowPicker(picker.target)}
+                                        onRowButton={onRowButton}
+                                        onLoadMore={() => holder.loadMore()}
+                                        onRetry={() => holder.retry()}
+                                    />
+                                </>
+                            )}
+                        </div>
                     </div>
-                </div>
-            )}
-            <PickerHost picker={holder.picker} commit={picker.commit} target={picker.target} onClose={picker.close} />
-            {dialog === "new" && (
-                <NewListDialog onClose={() => setDialog(null)} create={(n, d, p) => holder.createList(n, d, p)} />
-            )}
-            {dialog === "edit" && header && (
-                <ListFormDialog
-                    initial={{ name: header.name, description: header.description ?? "", isPublic: header.isPublic }}
-                    onClose={() => setDialog(null)}
-                    onSubmit={(name, description, isPublic) => {
-                        const problem = holder.edit(name, description);
-                        if (problem == null && isPublic !== header.isPublic) holder.setPublic(isPublic);
-                        return problem ?? null;
-                    }}
-                    onDelete={() => setDialog("delete")}
+                )}
+                <PickerHost
+                    picker={holder.picker}
+                    commit={picker.commit}
+                    target={picker.target}
+                    onClose={picker.close}
                 />
-            )}
-            {dialog === "delete" && header && (
-                <DeleteListDialog
-                    name={header.name}
-                    onCancel={() => setDialog(null)}
-                    onConfirm={() => {
-                        setDialog(null);
-                        holder.delete();
-                        router.navigate(app.routes.librarySection(LibrarySection.Lists), { replace: true });
-                    }}
-                />
-            )}
-        </div>
+            </div>
+            {dialogs}
+        </>
     );
 }

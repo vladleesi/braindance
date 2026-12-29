@@ -68,7 +68,11 @@ class OnlineCountedPathTest : ViewModelTest() {
                             list = repository.createList("Co-op", null)
                         }
 
-                        override suspend fun makeListPublic() = repository.setListPublic(checkNotNull(list), true)
+                        override suspend fun makeListPublic() {
+                            val id = checkNotNull(list)
+                            val shown = ListHeader(id, "Co-op", null, 0, false)
+                            repository.saveList(id, shown, ListDraft(isPublic = true)) {}
+                        }
 
                         override fun letAnswersArrive() = testScheduler.advanceUntilIdle()
                     }

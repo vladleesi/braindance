@@ -18,6 +18,7 @@ import dev.vladleesi.braindanceapp.data.library.LibraryFailure
 import dev.vladleesi.braindanceapp.data.library.LibraryOutbox
 import dev.vladleesi.braindanceapp.data.library.LibraryRepository
 import dev.vladleesi.braindanceapp.data.library.LostChanges
+import dev.vladleesi.braindanceapp.data.library.OfflineLibrary
 import dev.vladleesi.braindanceapp.navigation.routes.LibrarySection
 import dev.vladleesi.braindanceapp.persistence.library.LibraryGameHints
 import dev.vladleesi.braindanceapp.persistence.library.LibrarySync
@@ -77,6 +78,7 @@ class InitKoinTest {
 
         val repository = koin.get<LibraryRepository>()
 
+        assertSame<Any>(repository, koin.get<OfflineLibrary>(), "the list edits are the repository")
         assertSame<Any>(repository, koin.get<LibraryOutbox>(), "the outbox is the repository")
         assertSame<Any>(repository, koin.get<LibrarySync>(), "the sync triggers are the repository")
         assertSame<Any>(repository, koin.get<LibraryGameHints>(), "the hints are the repository")

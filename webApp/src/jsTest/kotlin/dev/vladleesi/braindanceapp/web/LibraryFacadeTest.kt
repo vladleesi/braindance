@@ -5,8 +5,10 @@ package dev.vladleesi.braindanceapp.web
 import androidx.lifecycle.viewModelScope
 import dev.vladleesi.braindanceapp.data.auth.SessionEndListener
 import dev.vladleesi.braindanceapp.data.library.LibraryRepository
+import dev.vladleesi.braindanceapp.data.library.ListHeader
 import dev.vladleesi.braindanceapp.ui.library.CollectionPickerViewModel
 import dev.vladleesi.braindanceapp.ui.library.LibraryAccount
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import kotlinx.browser.window
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -38,6 +40,9 @@ internal class LibraryFacadeTest : FacadeTest() {
     private var listed = false
     private var listPublic = false
 
+    /** The `If-Match` of each PATCH of the list, as the server saw it. */
+    private val listIfMatches = mutableListOf<String?>()
+
     private fun backendApp(extraModules: List<Module> = emptyList()): BraindanceWeb =
         app(extraModules = extraModules) { request ->
             val path = request.url.encodedPath
@@ -66,6 +71,13 @@ internal class LibraryFacadeTest : FacadeTest() {
                             """"deleted":false,"version":1,"created_at":"2026-12-01T00:00:00Z",""" +
                             """"updated_at":"2026-12-01T00:00:00Z"},"items":[],"total":0,"next_cursor":null}""",
                     )
+                path == "/v1/me/lists/$LIST_ID" && request.method.value == "PATCH" -> {
+                    listIfMatches += request.headers[HttpHeaders.IfMatch]
+                    json(
+                        """{"id":"$LIST_ID","name":"Renamed","description":null,"game_count":0,"deleted":false,""" +
+                            """"version":2,"created_at":"2026-12-01T00:00:00Z","updated_at":"2026-12-01T00:00:00Z"}""",
+                    )
+                }
                 path == "/v1/me/library/$GAME_ID" && request.method.value == "PATCH" -> {
                     standing = "playing"
                     json(entry())
@@ -177,6 +189,72 @@ internal class LibraryFacadeTest : FacadeTest() {
             val list = app.openLibraryList(LIST_ID).alsoDisposeLater { dispose() }
             advanceUntilIdle()
             assertEquals("$TEST_WEB/lists/$LIST_ID", list.state.get().shareUrl)
+        }
+
+    @Test
+    fun aListSavesTheFieldsTheFormTouchedAfterReadingAndTellsHowItEnded() =
+        runFacadeTest {
+            listed = true
+            val app = backendApp()
+            signIn(app)
+            val list = app.openLibraryList(LIST_ID).alsoDisposeLater { dispose() }
+            advanceUntilIdle()
+            val shown = checkNotNull(list.state.get().header)
+            val ended = mutableListOf<ListSaveView>()
+
+            list.save(shown, "Renamed", null, null) { ended += it }
+            advanceUntilIdle()
+
+            assertEquals(listOf(null), ended.map { it.problem })
+            assertEquals(listOf<String?>("\"1\""), listIfMatches, "the version that was read")
+            assertEquals(
+                "Renamed",
+                list.state
+                    .get()
+                    .header
+                    ?.name,
+            )
+        }
+
+    @Test
+    fun aSaveNamesTheFieldsThatDifferFromWhatTheFormShowedAndAProblemWithAField() =
+        runFacadeTest {
+            listed = true
+            val app = backendApp()
+            signIn(app)
+            val list = app.openLibraryList(LIST_ID).alsoDisposeLater { dispose() }
+            advanceUntilIdle()
+            val shown = checkNotNull(list.state.get().header)
+            val ended = mutableListOf<ListSaveView>()
+
+            // The form showed another name than the server holds, so nothing is sent and the difference is named.
+            val old = ListHeaderView(ListHeader(LIST_ID, "Old name", null, 0, false))
+            list.save(old, "Mine", null, null) { ended += it }
+            list.save(shown, "   ", null, null) { ended += it }
+            advanceUntilIdle()
+
+            val changed = ended.first()
+            assertEquals(ListProblemKey.Changed, changed.problem)
+            assertEquals("Co-op", changed.now?.name)
+            assertEquals(ListProblemKey.Name, ended.last().problem)
+            assertEquals(emptyList(), listIfMatches)
+        }
+
+    @Test
+    fun theCountOfAccountChangesGrowsWhenAnotherAccountSignsIn() =
+        runFacadeTest {
+            listed = true
+            val app = backendApp()
+            val list = app.openLibraryList(LIST_ID).alsoDisposeLater { dispose() }
+            advanceUntilIdle()
+            val before = list.state.get().accountChanges
+            signIn(app)
+            advanceUntilIdle()
+            assertTrue(list.state.get().accountChanges > before)
+            val signedIn = list.state.get().accountChanges
+            takeOver("bob")
+            advanceUntilIdle()
+            assertTrue(list.state.get().accountChanges > signedIn, "another account, with no sign-out between")
         }
 
     @Test

@@ -14,6 +14,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -39,6 +40,10 @@ import kotlin.uuid.Uuid
  * what the server already holds sends nothing. A definitive failure takes the item back to the server's state and says
  * why. When the answer to a write is lost, the repository asks the server where the item stands and only then decides,
  * so a change that did arrive is not reported as lost.
+ *
+ * **Lists.** Making and deleting a list are changes as above. Saving a list's name, description and visibility is not:
+ * [saveList] reads the list first, sends only what the form touched with the version it read, and the page changes only
+ * when the server answers (see there).
  *
  * **Other devices.** What the page shows of a game may be older than the server's entry. A change to an entry names
  * what this repository knew when the player pressed: a first add may only create, a move carries the entry's version, a
@@ -120,6 +125,9 @@ class RemoteLibraryRepository(
     private val redatingItems = HashSet<ListGameKey>()
     private val listWork = HashMap<String, ListWork>()
 
+    /** The version of each list as the newest answer of the server gave it, so an older answer never replaces it. */
+    private val listVersions = HashMap<String, Long>()
+
     /** The fields an entry had when it was removed, so taking the removal back can restore them. */
     private val removedFields = HashMap<Long, EntryFields?>()
 
@@ -165,10 +173,14 @@ class RemoteLibraryRepository(
         val user = adoptUser() ?: return LibraryRead.Failed(LibraryReadFailure.SignedOut)
         if (maxAge != null && summaryIsYoungerThan(maxAge)) return LibraryRead.Value(Unit)
         summaryRead?.let { return it.await() }
+        return startSummaryRead(user).await()
+    }
+
+    private fun startSummaryRead(user: String): Deferred<LibraryRead<Unit>> {
         val read = scope.async { fetchSummary(user) }
         summaryRead = read
         read.invokeOnCompletion { if (summaryRead === read) summaryRead = null }
-        return read.await()
+        return read
     }
 
     private fun summaryIsYoungerThan(maxAge: Duration): Boolean {
@@ -181,9 +193,21 @@ class RemoteLibraryRepository(
         val etag = summaryEtag
         return read(user, { remote.overview(etag) }) { answer, _ ->
             when (answer) {
-                is Revalidated.NotModified -> if (generation == summaryGeneration) summaryReadAt = timeSource.markNow()
+                is Revalidated.NotModified ->
+                    if (generation == summaryGeneration) {
+                        // Unchanged since the page's own overview, which a read after a publish ended may settle.
+                        summaryReadAt = timeSource.markNow()
+                        for (work in listWork.values) if (!work.inFlight) work.unsettled = false
+                        publish()
+                    }
                 is Revalidated.Fresh ->
                     if (generation == summaryGeneration) {
+                        // What the overview says of each list: its version, and that an unanswered publish is over.
+                        listVersions.clear()
+                        for (list in answer.value.lists) {
+                            listVersions[list.id] = list.version
+                            listWork[list.id]?.takeUnless { it.inFlight }?.unsettled = false
+                        }
                         summaryBase = answer.value.toSummary()
                         summaryEtag = answer.etag
                         summaryReadAt = timeSource.markNow()
@@ -968,37 +992,15 @@ class RemoteLibraryRepository(
     override fun createList(
         name: String,
         description: String?,
+        isPublic: Boolean,
     ): String {
         val id = Uuid.random().toString()
         val user = adoptUser() ?: return id
-        val work = ListWork(created = CompletableDeferred(), createWith = NewListData(name, description))
+        val work = ListWork(created = CompletableDeferred(), createWith = NewListData(name, description, isPublic))
         listWork[id] = work
         publish()
         work.job = scope.launch { runListWork(id, user, work) }
         return id
-    }
-
-    override fun editList(
-        listId: String,
-        name: String,
-        description: String?,
-    ) {
-        val user = adoptUser() ?: return
-        val work = workForList(listId) ?: return
-        work.edit = (work.edit ?: ListEdit()).copy(rename = ListRename(name, description))
-        publish()
-        if (work.job == null) work.job = scope.launch { runListWork(listId, user, work) }
-    }
-
-    override fun setListPublic(
-        listId: String,
-        isPublic: Boolean,
-    ) {
-        val user = adoptUser() ?: return
-        val work = workForList(listId) ?: return
-        work.edit = (work.edit ?: ListEdit()).copy(isPublic = isPublic)
-        publish()
-        if (work.job == null) work.job = scope.launch { runListWork(listId, user, work) }
     }
 
     override fun deleteList(listId: String) {
@@ -1006,9 +1008,9 @@ class RemoteLibraryRepository(
         val name = visibleList(listId)?.name ?: return
         val work = workForList(listId) ?: return
         // What is queued for the list goes with it. A member request already in flight is cancelled too, so the
-        // list's own delete is the only write left.
+        // list's own delete is the only write left, and no answer of a save can bring the list back.
         for (key in memberWork.keys.filter { it.listId == listId }) cancelMemberWork(key)
-        work.edit = null
+        work.stops += 1
         work.delete = true
         publish()
         post(LibraryNoticeContent.ListDeleted(name), undo = null)
@@ -1030,34 +1032,29 @@ class RemoteLibraryRepository(
         val started = epoch
         while (epoch == started) {
             if (signedInUser() != user) return
-            val step =
-                when {
-                    work.delete -> ListStep.Delete
-                    work.createWith != null -> ListStep.Create
-                    work.edit != null -> ListStep.Edit
-                    else -> break
-                }
-            if (step == ListStep.Delete && work.createWith != null && !work.createSent) {
+            val deleting = work.delete
+            if (!deleting && work.createWith == null) break
+            if (deleting && work.createWith != null && !work.createSent) {
                 // Never reached the server, so there is nothing to delete.
                 listWork.remove(listId)
                 work.created.complete(false)
                 publish()
                 return
             }
-            val sentEdit = work.edit
-            val outcome = sendListStep(step, listId, work)
+            val outcome = sendListStep(deleting, listId, work)
             if (epoch != started) return
             when (outcome) {
                 is Sent.Done -> {
-                    applyListStep(step, listId, work, outcome.value, sentEdit)
+                    applyListStep(deleting, listId, work, outcome.value)
                     confirmWrite()
-                    if (step == ListStep.Delete) return
+                    if (deleting) return
                 }
                 is Sent.Failed -> {
-                    settleList(step, listId, work, outcome.problem, user)
+                    settleList(deleting, listId, work, outcome.problem, user)
                     if (epoch != started) return
-                    if (step == ListStep.Create) return
-                    break
+                    // A delete that waited for a create whose answer was lost still goes out: the list may exist.
+                    if (deleting) break
+                    if (listWork[listId] !== work) return
                 }
             }
         }
@@ -1065,42 +1062,35 @@ class RemoteLibraryRepository(
     }
 
     private suspend fun sendListStep(
-        step: ListStep,
+        deleting: Boolean,
         listId: String,
         work: ListWork,
-    ): Sent<ListHeader?> =
-        try {
-            when (step) {
-                ListStep.Create -> {
-                    val data = checkNotNull(work.createWith)
-                    work.createSent = true
-                    try {
-                        Sent.Done(remote.createList(listId, data.name, data.description).list.toHeader())
-                    } catch (error: LibraryException) {
-                        // The answer may have been lost after the list was made. The ID makes sending it again safe.
-                        if (!error.problem.isLostAnswer()) throw error
-                        Sent.Done(remote.createList(listId, data.name, data.description).list.toHeader())
-                    }
+    ): Sent<ServerList?> =
+        sending {
+            if (deleting) {
+                try {
+                    remote.deleteList(listId)
+                } catch (error: LibraryException) {
+                    if (error.problem !is LibraryProblem.NotFound) throw error
                 }
-                ListStep.Edit -> {
-                    val edit = checkNotNull(work.edit)
-                    val change =
-                        ListChange(
-                            name = edit.rename?.let { field(it.name) },
-                            description = edit.rename?.let { it.description?.let(::field) ?: clearField },
-                            isPublic = edit.isPublic,
-                        )
-                    Sent.Done(remote.updateList(listId, change).toHeader())
-                }
-                ListStep.Delete -> {
-                    try {
-                        remote.deleteList(listId)
-                    } catch (error: LibraryException) {
-                        if (error.problem !is LibraryProblem.NotFound) throw error
-                    }
-                    Sent.Done(null)
+                null
+            } else {
+                val data = checkNotNull(work.createWith)
+                work.createSent = true
+                try {
+                    remote.createList(listId, data.name, data.description, data.isPublic).list.toServerList()
+                } catch (error: LibraryException) {
+                    // The answer may have been lost after the list was made. The ID makes sending it again safe.
+                    if (!error.problem.isLostAnswer()) throw error
+                    remote.createList(listId, data.name, data.description, data.isPublic).list.toServerList()
                 }
             }
+        }
+
+    /** Runs [call], and says how it ended: its value, or why it failed. Only cancellation passes through. */
+    private suspend fun <T> sending(call: suspend () -> T): Sent<T> =
+        try {
+            Sent.Done(call())
         } catch (error: LibraryException) {
             Sent.Failed(error.problem)
         } catch (error: LibraryContractException) {
@@ -1109,81 +1099,32 @@ class RemoteLibraryRepository(
         }
 
     private fun applyListStep(
-        step: ListStep,
+        deleting: Boolean,
         listId: String,
         work: ListWork,
-        header: ListHeader?,
-        sentEdit: ListEdit?,
+        server: ServerList?,
     ) {
-        when (step) {
-            ListStep.Create -> {
-                val data = checkNotNull(work.createWith)
-                work.createWith = null
-                work.created.complete(true)
-                mutateSummary { summary ->
-                    val shown = header ?: ListHeader(listId, data.name, data.description, 0)
-                    summary.withList(shown)
-                }
-                // Once for the list: sending again after a lost answer reaches this line only after its one success.
-                analytics.track(AnalyticsEvent.ListCreate())
-            }
-            ListStep.Edit -> {
-                // Read before the answer replaces it. A list the overview lacks was made here, so it was private.
-                val wasPublic = summaryBase?.lists?.firstOrNull { it.id == listId }?.isPublic ?: false
-                // An edit made while this one was on its way stays, and is sent next.
-                if (work.edit == sentEdit) work.edit = null
-                if (header != null) mutateSummary { it.withList(header) }
-                // The server's answer decides: a list that was public already, or a choice it did not keep, is no news.
-                val becamePublic = sentEdit?.isPublic == true && header?.isPublic == true && !wasPublic
-                if (becamePublic) analytics.track(AnalyticsEvent.MakePublic(PublicContent.List))
-            }
-            ListStep.Delete -> {
-                listWork.remove(listId)
-                mutateSummary { summary -> summary.copy(lists = summary.lists.filterNot { it.id == listId }) }
-                for ((gameId, record) in confirmed.entries.toList()) {
-                    if (listId in record.listIds) {
-                        touched(gameId)
-                        confirmed[gameId] = record.copy(listIds = record.listIds - listId)
-                    }
-                }
-            }
-        }
-        publish()
-    }
-
-    private fun settleList(
-        step: ListStep,
-        listId: String,
-        work: ListWork,
-        problem: LibraryProblem,
-        user: String,
-    ) {
-        val name = visibleList(listId)?.name
-        when (step) {
-            ListStep.Create -> {
-                listWork.remove(listId)
-                work.created.complete(false)
-            }
-            ListStep.Edit -> work.edit = null
-            ListStep.Delete -> {
-                work.delete = false
-                // A lost answer leaves it open whether the list is gone, so the next overview decides.
-                if (problem.isLostAnswer()) summaryReadAt = null
-            }
-        }
-        if (problem.isListGone() && step != ListStep.Create) dropList(listId)
-        if (problem == LibraryProblem.SessionEnded) {
-            if (signedInUser() == user) scope.launch { endSession(user) }
+        if (deleting) {
+            listWork.remove(listId)
+            forgetList(listId)
         } else {
-            post(LibraryNoticeContent.Failed(problem.toFailure(listName = name)), undo = null)
+            val data = checkNotNull(work.createWith)
+            work.createWith = null
+            work.created.complete(true)
+            server?.let { listVersions[listId] = it.version }
+            mutateSummary { summary ->
+                summary.withList(server?.header ?: ListHeader(listId, data.name, data.description, 0, data.isPublic))
+            }
+            // Once for the list: sending again after a lost answer reaches this line only after its one success.
+            analytics.track(AnalyticsEvent.ListCreate())
+            if (server?.header?.isPublic == true) analytics.track(AnalyticsEvent.MakePublic(PublicContent.List))
         }
         publish()
     }
 
-    /** Forgets a list the server says is gone, and what was queued for it. */
-    private fun dropList(listId: String) {
-        listWork.remove(listId)?.job?.cancel()
-        for (key in memberWork.keys.filter { it.listId == listId }) cancelMemberWork(key)
+    /** Takes a deleted list out of the overview, the versions, and the lists the games are known to be on. */
+    private fun forgetList(listId: String) {
+        listVersions.remove(listId)
         mutateSummary { summary -> summary.copy(lists = summary.lists.filterNot { it.id == listId }) }
         for ((gameId, record) in confirmed.entries.toList()) {
             if (listId in record.listIds) {
@@ -1191,7 +1132,316 @@ class RemoteLibraryRepository(
                 confirmed[gameId] = record.copy(listIds = record.listIds - listId)
             }
         }
+    }
+
+    private fun settleList(
+        deleting: Boolean,
+        listId: String,
+        work: ListWork,
+        problem: LibraryProblem,
+        user: String,
+    ) {
+        val name = visibleList(listId)?.name
+        if (deleting) {
+            work.delete = false
+            // A lost answer leaves it open whether the list is gone, so the next overview decides.
+            if (problem.isLostAnswer()) summaryReadAt = null
+        } else {
+            // A delete that waits for a create whose answer may be lost still goes out. Otherwise the list never was.
+            if (!work.delete || !problem.isLostAnswer()) listWork.remove(listId) else work.createWith = null
+            work.created.complete(false)
+            // The list may exist after all, public or not: the overview says, so it is never there unseen.
+            if (problem.isLostAnswer()) readOverviewAgain(user)
+        }
+        if (problem.isListGone()) dropList(listId)
+        if (problem == LibraryProblem.SessionEnded) {
+            if (signedInUser() == user) scope.launch { endSession(user) }
+        } else if (!work.delete) {
+            post(LibraryNoticeContent.Failed(problem.toFailure(listName = name)), undo = null)
+        }
         publish()
+    }
+
+    /** Forgets a list the server says is gone, and what was queued for it. */
+    private fun dropList(listId: String) {
+        listWork.remove(listId)?.let {
+            it.job?.cancel()
+            it.stops += 1
+        }
+        for (key in memberWork.keys.filter { it.listId == listId }) cancelMemberWork(key)
+        forgetList(listId)
+        publish()
+    }
+
+    // Saving a list
+
+    /**
+     * Saves what the form touched ([draft]) of the list as the form showed it ([saved]), and tells [done] how it ended.
+     * One save of a list runs at a time and the next waits. A switch moved to private goes first, alone and without a
+     * version. Then the list is read and compared with what the form showed: a list that is not what the form showed is
+     * reported as changed and nothing more is sent. Otherwise only the touched fields that differ are sent, with the
+     * version just read, and a refused version is read once more and never retried.
+     *
+     * What the page shows and what is still to be sent are kept apart. A list whose publish was sent shows as public,
+     * and while that request is on its way nothing but its answer settles that. When it ends without an answer, the
+     * reads that started before are dropped, unless the session ended. A new overview read is made, unless the list was
+     * deleted or gone or the session ended, and only a read that started after the end settles the page. A request the
+     * server refused for what it carries proves that nothing was applied, and settles the page as it was. A private
+     * answer after a publish without an answer is repeated once, a little later, when its version is not above the
+     * publish's, whatever was read meanwhile, because the publish may still land. What is owed stays owed until such an
+     * answer is above the publish's or the repeat goes out, so a second press of private before that gets a repeat of
+     * its own. The repeat is a save of its own, so it waits its turn, it is dropped when the player moved the switch
+     * again or its session, account or list is gone, and it is never told to a form. If it fails, the page shows public
+     * again until a new read settles it.
+     *
+     * A save sends nothing more once its session, account or list is not the one it was made for, and a list dropped
+     * meanwhile ends it as gone. The player's own delete, a sign-out and an account change end it without a word, since
+     * the form is closed then anyway. A save runs in the repository's scope, so closing its form does not stop it.
+     */
+    fun saveList(
+        listId: String,
+        saved: ListHeader,
+        draft: ListDraft,
+        done: (ListSave) -> Unit,
+    ) {
+        val user = adoptUser() ?: return
+        val work = workForList(listId) ?: return done(ListSave.Gone)
+        if (draft.isPublic != null) work.touches += 1
+        val saving = Saving(user, epoch, work, work.stops, work.touches, saved, draft)
+        val before = work.lastSave
+        work.lastSave =
+            scope.launch {
+                // The save before it, on the same list, ends first.
+                before?.join()
+                val outcome = runSave(listId, saving)
+                // A list dropped meanwhile ends the save as gone. Sign-out, another account or the player's own delete
+                // end it without a word.
+                val dropped = listWork[listId] !== work && !work.delete
+                val silent = saving.isForAnotherAccount() || work.delete
+                if (!silent) (outcome ?: ListSave.Gone.takeIf { dropped })?.let(done)
+            }
+    }
+
+    private fun Saving.isForAnotherAccount(): Boolean = epoch != started || signedInUser() != user
+
+    /** Whether the save must end without a word: the account changed, or the list was deleted or dropped. */
+    private fun Saving.isStale(): Boolean = isForAnotherAccount() || work.stops != stops
+
+    /**
+     * One request of a save: the change of the list, with the version it must find when [version] is given, or the
+     * read of the list when [change] is null. A save that must end without a word, because the account changed or the
+     * list was deleted or dropped, sends nothing more and fails as a session that ended does, which no one is told of.
+     */
+    private suspend fun send(
+        saving: Saving,
+        listId: String,
+        change: ListChange?,
+        version: Long? = null,
+    ): Sent<ServerList?> {
+        if (saving.isStale()) return Sent.Failed(LibraryProblem.SessionEnded)
+        val sent =
+            sending {
+                val list =
+                    if (change == null) {
+                        remote.listGames(listId, limit = 1).list ?: throw LibraryContractException("No list")
+                    } else {
+                        remote.updateList(listId, change, version)
+                    }
+                list.toServerList()
+            }
+        return if (saving.isStale()) Sent.Failed(LibraryProblem.SessionEnded) else sent
+    }
+
+    @Suppress("ReturnCount")
+    private suspend fun runSave(
+        listId: String,
+        saving: Saving,
+    ): ListSave? {
+        if (!saving.work.created.await()) return ListSave.Gone
+        val draft = saving.draft
+        val name = draft.name?.let(LibraryRules::cleanName)
+        val description = draft.description?.let(LibraryRules::cleanDescription)
+        if (draft.isPublic == false) {
+            // Without a version: the answer decides whether a publish that was not answered is over.
+            when (val sent = send(saving, listId, MAKE_PRIVATE)) {
+                is Sent.Failed -> return failure(listId, saving, sent.problem)
+                is Sent.Done -> acceptPrivate(listId, saving, sent.value ?: return gone(listId))
+            }
+        }
+        if (draft.name != null && name == null) return ListSave.Rejected(inName = true)
+        if (draft.description != null && description == null) return ListSave.Rejected(inName = false)
+        if (name == null && description == null && draft.isPublic != true) return ListSave.Saved
+        return reconcile(listId, saving, name, description)
+    }
+
+    /**
+     * A private answer after a publish that had no answer settles the page only with a version above the
+     * publish's. An equal one may be the list as it was before that publish, which can still land, so the private
+     * choice goes once more a little later, unless the player moved the switch again or the list or session is gone.
+     */
+    private fun acceptPrivate(
+        listId: String,
+        saving: Saving,
+        server: ServerList,
+    ) {
+        val work = saving.work
+        val owed = work.owed
+        val repeat = owed != null && server.version <= owed
+        // What is owed stays owed until an answer is above the publish's, or until a repeat goes out.
+        if (!repeat) work.owed = null
+        acceptList(listId, work, server, settles = !repeat, written = true)
+        if (!repeat) return
+        scope.launch {
+            delay(PRIVATE_AGAIN)
+            if (saving.isStale() || work.touches != saving.touches) return@launch
+            work.owed = null
+            // Like any save, so it waits its turn and ends with the session, the account or the list.
+            saveList(listId, saving.saved, ListDraft(isPublic = false)) { again ->
+                if (again === ListSave.Unknown || again is ListSave.Refused) {
+                    // Whether the server holds it is open again, so the page shows what the publish may have made.
+                    work.unsettled = true
+                    publish()
+                    readOverviewAgain(saving.user)
+                }
+            }
+        }
+    }
+
+    @Suppress("ReturnCount")
+    private suspend fun reconcile(
+        listId: String,
+        saving: Saving,
+        name: String?,
+        description: String?,
+    ): ListSave? {
+        val saved = saving.saved
+        val publish = saving.draft.isPublic == true
+        // The second round is the one read after a refused version, which ends the save whatever it finds.
+        var afterRefusal = false
+        while (true) {
+            val read = send(saving, listId, null)
+            val server =
+                when (read) {
+                    is Sent.Failed -> return failure(listId, saving, read.problem)
+                    is Sent.Done -> read.value ?: return gone(listId)
+                }
+            acceptList(listId, saving.work, server, settles = true, written = false)
+            val now = server.header
+            val newName = name?.takeIf { it != now.name }
+            val newText = description?.takeIf { it != now.description.orEmpty() }
+            val publishing = publish && !now.isPublic
+            if (newName == null && newText == null && !publishing) return ListSave.Saved
+            // The list is not what the form showed in some field, or it was refused a version once: nothing more is
+            // sent. The switch this save moved to private is no difference.
+            val differs =
+                now.name != saved.name ||
+                    now.description.orEmpty() != saved.description.orEmpty() ||
+                    (saving.draft.isPublic != false && now.isPublic != saved.isPublic)
+            if (afterRefusal || differs) return ListSave.Changed(now)
+            val change =
+                ListChange(
+                    newName?.let(::field),
+                    newText?.let { if (it.isEmpty()) clearField else field(it) },
+                    true.takeIf { publishing },
+                )
+            if (publishing) {
+                // The page says public from the send, and nothing but the answer settles that while it is on its way.
+                saving.work.unsettled = true
+                saving.work.inFlight = true
+                publish()
+            }
+            val sent = send(saving, listId, change, server.version)
+            saving.work.inFlight = false
+            // The reads that started before this end are stale, whatever the end was. Not when the session ended: the
+            // reads that are on their way then are the next session's own.
+            if (publishing && !saving.isForAnotherAccount()) summaryGeneration += 1
+            when (sent) {
+                is Sent.Done -> {
+                    val answer = sent.value ?: return gone(listId)
+                    acceptList(listId, saving.work, answer, settles = true, written = true)
+                    // A list that was private when read and is public in the answer: counted once.
+                    if (publishing &&
+                        answer.header.isPublic
+                    ) {
+                        analytics.track(AnalyticsEvent.MakePublic(PublicContent.List))
+                    }
+                    return ListSave.Saved
+                }
+                is Sent.Failed ->
+                    if (sent.problem !is LibraryProblem.PreconditionFailed) {
+                        if (publishing) {
+                            // A refusal of the request itself proves nothing was applied. Any other end may follow a
+                            // publish that was, so the first private answer later is told apart by its version.
+                            saving.work.unsettled = sent.problem !is LibraryProblem.Invalid
+                            if (saving.work.unsettled) saving.work.owed = server.version else publish()
+                        }
+                        return failure(listId, saving, sent.problem)
+                    }
+            }
+            afterRefusal = true
+        }
+    }
+
+    private fun gone(listId: String): ListSave {
+        dropList(listId)
+        return ListSave.Gone
+    }
+
+    /**
+     * Puts what the server says of a list on the page, unless an answer with a newer version came before. An answer,
+     * or a read, ends an unanswered publish. [written] says that the answer is to a change of this repository, which
+     * makes older reads stale.
+     */
+    private fun acceptList(
+        listId: String,
+        work: ListWork,
+        server: ServerList,
+        settles: Boolean,
+        written: Boolean,
+    ) {
+        val known = listVersions[listId]
+        if (known == null || server.version >= known) {
+            // A newer list than the overview reads in flight were asked for makes those reads stale.
+            if (known != null && server.version > known) summaryGeneration += 1
+            listVersions[listId] = server.version
+            mutateSummary { summary ->
+                if (summary.lists.any { it.id == listId }) summary.withList(server.header) else summary
+            }
+        }
+        if (settles && !work.inFlight) work.unsettled = false
+        if (written) confirmWrite() else publish()
+    }
+
+    /** What a save that did not finish tells the form, or nothing when the session ended. */
+    private fun failure(
+        listId: String,
+        saving: Saving,
+        problem: LibraryProblem,
+    ): ListSave? {
+        val outcome =
+            when {
+                problem == LibraryProblem.SessionEnded -> {
+                    if (!saving.isStale()) scope.launch { endSession(saving.user) }
+                    return null
+                }
+                problem.isListGone() -> return gone(listId)
+                problem is LibraryProblem.Invalid &&
+                    (problem.code == INVALID_NAME || problem.code == INVALID_DESCRIPTION) ->
+                    return ListSave.Rejected(inName = problem.code == INVALID_NAME)
+                problem is LibraryProblem.RateLimited -> ListSave.Refused(tooManyRequests = true)
+                problem.isLostAnswer() || problem is LibraryProblem.Unknown -> ListSave.Unknown
+                else -> ListSave.Refused(tooManyRequests = false)
+            }
+        // A publish that was not answered may have happened: the page says public until a read says otherwise.
+        if (saving.work.unsettled) readOverviewAgain(saving.user)
+        return outcome
+    }
+
+    /** Reads the overview again, never joining a read that started earlier, which may have been answered before. */
+    private fun readOverviewAgain(user: String) {
+        summaryEtag = null
+        summaryGeneration += 1
+        startSummaryRead(user)
     }
 
     // Notices and undo
@@ -1274,9 +1524,11 @@ class RemoteLibraryRepository(
         memberWork.clear()
         for (work in listWork.values) {
             work.job?.cancel()
+            work.stops += 1
             work.created.complete(false)
         }
         listWork.clear()
+        listVersions.clear()
         removedFields.clear()
         createdVersions.clear()
         undoPlan = null
@@ -1373,19 +1625,19 @@ class RemoteLibraryRepository(
         for ((listId, work) in listWork) {
             val data = work.createWith
             if (data != null && lists.none { it.id == listId }) {
-                lists = lists + ListSummary(listId, data.name, data.description, gameCount = 0, coverUrls = emptyList())
-            }
-            val edit = work.edit
-            if (edit != null) {
                 lists =
-                    lists.map {
-                        if (it.id != listId) return@map it
-                        val renamed =
-                            edit.rename?.let { rename -> it.copy(name = rename.name, description = rename.description) }
-                                ?: it
-                        renamed.copy(isPublic = edit.isPublic ?: renamed.isPublic)
-                    }
+                    lists +
+                    ListSummary(
+                        listId,
+                        data.name,
+                        data.description,
+                        gameCount = 0,
+                        coverUrls = emptyList(),
+                        data.isPublic,
+                    )
             }
+            // A publish that has not been answered shows as public until an answer or a read says otherwise.
+            if (work.unsettled) lists = lists.map { if (it.id == listId) it.copy(isPublic = true) else it }
             if (work.delete) lists = lists.filterNot { it.id == listId }
         }
         for ((key, work) in memberWork) {
@@ -1455,6 +1707,10 @@ class RemoteLibraryRepository(
         const val LIST_ITEMS_FULL = "list_items_full"
         const val LIST_LIMIT_REACHED = "list_limit_reached"
         const val LIST_DELETED = "list_deleted"
+        const val INVALID_NAME = "invalid_name"
+        const val INVALID_DESCRIPTION = "invalid_description"
+        val PRIVATE_AGAIN = 5.seconds
+        val MAKE_PRIVATE = ListChange(isPublic = false)
     }
 }
 
@@ -1509,20 +1765,11 @@ private class Work<I> {
     var job: Job? = null
 }
 
+/** A list waiting to be made. The request that makes it carries [isPublic], so a public list is never seen private. */
 private class NewListData(
     val name: String,
     val description: String?,
-)
-
-/** What a list is waiting to change: its name and description, its visibility, or both. */
-private data class ListEdit(
-    val rename: ListRename? = null,
-    val isPublic: Boolean? = null,
-)
-
-private data class ListRename(
-    val name: String,
-    val description: String?,
+    val isPublic: Boolean,
 )
 
 private class ListWork(
@@ -1531,12 +1778,50 @@ private class ListWork(
     var createWith: NewListData? = null,
 ) {
     var createSent = false
-    var edit: ListEdit? = null
     var delete = false
     var job: Job? = null
+
+    /** The page shows the list as public: a publish was sent, and no answer or later read has settled it. */
+    var unsettled = false
+
+    /** A publish is on its way, so nothing but its own answer settles the page. */
+    var inFlight = false
+
+    /**
+     * The version the last publish without an answer was sent with. A private answer not above it is repeated, and it
+     * stays owed until one is above it or a repeat goes out.
+     */
+    var owed: Long? = null
+
+    /** Grows with each save that moves the switch, so a repeat can tell that the player did it again. */
+    var touches = 0
+
+    /** The newest save of the list, which the next one waits for. */
+    var lastSave: Job? = null
+
+    /** Grows when the saves of the list are stopped: a save that began before it ends without a word. */
+    var stops = 0
 }
 
-private enum class ListStep { Create, Edit, Delete }
+/** A list as the server holds it. */
+private class ServerList(
+    val header: ListHeader,
+    val version: Long,
+)
+
+private fun LibraryList.toServerList(): ServerList? = toHeader()?.let { ServerList(it, version) }
+
+/** What one save runs for: the account, the memory it began in, the list's work, and what the form showed and typed. */
+@Suppress("LongParameterList")
+private class Saving(
+    val user: String,
+    val started: Int,
+    val work: ListWork,
+    val stops: Int,
+    val touches: Int,
+    val saved: ListHeader,
+    val draft: ListDraft,
+)
 
 /** How a write that failed ended: it reached the server after all, or it did not and the item is taken back. */
 private sealed interface Settlement : EntrySettlement {

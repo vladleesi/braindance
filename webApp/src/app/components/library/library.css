@@ -2474,6 +2474,10 @@
 }
 
 .bd-list-form {
+    /* A dialog taller than the window scrolls inside, so Save, Cancel and Delete stay within reach. */
+    max-height: calc(100dvh - 2 * var(--bd-modal-gap));
+    overflow-y: auto;
+    overscroll-behavior: contain;
     padding: 24px;
     border-radius: var(--bd-radius-card);
     background: var(--bd-surface);
@@ -2495,12 +2499,6 @@
 .bd-list-form__title {
     margin: 0;
     font-size: 1.25rem;
-}
-
-.bd-field__counter {
-    font-size: 0.75rem;
-    color: var(--bd-muted);
-    font-variant-numeric: tabular-nums;
 }
 
 .bd-list-form__body {

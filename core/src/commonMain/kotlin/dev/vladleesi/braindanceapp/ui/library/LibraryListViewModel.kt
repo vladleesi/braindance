@@ -8,7 +8,6 @@ import dev.vladleesi.braindanceapp.data.library.LibraryMemory
 import dev.vladleesi.braindanceapp.data.library.LibraryRead
 import dev.vladleesi.braindanceapp.data.library.LibraryReadFailure
 import dev.vladleesi.braindanceapp.data.library.LibraryRepository
-import dev.vladleesi.braindanceapp.data.library.LibraryRules
 import dev.vladleesi.braindanceapp.data.library.LibrarySort
 import dev.vladleesi.braindanceapp.data.library.ListEntry
 import dev.vladleesi.braindanceapp.data.library.ListHeader
@@ -29,8 +28,9 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 
 /**
- * One of the player's lists: its header and games, with edit and delete. The list may be one the player made a moment
- * ago, whose first read waits for it to exist on the server. [zone] is the device's, read at every state.
+ * One of the player's lists: its header and games, with delete. Each platform edits a list in its own way, so that is
+ * not here (see [OfflineListForm] for the apps). The list may be one the player made a moment ago, whose first read
+ * waits for it to exist on the server. [zone] is the device's, read at every state.
  */
 class LibraryListViewModel(
     val listId: String,
@@ -39,6 +39,9 @@ class LibraryListViewModel(
     private val zone: () -> TimeZone = { TimeZone.currentSystemDefault() },
 ) : ScreenViewModel() {
     private val publicHandle = MutableStateFlow<String?>(null)
+
+    /** Grows whenever another account signs in, so a form opened for the one before is told from a new one. */
+    private val accountChanges = MutableStateFlow(0)
     private val firstHeader = MutableStateFlow<ListHeader?>(null)
     private val readNotFound = MutableStateFlow(false)
     private val pager =
@@ -71,7 +74,8 @@ class LibraryListViewModel(
         combine(
             combine(repository.libraryAccount(), repository.memory, firstHeader, readNotFound, pager.state, ::Inputs),
             publicHandle,
-        ) { inputs, handle ->
+            accountChanges,
+        ) { inputs, handle, changes ->
             val (account, memory, first, notFound, page) = inputs
             val listed = memory.summary?.lists?.firstOrNull { it.id == listId }
             LibraryListState(
@@ -83,6 +87,7 @@ class LibraryListViewModel(
                 notFound = notFound || (memory.summary != null && listed == null),
                 pager = shownPage(page, memory, zone()),
                 publicHandle = handle.takeIf { listed?.isPublic == true },
+                accountChanges = changes,
             )
         }.stateIn(viewModelScope, SharingStarted.Eagerly, initialState())
 
@@ -152,6 +157,7 @@ class LibraryListViewModel(
                     val keep = loadedFor == null && servedUser == null
                     loadedFor = account.userId
                     servedUser = account.userId
+                    accountChanges.value += 1
                     reset(keepInputs = keep)
                     justLoaded = !shown
                     loadAll(background = false)
@@ -206,29 +212,6 @@ class LibraryListViewModel(
     fun retry() {
         if (repository.accountUnreadable.value) repository.retryAccount()
         pager.retry()
-    }
-
-    /**
-     * Saves a new name and description, or says what is wrong, sending nothing then. A list the overview no longer
-     * holds, as it is now, cannot be saved to. The problems come in this order: nothing to save to, the name, the
-     * description.
-     */
-    fun edit(
-        name: String,
-        description: String,
-    ): ListFormProblem? {
-        if (!repository.hasList(listId)) return ListFormProblem.NotAvailable
-        val cleanName = LibraryRules.cleanName(name) ?: return ListFormProblem.Name
-        val cleanDescription = LibraryRules.cleanDescription(description) ?: return ListFormProblem.Description
-        repository.editList(listId, cleanName, cleanDescription.ifEmpty { null })
-        return null
-    }
-
-    /** Shows the list on the player's public profile, or hides it. Returns false when the list is not there. */
-    fun setPublic(isPublic: Boolean): Boolean {
-        if (!repository.hasList(listId)) return false
-        repository.setListPublic(listId, isPublic)
-        return true
     }
 
     /**

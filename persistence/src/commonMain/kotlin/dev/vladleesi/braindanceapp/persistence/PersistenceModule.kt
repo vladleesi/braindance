@@ -7,6 +7,7 @@ import dev.vladleesi.braindanceapp.data.auth.SessionManager
 import dev.vladleesi.braindanceapp.data.library.LibraryOutbox
 import dev.vladleesi.braindanceapp.data.library.LibraryRemote
 import dev.vladleesi.braindanceapp.data.library.LibraryRepository
+import dev.vladleesi.braindanceapp.data.library.OfflineLibrary
 import dev.vladleesi.braindanceapp.persistence.library.LibraryGameHints
 import dev.vladleesi.braindanceapp.persistence.library.LibrarySync
 import dev.vladleesi.braindanceapp.persistence.library.NetworkSignal
@@ -61,6 +62,7 @@ internal fun persistenceModule(
         } onClose { it?.close() } binds
             arrayOf(
                 LibraryRepository::class,
+                OfflineLibrary::class,
                 SessionEndListener::class,
                 LibraryOutbox::class,
                 LibrarySync::class,

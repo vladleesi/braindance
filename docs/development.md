@@ -716,7 +716,8 @@ web command with the Node.js the Kotlin plugin downloads (`webApp/build.gradle.k
   field each with the last choice winning, and the text form on Save changes with only the fields that changed. A switch
   that fails goes back and says why, and a failure that leaves the truth open (offline, a server error) reads the
   settings again. An answer after another account signed in changes nothing. A list's visibility
-  (`LibraryRepository.setListPublic`) is saved like its name.
+  (`OfflineLibrary.setListPublic`) is saved like its name on the phones. The web saves a list's form differently (see
+  the Library item).
 - **Library:** `RemoteLibraryRepository` (`core/.../data/library`) keeps the player's library in the open page's
   memory only, never in browser storage, and has no storage dependency. The one thing the web app remembers about it is
   whether pages show a grid or a list (`braindance.libraryView` in `localStorage`, one of two words, read defensively,
@@ -740,6 +741,32 @@ web command with the Node.js the Kotlin plugin downloads (`webApp/build.gradle.k
   library's words are in `components/library/libraryStrings.ts` and, for notices, in `strings.ts`. A save names what the
   tab knew of the game, so a change another device made since stays, and neither a save nor an Undo overwrites or
   deletes it.
+
+  The web's Edit list form stays open until the server answers, and what was typed is never lost. The form keeps the
+  list as it opened on it and the fields the player touched, and `RemoteLibraryRepository.saveList` does the rest,
+  one save of a list at a time. A switch moved to private goes first, alone and without a version. Then it reads the
+  list (`GET /v1/me/lists/{id}/games?limit=1`) and compares it with what the form showed: a list that differs in any
+  field is reported as changed and nothing more is sent. Otherwise only the touched fields that differ go, with the
+  version just read in `If-Match`. A refused version (412) is read once and ends the save, saved when the list holds
+  what was typed and changed otherwise, so there is no loop. The page changes only when the server answers, except
+  that a list whose publish was sent shows as public. While that request is on its way nothing but its answer settles
+  the page. When it ends without an answer, the overview and list reads that started before are dropped, unless the
+  session ended. A new overview read is made, unless the list was deleted or gone or the session ended, and only a read
+  that started after the end settles it. A request the server refused for what it carries settles the page as it was. A
+  private answer after a publish without an answer is repeated once after about 5 seconds when its version is not above
+  the publish's, whatever was read meanwhile, because the publish may still land. What is owed stays owed until such an
+  answer is above the publish's or the repeat goes out, so a second press of private before that gets a repeat of its
+  own. The repeat is a save of its own: it waits its turn, it is dropped when the player moved the switch again or its
+  session, account or list is gone, and it is never told to a form. If it fails, the page shows public until a new read
+  settles it. That gap closes only with a backend change. A save sends nothing once its session, account or list is not
+  the one it was made for, also when the same account signs in again, and a list that turns out gone ends it as gone. A
+  save goes on after its form is closed and tells a toast how it ended. Kotlin decides how a save ended (`ListSave`,
+  shown to the page as `ListSaveView`), and the form shows it. The phones' requests are unchanged. `LibraryRepository`
+  has only what the web and the apps both do, so editing a list is not in it. The apps keep the library on the device
+  and save an edit there at once, also without a connection. `OfflineLibrary` adds that to the shared interface for
+  them, and their form uses it through `OfflineListForm`. The web keeps nothing on the device, so an edit exists only
+  once the server answered (`saveList`). Calling the wrong one does not compile. A list made public from the start
+  carries the choice in `createList` on both.
 - **Back and forward cache:** a browser can restore a page exactly as it was left, with the previous account's library
   and details still in memory, after the session ended on another page. Chrome paints that page before any of its code
   runs, so `PageCacheGuard` (`bridge/pageCacheGuard.ts`, TypeScript) hides a signed-in page as it goes into the cache

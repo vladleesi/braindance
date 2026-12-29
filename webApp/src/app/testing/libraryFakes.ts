@@ -106,8 +106,7 @@ export interface FakeLibraryList {
     loadMore: ReturnType<typeof vi.fn>;
     retry: ReturnType<typeof vi.fn>;
     createList: ReturnType<typeof vi.fn>;
-    edit: ReturnType<typeof vi.fn>;
-    setPublic: ReturnType<typeof vi.fn>;
+    save: ReturnType<typeof vi.fn>;
     delete: ReturnType<typeof vi.fn>;
 }
 
@@ -123,8 +122,7 @@ export function fakeLibraryList(listId: string): FakeLibraryList {
         loadMore: vi.fn(),
         retry: vi.fn(),
         createList: vi.fn(() => ({ id: LIST_ID, problem: null, path: `/lists/${LIST_ID}` })),
-        edit: vi.fn(() => null),
-        setPublic: vi.fn(),
+        save: vi.fn(),
         delete: vi.fn(),
     };
 }

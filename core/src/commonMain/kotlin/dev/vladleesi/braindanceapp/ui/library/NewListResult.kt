@@ -29,10 +29,8 @@ internal fun makeList(
     val cleanName = LibraryRules.cleanName(name) ?: return NewListResult(null, ListFormProblem.Name)
     val cleanDescription =
         LibraryRules.cleanDescription(description) ?: return NewListResult(null, ListFormProblem.Description)
-    val id = repository.createList(cleanName, cleanDescription.ifEmpty { null })
+    val id = repository.createList(cleanName, cleanDescription.ifEmpty { null }, isPublic)
     if (!repository.hasList(id)) return NewListResult(null, ListFormProblem.NotAvailable)
-    // The list is private until it says otherwise. The choice goes out behind the creation, in the same queue.
-    if (isPublic) repository.setListPublic(id, true)
     return NewListResult(id, null)
 }
 

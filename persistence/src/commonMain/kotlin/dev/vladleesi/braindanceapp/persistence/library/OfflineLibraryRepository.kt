@@ -26,6 +26,7 @@ import dev.vladleesi.braindanceapp.data.library.ListGamesResult
 import dev.vladleesi.braindanceapp.data.library.ListRequest
 import dev.vladleesi.braindanceapp.data.library.ListSummary
 import dev.vladleesi.braindanceapp.data.library.LostChanges
+import dev.vladleesi.braindanceapp.data.library.OfflineLibrary
 import dev.vladleesi.braindanceapp.data.library.ShelfEntry
 import dev.vladleesi.braindanceapp.data.library.ShelfRequest
 import dev.vladleesi.braindanceapp.logger.BLogger
@@ -107,7 +108,7 @@ internal class OfflineLibraryRepository(
     private val runObserver: (RunKind, RunReport) -> Unit = { _, _ -> },
     /** Told what the server confirmed, by the sync. */
     private val analytics: Analytics,
-) : LibraryRepository,
+) : OfflineLibrary,
     SessionEndListener,
     LibraryOutbox,
     LibrarySync,
@@ -1110,6 +1111,7 @@ internal class OfflineLibraryRepository(
     override fun createList(
         name: String,
         description: String?,
+        isPublic: Boolean,
     ): String {
         val id = Uuid.random().toString()
         val user = signedInUser() ?: return id
@@ -1122,13 +1124,15 @@ internal class OfflineLibraryRepository(
                         memory.summary?.let {
                             it.copy(
                                 lists =
-                                    it.lists + ListSummary(id, name, description, 0, emptyList()),
+                                    it.lists + ListSummary(id, name, description, 0, emptyList(), isPublic),
                             )
                         },
                 )
             }
         }
         enqueueWrite(null) { it.createList(id, name, description) }
+        // A change of its own behind the creation, as a choice made later is.
+        if (isPublic) enqueueWrite(null) { it.setListPublic(id, true) }
         return id
     }
 

@@ -13,6 +13,8 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.io.IOException
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
@@ -31,6 +33,18 @@ class FakeLibraryBackend(
     val fields = mutableMapOf<Long, MutableMap<String, JsonPrimitive>>()
     val lists = linkedMapOf<String, MutableMap<String, String?>>()
     val members = mutableMapOf<String, MutableSet<Long>>()
+
+    /**
+     * The version of each list, 1 until something changes it. A PATCH that changes a field takes the next number, and a
+     * PATCH that changes nothing leaves it, as the backend's writes do. `If-Match` on a PATCH must name it.
+     */
+    val listVersions = mutableMapOf<String, Long>()
+
+    /**
+     * Requests whose text starts with a key here are applied, then answered with a lost connection once. The client's
+     * own retry is sent again and finds the effect already there, so a PATCH with `If-Match` gets a 412.
+     */
+    val loseAnswerOnce = mutableSetOf<String>()
 
     /**
      * The `added_at` a shelf shows for a game, as the server writes it: an instant with six fraction digits. A game
@@ -91,6 +105,10 @@ class FakeLibraryBackend(
                     } catch (error: LostAnswer) {
                         throw IOException("The answer was lost", error)
                     }
+                loseAnswerOnce.firstOrNull { call.toString().startsWith(it) }?.let {
+                    loseAnswerOnce.remove(it)
+                    throw IOException("The answer was lost")
+                }
                 answerGates.entries
                     .firstOrNull { call.toString().startsWith(it.key) }
                     ?.value
@@ -147,6 +165,34 @@ class FakeLibraryBackend(
         fields.remove(gameId)
         lastVersion += 1
         versions[gameId] = lastVersion
+    }
+
+    /** Another device changes the list: each field given is set, and a change takes the next version. */
+    fun listChangedElsewhere(
+        listId: String,
+        name: String? = null,
+        description: String? = null,
+        isPublic: Boolean? = null,
+    ) {
+        val list = lists.getValue(listId)
+        change(listId) {
+            name?.let { list["name"] = it }
+            description?.let { list["description"] = it }
+            isPublic?.let { list["public"] = it.toString() }
+        }
+    }
+
+    /** The version of the list now. */
+    fun versionOfList(listId: String): Long = listVersions[listId] ?: 1L
+
+    /** Runs [edit] on the list and takes the next version when it changed anything. */
+    private fun change(
+        listId: String,
+        edit: () -> Unit,
+    ) {
+        val before = lists.getValue(listId).toMap()
+        edit()
+        if (lists.getValue(listId) != before) listVersions[listId] = versionOfList(listId) + 1
     }
 
     /** The version of the game's entry now, or null when it is not in the library. */
@@ -264,10 +310,9 @@ class FakeLibraryBackend(
         val counts = perStatus.associateWith { status -> statuses.values.count { it == status } }
         val shown =
             lists.entries.joinToString(",") { (listId, list) ->
-                val description = list["description"]?.let { "\"$it\"" } ?: "null"
-                """{"id":"$listId","name":"${list["name"]}","description":$description,""" +
+                """{"id":"$listId","name":${quoted(list["name"])},"description":${quoted(list["description"])},""" +
                     """"game_count":${members[listId].orEmpty().size},"public":${list["public"] == "true"},""" +
-                    """"deleted":false,"version":1,""" +
+                    """"deleted":false,"version":${versionOfList(listId)},""" +
                     """"created_at":"2026-12-01T00:00:00Z","updated_at":"2026-12-01T00:00:00Z","covers":[]}"""
             }
         val total = counts.values.sum()
@@ -294,7 +339,7 @@ class FakeLibraryBackend(
                 lists.getOrPut(newId) {
                     mutableMapOf(
                         "name" to body.getValue("name").jsonPrimitive.content,
-                        "description" to body["description"]?.jsonPrimitive?.content,
+                        "description" to body["description"]?.textOrNull(),
                         "public" to (body["public"]?.jsonPrimitive?.content ?: "false"),
                     )
                 }
@@ -303,8 +348,17 @@ class FakeLibraryBackend(
             listId != null && listId !in lists -> notFound("list_not_found")
             parts.size == 4 && call.method == "PATCH" -> {
                 val list = lists.getValue(listId!!)
-                call.body!!["name"]?.let { list["name"] = it.jsonPrimitive.content }
-                call.body["public"]?.let { list["public"] = it.jsonPrimitive.content }
+                val named = call.ifMatch?.removeSurrounding("\"")?.toLongOrNull()
+                if (call.ifMatch != null && named != versionOfList(listId)) {
+                    return error(HttpStatusCode.PreconditionFailed, "precondition_failed")
+                        .copy(headers = mapOf(HttpHeaders.ETag to "\"${versionOfList(listId)}\""))
+                }
+                val body = call.body!!
+                change(listId) {
+                    body["name"]?.let { list["name"] = it.jsonPrimitive.content }
+                    body["description"]?.let { list["description"] = it.textOrNull() }
+                    body["public"]?.let { list["public"] = it.jsonPrimitive.content }
+                }
                 Reply(HttpStatusCode.OK, listJson(listId))
             }
             parts.size == 4 && call.method == "DELETE" -> {
@@ -354,14 +408,19 @@ class FakeLibraryBackend(
 
     private fun listJson(listId: String): String {
         val list = lists.getValue(listId)
-        val description = list["description"]?.let { "\"$it\"" } ?: "null"
-        return """{"id":"$listId","name":"${list["name"]}","description":$description,""" +
+        return """{"id":"$listId","name":${quoted(list["name"])},"description":${quoted(list["description"])},""" +
             """"game_count":${members[listId].orEmpty().size},"public":${list["public"] == "true"},""" +
-            """"deleted":false,"version":1,""" +
+            """"deleted":false,"version":${versionOfList(listId)},""" +
             """"created_at":"2026-12-01T00:00:00Z","updated_at":"2026-12-01T00:00:00Z"}"""
     }
 
     private fun notFound(code: String) = error(HttpStatusCode.NotFound, code)
+
+    /** A JSON string, escaped, or `null`. */
+    private fun quoted(text: String?): String = text?.let { JsonPrimitive(it).toString() } ?: "null"
+
+    /** The text of a JSON string, or null for a JSON null, which clears a field. */
+    private fun JsonElement.textOrNull(): String? = if (this is JsonNull) null else jsonPrimitive.content
 
     /** Thrown by an [intercept] to lose the answer, as a dropped connection does. */
     class LostAnswer : Exception()

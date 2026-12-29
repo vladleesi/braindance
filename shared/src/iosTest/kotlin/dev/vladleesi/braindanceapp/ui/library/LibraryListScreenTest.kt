@@ -26,10 +26,10 @@ import dev.vladleesi.braindanceapp.data.library.FakeLibraryRepository
 import dev.vladleesi.braindanceapp.data.library.LibraryNoticeContent
 import dev.vladleesi.braindanceapp.data.library.LibraryPage
 import dev.vladleesi.braindanceapp.data.library.LibraryRead
-import dev.vladleesi.braindanceapp.data.library.LibraryRepository
 import dev.vladleesi.braindanceapp.data.library.ListEntry
 import dev.vladleesi.braindanceapp.data.library.ListGamesResult
 import dev.vladleesi.braindanceapp.data.library.ListHeader
+import dev.vladleesi.braindanceapp.data.library.OfflineLibrary
 import dev.vladleesi.braindanceapp.navigation.routes.BottomBarRoute
 import dev.vladleesi.braindanceapp.navigation.routes.LibraryListRoute
 import kotlin.test.Test
@@ -155,6 +155,7 @@ class LibraryListScreenTest {
             onNodeWithText("Save").performClick()
             waitForIdle()
             assertEquals(1, fake.calls.count { it == "editList $LIST_ID" })
+            assertEquals(0, fake.calls.count { it.startsWith("setListPublic") }, "the switch was not touched")
             assertEquals(0, onAllNodes(hasText("Save")).fetchSemanticsNodes().size, "the dialog closed")
 
             onNodeWithContentDescription("Edit list").performClick()
@@ -271,12 +272,13 @@ class LibraryListScreenTest {
 
     private class Phantom(
         private val real: FakeLibraryRepository,
-    ) : LibraryRepository by real {
+    ) : OfflineLibrary by real {
         var created = 0
 
         override fun createList(
             name: String,
             description: String?,
+            isPublic: Boolean,
         ): String {
             created += 1
             return PHANTOM

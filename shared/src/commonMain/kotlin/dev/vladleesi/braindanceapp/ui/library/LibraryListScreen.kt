@@ -130,6 +130,7 @@ private fun LibraryListScreenBody(
     val navigator = LocalNavigator.current
     val viewChoice = LocalLibraryViewChoice.current
     val viewModel = parts.list(route.listId)
+    val form = remember(route.listId) { OfflineListForm(route.listId, parts.repository) }
     val pickerModel = parts.picker()
     val state by viewModel.state.collectAsStateWithLifecycle()
     val syncStatus by parts.sync.status.collectAsStateWithLifecycle()
@@ -290,11 +291,8 @@ private fun LibraryListScreenBody(
             initialDescription = header.description.orEmpty(),
             initialPublic = header.isPublic,
             onSubmit = { name, description, isPublic ->
-                val problem = viewModel.edit(name, description)
-                if (problem == null) {
-                    if (isPublic != header.isPublic) viewModel.setPublic(isPublic)
-                    dialog = NO_DIALOG
-                }
+                val problem = form.save(name, description, isPublic.takeIf { it != header.isPublic })
+                if (problem == null) dialog = NO_DIALOG
                 problem
             },
             onDismiss = { dialog = NO_DIALOG },
