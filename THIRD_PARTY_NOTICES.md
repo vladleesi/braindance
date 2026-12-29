@@ -48,7 +48,7 @@ The web app's JavaScript bundle includes React and React DOM 19.3.1 and Schedule
 `scheduler`) under the [MIT license](LICENSES/React-MIT.txt), and `@js-joda/core` 3.2.0, which kotlinx-datetime uses,
 under the [BSD-3-Clause license](LICENSES/js-joda-BSD-3-Clause.txt). `webApp/package-lock.json` pins them, and the
 bundle keeps their license comments. Its error reporter, which loads only when the page hits an error, includes
-`@sentry/browser`, `@sentry/core` and `@sentry/browser-utils` 11.28.0 and `@sentry/conventions` 0.38.0 under the [MIT
+`@sentry/browser`, `@sentry/core` and `@sentry/browser-utils` 11.29.0 and `@sentry/conventions` 0.38.0 under the [MIT
 license](LICENSES/Sentry-MIT.txt), pinned the same way. `web-vitals` 6.2.3 (Apache-2.0), which `@sentry/browser-utils`
 depends on, is installed and left out of the bundle. Its Kotlin part, compiled from the `core` and `webApp` modules,
 includes the Kotlin standard library, kotlinx.coroutines, kotlinx.serialization, kotlinx-datetime, kotlinx-io, atomicfu,

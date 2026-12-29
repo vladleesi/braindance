@@ -827,6 +827,9 @@ describe("Media viewer", () => {
         size(frame, { clientWidth: 400, clientHeight: 800 });
         frame.getBoundingClientRect = () => ({ left: 0, top: 0, width: 400, height: 800 }) as DOMRect;
         size(picture.querySelector("img") as Element, { naturalWidth: 1280, naturalHeight: 720 });
+        // A browser accepts a finger that is down. jsdom knows only its own mouse, and refuses every other pointer.
+        const capture = vi.fn<(pointerId: number) => void>();
+        frame.setPointerCapture = capture;
         /** A finger's event at a time in milliseconds. jsdom's own pointer events carry neither place nor time. */
         const finger = (type: string, id: number, x: number, y: number, at: number) => {
             const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y });
@@ -837,7 +840,7 @@ describe("Media viewer", () => {
             finger("pointerdown", 1, x, y, at);
             finger("pointerup", 1, x, y, at + 60);
         };
-        return { dialog, frame, picture, finger, tap };
+        return { dialog, frame, picture, finger, tap, capture };
     }
 
     it("has no Fit and Fill, and its Zoom button enlarges the picture and then shows all of it", async () => {
@@ -853,7 +856,7 @@ describe("Media viewer", () => {
     });
 
     it("follows two fingers that spread, and one finger once it is enlarged, up to the picture's edge", async () => {
-        const { picture, finger } = await openScreenshot();
+        const { picture, finger, capture } = await openScreenshot();
         finger("pointerdown", 1, 200, 400, 0);
         finger("pointermove", 1, 260, 400, 10);
         expect(picture.style.transform, "one finger leaves the whole picture alone").toBe("");
@@ -862,6 +865,7 @@ describe("Media viewer", () => {
         finger("pointermove", 2, 350, 400, 40);
         // The fingers are twice as far apart, and the middle between them moved 50 to the right.
         expect(picture.style.transform).toBe("translate(50px) scale(2)");
+        expect(capture.mock.calls, "the frame keeps hearing both fingers").toEqual([[1], [2]]);
         finger("pointerup", 2, 350, 400, 50);
         finger("pointermove", 1, 900, 400, 60);
         expect(picture.style.transform).toBe("translate(200px) scale(2)");
