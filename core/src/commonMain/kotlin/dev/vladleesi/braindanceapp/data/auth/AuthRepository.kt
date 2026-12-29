@@ -64,7 +64,7 @@ internal fun Set<SecondFactorMethod>.firstToOffer(): SecondFactorMethod =
     }
 
 /** A credential a provider's SDK returned for the backend's nonce. */
-data class ProviderCredential(
+class ProviderCredential(
     val idToken: String,
     /** Apple sends the name only on the first sign-in, and only to the app. */
     val displayName: String? = null,
@@ -120,7 +120,7 @@ data class Passkey(
 )
 
 /** A new authenticator app's key, to add by hand or through [otpauthUri]. */
-data class AuthenticatorKey(
+class AuthenticatorKey(
     val secret: String,
     val otpauthUri: String,
 )

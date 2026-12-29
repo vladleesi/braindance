@@ -5,7 +5,7 @@ package dev.vladleesi.braindanceapp.data.library
 import kotlinx.serialization.Serializable
 
 @Serializable
-data class LibraryOverview(
+class LibraryOverview(
     val collection: StatusCounts,
     val wishlist: Int,
     val lists: List<OverviewList>,

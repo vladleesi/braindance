@@ -360,7 +360,7 @@ class AuthRemote(
 }
 
 /** A passkey assertion for [requestId]'s ceremony, as the WebAuthn JSON the platform produced. */
-data class PasskeyAssertion(
+class PasskeyAssertion(
     val requestId: String,
     val credential: JsonObject,
 )

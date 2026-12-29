@@ -43,7 +43,7 @@ class WebStartResponse(
 )
 
 @Serializable
-data class CodeSentResponse(
+class CodeSentResponse(
     val status: String,
     @SerialName("expires_in") val expiresIn: Long,
 )
@@ -123,7 +123,7 @@ class CeremonyResponse(
 )
 
 @Serializable
-data class DeletionResponse(
+class DeletionResponse(
     @SerialName("erase_after") val eraseAfter: String,
 )
 
@@ -255,7 +255,7 @@ internal class PasskeyRegistrationRequest(
 )
 
 @Serializable
-internal data class RenameRequest(
+internal class RenameRequest(
     val name: String,
 )
 
