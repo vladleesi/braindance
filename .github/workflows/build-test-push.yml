@@ -61,7 +61,14 @@ jobs:
       - name: Checkout Code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          # The commit check reads every commit of the push or pull request.
+          fetch-depth: 0
           persist-credentials: false
+
+      - name: Check commit messages
+        # Not on master: a merge brings commits that were checked on their branch and can no longer be changed.
+        if: ${{ github.event_name != 'workflow_dispatch' && github.ref != 'refs/heads/master' }}
+        run: python3 -B .github/scripts/check-commits.py --github
 
       - name: Exercise weekly release tooling offline
         run: python3 -B .github/scripts/test_weekly_release.py

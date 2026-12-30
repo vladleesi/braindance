@@ -21,6 +21,9 @@ release and commit and use the same [MIT license](LICENSES/Agent-guidelines-MIT.
 skills folder: `.claude/skills` links to `.agents/skills`. Local changes: both Architect profiles run at xhigh effort
 instead of the release's high, and the Claude Code profiles name their models by alias instead of full ID.
 
+[.github/scripts/check-commits.py](.github/scripts/check-commits.py) comes from the same release and commit under the same
+[MIT license](LICENSES/Agent-guidelines-MIT.txt). Only its license identifier was added.
+
 ## Bundled code and fonts
 
 | Material | Location | License and attribution |
