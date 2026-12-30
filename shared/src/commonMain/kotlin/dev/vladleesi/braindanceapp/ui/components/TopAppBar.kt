@@ -216,13 +216,18 @@ internal fun TopLevelTopAppBar(
                 modifier = Modifier.wrapContentHeight(unbounded = true),
             )
         }
+        // The title and the buttons share the first line. A note that wraps under the title makes the bar taller and
+        // moves neither, so the title stands in the same place on every tab.
+        val titleStyle = productType.titleMobile
+        val titleHeight = with(LocalDensity.current) { (titleStyle.fontSize * titleStyle.lineHeight.value).toDp() }
+        val lineHeight = titleHeight.coerceAtLeast(TitleLineMinHeight)
         Row(
             modifier =
                 Modifier
                     .fillMaxWidth()
                     .heightIn(min = Dimens.topBarHeight)
-                    .padding(start = gutter, end = gutter - topBarActionInset),
-            verticalAlignment = Alignment.CenterVertically,
+                    .padding(start = gutter, end = gutter - topBarActionInset)
+                    .padding(vertical = TitleLineInset),
         ) {
             FlowRow(
                 modifier = Modifier.weight(1f).padding(end = Dimens.space2),
@@ -231,20 +236,26 @@ internal fun TopLevelTopAppBar(
             ) {
                 Text(
                     text = title,
-                    style = productType.titleMobile,
+                    style = titleStyle,
                     maxLines = 1,
-                    modifier = Modifier.semantics { heading() },
+                    modifier = Modifier.heightIn(min = lineHeight).wrapContentHeight().semantics { heading() },
                 )
                 titleNote()
             }
-            actions()
-            ProfileButton(onClick = onProfileClick)
+            Row(modifier = Modifier.height(lineHeight), verticalAlignment = Alignment.CenterVertically) {
+                actions()
+                ProfileButton(onClick = onProfileClick)
+            }
         }
     }
 }
 
 private val KickerTop = 16.dp
 private val KickerHeight = 20.dp
+
+// An icon button's touch target, which with the inset above and under it is the bar's 64 dp.
+private val TitleLineMinHeight = 48.dp
+private val TitleLineInset = (Dimens.topBarHeight - TitleLineMinHeight) / 2
 
 private const val HERO_BUTTON_ALPHA = 0.85f
 private val HeroButtonBackground = heroControl.copy(alpha = HERO_BUTTON_ALPHA)

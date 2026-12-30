@@ -34,15 +34,40 @@
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 12px 16px;
+    gap: 16px;
 }
 
-.bd-title-row__main {
+/*
+ * Controls beside a title are taller than its line. They reach 4px past the row on both sides, so the title sits as
+ * high on a page with controls as on one without. The row gap has those 4px on top, for a row that wraps.
+ */
+.bd-title-row > * + * {
+    margin-block: -4px;
+}
+
+/* Controls that follow the title at once, instead of ending its row. */
+.bd-title-row--follow {
+    justify-content: flex-start;
+    column-gap: 12px;
+}
+
+.bd-title-row--follow > :first-child {
+    margin-inline-end: 8px;
+}
+
+.bd-title-row__main,
+.bd-tab-head__main {
     min-width: 0;
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
     gap: 8px 14px;
+}
+
+/* A main tab's title and its tag. */
+.bd-tab-head__main {
+    align-items: center;
+    row-gap: 10px;
 }
 
 .bd-title-row__note {
@@ -65,8 +90,36 @@
     gap: 12px;
 }
 
+/*
+ * A main tab's bar follows its kicker at once. Everything in it starts in its first 44px, so a tag that wraps under the
+ * title makes the bar taller and moves nothing beside or above it.
+ */
 .bd-page-bar--tab {
+    margin-top: 0;
+    flex-wrap: wrap;
+    align-items: flex-start;
     gap: 8px;
+}
+
+/* At larger text the title's line is taller than 44px, and the buttons keep to its middle. */
+.bd-page-bar--tab > * + * {
+    margin-top: max(0px, 1.05rem - 22px);
+}
+
+/* Settings is 40px, so it stands 2px further in. */
+.bd-page-bar--tab > :last-child {
+    margin-block: max(2px, 1.05rem - 20px) 2px;
+}
+
+/* The kicker sits 16px from the top of a phone's screen. */
+.bd-tab-head > .bd-running-head {
+    margin-top: 8px;
+}
+
+.bd-page-bar > .bd-tab-head__main {
+    flex: 1;
+    min-width: min-content;
+    gap: 0 10px;
 }
 
 .bd-page-bar__title {
@@ -101,6 +154,14 @@
 .bd-page-bar__title--large {
     font-size: 1.75rem;
     letter-spacing: -0.03em;
+}
+
+/* "Releases" is never cut inside: with very large text the buttons drop to a second row instead. */
+.bd-tab-head__main > .bd-page-bar__title--large {
+    flex: none;
+    max-width: 100%;
+    padding-block: calc(22px - 0.6em);
+    overflow-wrap: normal;
 }
 
 /*

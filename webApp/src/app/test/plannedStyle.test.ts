@@ -195,35 +195,36 @@ describe("The head of Releases and News", () => {
         }
         for (const width of [...TABLET, ...WIDE]) {
             expect(browse(width, ".bd-title-block", "gap"), `${width}`).toBe("24px");
-            expect(browse(width, ".bd-title-row", "gap"), `${width}`).toBe("12px 16px");
+            expect(browse(width, ".bd-title-row", "gap"), `${width}`).toBe("16px");
             expect(browse(width, ".bd-title-row", "flex-wrap"), `${width}`).toBe("wrap");
         }
     });
 
     it("keeps the title and its tag 14px apart, the tag 3px in, the filters 8px and the action 12px apart", () => {
         expect(read("styles/ui.css")).toMatch(/\.bd-tag \{[^}]*margin-inline-start: 3px;/);
-        expect(planned(1440, ".bd-planned__main > .bd-tag", "margin-inline-start")).toBeUndefined();
+        expect(browse(1440, ".bd-tab-head__main > .bd-tag", "margin-inline-start")).toBeUndefined();
         for (const width of [...PHONE, ...TABLET, ...WIDE]) {
-            expect(planned(width, ".bd-planned__main", "flex-wrap"), `${width}`).toBe("wrap");
+            expect(browse(width, ".bd-tab-head__main", "flex-wrap"), `${width}`).toBe("wrap");
         }
         for (const width of [...TABLET, ...WIDE]) {
-            expect(planned(width, ".bd-planned__main", "gap"), `${width}`).toBe("10px 14px");
+            expect(browse(width, ".bd-tab-head__main", "gap"), `${width}`).toBe("8px 14px");
+            expect(browse(width, ".bd-tab-head__main", "row-gap"), `${width}`).toBe("10px");
             expect(planned(width, ".bd-planned__tools", "gap"), `${width}`).toBe("8px 12px");
         }
         expect(browse(1440, ".bd-chips", "gap")).toBe("8px");
         for (const width of PHONE) {
             // The tag wraps under the title when the bar has no room for both.
-            expect(planned(width, ".bd-planned__main", "gap"), `${width}`).toBe("4px 10px");
-            expect(planned(width, ".bd-planned__main", "flex"), `${width}`).toBe("1");
-            expect(planned(width, ".bd-planned__main > .bd-page-bar__title", "flex"), `${width}`).toBe("none");
+            expect(browse(width, ".bd-page-bar > .bd-tab-head__main", "gap"), `${width}`).toBe("0 10px");
+            expect(browse(width, ".bd-page-bar > .bd-tab-head__main", "flex"), `${width}`).toBe("1");
+            expect(browse(width, ".bd-tab-head__main > .bd-page-bar__title--large", "flex"), `${width}`).toBe("none");
         }
     });
 
     it("keeps the title whole on a phone, with the buttons dropping to a second row when text is very large", () => {
         for (const width of PHONE) {
-            expect(planned(width, ".bd-planned__top > .bd-page-bar", "flex-wrap"), `${width}`).toBe("wrap");
-            expect(planned(width, ".bd-planned__top .bd-planned__main", "min-width"), `${width}`).toBe("min-content");
-            expect(planned(width, ".bd-planned__main > .bd-page-bar__title", "overflow-wrap"), `${width}`).toBe(
+            expect(browse(width, ".bd-page-bar--tab", "flex-wrap"), `${width}`).toBe("wrap");
+            expect(browse(width, ".bd-page-bar > .bd-tab-head__main", "min-width"), `${width}`).toBe("min-content");
+            expect(browse(width, ".bd-tab-head__main > .bd-page-bar__title--large", "overflow-wrap"), `${width}`).toBe(
                 "normal",
             );
         }
@@ -241,11 +242,33 @@ describe("The head of Releases and News", () => {
 
     it("puts a phone's running head 16px from the top, the 64px bar right under it, the week 8px below", () => {
         for (const width of PHONE) {
-            expect(planned(width, ".bd-planned__top > .bd-running-head", "margin-top"), `${width}`).toBe("8px");
-            expect(planned(width, ".bd-planned__top > .bd-page-bar", "margin"), `${width}`).toBe(
-                "0 0 calc(8px - var(--bd-page-gap))",
+            expect(browse(width, ".bd-tab-head > .bd-running-head", "margin-top"), `${width}`).toBe("8px");
+            expect(browse(width, ".bd-page-bar--tab", "margin-top"), `${width}`).toBe("0");
+            expect(browse(width, ".bd-page-bar", "margin"), `${width}`).toBe(
+                "-8px 0 calc(var(--bd-after-bar, 8px) - var(--bd-page-gap, 40px))",
             );
             expect(browse(width, ".bd-page-bar", "min-height"), `${width}`).toBe("64px");
+        }
+    });
+
+    it("never lets the controls beside a title make its row taller, so every page's title sits as high", () => {
+        for (const width of [...TABLET, ...WIDE]) {
+            // 44px controls take 36px of the row, and the title's line is 32px at 1.15, which is 36.8px.
+            expect(browse(width, ".bd-title-row > * + *", "margin-block"), `${width}`).toBe("-4px");
+        }
+        for (const width of PHONE) {
+            // A tag that wraps makes the bar taller below the title, which stays in the bar's first 44px.
+            expect(browse(width, ".bd-page-bar--tab", "align-items"), `${width}`).toBe("flex-start");
+            expect(browse(width, ".bd-tab-head__main > .bd-page-bar__title--large", "padding-block"), `${width}`).toBe(
+                "calc(22px - 0.6em)",
+            );
+            // The title's line is 28px at 1.2. Settings is 40px and the other buttons 44px, all centred on that line.
+            expect(browse(width, ".bd-page-bar--tab > * + *", "margin-top"), `${width}`).toBe(
+                "max(0px, 1.05rem - 22px)",
+            );
+            expect(browse(width, ".bd-page-bar--tab > :last-child", "margin-block"), `${width}`).toBe(
+                "max(2px, 1.05rem - 20px) 2px",
+            );
         }
     });
 

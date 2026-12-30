@@ -329,6 +329,7 @@ describe(`web app in ${mode} mode`, () => {
     pictureJourney();
     trustedTypesJourney();
     libraryGuestJourney();
+    tabHeadJourney();
     libraryGuestHeadJourney();
     if (mode === "fixtures") {
         fixtureJourneys();
@@ -2191,6 +2192,32 @@ function libraryGuestJourney() {
             "the list's canonical address",
         );
     });
+}
+
+/** The titles of the main tabs stand in one place, so the word does not jump when the player goes from tab to tab. */
+function tabHeadJourney() {
+    for (const width of [320, 360, 390, 700, 1280]) {
+        journey(
+            `G1c. The main tabs have their title in the same place at ${width} px`,
+            async (page) => {
+                const places = {};
+                for (const path of ["/discover", "/releases", "/news", "/library"]) {
+                    await page.open(path);
+                    await page.settle("!!document.querySelector('main h1')");
+                    places[path] = await page.evaluate(`(() => {
+                        const words = document.createRange();
+                        words.selectNodeContents(document.querySelector("main h1"));
+                        const { left, top } = words.getBoundingClientRect();
+                        const button = document.querySelector("main .bd-page-bar > .bd-avatar")?.getBoundingClientRect();
+                        const round = (number) => Math.round(number * 10) / 10;
+                        return [left, top, button?.top ?? 0, button?.right ?? 0].map(round).join(" / ");
+                    })()`);
+                }
+                assert.equal(new Set(Object.values(places)).size, 1, JSON.stringify(places));
+            },
+            { width, allowedErrors: mode === "offline" ? API_FAILURE : null },
+        );
+    }
 }
 
 /** A guest's Library opens with its kicker above the page's one h1 and fits the window, on a tablet and on a phone. */

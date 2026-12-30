@@ -317,7 +317,7 @@ describe("The head of Releases and News", () => {
         const block = document.querySelector("main .bd-title-block") as HTMLElement;
         expect(block.firstElementChild).toBe(head());
         const row = block.querySelector(".bd-title-row") as HTMLElement;
-        const main = row.querySelector(".bd-planned__main") as HTMLElement;
+        const main = row.querySelector(".bd-tab-head__main") as HTMLElement;
         expect(main.querySelector("h1")?.textContent).toBe(strings.pages.Releases);
         const tag = main.querySelector(".bd-tag--outline") as HTMLElement;
         expect(tag.textContent).toBe(strings.soon.comingSoon);
@@ -349,7 +349,7 @@ describe("The head of Releases and News", () => {
     it("puts a phone's running head first, above the 64 px bar of title, tag, action and Settings", async () => {
         media.desktop = false;
         await renderApp("/releases");
-        const top = document.querySelector("main .bd-planned__top") as HTMLElement;
+        const top = document.querySelector("main .bd-tab-head") as HTMLElement;
         expect(top.children[0]).toBe(head());
         const bar = top.children[1] as HTMLElement;
         expect(bar.classList.contains("bd-page-bar")).toBe(true);
@@ -361,7 +361,7 @@ describe("The head of Releases and News", () => {
         // The week, the filters, and then the panel follow, and the filters leave the title row.
         const page = document.querySelector("main .bd-planned") as HTMLElement;
         expect([...page.children].map((child) => child.className.split(" ")[0])).toEqual([
-            "bd-planned__top",
+            "bd-tab-head",
             "bd-week",
             "bd-chips",
             "bd-planned-panel",

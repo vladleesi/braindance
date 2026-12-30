@@ -43,18 +43,18 @@ describe("Where the way back sits", () => {
         expect(drawing(/<RunningHead\b/, join("ui", "RunningHead.tsx"))).toEqual([
             // Sign-in and the focused steps, which share one frame.
             join("components", "auth", "AuthParts.tsx"),
+            // The title row, a phone's page head, and the head of the main tabs: Discover, Releases, News and Library.
             join("components", "browse", "PageParts.tsx"),
             // A profile's header, and Settings: its parts' frame, and the phone's list of parts.
             join("components", "profile", "UserHeader.tsx"),
             join("components", "settings", "SettingsLayout.tsx"),
             join("components", "settings", "SettingsRoot.tsx"),
-            // Discover draws its own: a kicker above a phone's bar, and the way back below the field once it searches.
+            // Discover's way back, below a phone's search field once it searches.
             join("pages", "DiscoverPage.tsx"),
+            // The Library from 600 px, where the side column has the title.
             join("pages", "LibraryPage.tsx"),
             // Links, the page a QR code opens: a kicker above its title, on a phone and from 600 px.
             join("pages", "LinksPage.tsx"),
-            // The planned tabs' head: the kicker, or Releases' month with its buttons.
-            join("pages", "PlannedParts.tsx"),
         ]);
     });
 

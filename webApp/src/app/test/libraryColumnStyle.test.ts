@@ -90,7 +90,6 @@ describe("The library's content", () => {
         // A phone's gap is the page's, which the bar's own margin reads to leave 8px.
         expect(library(599, ".bd-library", "--bd-page-gap")).toBe("20px");
         expect(library(599, ".bd-library", "gap")).toBe("var(--bd-page-gap)");
-        expect(library(599, ".bd-lib-top > .bd-running-head", "margin")).toBe("8px 0");
     });
 
     it("sets the part's name at 22px in a 44px row that breaks a long name anywhere", () => {

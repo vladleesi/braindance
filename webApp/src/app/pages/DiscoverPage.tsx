@@ -8,7 +8,7 @@ import { FeatureCard, IconTile } from "../components/browse/ComingSoon";
 import "../components/browse/discover.css";
 import { cardSizes, GameCover } from "../components/browse/cards";
 import { CardGrid, GridSkeleton, MoreFooter, Shelf } from "../components/browse/collections";
-import { PageTitleRow, SoonButton, TabBar, usePhoneLayout } from "../components/browse/PageParts";
+import { PageTitleRow, SoonButton, TabHead, usePhoneLayout } from "../components/browse/PageParts";
 import { SearchField } from "../components/shell/SearchField";
 import { Button, IconButton } from "../components/ui/Button";
 import { Count } from "../components/ui/Count";
@@ -46,8 +46,7 @@ export default function DiscoverPage(_: PageProps) {
             {phone ? (
                 <div className="bd-discover__top">
                     {/* Each is a slot of its own, so the field is never rebuilt when a letter starts a search. */}
-                    {!searching && <RunningHead kicker={strings.discover.kicker} />}
-                    {!searching && <TabBar title={strings.pages.Discover} />}
+                    {!searching && <TabHead title={strings.pages.Discover} kicker={strings.discover.kicker} />}
                     <div className="bd-discover__search">
                         {searching && (
                             <IconButton
@@ -82,13 +81,12 @@ export default function DiscoverPage(_: PageProps) {
                     {phone ? (
                         <Filters />
                     ) : (
-                        <div className="bd-discover__head">
-                            <RunningHead kicker={strings.discover.kicker} />
-                            <div className="bd-discover__row">
-                                <PageHeading className="bd-title">{strings.pages.Discover}</PageHeading>
-                                <Filters />
-                            </div>
-                        </div>
+                        <TabHead
+                            title={strings.pages.Discover}
+                            kicker={strings.discover.kicker}
+                            tools={<Filters />}
+                            toolsFollow
+                        />
                     )}
                     <TopGamesShelf view={view} discover={discover} />
                     <AllTimeShelf view={view} discover={discover} />
@@ -232,7 +230,7 @@ function SearchResults({
                 </div>
             ) : (
                 <PageTitleRow title={title} note={note} noteLive trail={wayBack}>
-                    <div className="bd-discover__row">
+                    <div className="bd-title-row bd-title-row--follow">
                         <Filters />
                     </div>
                 </PageTitleRow>

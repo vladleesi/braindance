@@ -122,18 +122,11 @@
     gap: 16px;
 }
 
-/*
- * A phone's page: the running head sits 16px from the top of the screen and the 64px bar follows it at once, and the
- * tabs start 8px under the bar. The bar's own margin makes that 8px from the page's gap.
- */
+/* On a phone the tabs start 8px under the bar, which the bar's own margin makes from the page's gap. */
 @media (width < 37.5em) {
     .bd-library {
         --bd-page-gap: 20px;
         gap: var(--bd-page-gap);
-    }
-
-    .bd-lib-top > .bd-running-head {
-        margin: 8px 0;
     }
 
     .bd-lib-content,

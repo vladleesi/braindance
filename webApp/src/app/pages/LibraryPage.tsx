@@ -12,7 +12,7 @@ import {
 import { type ReactNode, useEffect, useState } from "react";
 import { useApp } from "../bridge/AppContext";
 import { useObservable } from "../bridge/useObservable";
-import { BackBar, TabBar, usePhoneLayout } from "../components/browse/PageParts";
+import { BackBar, TabHead, usePhoneLayout } from "../components/browse/PageParts";
 import { ShareButton } from "../components/browse/ShareButton";
 import { FailedPage } from "../components/browse/StatusBlock";
 import { EmptyBlock } from "../components/library/EmptyBlock";
@@ -131,21 +131,17 @@ function SectionRoute({ section }: { section: LibrarySection }) {
     const signedIn = view.account.name === "SignedIn";
     return (
         <div className="bd-page bd-library">
-            {phone ? (
-                <div className="bd-lib-top">
-                    <RunningHead kicker={words.kicker} />
-                    <TabBar
-                        title={words.title}
-                        actions={
-                            signedIn ? <NewListIcon overview={overview} onClick={() => setCreating(true)} /> : undefined
-                        }
-                    />
-                </div>
+            {phone || !signedIn ? (
+                <TabHead
+                    title={words.title}
+                    kicker={words.kicker}
+                    phoneActions={
+                        signedIn ? <NewListIcon overview={overview} onClick={() => setCreating(true)} /> : undefined
+                    }
+                />
             ) : (
-                <>
-                    <RunningHead kicker={words.kicker} />
-                    {!signedIn && <PageHeading className="bd-title">{words.title}</PageHeading>}
-                </>
+                // The side column holds the title, so that the content starts as high as the column.
+                <RunningHead kicker={words.kicker} />
             )}
             {view.account.name === "Unknown" && <LibrarySkeleton />}
             {view.account.name === "Unreadable" && <UnreadableBlock onRetry={() => holder.retry()} />}

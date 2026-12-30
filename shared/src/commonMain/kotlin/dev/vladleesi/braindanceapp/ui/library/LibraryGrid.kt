@@ -300,6 +300,7 @@ internal fun LibraryGrid(
                 state = gridState,
                 cacheWindow = rememberLazyCacheWindow(),
                 cardWidth = cardWidth,
+                topPadding = 0.dp,
                 rowGap = rowGap,
                 fixedColumns = columns,
                 placeholderRows = if (skeleton) (if (asRows) LIST_LOADING_ROWS else LOADING_ROWS) else null,

@@ -177,6 +177,9 @@ every page without a hero.
   slash, and its own name as hidden text with `aria-current`. Phones and the apps keep Back in the top bar and draw the
   way back as a running head 8 px under it (`PhoneHead`, `PageHead` in the apps), and a main phone page draws its kicker
   16 px from the top of the screen, right above its 64 px bar. Other main pages get their kicker with their own pages.
+  Discover, Releases, News and Library share one head (`TabHead` on the web, `TopLevelTopAppBar` in the apps), so the
+  title stands in the same place on each. Buttons and tags beside it never move it, and a tag that does not fit goes
+  under it.
   The Library's is "Your collection and lists" on every view, and its opened list has no way back on a computer (the
   side column leads back). The head can hold round buttons between its strap and its rule (`actions`): they are 44 px
   high and add nothing to the row's 20 px. A strap that the buttons change is a polite live region (`live`). The account

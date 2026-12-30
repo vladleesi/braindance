@@ -105,7 +105,7 @@ describe("Discover's head", () => {
             expect(main().getByRole("button", { name: label }).getAttribute("aria-describedby")).toBe(tag.id);
         }
         // Row order: the title, the filters, then the tag, in one row.
-        const row = document.querySelector("main .bd-discover__row") as HTMLElement;
+        const row = document.querySelector("main .bd-title-row") as HTMLElement;
         expect(row.querySelector("h1")?.textContent).toBe(strings.pages.Discover);
         expect(row.querySelectorAll("button")).toHaveLength(3);
         expect(row.querySelector(".bd-tag")).toBe(tag);
@@ -114,7 +114,7 @@ describe("Discover's head", () => {
     it("puts the kicker above the phone's bar, and the filters and their tag under the field", async () => {
         media.desktop = false;
         await renderApp("/discover");
-        const top = document.querySelector("main .bd-discover__top") as HTMLElement;
+        const top = document.querySelector("main .bd-discover__top > .bd-tab-head") as HTMLElement;
         expect(top.children[0]?.classList.contains("bd-running-head")).toBe(true);
         expect(top.children[1]?.classList.contains("bd-page-bar")).toBe(true);
         expect(main().getByText(strings.discover.filtersTag)).toBeTruthy();
