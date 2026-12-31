@@ -60,6 +60,9 @@ export function GamePicker({ holder, view }: { holder: ImportHolder; view: Impor
     const head = useRef<HTMLDivElement>(null);
     // The tile that was taken back in the view of the picks with the focus on it, and its place then.
     const takenBack = useRef<{ id: number; at: number } | null>(null);
+    // Whether the next games were asked for by a press whose answer is still to be seen.
+    const askedForMore = useRef(false);
+    const moreFailed = useRef<HTMLDivElement>(null);
     const picked = new Set(view.picks.map((game) => game.id));
     const owned = new Set(view.owned);
     const wishlisted = new Set(view.wishlisted);
@@ -70,6 +73,25 @@ export function GamePicker({ holder, view }: { holder: ImportHolder; view: Impor
     if (onlyPicks && view.picks.length === 0) setOnlyPicks(false);
     const failed = search.phase.name === "Failed" || search.more.name === "Failed";
     const popularFailed = view.popularFailed;
+
+    // The failure takes the place of the button that was pressed, and is taller than it, so the bar would cover its
+    // lower part and Try again. The root's scroll padding keeps it clear of the bar.
+    useEffect(() => {
+        if (search.more.name !== "Failed" || !askedForMore.current) return;
+        askedForMore.current = false;
+        moreFailed.current?.scrollIntoView?.({ block: "nearest" });
+    }, [search.more.name]);
+
+    // So does a search's last word, that it failed or found nothing: it comes under the field, where on a phone the bar
+    // stands. Only as it comes, so that returning to the page does not move it.
+    const lastPhase = useRef(search.phase.name);
+    useEffect(() => {
+        const phase = search.phase.name;
+        if (phase !== lastPhase.current && (phase === "Failed" || phase === "Empty")) {
+            content.current?.querySelector(".bd-import-missing")?.scrollIntoView?.({ block: "nearest" });
+        }
+        lastPhase.current = phase;
+    }, [search.phase.name]);
 
     useEffect(() => {
         if (asked > 0) alert.current?.focus();
@@ -189,13 +211,24 @@ export function GamePicker({ holder, view }: { holder: ImportHolder; view: Impor
                         )}
                         {grid(search.games)}
                         {search.more.name === "Failed" ? (
-                            <FailedSection error={search.moreError} onRetry={() => holder.search.retry()} />
+                            <div ref={moreFailed}>
+                                <FailedSection
+                                    error={search.moreError}
+                                    onRetry={() => {
+                                        askedForMore.current = true;
+                                        holder.search.retry();
+                                    }}
+                                />
+                            </div>
                         ) : (
                             !search.complete && (
                                 <div className="bd-import-more">
                                     <Button
                                         busy={search.more.name === "Loading"}
-                                        onClick={() => holder.search.loadMore()}
+                                        onClick={() => {
+                                            askedForMore.current = true;
+                                            holder.search.loadMore();
+                                        }}
                                     >
                                         {words.loadMore}
                                     </Button>

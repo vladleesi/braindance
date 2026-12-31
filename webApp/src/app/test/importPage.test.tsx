@@ -2,8 +2,8 @@
 
 import { act, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { LoadStatus, SearchPhase } from "braindance";
-import { describe, expect, it } from "vitest";
+import { LoadStatus, MoreKind, SearchPhase } from "braindance";
+import { describe, expect, it, vi } from "vitest";
 import { authStrings } from "../components/auth/authStrings";
 import { importStrings as words } from "../components/import/importStrings";
 import { libraryStrings } from "../components/library/libraryStrings";
@@ -278,6 +278,50 @@ describe("Picking by cover", () => {
         expect(screen.queryByRole("button", { name: words.loadMore })).toBeNull();
         await userEvent.click(within(screen.getByRole("alert")).getByRole("button", { name: strings.tryAgain }));
         expect(search.retry).toHaveBeenCalledOnce();
+    });
+
+    it("brings the failure of a press on Load more into view, where the bar would cover it", async () => {
+        const scrolled = vi.fn();
+        Element.prototype.scrollIntoView = function (this: Element, to?: boolean | ScrollIntoViewOptions) {
+            scrolled(this.textContent, to);
+        };
+        try {
+            const { found } = await open({ step: "Pick", platform: "Steam" });
+            const results = (more: MoreKind) =>
+                searchView("hades", SearchPhase.Results, [hades], { complete: false, more });
+            act(() => found.set(results(MoreKind.Available)));
+            await userEvent.click(button(words.loadMore));
+            expect(scrolled).not.toHaveBeenCalled();
+            act(() => found.set(results(MoreKind.Failed)));
+            expect(scrolled).toHaveBeenCalledWith(expect.stringContaining(strings.tryAgain), { block: "nearest" });
+            // And again for the failure of a second try.
+            await userEvent.click(button(strings.tryAgain));
+            act(() => found.set(results(MoreKind.Loading)));
+            act(() => found.set(results(MoreKind.Failed)));
+            expect(scrolled).toHaveBeenCalledTimes(2);
+        } finally {
+            Reflect.deleteProperty(Element.prototype, "scrollIntoView");
+        }
+    });
+
+    it("brings a search's failure and its empty answer into view as they come, not as the page does", async () => {
+        const scrolled = vi.fn();
+        Element.prototype.scrollIntoView = function (this: Element) {
+            scrolled(this.querySelector("h2")?.textContent);
+        };
+        try {
+            const { found } = await open({ step: "Pick", platform: "Steam" });
+            expect(scrolled).not.toHaveBeenCalled();
+            act(() => found.set(searchView("zel", SearchPhase.Loading, [])));
+            act(() => found.set(searchView("zel", SearchPhase.Failed, [])));
+            expect(scrolled).toHaveBeenLastCalledWith(words.searchFailed);
+            act(() => found.set(searchView("zelq", SearchPhase.Loading, [])));
+            act(() => found.set(searchView("zelq", SearchPhase.Empty, [])));
+            expect(scrolled).toHaveBeenLastCalledWith(words.noGame("zelq"));
+            expect(scrolled).toHaveBeenCalledTimes(2);
+        } finally {
+            Reflect.deleteProperty(Element.prototype, "scrollIntoView");
+        }
     });
 
     it("calls the games of all time popular games, not the platform's, when that list did not come", async () => {
