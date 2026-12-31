@@ -94,7 +94,8 @@ internal suspend fun LibraryRepository.page(
     status: LibraryStatus? = null,
     query: String? = null,
     cursor: String? = null,
-): LibraryRead<LibraryPage<ShelfEntry>> = shelf(ShelfRequest(wishlist, status, sort, query, cursor))
+    shown: Int = 0,
+): LibraryRead<LibraryPage<ShelfEntry>> = shelf(ShelfRequest(wishlist, status, sort, query, cursor, shown))
 
 internal fun <T> LibraryRead<T>.value(): T = (this as LibraryRead.Value).value
 

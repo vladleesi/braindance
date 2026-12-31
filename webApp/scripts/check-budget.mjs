@@ -22,8 +22,14 @@ const LIMITS = {
     // 531.0 KB to 551.5 KB, and the game details change needs room beside them. Raised to 557 KB on 2026-12-23, with
     // the owner's approval: signing out at once, with the pending-revoke marker that keeps a browser signed out after a
     // failed revoke and the retries that send it again, took it to 556.5 KB (569,843 bytes against the 569,344 of 556
-    // KB), after about 650 bytes of savings that change no behaviour.
-    initial: 557 * KB,
+    // KB), after about 650 bytes of savings that change no behaviour. Raised to 561 KB on 2026-12-29, with the owner's
+    // approval: the import of many games, with its view model, saver and facade, took it from 547.4 KB to 561.0 KB.
+    // Raised to 562 KB on 2026-12-30, with the owner's approval: the import's handling of a lost session, a retry after
+    // a stop, another account and pages left open took it past 561 KB. Raised to 564 KB on 2026-12-30, with the owner's
+    // approval: the import's handling of what overlaps it and of what its result can claim took it to just over 563 KB.
+    // Raised to 565 KB on 2026-12-30, with the owner's approval: the import page's shared code together with the shared
+    // tab head took it to 564.1 KB.
+    initial: 565 * KB,
     initialTarget: 400 * KB,
     // P2: the Kotlin part of the bundle. Raised from 350 KB to 390 KB for the 0.40.0 library, with the owner's
     // approval: after trimming, the chunk measured 384.0 KB (347.7 KB without the library), so the excess of 34.0 KB was
@@ -31,8 +37,13 @@ const LIMITS = {
     // the chunk from 389.7 KB to 410.1 KB, and the game details change needs room beside them. Raised to 416 KB on
     // 2026-12-23, with the owner's approval: signing out at once, with the pending-revoke marker and its retries, took
     // it to 414.8 KB (424,715 bytes against the 423,936 of 414 KB), after about 650 bytes of savings that change no
-    // behaviour.
-    kotlin: 416 * KB,
+    // behaviour. Raised to 420 KB on 2026-12-29, with the owner's approval: the import's view model, saver and facade
+    // took it from 406.1 KB to 419.6 KB. Raised to 421 KB on 2026-12-30, with the owner's approval: the import's
+    // checks of what the server answers and of what a review read took it to 420.4 KB. Raised to 422 KB on 2026-12-30,
+    // with the owner's approval: its handling of what overlaps it and of what its result can claim took it to 421.6 KB.
+    // Raised to 423 KB on 2026-12-30, with the owner's approval: taking only the overview's validator for a change,
+    // reading the counts again after one and telling each batch of an import apart took it to 422.2 KB.
+    kotlin: 423 * KB,
     // P3: each page chunk loaded later, and all CSS.
     lazyChunk: 50 * KB,
     css: 40 * KB,

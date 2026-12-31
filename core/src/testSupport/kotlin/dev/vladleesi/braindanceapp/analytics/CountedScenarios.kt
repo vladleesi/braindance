@@ -9,15 +9,29 @@ import dev.vladleesi.braindanceapp.data.auth.MemoryTokenStore
 import dev.vladleesi.braindanceapp.data.auth.NativeProvider
 import dev.vladleesi.braindanceapp.data.auth.ProviderCredential
 import dev.vladleesi.braindanceapp.data.auth.SessionManager
+import dev.vladleesi.braindanceapp.data.auth.TokenResponse
 import dev.vladleesi.braindanceapp.data.games.GameSearchRepo
 import dev.vladleesi.braindanceapp.data.games.GamesRemote
+import dev.vladleesi.braindanceapp.data.library.LibraryRemote
 import dev.vladleesi.braindanceapp.data.library.LibraryStatus
+import dev.vladleesi.braindanceapp.data.library.RemoteLibraryRepository
+import dev.vladleesi.braindanceapp.data.profile.ProfileRemote
 import dev.vladleesi.braindanceapp.testing.TEST_SIGN_UP_KEY
 import dev.vladleesi.braindanceapp.testing.mockBackendClient
 import dev.vladleesi.braindanceapp.testing.respondJson
+import dev.vladleesi.braindanceapp.ui.library.ImportPlatform
+import dev.vladleesi.braindanceapp.ui.library.ImportRemotes
+import dev.vladleesi.braindanceapp.ui.library.ImportViewModel
 import dev.vladleesi.braindanceapp.ui.search.GameSearchViewModel
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.content.TextContent
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.TestDispatcher
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import kotlin.test.assertEquals
 
 /**
@@ -57,6 +71,11 @@ sealed interface CountedAction {
 
     /** Makes the list that was made last public. */
     data object MakeListPublic : CountedAction
+
+    /** Picks [games] games by their covers and imports them. */
+    data class Import(
+        val games: Int,
+    ) : CountedAction
 }
 
 /** The actions in order, and the events a player's visit counting must receive for them, as name and parameters. */
@@ -153,6 +172,11 @@ val countedScenarios: List<CountedScenario> =
             expected = listOf(signedUp("email"), listCreated, listMadePublic),
         ),
         CountedScenario(
+            name = "Import three picked games",
+            actions = listOf(CountedAction.Import(games = 3)),
+            expected = listOf("library_import" to mapOf("import_source" to "picks", "games" to "1-9")),
+        ),
+        CountedScenario(
             name = "Sign up with Google, add a game, create a list",
             actions =
                 listOf(
@@ -165,8 +189,9 @@ val countedScenarios: List<CountedScenario> =
     )
 
 /**
- * A place that performs [CountedAction]s through its own real code and counts into [analytics]. Search and sign-in are
- * the same shared code everywhere, so they are performed here, over a mock backend on [dispatcher]. The library is not:
+ * A place that performs [CountedAction]s through its own real code and counts into [analytics]. Search, sign-in and
+ * import are the same shared code everywhere, so they are performed here, over a mock backend on [dispatcher]. The
+ * library is not:
  * the web counts from its in-memory library and the phones from the sync of the offline one, so each path says how it
  * adds a game, makes a list and makes it public, and lets time pass for the answers.
  */
@@ -210,6 +235,7 @@ abstract class CountedPath(
             CountedAction.UndoLast -> undoLast()
             CountedAction.CreateList -> createList()
             CountedAction.MakeListPublic -> makeListPublic()
+            is CountedAction.Import -> import(action.games)
         }
         letAnswersArrive()
     }
@@ -250,11 +276,66 @@ abstract class CountedPath(
         }
     }
 
+    private suspend fun import(games: Int) {
+        val client =
+            mockBackendClient(dispatcher) { request ->
+                when (request.url.encodedPath.trimStart('/')) {
+                    "v1/games/popular" ->
+                        respondJson(
+                            (0 until games).joinToString(",", "[", "]") { card(it) },
+                        )
+                    "v1/me/library/imports" -> respondJson(IMPORTS_OPEN)
+                    "v1/me/library/imports/games" -> {
+                        // The answer names the import it was asked about.
+                        val sent = Json.parseToJsonElement((request.body as TextContent).text).jsonObject
+                        respondJson(imported(games, sent.getValue("import_id").jsonPrimitive.content))
+                    }
+                    else -> respondJson("{}", HttpStatusCode.NotFound)
+                }
+            }
+        val sessions = SessionManager(AuthRemote(client), MemoryTokenStore())
+        sessions.signedIn(TokenResponse(accessToken = "a", expiresIn = 900, sessionId = "s", userId = "u"))
+        val scope = CoroutineScope(dispatcher + SupervisorJob())
+        val remote = LibraryRemote(client)
+        val library =
+            RemoteLibraryRepository(remote, sessions.state, sessions::endSessionOf, scope, analytics = noAnalytics)
+        val search = GameSearchViewModel(GameSearchRepo(GamesRemote(client)), analytics = noAnalytics)
+        val remotes = ImportRemotes(remote, GamesRemote(client), ProfileRemote(client))
+        val viewModel = ImportViewModel(library, remotes, search, sessions, analytics)
+        viewModel.load()
+        // The account is known before anything is picked for it.
+        letAnswersArrive()
+        viewModel.choosePlatform(ImportPlatform.Steam)
+        letAnswersArrive()
+        (1..games).forEach(viewModel::toggle)
+        viewModel.next()
+        viewModel.answer(LibraryStatus.Backlog)
+        viewModel.next()
+        letAnswersArrive()
+        viewModel.startImport()
+        letAnswersArrive()
+        library.close()
+        scope.cancel()
+    }
+
+    private fun imported(
+        games: Int,
+        importId: String,
+    ): String {
+        val results = (1..games).joinToString(",") { """{"igdb_game_id":$it,"result":"added","status":"backlog"}""" }
+        return """{"import":{"id":"$importId","source":"picks","created_at":"$NOW",""" +
+            """"added":$games,"moved":0,"updated":0},"results":[$results]}"""
+    }
+
     private fun card(index: Int) = """{"id":${index + 1},"name":"Game $index","first_release_date":1500000000}"""
 
     private companion object {
         const val NEW_ACCOUNT =
             """{"access_token":"a","expires_in":900,"session_id":"s","user_id":"u","new_user":true}"""
         const val NONCE = """{"nonce":"n","expires_in":300}"""
+        const val NOW = "2026-12-29T10:00:00Z"
+        const val IMPORTS_OPEN =
+            """{"now":"$NOW","open":true,"limits":{"rows_per_request":100,"rows_per_day":10000,""" +
+                """"imports_per_day":50},"sources":{"steam":{"available":false,"connected":false}},"recent":[]}"""
     }
 }

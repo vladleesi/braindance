@@ -58,6 +58,7 @@ export const settingsStrings = {
     /** The running head of Settings and of each of its parts on a computer, and of the phone's list of parts. */
     kicker: settingsKicker,
     sections: "Settings sections",
+    importGamesDetail: "Add the games you already have",
     account: accountTitle,
     publicProfile: settingsPublicProfile,
     publicProfileDetail: settingsPublicProfileDetail,

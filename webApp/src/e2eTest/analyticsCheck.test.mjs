@@ -22,7 +22,18 @@ const view = (path, more = {}) => ({
 it("reads every event and value of docs/analytics.md", () => {
     assert.deepEqual(
         [...contract.keys()],
-        ["page_view", "sign_up", "login", "search", "library_add", "list_create", "make_public", "share", "open_link"],
+        [
+            "page_view",
+            "sign_up",
+            "login",
+            "search",
+            "library_add",
+            "library_import",
+            "list_create",
+            "make_public",
+            "share",
+            "open_link",
+        ],
     );
     assert.deepEqual([...contract.get("search").get("results")], ["0", "1-9", "10+"]);
     assert.deepEqual([...contract.get("make_public").get("content_type")], ["profile", "list"]);

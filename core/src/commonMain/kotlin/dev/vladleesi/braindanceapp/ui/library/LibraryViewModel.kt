@@ -16,11 +16,13 @@ import dev.vladleesi.braindanceapp.navigation.routes.LibrarySection
 import dev.vladleesi.braindanceapp.ui.common.PagerState
 import dev.vladleesi.braindanceapp.ui.common.ScreenViewModel
 import dev.vladleesi.braindanceapp.ui.common.mapItems
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 
@@ -40,8 +42,8 @@ class LibraryViewModel(
     private val shelf: Shelf? = shelfOf(section)
     private val pager: LibraryPager<ShelfEntry>? =
         shelf?.let { source ->
-            LibraryPager(viewModelScope, defaultSort(section), ShelfEntry::gameId) { sort, query, cursor ->
-                repository.shelf(ShelfRequest(source.wishlist, source.status, sort, query, cursor))
+            LibraryPager(viewModelScope, defaultSort(section), ShelfEntry::gameId) { sort, query, cursor, shown ->
+                repository.shelf(ShelfRequest(source.wishlist, source.status, sort, query, cursor, shown))
             }
         }
     private val summaryFailed = MutableStateFlow(false)
@@ -55,6 +57,9 @@ class LibraryViewModel(
 
     /** Whether the next [revalidate] is the first show's, which follows the load that has just read everything. */
     private var justLoaded = false
+
+    /** Whether the page left the screen. One that did only remembers that it is old, and reads when shown again. */
+    private var hidden = false
 
     /** The revision of the memory when the page was last read, so a reload happens only after something changed. */
     private var pageRevision = 0L
@@ -95,6 +100,9 @@ class LibraryViewModel(
 
     override fun onLoad() {
         viewModelScope.launch { repository.account.collect(::follow) }
+        viewModelScope.launch {
+            repository.onImported { if (!hidden) reloadEverything(background = true).joinAll() }
+        }
     }
 
     override fun onRefresh() {
@@ -118,19 +126,22 @@ class LibraryViewModel(
                     loadedFor = account.userId
                     servedUser = account.userId
                     pager?.reset(keepInputs = keep)
+                    summaryFailed.value = false
                     justLoaded = !shown
-                    reloadEverything(background = false)
+                    // A page that left the screen reads when it is shown again.
+                    if (!hidden) reloadEverything(background = false)
                 }
         }
     }
 
     /**
-     * Reads the overview again, asking whether it changed, and the first page when a change was confirmed since it was
-     * read. A page that is already showing stays until the new one arrives. The first show's call does nothing when
-     * the load that came before it has just asked. A load that came after a show, such as a late sign-in or another
-     * account, is checked by the next call.
+     * Reads the overview again, asking whether it changed, and the first page when the page is behind. A page that is
+     * already showing stays until the new one arrives. The first show's call does nothing when the load that came
+     * before it has just asked. A load that came after a show, such as a late sign-in or another account, is checked by
+     * the next call.
      */
     fun revalidate() {
+        hidden = false
         val loadJustAsked = justLoaded
         justLoaded = false
         shown = true
@@ -139,17 +150,42 @@ class LibraryViewModel(
         reloadEverything(background = true)
     }
 
-    private fun reloadEverything(background: Boolean) {
-        if (repository.account.value !is AuthState.SignedIn) return
+    /** The page left the screen. [revalidate] says that it is back. */
+    fun hide() {
+        hidden = true
+    }
+
+    private fun reloadEverything(background: Boolean): List<Job> {
+        if (repository.account.value !is AuthState.SignedIn) return emptyList()
+        val shelfRead = readShelf(background)
+        return listOfNotNull(readSummary(withShelf = shelfRead != null), shelfRead)
+    }
+
+    /**
+     * Reads the overview. Where it tells of changes, reads the games after it when it finds the page behind, unless
+     * they were asked for together with it ([withShelf]), which reads the same library.
+     */
+    private fun readSummary(withShelf: Boolean): Job =
         viewModelScope.launch {
             val read = repository.refreshSummary()
             summaryFailed.value = read is LibraryRead.Failed
+            if (!repository.summaryTellsOfChanges) return@launch
+            val revision = repository.memory.value.revision
+            if (withShelf) {
+                // Only an overview that answered, and that nothing overtook, says how new the games asked with it are.
+                if (read is LibraryRead.Value) pageRevision = revision
+            } else if (!hidden && revision != pageRevision) {
+                readShelf(background = true)?.join()
+            }
         }
-        val shelfPager = pager ?: return
+
+    private fun readShelf(background: Boolean): Job? {
+        val shelfPager = pager ?: return null
         val revision = repository.memory.value.revision
-        if (background && revision == pageRevision) return
+        val behind = background && shelfPager.active && !shelfPager.failed
+        if (behind && revision == pageRevision) return null
         pageRevision = revision
-        if (background) shelfPager.reload() else shelfPager.start()
+        return if (behind) shelfPager.reload() else shelfPager.start()
     }
 
     /** Makes a list, as the New list button does, or says what is wrong with the name or description. */
@@ -174,14 +210,8 @@ class LibraryViewModel(
     /** Loads again what failed, and reads the stored session again when it could not be read. */
     fun retry() {
         if (repository.accountUnreadable.value) repository.retryAccount()
-        val failed = summaryFailed.value
-        if (failed) {
-            viewModelScope.launch {
-                val read = repository.refreshSummary()
-                summaryFailed.value = read is LibraryRead.Failed
-            }
-        }
-        pager?.retry()
+        val withShelf = pager?.retry() == true
+        if (summaryFailed.value) readSummary(withShelf)
     }
 
     private fun initialState() =
@@ -223,5 +253,19 @@ class LibraryViewModel(
         /** The collection starts with what was added last. The wishlist starts with what releases soonest. */
         fun defaultSort(section: LibrarySection): LibrarySort =
             if (section == LibrarySection.Wishlist) LibrarySort.Release else LibrarySort.Added
+    }
+}
+
+/**
+ * Calls [read] after a batch of an import, so that a page left open reads again, and waits for it. The batches that
+ * come meanwhile are read together once it is done.
+ */
+internal suspend fun LibraryRepository.onImported(read: suspend () -> Unit) {
+    var seen = memory.value.importRevision
+    memory.collect { memory ->
+        if (memory.importRevision != seen) {
+            seen = memory.importRevision
+            read()
+        }
     }
 }

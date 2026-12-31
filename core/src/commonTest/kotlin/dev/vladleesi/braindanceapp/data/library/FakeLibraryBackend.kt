@@ -9,6 +9,7 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.TextContent
 import io.ktor.http.headersOf
+import io.ktor.http.isSuccess
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.io.IOException
@@ -58,6 +59,9 @@ class FakeLibraryBackend(
     /** What all lists may hold together, as the overview says: set another number to tell the limits apart. */
     var listGamesTotal = 5000
 
+    /** While false, the overview comes without a validator, as behind a proxy that drops the header. */
+    var overviewHasValidator = true
+
     /** Called first for every request. A non-null answer replaces the fake's own. */
     var intercept: (Seen) -> Reply? = { null }
 
@@ -69,6 +73,8 @@ class FakeLibraryBackend(
      * handled by then, so the server already shows its effect while the client still waits.
      */
     val answerGates = mutableMapOf<String, CompletableDeferred<Unit>>()
+
+    /** The validator of the overview. Every write moves it, as the server's `library_seq` does. */
     var etag = 1
 
     /**
@@ -105,6 +111,7 @@ class FakeLibraryBackend(
                     } catch (error: LostAnswer) {
                         throw IOException("The answer was lost", error)
                     }
+                if (call.method != "GET" && reply.status.isSuccess()) etag += 1
                 loseAnswerOnce.firstOrNull { call.toString().startsWith(it) }?.let {
                     loseAnswerOnce.remove(it)
                     throw IOException("The answer was lost")
@@ -154,6 +161,7 @@ class FakeLibraryBackend(
         status: String,
     ) {
         write(gameId, status, JsonObject(emptyMap()))
+        etag += 1
     }
 
     /**
@@ -165,6 +173,7 @@ class FakeLibraryBackend(
         fields.remove(gameId)
         lastVersion += 1
         versions[gameId] = lastVersion
+        etag += 1
     }
 
     /** Another device changes the list: each field given is set, and a change takes the next version. */
@@ -180,6 +189,7 @@ class FakeLibraryBackend(
             description?.let { list["description"] = it }
             isPublic?.let { list["public"] = it.toString() }
         }
+        etag += 1
     }
 
     /** The version of the list now. */
@@ -256,25 +266,48 @@ class FakeLibraryBackend(
             """"updated_at":"2026-12-01T00:00:00Z"$extra}"""
     }
 
+    private class Page<T>(
+        val items: List<T>,
+        /** The `next_cursor` of the answer, as JSON. */
+        val next: String,
+    )
+
+    /**
+     * The part of [rows] that `limit` and `cursor` ask for, as the server pages: 50 without a limit, and a cursor that
+     * any other limit can continue from.
+     */
+    private fun <T> pageOf(
+        rows: List<T>,
+        params: Map<String, String>,
+    ): Page<T> {
+        val from = params["cursor"]?.toInt() ?: 0
+        val until = from + (params["limit"]?.toInt() ?: SERVER_PAGE_SIZE)
+        val next = if (until < rows.size) "\"$until\"" else "null"
+        return Page(rows.drop(from).take(until - from), next)
+    }
+
+    private fun parameters(query: String): Map<String, String> =
+        query
+            .split('&')
+            .filter { '=' in it }
+            .associate { it.substringBefore('=') to it.substringAfter('=') }
+
     private fun shelf(query: String): Reply {
-        val params =
-            query
-                .split('&')
-                .filter { '=' in it }
-                .associate { it.substringBefore('=') to it.substringAfter('=') }
+        val params = parameters(query)
         val wishlist = params["shelf"] == "wishlist"
         val status = params["status"]
         val matching =
             statuses.entries
                 .filter { (it.value == "wishlist") == wishlist && (status == null || it.value == status) }
                 .sortedBy { it.key }
+        val page = pageOf(matching, params)
         val items =
-            matching.joinToString(",") { (gameId, shown) ->
+            page.items.joinToString(",") { (gameId, shown) ->
                 val added = shelfAddedAt[gameId] ?: SERVER_ADDED_AT
                 """{"igdb_game_id":$gameId,"status":"$shown","added_at":"$added","version":1,""" +
                     """"game":{"name":"Game $gameId","adult":false}}"""
             }
-        return Reply(HttpStatusCode.OK, """{"items":[$items],"total":${matching.size},"next_cursor":null}""")
+        return Reply(HttpStatusCode.OK, """{"items":[$items],"total":${matching.size},"next_cursor":${page.next}}""")
     }
 
     /** Answers 404 for a missing entry before it looks at `If-Match`, as the backend's `LibraryStore.remove` does. */
@@ -322,7 +355,7 @@ class FakeLibraryBackend(
                 """"backlog":${counts["backlog"]},"paused":${counts["paused"]},"dropped":${counts["dropped"]}},""" +
                 """"wishlist":${statuses.values.count { it == "wishlist" }},"lists":[$shown],""" +
                 """"limits":{"games":5000,"lists":50,"games_per_list":500,"list_games_total":$listGamesTotal}}""",
-            mapOf(HttpHeaders.ETag to "\"s$etag\""),
+            if (overviewHasValidator) mapOf(HttpHeaders.ETag to "\"s$etag\"") else emptyMap(),
         )
     }
 
@@ -367,8 +400,9 @@ class FakeLibraryBackend(
                 Reply(HttpStatusCode.NoContent, "")
             }
             parts.size == 5 && call.method == "GET" -> {
+                val page = pageOf(members[listId].orEmpty().sorted(), parameters(call.query))
                 val items =
-                    members[listId].orEmpty().sorted().joinToString(",") { gameId ->
+                    page.items.joinToString(",") { gameId ->
                         val shown = statuses[gameId]?.let { "\"$it\"" } ?: "null"
                         val added = listAddedAt[listId!! to gameId] ?: SERVER_ADDED_AT
                         """{"igdb_game_id":$gameId,"added_at":"$added","library_status":$shown,""" +
@@ -378,7 +412,7 @@ class FakeLibraryBackend(
                     HttpStatusCode.OK,
                     """{"list":${listJson(
                         listId!!,
-                    )},"items":[$items],"total":${members[listId].orEmpty().size},"next_cursor":null}""",
+                    )},"items":[$items],"total":${members[listId].orEmpty().size},"next_cursor":${page.next}}""",
                 )
             }
             parts.size == 5 && call.method == "POST" -> {
@@ -428,6 +462,9 @@ class FakeLibraryBackend(
     companion object {
         /** The server's own shape: the day a game was added, 23:30 UTC, with the six fraction digits it writes. */
         const val SERVER_ADDED_AT = "2026-12-14T23:30:00.123456Z"
+
+        /** How many games the server puts on a page that asks for no number. */
+        private const val SERVER_PAGE_SIZE = 50
 
         /** More requests than any test needs. A repository that keeps sending past it is looping. */
         const val REQUEST_CAP = 60

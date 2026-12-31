@@ -29,6 +29,12 @@ interface LibraryRepository {
      */
     val accountUnreadable: StateFlow<Boolean>
     val memory: StateFlow<LibraryMemory>
+
+    /**
+     * Whether pages learn from [refreshSummary] that they are behind, as on the web, where only the overview says so.
+     * Phones learn it from their store as it syncs, and their pages keep their place.
+     */
+    val summaryTellsOfChanges: Boolean
     val notice: StateFlow<LibraryNotice?>
 
     /** Reads the stored session again after it could not be read. */

@@ -19,6 +19,7 @@ import dev.vladleesi.braindanceapp.data.library.LibraryRead
 import dev.vladleesi.braindanceapp.data.library.LibraryReadFailure
 import dev.vladleesi.braindanceapp.data.library.LibraryRemote
 import dev.vladleesi.braindanceapp.data.library.LibraryRepository
+import dev.vladleesi.braindanceapp.data.library.LibraryRules
 import dev.vladleesi.braindanceapp.data.library.LibraryStatus
 import dev.vladleesi.braindanceapp.data.library.LibrarySummary
 import dev.vladleesi.braindanceapp.data.library.ListGameKey
@@ -253,6 +254,7 @@ internal class OfflineLibraryRepository(
     override val pending: StateFlow<Int> = mutablePending.asStateFlow()
     override val lost: StateFlow<LostChanges> = mutableLost.asStateFlow()
     override val accountUnreadable: StateFlow<Boolean> get() = unreadable.asStateFlow()
+    override val summaryTellsOfChanges get() = false
 
     /**
      * The sync's status with the count of what waits now. The controller counts when a run fails, which a change made
@@ -994,7 +996,7 @@ internal class OfflineLibraryRepository(
 
     override suspend fun shelf(request: ShelfRequest): LibraryRead<LibraryPage<ShelfEntry>> =
         read { reads, readSequence ->
-            val page = reads.shelfPage(request, PAGE_SIZE, readSequence)
+            val page = reads.shelfPage(request, LibraryRules.pageSize(request.shown), readSequence)
             LibraryPage(page.items, page.total, page.nextCursor)
         }
 
@@ -1003,7 +1005,8 @@ internal class OfflineLibraryRepository(
         val read =
             read { reads, readSequence ->
                 val header = reads.listHeader(request.listId)
-                val page = if (header == null) null else reads.listPage(request, PAGE_SIZE, readSequence)
+                val size = LibraryRules.pageSize(request.shown)
+                val page = if (header == null) null else reads.listPage(request, size, readSequence)
                 header to page
             }
         return when (read) {
@@ -1596,7 +1599,6 @@ internal class OfflineLibraryRepository(
     }
 
     private companion object {
-        const val PAGE_SIZE = 48
         const val KNOWN_REFRESH_LIMIT = 200
         const val HINT_LIMIT = 32
         val SUMMARY_DEBOUNCE = 50.milliseconds

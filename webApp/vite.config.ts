@@ -57,6 +57,15 @@ export default defineConfig({
                         // first download and a lazy page import is split into a chunk of its own, which Home then
                         // waits for as well.
                         { name: "app", tags: ["$initial"], priority: 0 },
+                        // Style files that one journey loads together go out as one, which compresses better than
+                        // many small files and keeps all CSS within its budget. A page may load rules it does not
+                        // use, and rules of one group arrive in the build's order, so none may override another.
+                        ...[
+                            ["game-styles", /[\\/](detail|gameHero|media)\.css$/],
+                            ["browse-styles", /[\\/](lastScene|planned|comingSoon|discover)\.css$/],
+                            ["form-styles", /[\\/](formControls|auth|settings)\.css$/],
+                            ["library-styles", /[\\/](library|profile)\.css$/],
+                        ].map(([name, test]) => ({ name: name as string, test: test as RegExp, priority: 4 })),
                     ],
                 },
             },
@@ -156,6 +165,7 @@ function notFoundPages(): Plugin {
         "/releases",
         "/news",
         "/library",
+        "/library/import",
         "/library/playing",
         "/library/completed",
         "/library/backlog",

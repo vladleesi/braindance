@@ -44,6 +44,19 @@ class AnalyticsEventTest {
     }
 
     @Test
+    fun anImportSaysWhereItCameFromAndOnlyRoughlyHowManyGamesItHad() {
+        val ranges =
+            mapOf(1 to "1-9", 9 to "1-9", 10 to "10-99", 99 to "10-99", 100 to "100-999", 999 to "100-999")
+        for ((games, spelling) in ranges + (1_000 to "1000+")) {
+            assertEquals(
+                "library_import" to mapOf("import_source" to "picks", "games" to spelling),
+                AnalyticsEvent.LibraryImport("picks", games).pair(),
+                "$games games",
+            )
+        }
+    }
+
+    @Test
     fun aSearchReportsOnlyHowManyResultsInThreeRanges() {
         val ranges = mapOf(-1 to "0", 0 to "0", 1 to "1-9", 9 to "1-9", 10 to "10+", 20 to "10+", 1_000 to "10+")
         for ((count, spelling) in ranges) {
@@ -133,6 +146,7 @@ class AnalyticsEventTest {
                 AnalyticsEvent.OpenLink(LinkDestination.Discord),
                 AnalyticsEvent.ListCreate(),
                 AnalyticsEvent.MakePublic(PublicContent.List),
+                AnalyticsEvent.LibraryImport("picks", 1),
             )
         assertEquals(
             listOf(
@@ -144,6 +158,7 @@ class AnalyticsEventTest {
                 "open_link",
                 "list_create",
                 "make_public",
+                "library_import",
             ),
             events.map { it.name },
         )

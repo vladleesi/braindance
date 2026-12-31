@@ -72,6 +72,10 @@
 - Write code comments and KDoc as the code-style section of `docs/development.md` describes. In all project prose,
   join sentences with a period or a conjunction instead of a semicolon.
 - Apply the naming rule above with the examples in the code-style section of `docs/development.md`.
+- Name an API route `/v1/`, then the thing in the plural, then a short name for the group of them it answers, in
+  lowercase with hyphens, as in `/v1/games/top-of-year`. What belongs to the signed-in account is under `/v1/me/`.
+  Filters, sorting and paging are query parameters and stay out of the name, as in `/v1/games/popular?platform=pc`. New
+  lists page with `cursor` and `limit`. `pageSize` stays on the older game routes, because published apps send it.
 - Keep the mock API in sync with the real API. When the client's API use or the API's behavior changes, update
   `docs/openapi.json`, the client models and `ApiConfig`, and the fixtures in `core/src/apiFixtures` in the
   same change. Fixtures must match the contract's endpoints, fields, and status codes; `ApiContractTest` checks the

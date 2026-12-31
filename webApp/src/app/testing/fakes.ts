@@ -82,6 +82,7 @@ export { accountInfo, accountView, deviceRow, methodRow, methodRows, panelView, 
 
 import { type Preferences, ThemeKind, type ThemeView } from "../bridge/preferences";
 import type { RouteTable } from "../router/router";
+import { type FakeImport, fakeImport } from "./importFakes";
 import { type FakeLibrary, type FakeLibraryList, fakeGameLibrary, fakeLibraryParts } from "./libraryFakes";
 import { type FakeProfileSettings, type FakeUser, fakeProfileParts } from "./profileFakes";
 
@@ -132,6 +133,7 @@ const fixed: Record<string, PageKind> = {
     "/library/dropped": PageKind.Library,
     "/library/wishlist": PageKind.Library,
     "/library/lists": PageKind.Library,
+    "/library/import": PageKind.LibraryImport,
     "/settings": PageKind.Settings,
     "/settings/profile": PageKind.Settings,
     "/settings/security": PageKind.Settings,
@@ -166,7 +168,7 @@ export class FakeRoutes implements RouteTable {
                 const part = /^\/settings\/([a-z]+)$/.exec(path)?.[1];
                 return pageRef(kind, null, part ? { settings: part.charAt(0).toUpperCase() + part.slice(1) } : {});
             }
-            const part = /^\/library\/([a-z]+)$/.exec(path)?.[1];
+            const part = kind === PageKind.Library ? /^\/library\/([a-z]+)$/.exec(path)?.[1] : undefined;
             const section = part
                 ? LibrarySection.valueOf(part.charAt(0).toUpperCase() + part.slice(1))
                 : LibrarySection.All;
@@ -236,6 +238,7 @@ export class FakeRoutes implements RouteTable {
     releases = () => "/releases";
     news = () => "/news";
     library = () => "/library";
+    libraryImport = () => "/library/import";
     librarySection = (section: { name: string }) =>
         section.name === "All" ? "/library" : `/library/${section.name.toLowerCase()}`;
     libraryList = (id: string) => `/lists/${id}`;
@@ -885,6 +888,7 @@ export interface FakeApp {
     /** The About pages opened so far. A test sets the video on one, as Kotlin does when the answer arrives. */
     abouts: FakeAbout[];
     games: FakeGame[];
+    gameImport: FakeImport;
     giveawayPages: FakeGiveaway[];
     eventPages: FakeEvent[];
     signIns: FakeSignIn[];
@@ -931,6 +935,7 @@ export function fakeApp(): FakeApp {
     const signIns: FakeSignIn[] = [];
     const accounts: FakeAccount[] = [];
     const library = fakeLibraryParts();
+    const gameImport = fakeImport(searchView(""));
     const profile = fakeProfileParts();
     // Where the account menu's profile row goes: null until Kotlin knows the username.
     const ownProfile = new FakeObservable<string | null>(null);
@@ -946,6 +951,7 @@ export function fakeApp(): FakeApp {
         routes: new FakeRoutes(),
         session: { state: session, signOut },
         analytics,
+        gameImport: gameImport.holder,
         search: { state: searchState, maxLength: 128, ...searchCalls, loadMore: vi.fn(), retry: vi.fn() },
         links: {
             repository: "https://github.com/example/braindance",
@@ -1088,6 +1094,7 @@ export function fakeApp(): FakeApp {
         lists,
         eventLists,
         abouts,
+        gameImport,
         games,
         giveawayPages,
         eventPages,

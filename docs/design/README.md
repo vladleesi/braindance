@@ -56,6 +56,11 @@ carousel's current item (use a 2 dp outline in the text color).
 Neutrals do the work. Cyan alone is reserved for the keyboard focus ring (`focus`). Read colors through
 `ui/style/Colors.kt` and pass them into draw code; do not hard-code them.
 
+On the web the ring is cyan on a dark surface and Ink on a light one, so the light theme's pages show it in Ink. Home's
+and About's banners, the media viewer and what stands on artwork stay dark there and keep cyan. Every text field and
+search field on the web has a 1 px edge in `textMuted`. The edge takes `text` under the pointer, grows to 2 px in `text`
+with focus and to 2 px in `danger` with a mistake, and nothing inside the field moves.
+
 | Token | Dark | Light | Use |
 | --- | --- | --- | --- |
 | `canvas` | `#0A0D14` | `#F4F6FA` | Page background |

@@ -23,6 +23,7 @@ val AppPage.countedName: String
             is AppPage.Events -> if (id == null) "Events" else "Event"
             is AppPage.Library -> "Library"
             is AppPage.LibraryList -> "LibraryList"
+            AppPage.LibraryImport -> "LibraryImport"
             is AppPage.User -> "User"
             is AppPage.Settings -> "Settings"
             AppPage.SignIn -> "SignIn"

@@ -144,6 +144,8 @@ class AuthRepository(
     private val clock: Clock = Clock.System,
     /** Told once for each sign-in this page or app completed, after it succeeded. See [reportSignIn]. */
     private val analytics: Analytics,
+    /** See [AccountLeftListener]. */
+    private val onAccountLeft: (userId: String) -> Unit = {},
 ) {
     val state: StateFlow<AuthState> = session.state
 
@@ -317,7 +319,11 @@ class AuthRepository(
      * Ends this session on this device at once, and the backend is told in the background (see
      * [SessionManager.signOut]), so no view waits for the network.
      */
-    suspend fun signOut() = session.signOut()
+    suspend fun signOut() {
+        val userId = session.currentUserId
+        session.signOut()
+        userId?.let(onAccountLeft)
+    }
 
     /** Signs out everywhere. A page whose account is no longer the browser's sends nothing and follows. */
     suspend fun signOutEverywhere(): AuthResult<Unit> =
@@ -325,6 +331,7 @@ class AuthRepository(
             val userId = ownAccountOrFollow()
             remote.logoutEverywhere()
             session.endSessionOf(userId)
+            onAccountLeft(userId)
         }
 
     /** The account of this page if the shared store still names it. Otherwise the page follows and nothing is sent. */
@@ -567,6 +574,7 @@ class AuthRepository(
             val userId = ownAccountOrFollow()
             val eraseAfter = remote.deleteAccount().eraseAfter.toInstantOrNull()
             session.endSessionOf(userId)
+            onAccountLeft(userId)
             eraseAfter
         }
 

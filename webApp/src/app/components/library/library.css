@@ -281,7 +281,11 @@
     color: var(--bd-muted);
 }
 
-/* The way to the player's own page: a quiet link under the column, with its eye and its arrow. */
+.bd-lib-more {
+    display: grid;
+}
+
+/* The ways to the import and the player's own page: quiet links under the column, each with its icon. */
 .bd-lib-profile {
     min-height: 44px;
     justify-self: start;
@@ -446,7 +450,8 @@
     flex: 0 1 18.75rem;
     min-width: 11.25rem;
     min-height: 44px;
-    padding: 0 8px 0 14px;
+    padding: 0 7px 0 13px;
+    border: 1px solid var(--bd-muted);
     border-radius: var(--bd-radius-pill);
     background: var(--bd-control);
     display: flex;
@@ -455,9 +460,15 @@
     color: var(--bd-muted);
 }
 
+.bd-lib-search:hover {
+    border-color: var(--bd-text);
+}
+
 .bd-lib-search:focus-within {
-    outline: 2px solid var(--bd-focus);
-    outline-offset: 2px;
+    border-color: var(--bd-text);
+    box-shadow: inset 0 0 0 1px var(--bd-text);
+    /* Seen only where the system sets the colours and drops shadows. */
+    outline: 2px solid transparent;
 }
 
 .bd-lib-search__input {
@@ -2205,7 +2216,7 @@
     flex: 1 1 8rem;
     min-height: 44px;
     padding: 0 12px;
-    border: 1px solid var(--bd-line);
+    border: 1px solid var(--bd-muted);
     border-radius: var(--bd-radius-row);
     background: var(--bd-control);
     color: var(--bd-text);
@@ -2213,8 +2224,19 @@
     font-size: max(1em, var(--bd-field-text-min));
 }
 
+.bd-picker__input:hover {
+    border-color: var(--bd-text);
+}
+
+.bd-picker__input:focus {
+    border-color: var(--bd-text);
+    box-shadow: inset 0 0 0 1px var(--bd-text);
+    outline: 2px solid transparent;
+}
+
 .bd-picker__input[aria-invalid="true"] {
     border-color: var(--bd-danger);
+    box-shadow: inset 0 0 0 1px var(--bd-danger);
 }
 
 .bd-picker__problem {
@@ -2502,13 +2524,23 @@
 .bd-list-form__description {
     width: 100%;
     padding: 12px 14px;
-    border: 1px solid var(--bd-line);
+    border: 1px solid var(--bd-muted);
     border-radius: var(--bd-radius-row);
     background: var(--bd-control);
     color: var(--bd-text);
     font: inherit;
     font-size: max(1em, var(--bd-field-text-min));
     resize: vertical;
+}
+
+.bd-list-form__description:hover {
+    border-color: var(--bd-text);
+}
+
+.bd-list-form__description:focus {
+    border-color: var(--bd-text);
+    box-shadow: inset 0 0 0 1px var(--bd-text);
+    outline: 2px solid transparent;
 }
 
 .bd-list-form__actions {

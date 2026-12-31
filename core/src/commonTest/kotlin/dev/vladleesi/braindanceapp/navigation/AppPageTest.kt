@@ -46,6 +46,7 @@ class AppPageTest {
             AppPage.Changelog("0.39.0"),
             AppPage.Roadmap,
             AppPage.Links,
+            AppPage.LibraryImport,
         ) + Compilation.entries.map(AppPage::List) + LibrarySection.entries.map { AppPage.Library(it) }
 
     @Test
@@ -93,6 +94,7 @@ class AppPageTest {
     @Test
     fun everyPartOfTheLibraryHasItsOwnAddressAndAListIsReadOnlyByACanonicalUuid() {
         assertEquals("/library", AppPage.Library().toWebPath())
+        assertEquals("/library/import", AppPage.LibraryImport.toWebPath())
         assertEquals("/library/paused", AppPage.Library(LibrarySection.Paused).toWebPath())
         assertEquals(AppPage.Library(LibrarySection.Lists), webPathToPage("/library/lists"))
         assertEquals("/lists/$LIST_ID", AppPage.LibraryList(LIST_ID).toWebPath())

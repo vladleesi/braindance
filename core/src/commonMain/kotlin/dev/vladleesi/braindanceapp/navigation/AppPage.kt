@@ -27,6 +27,9 @@ sealed interface AppPage {
         val section: LibrarySection = LibrarySection.All,
     ) : AppPage
 
+    /** Adding many games to the library at once. Only the Web app draws it. */
+    data object LibraryImport : AppPage
+
     /** One of the player's own lists, by its ID: a lowercase UUID, as [LibraryRules.isListId] accepts. */
     data class LibraryList(
         val id: String,
@@ -133,6 +136,7 @@ private val fixedPaths =
         AppPage.News to "/news",
         AppPage.Settings() to SETTINGS_PATH,
         AppPage.SignIn to "/sign-in",
+        AppPage.LibraryImport to "/library/import",
         AppPage.About to "/about",
         AppPage.Changelog() to CHANGELOG_PATH,
         AppPage.Roadmap to "/roadmap",

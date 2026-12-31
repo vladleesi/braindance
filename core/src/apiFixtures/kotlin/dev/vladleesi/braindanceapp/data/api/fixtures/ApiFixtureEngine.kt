@@ -124,6 +124,11 @@ private fun MockRequestHandleScope.respondApi(
                 ApiFixtureData.recommendationsJsonOrNull(id) ?: return respondError(HttpStatusCode.NotFound)
             }
             path == ApiConfig.Endpoints.GAME_SEARCH -> searchJsonOrNull(parameters)
+            path == ApiConfig.Endpoints.POPULAR ->
+                parameters
+                    .takeIf { it.names() == setOf(PLATFORM_PARAMETER) && it.getAll(PLATFORM_PARAMETER)?.size == 1 }
+                    ?.get(PLATFORM_PARAMETER)
+                    ?.let(ApiFixtureData::popularByPlatformJsonOrNull)
             path.startsWith(giveawayPathPrefix) -> {
                 val id =
                     path.removePrefix(giveawayPathPrefix).toPositiveIntOrNull()
@@ -186,6 +191,7 @@ private fun searchJsonOrNull(parameters: Parameters): String? {
 private const val MAX_PAGE_SIZE = 50
 private const val PAGE_PARAMETER = "page"
 private const val PAGE_SIZE_PARAMETER = "pageSize"
+private const val PLATFORM_PARAMETER = "platform"
 
 private fun Parameters.positiveIntOrNull(name: String): Int? = get(name)?.toPositiveIntOrNull()
 

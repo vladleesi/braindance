@@ -49,7 +49,8 @@ internal fun AppPage.toRoute(): NavKey? =
         AppPage.Discover -> BottomBarRoute.DiscoverRoute
         AppPage.Releases -> BottomBarRoute.ReleasesRoute
         AppPage.News -> BottomBarRoute.NewsRoute
-        is AppPage.Library -> BottomBarRoute.LibraryRoute
+        // The apps have no import yet, so its links open the library.
+        is AppPage.Library, AppPage.LibraryImport -> BottomBarRoute.LibraryRoute
         is AppPage.LibraryList -> LibraryListRoute(id)
         is AppPage.User -> UserRoute(handle, section, listId)
         // A phone shows Appearance in the list of Settings, as the Web app does.

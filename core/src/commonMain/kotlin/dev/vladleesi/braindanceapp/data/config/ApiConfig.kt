@@ -18,6 +18,7 @@ object ApiConfig {
         const val EVENT_GAMES = "v1/events/games"
         const val GIVEAWAYS = "v1/giveaways"
         const val LATEST_VIDEO = "v1/videos/latest"
+        const val POPULAR = "v1/games/popular"
     }
 
     /**
@@ -29,6 +30,9 @@ object ApiConfig {
         const val OVERVIEW = "v1/me/library/overview"
         const val CHANGES = "v1/me/library/changes"
         const val SYNC = "v1/me/library/sync"
+        const val IMPORTS = "v1/me/library/imports"
+        const val IMPORT_GAMES = "v1/me/library/imports/games"
+        const val STANDINGS = "v1/me/library/standings"
         const val LISTS = "v1/me/lists"
 
         fun entry(gameId: Long) = "v1/me/library/${gameId.positive()}"

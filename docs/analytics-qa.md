@@ -34,6 +34,9 @@ node webApp/src/e2eTest/analyticsCheck.mjs capture.ndjson
 node webApp/src/e2eTest/analyticsCheck.mjs web.ndjson --same-as android.ndjson
 ```
 
+To check the import on staging, pick a few games by their covers and import them. Expect one `library_import` when the
+result shows, and no `library_add`.
+
 A line is an event, `{"name":"search","parameters":{"results":"1-9"},"at":1766900000000}`, or a request to Google
 Analytics, `{"url":"…/g/collect?…","body":"…","at":1766900000000}`. `at` is the time in milliseconds, and repeats are found
 only with it. Add `"tab":1` when the capture has several tabs. The checker prints no value from a capture. Requests hold a visitor number, so keep captures in a temporary

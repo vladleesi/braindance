@@ -9,6 +9,8 @@ import dev.vladleesi.braindanceapp.logger.BLogger
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
+import io.ktor.client.plugins.retry
+import io.ktor.client.plugins.timeout
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.delete
 import io.ktor.client.request.get
@@ -25,6 +27,7 @@ import io.ktor.http.contentType
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * The backend's library and list routes. Every call throws [LibraryException] on failure, and the caller's own
@@ -129,6 +132,26 @@ class LibraryRemote(
     /** Sends up to 100 offline changes, each answered on its own. */
     suspend fun sync(changes: List<SyncChange>): SyncResponse =
         send { httpClient.post(LibraryEndpoints.SYNC) { jsonBody(SyncRequest(changes)) } }.read()
+
+    /** The server's time, whether imports are open, their limits and sources. A server without imports: NotFound. */
+    suspend fun imports(): ImportsInfo = send { httpClient.get(LibraryEndpoints.IMPORTS) }.read()
+
+    /**
+     * Saves one batch of an import. Sent once, because only the caller knows whether an unanswered batch counts as
+     * saved, and with patience, because the server may take 25 seconds.
+     */
+    suspend fun saveImport(request: ImportRequest): ImportAnswer =
+        send {
+            httpClient.post(LibraryEndpoints.IMPORT_GAMES) {
+                retry { noRetry() }
+                timeout { requestTimeoutMillis = IMPORT_TIMEOUT.inWholeMilliseconds }
+                jsonBody(request)
+            }
+        }.read()
+
+    /** Which of [ids], 100 at most, are in the library. It only reads. */
+    suspend fun standings(ids: List<Long>): StandingsAnswer =
+        send { httpClient.post(LibraryEndpoints.STANDINGS) { jsonBody(StandingsRequest(ids)) } }.read()
 
     /**
      * Makes a list with the ID the client chose, public when [isPublic] is true. Sending it again answers with the
@@ -289,6 +312,7 @@ class LibraryRemote(
         const val QUERY = "q"
         const val CURSOR = "cursor"
         const val LIMIT = "limit"
+        val IMPORT_TIMEOUT = 30.seconds
     }
 }
 

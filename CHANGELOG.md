@@ -21,13 +21,20 @@ The Braindance API is versioned and released separately.
 
 ### Web
 
+- Add many games at once. Pick your platform, tap the covers of the games you have, and choose where they go.
+- Text fields and search fields have an edge that is easy to see, and on the light theme the ring around what the
+  keyboard has selected is dark.
 - On phones, Back now closes an open menu or window instead of leaving the page.
 - Editing a list keeps the form open until it is saved, so what you typed is never lost. If the list changed on another
   device, the form says so and shows what is saved now.
 - A link to Braindance shows a new picture when you share it.
+- Come back to your library or a list in an open tab, and it shows what you changed on another device
+  meanwhile.
+- Library counts stay right when you change or remove a game that was already changed on another device.
 
 ### Android, iOS, and Web
 
+- A long shelf or list keeps your place when it loads again. It brings back the games you had loaded, up to 100.
 - A game's page shows its first release date. It could show the date of a later version, or only the year.
 - A sign-up code now works only where the sign-up was started.
 

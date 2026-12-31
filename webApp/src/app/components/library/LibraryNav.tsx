@@ -104,6 +104,16 @@ function SideTitle({ heading }: { heading: boolean }) {
     );
 }
 
+function ImportLink() {
+    const { routes } = useApp();
+    return (
+        <Link to={routes.libraryImport()} className="bd-lib-profile">
+            <Icon name="download" size={16} strokeWidth={1.7} />
+            <span className="bd-lib-profile__label">{strings.importGames}</span>
+        </Link>
+    );
+}
+
 /**
  * The way to the player's own public page, under the side column's links. Kotlin knows the path once the username is
  * read. Until then, and for a player without one, it opens the Public profile part of Settings, as the account menu
@@ -123,7 +133,7 @@ function ProfileLink() {
 }
 
 /**
- * The library's side column: "Library", the links to its parts and lists, and the way to the player's profile. From
+ * The library's side column: "Library", the links to its parts and lists, and the ways to the import and the profile. From
  * 900 px it is 224 px wide and stays in view as the page scrolls while it fits the window, and scrolls with the page
  * when it holds more lists than fit. Under 900 px it is the
  * full width above the content, with its links in wrapping rows. [heading] says whether "Library" is the page's h1, as
@@ -151,7 +161,10 @@ export function SideColumn({
         <div ref={column} className="bd-lib-side">
             <SideTitle heading={heading} />
             <LibrarySide overview={overview} place={place} loading={loading} onNewList={onNewList} />
-            <ProfileLink />
+            <div className="bd-lib-more">
+                <ImportLink />
+                <ProfileLink />
+            </div>
         </div>
     );
 }

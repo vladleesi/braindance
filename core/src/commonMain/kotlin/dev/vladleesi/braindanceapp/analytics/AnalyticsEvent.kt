@@ -28,6 +28,15 @@ sealed class AnalyticsEvent(
         status: LibraryStatus,
     ) : AnalyticsEvent("library_add", mapOf("status" to status.apiName))
 
+    /**
+     * An import added or moved [games] games, once for each import. [source] says where they came from, such as
+     * `picks`, and never which games they were.
+     */
+    class LibraryImport(
+        source: String,
+        games: Int,
+    ) : AnalyticsEvent("library_import", mapOf("import_source" to source, "games" to gameRange(games)))
+
     /** The server answered a search with [results] results. The words that were searched for are never sent. */
     class Search(
         results: ResultRange,
@@ -55,6 +64,18 @@ sealed class AnalyticsEvent(
         content: PublicContent,
     ) : AnalyticsEvent("make_public", mapOf(CONTENT_TYPE to content.value))
 }
+
+private const val TENS_FROM = 10
+private const val HUNDREDS_FROM = 100
+private const val THOUSANDS_FROM = 1000
+
+private fun gameRange(games: Int): String =
+    when {
+        games < TENS_FROM -> "1-9"
+        games < HUNDREDS_FROM -> "10-99"
+        games < THOUSANDS_FROM -> "100-999"
+        else -> "1000+"
+    }
 
 // Parameter names that more than one event uses.
 private const val METHOD = "method"

@@ -253,6 +253,14 @@ val webPages =
             indexed = false,
         ),
         WebPage(
+            path = "/library/import",
+            file = "library/import.html",
+            pageModule = "src/app/pages/ImportPage.tsx",
+            title = "Import games | Braindance",
+            description = "Add the games you already have to your library.",
+            indexed = false,
+        ),
+        WebPage(
             path = "/library/playing",
             file = "library/playing.html",
             pageModule = webLibraryPageModule,

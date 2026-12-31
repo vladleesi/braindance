@@ -48,6 +48,7 @@ class CountedPageTest {
                 "/library" to "Library",
                 "/library/wishlist" to "Library",
                 "/library/lists" to "Library",
+                "/library/import" to "LibraryImport",
             )
         for ((address, name) in fixed) assertEquals(name to address, counted(address), address)
     }

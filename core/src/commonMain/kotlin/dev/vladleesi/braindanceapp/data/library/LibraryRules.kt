@@ -15,6 +15,12 @@ object LibraryRules {
     const val MAX_DESCRIPTION_LENGTH = 300
     const val MAX_SEARCH_LENGTH = 100
 
+    /**
+     * How many games to ask for, for a page of a shelf or list: one page's worth, or all the [shown] ones where a first
+     * page is read again, up to the most the server puts on a page.
+     */
+    fun pageSize(shown: Int): Int = shown.coerceIn(PAGE_SIZE, MAX_PAGE_SIZE)
+
     /** A list name as it will be stored: trimmed, 1 to 60 characters, without control characters or line breaks. */
     fun cleanName(text: String): String? =
         text.trim().takeIf { it.length in 1..MAX_NAME_LENGTH && !RefusedText.isRefused(it) }
@@ -48,6 +54,8 @@ object LibraryRules {
 
     /** The characters of a list ID that a public link may use in place of the whole ID. */
     const val SHORT_ID_LENGTH = 8
+    private const val PAGE_SIZE = 48
+    private const val MAX_PAGE_SIZE = 100
     private const val UUID_LENGTH = 36
     private const val NIL_UUID = "00000000-0000-0000-0000-000000000000"
     private val UUID = Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")

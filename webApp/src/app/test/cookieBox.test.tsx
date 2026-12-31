@@ -15,8 +15,8 @@ import { renderApp } from "../testing/render";
 const ID = "G-E2E0000000";
 const KEY = "braindance.analyticsChoice";
 const today = () => new Date().toISOString().slice(0, 10);
-const allowed = (on = today()) => `allow-${on}-1`;
-const denied = (on = today()) => `deny-${on}-1`;
+const allowed = (on = today()) => `allow-${on}-2`;
+const denied = (on = today()) => `deny-${on}-2`;
 
 let kotlin: BraindanceWeb;
 beforeAll(() => {

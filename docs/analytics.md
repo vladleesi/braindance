@@ -29,6 +29,7 @@ more adds its actions and rows there.
 | Search | `search` | `GameSearchViewModel`, when the answer is shown | The same class |
 | Make the profile public | `make_public` | `ProfileSettingsViewModel`, when the backend confirmed it | The same class |
 | Add a game, make a list, make a list public | `library_add`, `list_create`, `make_public` | `RemoteLibraryRepository`, when the server answered the press | `SyncEngine` of the offline library, when the server answered the sync and the device committed the answer |
+| Import games | `library_import` | `ImportViewModel`, once for each import, when its result shows | The apps have no import yet |
 | Page, link, share | `page_view`, `open_link`, `share` | The page | Not reported yet |
 
 On the phones the offline library reports once, after the transaction that holds the server's answer committed. An add
@@ -64,6 +65,7 @@ a rename. A counting service that fails never fails the sync, the sign-in or the
 | `login` | A sign-in to an existing account succeeded. | `method` | Do people come back to their account? |
 | `search` | Braindance answered a search. | `results` | Do searches find something? |
 | `library_add` | The server confirmed that a game entered the library because of a press. | `status` | Do people start a library, and with what? |
+| `library_import` | An import added, moved or updated games. | `import_source`, `games` | Do people bring their library with them, and how much of it? |
 | `list_create` | The server confirmed a new list. | none | Do people make their own lists? |
 | `make_public` | The server confirmed that a profile or a list became public. | `content_type` | Do people want to show what they play? |
 | `share` | The share sheet took a link, a link was copied, or an entry of the Share menu was opened. | `content_type`, `method` | What do people pass on, and where? |
@@ -83,9 +85,14 @@ its events would hold raw addresses and would count some actions twice.
 | `method` of `share` | `sheet`, `copy`, `email`, `x`, `bluesky`, `reddit` |
 | `results` | `0`, `1-9`, `10+` |
 | `status` | `playing`, `completed`, `backlog`, `paused`, `dropped`, `wishlist` |
+| `import_source` | `picks` (chosen by their covers) |
+| `games` | `1-9`, `10-99`, `100-999`, `1000+` |
 | `content_type` of `share` | `game`, `giveaway`, `event`, `games` (a full list, such as Popular), `events`, `list`, `profile` |
 | `content_type` of `make_public` | `profile`, `list` |
 | `destination` | `giveaway`, `store`, `game_site`, `event`, `youtube`, `discord`, `reddit`, `x`, `bluesky`, `threads`, `github`, `email`. `youtube` covers the channel link and the newest video on About. |
+
+`games` is how many games the server says the import added, moved or updated. It is a range, and which games they
+were is never sent.
 
 `results` is a range because the exact number says little more. Many answers of `0` mean that games or spellings are
 missing, which is worth fixing.
@@ -106,6 +113,10 @@ missing, which is worth fixing.
     the collection, counts as an add, because that move starts `added_at` again at the change's own time.
   - A change of status, a move, or an Undo of either can count as an add when another device removed the game and the
     phone learned it before the change was sent, because the server then makes the game again.
+- `library_import`: an import that changed nothing, and one whose page was closed or reloaded before its result
+  showed. Games that arrive after it was counted, by trying a put-off game again, add nothing. An import counts no
+  `library_add`. When the answer to a saved batch was lost and the rest went in under a new import, the games found in
+  the library count as added.
 - `make_public`: turning something off, and something that was public already. The switches for games and the wishlist.
 - `share`: a share sheet that was closed, and a copy that failed. A sheet never says whether the message was sent.
 - `open_link`: the legal pages, licences, the credits to IGDB and GamerPower, share targets, which are `share`, links
@@ -172,6 +183,7 @@ answer under Cookie settings. The answer belongs to the browser and not to the a
 2. Add the class and an enum for each parameter to `AnalyticsEvent`, with a row in `AnalyticsEventTest`.
 3. Report it once the outcome is known, on every platform that counts, with a test for success and for failure.
 4. Add its rows here. Register a new parameter as an event-scoped custom dimension in both Google Analytics properties.
-   `method` and `content_type` are built in. `results`, `status`, and `destination` are registered by hand.
+   `method` and `content_type` are built in. `results`, `status`, `destination`, `import_source`, and `games` are
+   registered by hand.
 5. Update the box's words (`cookieBoxStrings.ts`) and the privacy policy when it collects something they do not name, and
    raise `AnalyticsChoice.TEXT_VERSION` in the same change, so everyone is asked again.

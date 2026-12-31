@@ -83,6 +83,57 @@ function openRowPicker(target: PickerTarget | null): OpenRowPicker {
     return { gameId: target.gameId, kind: target.part === "status" ? "status" : "more" };
 }
 
+/** An open page that the player comes back to is checked at most this often. */
+const RETURN_CHECK_MS = 15_000;
+
+/**
+ * A page shown again, such as through Back, asks whether anything changed. The first show has just loaded. An open page
+ * asks the same when the player comes back to its tab or window, at most once in [RETURN_CHECK_MS]: a return inside
+ * that time is checked when the time is over, if the page is still visible. A page that left the screen is told so, and
+ * reads nothing until it is back.
+ *
+ * The page cache guard listens for the same events from the start of the app, so it has looked at the account before
+ * this asks anything.
+ */
+function useShown(holder: { revalidate(): void; hide(): void }) {
+    useEffect(() => {
+        let checkedAt = 0;
+        let later: number | undefined;
+        let away = document.visibilityState !== "visible";
+        const check = () => {
+            checkedAt = performance.now();
+            holder.revalidate();
+        };
+        const left = () => {
+            away = true;
+        };
+        // One return can show the page and focus its window, which is one check.
+        const returned = () => {
+            if (!away || document.visibilityState !== "visible") return;
+            away = false;
+            if (later !== undefined) return;
+            const wait = checkedAt + RETURN_CHECK_MS - performance.now();
+            if (wait <= 0) return check();
+            later = window.setTimeout(() => {
+                later = undefined;
+                if (document.visibilityState === "visible") check();
+            }, wait);
+        };
+        const visibilityChanged = () => (document.visibilityState === "visible" ? returned() : left());
+        check();
+        document.addEventListener("visibilitychange", visibilityChanged);
+        window.addEventListener("blur", left);
+        window.addEventListener("focus", returned);
+        return () => {
+            document.removeEventListener("visibilitychange", visibilityChanged);
+            window.removeEventListener("blur", left);
+            window.removeEventListener("focus", returned);
+            window.clearTimeout(later);
+            holder.hide();
+        };
+    }, [holder]);
+}
+
 function SectionRoute({ section }: { section: LibrarySection }) {
     const app = useApp();
     const holder = usePageHolder("library", () => app.openLibrary(section));
@@ -90,8 +141,7 @@ function SectionRoute({ section }: { section: LibrarySection }) {
     const phone = usePhoneLayout();
     const picker = usePickerTarget(holder.picker);
     const [creating, setCreating] = useState(false);
-    // A page shown again, such as through Back, asks whether anything changed. The first show has just loaded.
-    useEffect(() => holder.revalidate(), [holder]);
+    useShown(holder);
     const title = section.name === "All" ? words.title : words.sections[section.name];
     usePageTitle(title);
     const place = { section };
@@ -110,6 +160,14 @@ function SectionRoute({ section }: { section: LibrarySection }) {
         );
     };
     const overview = view.overview;
+    // The games on screen win over an overview from before they came: only a shelf read as empty is an empty library.
+    const libraryIsEmpty =
+        section.name === "All" &&
+        overview?.isEmpty === true &&
+        view.results?.phase.name === "Empty" &&
+        view.results.query == null &&
+        !view.results.reloadFailed;
+    const pageSaysSo = view.results?.phase.name === "Failed" || view.results?.reloadFailed === true;
     // While the first page is read, the count's place holds a placeholder of its size, so nothing moves when it comes.
     const count =
         view.results && view.results.phase.name !== "Loading" ? (
@@ -166,8 +224,8 @@ function SectionRoute({ section }: { section: LibrarySection }) {
                             />
                         )}
                         {phone && <LibraryTabs overview={overview} place={place} />}
-                        {/* One notice for one outage. A page that failed to load says so itself, with its own Try again. */}
-                        {view.overviewFailed && !overview && view.results?.phase.name !== "Failed" && (
+                        {/* One notice for one outage. A page that failed to read says so itself, with its own Try again. */}
+                        {view.overviewFailed && !pageSaysSo && (
                             <SectionNotice
                                 kind="failed"
                                 action={
@@ -176,7 +234,7 @@ function SectionRoute({ section }: { section: LibrarySection }) {
                                     </Button>
                                 }
                             >
-                                {words.failed}
+                                {overview ? words.reloadFailed : words.failed}
                             </SectionNotice>
                         )}
                         {section.name === "Lists" ? (
@@ -188,7 +246,7 @@ function SectionRoute({ section }: { section: LibrarySection }) {
                             />
                         ) : (
                             view.results &&
-                            (view.overview?.isEmpty && section.name === "All" ? (
+                            (libraryIsEmpty ? (
                                 <EmptyLibrary />
                             ) : (
                                 <>
@@ -321,9 +379,14 @@ function EmptyLibrary() {
             title={words.emptyTitle}
             titleId="bd-lib-empty-title"
             actions={
-                <ButtonLink to={app.routes.discover()} variant="primary" size="lg">
-                    {words.discover}
-                </ButtonLink>
+                <>
+                    <ButtonLink to={app.routes.discover()} variant="primary" size="lg">
+                        {words.discover}
+                    </ButtonLink>
+                    <ButtonLink to={app.routes.libraryImport()} variant="secondary" size="lg">
+                        {strings.importGames}
+                    </ButtonLink>
+                </>
             }
         >
             {words.emptyBody}
@@ -462,7 +525,7 @@ function ListRoute({ listId }: { listId: string }) {
     const [dialog, setDialog] = useState<"new" | null>(null);
     // The list as the edit form opened on it. The form keeps its own text, so it outlives the page behind it.
     const [editing, setEditing] = useState<ListHeaderView | null>(null);
-    useEffect(() => holder.revalidate(), [holder]);
+    useShown(holder);
     // A form of one account never goes on for the next, nor after a sign-out: it closes, and its text goes with it.
     const signedInNow = view.account.name === "SignedIn";
     // biome-ignore lint/correctness/useExhaustiveDependencies: it runs when the account changed, and only then.

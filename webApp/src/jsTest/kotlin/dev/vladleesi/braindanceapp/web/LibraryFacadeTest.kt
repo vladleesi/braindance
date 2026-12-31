@@ -8,8 +8,12 @@ import dev.vladleesi.braindanceapp.data.library.LibraryRepository
 import dev.vladleesi.braindanceapp.data.library.ListHeader
 import dev.vladleesi.braindanceapp.ui.library.CollectionPickerViewModel
 import dev.vladleesi.braindanceapp.ui.library.LibraryAccount
+import io.ktor.client.engine.mock.MockRequestHandleScope
+import io.ktor.client.engine.mock.respond
+import io.ktor.client.request.HttpResponseData
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.headersOf
 import kotlinx.browser.window
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.job
@@ -40,6 +44,9 @@ internal class LibraryFacadeTest : FacadeTest() {
     private var listed = false
     private var listPublic = false
 
+    /** How many writes the server took, which its overview's validator counts. */
+    private var writes = 0
+
     /** The `If-Match` of each PATCH of the list, as the server saw it. */
     private val listIfMatches = mutableListOf<String?>()
 
@@ -62,7 +69,7 @@ internal class LibraryFacadeTest : FacadeTest() {
                         """{"handle":"Ann_Plays","display_name":null,"bio":null,"public_profile":true,""" +
                             """"show_games":true,"show_wishlist":true,"hidden":false}""",
                     )
-                path == "/v1/me/library/overview" -> json(overview())
+                path == "/v1/me/library/overview" -> overviewAnswer(request.headers[HttpHeaders.IfNoneMatch])
                 path == "/v1/me/library" -> json(shelf())
                 path == "/v1/me/games/$GAME_ID" -> json(gameState())
                 path == "/v1/me/lists/$LIST_ID/games" ->
@@ -73,6 +80,7 @@ internal class LibraryFacadeTest : FacadeTest() {
                     )
                 path == "/v1/me/lists/$LIST_ID" && request.method.value == "PATCH" -> {
                     listIfMatches += request.headers[HttpHeaders.IfMatch]
+                    writes += 1
                     json(
                         """{"id":"$LIST_ID","name":"Renamed","description":null,"game_count":0,"deleted":false,""" +
                             """"version":2,"created_at":"2026-12-01T00:00:00Z","updated_at":"2026-12-01T00:00:00Z"}""",
@@ -80,11 +88,21 @@ internal class LibraryFacadeTest : FacadeTest() {
                 }
                 path == "/v1/me/library/$GAME_ID" && request.method.value == "PATCH" -> {
                     standing = "playing"
+                    writes += 1
                     json(entry())
                 }
                 else -> json("{}")
             }
         }
+
+    /** As the server answers: under a validator that changes with the library, and with 304 while it has not. */
+    private fun MockRequestHandleScope.overviewAnswer(ifNoneMatch: String?): HttpResponseData {
+        val validator = "\"s$writes-$standing-$listed-$listPublic\""
+        val headers =
+            headersOf(HttpHeaders.ContentType to listOf("application/json"), HttpHeaders.ETag to listOf(validator))
+        if (ifNoneMatch == validator) return respond("", HttpStatusCode.NotModified, headers)
+        return respond(overview(), headers = headers)
+    }
 
     private fun overview(): String {
         val lists =

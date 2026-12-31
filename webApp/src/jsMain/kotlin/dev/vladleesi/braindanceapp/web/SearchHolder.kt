@@ -3,8 +3,6 @@
 package dev.vladleesi.braindanceapp.web
 
 import androidx.lifecycle.viewModelScope
-import dev.vladleesi.braindanceapp.analytics.Analytics
-import dev.vladleesi.braindanceapp.data.games.GameSearchRepo
 import dev.vladleesi.braindanceapp.ui.common.GameCardModel
 import dev.vladleesi.braindanceapp.ui.common.MoreResults
 import dev.vladleesi.braindanceapp.ui.search.GameSearchViewModel
@@ -75,16 +73,15 @@ class SearchView internal constructor(
 private fun SearchState.moreResults(): MoreResults = (this as? SearchState.Results)?.more ?: MoreResults.None
 
 /**
- * The one search the header field and Discover share. Typing searches after a pause, a newer query always wins over an
- * older response, and recent searches come back at once.
+ * A search field and its results, for the one that the header and Discover share and for the import's own. Typing
+ * searches after a pause, a newer query always wins over an older response, and recent searches come back at once.
  */
 @JsExport
 class SearchHolder internal constructor(
-    searchRepo: GameSearchRepo,
-    analytics: Analytics,
+    createViewModel: () -> GameSearchViewModel,
 ) {
     private val scope = HolderScope()
-    private val viewModel = scope.viewModel("search") { GameSearchViewModel(searchRepo, analytics = analytics) }
+    private val viewModel = scope.viewModel("search", createViewModel)
     private val text = MutableStateFlow("")
     private val view = DerivedView(text.value to viewModel.state.value, ::toView)
 
@@ -107,7 +104,11 @@ class SearchHolder internal constructor(
     /** Searches the current text at once, as Enter does, and loads a failed search again. */
     fun submit() = viewModel.onSearch(text.value)
 
-    fun clear() = setText("")
+    /** Empties the field and what it found at once, so that whoever is told of something else next sees neither. */
+    fun clear() {
+        setText("")
+        view.publish(text.value to viewModel.state.value)
+    }
 
     /** Loads the next results when more are available and none are loading. */
     fun loadMore() = viewModel.loadMore()

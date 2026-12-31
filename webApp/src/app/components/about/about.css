@@ -1119,8 +1119,8 @@
 .bd-switcher__search {
     box-sizing: border-box;
     height: 44px;
-    padding: 0 14px;
-    border: 2px solid transparent;
+    padding: 1px 15px;
+    border: 1px solid var(--bd-muted);
     border-radius: var(--bd-radius-pill);
     background: var(--bd-control);
     color: var(--bd-muted);
@@ -1130,8 +1130,14 @@
     gap: 10px;
 }
 
+.bd-switcher__search:hover {
+    border-color: var(--bd-text);
+}
+
 .bd-switcher__search:focus-within {
     border-color: var(--bd-text);
+    box-shadow: inset 0 0 0 1px var(--bd-text);
+    outline: 2px solid transparent;
 }
 
 .bd-switcher__input {

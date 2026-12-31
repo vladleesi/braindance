@@ -62,6 +62,7 @@ const specs: Record<PageName, PageSpec> = {
     Library: { ...own, tab: "library", mobileTab: "library", load: () => import("../pages/LibraryPage") },
     // A list is a page of the library: the Library tab stays current, and one module draws every library address.
     LibraryList: { ...own, tab: "library", mobileTab: "library", load: () => import("../pages/LibraryPage") },
+    LibraryImport: { ...own, tab: "library", mobileTab: "library", load: () => import("../pages/ImportPage") },
     // Settings and its parts draw their own phone bar with Back and the title (WebMSettings).
     Settings: { ...own, tab: null, mobileTab: null, account: true, load: () => import("../pages/SettingsPage") },
     // A profile, and someone else's list, draw their own phone bar with Back, Share, and More (WebMUser, WebMListUser).

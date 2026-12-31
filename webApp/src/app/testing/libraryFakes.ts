@@ -73,6 +73,7 @@ export interface FakeLibrary {
     picker: FakePicker;
     dispose: ReturnType<typeof vi.fn>;
     revalidate: ReturnType<typeof vi.fn>;
+    hide: ReturnType<typeof vi.fn>;
     setSort: ReturnType<typeof vi.fn>;
     setSearch: ReturnType<typeof vi.fn>;
     loadMore: ReturnType<typeof vi.fn>;
@@ -87,6 +88,7 @@ export function fakeLibrary(section: LibrarySection): FakeLibrary {
         picker: fakePicker(),
         dispose: vi.fn(),
         revalidate: vi.fn(),
+        hide: vi.fn(),
         setSort: vi.fn(),
         setSearch: vi.fn(),
         loadMore: vi.fn(),
@@ -101,6 +103,7 @@ export interface FakeLibraryList {
     picker: FakePicker;
     dispose: ReturnType<typeof vi.fn>;
     revalidate: ReturnType<typeof vi.fn>;
+    hide: ReturnType<typeof vi.fn>;
     setSort: ReturnType<typeof vi.fn>;
     setSearch: ReturnType<typeof vi.fn>;
     loadMore: ReturnType<typeof vi.fn>;
@@ -117,6 +120,7 @@ export function fakeLibraryList(listId: string): FakeLibraryList {
         picker: fakePicker(),
         dispose: vi.fn(),
         revalidate: vi.fn(),
+        hide: vi.fn(),
         setSort: vi.fn(),
         setSearch: vi.fn(),
         loadMore: vi.fn(),

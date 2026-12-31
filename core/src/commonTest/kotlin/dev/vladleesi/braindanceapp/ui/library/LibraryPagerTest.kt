@@ -29,9 +29,13 @@ class LibraryPagerTest {
     private val scope = CoroutineScope(dispatcher + Job())
     private val calls = mutableListOf<Triple<LibrarySort, String?, String?>>()
     private val gates = mutableMapOf<String?, CompletableDeferred<Unit>>()
+
+    /** How many shown games each read asked to have again. */
+    private val asked = mutableListOf<Int>()
     private val pager =
-        LibraryPager<Int>(scope, LibrarySort.Added, { it }) { sort, query, cursor ->
+        LibraryPager<Int>(scope, LibrarySort.Added, { it }) { sort, query, cursor, shown ->
             calls += Triple(sort, query, cursor)
+            asked += shown
             gates[query]?.await()
             LibraryRead.Value(
                 LibraryPage(
@@ -54,6 +58,28 @@ class LibraryPagerTest {
             } finally {
                 scope.coroutineContext[Job]?.cancel()
             }
+        }
+
+    @Test
+    fun onlyAReadOfTheFirstPageBehindTheSameGamesAsksForThemAll() =
+        test {
+            pager.start()
+            advanceUntilIdle()
+            pager.loadMore()
+            advanceUntilIdle()
+            assertEquals(listOf(0, 0), asked, "the first page and the next one")
+            asked.clear()
+
+            pager.reload()
+            advanceUntilIdle()
+            pager.setSort(LibrarySort.Name)
+            advanceUntilIdle()
+            pager.setSearch("zelda")
+            advanceUntilIdle()
+            pager.start()
+            advanceUntilIdle()
+
+            assertEquals(listOf(2, 0, 0, 1), asked, "a reload, a new sort, a new search, and the same again")
         }
 
     @Test
@@ -130,7 +156,7 @@ class LibraryPagerTest {
         test {
             var fail = true
             val own =
-                LibraryPager<Int>(scope, LibrarySort.Added, { it }) { _, _, _ ->
+                LibraryPager<Int>(scope, LibrarySort.Added, { it }) { _, _, _, _ ->
                     if (fail) {
                         LibraryRead.Failed(LibraryReadFailure.Network)
                     } else {

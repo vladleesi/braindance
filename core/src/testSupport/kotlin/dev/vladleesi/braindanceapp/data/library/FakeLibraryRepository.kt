@@ -30,6 +30,7 @@ class FakeLibraryRepository(
     override val account: StateFlow<AuthState> = mutableAccount.asStateFlow()
     private val mutableUnreadable = MutableStateFlow(false)
     override val accountUnreadable: StateFlow<Boolean> = mutableUnreadable.asStateFlow()
+    override val summaryTellsOfChanges get() = false
 
     /** Makes the stored session unreadable, as a locked Keychain does. [retryAccount] is recorded in [calls]. */
     fun setUnreadable(unreadable: Boolean) {

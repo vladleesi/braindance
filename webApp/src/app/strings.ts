@@ -258,6 +258,7 @@ export const strings = {
     },
     // The word after a count's numeral, which Count draws.
     gamesUnit: (count: number) => (count === 1 ? "game" : "games"),
+    importGames: "Import games",
     freeRightNow: listFreeRightNow,
     showing: (text: string) => `Showing ${text}`,
     showingAll: (text: string) => `Showing ${text} of ${text}`,

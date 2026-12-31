@@ -743,6 +743,16 @@ web command with the Node.js the Kotlin plugin downloads (`webApp/build.gradle.k
   tab knew of the game, so a change another device made since stays, and neither a save nor an Undo overwrites or
   deletes it.
 
+  An open Library or list page asks what changed when the player comes back to its tab or window, with the same
+  conditional read of the overview as opening it, at most once in 15 seconds and never while hidden (`useShown` in
+  `pages/LibraryPage.tsx`). The overview's validator alone says that something changed, whoever changed it: a different
+  one, or none at all, makes the loaded games stale, and a page reads its games once, when it shows. Games read again
+  behind the shown ones are asked for as many as show, up to the server's 100, so the place in a long shelf or list
+  stays. An overview read while a change of the account was on its way may or may not count it, so no sum moves those
+  counts and the overview is read once more when the last such change ended. The same holds after a write that was
+  refused or whose answer was lost, and after a removal that found its game gone: what the server says then may be
+  another device's change.
+
   The web's Edit list form stays open until the server answers, and what was typed is never lost. The form keeps the
   list as it opened on it and the fields the player touched, and `RemoteLibraryRepository.saveList` does the rest,
   one save of a list at a time. A switch moved to private goes first, alone and without a version. Then it reads the

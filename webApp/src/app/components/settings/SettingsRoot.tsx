@@ -14,7 +14,6 @@ import { NewTag, useNewRelease } from "../ui/NewTag";
 import { RunningHead } from "../ui/RunningHead";
 import { Skeleton } from "../ui/Skeleton";
 import { ExternalLink } from "../ui/TextLink";
-import type { SettingsPartName } from "./SettingsLayout";
 import { settingsStrings } from "./settingsStrings";
 
 /**
@@ -46,13 +45,19 @@ export function SettingsRoot() {
                             icon="user"
                             title={settingsStrings.publicProfile}
                             detail={settingsStrings.publicProfileDetail}
-                            part="Profile"
+                            to={app.routes.settingsPart("Profile")}
                         />
                         <PartRow
                             icon="shield"
                             title={settingsStrings.security}
                             detail={settingsStrings.securityDetail}
-                            part="Security"
+                            to={app.routes.settingsPart("Security")}
+                        />
+                        <PartRow
+                            icon="download"
+                            title={strings.importGames}
+                            detail={settingsStrings.importGamesDetail}
+                            to={app.routes.libraryImport()}
                         />
                     </div>
                 </ListSection>
@@ -155,20 +160,9 @@ function ListSection({ title, children }: { title: string; children: ReactNode }
     );
 }
 
-function PartRow({
-    icon,
-    title,
-    detail,
-    part,
-}: {
-    icon: IconName;
-    title: string;
-    detail: string;
-    part: SettingsPartName;
-}) {
-    const { routes } = useApp();
+function PartRow({ icon, title, detail, to }: { icon: IconName; title: string; detail: string; to: string }) {
     return (
-        <Link to={routes.settingsPart(part)} className="bd-settings__part">
+        <Link to={to} className="bd-settings__part">
             <span className="bd-settings__tile" aria-hidden="true">
                 <Icon name={icon} size={20} strokeWidth={1.7} />
             </span>

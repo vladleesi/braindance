@@ -222,6 +222,7 @@ describe("Semantics", () => {
             News: "news",
             Library: "library",
             LibraryList: "library",
+            LibraryImport: "library",
             Settings: null,
             User: null,
             SignIn: "no bar",

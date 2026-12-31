@@ -194,6 +194,10 @@ export const authStrings = {
         continue: authContinue,
         or: authOr,
         continueWithGoogle: authContinueGoogle,
+        /** Under the Google button while the picks of an import wait for the player to sign in again. */
+        importWarning:
+            "Google opens another page, and the games you picked for your import would be lost. " +
+            "Email and passkeys keep them.",
         signInWithPasskey: authContinuePasskey,
         legalSignIn: ["By continuing, you agree to the ", " and ", "."] as const,
         legalSignUp: ["By creating an account, you agree to the ", " and ", "."] as const,

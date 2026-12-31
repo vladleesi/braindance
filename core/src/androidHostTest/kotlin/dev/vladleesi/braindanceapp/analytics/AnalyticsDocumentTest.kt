@@ -19,6 +19,7 @@ class AnalyticsDocumentTest {
     private val events: List<AnalyticsEvent> =
         LoginMethod.entries.flatMap { listOf(AnalyticsEvent.SignUp(it), AnalyticsEvent.Login(it)) } +
             LibraryStatus.entries.map(AnalyticsEvent::LibraryAdd) +
+            listOf(1, 10, 100, 1000).map { AnalyticsEvent.LibraryImport("picks", it) } +
             ResultRange.entries.map(AnalyticsEvent::Search) +
             ShareContent.entries.flatMap { content -> ShareMethod.entries.map { AnalyticsEvent.Share(content, it) } } +
             LinkDestination.entries.map(AnalyticsEvent::OpenLink) +

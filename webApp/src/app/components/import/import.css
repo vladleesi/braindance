@@ -1,0 +1,835 @@
+/* SPDX-License-Identifier: LicenseRef-All-Rights-Reserved */
+
+/* The import of games: its steps, the tiles to pick from, the question, the review, and the saving. */
+
+.bd-import {
+    /* The phone's top bar takes this gap back under itself, so the page says which it is. */
+    --bd-page-gap: 24px;
+
+    gap: var(--bd-page-gap);
+}
+
+.bd-import ul,
+.bd-import ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.bd-import__layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px 48px;
+    align-items: start;
+}
+
+.bd-import__side,
+.bd-import__content,
+.bd-import__promises,
+.bd-import-games {
+    min-width: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+}
+
+/* The bar sticks within this box. A grid would hold the bar to its own row. */
+.bd-import__content {
+    display: flex;
+    flex-direction: column;
+}
+
+.bd-import__side {
+    justify-items: start;
+}
+
+.bd-import__side > * {
+    width: 100%;
+}
+
+@media (width >= 56.25em) {
+    .bd-import__layout {
+        grid-template-columns: 224px minmax(0, 1fr);
+    }
+}
+
+@media (width >= 75em) {
+    .bd-import__layout:has(.bd-import__promises) {
+        grid-template-columns: 224px minmax(0, 1fr) 272px;
+    }
+}
+
+@media (56.25em <= width < 75em) {
+    .bd-import__promises {
+        grid-column: 2;
+    }
+}
+
+.bd-import__promises > div {
+    padding-top: 14px;
+    border-top: 2px solid var(--bd-line);
+}
+
+.bd-import__promises h2,
+.bd-import-fact h2 {
+    font-size: 0.9375rem;
+}
+
+.bd-import__promises p {
+    margin-top: 4px;
+    color: var(--bd-muted);
+    font-size: 0.875rem;
+}
+
+.bd-import h2,
+.bd-import p {
+    overflow-wrap: anywhere;
+}
+
+.bd-import-steps {
+    display: grid;
+    gap: 4px;
+}
+
+/* The mark of the current step hangs outside the column, so that the numbers line up with the title. */
+@media (width >= 37.5em) {
+    .bd-import .bd-import-steps {
+        margin-inline: -12px;
+    }
+}
+
+/* Between a phone and a computer the steps are one row above the page. */
+@media (37.5em <= width < 56.25em) {
+    .bd-import .bd-import-steps {
+        display: flex;
+        flex-wrap: wrap;
+    }
+}
+
+.bd-import-steps li {
+    min-height: 44px;
+    padding: 8px 12px;
+    border-radius: var(--bd-radius-row);
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.875rem;
+}
+
+.bd-import-steps li[aria-current] {
+    background: var(--bd-control);
+    font-weight: 600;
+}
+
+.bd-import-steps .bd-numeral {
+    min-width: 16px;
+}
+
+.bd-import-progress {
+    display: grid;
+    gap: 8px;
+    font-size: 0.75rem;
+    font-weight: 500;
+}
+
+.bd-import-progress__parts {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+}
+
+.bd-import-progress__parts span {
+    height: 3px;
+    background: var(--bd-line);
+}
+
+.bd-import-progress__parts .is-reached {
+    background: var(--bd-text);
+}
+
+.bd-import-head {
+    display: grid;
+    gap: 8px;
+}
+
+.bd-import-head__title {
+    font-size: 1.375rem;
+    line-height: 1.25;
+}
+
+.bd-import-head p,
+.bd-import-missing p,
+.bd-import-where p {
+    color: var(--bd-muted);
+}
+
+.bd-import-subtitle {
+    font-size: 1.0625rem;
+}
+
+.bd-import-ways {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr));
+    gap: 8px;
+}
+
+/* The one way that is not a platform takes the row. */
+div.bd-import-ways {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.bd-import-way {
+    width: 100%;
+    min-height: 64px;
+    padding: 10px 20px;
+    border: 0;
+    border-radius: var(--bd-radius-card);
+    background: var(--bd-control);
+    color: var(--bd-text);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    text-align: start;
+}
+
+.bd-import-way:hover {
+    background: var(--bd-control-hover);
+}
+
+.bd-import-way__text {
+    min-width: 0;
+    display: grid;
+}
+
+.bd-import-way__name {
+    font-weight: 600;
+}
+
+.bd-import-way__body {
+    color: var(--bd-muted);
+    font-size: 0.875rem;
+}
+
+.bd-import-way svg {
+    flex: none;
+}
+
+.bd-import-missing,
+.bd-import-failed {
+    display: grid;
+    justify-items: start;
+    gap: 10px;
+}
+
+/* Three covers in a row on a phone, and one when the text is so large that three would not hold their names. */
+.bd-import-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(9rem, max(6.5rem, 30%)), 1fr));
+    gap: 24px 12px;
+    align-items: start;
+}
+
+.bd-import-skeleton {
+    display: block;
+    width: 100%;
+    aspect-ratio: 3 / 4;
+}
+
+.bd-import-tile {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 8px;
+    align-content: start;
+    cursor: pointer;
+}
+
+.bd-import-tile.is-owned {
+    cursor: default;
+}
+
+.bd-import-tile__cover {
+    grid-column: 1 / -1;
+    aspect-ratio: 3 / 4;
+    border-radius: var(--bd-radius-image);
+    overflow: hidden;
+}
+
+.bd-import-tile__cover > *,
+.bd-import-tile__cover img,
+.bd-import-row__cover > *,
+.bd-import-row__cover img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.bd-import-tile.is-picked .bd-import-tile__cover {
+    box-shadow:
+        0 0 0 2px var(--bd-bg),
+        0 0 0 4px var(--bd-text);
+}
+
+.bd-import-tile:has(input:focus-visible) {
+    outline: 2px solid var(--bd-focus);
+    outline-offset: 3px;
+}
+
+.bd-import-tile__box {
+    width: 20px;
+    height: 20px;
+    border: 1.5px solid var(--bd-muted);
+    border-radius: 6px;
+    display: grid;
+    place-items: center;
+}
+
+.bd-import-tile.is-picked .bd-import-tile__box {
+    border-color: var(--bd-inverse);
+    background: var(--bd-inverse);
+    color: var(--bd-inverse-text);
+}
+
+.bd-import-tile.is-owned .bd-import-tile__box {
+    border-color: transparent;
+    color: var(--bd-muted);
+}
+
+.bd-import-tile__text {
+    display: grid;
+    overflow-wrap: anywhere;
+}
+
+.bd-import-tile__name {
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+.bd-import-tile__note,
+.bd-import-row__note {
+    color: var(--bd-muted);
+    font-size: 0.8125rem;
+}
+
+.bd-import-bar {
+    /* The end of the row has room for the offset edge of its main button. */
+    padding: 16px 6px 16px 0;
+    border-top: 1px solid var(--bd-divider);
+    background: var(--bd-bg);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 16px;
+    font-size: 0.875rem;
+}
+
+/* The bar stays in view. In a window this low for its text it would take over a third, so there it scrolls away. */
+@media (height >= 26em) {
+    .bd-import-bar {
+        position: sticky;
+        bottom: var(--bd-bottom-nav-height, 0px);
+        z-index: 3;
+        /* A tile's frame and ring reach 5px past the column. The sides cover them as the tile passes under. */
+        box-shadow:
+            -6px 0 var(--bd-bg),
+            6px 0 var(--bd-bg);
+    }
+
+    /* The room the browser keeps under a focused control, so that the bar never covers it. */
+    html:has(.bd-import-bar) {
+        scroll-padding-bottom: calc(var(--bd-bottom-nav-height, 0px) + var(--bd-import-bar-height, 0px));
+    }
+
+    /* What is in the bar is always in view, so focusing it scrolls nothing. */
+    .bd-import-bar :is(a, button, [tabindex]) {
+        scroll-margin-bottom: calc(-1 * (var(--bd-bottom-nav-height, 0px) + var(--bd-import-bar-height, 0px)));
+    }
+}
+
+.bd-import-bar__status {
+    min-width: 0;
+}
+
+.bd-import-bar__actions,
+.bd-import-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+/* A label that wraps at large text keeps off the edges of its button. */
+.bd-import-bar .bd-button {
+    padding-block: 8px;
+}
+
+/* The heading of the games, and the search over them beside it where there is room. */
+.bd-import-find {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    justify-content: space-between;
+    gap: 12px 24px;
+}
+
+.bd-import-find > .bd-field {
+    flex: 0 1 18rem;
+}
+
+.bd-import-found {
+    color: var(--bd-muted);
+    font-size: 0.875rem;
+}
+
+@media (width < 37.5em) {
+    .bd-import-find > .bd-field,
+    .bd-import-actions--end > a {
+        flex: 1 1 100%;
+    }
+
+    .bd-import-bar > * {
+        width: 100%;
+    }
+
+    .bd-import-bar__actions > :last-child {
+        flex: 1 1 10rem;
+    }
+}
+
+.bd-import-link {
+    min-height: 24px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    text-align: start;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.bd-import__side > .bd-import-link {
+    width: auto;
+    text-decoration: none;
+}
+
+.bd-import__side > .bd-import-link:hover {
+    text-decoration: underline;
+}
+
+.bd-import-search {
+    position: relative;
+    display: grid;
+}
+
+.bd-import-search svg {
+    position: absolute;
+    top: 50%;
+    left: 16px;
+    translate: 0 -50%;
+    color: var(--bd-muted);
+    pointer-events: none;
+}
+
+.bd-import-search .bd-field__input {
+    padding-inline-start: 46px;
+}
+
+.bd-import-alert,
+.bd-import-notice {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+}
+
+.bd-import-alert {
+    color: var(--bd-danger);
+}
+
+.bd-import-alert svg,
+.bd-import-notice svg {
+    flex: none;
+    margin-top: 2px;
+}
+
+.bd-import-where summary {
+    min-height: 24px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.bd-import-where[open] summary svg {
+    transform: rotate(180deg);
+}
+
+.bd-import-where p {
+    margin-top: 8px;
+    font-size: 0.875rem;
+}
+
+.bd-import-notice,
+.bd-import-summary {
+    padding: 16px;
+    border: 1px solid var(--bd-line);
+    border-radius: var(--bd-radius-card);
+}
+
+.bd-import-summary {
+    /* The page's heading comes first for who reads it, and after this box for who sees it. */
+    order: -1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.bd-import-summary > div {
+    min-width: 0;
+}
+
+.bd-import-summary p {
+    color: var(--bd-muted);
+    font-size: 0.8125rem;
+}
+
+.bd-import-summary .bd-import-summary__title {
+    color: var(--bd-text);
+    font-size: 0.9375rem;
+    font-weight: 700;
+}
+
+.bd-import-choices {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    display: grid;
+    gap: 8px;
+}
+
+.bd-import-choice {
+    padding: 12px 16px;
+    border: 1px solid var(--bd-line);
+    border-radius: var(--bd-radius-row);
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    cursor: pointer;
+}
+
+.bd-import-choice.is-selected {
+    border-color: var(--bd-text);
+}
+
+.bd-import-choice input {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    accent-color: var(--bd-text);
+}
+
+.bd-import-choice__name,
+.bd-import-choice__hint {
+    display: block;
+}
+
+.bd-import-choice__name {
+    font-weight: 600;
+}
+
+.bd-import-choice__hint {
+    color: var(--bd-muted);
+    font-size: 0.8125rem;
+}
+
+.bd-import-fact {
+    padding: 14px 0;
+    border-block: 1px solid var(--bd-divider);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 24px;
+}
+
+.bd-import-fact > div {
+    flex: 1 1 14rem;
+    color: var(--bd-muted);
+}
+
+.bd-import-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.bd-import-rows {
+    border-top: 1px solid var(--bd-divider);
+}
+
+.bd-import-row {
+    padding: 8px 0;
+    border-bottom: 1px solid var(--bd-divider);
+    display: grid;
+    grid-template-columns: 48px minmax(0, 1fr) 9rem 44px;
+    align-items: center;
+    gap: 4px 12px;
+}
+
+.bd-import-row__cover {
+    width: 48px;
+    aspect-ratio: 3 / 4;
+    border-radius: var(--bd-radius-thumb);
+    overflow: hidden;
+}
+
+.bd-import-row__text {
+    display: grid;
+    overflow-wrap: anywhere;
+}
+
+.bd-import-row__name {
+    font-weight: 600;
+    font-size: 0.9375rem;
+}
+
+.bd-import-row__status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.875rem;
+}
+
+/* On a phone the status is under the name. */
+@media (width < 37.5em) {
+    .bd-import-row {
+        grid-template-columns: 48px minmax(0, 1fr) 44px;
+    }
+
+    .bd-import-row__cover {
+        grid-row: span 2;
+        align-self: start;
+    }
+
+    .bd-import-row__status {
+        grid-column: 2;
+        grid-row: 2;
+    }
+
+    .bd-import-row > :last-child {
+        grid-column: 3;
+        grid-row: 1;
+    }
+}
+
+.bd-import-menu {
+    position: relative;
+}
+
+.bd-import-menu__panel {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    z-index: 5;
+    width: max-content;
+    min-width: min(13rem, calc(100vw - 2 * var(--bd-gutter)));
+    max-width: calc(100vw - 2 * var(--bd-gutter));
+    padding: 6px;
+    border: 1px solid var(--bd-line);
+    border-radius: var(--bd-radius-row);
+    background: var(--bd-surface);
+    box-shadow: var(--bd-menu-shadow);
+    display: grid;
+}
+
+.bd-import-menu__panel button,
+.bd-import-sheet button {
+    min-height: 40px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: var(--bd-radius-thumb);
+    background: none;
+    color: var(--bd-text);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-align: start;
+}
+
+.bd-import-menu__panel button:hover,
+.bd-import-sheet button:hover {
+    background: var(--bd-control);
+}
+
+/* A phone's menu of one game: its name, then the choices, each a row of its own. */
+.bd-modal__panel--sheet.bd-import-sheet {
+    max-height: calc(100dvh - 2 * var(--bd-modal-gap));
+    overflow-y: auto;
+    padding: 8px 16px calc(32px + env(safe-area-inset-bottom, 0px));
+    border-radius: 20px 20px 0 0;
+    background: var(--bd-surface);
+    color: var(--bd-text);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.bd-import-sheet::before {
+    content: "";
+    flex: none;
+    align-self: center;
+    width: 40px;
+    height: 4px;
+    margin-bottom: 4px;
+    background: var(--bd-line);
+}
+
+.bd-import-sheet h2 {
+    font-size: 1.25rem;
+    letter-spacing: -0.02em;
+}
+
+.bd-import-sheet__choices {
+    margin: 0 -12px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.bd-import-sheet .bd-import-sheet__choices button {
+    min-height: 48px;
+    font-size: 0.9375rem;
+}
+
+.bd-import-group {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.bd-import-more {
+    display: grid;
+    justify-items: center;
+    gap: 8px;
+    color: var(--bd-muted);
+    font-size: 0.8125rem;
+}
+
+.bd-import-card {
+    padding: 40px 20px;
+    border-radius: var(--bd-radius-card);
+    background: var(--bd-surface);
+    display: grid;
+    justify-items: center;
+    gap: 14px;
+    text-align: center;
+}
+
+.bd-import-card p {
+    max-width: 32rem;
+}
+
+.bd-import-card__title {
+    font-size: 1.375rem;
+}
+
+.bd-import-card__count {
+    font-size: 1.75rem;
+}
+
+.bd-import-card progress {
+    width: min(100%, 18rem);
+    height: 4px;
+    appearance: none;
+    border: 0;
+    background: var(--bd-control);
+    color: var(--bd-text);
+}
+
+.bd-import-card progress::-webkit-progress-bar {
+    background: var(--bd-control);
+}
+
+.bd-import-card progress::-webkit-progress-value {
+    background: var(--bd-text);
+}
+
+.bd-import-card progress::-moz-progress-bar {
+    background: var(--bd-text);
+}
+
+.bd-import-card__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+}
+
+.bd-import-facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+    gap: 16px;
+}
+
+.bd-import-facts li {
+    padding-top: 12px;
+    border-top: 2px solid var(--bd-line);
+    color: var(--bd-muted);
+    font-size: 0.8125rem;
+}
+
+.bd-import-facts .bd-numeral {
+    display: block;
+    color: var(--bd-text);
+    font-size: 1.75rem;
+}
+
+.bd-import-failed {
+    padding-top: 24px;
+    border-top: 1px solid var(--bd-divider);
+}
+
+.bd-import-failed ul {
+    width: 100%;
+}
+
+.bd-import-failed li {
+    padding: 10px 0;
+    border-bottom: 1px solid var(--bd-divider);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 4px 16px;
+    overflow-wrap: anywhere;
+}
+
+.bd-import-dialog {
+    max-height: calc(100dvh - 2 * var(--bd-modal-gap));
+    overflow-y: auto;
+    padding: 24px;
+    border-radius: var(--bd-radius-card);
+    background: var(--bd-surface);
+    color: var(--bd-text);
+    display: grid;
+    gap: 14px;
+}
+
+.bd-import-dialog h2 {
+    font-size: 1.25rem;
+}
+
+.bd-import-dialog p {
+    color: var(--bd-muted);
+}
+
+.bd-import-dialog .bd-import-actions {
+    justify-content: flex-end;
+}

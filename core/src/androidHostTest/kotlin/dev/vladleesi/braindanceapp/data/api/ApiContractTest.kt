@@ -60,6 +60,15 @@ import dev.vladleesi.braindanceapp.data.library.AddListGame
 import dev.vladleesi.braindanceapp.data.library.GameRelease
 import dev.vladleesi.braindanceapp.data.library.GameState
 import dev.vladleesi.braindanceapp.data.library.GameStateEntry
+import dev.vladleesi.braindanceapp.data.library.ImportAnswer
+import dev.vladleesi.braindanceapp.data.library.ImportLimits
+import dev.vladleesi.braindanceapp.data.library.ImportRecord
+import dev.vladleesi.braindanceapp.data.library.ImportRequest
+import dev.vladleesi.braindanceapp.data.library.ImportRow
+import dev.vladleesi.braindanceapp.data.library.ImportRowResult
+import dev.vladleesi.braindanceapp.data.library.ImportSourceState
+import dev.vladleesi.braindanceapp.data.library.ImportSources
+import dev.vladleesi.braindanceapp.data.library.ImportsInfo
 import dev.vladleesi.braindanceapp.data.library.LibraryChanges
 import dev.vladleesi.braindanceapp.data.library.LibraryEntry
 import dev.vladleesi.braindanceapp.data.library.LibraryEntryChange
@@ -68,6 +77,7 @@ import dev.vladleesi.braindanceapp.data.library.LibraryLimits
 import dev.vladleesi.braindanceapp.data.library.LibraryList
 import dev.vladleesi.braindanceapp.data.library.LibraryOverview
 import dev.vladleesi.braindanceapp.data.library.LibraryRules
+import dev.vladleesi.braindanceapp.data.library.LibraryStanding
 import dev.vladleesi.braindanceapp.data.library.ListChange
 import dev.vladleesi.braindanceapp.data.library.ListGame
 import dev.vladleesi.braindanceapp.data.library.ListGameAdded
@@ -75,8 +85,11 @@ import dev.vladleesi.braindanceapp.data.library.ListGamesPage
 import dev.vladleesi.braindanceapp.data.library.ListItem
 import dev.vladleesi.braindanceapp.data.library.NewList
 import dev.vladleesi.braindanceapp.data.library.OverviewList
+import dev.vladleesi.braindanceapp.data.library.OwnedCopy
 import dev.vladleesi.braindanceapp.data.library.ShelfItem
 import dev.vladleesi.braindanceapp.data.library.ShelfPage
+import dev.vladleesi.braindanceapp.data.library.StandingsAnswer
+import dev.vladleesi.braindanceapp.data.library.StandingsRequest
 import dev.vladleesi.braindanceapp.data.library.StatusCounts
 import dev.vladleesi.braindanceapp.data.library.SyncChange
 import dev.vladleesi.braindanceapp.data.library.SyncChangeResult
@@ -236,13 +249,31 @@ class ApiContractTest {
                 "SyncRequest" to SyncRequest.serializer().descriptor,
                 "SyncChangeResult" to SyncChangeResult.serializer().descriptor,
                 "SyncResponse" to SyncResponse.serializer().descriptor,
-            ) + profileModels()
+            ) + profileModels() + importModels()
         assertEquals(models.keys.toSortedSet(), contract.schemas.keys.toSortedSet())
         models.forEach { (name, descriptor) ->
             val fields = (0 until descriptor.elementsCount).map(descriptor::getElementName)
             assertEquals(fields.toSortedSet(), contract.propertyNames(name).toSortedSet(), name)
         }
     }
+
+    // Adding many games at once.
+    private fun importModels(): Map<String, SerialDescriptor> =
+        mapOf(
+            "ImportAnswer" to ImportAnswer.serializer().descriptor,
+            "ImportLimits" to ImportLimits.serializer().descriptor,
+            "ImportRecord" to ImportRecord.serializer().descriptor,
+            "ImportRequest" to ImportRequest.serializer().descriptor,
+            "ImportRow" to ImportRow.serializer().descriptor,
+            "ImportRowResult" to ImportRowResult.serializer().descriptor,
+            "ImportSourceState" to ImportSourceState.serializer().descriptor,
+            "ImportSources" to ImportSources.serializer().descriptor,
+            "ImportsInfo" to ImportsInfo.serializer().descriptor,
+            "LibraryStanding" to LibraryStanding.serializer().descriptor,
+            "OwnedCopy" to OwnedCopy.serializer().descriptor,
+            "StandingsAnswer" to StandingsAnswer.serializer().descriptor,
+            "StandingsRequest" to StandingsRequest.serializer().descriptor,
+        )
 
     // The player's own settings and anyone's public profile.
     private fun profileModels(): Map<String, SerialDescriptor> =

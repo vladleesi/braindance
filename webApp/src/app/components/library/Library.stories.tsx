@@ -182,6 +182,7 @@ function screenOf(view: unknown) {
         picker: storyPicker(),
         dispose: nothing,
         revalidate: nothing,
+        hide: nothing,
         setSort: nothing,
         setSearch: nothing,
         loadMore: nothing,

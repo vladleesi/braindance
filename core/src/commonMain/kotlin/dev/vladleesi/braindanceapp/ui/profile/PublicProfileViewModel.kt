@@ -64,7 +64,7 @@ class PublicProfileViewModel(
     private var overviewJob: Job? = null
 
     private val games =
-        LibraryPager(viewModelScope, LibrarySort.Added, ProfileGame::gameId) { sort, _, cursor ->
+        LibraryPager(viewModelScope, LibrarySort.Added, ProfileGame::gameId) { sort, _, cursor, _ ->
             if (listId != null) {
                 readList(listId, sort, cursor)
             } else {
@@ -72,11 +72,11 @@ class PublicProfileViewModel(
             }
         }
     private val wishlist =
-        LibraryPager(viewModelScope, LibrarySort.Added, ProfileGame::gameId) { sort, _, cursor ->
+        LibraryPager(viewModelScope, LibrarySort.Added, ProfileGame::gameId) { sort, _, cursor, _ ->
             readTab(profiles.wishlist(handle, sort, cursor))
         }
     private val lists =
-        LibraryPager(viewModelScope, LibrarySort.Added, ProfileList::id) { _, _, cursor ->
+        LibraryPager(viewModelScope, LibrarySort.Added, ProfileList::id) { _, _, cursor, _ ->
             readTab(profiles.lists(handle, cursor))
         }
 

@@ -11,6 +11,8 @@ import dev.vladleesi.braindanceapp.data.auth.RefreshOutcome
 import dev.vladleesi.braindanceapp.data.auth.SignInResponse
 import dev.vladleesi.braindanceapp.data.games.GamesRemote
 import dev.vladleesi.braindanceapp.data.giveaways.GamerPowerRemote
+import dev.vladleesi.braindanceapp.data.library.ImportRequest
+import dev.vladleesi.braindanceapp.data.library.ImportRow
 import dev.vladleesi.braindanceapp.data.library.LibraryEntryChange
 import dev.vladleesi.braindanceapp.data.library.LibraryRemote
 import dev.vladleesi.braindanceapp.data.library.LibraryStatus
@@ -142,6 +144,10 @@ class ApiClientConformanceTest {
             },
             "libraryChanges" to { library.changes(cursor = "12", limit = 250) },
             "librarySync" to { library.sync(SYNC_CHANGES) },
+            "libraryImports" to { library.imports() },
+            "saveImportedGames" to { library.saveImport(IMPORT_REQUEST) },
+            "gameStandings" to { library.standings(listOf(GAME_ID.toLong())) },
+            "popularByPlatform" to { games.popularByPlatform("switch") },
             "libraryEntry" to { library.entry(GAME_ID.toLong()) },
             "saveLibraryEntry" to {
                 library.save(
@@ -150,6 +156,9 @@ class ApiClientConformanceTest {
                         status = JsonPrimitive("playing"),
                         notes = JsonNull,
                         hours = JsonPrimitive(12.5),
+                        ownedCopy = JsonNull,
+                        editionId = JsonPrimitive(EDITION_ID),
+                        allAchievements = JsonPrimitive(true),
                     ),
                     ifMatch = 2,
                 )
@@ -344,6 +353,7 @@ class ApiClientConformanceTest {
 
     private companion object {
         const val GAME_ID = 101
+        const val EDITION_ID = 102
         const val LIST_ID = "0c2a1d2e-5b1e-4d6f-9a31-6a2f2f6f5c11"
         const val PAGE_SIZE = 20
         const val SHORT_ID_LENGTH = 8
@@ -374,6 +384,14 @@ class ApiClientConformanceTest {
                     modifiedAt = "2026-12-02T10:17:00Z",
                     removed = true,
                 ),
+            )
+        val IMPORT_REQUEST =
+            ImportRequest(
+                importId = LIST_ID,
+                startedAt = "2026-12-29T10:15:00Z",
+                source = "picks",
+                mode = "fill",
+                games = listOf(ImportRow(GAME_ID.toLong(), "completed", fromWishlist = true)),
             )
         val CREDENTIAL: JsonObject =
             JsonObject(

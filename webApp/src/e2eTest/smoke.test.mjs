@@ -330,6 +330,7 @@ describe(`web app in ${mode} mode`, () => {
     trustedTypesJourney();
     libraryGuestJourney();
     tabHeadJourney();
+    backBarHeadJourney();
     libraryGuestHeadJourney();
     if (mode === "fixtures") {
         fixtureJourneys();
@@ -2220,6 +2221,25 @@ function tabHeadJourney() {
     }
 }
 
+/** On a phone the running head of a page with a way back stands under its top bar, and as far on each of them. */
+function backBarHeadJourney() {
+    journey(
+        "G1d. At 390 px the running head stands as far under the bar on the import page as on Settings",
+        async (page) => {
+            const under = {};
+            for (const path of ["/settings/appearance", "/library/import"]) {
+                await page.open(path);
+                await page.settle("!!document.querySelector('main .bd-page-bar') && !!document.querySelector('main .bd-running-head')");
+                under[path] = await page.evaluate(`Math.round(
+                    document.querySelector("main .bd-running-head").getBoundingClientRect().top
+                    - document.querySelector("main .bd-page-bar").getBoundingClientRect().bottom)`);
+            }
+            assert.deepEqual(under, { "/settings/appearance": 8, "/library/import": 8 });
+        },
+        { width: 390, allowedErrors: mode === "offline" ? API_FAILURE : null },
+    );
+}
+
 /** A guest's Library opens with its kicker above the page's one h1 and fits the window, on a tablet and on a phone. */
 function libraryGuestHeadJourney() {
     for (const width of [820, 390]) {
@@ -2409,7 +2429,7 @@ function countingJourneys() {
             assert.equal(first.dt, "Game");
             assert.equal(first.dr, "");
             assert.equal(page.scriptRequests, 1, "Google's script was asked for once");
-            assert.equal(await page.evaluate(`localStorage.getItem(${q(CHOICE_KEY)})`), `allow-${new Date().toISOString().slice(0, 10)}-1`);
+            assert.equal(await page.evaluate(`localStorage.getItem(${q(CHOICE_KEY)})`), `allow-${new Date().toISOString().slice(0, 10)}-2`);
             assert.deepEqual(await page.evaluate(jar).then((names) => names.filter((n) => n.startsWith("_ga")).sort()), gtagCookies().sort());
             assert.equal(await page.evaluate(hasBox), false, "the box is gone and the page was not reloaded");
             assert.ok(await page.evaluate("typeof window.gtag === 'function'"));
@@ -2742,7 +2762,7 @@ function countingJourneys() {
         await page.open("/", hasBox);
         await page.clickButton("No thanks");
         await page.settle(`!${dialog}`);
-        assert.equal(await page.evaluate(`localStorage.getItem(${q(CHOICE_KEY)})`), `deny-${new Date().toISOString().slice(0, 10)}-1`);
+        assert.equal(await page.evaluate(`localStorage.getItem(${q(CHOICE_KEY)})`), `deny-${new Date().toISOString().slice(0, 10)}-2`);
         await page.reload();
         await sleep(1500);
         assert.equal(await page.evaluate(hasBox), false);
@@ -2992,7 +3012,7 @@ async function openPage(width, allowedErrors, sameContextAs = null, unanswered =
         // has, so the box never stands over the page that a journey looks at.
         await page.send("Page.addScriptToEvaluateOnNewDocument", {
             source: `try { if (localStorage.getItem(${q(CHOICE_KEY)}) === null)
-                localStorage.setItem(${q(CHOICE_KEY)}, 'deny-' + new Date().toISOString().slice(0, 10) + '-1'); } catch {}`,
+                localStorage.setItem(${q(CHOICE_KEY)}, 'deny-' + new Date().toISOString().slice(0, 10) + '-2'); } catch {}`,
         });
     }
     await page.send("Emulation.setFocusEmulationEnabled", { enabled: true });

@@ -3,6 +3,7 @@
 package dev.vladleesi.braindanceapp.data.library
 
 import dev.vladleesi.braindanceapp.testing.mockBackendClient
+import dev.vladleesi.braindanceapp.testing.respondJson
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.request.HttpRequestData
 import io.ktor.http.HttpHeaders
@@ -10,6 +11,7 @@ import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.TextContent
 import io.ktor.http.headersOf
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.IOException
@@ -172,14 +174,18 @@ class LibraryRemoteTest {
             )
             assertEquals(LibraryProblem.Invalid(400, null), problem(HttpStatusCode.BadRequest))
             assertEquals(
-                LibraryProblem.RateLimited(7.seconds),
+                LibraryProblem.RateLimited(7.seconds, "rate_limited"),
                 problem(
                     HttpStatusCode.TooManyRequests,
                     "rate_limited",
                     HttpHeaders.RetryAfter to "7",
                 ),
             )
-            assertEquals(LibraryProblem.RateLimited(null), problem(HttpStatusCode.TooManyRequests, "rate_limited"))
+            assertEquals(LibraryProblem.RateLimited(null), problem(HttpStatusCode.TooManyRequests))
+            assertEquals(
+                LibraryProblem.RateLimited(80_000.seconds, "import_daily_limit"),
+                problem(HttpStatusCode.TooManyRequests, "import_daily_limit", HttpHeaders.RetryAfter to "80000"),
+            )
             assertEquals(
                 LibraryProblem.Unavailable("games_unavailable", 5.seconds),
                 problem(HttpStatusCode.ServiceUnavailable, "games_unavailable", HttpHeaders.RetryAfter to "5"),
@@ -250,6 +256,32 @@ class LibraryRemoteTest {
         }
 
     @Test
+    fun anImportBatchGetsThirtySecondsAndIsSentOnce() =
+        runTest(dispatcher) {
+            var answerAfter = 25.seconds
+            var status = HttpStatusCode.OK
+            val slow =
+                LibraryRemote(
+                    mockBackendClient(dispatcher) { request ->
+                        requests += request
+                        delay(answerAfter)
+                        respondJson(IMPORT_ANSWER, status)
+                    },
+                )
+            val batch = ImportRequest("id", "2026-12-29T10:00:00Z", "picks", "fill", listOf(ImportRow(7, "playing")))
+
+            assertEquals(1, slow.saveImport(batch).record.added)
+
+            answerAfter = 31.seconds
+            assertEquals(LibraryProblem.Network, failure { slow.saveImport(batch) })
+
+            answerAfter = 0.seconds
+            status = HttpStatusCode.ServiceUnavailable
+            assertIs<LibraryProblem.Unavailable>(failure { slow.saveImport(batch) })
+            assertEquals(3, requests.size, "one request for each call")
+        }
+
+    @Test
     fun gameIdsAndListIdsAreCheckedBeforeTheyReachAPath() =
         runTest(dispatcher) {
             reply(HttpStatusCode.NoContent, "")
@@ -261,6 +293,9 @@ class LibraryRemoteTest {
 
     private companion object {
         const val LIVE_ID = "0c2a1d2e-5b1e-4d6f-9a31-6a2f2f6f5c11"
+        const val IMPORT_ANSWER =
+            """{"import":{"id":"id","source":"picks","created_at":"2026-12-29T10:00:00Z","added":1,"moved":0,
+                "updated":0},"results":[{"igdb_game_id":7,"result":"added","status":"playing"}]}"""
         const val TOMBSTONE_ID = "5d3b2e1f-6c2f-4e70-8b42-7b3a3a7a6d22"
     }
 }

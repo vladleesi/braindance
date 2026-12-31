@@ -26,7 +26,9 @@ import dev.vladleesi.braindanceapp.navigation.webPathToPage
 import dev.vladleesi.braindanceapp.ui.auth.BrowserAuthReturn
 import dev.vladleesi.braindanceapp.ui.auth.consumeBrowserAuthReturn
 import dev.vladleesi.braindanceapp.ui.auth.usableWith
+import dev.vladleesi.braindanceapp.ui.library.ImportViewModel
 import dev.vladleesi.braindanceapp.ui.profile.OwnProfileViewModel
+import dev.vladleesi.braindanceapp.ui.search.GameSearchViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -124,7 +126,11 @@ class BraindanceWeb internal constructor(
 
     val routes: Routes = Routes()
     val session: SessionHolder = SessionHolder(koin.get<AuthRepository>())
-    val search: SearchHolder = SearchHolder(koin.get<GameSearchRepo>(), koin.get<Analytics>())
+    val search: SearchHolder =
+        SearchHolder { GameSearchViewModel(koin.get<GameSearchRepo>(), analytics = koin.get<Analytics>()) }
+
+    /** The import of games into the library, which keeps the picks while the player is elsewhere. */
+    val gameImport: ImportHolder = ImportHolder(koin.get<ImportViewModel>())
 
     /** What visit counting asks of the shared code: the stored answer, the shared events, and the names of pages. */
     val analytics: WebAnalytics = WebAnalytics(koin.get<AnalyticsGate>(), config.webOrigin)
@@ -246,6 +252,7 @@ class BraindanceWeb internal constructor(
     internal fun close() {
         session.dispose()
         search.dispose()
+        gameImport.dispose()
         libraryNotices.dispose()
         ownProfile.dispose()
         // Cancels what the library still sends: the page is gone, so nothing is left to tell.

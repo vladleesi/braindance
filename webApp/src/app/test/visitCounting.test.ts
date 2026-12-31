@@ -27,8 +27,8 @@ const cookieNames = () =>
         .filter(Boolean);
 
 const day = (offsetDays = 0) => new Date(Date.now() + offsetDays * 86_400_000).toISOString().slice(0, 10);
-const allowed = (on = day()) => `allow-${on}-1`;
-const denied = (on = day()) => `deny-${on}-1`;
+const allowed = (on = day()) => `allow-${on}-2`;
+const denied = (on = day()) => `deny-${on}-2`;
 
 let app: BraindanceWeb;
 beforeAll(() => {
@@ -206,8 +206,9 @@ describe("Visit counting", () => {
                 allowed(day(-366)),
                 denied(day(-184)),
                 allowed(day(3)),
-                "allow-2020-01-01-2",
-                `allow-${day()}-2`,
+                "allow-2020-01-01-3",
+                `allow-${day()}-1`,
+                `allow-${day()}-3`,
                 "allow-nonsense",
             ];
             for (const stored of words) {

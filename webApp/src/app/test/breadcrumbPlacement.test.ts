@@ -51,6 +51,7 @@ describe("Where the way back sits", () => {
             join("components", "settings", "SettingsRoot.tsx"),
             // Discover's way back, below a phone's search field once it searches.
             join("pages", "DiscoverPage.tsx"),
+            join("pages", "ImportPage.tsx"),
             // The Library from 600 px, where the side column has the title.
             join("pages", "LibraryPage.tsx"),
             // Links, the page a QR code opens: a kicker above its title, on a phone and from 600 px.

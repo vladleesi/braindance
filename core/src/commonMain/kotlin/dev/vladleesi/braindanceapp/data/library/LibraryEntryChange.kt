@@ -19,4 +19,7 @@ class LibraryEntryChange(
     @SerialName("started_on") val startedOn: JsonElement? = null,
     @SerialName("finished_on") val finishedOn: JsonElement? = null,
     val notes: JsonElement? = null,
+    @SerialName("owned_copy") val ownedCopy: JsonElement? = null,
+    @SerialName("edition_id") val editionId: JsonElement? = null,
+    @SerialName("all_achievements") val allAchievements: JsonElement? = null,
 )

@@ -36,6 +36,11 @@ class LibraryScreen internal constructor(
         if (!scope.disposed) viewModel.revalidate()
     }
 
+    /** Says that the page left the screen, so that it reads nothing until [revalidate]. */
+    fun hide() {
+        if (!scope.disposed) viewModel.hide()
+    }
+
     /** Makes a list. Returns its address when it is on its way, or what is wrong with the values. */
     fun createList(
         name: String,

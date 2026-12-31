@@ -349,6 +349,14 @@ internal object ApiFixtureData {
         return backendJson.encodeToString(cards)
     }
 
+    /** Up to 24 cards, a different run of the sample games for each platform. Null for any other platform. */
+    fun popularByPlatformJsonOrNull(platform: String): String? {
+        val offset = popularPlatforms.indexOf(platform)
+        if (offset < 0) return null
+        val cards = games.drop(offset).take(POPULAR_BY_PLATFORM_COUNT)
+        return backendJson.encodeToString(cards.map { game -> compactGame(game.id, game.name, game.cover) })
+    }
+
     fun giveawayJsonOrNull(id: Int): String? =
         giveaways.firstOrNull { giveaway -> giveaway.id == id }?.let(backendJson::encodeToString)
 }
@@ -412,6 +420,9 @@ private val gameNames =
         "Sample Game Eleven",
         "Sample Game With a Deliberately Long Title to Check How Cards Wrap and Truncate Text",
     )
+
+private val popularPlatforms = listOf("playstation", "xbox", "switch", "pc")
+private const val POPULAR_BY_PLATFORM_COUNT = 24
 
 // Every reason the cards label, plus one unknown reason and none, which show no label.
 private val trendingReasons = listOf("new_release", "full_release", "showcased", "new_platform", "anniversary", null)

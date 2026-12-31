@@ -80,9 +80,25 @@ class RemoteLibraryRepository(
     /** Grows whenever the memory is emptied, so work that started before cannot touch what came after. */
     private var epoch = 0
     private var revision = 0L
+    private var importRevision = 0L
     private var summaryBase: LibrarySummary? = null
     private var summaryEtag: String? = null
     private var summaryReadAt: TimeMark? = null
+
+    /** The validator of the last overview that had one. A read made without sending one leaves it as it is. */
+    private var seenEtag: String? = null
+
+    /** Whether an overview failed, or was not taken, since the last one that answered: the pages may be behind. */
+    private var overviewMissed = false
+
+    /**
+     * Whether the counts held, or being read, may or may not hold a change: one of this account that an overview read
+     * met on its way, or one that a failed write found. No sum moves them until a new overview is read.
+     */
+    private var countsUnsure = false
+
+    /** Whether that new overview is still to be asked for, which happens once no change is left. */
+    private var countsReadOwed = false
 
     /** Grows with every confirmed change, so an overview that was asked for earlier is not taken as newer. */
     private var summaryGeneration = 0
@@ -102,6 +118,15 @@ class RemoteLibraryRepository(
     private val gameReads = HashMap<Long, Deferred<LibraryRead<GameRecord>>>()
     private val entryWork = HashMap<Long, Work<EntryIntent>>()
     private val memberWork = HashMap<ListGameKey, Work<Boolean>>()
+
+    /** The batches of an import that are on their way. */
+    private val importsInFlight = HashSet<ImportBatch>()
+
+    /**
+     * The games that an import and a change of the player touched together. Which of the two the server applied last is
+     * not known here, so they are read again once no change to them is left.
+     */
+    private val importOverlap = HashSet<Long>()
 
     /**
      * Per game, the [writeSequence] from which a read of its shelf date is current: the server dates the game again
@@ -146,6 +171,7 @@ class RemoteLibraryRepository(
     // A browser's session is read before any page shows, so it is never left unread.
     override val accountUnreadable: StateFlow<Boolean> = MutableStateFlow(false)
     override val memory: StateFlow<LibraryMemory> = mutableMemory.asStateFlow()
+    override val summaryTellsOfChanges get() = true
 
     override fun retryAccount() = Unit
 
@@ -191,31 +217,54 @@ class RemoteLibraryRepository(
     private suspend fun fetchSummary(user: String): LibraryRead<Unit> {
         val generation = summaryGeneration
         val etag = summaryEtag
-        return read(user, { remote.overview(etag) }) { answer, _ ->
-            when (answer) {
-                is Revalidated.NotModified ->
-                    if (generation == summaryGeneration) {
-                        // Unchanged since the page's own overview, which a read after a publish ended may settle.
-                        summaryReadAt = timeSource.markNow()
-                        for (work in listWork.values) if (!work.inFlight) work.unsettled = false
-                        publish()
+        val result =
+            read(user, { remote.overview(etag) }) { answer, _ ->
+                // An answer to a read that a change has overtaken says nothing.
+                if (generation == summaryGeneration) {
+                    when (answer) {
+                        is Revalidated.NotModified -> acceptUnchangedSummary()
+                        is Revalidated.Fresh -> acceptSummary(answer)
                     }
-                is Revalidated.Fresh ->
-                    if (generation == summaryGeneration) {
-                        // What the overview says of each list: its version, and that an unanswered publish is over.
-                        listVersions.clear()
-                        for (list in answer.value.lists) {
-                            listVersions[list.id] = list.version
-                            listWork[list.id]?.takeUnless { it.inFlight }?.unsettled = false
-                        }
-                        summaryBase = answer.value.toSummary()
-                        summaryEtag = answer.etag
-                        summaryReadAt = timeSource.markNow()
-                        forgetListsMissingFrom(summaryBase)
-                        publish()
-                    }
+                }
             }
+        // Something newer overtook this read: a confirmed change, or an overview that was asked for again.
+        val overtaken = generation != summaryGeneration
+        if (overtaken && result is LibraryRead.Value) return LibraryRead.Dropped
+        if (!overtaken && result is LibraryRead.Failed) {
+            overviewMissed = true
+            if (countsUnsure) countsReadOwed = true
         }
+        return result
+    }
+
+    /** Unchanged since the page's own overview, which a read after a publish ended may settle. */
+    private fun acceptUnchangedSummary() {
+        overviewMissed = false
+        summaryReadAt = timeSource.markNow()
+        for (work in listWork.values) if (!work.inFlight) work.unsettled = false
+        publish()
+    }
+
+    private fun acceptSummary(answer: Revalidated.Fresh<LibraryOverview>) {
+        // What the overview says of each list: its version, and that an unanswered publish is over.
+        listVersions.clear()
+        for (list in answer.value.lists) {
+            listVersions[list.id] = list.version
+            listWork[list.id]?.takeUnless { it.inFlight }?.unsettled = false
+        }
+        // Only the validator says that the library changed, whoever changed it. Without one, it may have.
+        val changed = answer.etag == null || (seenEtag != null && answer.etag != seenEtag)
+        if (changed || overviewMissed) revision += 1
+        overviewMissed = false
+        seenEtag = answer.etag ?: seenEtag
+        summaryBase = answer.value.toSummary()
+        summaryEtag = answer.etag
+        summaryReadAt = timeSource.markNow()
+        countsUnsure = false
+        countsReadOwed = false
+        if (hasPendingChanges()) markCountsUnsure()
+        forgetListsMissingFrom(summaryBase)
+        publish()
     }
 
     override suspend fun readGame(gameId: Long): LibraryRead<GameRecord> {
@@ -255,7 +304,7 @@ class RemoteLibraryRepository(
                     order = request.sort.toShelfOrder(),
                     query = request.query,
                     cursor = request.cursor,
-                    limit = PAGE_SIZE,
+                    limit = LibraryRules.pageSize(request.shown),
                 )
             (answer as? Revalidated.Fresh)?.value?.toPage(startedAt) ?: throw LibraryContractException("No page")
         }) { page, startedAt ->
@@ -277,7 +326,7 @@ class RemoteLibraryRepository(
                     order = request.sort.toListOrder(),
                     query = request.query,
                     cursor = request.cursor,
-                    limit = PAGE_SIZE,
+                    limit = LibraryRules.pageSize(request.shown),
                 ).toResult(startedAt)
         }) { result, startedAt ->
             absorb(result.page.items.map { it.gameId to it.standing }, startedAt, listId = request.listId)
@@ -399,6 +448,7 @@ class RemoteLibraryRepository(
             stampEntry(gameId, ++writeSequence)
             publish()
         }
+        settleChanges()
     }
 
     /**
@@ -418,12 +468,14 @@ class RemoteLibraryRepository(
             stampItem(key, ++writeSequence)
             publish()
         }
+        settleChanges()
     }
 
     /** Ends the work of a list game that a list delete or a gone list cancels. The caller publishes. */
     private fun cancelMemberWork(key: ListGameKey) {
         memberWork.remove(key)?.job?.cancel()
         if (redatingItems.remove(key)) stampItem(key, ++writeSequence)
+        settleChanges()
     }
 
     /**
@@ -471,12 +523,40 @@ class RemoteLibraryRepository(
         before: GameStanding?,
         after: GameStanding,
     ) {
-        if (gameId !in entryWork || before == after) return
+        if (gameId !in entryWork || countsUnsure || before == after) return
         if (before == null) {
             summaryReadAt = null
         } else {
             mutateSummary { it.adjust(before, -1).adjust(after, 1) }
         }
+    }
+
+    // Counts that met a change
+
+    /** Whether a change of this account is running or queued, a batch of an import included. */
+    private fun hasPendingChanges(): Boolean =
+        importsInFlight.isNotEmpty() ||
+            entryWork.values.any { it.desired != null } ||
+            memberWork.values.any { it.desired != null }
+
+    private fun markCountsUnsure() {
+        if (summaryBase == null && summaryRead == null) return
+        countsUnsure = true
+        countsReadOwed = true
+    }
+
+    /** Once the last change is done, however it ended, reads the overview that a change met. */
+    private fun readUnsureCounts() {
+        val user = owner ?: return
+        if (!countsReadOwed || hasPendingChanges()) return
+        countsReadOwed = false
+        readOverviewAgain(user)
+    }
+
+    /** A change is done. The overview is asked for first, so that the pages that read on the news join that read. */
+    private fun settleChanges() {
+        readUnsureCounts()
+        rereadImportOverlap()
     }
 
     /** Drops the idle bookkeeping of a list the overview no longer holds, such as one another device deleted. */
@@ -485,6 +565,91 @@ class RemoteLibraryRepository(
         for ((listId, work) in listWork.entries.toList()) {
             if (work.createWith == null && work.job == null && listId !in ids) listWork.remove(listId)
         }
+    }
+
+    // Imports
+
+    /**
+     * A batch of an import is about to send [games]. [noteImported] ends the batch this gives, however it went. A batch
+     * of a memory that was emptied since, such as of another account, ends nothing.
+     */
+    fun importStarted(games: List<Long>): ImportBatch {
+        val signedIn = adoptUser() != null
+        val batch = ImportBatch(games)
+        if (!signedIn) return batch
+        importsInFlight += batch
+        markOverlap(games.filter(::hasWork))
+        return batch
+    }
+
+    /**
+     * Keeps pages right after [batch]: [answered] says where its games stand now, and with [answerLost] no answer tells
+     * whether they were saved, so they are read again when next opened. A read that started before is dropped, and a
+     * read of a game this memory does not hold is made again, so its page does not stay without an answer. A game the
+     * player changed too is read from the server instead ([rereadImportOverlap]).
+     */
+    fun noteImported(
+        batch: ImportBatch,
+        answered: List<ImportRowResult> = emptyList(),
+        answerLost: Boolean = false,
+    ) {
+        if (adoptUser() == null || !importsInFlight.remove(batch)) return
+        if (answered.isEmpty() && !answerLost) return settleChanges()
+        val games = batch.games
+        markOverlap(games.filter(::hasWork))
+        val readAgain = games.filter { it !in importOverlap && it in gameReads && it !in confirmed }
+        for (gameId in games) {
+            touched(gameId)
+            stampEntry(gameId, writeSequence)
+            gameReads.remove(gameId)
+        }
+        for (row in answered) {
+            if (row.igdbGameId in importOverlap) continue
+            val held = confirmed[row.igdbGameId] ?: continue
+            // The version held belongs to the entry before the import.
+            confirmed[row.igdbGameId] = held.copy(standing = GameStanding.ofApiName(row.status), version = null)
+        }
+        if (answerLost) games.forEach(::forgetReadTime)
+        summaryReadAt = null
+        importRevision += 1
+        confirmWrite()
+        for (gameId in readAgain) scope.launch { readGame(gameId) }
+        rereadImportOverlap()
+    }
+
+    /** Whether a change of the player to [gameId] is running or queued. */
+    private fun hasWork(gameId: Long): Boolean = gameId in entryWork || memberWork.keys.any { it.gameId == gameId }
+
+    private fun isOnItsWayInAnImport(gameId: Long): Boolean = importsInFlight.any { gameId in it.games }
+
+    private fun markOverlap(games: List<Long>) {
+        if (games.isEmpty()) return
+        importOverlap += games
+        markCountsUnsure()
+    }
+
+    /** Makes the next [readGame] of [gameId] ask the server. */
+    private fun forgetReadTime(gameId: Long) {
+        confirmed[gameId]?.let { confirmed[gameId] = it.copy(readAt = null) }
+    }
+
+    /**
+     * Once no change of the player to a game of [importOverlap] is left, reads those games from the server. The new
+     * [importRevision] tells the pages to check the overview. A game whose batch is still on its way stays, to be read
+     * once more after it.
+     */
+    private fun rereadImportOverlap() {
+        if (importOverlap.isEmpty() || importOverlap.any(::hasWork)) return
+        val games = importOverlap.toList()
+        importOverlap.retainAll(::isOnItsWayInAnImport)
+        for (gameId in games) {
+            touched(gameId)
+            gameReads.remove(gameId)
+            forgetReadTime(gameId)
+        }
+        importRevision += 1
+        publish()
+        for (gameId in games) scope.launch { readGame(gameId) }
     }
 
     // Commands on entries
@@ -608,8 +773,10 @@ class RemoteLibraryRepository(
         val user = owner ?: return
         val prior = visibleRecord(gameId)?.standing ?: GameStanding.NotInLibrary
         if (!prior.isOnTheSameSideAs(intent.standing)) redatingEntries += gameId
+        val overlaps = isOnItsWayInAnImport(gameId)
         val work = entryWork.getOrPut(gameId) { Work() }
         work.desired = intent
+        if (overlaps) markOverlap(listOf(gameId))
         publish()
         if (work.job == null) {
             // What the tab knows now, before a read that lands before the work starts can change it.
@@ -751,7 +918,11 @@ class RemoteLibraryRepository(
             }
         ensureStillFor(round)
         removedFields[gameId] = entry?.toFields()
-        if (entry == null) return Sent.Done(null)
+        if (entry == null) {
+            // Removed elsewhere, which the counts may hold already: no sum, they are read again.
+            markCountsUnsure()
+            return Sent.Done(null)
+        }
         val isTheEntryMeant =
             if (round.intent.undoesAdd) {
                 entry.version == createdVersions[gameId]
@@ -807,7 +978,9 @@ class RemoteLibraryRepository(
                 touched(round.gameId)
                 learnDatesChange(round.gameId, before, state.record(), writeSequence)
                 confirmed[round.gameId] = state.toConfirmed(timeSource.markNow())
-                countConfirmed(before?.standing, state.record().standing)
+                // What differs may be another device's change, which the counts may hold already: no sum, they are
+                // read again.
+                markCountsUnsure()
                 return judge(round, work, problem, state).also { if (it == Settlement.Arrived) confirmWrite() }
             }
             // Not even a read gets through: the standing is unknown, so it is read again on the next view.
@@ -873,8 +1046,10 @@ class RemoteLibraryRepository(
         val key = ListGameKey(listId, gameId)
         val wasOnList = listId in visibleRecord(gameId)?.listIds.orEmpty()
         if (wasOnList != onList) redatingItems += key
+        val overlaps = isOnItsWayInAnImport(gameId)
         val work = memberWork.getOrPut(key) { Work() }
         work.desired = onList
+        if (overlaps) markOverlap(listOf(gameId))
         publish()
         if (work.job == null) work.job = scope.launch { runMemberWork(key, user, work) }
     }
@@ -911,7 +1086,7 @@ class RemoteLibraryRepository(
                     val ids = if (wanted) before.listIds + key.listId else before.listIds - key.listId
                     touched(key.gameId)
                     confirmed[key.gameId] = before.copy(listIds = ids)
-                    countMember(key.listId, wanted, outcome.value)
+                    countMember(key, wanted, outcome.value)
                     if (work.desired == wanted) work.desired = null
                     confirmWrite()
                 }
@@ -975,8 +1150,9 @@ class RemoteLibraryRepository(
                 touched(key.gameId)
                 learnDatesChange(key.gameId, before, state.record(), writeSequence)
                 confirmed[key.gameId] = state.toConfirmed(timeSource.markNow())
+                // As for an entry: the counts are read again, not summed.
+                markCountsUnsure()
                 if ((key.listId in state.listIds) == wanted) {
-                    countMember(key.listId, wanted, null)
                     confirmWrite()
                     return Settlement.Arrived
                 }
@@ -1437,6 +1613,11 @@ class RemoteLibraryRepository(
         return outcome
     }
 
+    /** One batch of an import on its way, told apart from every other one, also from one with the same games. */
+    class ImportBatch internal constructor(
+        internal val games: List<Long>,
+    )
+
     /** Reads the overview again, never joining a read that started earlier, which may have been answered before. */
     private fun readOverviewAgain(user: String) {
         summaryEtag = null
@@ -1509,6 +1690,10 @@ class RemoteLibraryRepository(
         summaryEtag = null
         summaryReadAt = null
         summaryRead = null
+        seenEtag = null
+        overviewMissed = false
+        countsUnsure = false
+        countsReadOwed = false
         confirmed.clear()
         lastWrite.clear()
         // The sequence is never lowered: a read that started before keeps a position no new key can undercut.
@@ -1518,6 +1703,8 @@ class RemoteLibraryRepository(
         seenLists.clear()
         redatingEntries.clear()
         redatingItems.clear()
+        importsInFlight.clear()
+        importOverlap.clear()
         gameReads.clear()
         (entryWork.values.mapNotNull { it.job } + memberWork.values.mapNotNull { it.job }).forEach(Job::cancel)
         entryWork.clear()
@@ -1533,13 +1720,18 @@ class RemoteLibraryRepository(
         createdVersions.clear()
         undoPlan = null
         mutableNotice.value = null
-        mutableMemory.value = LibraryMemory.Empty.copy(revision = revision)
+        mutableMemory.value = LibraryMemory.Empty.copy(revision = revision, importRevision = importRevision)
     }
 
-    /** The server confirmed a change: counts that were asked for before it are no longer current. */
+    /** The server confirmed a change: an overview that was asked for before it is no longer current. */
     private fun confirmWrite() {
-        revision += 1
+        if (summaryRead != null) {
+            markCountsUnsure()
+            overviewMissed = true
+            summaryRead = null
+        }
         summaryGeneration += 1
+        readUnsureCounts()
         publish()
     }
 
@@ -1547,6 +1739,7 @@ class RemoteLibraryRepository(
         before: GameStanding?,
         after: GameStanding,
     ) {
+        if (countsUnsure) return
         if (before == null) {
             summaryReadAt = null
             return
@@ -1555,15 +1748,17 @@ class RemoteLibraryRepository(
     }
 
     private fun countMember(
-        listId: String,
+        key: ListGameKey,
         added: Boolean,
         countFromServer: Int?,
     ) {
+        // The server's own count is right whatever else happened.
+        if (countFromServer == null && countsUnsure) return
         mutateSummary { summary ->
             summary.copy(
                 lists =
                     summary.lists.map { list ->
-                        if (list.id != listId) {
+                        if (list.id != key.listId) {
                             list
                         } else {
                             list.copy(
@@ -1587,7 +1782,7 @@ class RemoteLibraryRepository(
         for (gameId in entryWork.keys + memberWork.keys.map { it.gameId }) {
             visibleRecord(gameId)?.let { games[gameId] = it }
         }
-        mutableMemory.value = LibraryMemory(user, visibleSummary(), games, revision, visibleDates())
+        mutableMemory.value = LibraryMemory(user, visibleSummary(), games, revision, visibleDates(), importRevision)
     }
 
     /** The stamps, with every date whose change is on its way held back: no read of it is current yet. */
@@ -1616,7 +1811,9 @@ class RemoteLibraryRepository(
 
     private fun visibleSummary(): LibrarySummary? {
         var summary = summaryBase ?: return null
-        for ((gameId, work) in entryWork) {
+        // Counts that may already hold a change on its way take no sum.
+        val counted = if (countsUnsure) emptyMap() else entryWork
+        for ((gameId, work) in counted) {
             val wanted = work.desired ?: continue
             val prior = confirmed[gameId]?.standing ?: continue
             summary = summary.adjust(prior, -1).adjust(wanted.standing, 1)
@@ -1640,7 +1837,8 @@ class RemoteLibraryRepository(
             if (work.unsettled) lists = lists.map { if (it.id == listId) it.copy(isPublic = true) else it }
             if (work.delete) lists = lists.filterNot { it.id == listId }
         }
-        for ((key, work) in memberWork) {
+        val countedMembers = if (countsUnsure) emptyMap() else memberWork
+        for ((key, work) in countedMembers) {
             val wanted = work.desired ?: continue
             val has = confirmed[key.gameId]?.listIds?.contains(key.listId) ?: continue
             if (wanted == has) continue
@@ -1699,7 +1897,6 @@ class RemoteLibraryRepository(
             (this is LibraryProblem.Conflict && code == LIST_DELETED)
 
     private companion object {
-        const val PAGE_SIZE = 48
         val GAME_REUSE = 60.seconds
         const val GAME_NOT_FOUND = "game_not_found"
         const val LIBRARY_FULL = "library_full"

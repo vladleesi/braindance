@@ -31,7 +31,12 @@ internal class LibraryPager<T>(
     private val scope: CoroutineScope,
     initialSort: LibrarySort,
     private val itemId: (T) -> Any,
-    private val fetch: suspend (sort: LibrarySort, query: String?, cursor: String?) -> LibraryRead<LibraryPage<T>>,
+    private val fetch: suspend (
+        sort: LibrarySort,
+        query: String?,
+        cursor: String?,
+        shown: Int,
+    ) -> LibraryRead<LibraryPage<T>>,
 ) {
     private val defaultSort = initialSort
     private val mutableState = MutableStateFlow(emptyState(initialSort))
@@ -40,6 +45,9 @@ internal class LibraryPager<T>(
     private var loadJob: Job? = null
     private var searchJob: Job? = null
     private var nextCursor: String? = null
+
+    /** The sort and search of the games that show. */
+    private var shownFor: Pair<LibrarySort, String?>? = null
 
     /** Grows with every request, so that only the newest one's answer is used. */
     private var requests = 0
@@ -51,14 +59,18 @@ internal class LibraryPager<T>(
      * Whether the page may read. It does from [start] until [reset], so a sort or search set while no account is
      * known only changes what the page will ask for, and reads nothing.
      */
-    private var active = false
+    var active = false
+        private set
     private val current: PagerState<T> get() = mutableState.value
 
+    /** Whether the last read of the first page failed, so what shows may be old, or nothing. */
+    val failed: Boolean get() = current.reloadFailed || current.phase is PagerPhase.Failed
+
     /** Loads the first page, with nothing on screen yet, unless there is something to keep showing. */
-    fun start() {
+    fun start(): Job {
         active = true
         if (current.items.isEmpty()) mutableState.update { it.copy(phase = PagerPhase.Loading) }
-        loadFirstPage()
+        return loadFirstPage()
     }
 
     /**
@@ -117,7 +129,7 @@ internal class LibraryPager<T>(
         val request = ++requests
         loadJob =
             scope.launch {
-                val read = fetch(sort, query, cursor)
+                val read = fetch(sort, query, cursor, 0)
                 if (request != requests) return@launch
                 when (read) {
                     is LibraryRead.Value -> {
@@ -130,41 +142,47 @@ internal class LibraryPager<T>(
             }
     }
 
-    /** Loads again what failed: the first page, or the next one. */
-    fun retry() {
+    /** Loads again what failed: the first page, or the next one. Says whether it asked for the first. */
+    fun retry(): Boolean {
         when {
             current.phase is PagerPhase.Failed -> start()
             current.more is PagerMore.Failed -> {
                 mutableState.update { it.copy(more = PagerMore.Available) }
                 loadMore()
+                return false
             }
             current.reloadFailed -> loadFirstPage()
+            else -> return false
         }
+        return true
     }
 
     /** Loads the first page again behind what is shown, so a failure keeps the page and says so. */
-    fun reload() = loadFirstPage()
+    fun reload(): Job = loadFirstPage()
 
-    private fun loadFirstPage() {
+    private fun loadFirstPage(): Job {
         loadJob?.cancel()
         // A next page that was running is cancelled with it, so the button offers it again.
         if (current.more == PagerMore.Loading) mutableState.update { it.copy(more = PagerMore.Available) }
         firstPageRunning = true
         val request = ++requests
-        loadJob = scope.launch { runFirstPage(request) }
+        return scope.launch { runFirstPage(request) }.also { loadJob = it }
     }
 
     private suspend fun runFirstPage(request: Int) {
         val sort = current.sort
         val query = current.query
         val showingNothing = current.items.isEmpty()
+        // A read behind the games of this sort and search asks for as many, so that the player's place stays.
+        val shown = if (shownFor == sort to query) current.items.size else 0
         mutableState.update { it.copy(reloading = !showingNothing, reloadFailed = false) }
-        val read = fetch(sort, query, null)
+        val read = fetch(sort, query, null, shown)
         if (request != requests) return
         firstPageRunning = false
         when (read) {
             is LibraryRead.Value -> {
                 nextCursor = read.value.nextCursor
+                shownFor = sort to query
                 mutableState.update { it.replaceWith(read.value) }
             }
             is LibraryRead.Failed ->

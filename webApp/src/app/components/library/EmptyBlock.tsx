@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import type { ReactNode } from "react";
-import { Icon } from "../ui/Icon";
+import { Icon, type IconName } from "../ui/Icon";
 import "./library.css";
 
 /**
@@ -14,17 +14,19 @@ export function EmptyBlock({
     titleId,
     children,
     actions,
+    icon = "library",
 }: {
     title?: string;
     titleId?: string;
     /** The words, as plain text. */
     children: ReactNode;
     actions?: ReactNode;
+    icon?: IconName;
 }) {
     return (
         <section className="bd-lib-empty" aria-labelledby={title ? titleId : undefined}>
             <span className="bd-lib-empty__tile" aria-hidden="true">
-                <Icon name="library" size={30} strokeWidth={1.6} />
+                <Icon name={icon} size={30} strokeWidth={1.6} />
             </span>
             {title && (
                 <h2 id={titleId} className="bd-lib-empty__title">

@@ -7,6 +7,7 @@ import dev.vladleesi.braindanceapp.analytics.AnalyticsGate
 import dev.vladleesi.braindanceapp.data.api.apiFixtureEngine
 import dev.vladleesi.braindanceapp.data.api.clients.BackendClient
 import dev.vladleesi.braindanceapp.data.auth.AccountCache
+import dev.vladleesi.braindanceapp.data.auth.AccountLeftListener
 import dev.vladleesi.braindanceapp.data.auth.AuthRemote
 import dev.vladleesi.braindanceapp.data.auth.AuthRepository
 import dev.vladleesi.braindanceapp.data.auth.ClientAttestation
@@ -109,12 +110,14 @@ private val authModule =
             )
         }
         single {
+            val koin = getKoin()
             AuthRepository(
                 remote = get(),
                 session = get(),
                 deviceName = get(),
                 cache = get(),
                 analytics = get(),
+                onAccountLeft = { userId -> koin.getAll<AccountLeftListener>().forEach { it.accountLeft(userId) } },
             )
         }
     }

@@ -88,4 +88,11 @@ class GamesRemote(
      * client picks its own local days from them.
      */
     suspend fun releasingThisWeek(): List<GameItem> = backendHttpClient.get(ApiConfig.Endpoints.THIS_WEEK).body()
+
+    /** Up to 24 popular games of [platform]: `playstation`, `xbox`, `switch`, or `pc`. */
+    suspend fun popularByPlatform(platform: String): List<GameItem> =
+        backendHttpClient
+            .get(ApiConfig.Endpoints.POPULAR) {
+                parameter("platform", platform)
+            }.body()
 }
