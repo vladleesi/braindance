@@ -82,10 +82,13 @@
                 {
                   "entry": {
                     "added_at": "PT1S",
+                    "all_achievements": null,
+                    "edition_id": null,
                     "finished_on": null,
                     "hours": null,
                     "igdb_game_id": 1701,
                     "notes": null,
+                    "owned_copy": null,
                     "platform_id": null,
                     "rating": null,
                     "removed": false,
@@ -101,10 +104,13 @@
                 {
                   "entry": {
                     "added_at": "PT1S",
+                    "all_achievements": null,
+                    "edition_id": null,
                     "finished_on": null,
                     "hours": null,
                     "igdb_game_id": 1702,
                     "notes": null,
+                    "owned_copy": null,
                     "platform_id": null,
                     "rating": null,
                     "removed": false,
@@ -120,10 +126,13 @@
                 {
                   "entry": {
                     "added_at": "PT1S",
+                    "all_achievements": null,
+                    "edition_id": null,
                     "finished_on": null,
                     "hours": null,
                     "igdb_game_id": 1703,
                     "notes": null,
+                    "owned_copy": null,
                     "platform_id": null,
                     "rating": null,
                     "removed": false,
@@ -388,10 +397,13 @@
                 {
                   "entry": {
                     "added_at": "PT1S",
+                    "all_achievements": null,
+                    "edition_id": null,
                     "finished_on": null,
                     "hours": null,
                     "igdb_game_id": 1701,
                     "notes": null,
+                    "owned_copy": null,
                     "platform_id": null,
                     "rating": null,
                     "removed": false,
@@ -543,10 +555,13 @@
                 {
                   "entry": {
                     "added_at": "PT11.5S",
+                    "all_achievements": null,
+                    "edition_id": null,
                     "finished_on": null,
                     "hours": null,
                     "igdb_game_id": 1704,
                     "notes": null,
+                    "owned_copy": null,
                     "platform_id": null,
                     "rating": null,
                     "removed": false,

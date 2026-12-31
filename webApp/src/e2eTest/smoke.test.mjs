@@ -1640,6 +1640,36 @@ function signUpJourneys() {
         journey(name, async (page) => (apiHost() ? body(page) : undefined), settings);
     const menuText = "document.querySelector('.bd-menu')?.textContent ?? ''";
 
+    // Only a browser lays the sheet out, and its message once came to lie behind the buttons under it.
+    signUpJourney("GL1. On a phone the message of a refused save of a game's log shows with the buttons", async (page) => {
+        await stubSignUpApi(page, { library: true });
+        await fillSignUp(page, "ann_plays");
+        await page.clickButton("Create account");
+        await confirmCode(page);
+        await page.waitFor("location.pathname === '/'", 15_000);
+        await page.resize(390, 664);
+        // In the app, without a load: the stubbed session would not outlive one.
+        await page.evaluate(
+            `history.pushState(null, "", "/games/${LOGGED_GAME}"); dispatchEvent(new PopStateEvent("popstate"))`,
+        );
+        await page.settle("!!document.querySelector('.bd-log-line')");
+        await page.evaluate("document.querySelector('.bd-log-line').click()");
+        await page.settle("!!document.querySelector('.bd-log__verdict')");
+        await page.evaluate("document.querySelector('.bd-log__verdict').click()");
+        await page.clickButton("Save");
+        await page.waitFor("!!document.querySelector('.bd-log__problem')", 30_000);
+        const inSight = `(() => {
+            const message = document.querySelector(".bd-log__problem");
+            const box = message.getBoundingClientRect();
+            const at = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+            return box.top >= 0 && box.bottom <= innerHeight && message.contains(at);
+        })()`;
+        for (const scrolled of ["0", "99999"]) {
+            await page.evaluate(`document.querySelector(".bd-log").scrollTo(0, ${scrolled})`);
+            assert.equal(await page.evaluate(inSight), true, `scrolled to ${scrolled}`);
+        }
+    }, options);
+
     signUpJourney("S1. A sign-up sends the code, then claims the username, and the menu shows it without a reload", async (page) => {
         await stubSignUpApi(page);
         await fillSignUp(page, "ann_plays");
@@ -3242,6 +3272,25 @@ async function stubSignUpApi(page, { taken = [], failFirstClaim = false, library
         if (library && path === `/v1/me/lists/${LIST_E2E}/games`) {
             return json(200, { list: listJson(), items: [], total: 0, next_cursor: null });
         }
+        // One game of the collection, whose log opens and whose save the server cannot take.
+        if (library && path === "/v1/games/details") return json(200, [{ id: LOGGED_GAME, name: "Crimson Citadel" }]);
+        if (library && path === `/v1/me/games/${LOGGED_GAME}`) {
+            const entry = { status: "backlog", added_at: "2026-12-01T00:00:00Z", version: 1 };
+            return json(200, { entry, list_ids: [] });
+        }
+        if (library && path === `/v1/me/library/${LOGGED_GAME}`) {
+            if (request.method === "PATCH") {
+                return json(503, { error: { code: "unavailable", message: "m", request_id: "r" } });
+            }
+            return json(200, {
+                igdb_game_id: LOGGED_GAME,
+                status: "backlog",
+                removed: false,
+                version: 1,
+                added_at: "2026-12-01T00:00:00Z",
+                updated_at: "2026-12-01T00:00:00Z",
+            });
+        }
         if (library && path === `/v1/me/lists/${LIST_E2E}` && request.method === "PATCH") {
             if (page.losePatch > 0) {
                 page.losePatch -= 1;
@@ -3315,6 +3364,8 @@ async function stubSignUpApi(page, { taken = [], failFirstClaim = false, library
 }
 
 const LIST_E2E = "4b1f3a2e-0c5d-4e6f-8a7b-9c0d1e2f3a4b";
+/** The game whose log the stubbed API serves. */
+const LOGGED_GAME = 14;
 
 const GTAG_STUB = `(() => {
     // Like Google's tag in what matters here: it works through the commands in order, sends an event whenever it is

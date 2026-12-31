@@ -12,6 +12,7 @@ import dev.vladleesi.braindanceapp.data.games.GameDetailsRepo
 import dev.vladleesi.braindanceapp.data.games.GameSearchRepo
 import dev.vladleesi.braindanceapp.data.games.HomeRepo
 import dev.vladleesi.braindanceapp.data.giveaways.GamerPowerRepo
+import dev.vladleesi.braindanceapp.data.library.GameLogs
 import dev.vladleesi.braindanceapp.data.library.LibraryRepository
 import dev.vladleesi.braindanceapp.data.library.LibraryRules
 import dev.vladleesi.braindanceapp.data.library.RemoteLibraryRepository
@@ -175,7 +176,13 @@ class BraindanceWeb internal constructor(
         ListScreen(kind, koin.get<HomeRepo>(), koin.get<GamerPowerRepo>(), origins)
 
     fun openGame(id: Int): GameScreen =
-        GameScreen(id.checkedId(), koin.get<GameDetailsRepo>(), koin.get<LibraryRepository>(), origins)
+        GameScreen(
+            id.checkedId(),
+            koin.get<GameDetailsRepo>(),
+            koin.get<LibraryRepository>(),
+            koin.get<GameLogs>(),
+            origins,
+        )
 
     /** One part of the library: the collection, a status, the wishlist, or the overview of lists. */
     fun openLibrary(section: LibrarySection): LibraryScreen = LibraryScreen(section, koin.get<LibraryRepository>())

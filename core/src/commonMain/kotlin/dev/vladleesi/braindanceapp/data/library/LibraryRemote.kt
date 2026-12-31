@@ -34,7 +34,8 @@ import kotlin.time.Duration.Companion.seconds
  * cancellation passes through. Statuses are decided here, not by the HTTP client, because 304, 409, 410, and 412 are
  * answers a caller acts on. The client's retry of gateway failures applies as for every request: each write is safe to
  * send again, because a list ID is chosen by the client, a game on a list is a set, and an entry write carries the
- * version it expects when it must.
+ * version it expects when it must. Safe to send again is not the same as telling what happened, since only the last
+ * attempt's answer is seen, so a caller that has to know sends once.
  *
  * Its models are the wire models of the backend's library routes (`docs/openapi.json`, under `/v1/me`). Repositories
  * map them to domain types, and UI state never holds them. Statuses and other open lists stay strings, so a value from
@@ -83,17 +84,20 @@ class LibraryRemote(
 
     /**
      * Sets the fields in [change], creating the entry when it is new (which needs a status). [ifMatch] is the version
-     * the entry must have (412 otherwise). [createOnly] fails with 412 when the entry exists.
+     * the entry must have (412 otherwise). [createOnly] fails with 412 when the entry exists. [once] sends one attempt,
+     * so that an answer that refuses the change cannot follow an attempt that made it.
      */
     suspend fun save(
         gameId: Long,
         change: LibraryEntryChange,
         ifMatch: Long? = null,
         createOnly: Boolean = false,
+        once: Boolean = false,
     ): SavedEntry {
         val response =
             send {
                 httpClient.patch(LibraryEndpoints.entry(gameId)) {
+                    if (once) retry { noRetry() }
                     jsonBody(change)
                     requireVersion(ifMatch)
                     if (createOnly) header(HttpHeaders.IfNoneMatch, "*")
@@ -292,7 +296,9 @@ class LibraryRemote(
         } catch (
             @Suppress("TooGenericExceptionCaught") error: Throwable,
         ) {
-            BLogger.warning(error, message = "Unreadable answer with status ${status.value}")
+            // Only the error's type: its text quotes the answer, which can hold private fields.
+            val kind = error::class.simpleName
+            BLogger.warning(message = "Unreadable answer with status ${status.value}: $kind")
             throw LibraryException(LibraryProblem.Unknown(status.value, null), error)
         }
 

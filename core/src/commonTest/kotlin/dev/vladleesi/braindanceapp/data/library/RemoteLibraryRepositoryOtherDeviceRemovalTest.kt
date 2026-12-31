@@ -5,6 +5,7 @@ package dev.vladleesi.braindanceapp.data.library
 import dev.vladleesi.braindanceapp.analytics.noAnalytics
 import dev.vladleesi.braindanceapp.data.auth.AuthState
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlin.test.Test
@@ -103,6 +104,54 @@ internal class RemoteLibraryRepositoryOtherDeviceRemovalTest : OtherDeviceFixtur
             val restoring = saves().last().body
             assertEquals(setOf("status"), restoring?.keys, "only the status: nothing was left to restore")
         }
+
+    @Test
+    fun aRemovalUndoneBeforeItIsSentBringsBackNoFieldsOfAnEarlierRemoval() =
+        test {
+            backend.statuses[GAME] = "playing"
+            givenNotes()
+            known()
+            repository.removeFromCollection(GAME)
+            advanceUntilIdle()
+            repository.undo(checkNotNull(repository.notice.value).id)
+            advanceUntilIdle()
+            assertTheEntryIsStillThere("playing", "the entry after the first Undo")
+
+            removeAndUndoBehindAChangeAfterAnotherDeviceRemoved()
+        }
+
+    @Test
+    fun aRemovalUndoneBeforeItIsSentBringsBackNoFieldsOfAGameAddedAgainSince() =
+        test {
+            backend.statuses[GAME] = "playing"
+            givenNotes()
+            known()
+            repository.removeFromCollection(GAME)
+            advanceUntilIdle()
+            repository.setStatus(GAME, LibraryStatus.Playing)
+            advanceUntilIdle()
+
+            removeAndUndoBehindAChangeAfterAnotherDeviceRemoved()
+        }
+
+    /** Neither the removal nor its Undo is sent before the change on its way answers. */
+    private fun TestScope.removeAndUndoBehindAChangeAfterAnotherDeviceRemoved() {
+        val savedBefore = saves().size
+        backend.removedElsewhere(GAME)
+        val gate = hold(savePrefix)
+        repository.setStatus(GAME, LibraryStatus.Completed)
+        runCurrent()
+        repository.removeFromCollection(GAME)
+        runCurrent()
+        repository.undo(checkNotNull(repository.notice.value).id)
+        runCurrent()
+        gate.complete(Unit)
+        advanceUntilIdle()
+
+        val later = saves().drop(savedBefore).map { it.body?.keys.orEmpty() }
+        assertTrue(later.size > 1, "the game was saved again after the change: $later")
+        assertEquals(emptyList(), later.filterNot { it == setOf("status") }, "only the status: $later")
+    }
 
     @Test
     fun anUndoOfARemovalKeepsTheEntryAnotherDeviceAddedWithTheSameStatusAndItsNotes() =

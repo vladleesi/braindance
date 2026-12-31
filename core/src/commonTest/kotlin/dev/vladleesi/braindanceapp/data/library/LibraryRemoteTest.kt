@@ -2,6 +2,7 @@
 
 package dev.vladleesi.braindanceapp.data.library
 
+import dev.vladleesi.braindanceapp.data.loggedText
 import dev.vladleesi.braindanceapp.testing.mockBackendClient
 import dev.vladleesi.braindanceapp.testing.respondJson
 import io.ktor.client.engine.mock.respond
@@ -298,4 +299,15 @@ class LibraryRemoteTest {
                 "updated":0},"results":[{"igdb_game_id":7,"result":"added","status":"playing"}]}"""
         const val TOMBSTONE_ID = "5d3b2e1f-6c2f-4e70-8b42-7b3a3a7a6d22"
     }
+
+    @Test
+    fun anUnreadableAnswerIsLoggedWithoutItsText() =
+        runTest(dispatcher) {
+            reply(HttpStatusCode.OK, """{"notes":"my secret note" cut""")
+
+            val logged = loggedText { failure { remote.entry(7) } }
+
+            assertTrue(logged.isNotEmpty())
+            assertEquals(emptyList(), logged.filter { "secret" in it })
+        }
 }

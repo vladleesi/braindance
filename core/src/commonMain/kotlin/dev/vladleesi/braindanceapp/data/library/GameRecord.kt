@@ -6,4 +6,6 @@ package dev.vladleesi.braindanceapp.data.library
 data class GameRecord(
     val standing: GameStanding,
     val listIds: Set<String>,
+    /** What the game's page shows of its log, or null for a game with none of it, or one not read yet. */
+    val log: LogSummary? = null,
 )

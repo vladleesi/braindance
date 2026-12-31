@@ -10,6 +10,7 @@ import dev.vladleesi.braindanceapp.data.games.GameItem
 import dev.vladleesi.braindanceapp.data.games.GameKind
 import dev.vladleesi.braindanceapp.data.games.GameRating
 import dev.vladleesi.braindanceapp.data.games.NamedItem
+import dev.vladleesi.braindanceapp.data.games.Platform
 import dev.vladleesi.braindanceapp.data.games.SimilarGame
 import dev.vladleesi.braindanceapp.data.games.TimeToBeat
 import dev.vladleesi.braindanceapp.data.games.WebsiteType
@@ -335,6 +336,7 @@ private fun GameItem.toPageDetails(
     backdrop = backdrop?.url?.takeIf(String::isNotBlank)?.toBackdropImage(),
     releaseDate = releaseDateLabel(),
     platforms = platforms.orEmpty().parentPlatformTypes(),
+    releasePlatforms = platforms.orEmpty(),
     platformNames = platforms.orEmpty().mapNotNull { it.name?.trim()?.takeIf(String::isNotEmpty) }.distinct(),
     developer = developers.names().takeIf { it.isNotEmpty() }?.joinToString(", "),
     // A release no store sells, such as a boxed edition or a free update, is obtained through its game.
@@ -352,6 +354,7 @@ private fun GameItem.toPageDetails(
             )
         },
     selectedVariant = selectedVariant,
+    isEditionOrUpdate = kind == GameKind.EDITION || kind == GameKind.UPDATE,
     relations = relations,
     media = media,
 )
@@ -545,12 +548,16 @@ data class GameDetails(
     val platforms: List<ParentPlatformType>,
     /** The platforms' own names, such as "PlayStation 5", for the hero's facts; empty when the API has none. */
     val platformNames: List<String> = emptyList(),
+    /** The shown release's platforms with their ids, which the game's log offers. */
+    val releasePlatforms: List<Platform> = emptyList(),
     /** The developers, joined; null when the API names none, which hides the fact. */
     val developer: String? = null,
     val stores: List<StoreTypeModel>,
     val genres: List<GenreTag>,
     /** The edition or update the page was opened for, or null on the game's own page. */
     val selectedVariant: SelectedVariant? = null,
+    /** The shown release is an edition or an update, also when the API sent no game it belongs to. */
+    val isEditionOrUpdate: Boolean = false,
     /** The game it belongs to, its versions, and its related releases. */
     val relations: GameRelations = GameRelations(),
     /** The shown release's videos and screenshots; empty when it has none, which hides the section. */

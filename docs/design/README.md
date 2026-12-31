@@ -804,6 +804,16 @@ the status already chosen, which changes nothing), and Add to list a sheet of th
 Android and iOS open the same parts in their sheet. Removal confirms with the Undo toast, never a question. Do not add a
 second dialog, menu, or component for a job an existing one already does.
 
+**Game log.** On the web, a game in the collection has one pill under its buttons with up to two of the verdict, the
+hours and the platform, or a dashed "Add verdict, time, platform" (`GameLogLine.tsx`). It opens the editor
+(`GameLogEditor.tsx`): a dialog at most 560 px wide on computers and a sheet on phones, with the game's name kept at the
+top and Cancel and Save at the bottom. Nothing is saved before Save, and leaving or removing with changes asks first.
+When the game has left the collection on another device, the editor keeps the typed text and only Close is left.
+Fields have the edges of the app's text fields. They are 48 px tall in two columns, or one where a column would be under
+9.5rem. A choice opens its list under the field, or as a sheet over the editor on phones (`EditorSelect.tsx`), and
+"Not set" clears a copy or a platform. Dates are the browser's own date fields with a Clear link. The achievements
+switch shows an empty box when off, and turns yellow with a check when on.
+
 **Sort.** The sort opens its own list on a computer, 272 px under the pill and lined up on its right, with a check on
 the current sort, and a "Sort by" sheet on a phone (`SortControl.tsx`). Android and iOS always use the sheet
 (`LibraryToolbar.kt`), in the app's sheet frame (`AppBottomSheet.kt`), which the picker shares. A choice closes either.

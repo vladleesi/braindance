@@ -12,6 +12,7 @@ import dev.vladleesi.braindanceapp.data.library.LibraryList
 import dev.vladleesi.braindanceapp.data.library.LibraryOverview
 import dev.vladleesi.braindanceapp.data.library.ListItem
 import dev.vladleesi.braindanceapp.data.library.OverviewList
+import dev.vladleesi.braindanceapp.data.library.OwnedCopy
 import dev.vladleesi.braindanceapp.data.library.StatusCounts
 import dev.vladleesi.braindanceapp.data.library.SyncChange
 import dev.vladleesi.braindanceapp.data.library.SyncChangeResult
@@ -635,6 +636,9 @@ internal class FakeSyncBackend(
             startedOn = entry.fields["started_on"]?.jsonPrimitive?.contentOrNull,
             finishedOn = entry.fields["finished_on"]?.jsonPrimitive?.contentOrNull,
             notes = entry.fields["notes"]?.jsonPrimitive?.contentOrNull,
+            ownedCopy = entry.fields["owned_copy"]?.let { Json.decodeFromJsonElement(OwnedCopy.serializer(), it) },
+            editionId = entry.fields["edition_id"]?.jsonPrimitive?.longOrNull,
+            allAchievements = entry.fields["all_achievements"]?.jsonPrimitive?.booleanOrNull,
             removed = entry.removed,
             version = entry.version,
             addedAt = time(entry.addedAt),
@@ -1339,7 +1343,19 @@ internal class FakeSyncBackend(
         val CANONICAL_NUMBER = Regex("0|[1-9][0-9]{0,18}")
         val CANONICAL_UUID = Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
         val CHANGE_KEYS = setOf("kind", "igdb_game_id", "id", "list_id", "modified_at", "fields", "removed", "known")
-        val ENTRY_FIELDS = setOf("status", "rating", "hours", "platform_id", "started_on", "finished_on", "notes")
+        val ENTRY_FIELDS =
+            setOf(
+                "status",
+                "rating",
+                "hours",
+                "platform_id",
+                "started_on",
+                "finished_on",
+                "notes",
+                "owned_copy",
+                "edition_id",
+                "all_achievements",
+            )
         val LIST_FIELDS = setOf(NAME, DESCRIPTION, PUBLIC)
     }
 }

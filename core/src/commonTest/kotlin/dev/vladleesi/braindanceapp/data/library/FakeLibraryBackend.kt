@@ -32,6 +32,9 @@ class FakeLibraryBackend(
     val seen = mutableListOf<Seen>()
     val statuses = mutableMapOf<Long, String>()
     val fields = mutableMapOf<Long, MutableMap<String, JsonPrimitive>>()
+
+    /** The `owned_copy` of each game's entry, the one field that is an object. */
+    val copies = mutableMapOf<Long, JsonObject>()
     val lists = linkedMapOf<String, MutableMap<String, String?>>()
     val members = mutableMapOf<String, MutableSet<Long>>()
 
@@ -170,7 +173,7 @@ class FakeLibraryBackend(
      */
     fun removedElsewhere(gameId: Long) {
         statuses.remove(gameId)
-        fields.remove(gameId)
+        clearFields(gameId)
         lastVersion += 1
         versions[gameId] = lastVersion
         etag += 1
@@ -218,7 +221,11 @@ class FakeLibraryBackend(
         val createOnlyFailed = call.ifNoneMatch == "*" && exists
         if (createOnlyFailed || isStale(call.ifMatch, gameId)) return preconditionFailed(gameId)
         val body = call.body!!
-        val created = write(gameId, body.getValue("status").jsonPrimitive.content, body)
+        // A change without a status keeps the one the entry has, and a new entry needs one.
+        val status =
+            body["status"]?.jsonPrimitive?.content ?: statuses[gameId]
+                ?: return error(HttpStatusCode.BadRequest, "status_required")
+        val created = write(gameId, status, body)
         return Reply(if (created) HttpStatusCode.Created else HttpStatusCode.OK, entryJson(gameId))
     }
 
@@ -238,7 +245,20 @@ class FakeLibraryBackend(
         if (datedAgain) shelfAddedAt[gameId] = nextAddedAt()
         statuses[gameId] = status
         val kept = fields.getOrPut(gameId) { mutableMapOf() }
-        for ((name, value) in body) if (name != "status") kept[name] = value.jsonPrimitive
+        for ((name, value) in body) {
+            when {
+                name == "status" -> Unit
+                name == "owned_copy" ->
+                    if (value is JsonNull) {
+                        copies.remove(gameId)
+                    } else {
+                        copies[gameId] =
+                            value.jsonObject
+                    }
+                value is JsonNull -> kept.remove(name)
+                else -> kept[name] = value.jsonPrimitive
+            }
+        }
         return created
     }
 
@@ -260,7 +280,8 @@ class FakeLibraryBackend(
         }
 
     private fun entryJson(gameId: Long): String {
-        val extra = fields[gameId].orEmpty().entries.joinToString("") { (name, value) -> ""","$name":$value""" }
+        val copy = copies[gameId]?.let { ""","owned_copy":$it""" }.orEmpty()
+        val extra = fields[gameId].orEmpty().entries.joinToString("") { (name, value) -> ""","$name":$value""" } + copy
         return """{"igdb_game_id":$gameId,"status":"${statuses[gameId]}","removed":false,""" +
             """"version":${versionOf(gameId)},"added_at":"${shelfAddedAt[gameId] ?: SERVER_ADDED_AT}",""" +
             """"updated_at":"2026-12-01T00:00:00Z"$extra}"""
@@ -318,11 +339,16 @@ class FakeLibraryBackend(
         if (gameId !in statuses) return notFound("not_found")
         if (isStale(call.ifMatch, gameId)) return preconditionFailed(gameId)
         statuses.remove(gameId)
-        fields.remove(gameId)
+        clearFields(gameId)
         // The removal leaves a tombstone with a version of its own, so a game that comes back is never at an old one.
         lastVersion += 1
         versions[gameId] = lastVersion
         return Reply(HttpStatusCode.NoContent, "")
+    }
+
+    private fun clearFields(gameId: Long) {
+        fields.remove(gameId)
+        copies.remove(gameId)
     }
 
     private fun readEntry(gameId: Long): Reply =
@@ -330,9 +356,12 @@ class FakeLibraryBackend(
 
     private fun gameState(gameId: Long): Reply {
         val version = versionOf(gameId)
+        val shown = fields[gameId].orEmpty().filterKeys { it in STATE_FIELDS }
+        val extra = shown.entries.joinToString("") { (name, value) -> ""","$name":$value""" }
         val entry =
             statuses[gameId]?.let {
-                """{"status":"$it","added_at":"${shelfAddedAt[gameId] ?: SERVER_ADDED_AT}","version":$version}"""
+                val added = shelfAddedAt[gameId] ?: SERVER_ADDED_AT
+                """{"status":"$it","added_at":"$added","version":$version$extra}"""
             } ?: "null"
         val ids = members.filterValues { gameId in it }.keys.joinToString(",") { "\"$it\"" }
         return Reply(HttpStatusCode.OK, """{"entry":$entry,"list_ids":[$ids]}""")
@@ -468,6 +497,9 @@ class FakeLibraryBackend(
 
         /** More requests than any test needs. A repository that keeps sending past it is looping. */
         const val REQUEST_CAP = 60
+
+        /** The fields of an entry that a game's state carries too. */
+        private val STATE_FIELDS = setOf("rating", "hours", "platform_id")
 
         fun error(
             status: HttpStatusCode,

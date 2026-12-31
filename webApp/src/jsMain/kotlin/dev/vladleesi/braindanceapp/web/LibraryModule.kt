@@ -5,8 +5,10 @@ package dev.vladleesi.braindanceapp.web
 import dev.vladleesi.braindanceapp.data.auth.AccountLeftListener
 import dev.vladleesi.braindanceapp.data.auth.SessionEndListener
 import dev.vladleesi.braindanceapp.data.auth.SessionManager
+import dev.vladleesi.braindanceapp.data.library.GameLogs
 import dev.vladleesi.braindanceapp.data.library.LibraryRemote
 import dev.vladleesi.braindanceapp.data.library.LibraryRepository
+import dev.vladleesi.braindanceapp.data.library.RemoteGameLogs
 import dev.vladleesi.braindanceapp.data.library.RemoteLibraryRepository
 import dev.vladleesi.braindanceapp.ui.library.ImportRemotes
 import dev.vladleesi.braindanceapp.ui.library.ImportViewModel
@@ -32,6 +34,7 @@ internal fun libraryModule(scope: CoroutineScope) =
                 analytics = get(),
             )
         } binds arrayOf(LibraryRepository::class, SessionEndListener::class)
+        single<GameLogs> { RemoteGameLogs(get<RemoteLibraryRepository>()) }
         // One for the whole page, so that the picks of an import outlive the page that shows them.
         single {
             ImportViewModel(

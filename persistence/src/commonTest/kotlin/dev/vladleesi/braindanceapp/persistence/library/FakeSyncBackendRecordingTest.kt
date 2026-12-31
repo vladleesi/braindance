@@ -53,8 +53,8 @@ class FakeSyncBackendRecordingTest {
     }
 
     @Test
-    fun theRecordingsCoverEverySyncGroupAndNinetySevenScenarios() {
-        assertEquals(97, scenarios.size)
+    fun theRecordingsCoverEverySyncGroupAndNinetyNineScenarios() {
+        assertEquals(99, scenarios.size)
         assertEquals(scenarios.size, scenarios.map { it.id }.toSet().size)
         assertTrue(scenarios.all { scenario -> scenario.steps.isNotEmpty() })
     }

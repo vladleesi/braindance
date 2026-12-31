@@ -606,8 +606,9 @@ class RemoteLibraryRepository(
         for (row in answered) {
             if (row.igdbGameId in importOverlap) continue
             val held = confirmed[row.igdbGameId] ?: continue
-            // The version held belongs to the entry before the import.
-            confirmed[row.igdbGameId] = held.copy(standing = GameStanding.ofApiName(row.status), version = null)
+            // The version and the log held belong to the entry before the import, so the game is read again.
+            confirmed[row.igdbGameId] =
+                held.copy(standing = GameStanding.ofApiName(row.status), version = null, readAt = null)
         }
         if (answerLost) games.forEach(::forgetReadTime)
         summaryReadAt = null
@@ -650,6 +651,77 @@ class RemoteLibraryRepository(
         importRevision += 1
         publish()
         for (gameId in games) scope.launch { readGame(gameId) }
+    }
+
+    // The log of one game, read and saved for [RemoteGameLogs]
+
+    /** The entry as the server holds it now, after any change of it that is still on its way. */
+    internal suspend fun readEntryForLog(gameId: Long): LibraryRead<LibraryEntry> {
+        val user = adoptUser() ?: return LibraryRead.Failed(LibraryReadFailure.SignedOut)
+        entryWork[gameId]?.job?.join()
+        val result =
+            read(user, { remote.entry(gameId) }) { entry, startedAt ->
+                if (mayAbsorb(gameId, startedAt)) learnEntry(gameId, entry, startedAt)
+                entry
+            }
+        if (result == LibraryRead.Failed(LibraryReadFailure.NotFound)) {
+            // The page still shows the game as it was.
+            forgetReadTime(gameId)
+            scope.launch { readGame(gameId) }
+        }
+        return result
+    }
+
+    /**
+     * Saves [change] to the entry of [gameId] if it is still at [version], and gives the entry as saved, or null when
+     * the account or this memory is no longer the one the save was for. The request goes on when the caller is gone,
+     * so the pages show what was saved.
+     */
+    internal suspend fun saveEntryForLog(
+        gameId: Long,
+        change: LibraryEntryChange,
+        version: Long,
+    ): LibraryEntry? {
+        val user = adoptUser() ?: return null
+        val started = epoch
+        return scope
+            .async {
+                // The account can have changed before the request starts: nothing is sent for anyone else's session.
+                if (!isStillFor(user, started)) return@async null
+                val entry =
+                    try {
+                        remote.save(gameId, change, ifMatch = version, once = true).entry
+                    } catch (error: LibraryException) {
+                        if (!isStillFor(user, started)) return@async null
+                        if (error.problem == LibraryProblem.SessionEnded) {
+                            endSession(user)
+                            return@async null
+                        }
+                        forgetReadTime(gameId)
+                        throw error
+                    }
+                if (!isStillFor(user, started)) return@async null
+                // The player has said what the entry holds now, which no earlier removal may bring back.
+                removedFields.remove(gameId)
+                touched(gameId)
+                learnEntry(gameId, entry, writeSequence)
+                confirmWrite()
+                entry
+            }.await()
+    }
+
+    /** Takes what an answer says of one entry. A game not read yet keeps waiting for the read that knows its lists. */
+    private fun learnEntry(
+        gameId: Long,
+        entry: LibraryEntry,
+        at: Long,
+    ) {
+        val before = confirmed[gameId] ?: return
+        val standing = entry.standing()
+        learnDatesChange(gameId, before, GameRecord(standing, before.listIds), at)
+        confirmed[gameId] = Confirmed(standing, before.listIds, entry.version, before.readAt, entry.logSummary())
+        if (before.standing != standing) countConfirmed(before.standing, standing)
+        publish()
     }
 
     // Commands on entries
@@ -775,7 +847,17 @@ class RemoteLibraryRepository(
         if (!prior.isOnTheSameSideAs(intent.standing)) redatingEntries += gameId
         val overlaps = isOnItsWayInAnImport(gameId)
         val work = entryWork.getOrPut(gameId) { Work() }
-        work.desired = intent
+        val queued = work.desired
+        // A removal can only be taken back with what its own read finds, never with what an earlier one found. One
+        // pressed over an Undo that has not arrived removes what the earlier removal read.
+        if (intent.status == null && queued?.restoreFields != true) removedFields.remove(gameId)
+        // A status picked while an Undo of a removal is still on its way puts back the same fields, and is no new add.
+        work.desired =
+            if (intent.status != null && queued?.restoreFields == true) {
+                intent.copy(restoreFields = true, isUndo = queued.isUndo)
+            } else {
+                intent
+            }
         if (overlaps) markOverlap(listOf(gameId))
         publish()
         if (work.job == null) {
@@ -817,8 +899,15 @@ class RemoteLibraryRepository(
                     val before = confirmed[gameId]
                     val standing = outcome.value?.standing() ?: GameStanding.NotInLibrary
                     touched(gameId)
+                    val saved = outcome.value
                     confirmed[gameId] =
-                        Confirmed(standing, before?.listIds.orEmpty(), outcome.value?.version, before?.readAt)
+                        Confirmed(
+                            standing,
+                            before?.listIds.orEmpty(),
+                            saved?.version,
+                            before?.readAt,
+                            saved?.logSummary(),
+                        )
                     countConfirmed(before?.standing, standing)
                     if (work.desired == intent) work.desired = null
                     confirmWrite()
@@ -893,9 +982,12 @@ class RemoteLibraryRepository(
             }
         }
         if (createOnly) createdVersions.remove(round.gameId)
-        val fields = if (round.intent.restoreFields) removedFields[round.gameId] else null
+        // Only an entry created again takes them back: one that was never removed holds its own.
+        val fields = if (round.intent.restoreFields && createOnly) removedFields[round.gameId] else null
         val saved = remote.save(round.gameId, entryChange(status, fields), ifMatch = version, createOnly = createOnly)
         if (createOnly && epoch == round.started) createdVersions[round.gameId] = saved.entry.version
+        // The entry exists again, so what an earlier removal held is restored or out of date.
+        removedFields.remove(round.gameId)
         return Sent.Done(saved.entry)
     }
 
@@ -975,6 +1067,8 @@ class RemoteLibraryRepository(
             if (epoch != round.started) return Settlement.Reverted(failure = null)
             if (state != null) {
                 val before = confirmed[round.gameId]
+                // The entry is there, so what an earlier removal held is restored or out of date.
+                if (state.record().standing is GameStanding.InCollection) removedFields.remove(round.gameId)
                 touched(round.gameId)
                 learnDatesChange(round.gameId, before, state.record(), writeSequence)
                 confirmed[round.gameId] = state.toConfirmed(timeSource.markNow())
@@ -1031,7 +1125,8 @@ class RemoteLibraryRepository(
         try {
             remote.gameState(gameId).takeIf { isStillFor(user, started) }
         } catch (error: LibraryException) {
-            BLogger.debug(error, message = "The check after a lost answer failed: ${error.problem}")
+            // Without the error itself, whose cause can quote the answer and its private notes.
+            BLogger.debug(message = "The check after a lost answer failed: ${error.problem}")
             null
         }
 
@@ -1806,7 +1901,7 @@ class RemoteLibraryRepository(
             listIds = if (wanted) listIds + key.listId else listIds - key.listId
         }
         val standing = intent?.standing ?: base?.standing ?: GameStanding.NotInLibrary
-        return GameRecord(standing, listIds)
+        return GameRecord(standing, listIds, base?.log?.takeIf { standing is GameStanding.InCollection })
     }
 
     private fun visibleSummary(): LibrarySummary? {
@@ -1920,12 +2015,13 @@ private data class Confirmed(
     val listIds: Set<String>,
     val version: Long?,
     val readAt: TimeMark?,
+    val log: LogSummary? = null,
 ) {
     val record: GameRecord get() = GameRecord(standing, listIds)
 }
 
 private fun GameState.toConfirmed(readAt: TimeMark?): Confirmed =
-    record().let { Confirmed(it.standing, it.listIds, entry?.version, readAt) }
+    record().let { Confirmed(it.standing, it.listIds, entry?.version, readAt, entry?.logSummary()) }
 
 /**
  * What an entry should become: [status] null removes it. [restoreFields] puts back what a removal cleared. [undoesAdd]

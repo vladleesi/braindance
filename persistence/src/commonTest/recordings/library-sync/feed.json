@@ -131,10 +131,13 @@
                 {
                   "entry": {
                     "added_at": "PT1S",
+                    "all_achievements": null,
+                    "edition_id": null,
                     "finished_on": null,
                     "hours": null,
                     "igdb_game_id": 1601,
                     "notes": null,
+                    "owned_copy": null,
                     "platform_id": null,
                     "rating": null,
                     "removed": false,
@@ -150,10 +153,13 @@
                 {
                   "entry": {
                     "added_at": "PT1S",
+                    "all_achievements": null,
+                    "edition_id": null,
                     "finished_on": null,
                     "hours": null,
                     "igdb_game_id": 1602,
                     "notes": null,
+                    "owned_copy": null,
                     "platform_id": null,
                     "rating": null,
                     "removed": false,
@@ -169,10 +175,13 @@
                 {
                   "entry": {
                     "added_at": "PT1S",
+                    "all_achievements": null,
+                    "edition_id": null,
                     "finished_on": null,
                     "hours": null,
                     "igdb_game_id": 1602,
                     "notes": null,
+                    "owned_copy": null,
                     "platform_id": null,
                     "rating": null,
                     "removed": true,
@@ -256,10 +265,13 @@
               "entries": [
                 {
                   "added_at": "PT1S",
+                  "all_achievements": null,
+                  "edition_id": null,
                   "finished_on": null,
                   "hours": null,
                   "igdb_game_id": 1601,
                   "notes": null,
+                  "owned_copy": null,
                   "platform_id": null,
                   "rating": null,
                   "removed": false,
@@ -270,10 +282,13 @@
                 },
                 {
                   "added_at": "PT1S",
+                  "all_achievements": null,
+                  "edition_id": null,
                   "finished_on": null,
                   "hours": null,
                   "igdb_game_id": 1602,
                   "notes": null,
+                  "owned_copy": null,
                   "platform_id": null,
                   "rating": null,
                   "removed": true,
@@ -402,10 +417,13 @@
                 {
                   "entry": {
                     "added_at": "PT1S",
+                    "all_achievements": null,
+                    "edition_id": null,
                     "finished_on": null,
                     "hours": null,
                     "igdb_game_id": 1611,
                     "notes": null,
+                    "owned_copy": null,
                     "platform_id": null,
                     "rating": null,
                     "removed": false,
@@ -421,10 +439,13 @@
                 {
                   "entry": {
                     "added_at": "PT1S",
+                    "all_achievements": null,
+                    "edition_id": null,
                     "finished_on": null,
                     "hours": null,
                     "igdb_game_id": 1612,
                     "notes": null,
+                    "owned_copy": null,
                     "platform_id": null,
                     "rating": null,
                     "removed": false,
@@ -440,10 +461,13 @@
                 {
                   "entry": {
                     "added_at": "PT1S",
+                    "all_achievements": null,
+                    "edition_id": null,
                     "finished_on": null,
                     "hours": null,
                     "igdb_game_id": 1613,
                     "notes": null,
+                    "owned_copy": null,
                     "platform_id": null,
                     "rating": null,
                     "removed": false,
@@ -459,10 +483,13 @@
                 {
                   "entry": {
                     "added_at": "PT1S",
+                    "all_achievements": null,
+                    "edition_id": null,
                     "finished_on": null,
                     "hours": null,
                     "igdb_game_id": 1614,
                     "notes": null,
+                    "owned_copy": null,
                     "platform_id": null,
                     "rating": null,
                     "removed": false,
@@ -478,10 +505,13 @@
                 {
                   "entry": {
                     "added_at": "PT1S",
+                    "all_achievements": null,
+                    "edition_id": null,
                     "finished_on": null,
                     "hours": null,
                     "igdb_game_id": 1615,
                     "notes": null,
+                    "owned_copy": null,
                     "platform_id": null,
                     "rating": null,
                     "removed": false,
@@ -517,10 +547,13 @@
               "entries": [
                 {
                   "added_at": "PT1S",
+                  "all_achievements": null,
+                  "edition_id": null,
                   "finished_on": null,
                   "hours": null,
                   "igdb_game_id": 1611,
                   "notes": null,
+                  "owned_copy": null,
                   "platform_id": null,
                   "rating": null,
                   "removed": false,
@@ -531,10 +564,13 @@
                 },
                 {
                   "added_at": "PT1S",
+                  "all_achievements": null,
+                  "edition_id": null,
                   "finished_on": null,
                   "hours": null,
                   "igdb_game_id": 1612,
                   "notes": null,
+                  "owned_copy": null,
                   "platform_id": null,
                   "rating": null,
                   "removed": false,
@@ -571,10 +607,13 @@
               "entries": [
                 {
                   "added_at": "PT1S",
+                  "all_achievements": null,
+                  "edition_id": null,
                   "finished_on": null,
                   "hours": null,
                   "igdb_game_id": 1613,
                   "notes": null,
+                  "owned_copy": null,
                   "platform_id": null,
                   "rating": null,
                   "removed": false,
@@ -585,10 +624,13 @@
                 },
                 {
                   "added_at": "PT1S",
+                  "all_achievements": null,
+                  "edition_id": null,
                   "finished_on": null,
                   "hours": null,
                   "igdb_game_id": 1614,
                   "notes": null,
+                  "owned_copy": null,
                   "platform_id": null,
                   "rating": null,
                   "removed": false,
@@ -625,10 +667,13 @@
               "entries": [
                 {
                   "added_at": "PT1S",
+                  "all_achievements": null,
+                  "edition_id": null,
                   "finished_on": null,
                   "hours": null,
                   "igdb_game_id": 1615,
                   "notes": null,
+                  "owned_copy": null,
                   "platform_id": null,
                   "rating": null,
                   "removed": false,
@@ -709,10 +754,13 @@
                 {
                   "entry": {
                     "added_at": "PT1S",
+                    "all_achievements": null,
+                    "edition_id": null,
                     "finished_on": null,
                     "hours": null,
                     "igdb_game_id": 1621,
                     "notes": null,
+                    "owned_copy": null,
                     "platform_id": null,
                     "rating": null,
                     "removed": false,
@@ -728,10 +776,13 @@
                 {
                   "entry": {
                     "added_at": "PT1S",
+                    "all_achievements": null,
+                    "edition_id": null,
                     "finished_on": null,
                     "hours": null,
                     "igdb_game_id": 1622,
                     "notes": null,
+                    "owned_copy": null,
                     "platform_id": null,
                     "rating": null,
                     "removed": false,
@@ -767,10 +818,13 @@
               "entries": [
                 {
                   "added_at": "PT1S",
+                  "all_achievements": null,
+                  "edition_id": null,
                   "finished_on": null,
                   "hours": null,
                   "igdb_game_id": 1621,
                   "notes": null,
+                  "owned_copy": null,
                   "platform_id": null,
                   "rating": null,
                   "removed": false,
@@ -781,10 +835,13 @@
                 },
                 {
                   "added_at": "PT1S",
+                  "all_achievements": null,
+                  "edition_id": null,
                   "finished_on": null,
                   "hours": null,
                   "igdb_game_id": 1622,
                   "notes": null,
+                  "owned_copy": null,
                   "platform_id": null,
                   "rating": null,
                   "removed": false,
@@ -830,10 +887,13 @@
                 {
                   "entry": {
                     "added_at": "PT11S",
+                    "all_achievements": null,
+                    "edition_id": null,
                     "finished_on": null,
                     "hours": null,
                     "igdb_game_id": 1623,
                     "notes": null,
+                    "owned_copy": null,
                     "platform_id": null,
                     "rating": null,
                     "removed": false,
@@ -870,10 +930,13 @@
               "entries": [
                 {
                   "added_at": "PT11S",
+                  "all_achievements": null,
+                  "edition_id": null,
                   "finished_on": null,
                   "hours": null,
                   "igdb_game_id": 1623,
                   "notes": null,
+                  "owned_copy": null,
                   "platform_id": null,
                   "rating": null,
                   "removed": false,
@@ -982,10 +1045,13 @@
                 {
                   "entry": {
                     "added_at": "PT1S",
+                    "all_achievements": null,
+                    "edition_id": null,
                     "finished_on": null,
                     "hours": null,
                     "igdb_game_id": 1631,
                     "notes": null,
+                    "owned_copy": null,
                     "platform_id": null,
                     "rating": null,
                     "removed": false,
@@ -1001,10 +1067,13 @@
                 {
                   "entry": {
                     "added_at": "PT1S",
+                    "all_achievements": null,
+                    "edition_id": null,
                     "finished_on": null,
                     "hours": null,
                     "igdb_game_id": 1632,
                     "notes": null,
+                    "owned_copy": null,
                     "platform_id": null,
                     "rating": null,
                     "removed": false,
@@ -1020,10 +1089,13 @@
                 {
                   "entry": {
                     "added_at": "PT1S",
+                    "all_achievements": null,
+                    "edition_id": null,
                     "finished_on": null,
                     "hours": null,
                     "igdb_game_id": 1632,
                     "notes": null,
+                    "owned_copy": null,
                     "platform_id": null,
                     "rating": null,
                     "removed": true,
@@ -1111,10 +1183,13 @@
               "entries": [
                 {
                   "added_at": "PT1S",
+                  "all_achievements": null,
+                  "edition_id": null,
                   "finished_on": null,
                   "hours": null,
                   "igdb_game_id": 1631,
                   "notes": null,
+                  "owned_copy": null,
                   "platform_id": null,
                   "rating": null,
                   "removed": false,
@@ -1125,10 +1200,13 @@
                 },
                 {
                   "added_at": "PT1S",
+                  "all_achievements": null,
+                  "edition_id": null,
                   "finished_on": null,
                   "hours": null,
                   "igdb_game_id": 1632,
                   "notes": null,
+                  "owned_copy": null,
                   "platform_id": null,
                   "rating": null,
                   "removed": true,
@@ -1244,10 +1322,13 @@
                 {
                   "entry": {
                     "added_at": "PT1S",
+                    "all_achievements": null,
+                    "edition_id": null,
                     "finished_on": null,
                     "hours": null,
                     "igdb_game_id": 1641,
                     "notes": null,
+                    "owned_copy": null,
                     "platform_id": null,
                     "rating": null,
                     "removed": false,
@@ -1263,10 +1344,13 @@
                 {
                   "entry": {
                     "added_at": "PT1S",
+                    "all_achievements": null,
+                    "edition_id": null,
                     "finished_on": null,
                     "hours": null,
                     "igdb_game_id": 1642,
                     "notes": null,
+                    "owned_copy": null,
                     "platform_id": null,
                     "rating": null,
                     "removed": false,
@@ -1282,10 +1366,13 @@
                 {
                   "entry": {
                     "added_at": "PT1S",
+                    "all_achievements": null,
+                    "edition_id": null,
                     "finished_on": null,
                     "hours": null,
                     "igdb_game_id": 1643,
                     "notes": null,
+                    "owned_copy": null,
                     "platform_id": null,
                     "rating": null,
                     "removed": false,
@@ -1301,10 +1388,13 @@
                 {
                   "entry": {
                     "added_at": "PT1S",
+                    "all_achievements": null,
+                    "edition_id": null,
                     "finished_on": null,
                     "hours": null,
                     "igdb_game_id": 1644,
                     "notes": null,
+                    "owned_copy": null,
                     "platform_id": null,
                     "rating": null,
                     "removed": false,
@@ -1340,10 +1430,13 @@
               "entries": [
                 {
                   "added_at": "PT1S",
+                  "all_achievements": null,
+                  "edition_id": null,
                   "finished_on": null,
                   "hours": null,
                   "igdb_game_id": 1641,
                   "notes": null,
+                  "owned_copy": null,
                   "platform_id": null,
                   "rating": null,
                   "removed": false,
@@ -1354,10 +1447,13 @@
                 },
                 {
                   "added_at": "PT1S",
+                  "all_achievements": null,
+                  "edition_id": null,
                   "finished_on": null,
                   "hours": null,
                   "igdb_game_id": 1642,
                   "notes": null,
+                  "owned_copy": null,
                   "platform_id": null,
                   "rating": null,
                   "removed": false,
@@ -1368,10 +1464,13 @@
                 },
                 {
                   "added_at": "PT1S",
+                  "all_achievements": null,
+                  "edition_id": null,
                   "finished_on": null,
                   "hours": null,
                   "igdb_game_id": 1643,
                   "notes": null,
+                  "owned_copy": null,
                   "platform_id": null,
                   "rating": null,
                   "removed": false,
@@ -1382,10 +1481,13 @@
                 },
                 {
                   "added_at": "PT1S",
+                  "all_achievements": null,
+                  "edition_id": null,
                   "finished_on": null,
                   "hours": null,
                   "igdb_game_id": 1644,
                   "notes": null,
+                  "owned_copy": null,
                   "platform_id": null,
                   "rating": null,
                   "removed": false,
@@ -1439,10 +1541,13 @@
                 {
                   "entry": {
                     "added_at": "PT1S",
+                    "all_achievements": null,
+                    "edition_id": null,
                     "finished_on": null,
                     "hours": null,
                     "igdb_game_id": 1641,
                     "notes": null,
+                    "owned_copy": null,
                     "platform_id": null,
                     "rating": null,
                     "removed": true,
@@ -1458,10 +1563,13 @@
                 {
                   "entry": {
                     "added_at": "PT1S",
+                    "all_achievements": null,
+                    "edition_id": null,
                     "finished_on": null,
                     "hours": null,
                     "igdb_game_id": 1642,
                     "notes": null,
+                    "owned_copy": null,
                     "platform_id": null,
                     "rating": null,
                     "removed": true,
@@ -1477,10 +1585,13 @@
                 {
                   "entry": {
                     "added_at": "PT1S",
+                    "all_achievements": null,
+                    "edition_id": null,
                     "finished_on": null,
                     "hours": null,
                     "igdb_game_id": 1643,
                     "notes": null,
+                    "owned_copy": null,
                     "platform_id": null,
                     "rating": null,
                     "removed": true,
@@ -1615,10 +1726,13 @@
                 {
                   "entry": {
                     "added_at": "PT1S",
+                    "all_achievements": null,
+                    "edition_id": null,
                     "finished_on": null,
                     "hours": null,
                     "igdb_game_id": 1651,
                     "notes": null,
+                    "owned_copy": null,
                     "platform_id": null,
                     "rating": null,
                     "removed": false,
@@ -1634,10 +1748,13 @@
                 {
                   "entry": {
                     "added_at": "PT1S",
+                    "all_achievements": null,
+                    "edition_id": null,
                     "finished_on": null,
                     "hours": null,
                     "igdb_game_id": 1652,
                     "notes": null,
+                    "owned_copy": null,
                     "platform_id": null,
                     "rating": null,
                     "removed": false,
@@ -1653,10 +1770,13 @@
                 {
                   "entry": {
                     "added_at": "PT1S",
+                    "all_achievements": null,
+                    "edition_id": null,
                     "finished_on": null,
                     "hours": null,
                     "igdb_game_id": 1653,
                     "notes": null,
+                    "owned_copy": null,
                     "platform_id": null,
                     "rating": null,
                     "removed": false,
@@ -1672,10 +1792,13 @@
                 {
                   "entry": {
                     "added_at": "PT1S",
+                    "all_achievements": null,
+                    "edition_id": null,
                     "finished_on": null,
                     "hours": null,
                     "igdb_game_id": 1654,
                     "notes": null,
+                    "owned_copy": null,
                     "platform_id": null,
                     "rating": null,
                     "removed": false,
@@ -1691,10 +1814,13 @@
                 {
                   "entry": {
                     "added_at": "PT1S",
+                    "all_achievements": null,
+                    "edition_id": null,
                     "finished_on": null,
                     "hours": null,
                     "igdb_game_id": 1655,
                     "notes": null,
+                    "owned_copy": null,
                     "platform_id": null,
                     "rating": null,
                     "removed": false,
@@ -1710,10 +1836,13 @@
                 {
                   "entry": {
                     "added_at": "PT1S",
+                    "all_achievements": null,
+                    "edition_id": null,
                     "finished_on": null,
                     "hours": null,
                     "igdb_game_id": 1656,
                     "notes": null,
+                    "owned_copy": null,
                     "platform_id": null,
                     "rating": null,
                     "removed": false,
@@ -1767,10 +1896,13 @@
                 {
                   "entry": {
                     "added_at": "PT1S",
+                    "all_achievements": null,
+                    "edition_id": null,
                     "finished_on": null,
                     "hours": null,
                     "igdb_game_id": 1651,
                     "notes": null,
+                    "owned_copy": null,
                     "platform_id": null,
                     "rating": null,
                     "removed": true,
@@ -1786,10 +1918,13 @@
                 {
                   "entry": {
                     "added_at": "PT1S",
+                    "all_achievements": null,
+                    "edition_id": null,
                     "finished_on": null,
                     "hours": null,
                     "igdb_game_id": 1652,
                     "notes": null,
+                    "owned_copy": null,
                     "platform_id": null,
                     "rating": null,
                     "removed": true,
@@ -1805,10 +1940,13 @@
                 {
                   "entry": {
                     "added_at": "PT1S",
+                    "all_achievements": null,
+                    "edition_id": null,
                     "finished_on": null,
                     "hours": null,
                     "igdb_game_id": 1653,
                     "notes": null,
+                    "owned_copy": null,
                     "platform_id": null,
                     "rating": null,
                     "removed": true,
@@ -1844,10 +1982,13 @@
               "entries": [
                 {
                   "added_at": "PT1S",
+                  "all_achievements": null,
+                  "edition_id": null,
                   "finished_on": null,
                   "hours": null,
                   "igdb_game_id": 1654,
                   "notes": null,
+                  "owned_copy": null,
                   "platform_id": null,
                   "rating": null,
                   "removed": false,
@@ -1858,10 +1999,13 @@
                 },
                 {
                   "added_at": "PT1S",
+                  "all_achievements": null,
+                  "edition_id": null,
                   "finished_on": null,
                   "hours": null,
                   "igdb_game_id": 1655,
                   "notes": null,
+                  "owned_copy": null,
                   "platform_id": null,
                   "rating": null,
                   "removed": false,
@@ -1898,10 +2042,13 @@
               "entries": [
                 {
                   "added_at": "PT1S",
+                  "all_achievements": null,
+                  "edition_id": null,
                   "finished_on": null,
                   "hours": null,
                   "igdb_game_id": 1656,
                   "notes": null,
+                  "owned_copy": null,
                   "platform_id": null,
                   "rating": null,
                   "removed": false,
@@ -1912,10 +2059,13 @@
                 },
                 {
                   "added_at": "PT1S",
+                  "all_achievements": null,
+                  "edition_id": null,
                   "finished_on": null,
                   "hours": null,
                   "igdb_game_id": 1652,
                   "notes": null,
+                  "owned_copy": null,
                   "platform_id": null,
                   "rating": null,
                   "removed": true,
@@ -1952,10 +2102,13 @@
               "entries": [
                 {
                   "added_at": "PT1S",
+                  "all_achievements": null,
+                  "edition_id": null,
                   "finished_on": null,
                   "hours": null,
                   "igdb_game_id": 1653,
                   "notes": null,
+                  "owned_copy": null,
                   "platform_id": null,
                   "rating": null,
                   "removed": true,
@@ -2417,10 +2570,13 @@
                 {
                   "entry": {
                     "added_at": "PT1S",
+                    "all_achievements": null,
+                    "edition_id": null,
                     "finished_on": null,
                     "hours": null,
                     "igdb_game_id": 1911,
                     "notes": null,
+                    "owned_copy": null,
                     "platform_id": null,
                     "rating": null,
                     "removed": false,
@@ -2436,10 +2592,13 @@
                 {
                   "entry": {
                     "added_at": "PT1S",
+                    "all_achievements": null,
+                    "edition_id": null,
                     "finished_on": null,
                     "hours": null,
                     "igdb_game_id": 1912,
                     "notes": null,
+                    "owned_copy": null,
                     "platform_id": null,
                     "rating": null,
                     "removed": false,
@@ -2455,10 +2614,13 @@
                 {
                   "entry": {
                     "added_at": "PT1S",
+                    "all_achievements": null,
+                    "edition_id": null,
                     "finished_on": null,
                     "hours": null,
                     "igdb_game_id": 1913,
                     "notes": null,
+                    "owned_copy": null,
                     "platform_id": null,
                     "rating": null,
                     "removed": false,
@@ -2474,10 +2636,13 @@
                 {
                   "entry": {
                     "added_at": "PT1S",
+                    "all_achievements": null,
+                    "edition_id": null,
                     "finished_on": null,
                     "hours": null,
                     "igdb_game_id": 1914,
                     "notes": null,
+                    "owned_copy": null,
                     "platform_id": null,
                     "rating": null,
                     "removed": false,
@@ -2531,10 +2696,13 @@
                 {
                   "entry": {
                     "added_at": "PT1S",
+                    "all_achievements": null,
+                    "edition_id": null,
                     "finished_on": null,
                     "hours": null,
                     "igdb_game_id": 1911,
                     "notes": null,
+                    "owned_copy": null,
                     "platform_id": null,
                     "rating": null,
                     "removed": true,
@@ -2550,10 +2718,13 @@
                 {
                   "entry": {
                     "added_at": "PT1S",
+                    "all_achievements": null,
+                    "edition_id": null,
                     "finished_on": null,
                     "hours": null,
                     "igdb_game_id": 1912,
                     "notes": null,
+                    "owned_copy": null,
                     "platform_id": null,
                     "rating": null,
                     "removed": true,
@@ -2569,10 +2740,13 @@
                 {
                   "entry": {
                     "added_at": "PT1S",
+                    "all_achievements": null,
+                    "edition_id": null,
                     "finished_on": null,
                     "hours": null,
                     "igdb_game_id": 1913,
                     "notes": null,
+                    "owned_copy": null,
                     "platform_id": null,
                     "rating": null,
                     "removed": true,
@@ -2608,10 +2782,13 @@
               "entries": [
                 {
                   "added_at": "PT1S",
+                  "all_achievements": null,
+                  "edition_id": null,
                   "finished_on": null,
                   "hours": null,
                   "igdb_game_id": 1914,
                   "notes": null,
+                  "owned_copy": null,
                   "platform_id": null,
                   "rating": null,
                   "removed": false,
@@ -2622,10 +2799,13 @@
                 },
                 {
                   "added_at": "PT1S",
+                  "all_achievements": null,
+                  "edition_id": null,
                   "finished_on": null,
                   "hours": null,
                   "igdb_game_id": 1912,
                   "notes": null,
+                  "owned_copy": null,
                   "platform_id": null,
                   "rating": null,
                   "removed": true,
@@ -2636,10 +2816,13 @@
                 },
                 {
                   "added_at": "PT1S",
+                  "all_achievements": null,
+                  "edition_id": null,
                   "finished_on": null,
                   "hours": null,
                   "igdb_game_id": 1913,
                   "notes": null,
+                  "owned_copy": null,
                   "platform_id": null,
                   "rating": null,
                   "removed": true,

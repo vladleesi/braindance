@@ -22,6 +22,8 @@ The Braindance API is versioned and released separately.
 ### Web
 
 - Add many games at once. Pick your platform, tap the covers of the games you have, and choose where they go.
+- Keep a log for each game: what you thought of it, when and how long you played, which edition you have and where
+  you own it, whether you earned every trophy, and notes only you can see.
 - Text fields and search fields have an edge that is easy to see, and on the light theme the ring around what the
   keyboard has selected is dark.
 - On phones, Back now closes an open menu or window instead of leaving the page.

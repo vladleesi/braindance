@@ -5,10 +5,37 @@ package dev.vladleesi.braindanceapp.data.library
 import dev.vladleesi.braindanceapp.utils.CoverSize
 import dev.vladleesi.braindanceapp.utils.toCoverUrl
 import kotlinx.datetime.LocalDate
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
 import kotlin.time.Instant
 
-internal fun LibraryEntry.toFields(): EntryFields = EntryFields(rating, hours, platformId, startedOn, finishedOn, notes)
+internal fun LibraryEntry.toFields(): EntryFields =
+    EntryFields(rating, hours, platformId, startedOn, finishedOn, notes, ownedCopy, editionId, allAchievements)
+
+internal fun LibraryEntry.toLog(): GameLog =
+    GameLog(
+        version = version,
+        status = status?.let(LibraryStatus::fromApiName),
+        rating = rating,
+        hours = hours,
+        platformId = platformId,
+        startedOn = startedOn,
+        finishedOn = finishedOn,
+        notes = notes.orEmpty(),
+        copy = ownedCopy,
+        editionId = editionId,
+        allAchievements = allAchievements == true,
+    )
+
+internal fun LibraryEntry.logSummary(): LogSummary? = logSummary(rating, hours, platformId)
+
+internal fun GameStateEntry.logSummary(): LogSummary? = logSummary(rating, hours, platformId)
+
+private fun logSummary(
+    rating: String?,
+    hours: Double?,
+    platformId: Int?,
+): LogSummary? = LogSummary(rating, hours, platformId).takeIf { rating != null || hours != null || platformId != null }
 
 /** A change that sets [status] and the [fields] that are set. A removal cleared every other field already. */
 internal fun entryChange(
@@ -23,6 +50,10 @@ internal fun entryChange(
         startedOn = fields?.startedOn?.let(::field),
         finishedOn = fields?.finishedOn?.let(::field),
         notes = fields?.notes?.let(::field),
+        ownedCopy = fields?.ownedCopy?.let { Json.encodeToJsonElement(OwnedCopy.serializer(), it) },
+        editionId = fields?.editionId?.let { JsonPrimitive(it) },
+        // The server takes true or nothing.
+        allAchievements = fields?.allAchievements?.takeIf { it }?.let { JsonPrimitive(it) },
     )
 
 internal fun LibraryEntry.standing(): GameStanding = GameStanding.ofApiName(status)

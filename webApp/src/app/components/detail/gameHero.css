@@ -860,3 +860,44 @@
         margin: calc(var(--bd-game-lift) + var(--bd-game-text)) 0 72px;
     }
 }
+
+/* The player's log in one line, outlined, and dashed while nothing is filled in. */
+.bd-log-line {
+    min-height: 44px;
+    max-width: 100%;
+    padding: 6px 14px;
+    border: 1px solid var(--bd-outline);
+    border-radius: var(--bd-radius-pill);
+    background: transparent;
+    color: var(--bd-text);
+    font: inherit;
+    font-size: 0.8125rem;
+    line-height: 1.2;
+    text-align: start;
+    overflow-wrap: anywhere;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+}
+
+.bd-log-line--empty {
+    border-style: dashed;
+}
+
+.bd-log-line:hover {
+    background: var(--bd-control);
+}
+
+.bd-log-line strong {
+    font-weight: 600;
+}
+
+/* The icons keep their size beside a long line. */
+.bd-log-line > :not(.bd-log-line__text) {
+    flex: none;
+}
+
+.bd-log-line__more {
+    color: var(--bd-muted);
+}

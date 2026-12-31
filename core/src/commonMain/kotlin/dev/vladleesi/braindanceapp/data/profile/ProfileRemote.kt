@@ -147,7 +147,9 @@ class ProfileRemote(
         } catch (
             @Suppress("TooGenericExceptionCaught") error: Throwable,
         ) {
-            BLogger.warning(error, message = "Unreadable answer with status ${status.value}")
+            // Only the error's type: its text quotes the answer, which can hold private fields.
+            val kind = error::class.simpleName
+            BLogger.warning(message = "Unreadable answer with status ${status.value}: $kind")
             throw ProfileException(ProfileProblem.Unknown(status.value, null), error)
         }
 

@@ -91,7 +91,10 @@ export function Modal({
             return;
         }
         if (event.key !== "Tab") return;
-        const focusable = [...(dialog.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? [])];
+        // A hidden part keeps what was typed in it, and takes no focus.
+        const focusable = [...(dialog.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? [])].filter(
+            (element) => !element.closest("[hidden]"),
+        );
         const first = focusable[0];
         const last = focusable[focusable.length - 1];
         if (!first || !last) return;

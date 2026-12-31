@@ -28,8 +28,9 @@ const LIMITS = {
     // a stop, another account and pages left open took it past 561 KB. Raised to 564 KB on 2026-12-30, with the owner's
     // approval: the import's handling of what overlaps it and of what its result can claim took it to just over 563 KB.
     // Raised to 565 KB on 2026-12-30, with the owner's approval: the import page's shared code together with the shared
-    // tab head took it to 564.1 KB.
-    initial: 565 * KB,
+    // tab head took it to 564.1 KB. Raised to 577 KB on 2026-12-30, with the owner's approval of at most 580 KB for the
+    // import and the game log together: the log's shared rules, view model and facade took it to 576.2 KB.
+    initial: 577 * KB,
     initialTarget: 400 * KB,
     // P2: the Kotlin part of the bundle. Raised from 350 KB to 390 KB for the 0.40.0 library, with the owner's
     // approval: after trimming, the chunk measured 384.0 KB (347.7 KB without the library), so the excess of 34.0 KB was
@@ -42,11 +43,15 @@ const LIMITS = {
     // checks of what the server answers and of what a review read took it to 420.4 KB. Raised to 422 KB on 2026-12-30,
     // with the owner's approval: its handling of what overlaps it and of what its result can claim took it to 421.6 KB.
     // Raised to 423 KB on 2026-12-30, with the owner's approval: taking only the overview's validator for a change,
-    // reading the counts again after one and telling each batch of an import apart took it to 422.2 KB.
-    kotlin: 423 * KB,
-    // P3: each page chunk loaded later, and all CSS.
+    // reading the counts again after one and telling each batch of an import apart took it to 422.2 KB. Raised to 435 KB
+    // on 2026-12-30, with the owner's approval of at most 439 KB for the import and the game log together: the log's
+    // shared rules, view model and facade took it to 434.5 KB.
+    kotlin: 435 * KB,
+    // P3: each page chunk loaded later, and all CSS. CSS raised from 40 KB to 42 KB on 2026-12-30, with the owner's
+    // approval of at most 44 KB for the game log and what is left of the import: the log's line and editor took it to
+    // 41.4 KB.
     lazyChunk: 50 * KB,
-    css: 40 * KB,
+    css: 42 * KB,
     // P4: the four self-hosted Poppins weights, about 7.8 KB each.
     fontCount: 4,
     fontFile: 12 * KB,

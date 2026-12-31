@@ -24,6 +24,7 @@ import {
 import { vi } from "vitest";
 import { LibraryViewKind } from "../bridge/preferences";
 import { LIST_ID, libraryListView, libraryView, pickerView } from "./libraryViews";
+import { fakeGameLog } from "./logFakes";
 import { FakeObservable } from "./observable";
 
 export {
@@ -207,5 +208,6 @@ export function fakeGameLibrary(gameId: number) {
         toggleWishlist: vi.fn(),
         retryLibrary: vi.fn(),
         libraryGameId: gameId,
+        log: fakeGameLog(),
     };
 }
