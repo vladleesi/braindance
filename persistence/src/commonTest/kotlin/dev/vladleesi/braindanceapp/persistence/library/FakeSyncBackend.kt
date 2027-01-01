@@ -332,6 +332,8 @@ internal class FakeSyncBackend(
     /** The version of the entry, or null when the server never had it. */
     fun entryVersion(gameId: Long): Long? = entries[gameId]?.version
 
+    fun statusOf(gameId: Long): String? = (entries[gameId]?.fields?.get("status") as? JsonPrimitive)?.contentOrNull
+
     /** Whether the server holds a removal for the game. */
     fun hasTombstone(gameId: Long): Boolean = entries[gameId]?.removed == true
 

@@ -12,6 +12,12 @@ sealed interface LibraryFailure {
     /** The backend or IGDB could not do it now. */
     data object Unavailable : LibraryFailure
 
+    /**
+     * A log was saved without its start and finish dates, which would have put the finish before the start. Only the
+     * Android and iOS apps say it: they learn it from the sync, after their editor closed.
+     */
+    data object DatesNotSaved : LibraryFailure
+
     /** IGDB does not know the game. */
     data object GameNotAddable : LibraryFailure
 

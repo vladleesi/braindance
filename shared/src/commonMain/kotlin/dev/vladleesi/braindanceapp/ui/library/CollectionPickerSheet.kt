@@ -283,7 +283,7 @@ internal fun CollectionPickerSheet(
 
 /** The grabber, decoration only: the sheet's heading is the first thing a screen reader reaches. */
 @Composable
-private fun DragHandle() {
+internal fun DragHandle() {
     Box(
         modifier = Modifier.fillMaxWidth().padding(vertical = Dimens.space3).clearAndSetSemantics {},
         contentAlignment = Alignment.Center,

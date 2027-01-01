@@ -11,6 +11,7 @@ import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.ime
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
@@ -33,10 +34,12 @@ import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
 import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.LayoutAwareModifierNode
 import androidx.compose.ui.node.LayoutModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.currentValueOf
 import androidx.compose.ui.node.invalidateDraw
 import androidx.compose.ui.node.invalidateMeasurement
 import androidx.compose.ui.platform.InspectorInfo
@@ -154,13 +157,20 @@ private class CoveredBottomPaddingNode(
 }
 
 /**
- * Draws the cyan keyboard-focus outline outside the element when [visible] (see [isFocusVisible]).
+ * Draws the keyboard-focus outline outside the element when [visible] (see [isFocusVisible]), cyan unless
+ * [LocalFocusRingColor] says otherwise.
  */
 fun Modifier.focusRing(
     visible: Boolean,
     shape: Shape,
     width: Dp = Dimens.focusStroke,
 ): Modifier = if (visible) this then FocusRingElement(shape, width) else this
+
+/**
+ * The colour of [focusRing]. Cyan reads on the dark surfaces. A page whose surface is light gives the dark ink instead,
+ * which is 3 to 1 or better there.
+ */
+internal val LocalFocusRingColor = compositionLocalOf { focus }
 
 private data class FocusRingElement(
     val shape: Shape,
@@ -185,14 +195,16 @@ private class FocusRingNode(
     var shape: Shape,
     var width: Dp,
 ) : Modifier.Node(),
-    DrawModifierNode {
+    DrawModifierNode,
+    CompositionLocalConsumerModifierNode {
     override fun ContentDrawScope.draw() {
         drawContent()
+        val color = currentValueOf(LocalFocusRingColor)
         val stroke = width.toPx()
         val inset = Dimens.focusOffset.toPx() + stroke / 2
         val outline = shape.createOutline(Size(size.width + inset * 2, size.height + inset * 2), layoutDirection, this)
         translate(left = -inset, top = -inset) {
-            drawOutline(outline, focus, style = Stroke(stroke))
+            drawOutline(outline, color, style = Stroke(stroke))
         }
     }
 }

@@ -110,7 +110,7 @@ class PushRefusalTest {
     fun aChangeRefusedForACodeAboutItselfIsDroppedAndTheOthersGoOn() =
         harnessTest { harness ->
             harness.threeChanges { batch ->
-                if (batch.any { it.igdbGameId == 5L }) Scripted.Status(400, "unknown_field") else null
+                if (batch.any { it.igdbGameId == 5L }) Scripted.Status(400, "invalid_status") else null
             }
             harness.pass(LONG_WAIT / 10)
 
@@ -122,6 +122,20 @@ class PushRefusalTest {
                 harness.repository.notice.value
                     ?.content,
             )
+        }
+
+    @Test
+    fun aChangeWithAFieldTheServerDoesNotKnowWaitsAndIsNeverDropped() =
+        harnessTest { harness ->
+            harness.threeChanges { batch ->
+                if (batch.any { it.igdbGameId == 5L }) Scripted.Status(400, "unknown_field") else null
+            }
+            harness.pass(LONG_WAIT)
+
+            assertEquals(setOf(6L, 7L), harness.backend.liveEntries().keys, "the others were sent")
+            assertNotNull(harness.pendingEntry(5), "the refused change is kept")
+            assertEquals("playing", harness.entry(5)?.status, "and still shows")
+            assertNull(harness.failure())
         }
 
     @Test

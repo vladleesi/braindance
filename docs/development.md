@@ -659,6 +659,23 @@ The Android and iOS apps keep the player's library on the device so it opens and
   Room schema 2, an automatic migration of version 1 that adds the two columns at false), queued as its own field of the
   list's change, and merged with a rename. A change that sets what the server already has is dropped, and the feed's
   value shows unless a choice of this device is waiting.
+- **Game log:** an entry's optional fields are one JSON column, so the log's copy, edition, and achievements need no
+  new column. Room schema 3, an automatic migration of version 2, makes the next run read the whole library again
+  (`ResyncForLogFields`): an older app dropped those three from every answer, and the feed sends an entry again only
+  when it changes. A change to one of them that a server older than backend 0.28.0 refuses with `unknown_field` waits
+  and is sent again.
+- **A time for each field:** the server keeps a time for each field of an entry, and the later one wins. A waiting
+  change keeps those times too (`pending_changes.field_times`, also schema 3) and is sent as one change for each time,
+  in one request (`PendingParts.kt`). The part with the status goes first, and the start and finish dates go together
+  at the newer time. Lists keep one time for a waiting change.
+- **Undo of a removal:** while the server has not heard of the removal, the entry and its waiting change come back as
+  they were, and nothing new is queued. The same change goes back over another device's copy where the server never held
+  the game and a pull has since brought that copy. Otherwise the entry's fields are sent again, with the clears that
+  were waiting. The HTTP client may still resend the removal after the Undo. Where that lands after a newer status from
+  another device, the server refuses the restored log with `status_required`, and it goes out once more, dated now.
+- **Said when not saved:** the server ignores what is older than a removal and says nothing more. The phone tells the
+  player when fields it wrote are ignored and the server holds nothing for them in an entry that was removed, whether or
+  not a newer part of the same change brought the game back. A field that lost to a newer value is not told about.
 - **Sync:** changes are sent two seconds after the last edit, and the library is read again when the app comes to the
   foreground, at most once a minute, and on pull to refresh. Runs keep six seconds apart. A failed run waits 5 s, 15 s,
   1 min, 5 min, and then 15 min, and the wait for a failure that did not reach the server is cut to one to three seconds
@@ -668,7 +685,8 @@ The Android and iOS apps keep the player's library on the device so it opens and
   (`IosBackupExclusionTest`). See [Android backups](security.md#android-backups) and
   [iOS backups](security.md#ios-backups).
 - **Tests:** the sync and the store are tested against recorded answers of the library API (see the validation
-  section) and on a device (`persistence:connectedAndroidDeviceTest`, which opens the real database).
+  section) and on a device (`persistence:connectedAndroidDeviceTest`, which opens the real database and runs the
+  migration from the exported schema).
 
 ## Web app runtime
 

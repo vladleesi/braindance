@@ -4,6 +4,7 @@ package dev.vladleesi.braindanceapp.persistence.library
 
 import androidx.room3.useReaderConnection
 import androidx.sqlite.SQLiteStatement
+import dev.vladleesi.braindanceapp.data.library.GameLog
 import dev.vladleesi.braindanceapp.data.library.GameRecord
 import dev.vladleesi.braindanceapp.data.library.GameStanding
 import dev.vladleesi.braindanceapp.data.library.LibraryCaps
@@ -37,8 +38,15 @@ internal class LibraryReads(
 
     suspend fun record(gameId: Long): GameRecord {
         val row = entries.get(gameId)
-        return GameRecord(standingOf(row?.shelf, row?.status), itemCounts.listIdsOf(gameId).toSet())
+        return GameRecord(
+            standing = standingOf(row?.shelf, row?.status),
+            listIds = itemCounts.listIdsOf(gameId).toSet(),
+            log = row?.takeIf { it.shelf == SHELF_COLLECTION }?.let { logSummaryOf(it.fields) },
+        )
     }
+
+    /** The log of a game in the collection, or null for any other game. */
+    suspend fun log(gameId: Long): GameLog? = entries.get(gameId)?.takeIf { it.shelf == SHELF_COLLECTION }?.toGameLog()
 
     suspend fun listHeader(listId: String): ListHeader? {
         val row = lists.get(listId)?.takeIf { it.present } ?: return null

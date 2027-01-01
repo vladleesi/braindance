@@ -32,13 +32,14 @@ class LibraryNoticeHostTest {
     private val fake = FakeLibraryRepository()
     private val harness = ScreenHarness()
     private val viewed = mutableListOf<String>()
+    private val logSaved = LogSavedNotice()
 
     private fun ComposeUiTest.host(manager: AccessibilityManager? = null) {
         mainClock.autoAdvance = false
         with(harness) {
             show {
                 CompositionLocalProvider(LocalAccessibilityManager provides manager) {
-                    LibraryNoticeHost(repository = fake, onViewList = { viewed += it })
+                    LibraryNoticeHost(repository = fake, onViewList = { viewed += it }, saved = logSaved)
                 }
             }
         }
@@ -65,6 +66,40 @@ class LibraryNoticeHostTest {
             assertEquals(emptyList(), dismissals(), "not yet")
             mainClock.advanceTimeBy(150)
             assertEquals(1, dismissals().size, "dismissed once at 6 s")
+        }
+
+    @Test
+    fun aSavedLogIsSaidForFourSecondsOnceTheScreenIsFree() =
+        runComposeUiTest {
+            host()
+            val cover = harness.cover.cover()
+            logSaved.post()
+            mainClock.advanceTimeBy(20_000)
+            assertTrue(!shown("Saved"), "held while the editor covers the page")
+
+            harness.cover.uncover(cover)
+            mainClock.advanceTimeBy(500)
+            assertTrue(shown("Saved"))
+            mainClock.advanceTimeBy(3700)
+            assertTrue(shown("Saved"))
+            mainClock.advanceTimeBy(500)
+            assertTrue(!shown("Saved"))
+            assertTrue(!logSaved.isWaiting)
+        }
+
+    @Test
+    fun aNoticeOfTheLibraryTakesThePlaceOfSavedForGood() =
+        runComposeUiTest {
+            host()
+            logSaved.post()
+            mainClock.advanceTimeBy(500)
+            fake.postNotice(failed)
+            mainClock.advanceTimeBy(500)
+            assertTrue(!shown("Saved"))
+            assertTrue(shown("Couldn't save. Check your connection and try again."))
+
+            mainClock.advanceTimeBy(10_000)
+            assertTrue(!shown("Saved"), "not said again after the notice")
         }
 
     @Test

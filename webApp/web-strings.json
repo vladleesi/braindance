@@ -109,7 +109,9 @@
         "navigation_releases": {},
         "news_category_for_you": {},
         "news_category_latest": {},
-        "news_category_saved": {},
+        "news_category_saved": {
+            "note": "The News filter for saved articles."
+        },
         "news_feed_description": {},
         "news_feed_title": {},
         "news_kicker": {},
@@ -253,7 +255,9 @@
         "game_details_screen_where_to_buy": {},
         "game_details_show_all": {},
         "game_details_show_fewer": {},
-        "game_details_version_base": {},
+        "game_details_version_base": {
+            "note": "The game page's choice of edition."
+        },
         "game_details_versions": {},
         "game_details_wishlist": {
             "note": "The game page wishlist button."
@@ -263,7 +267,9 @@
         },
         "game_kind_bundle": {},
         "game_kind_dlc": {},
-        "game_kind_edition": {},
+        "game_kind_edition": {
+            "note": "The game page's edition group and kind."
+        },
         "game_kind_episode": {},
         "game_kind_expanded_game": {},
         "game_kind_expansion": {},
@@ -680,9 +686,13 @@
             "note": "The collection picker button."
         },
         "library_picker_pick_one": {},
-        "library_picker_remove_collection": {},
+        "library_picker_remove_collection": {
+            "note": "The web collection picker."
+        },
         "library_picker_saved": {},
-        "library_picker_status": {},
+        "library_picker_status": {
+            "note": "The web collection picker's status group."
+        },
         "library_picker_wishlist_note": {},
         "library_problem_at_limit": {},
         "library_problem_description": {},
@@ -754,7 +764,9 @@
         },
         "settings_bio": {},
         "settings_bio_invalid": {},
-        "settings_discard": {},
+        "settings_discard": {
+            "note": "The Settings page's unsaved changes."
+        },
         "settings_display_name": {},
         "settings_display_name_invalid": {},
         "settings_guest_description": {},

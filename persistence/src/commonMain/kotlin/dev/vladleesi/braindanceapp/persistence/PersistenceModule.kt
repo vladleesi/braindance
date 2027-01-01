@@ -4,6 +4,7 @@ package dev.vladleesi.braindanceapp.persistence
 
 import dev.vladleesi.braindanceapp.data.auth.SessionEndListener
 import dev.vladleesi.braindanceapp.data.auth.SessionManager
+import dev.vladleesi.braindanceapp.data.library.GameLogs
 import dev.vladleesi.braindanceapp.data.library.LibraryOutbox
 import dev.vladleesi.braindanceapp.data.library.LibraryRemote
 import dev.vladleesi.braindanceapp.data.library.LibraryRepository
@@ -11,6 +12,7 @@ import dev.vladleesi.braindanceapp.data.library.OfflineLibrary
 import dev.vladleesi.braindanceapp.persistence.library.LibraryGameHints
 import dev.vladleesi.braindanceapp.persistence.library.LibrarySync
 import dev.vladleesi.braindanceapp.persistence.library.NetworkSignal
+import dev.vladleesi.braindanceapp.persistence.library.OfflineGameLogs
 import dev.vladleesi.braindanceapp.persistence.library.OfflineLibraryRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -68,4 +70,5 @@ internal fun persistenceModule(
                 LibrarySync::class,
                 LibraryGameHints::class,
             )
+        single<GameLogs> { OfflineGameLogs(get<OfflineLibraryRepository>()) }
     }

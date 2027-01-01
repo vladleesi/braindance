@@ -16,6 +16,8 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -209,5 +211,23 @@ class SyncEngineAnalyticsTest {
                 listOf("list_create" to emptyMap(), "make_public" to mapOf("content_type" to "list")),
                 setup.analytics.reported,
             )
+        }
+
+    @Test
+    fun aGameAddedBackWithANoteWrittenLaterIsCounted() =
+        engineTest { setup ->
+            // The server holds a removal, so the add answers above version 1, and only its time tells it was made now.
+            setup.backend.game(5)
+            setup.backend.serverSetStatus(5, "playing")
+            setup.backend.serverRemove(5)
+            advanceTimeBy(1.seconds)
+            setup.store.setStatus(5, "backlog", null)
+            advanceTimeBy(1.seconds)
+            setup.store.saveLog(5, JsonObject(mapOf("notes" to JsonPrimitive("Mine"))))
+
+            setup.engine.run(RunKind.Flush, startedEpoch = 0)
+
+            assertEquals(mapOf(5L to "backlog"), setup.backend.liveEntries())
+            assertEquals(listOf("library_add" to mapOf("status" to "backlog")), setup.analytics.reported)
         }
 }

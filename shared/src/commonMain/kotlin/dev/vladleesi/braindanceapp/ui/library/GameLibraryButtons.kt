@@ -16,8 +16,9 @@ import dev.vladleesi.braindanceapp.ui.game.GameDetails
 import dev.vladleesi.braindanceapp.ui.style.Dimens
 
 /**
- * Your row in the hero for [shown], wired to the library, with the lists the game is on under it. It reads the
- * library's state here, in its own scope, so a change of the library redraws the row and not the page around it.
+ * Your row in the hero for [shown], wired to the library, with the line of the player's log and the lists the game is
+ * on under it. It reads the library's state here, in its own scope, so a change of the library redraws the row and not
+ * the page around it.
  */
 @Composable
 internal fun GameLibraryButtons(
@@ -25,6 +26,7 @@ internal fun GameLibraryButtons(
     shown: GameDetails,
     switching: Boolean,
     modifier: Modifier = Modifier,
+    logLine: @Composable (collected: Boolean) -> Unit = {},
 ) {
     val navigator = LocalNavigator.current
     val libraryState by controller.libraryModel.state.collectAsStateWithLifecycle()
@@ -48,6 +50,7 @@ internal fun GameLibraryButtons(
             primaryFocus = controller.primaryFocus,
             listsFocus = controller.listsFocus,
         )
+        logLine(libraryState is GameLibraryState.InCollection)
         if (showLists) {
             OnYourLists(
                 lists = lists,

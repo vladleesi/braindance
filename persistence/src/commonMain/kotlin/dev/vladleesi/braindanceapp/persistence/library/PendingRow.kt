@@ -35,6 +35,11 @@ internal data class PendingRow(
     @ColumnInfo(name = "next_attempt_at") val nextAttemptAt: Long,
     /** The order of first creation, so a list is made before games are put on it. */
     val seq: Long,
+    /**
+     * A JSON object of the time of each field of an entry that was changed before [modifiedAt], which is the time of
+     * the others. Null when every field has [modifiedAt].
+     */
+    @ColumnInfo(name = "field_times") val fieldTimes: String? = null,
 )
 
 internal const val KIND_ENTRY = "entry"

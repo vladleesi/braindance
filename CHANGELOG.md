@@ -15,6 +15,9 @@ The Braindance API is versioned and released separately.
   how many events are live.
 - Game, giveaway, and event pages follow the light or dark theme, with the picture in full color at the top.
 - Tap Wishlist on a game's page to add it or take it off right there.
+- Keep a log for each game: what you thought of it, when and how long you played, which edition you have and where
+  you own it, whether you earned every trophy, and notes only you can see. What you save without a connection is sent
+  once you are back online.
 - An event without a picture shows its date, and an upcoming event has a link to its stream.
 - Giveaways show how many days are left, and one that has ended leads to the current ones.
 - The line above a page's title says where you are. On a list or a settings page, tap it to go back.

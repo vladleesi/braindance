@@ -23,6 +23,10 @@ internal class ProcessDeath {
     private var registry by mutableStateOf(SaveableStateRegistry(restoredValues = null, canBeSaved = { true }))
     private var alive by mutableStateOf(true)
 
+    /** What the page had saved when it was last killed. */
+    var kept: Map<String, List<Any?>> = emptyMap()
+        private set
+
     @Composable
     fun Survives(content: @Composable () -> Unit) {
         CompositionLocalProvider(LocalSaveableStateRegistry provides registry) { if (alive) content() }
@@ -33,15 +37,14 @@ internal class ProcessDeath {
         test: ComposeUiTest,
         meanwhile: () -> Unit = {},
     ) {
-        var saved: Map<String, List<Any?>>? = null
         test.runOnIdle {
-            saved = registry.performSave()
+            kept = registry.performSave()
             alive = false
         }
         test.waitForIdle()
         test.runOnIdle {
             meanwhile()
-            registry = SaveableStateRegistry(restoredValues = saved, canBeSaved = { true })
+            registry = SaveableStateRegistry(restoredValues = kept, canBeSaved = { true })
             alive = true
         }
     }

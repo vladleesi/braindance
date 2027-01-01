@@ -804,15 +804,20 @@ the status already chosen, which changes nothing), and Add to list a sheet of th
 Android and iOS open the same parts in their sheet. Removal confirms with the Undo toast, never a question. Do not add a
 second dialog, menu, or component for a job an existing one already does.
 
-**Game log.** On the web, a game in the collection has one pill under its buttons with up to two of the verdict, the
-hours and the platform, or a dashed "Add verdict, time, platform" (`GameLogLine.tsx`). It opens the editor
-(`GameLogEditor.tsx`): a dialog at most 560 px wide on computers and a sheet on phones, with the game's name kept at the
-top and Cancel and Save at the bottom. Nothing is saved before Save, and leaving or removing with changes asks first.
-When the game has left the collection on another device, the editor keeps the typed text and only Close is left.
-Fields have the edges of the app's text fields. They are 48 px tall in two columns, or one where a column would be under
-9.5rem. A choice opens its list under the field, or as a sheet over the editor on phones (`EditorSelect.tsx`), and
-"Not set" clears a copy or a platform. Dates are the browser's own date fields with a Clear link. The achievements
-switch shows an empty box when off, and turns yellow with a check when on.
+**Game log.** A game in the collection has one pill under its buttons with up to two of the verdict, the hours and the
+platform, or a dashed "Add verdict, time, platform" (`GameLogLine.tsx`, `GameLogLine.kt`). It keeps its height while the
+page's details load, and a page whose details failed has none. It opens the editor (`GameLogEditor.tsx`,
+`GameLogEditor.kt`): a dialog at most 560 wide on a wide screen and a sheet on a phone, with the game's name kept at the
+top and Cancel and Save at the bottom, unless the window is too short for both and the fields. Nothing is saved before
+Save, and leaving with changes asks first: Cancel, the close button, Back and a tap outside. With changes made the sheet
+in the apps takes no swipe. When the game has left the collection on another device, the editor keeps the typed text and
+only Close is left. Fields have the edges of the app's text fields. They are 48 tall in two columns, or one where a
+column would be too narrow (9.5rem on the web). A choice opens its list under the field, or as a sheet over the editor
+on phones (`EditorSelect.tsx`, `GameLogChoiceField.kt`), and "Not set" clears a copy or a platform. Dates use the
+platform's own control with a Clear link: the browser's date field, the Material date picker on Android, and the system
+date picker in its own sheet on iOS. The achievements switch shows an empty box when off, and turns yellow with a check
+when on. The focus ring of the line and the editor is Ink on the light theme. In the apps a save closes the editor and
+shows "Saved", also without a connection, and a date the server refuses is taken back with a notice.
 
 **Sort.** The sort opens its own list on a computer, 272 px under the pill and lined up on its right, with a check on
 the current sort, and a "Sort by" sheet on a phone (`SortControl.tsx`). Android and iOS always use the sheet

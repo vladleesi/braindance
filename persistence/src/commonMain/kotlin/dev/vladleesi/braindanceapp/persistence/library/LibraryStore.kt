@@ -63,6 +63,9 @@ internal class LibraryStore(
     private val removedOnServer = MutableStateFlow(emptySet<Long>())
     private val putBack = MutableStateFlow(emptySet<Long>())
 
+    /** Games whose log an Undo sends again and the server has not answered for. */
+    private val restoredByUndo = MutableStateFlow(emptySet<Long>())
+
     private fun now(): Long = clock.now().toEpochMilliseconds()
 
     /**
@@ -123,10 +126,7 @@ internal class LibraryStore(
             val sync = checkNotNull(state.get())
             val row = entries.get(gameId)
             val onShelf = row != null && row.shelf != SHELF_ABSENT
-            val cap = sync.capsGames
-            if (!onShelf && cap != null && entries.countOnShelves() >= cap) {
-                return@dateTransaction WriteResult.Refused(LibraryFailure.LibraryFull(cap))
-            }
+            if (!onShelf) libraryFull()?.let { return@dateTransaction it }
             val now = now()
             val restore = if (onShelf) null else restoreFields
             val shelf = if (status == WISHLIST) SHELF_WISHLIST else SHELF_COLLECTION
@@ -161,7 +161,7 @@ internal class LibraryStore(
             val set =
                 buildMap<String, JsonElement> {
                     putAll(parseObject(restore))
-                    put("status", JsonPrimitive(status))
+                    put(STATUS_FIELD, JsonPrimitive(status))
                 }
             merge(PendingTarget.entry(gameId), JsonObject(set), removed = false, now)
             dropEntryIfNoop(gameId)
@@ -170,17 +170,26 @@ internal class LibraryStore(
             // the same game does not.
             if (undoOfRemoval) {
                 putBack.update { it + gameId }
+                restoredByUndo.update { it + gameId }
             } else if (!onShelf) {
                 putBack.update { it - gameId }
+                restoredByUndo.update { it - gameId }
             }
             done()
         }
 
-    /** Takes the game off its shelf and returns the optional fields it had, so that taking it back can restore them. */
+    /** The refusal of one more game, or null while the library has room. */
+    private suspend fun libraryFull(): WriteResult.Refused? {
+        val cap = checkNotNull(state.get()).capsGames ?: return null
+        if (entries.countOnShelves() < cap) return null
+        return WriteResult.Refused(LibraryFailure.LibraryFull(cap))
+    }
+
+    /** Takes the game off its shelf and returns what an undo of that needs. */
     suspend fun removeEntry(gameId: Long): RemovedEntry =
         dateTransaction {
-            val row = entries.get(gameId) ?: return@dateTransaction RemovedEntry(null, changed())
-            val old = row.fields
+            val row = entries.get(gameId) ?: return@dateTransaction RemovedEntry(null, null, false, changed())
+            val waiting = pending.get(KIND_ENTRY, gameId.toString())?.takeIf { !it.removed }
             removedOnServer.update {
                 when {
                     row.serverStatus != null -> it + gameId
@@ -191,7 +200,133 @@ internal class LibraryStore(
             putEntry(row, row.copy(shelf = SHELF_ABSENT, status = null))
             merge(PendingTarget.entry(gameId), EMPTY_OBJECT, removed = true, now())
             dropEntryIfNoop(gameId)
-            RemovedEntry(old, changed())
+            val isDropped = pending.get(KIND_ENTRY, gameId.toString()) == null
+            RemovedEntry(row, waiting, isDropped, changed())
+        }
+
+    /** Puts a removed game back on the shelf of [status], for an Undo of the removal [removed] tells of. */
+    suspend fun takeBackRemoval(
+        gameId: Long,
+        status: String,
+        removed: RemovedEntry,
+        restoreFields: Boolean,
+        hint: LibraryGameFacts?,
+    ): WriteResult =
+        restoreUnheardRemoval(gameId, removed, hint)
+            ?: setStatus(
+                gameId,
+                status,
+                removed.fieldsToSendAgain().takeIf { restoreFields },
+                hint,
+                undoOfRemoval = true,
+            )
+
+    /**
+     * Takes back a removal the server has not heard of as if it was never pressed: the entry and the change that waited
+     * for it come back as they were, cleared fields and their times included, and nothing is queued that did not wait
+     * before. Where the server never held the game and a pull has since brought the copy another device made, the
+     * change that waited goes back over that copy, with its own times. Null when the server may have the removal, or
+     * has one from elsewhere, so the entry has to be sent again.
+     */
+    private suspend fun restoreUnheardRemoval(
+        gameId: Long,
+        removed: RemovedEntry,
+        hint: LibraryGameFacts?,
+    ): WriteResult? =
+        dateTransaction {
+            val before = removed.row?.takeIf { it.shelf != SHELF_ABSENT } ?: return@dateTransaction null
+            val row = entries.get(gameId)
+            val current = pending.get(KIND_ENTRY, gameId.toString())
+            val waiting = removed.waiting
+            // A dropped removal is of a game the server did not hold, so one back with nothing waiting is its copy.
+            val isAddedElsewhere = removed.isDropped && current == null && row != null && row.shelf != SHELF_ABSENT
+            if (!isAddedElsewhere && !isUnheard(removed, before, row, current)) return@dateTransaction null
+            if (isAddedElsewhere && waiting == null) return@dateTransaction null
+            // The server's side of the row is what an answer or a pull has brought since the removal.
+            val held = row ?: before.copy(seenGeneration = checkNotNull(state.get()).generation)
+            if (waiting == null && held.serverStatus == null) return@dateTransaction null
+            if (!isAddedElsewhere) libraryFull()?.let { return@dateTransaction it }
+            if (isAddedElsewhere) {
+                layOver(held, checkNotNull(waiting))
+            } else if (waiting != null) {
+                putEntry(
+                    row,
+                    held.copy(
+                        shelf = before.shelf,
+                        status = before.status,
+                        fields = before.fields,
+                        addedAt = before.addedAt,
+                    ),
+                )
+                pending.upsert(
+                    waiting.copy(
+                        revision = (current?.revision ?: waiting.revision) + 1,
+                        sentRevision = current?.sentRevision,
+                        attempts = current?.attempts ?: waiting.attempts,
+                        nextAttemptAt = current?.nextAttemptAt ?: waiting.nextAttemptAt,
+                        seq = current?.seq ?: waiting.seq,
+                    ),
+                )
+            } else {
+                pending.delete(KIND_ENTRY, gameId.toString())
+                putEntry(
+                    row,
+                    held.copy(
+                        shelf = shelfOf(held.serverStatus),
+                        status = held.serverStatus,
+                        fields = held.serverFields,
+                        addedAt = held.serverAddedAt ?: before.addedAt,
+                    ),
+                )
+            }
+            putBack.update { it + gameId }
+            dropEntryIfNoop(gameId)
+            hint?.let { storeHint(gameId, it) }
+            done()
+        }
+
+    /** Puts the change that waited before a removal over [row], the copy the server holds. */
+    private suspend fun DateLedger.layOver(
+        row: EntryRow,
+        waiting: PendingRow,
+    ) {
+        val set = parseObject(waiting.fields)
+        val status = (set[STATUS_FIELD] as? JsonPrimitive)?.contentOrNull ?: row.status
+        val fields = JsonObject(parseObject(row.fields) + (set - STATUS_FIELD))
+        putEntry(row, row.copy(shelf = shelfOf(status), status = status, fields = normalizedJson(fields)))
+        pending.upsert(waiting.copy(revision = waiting.revision + 1))
+    }
+
+    private fun isUnheard(
+        removed: RemovedEntry,
+        before: EntryRow,
+        row: EntryRow?,
+        current: PendingRow?,
+    ): Boolean {
+        if (row != null && row.shelf != SHELF_ABSENT) return false
+        if (current == null) return removed.isDropped
+        // A mark at this revision says the removal went out. A game the server held then and holds no longer was
+        // removed on another device since.
+        val isRemovedElsewhere = before.serverStatus != null && row?.serverStatus == null
+        return current.removed && current.sentRevision != current.revision && !isRemovedElsewhere
+    }
+
+    /**
+     * Writes the fields the player changed to a game in the collection, and queues only those, so that a field this
+     * device holds no copy of is never cleared on the server. Null when the game is not in the collection.
+     */
+    suspend fun saveLog(
+        gameId: Long,
+        edits: JsonObject,
+    ): WriteResult.Done? =
+        dateTransaction {
+            val row = entries.get(gameId)?.takeIf { it.shelf == SHELF_COLLECTION } ?: return@dateTransaction null
+            val status = (edits[STATUS_FIELD] as? JsonPrimitive)?.contentOrNull ?: row.status
+            val fields = JsonObject(parseObject(row.fields) + (edits - STATUS_FIELD))
+            putEntry(row, row.copy(status = status, fields = normalizedJson(fields)))
+            merge(PendingTarget.entry(gameId), edits, removed = false, now())
+            dropEntryIfNoop(gameId)
+            WriteResult.Done(changed())
         }
 
     suspend fun createList(
@@ -361,10 +496,11 @@ internal class LibraryStore(
                 state.upsert(sync.copy(nextSeq = sync.nextSeq + 1))
                 sync.nextSeq
             }
+        val previous = existing?.takeIf { !it.removed }
         val fields =
             when {
                 removed -> EMPTY_OBJECT
-                existing != null && !existing.removed -> JsonObject(parseObject(existing.fields) + set)
+                previous != null -> JsonObject(parseObject(previous.fields) + set)
                 else -> set
             }
         pending.upsert(
@@ -381,6 +517,8 @@ internal class LibraryStore(
                 attempts = existing?.attempts ?: 0,
                 nextAttemptAt = existing?.nextAttemptAt ?: 0,
                 seq = seq,
+                // Only an entry's fields have times of their own.
+                fieldTimes = if (kind == KIND_ENTRY && !removed) fieldTimesAfter(previous, set) else null,
             ),
         )
     }
@@ -588,7 +726,8 @@ internal class LibraryStore(
         response: SyncResponse,
     ): Pushed =
         dateTransaction {
-            val byKey = response.results.associateBy { resultKey(it) }
+            // A change that went out in parts has an answer for each, in the order they were sent.
+            val byKey = response.results.groupBy { resultKey(it) }
             var failure: LibraryFailure? = null
             var capsStale = false
             var serverChanged = false
@@ -598,20 +737,27 @@ internal class LibraryStore(
             val ordered = sent.sortedBy { order(it.kind) }
             for (row in ordered) {
                 val current = pending.get(row.kind, row.entityKey) ?: continue
-                val result = byKey[row.kind to row.entityKey]
+                val answers = byKey[row.kind to row.entityKey].orEmpty()
+                val result = answers.combined(row.parts().size)
                 if (result == null) {
                     unmatched += 1
                     keepSent(current)
                     continue
                 }
                 row.gameId?.let { touched += it }
+                val isRestored = result.outcome in SETTLED_OUTCOMES && takeRestoredByUndo(row)
                 when (result.outcome) {
                     OUTCOME_APPLIED, OUTCOME_IGNORED -> {
+                        // Read first: accepting the answer replaces what the phone knew of the server's entry.
+                        val knownAddedAt = serverAddedAtOf(row)
                         if (accepted(row, current, result)) {
                             serverChanged = true
-                            // Only `applied` says this answer is the one that changed the server.
+                            val isLost = losesLog(row, current, result) || row.losesPart(current, answers, knownAddedAt)
+                            if (isLost) failure = LibraryFailure.Other
+                            // Only `applied` says this answer is the one that changed the server. The first answer
+                            // is the one for the status.
                             if (result.outcome == OUTCOME_APPLIED) {
-                                counted += firstTimeOf(row, result, sent.readOf(row))
+                                counted += firstTimeOf(row, answers.first(), sent.readOf(row))
                                 // A removal the server applied is proof that it held the game, whenever it was pressed.
                                 if (row.removed &&
                                     row.kind == KIND_ENTRY
@@ -624,9 +770,16 @@ internal class LibraryStore(
                         }
                     }
                     OUTCOME_REJECTED -> {
-                        val rejected = rejected(current, result.error)
-                        failure = rejected.failure ?: failure
-                        capsStale = capsStale || rejected.capsStale
+                        // Parts the server took before refusing one are what it holds now.
+                        shadowParts(current, answers)
+                        counted += firstTimeOf(row, answers.first(), sent.readOf(row))
+                        if (isRestored && !current.removed && row.isBeatenByAnOlderRemoval(answers)) {
+                            sendOnceMore(current)
+                        } else {
+                            val rejected = rejected(current, result.error)
+                            failure = rejected.failure ?: failure
+                            capsStale = capsStale || rejected.capsStale
+                        }
                         serverChanged = true
                     }
                     OUTCOME_DEFERRED -> defer(current)
@@ -640,6 +793,50 @@ internal class LibraryStore(
             Pushed(PushEffects(failure, capsStale, serverChanged, touched, unmatched), changed(), counted)
         }
 
+    /** Whether [sent] carries a log an Undo sends again. Told once: the first answer for it is the one that counts. */
+    private fun takeRestoredByUndo(sent: PendingRow): Boolean {
+        val gameId = sent.gameId?.takeIf { sent.kind == KIND_ENTRY && !sent.removed } ?: return false
+        if (gameId !in restoredByUndo.value) return false
+        restoredByUndo.update { it - gameId }
+        return true
+    }
+
+    /**
+     * Sends a restored log once more, all of it as of now. A removal sent before the Undo got to the server after a
+     * newer status from another device, which leaves the server without one. Fixing the time here, once, leaves in
+     * force any removal made from now on.
+     */
+    private suspend fun sendOnceMore(current: PendingRow) =
+        pending.upsert(
+            current.copy(
+                modifiedAt = now(),
+                fieldTimes = null,
+                sentRevision = null,
+                revision = current.revision + 1,
+                attempts = 0,
+                nextAttemptAt = 0,
+            ),
+        )
+
+    private suspend fun serverAddedAtOf(row: PendingRow): Long? =
+        row.gameId?.takeIf { row.kind == KIND_ENTRY }?.let { entries.get(it)?.serverAddedAt }
+
+    /**
+     * Whether an answer dropped what the player wrote about a game: a removal made later on another device wins over
+     * the change, and the server says so only by ignoring it. A change that moved the game and nothing else is not
+     * told about, and neither is one the player has changed again, which goes out once more.
+     */
+    private fun losesLog(
+        sent: PendingRow,
+        current: PendingRow,
+        result: SyncChangeResult,
+    ): Boolean {
+        val isIgnoredSet = sent.kind == KIND_ENTRY && !sent.removed && result.outcome == OUTCOME_IGNORED
+        val isGone = result.entry.let { it == null || it.removed || it.status == null }
+        val wasSentAsItIs = current.sentRevision == current.revision
+        return isIgnoredSet && isGone && wasSentAsItIs && parseObject(sent.fields).keys.any { it != STATUS_FIELD }
+    }
+
     /**
      * What an `applied` answer made true that a press began, judged by [read], what the device knew when the batch was
      * read. The answer tells a row the change made from one that was there: see "Where each action is reported" in
@@ -650,18 +847,18 @@ internal class LibraryStore(
         result: SyncChangeResult,
         read: CountingRead?,
     ): List<AnalyticsEvent> {
-        if (sent.removed || read == null) return emptyList()
+        if (sent.removed || read == null || result.outcome != OUTCOME_APPLIED) return emptyList()
         val fields = parseObject(sent.fields)
         return when (sent.kind) {
             KIND_ENTRY -> {
-                val status = LibraryStatus.fromApiName((fields["status"] as? JsonPrimitive)?.contentOrNull)
+                val status = LibraryStatus.fromApiName((fields[STATUS_FIELD] as? JsonPrimitive)?.contentOrNull)
                 val entry = result.entry
                 val madeNow =
                     entry != null &&
                         !entry.removed &&
                         entry.status != null &&
                         // Version 1 holds for a phone whose clock is ahead, whose change is dated by the server.
-                        (entry.version == FIRST_VERSION || parseServerTime(entry.addedAt) == sent.modifiedAt)
+                        (entry.version == FIRST_VERSION || parseServerTime(entry.addedAt) == sent.timeOf(STATUS_FIELD))
                 val add = status?.let(AnalyticsEvent::LibraryAdd)
                 listOfNotNull(add.takeIf { madeNow && !read.onServer })
             }
@@ -724,11 +921,34 @@ internal class LibraryStore(
             )
         }
 
+    /**
+     * Puts off every change [isHeld] picks, all to one time, so that a server that cannot take them is asked once a
+     * step for all of them and not once for each. The server refused the request that carried [refused] whole, so
+     * nothing of those was applied and their marks are cleared.
+     */
+    suspend fun putOff(
+        refused: List<PendingRow>,
+        isHeld: (PendingRow) -> Boolean,
+    ) = database.withWriteTransaction {
+        val held = queue.due(Long.MAX_VALUE, Int.MAX_VALUE).filter(isHeld)
+        if (held.isEmpty()) return@withWriteTransaction
+        val sent = refused.map { it.kind to it.entityKey }.toSet()
+        val attempts = held.maxOf { it.attempts } + 1
+        val at = now() + SyncBackoff.delay(attempts, random).inWholeMilliseconds
+        held.forEach {
+            val mark = if ((it.kind to it.entityKey) in sent) null else it.sentRevision
+            pending.upsert(it.copy(sentRevision = mark, attempts = attempts, nextAttemptAt = at))
+        }
+    }
+
     /** Drops a change the server refused as invalid, back to the server's state, unless a newer one was merged. */
-    suspend fun discard(row: PendingRow): Discarded =
+    suspend fun discard(
+        row: PendingRow,
+        error: String?,
+    ): Discarded =
         dateTransaction {
             val current = pending.get(row.kind, row.entityKey) ?: return@dateTransaction Discarded(null, changed())
-            val failure = rejected(current, error = null).failure
+            val failure = rejected(current, error).failure
             Discarded(failure, changed())
         }
 
@@ -777,33 +997,17 @@ internal class LibraryStore(
             keepSent(current)
             return false
         }
-        val generation = checkNotNull(state.get()).generation
-        val present = !entry.removed && entry.status != null
-        val fields = if (present) entry.fieldsJson() else null
-        val addedAt = parseServerTime(entry.addedAt)
-        val shadowed =
-            EntryRow(
-                gameId = gameId,
-                shelf = row?.shelf ?: SHELF_ABSENT,
-                status = row?.status,
-                fields = row?.fields,
-                addedAt = row?.addedAt ?: addedAt,
-                serverStatus = if (present) entry.status else null,
-                serverFields = fields,
-                serverAddedAt = if (present) addedAt else null,
-                serverVersion = entry.version,
-                seenGeneration = generation,
-            )
+        val shadowed = shadowed(row, gameId, entry)
         if (unchanged) {
             pending.delete(KIND_ENTRY, current.entityKey)
-            if (present) {
+            if (shadowed.serverStatus != null) {
                 putEntry(
                     row,
                     shadowed.copy(
-                        shelf = shelfOf(entry.status),
-                        status = entry.status,
-                        fields = fields,
-                        addedAt = addedAt,
+                        shelf = shelfOf(shadowed.serverStatus),
+                        status = shadowed.serverStatus,
+                        fields = shadowed.serverFields,
+                        addedAt = parseServerTime(entry.addedAt),
                     ),
                 )
             } else {
@@ -815,6 +1019,40 @@ internal class LibraryStore(
             dropEntryIfNoop(gameId)
         }
         return true
+    }
+
+    /** [row] with what [entry] says the server holds, and what the player sees left as it is. */
+    private suspend fun shadowed(
+        row: EntryRow?,
+        gameId: Long,
+        entry: LibraryEntry,
+    ): EntryRow {
+        val present = !entry.removed && entry.status != null
+        val addedAt = parseServerTime(entry.addedAt)
+        return EntryRow(
+            gameId = gameId,
+            shelf = row?.shelf ?: SHELF_ABSENT,
+            status = row?.status,
+            fields = row?.fields,
+            addedAt = row?.addedAt ?: addedAt,
+            serverStatus = if (present) entry.status else null,
+            serverFields = if (present) entry.fieldsJson() else null,
+            serverAddedAt = if (present) addedAt else null,
+            serverVersion = entry.version,
+            seenGeneration = checkNotNull(state.get()).generation,
+        )
+    }
+
+    /** Records what the server holds of an entry after the parts of a change it took. */
+    private suspend fun DateLedger.shadowParts(
+        current: PendingRow,
+        answers: List<SyncChangeResult>,
+    ) {
+        if (current.kind != KIND_ENTRY) return
+        val entry = answers.lastOrNull { it.outcome != OUTCOME_REJECTED && it.entry != null }?.entry ?: return
+        val gameId = checkNotNull(current.gameId)
+        val row = entries.get(gameId) ?: return
+        putEntry(row, shadowed(row, gameId, entry))
     }
 
     private suspend fun DateLedger.acceptedList(
@@ -963,6 +1201,8 @@ internal class LibraryStore(
                 return Rejection(LibraryFailure.ListGone, capsStale)
             }
         }
+        val areDatesRefused = error in DATE_ERRORS && !newer && current.kind == KIND_ENTRY
+        if (areDatesRefused && takeBackDates(current)) return Rejection(LibraryFailure.DatesNotSaved, capsStale)
         if (newer) {
             pending.upsert(current.copy(sentRevision = null))
             when (current.kind) {
@@ -983,6 +1223,31 @@ internal class LibraryStore(
                 else -> LibraryFailure.Other
             }
         return Rejection(failure, capsStale)
+    }
+
+    /**
+     * Takes the start and finish dates out of a refused change and puts the server's back. The rest of the change,
+     * notes and verdict among it, goes out again at once. False when the change sets no date, so that it is refused as
+     * a whole.
+     */
+    private suspend fun DateLedger.takeBackDates(current: PendingRow): Boolean {
+        val refused = parseObject(current.fields)
+        if (DATE_FIELDS.none { it in refused }) return false
+        val rest = JsonObject(refused - DATE_FIELDS)
+        if (rest.isEmpty()) {
+            pending.delete(current.kind, current.entityKey)
+            revert(current)
+            return true
+        }
+        val gameId = checkNotNull(current.gameId)
+        entries.get(gameId)?.let { row ->
+            val server = parseObject(row.serverFields).filterKeys { it in DATE_FIELDS }
+            val fields = JsonObject(parseObject(row.fields) - DATE_FIELDS + server)
+            putEntry(row, row.copy(fields = normalizedJson(fields)))
+        }
+        pending.upsert(current.copy(fields = rest.toString(), sentRevision = null, attempts = 0, nextAttemptAt = 0))
+        dropEntryIfNoop(gameId)
+        return true
     }
 
     /** Puts what the player sees back to what the server holds, or removes what the server never had. */
@@ -1349,6 +1614,7 @@ internal class LibraryStore(
         const val OUTCOME_IGNORED = "ignored"
         const val OUTCOME_REJECTED = "rejected"
         const val OUTCOME_DEFERRED = "deferred"
+        private val SETTLED_OUTCOMES = setOf(OUTCOME_APPLIED, OUTCOME_IGNORED, OUTCOME_REJECTED)
         const val ERROR_LIBRARY_FULL = "library_full"
         const val ERROR_LIST_LIMIT = "list_limit_reached"
         const val ERROR_LIST_DELETED = "list_deleted"
@@ -1356,8 +1622,13 @@ internal class LibraryStore(
         const val ERROR_LIST_FULL = "list_full"
         const val ERROR_LIST_ITEMS_FULL = "list_items_full"
         const val ERROR_GAME_NOT_FOUND = "game_not_found"
+        const val ERROR_INVALID_DATES = "invalid_dates"
+        const val ERROR_STATUS_REQUIRED = "status_required"
+        const val FIRST_VERSION = 1L
+
+        /** The codes that blame the dates of a change. The server refuses a whole request for a day out of range. */
+        private val DATE_ERRORS = setOf(ERROR_INVALID_DATES, "invalid_started_on", "invalid_finished_on")
         private const val DUE_SCAN_LIMIT = 2_000
-        private const val FIRST_VERSION = 1L
 
         /** What the contract allows of a feed cursor: opaque text of base64url characters, at most 72. */
         private val CURSOR_FORMAT = Regex("[A-Za-z0-9_-]{1,72}")

@@ -8,6 +8,7 @@ import dev.vladleesi.braindanceapp.data.auth.SessionEndListener
 import dev.vladleesi.braindanceapp.data.library.FlushResult
 import dev.vladleesi.braindanceapp.data.library.GameRecord
 import dev.vladleesi.braindanceapp.data.library.GameStanding
+import dev.vladleesi.braindanceapp.data.library.LibraryEntryChange
 import dev.vladleesi.braindanceapp.data.library.LibraryFailure
 import dev.vladleesi.braindanceapp.data.library.LibraryGameFacts
 import dev.vladleesi.braindanceapp.data.library.LibraryMemory
@@ -26,6 +27,9 @@ import dev.vladleesi.braindanceapp.data.library.ListGameKey
 import dev.vladleesi.braindanceapp.data.library.ListGamesResult
 import dev.vladleesi.braindanceapp.data.library.ListRequest
 import dev.vladleesi.braindanceapp.data.library.ListSummary
+import dev.vladleesi.braindanceapp.data.library.LogProblem
+import dev.vladleesi.braindanceapp.data.library.LogRead
+import dev.vladleesi.braindanceapp.data.library.LogSave
 import dev.vladleesi.braindanceapp.data.library.LostChanges
 import dev.vladleesi.braindanceapp.data.library.OfflineLibrary
 import dev.vladleesi.braindanceapp.data.library.ShelfEntry
@@ -67,6 +71,8 @@ import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
 import kotlin.coroutines.CoroutineContext
 import kotlin.random.Random
 import kotlin.time.Clock
@@ -185,15 +191,19 @@ internal class OfflineLibraryRepository(
             val epoch: Int,
             val gameId: Long,
             val status: String,
+            val restoreFields: Boolean,
         ) : Command
     }
 
     private sealed interface UndoPlan {
-        /** Puts a game back on a shelf. [restoreFields] says to bring back the fields a removal dropped. */
+        /** Puts a game on the shelf of [status], or takes it off when that is null. */
         class Entry(
             val gameId: Long,
             val status: LibraryStatus?,
-            val restoreFields: Boolean,
+            /** Takes back a removal. */
+            val ofRemoval: Boolean = false,
+            /** Brings back the fields the removal dropped. */
+            val restoreFields: Boolean = false,
         ) : UndoPlan
 
         class Member(
@@ -232,8 +242,8 @@ internal class OfflineLibraryRepository(
     private val visible = MutableStateFlow(false)
     private var summaryJob: Job? = null
 
-    /** The fields each removed game had, kept in the actor so that undoing the removal can restore them. */
-    private val removedFields = HashMap<Long, String?>()
+    /** What each removal left behind, kept in the actor so that undoing it can restore the game. */
+    private val removedEntries = HashMap<Long, RemovedEntry>()
 
     private val controller =
         SyncController(
@@ -605,7 +615,7 @@ internal class OfflineLibraryRepository(
         try {
             files.value.deleteAll()
         } finally {
-            removedFields.clear()
+            removedEntries.clear()
             mutableMemory.update { it.copy(datesCurrentFrom = it.datesCurrentFrom.afterReplacedDatabase()) }
             if (lost.any) mutableLost.update { it + lost }
         }
@@ -689,10 +699,26 @@ internal class OfflineLibraryRepository(
 
     private suspend fun restore(command: Command.Restore) {
         val current = handlesForWrite(command.epoch) ?: return
-        val fields = removedFields.remove(command.gameId)
-        // Only Undo restores a removed game with its fields.
+        val removed = removedEntries.remove(command.gameId)
+        // Only Undo of a removal comes here.
         val result =
-            current.store.setStatus(command.gameId, command.status, fields, hints[command.gameId], undoOfRemoval = true)
+            if (removed == null) {
+                current.store.setStatus(
+                    command.gameId,
+                    command.status,
+                    null,
+                    hints[command.gameId],
+                    undoOfRemoval = true,
+                )
+            } else {
+                current.store.takeBackRemoval(
+                    command.gameId,
+                    command.status,
+                    removed,
+                    command.restoreFields,
+                    hints[command.gameId],
+                )
+            }
         committedPending.value = current.store.pendingCount()
         uncommittedWrites.update { (it - 1).coerceAtLeast(0) }
         publishPending()
@@ -1028,6 +1054,49 @@ internal class OfflineLibraryRepository(
         }
     }
 
+    // A game's log, for [OfflineGameLogs]
+
+    suspend fun readLog(gameId: Long): LogRead =
+        when (val read = read { reads, _ -> reads.log(gameId) }) {
+            is LibraryRead.Value -> read.value?.let(LogRead::Found) ?: LogRead.Gone
+            is LibraryRead.Failed -> LogRead.Failed(read.failure.toLogProblem())
+            LibraryRead.Dropped -> LogRead.Dropped
+        }
+
+    /**
+     * Stores the fields in [change] in their turn among the other writes and queues them for the server. It answers
+     * when they are on the device, so an editor that closes on [LogSave.Saved] has lost nothing.
+     */
+    suspend fun saveLog(
+        gameId: Long,
+        change: LibraryEntryChange,
+    ): LogSave {
+        if (signedInUser() == null) return LogSave.Dropped
+        val started = epoch.value
+        val edits = Json.encodeToJsonElement(LibraryEntryChange.serializer(), change).jsonObject
+        val isStored = CompletableDeferred<Boolean>()
+        enqueueWrite(gameId) { store ->
+            val stored = store.saveLog(gameId, edits)
+            isStored.complete(stored != null)
+            stored ?: WriteResult.Done(ChangedDates.None)
+        }
+        barrier()
+        return when {
+            epoch.value != started -> LogSave.Dropped
+            // The write was refused or failed, and a notice says so: what the player typed stays in the editor.
+            !isStored.isCompleted -> LogSave.Failed(LogProblem.Unavailable)
+            isStored.await() -> LogSave.Saved
+            else -> LogSave.Failed(LogProblem.NotInCollection)
+        }
+    }
+
+    private fun LibraryReadFailure.toLogProblem(): LogProblem =
+        when (this) {
+            LibraryReadFailure.Network -> LogProblem.Network
+            LibraryReadFailure.TooManyRequests -> LogProblem.TooManyRequests
+            else -> LogProblem.Unavailable
+        }
+
     // Changes
 
     override fun setStatus(
@@ -1054,7 +1123,7 @@ internal class OfflineLibraryRepository(
             val prior = record.standing as? GameStanding.InCollection ?: return@withRecord
             showStanding(user, gameId, record, GameStanding.NotInLibrary, prior)
             // A status this app does not know cannot be put back, so there is nothing to take back.
-            val undo = prior.status?.let { UndoPlan.Entry(gameId, it, restoreFields = true) }
+            val undo = prior.status?.let { UndoPlan.Entry(gameId, it, ofRemoval = true, restoreFields = true) }
             post(LibraryNoticeContent.RemovedFromCollection, undo)
             enqueueRemoval(gameId)
         }
@@ -1065,7 +1134,7 @@ internal class OfflineLibraryRepository(
             showStanding(user, gameId, record, GameStanding.NotInLibrary, record.standing)
             post(
                 LibraryNoticeContent.RemovedFromWishlist,
-                UndoPlan.Entry(gameId, LibraryStatus.Wishlist, restoreFields = false),
+                UndoPlan.Entry(gameId, LibraryStatus.Wishlist, ofRemoval = true),
             )
             enqueueRemoval(gameId)
         }
@@ -1075,9 +1144,9 @@ internal class OfflineLibraryRepository(
         prior: GameStanding,
     ): UndoPlan? =
         when (prior) {
-            GameStanding.NotInLibrary -> UndoPlan.Entry(gameId, null, restoreFields = false)
-            GameStanding.OnWishlist -> UndoPlan.Entry(gameId, LibraryStatus.Wishlist, restoreFields = false)
-            is GameStanding.InCollection -> prior.status?.let { UndoPlan.Entry(gameId, it, restoreFields = false) }
+            GameStanding.NotInLibrary -> UndoPlan.Entry(gameId, null)
+            GameStanding.OnWishlist -> UndoPlan.Entry(gameId, LibraryStatus.Wishlist)
+            is GameStanding.InCollection -> prior.status?.let { UndoPlan.Entry(gameId, it) }
         }
 
     override fun setOnList(
@@ -1334,7 +1403,7 @@ internal class OfflineLibraryRepository(
                 gameId,
                 block = { store ->
                     val removed = store.removeEntry(gameId)
-                    removedFields[gameId] = removed.fields
+                    removedEntries[gameId] = removed
                     WriteResult.Done(removed.changed)
                 },
             ),
@@ -1380,11 +1449,12 @@ internal class OfflineLibraryRepository(
         forEpoch: Int,
         gameId: Long,
         status: LibraryStatus,
+        restoreFields: Boolean = true,
     ) {
         noteLocalChange()
         uncommittedWrites.update { it + 1 }
         publishPending()
-        commands.trySend(Command.Restore(forEpoch, gameId, status.apiName))
+        commands.trySend(Command.Restore(forEpoch, gameId, status.apiName, restoreFields))
     }
 
     private fun planGame(plan: UndoPlan): Long =
@@ -1403,7 +1473,7 @@ internal class OfflineLibraryRepository(
         val status = plan.status
         when {
             status == null -> enqueueRemoval(plan.gameId)
-            plan.restoreFields -> restoreAt(epoch.value, plan.gameId, status)
+            plan.ofRemoval -> restoreAt(epoch.value, plan.gameId, status, plan.restoreFields)
             else -> {
                 // The server makes a game that is off the shelf anew, and visit counting must know it was put back.
                 val putBack = record.standing == GameStanding.NotInLibrary

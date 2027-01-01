@@ -23,8 +23,10 @@ import dev.vladleesi.braindanceapp.ui.home.HomeViewModel
 import dev.vladleesi.braindanceapp.ui.library.CollectionPickerViewModel
 import dev.vladleesi.braindanceapp.ui.library.ForegroundHosts
 import dev.vladleesi.braindanceapp.ui.library.GameLibraryViewModel
+import dev.vladleesi.braindanceapp.ui.library.GameLogViewModel
 import dev.vladleesi.braindanceapp.ui.library.LibraryListViewModel
 import dev.vladleesi.braindanceapp.ui.library.LibraryViewModel
+import dev.vladleesi.braindanceapp.ui.library.LogGame
 import dev.vladleesi.braindanceapp.ui.profile.OwnProfileViewModel
 import dev.vladleesi.braindanceapp.ui.profile.ProfileAccountViewModel
 import dev.vladleesi.braindanceapp.ui.profile.ProfileSettingsViewModel
@@ -99,5 +101,6 @@ private val viewModelModule =
         viewModel { OwnProfileViewModel(profiles = get(), auth = get()) }
         viewModel { CollectionPickerViewModel(repository = get()) }
         viewModel { (gameIds: StateFlow<Long>) -> GameLibraryViewModel(gameIds = gameIds, repository = get()) }
+        viewModel { (game: StateFlow<LogGame?>) -> GameLogViewModel(game, logs = get(), repository = get()) }
         viewModel { ProfileAccountViewModel(repository = get()) }
     }

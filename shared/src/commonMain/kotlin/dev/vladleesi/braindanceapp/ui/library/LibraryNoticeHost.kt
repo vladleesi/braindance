@@ -33,6 +33,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -53,6 +54,7 @@ import dev.vladleesi.braindanceapp.data.library.LibraryNoticeContent
 import dev.vladleesi.braindanceapp.data.library.LibraryRepository
 import dev.vladleesi.braindanceapp.data.library.LibraryStatus
 import dev.vladleesi.braindanceapp.resources.Res
+import dev.vladleesi.braindanceapp.resources.game_log_saved
 import dev.vladleesi.braindanceapp.resources.library_notice_undo
 import dev.vladleesi.braindanceapp.resources.library_notice_view_list
 import dev.vladleesi.braindanceapp.system.prefersReducedMotion
@@ -104,13 +106,15 @@ private fun LibraryNotice.action(): NoticeAction? {
  * and 4 without (longer when the system asks for more time to act). It is held, with its timer not started, while
  * anything covers the screen (the picker, a dialog, a media viewer) or the app is not resumed, and shows 350 ms after
  * it is free: the same notice, in full. A newer notice replaces the shown one at once. The timer stops while the action
- * has focus or is pressed. When it ends, the notice is dismissed. [onViewList] opens a list.
+ * has focus or is pressed. When it ends, the notice is dismissed. [onViewList] opens a list. A game's log that was
+ * [saved] is said the same way, unless a notice of the library is up.
  */
 @Composable
 internal fun LibraryNoticeHost(
     repository: LibraryRepository,
     onViewList: (listId: String) -> Unit,
     modifier: Modifier = Modifier,
+    saved: LogSavedNotice? = null,
 ) {
     val notice by repository.notice.collectAsStateWithLifecycle()
     val covered = LocalModalCover.current?.isCovered == true || LocalOverlayHost.current?.content != null
@@ -151,24 +155,60 @@ internal fun LibraryNoticeHost(
     val showing = notice?.takeIf { it.id == shownId }
     var last by remember { mutableStateOf<LibraryNotice?>(null) }
     if (showing != null) last = showing
+    Box(modifier = modifier, contentAlignment = Alignment.BottomCenter) {
+        ToastVisibility(visible = showing != null) {
+            (showing ?: last)?.let { shown ->
+                NoticePill(
+                    notice = shown,
+                    onUndo = { repository.undo(shown.id) },
+                    onViewList = { listId ->
+                        repository.dismiss(shown.id)
+                        onViewList(listId)
+                    },
+                    onActionHeld = { actionHeld = it },
+                )
+            }
+        }
+        saved?.let { LogSavedToast(it, hold = hold, outranked = notice != null) }
+    }
+}
+
+@Composable
+private fun ToastVisibility(
+    visible: Boolean,
+    content: @Composable () -> Unit,
+) {
     val still = prefersReducedMotion()
     AnimatedVisibility(
-        visible = showing != null,
-        modifier = modifier,
+        visible = visible,
         enter = if (still) EnterTransition.None else fadeIn(tween(FADE_MILLIS)),
         exit = if (still) ExitTransition.None else fadeOut(tween(FADE_MILLIS)),
     ) {
-        (showing ?: last)?.let { shown ->
-            NoticePill(
-                notice = shown,
-                onUndo = { repository.undo(shown.id) },
-                onViewList = { listId ->
-                    repository.dismiss(shown.id)
-                    onViewList(listId)
-                },
-                onActionHeld = { actionHeld = it },
-            )
+        content()
+    }
+}
+
+// "Saved", for 4 seconds once the screen is free. A notice of the library takes its place for good.
+@Composable
+private fun LogSavedToast(
+    saved: LogSavedNotice,
+    hold: Boolean,
+    outranked: Boolean,
+) {
+    var shown by remember { mutableStateOf(false) }
+    val waiting = saved.isWaiting
+    LaunchedEffect(waiting, hold, outranked) {
+        shown = false
+        if (!waiting || hold) return@LaunchedEffect
+        if (!outranked) {
+            delay(NOTICE_SETTLE)
+            shown = true
+            delay(ToastTimes.PLAIN_MILLIS.toLong())
         }
+        saved.done()
+    }
+    ToastVisibility(visible = shown) {
+        ToastPill(Check, stringResource(Res.string.game_log_saved))
     }
 }
 
@@ -181,34 +221,7 @@ private fun NoticePill(
 ) {
     val failed = notice.content is LibraryNoticeContent.Failed
     val action = notice.action()
-    Row(
-        modifier =
-            Modifier
-                .widthIn(max = Dimens.authFormWidth)
-                .background(inverse, CornerShapes.pill)
-                .testTag(NOTICE_TAG)
-                .padding(start = Dimens.space5, end = Dimens.space2),
-        horizontalArrangement = Arrangement.spacedBy(Dimens.space2),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(
-            imageVector = if (failed) AlertCircle else Check,
-            contentDescription = null,
-            tint = inverseText,
-            modifier = Modifier.size(IconSize),
-        )
-        Text(
-            text = notice.content.text(),
-            style = productType.label,
-            color = inverseText,
-            maxLines = MAX_LINES,
-            overflow = TextOverflow.Ellipsis,
-            modifier =
-                Modifier
-                    .weight(1f, fill = false)
-                    .padding(vertical = Dimens.space3)
-                    .semantics { liveRegion = LiveRegionMode.Polite },
-        )
+    ToastPill(if (failed) AlertCircle else Check, notice.content.text()) {
         when (action) {
             NoticeAction.Undo ->
                 NoticeButton(stringResource(Res.string.library_notice_undo), onUndo, onActionHeld)
@@ -220,6 +233,45 @@ private fun NoticePill(
                 )
             null -> Unit
         }
+    }
+}
+
+/** The inverse pill of a toast: an icon, the words, and what [action] adds after them. */
+@Composable
+private fun ToastPill(
+    icon: ImageVector,
+    text: String,
+    action: @Composable () -> Unit = {},
+) {
+    Row(
+        modifier =
+            Modifier
+                .widthIn(max = Dimens.authFormWidth)
+                .background(inverse, CornerShapes.pill)
+                .testTag(NOTICE_TAG)
+                .padding(start = Dimens.space5, end = Dimens.space2),
+        horizontalArrangement = Arrangement.spacedBy(Dimens.space2),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = inverseText,
+            modifier = Modifier.size(IconSize),
+        )
+        Text(
+            text = text,
+            style = productType.label,
+            color = inverseText,
+            maxLines = MAX_LINES,
+            overflow = TextOverflow.Ellipsis,
+            modifier =
+                Modifier
+                    .weight(1f, fill = false)
+                    .padding(vertical = Dimens.space3)
+                    .semantics { liveRegion = LiveRegionMode.Polite },
+        )
+        action()
     }
 }
 

@@ -77,7 +77,11 @@ import dev.vladleesi.braindanceapp.ui.components.pageWidth
 import dev.vladleesi.braindanceapp.ui.components.userMessage
 import dev.vladleesi.braindanceapp.ui.library.GameLibraryButtons
 import dev.vladleesi.braindanceapp.ui.library.GameLibraryPicker
+import dev.vladleesi.braindanceapp.ui.library.GameLogEditorHost
+import dev.vladleesi.braindanceapp.ui.library.GameLogPlace
+import dev.vladleesi.braindanceapp.ui.library.GameLogSection
 import dev.vladleesi.braindanceapp.ui.library.rememberGameLibraryController
+import dev.vladleesi.braindanceapp.ui.library.rememberGameLogController
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.CornerShapes
 import dev.vladleesi.braindanceapp.ui.style.Dimens
@@ -133,6 +137,7 @@ fun GameDetailsScreen(
     }
 
     val library = rememberGameLibraryController(viewModel)
+    val log = rememberGameLogController(viewModel)
 
     Box(modifier = Modifier.fillMaxSize()) {
         GameDetailsContent(
@@ -145,10 +150,14 @@ fun GameDetailsScreen(
             // Versions share one page and change its address in place without adding a Back step.
             onSelectVersion = { id -> navigator.replace(route.withVersion(id)) },
             libraryActions = { shown, switching ->
-                GameLibraryButtons(library, shown, switching)
+                GameLibraryButtons(library, shown, switching) { collected ->
+                    GameLogSection(log, collected)
+                }
             },
+            logPlace = { shimmer -> GameLogPlace(library, shimmer) },
         )
         GameLibraryPicker(library)
+        GameLogEditorHost(log, fallbackFocus = library.primaryFocus)
     }
 }
 
@@ -163,6 +172,7 @@ internal fun GameDetailsContent(
     onOpenGame: (Int) -> Unit,
     onSelectVersion: (Int) -> Unit,
     libraryActions: @Composable (details: GameDetails, switching: Boolean) -> Unit,
+    logPlace: @Composable (shimmer: Boolean) -> Unit = {},
 ) {
     val error = (state as? GameDetailsState.Error)?.error
     val details =
@@ -195,6 +205,7 @@ internal fun GameDetailsContent(
         onOpenGame = onOpenGame,
         onSelectVersion = onSelectVersion,
         libraryActions = libraryActions,
+        logPlace = logPlace,
     )
 }
 
@@ -233,6 +244,7 @@ private fun GameDetailsPage(
     onOpenGame: (Int) -> Unit,
     onSelectVersion: (Int) -> Unit,
     libraryActions: @Composable (details: GameDetails, switching: Boolean) -> Unit,
+    logPlace: @Composable (shimmer: Boolean) -> Unit,
 ) {
     val uriHandler = LocalUriHandler.current
 
@@ -268,7 +280,10 @@ private fun GameDetailsPage(
                     scrolledPx = { scrollState.value },
                     libraryActions = {
                         if (details.name.isEmpty()) {
-                            LibraryActionsPlace(shimmer)
+                            Column(verticalArrangement = Arrangement.spacedBy(Dimens.space3 - Dimens.micro)) {
+                                LibraryActionsPlace(shimmer)
+                                logPlace(shimmer)
+                            }
                         } else {
                             libraryActions(details, switching)
                         }
@@ -516,7 +531,7 @@ private val RELEASE_SKELETON_DELAY = 150.milliseconds
 
 /** True once [loading] has lasted [RELEASE_SKELETON_DELAY], and false as soon as it ends. */
 @Composable
-private fun rememberDelayedLoading(loading: Boolean): Boolean {
+internal fun rememberDelayedLoading(loading: Boolean): Boolean {
     var shown by remember { mutableStateOf(false) }
     LaunchedEffect(loading) {
         if (loading) {
