@@ -30,6 +30,8 @@ export interface ListDraft {
     source: "file" | "paste";
     /** The rows that were sent to be looked up. */
     rows: ImportedRow[];
+    /** The file, or the typed list, whose rows Kotlin took last. */
+    input: { name: string; size: number } | "paste" | null;
     /** Rows the answers left out, and what the reader changed, both for the review. */
     leftOut: LeftOutRow[];
     changed: ChangeNote[];
@@ -67,6 +69,7 @@ function emptyDraft(): ListDraft {
         text: "",
         refusal: null,
         source: "paste",
+        input: null,
         problem: null,
         copy: nothingGiven,
         reader() {
@@ -114,6 +117,18 @@ export function listDraft(holder: ImportHolder): ListDraft {
         }
     });
     return draft;
+}
+
+/**
+ * Hands the rows of [draft] to Kotlin, which says whether it took them. Another file, or a list after a file and the
+ * other way round, is another input, so that what the player chose by hand for the one before does not count for it.
+ * The same list with its text edited is not.
+ */
+export function takeRows(holder: ImportHolder, draft: ListDraft): boolean {
+    const input = draft.source === "file" ? draft.file : "paste";
+    const taken = holder.takeRows(draft.source, draft.rows, input !== draft.input);
+    if (taken) draft.input = input;
+    return taken;
 }
 
 /** Whether the file has nothing to take titles or game numbers from, until a column is pointed to. */

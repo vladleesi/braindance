@@ -29,7 +29,7 @@ data class ImportedGame(
     val allAchievements: Boolean,
 ) {
     /** Whether the rows bring anything a game in the library could take. */
-    internal val bringsSomething: Boolean
+    val bringsSomething: Boolean
         get() =
             statusFromFile ||
                 allAchievements ||

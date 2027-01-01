@@ -193,6 +193,36 @@ describe("Platform and store of a pasted list", () => {
         expect(copyOfRows(sent(calls))).toEqual([given, given]);
     });
 
+    it("takes nothing given to a list whose text was emptied, and is then another list", async () => {
+        const { calls, view } = await paste();
+        await userEvent.click(add());
+        await give("Nintendo Switch", "Physical");
+        await answer(/Backlog/);
+        await userEvent.click(button(words.continue));
+        const titles = () => screen.getByRole("textbox", { name: words.paste.label });
+        const sendAgain = async () => {
+            await userEvent.click(button(words.continue));
+            act(() => view.set(importView({ step: "Questions" })));
+            await userEvent.click(button(words.continue));
+            return calls.takeRows.mock.calls.at(-1)?.[2];
+        };
+
+        // Edited, it is the same list, and keeps what was given.
+        act(() => view.set(importView({ step: "Paste" })));
+        await userEvent.type(titles(), "\nCeleste");
+        expect(await sendAgain()).toBe(false);
+        const given = { platformId: 130, ownedKind: "physical", ownedPlaces: [] };
+        expect(copyOfRows(sent(calls))).toEqual([given, given, given]);
+
+        act(() => view.set(importView({ step: "Paste" })));
+        await userEvent.clear(titles());
+        expect(calls.setPlatformAndCopy).toHaveBeenLastCalledWith(null, null, []);
+        await userEvent.type(titles(), "Zelda");
+        expect(await sendAgain()).toBe(true);
+        const nothing = { platformId: null, ownedKind: null, ownedPlaces: [] };
+        expect(copyOfRows(sent(calls))).toEqual([nothing]);
+    });
+
     it("gives rows for the wishlist nothing, also when it was chosen afterwards", async () => {
         const { calls, view } = await paste();
         await userEvent.click(add());

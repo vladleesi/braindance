@@ -135,6 +135,26 @@ describe("A pasted list that is kept", () => {
         expect(screen.getByRole("radio", { name: /Backlog/ })).toHaveProperty("checked", true);
     });
 
+    it("is the same input while its text is edited, and another one after a file", async () => {
+        const { view, calls, holder } = await open({ step: "Paste" });
+        const send = async () => {
+            await userEvent.click(button(words.continue));
+            act(() => view.set(importView({ step: "Questions" })));
+            await userEvent.click(screen.getByRole("radio", { name: /Backlog/ }));
+            await userEvent.click(button(words.continue));
+            act(() => view.set(importView({ step: "Paste" })));
+        };
+        await type("Zelda");
+        await send();
+        await type("\nHades");
+        await send();
+        // As after rows of a file were sent, with the typed text still there.
+        listDraft(holder).input = { name: "games.csv", size: 1 };
+        await send();
+
+        expect(calls.takeRows.mock.calls.map((call) => call[2])).toEqual([true, false, true]);
+    });
+
     it("says that 5,001 lines are one too many, already before Continue", async () => {
         started.mockClear();
         const { calls } = await open({ step: "Paste" });
@@ -170,12 +190,20 @@ describe("The look-up", () => {
     });
 
     it("says when the day's limit lets it go on, and offers to once that time has come", async () => {
-        const { calls } = await open({ step: "LookingUp", stop: "DailyLimit", retryAt: Date.now() + 300 });
-        expect(screen.getByRole("heading", { name: words.lookUp.dayTitle })).toBeTruthy();
-        expect(words.lookUp.dayTitle).not.toContain("today");
-        expect(screen.queryByRole("button", { name: words.lookUp.goOn })).toBeNull();
+        const { view, calls } = await open({ step: "LookingUp" });
+        vi.useFakeTimers();
+        try {
+            act(() => view.set(importView({ step: "LookingUp", stop: "DailyLimit", retryAt: Date.now() + 30_000 })));
+            expect(screen.getByRole("heading", { name: words.lookUp.dayTitle })).toBeTruthy();
+            expect(words.lookUp.dayTitle).not.toContain("today");
+            act(() => vi.advanceTimersByTime(29_000));
+            expect(screen.queryByRole("button", { name: words.lookUp.goOn })).toBeNull();
+            act(() => vi.advanceTimersByTime(1_000));
+        } finally {
+            vi.useRealTimers();
+        }
 
-        await userEvent.click(await screen.findByRole("button", { name: words.lookUp.goOn }));
+        await userEvent.click(button(words.lookUp.goOn));
 
         expect(calls.lookUpAgain).toHaveBeenCalled();
         expect(screen.getByRole("heading", { name: words.lookUp.dayOverTitle })).toBeTruthy();

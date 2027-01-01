@@ -311,7 +311,7 @@ internal class ImportSourceTest : ImportFixture() {
             startsFrom(source)
             listSource = source
             isReplacing = false
-            assertTrue(import.listSteps.useRows(source, rows), named)
+            assertTrue(import.listSteps.useRows(source, rows, isNewInput = false), named)
         }
 
         private fun change() {
@@ -378,13 +378,14 @@ internal class ImportSourceTest : ImportFixture() {
         private fun TestScope.import() {
             val rows = state.rows
             val isWritingOver = isReplacing && isChecked()
-            // A press on a review that could not check every game gives the choice up.
-            if (!state.checking) isReplacing = isWritingOver
             val expected =
                 rows.filter {
                     it.kind == ImportRowKind.Add ||
                         (isWritingOver && it.kind == ImportRowKind.Owned && it.imported?.bringsSomething == true)
                 }
+            // A run keeps the choice only when it writes over a game. A press that starts none leaves it alone.
+            val isAsking = expected.any { it.kind == ImportRowKind.Owned }
+            if (!state.checking && expected.isNotEmpty()) isReplacing = isAsking
             val before = server.sent.size
             import.startImport()
             advanceUntilIdle()
@@ -392,7 +393,7 @@ internal class ImportSourceTest : ImportFixture() {
             assertEquals(expected.map { it.game.id.toLong() }, batches.flatMap { it.ids }, named)
             val batch = batches.firstOrNull() ?: return
             assertEquals(chosenFor, batch.source, named)
-            assertEquals(if (isWritingOver) "replace" else "fill", batch.mode, named)
+            assertEquals(if (isAsking) "replace" else "fill", batch.mode, named)
             val statuses =
                 expected.map {
                     // A game of the collection takes what the file says, not the status its row shows. It offers no
@@ -412,7 +413,7 @@ internal class ImportSourceTest : ImportFixture() {
         import.listSteps.openSource(if (source == "file") ImportStep.File else ImportStep.Paste)
         import.listSteps.keepText(true)
         import.listSteps.askAboutText()
-        import.listSteps.useRows(source, rows)
+        import.listSteps.useRows(source, rows, isNewInput = false)
         advanceUntilIdle()
     }
 

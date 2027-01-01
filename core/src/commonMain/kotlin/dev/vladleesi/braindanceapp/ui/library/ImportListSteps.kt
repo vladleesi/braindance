@@ -51,16 +51,22 @@ class ImportListSteps internal constructor(
 
     /**
      * Takes the rows of a file or list, named [source] as the server names it, and looks their games up. False, with
-     * nothing sent, when a row breaks a rule that the page's reader keeps.
+     * nothing sent, when a row breaks a rule that the page's reader keeps. [isNewInput] says that they are of another
+     * file or list than the rows before, and not those edited, so nothing chosen by hand for those counts for these.
      */
     fun useRows(
         source: String,
         rows: List<ImportedRow>,
+        isNewInput: Boolean,
     ): Boolean {
         if (draft.step != ImportStep.Questions) return true
         val latest = currentLocalDate(page.clock).plus(1, DateTimeUnit.DAY)
         if (rows.any { !it.isValid(latest) } || rows.distinctBy { it.row }.size != rows.size) return false
         draft.startFrom(source)
+        if (isNewInput) {
+            draft.changes.clear()
+            draft.imports.choices.clear()
+        }
         draft.imports.rows = rows
         draft.imports.askAgain()
         draft.step = ImportStep.LookingUp
@@ -124,7 +130,7 @@ class ImportListSteps internal constructor(
     fun gameRows(): List<Int> = draft.imports.gameRows()
 
     /** The games a stop gave up before they were sent. */
-    fun notSent(): List<Int> = draft.givenUp.filterNot { it in draft.uncertain }
+    fun notSent(): List<Int> = draft.notSent()
 
     /** Whether games already in the library take what the file says about them. */
     fun replaceExisting(isReplacing: Boolean) {

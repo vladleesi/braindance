@@ -133,7 +133,7 @@ internal class ImportListTest : ImportFixture() {
             val requests = server.requests.size
 
             assertFalse(paste(listOf(row(1), row(1, title = "Game 2"))))
-            assertFalse(import.listSteps.useRows("paste", listOf(row(1).copy(hours = -1.0))))
+            assertFalse(import.listSteps.useRows("paste", listOf(row(1).copy(hours = -1.0)), isNewInput = false))
             advanceUntilIdle()
 
             assertEquals(requests, server.requests.size)
@@ -161,7 +161,7 @@ internal class ImportListTest : ImportFixture() {
 
             import.back()
             assertEquals(ImportStep.Questions, state.step)
-            import.listSteps.useRows("paste", listOf(row(1), row(3, title = "Lost"), row(4)))
+            import.listSteps.useRows("paste", listOf(row(1), row(3, title = "Lost"), row(4)), isNewInput = false)
             advanceUntilIdle()
 
             assertEquals(listOf<String?>("Game 1", "Lost", "Game 4"), titlesAsked)
@@ -448,7 +448,7 @@ internal class ImportListTest : ImportFixture() {
             import.listSteps.openSource(ImportStep.Paste)
             import.listSteps.askAboutText()
 
-            import.listSteps.useRows("paste", listOf(row(1)))
+            import.listSteps.useRows("paste", listOf(row(1)), isNewInput = false)
             advanceTimeBy(1.seconds)
             runCurrent()
             assertEquals(1, server.lookups.size)
@@ -470,7 +470,7 @@ internal class ImportListTest : ImportFixture() {
             import.listSteps.openSource(ImportStep.Paste)
             import.listSteps.askAboutText()
 
-            import.listSteps.useRows("paste", listOf(row(1)))
+            import.listSteps.useRows("paste", listOf(row(1)), isNewInput = false)
             runCurrent()
             assertTrue(state.waiting)
             advanceTimeBy(4.minutes)

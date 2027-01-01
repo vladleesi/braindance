@@ -202,6 +202,7 @@ internal class ImportFacadeTest : FacadeTest() {
                 holder.takeRows(
                     "paste",
                     arrayOf(row(1, "Seven", kind = "digital", places = arrayOf("steam")), row(2, "Which")),
+                    isNewInput = true,
                 )
             advanceUntilIdle()
 
@@ -224,7 +225,8 @@ internal class ImportFacadeTest : FacadeTest() {
             assertEquals(6, imported.platformId)
             assertEquals("2024-01-02" to "2024-02-03", imported.startedOn to imported.finishedOn)
             assertEquals(listOf("digital", "steam"), listOf(imported.ownedKind) + imported.ownedPlaces)
-            assertTrue(imported.hasNotes && imported.noteShortened && imported.allAchievements)
+            assertTrue(imported.hasNotes && imported.allAchievements)
+            assertTrue(imported.bringsSomething)
         }
 
     @Test
@@ -245,7 +247,7 @@ internal class ImportFacadeTest : FacadeTest() {
                 )
 
             unreadable.forEach { bad ->
-                assertFalse(holder.takeRows("paste", arrayOf(row(1, "Seven"), bad)), bad.title)
+                assertFalse(holder.takeRows("paste", arrayOf(row(1, "Seven"), bad), isNewInput = true), bad.title)
                 advanceUntilIdle()
             }
 

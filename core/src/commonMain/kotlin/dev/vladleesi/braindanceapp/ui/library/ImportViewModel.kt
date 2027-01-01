@@ -477,15 +477,17 @@ class ImportViewModel(
     /** Saves the games the review shows as new. */
     fun startImport() {
         if (draft.step != ImportStep.Review || checking) return
-        val rows = draft.reviewRows()
-        // Kept for the whole run, as what the review read may be gone before the last batch.
-        draft.replacing = draft.writesOver()
+        val isWritingOver = draft.writesOver()
+        val rows = draft.reviewRows(isWritingOver)
         val sending =
             rows.filter {
                 it.kind == ImportRowKind.Add ||
-                    (draft.replacing && it.kind == ImportRowKind.Owned && it.imported?.bringsSomething == true)
+                    (isWritingOver && it.kind == ImportRowKind.Owned && it.imported?.bringsSomething == true)
             }
         if (sending.isEmpty() || draft.overBy(rows) > 0) return
+        // Kept for the whole run, as what the review read may be gone before the last batch. A run with no game of the
+        // library writes over nothing, also after a choice whose control has gone from the page.
+        draft.replacing = sending.any { it.kind != ImportRowKind.Add }
         draft.rows = sending.mapNotNull(draft::toImportRow)
         draft.owned = rows.count { it.kind == ImportRowKind.Owned && it !in sending }
         draft.results.clear()
@@ -582,7 +584,7 @@ class ImportViewModel(
                     importId = checkNotNull(current.importId),
                     startedAt = checkNotNull(current.startedAt),
                     source = current.source ?: SOURCE,
-                    mode = if (current.replacing && current.source != null) MODE_REPLACE else MODE,
+                    mode = if (current.replacing) MODE_REPLACE else MODE,
                     games = batch,
                 )
             val games = batch.map { it.igdbGameId }
@@ -645,16 +647,15 @@ class ImportViewModel(
      * for it. The games left then go as a new import, which only adds what is missing.
      */
     private fun useImport(info: ImportsInfo) {
-        val now = runCatching { Instant.parse(info.now) }.getOrNull()
-        val started = draft.startedAt?.let { runCatching { Instant.parse(it) }.getOrNull() }
+        val now = Instant.parseOrNull(info.now)
+        val started = draft.startedAt?.let(Instant::parseOrNull)
         val old = now != null && started != null && now - started >= IMPORT_LIFETIME
         if (draft.importId != null && !old && !draft.spent) return
         finish()
         // What is saved under another id from here on is only a part of what this page imported. A batch that nobody
         // answered may be in under the old one too.
         if (draft.record != null || draft.uncertain.isNotEmpty()) draft.split = true
-        // Under another ID the server cannot say whether it was this import that added them.
-        draft.lostEarlier += draft.uncertain
+        draft.carryLostToNewId()
         draft.importId = Uuid.random().toString()
         draft.startedAt = info.now
         draft.record = null
@@ -729,7 +730,9 @@ class ImportViewModel(
         val gate = gate()
         // Closed imports hide nothing from the account that picked.
         val shown = gate == null || gate == ImportGate.Closed
-        val rows = if (shown) draft.reviewRows() else emptyList()
+        // While games are looked up again the choice shows as made, and nothing can be sent.
+        val isWritingOver = if (checking) draft.replacing else draft.writesOver()
+        val rows = if (shown) draft.reviewRows(isWritingOver) else emptyList()
         val picked = if (shown) draft.picks else emptyMap()
         val games = if (shown) draft.games else emptyMap()
         val isLooking = draft.step == ImportStep.LookingUp
@@ -737,9 +740,8 @@ class ImportViewModel(
         val showsQuestions = shown && (draft.step == ImportStep.Match || draft.step == ImportStep.Review)
         val results = draft.results.values
         val foundAgain = draft.foundAgain().size
-        val unchanged = results.count { it.result == "unchanged" } - foundAgain
-        // A lost answer may still have saved a game, so it does not count as not imported.
-        val notImported = draft.givenUp.count { it !in draft.uncertain }
+        val unchanged = results.countOf("unchanged") - foundAgain
+        val notImported = draft.notSent().size
         return ImportState(
             gate = gate,
             step = draft.step,
@@ -788,9 +790,8 @@ class ImportViewModel(
             asks = asks,
             questions = if (showsQuestions) draft.imports.questions() else emptyList(),
             repeated = if (showsQuestions) draft.imports.repeated else 0,
-            // While games are looked up again the choice shows as made, and nothing can be sent.
-            replacing = if (checking) draft.replacing else draft.writesOver(),
-            updated = results.count { it.result == "updated" },
+            replacing = isWritingOver,
+            updated = results.countOf("updated"),
             recent = if (shown || gate == ImportGate.Closed) undoSteps.recent else emptyList(),
             result = if (shown) undoSteps.offered() else null,
             undo = if (shown) undoSteps.state else null,
@@ -808,6 +809,9 @@ class ImportViewModel(
         val IMPORT_LIFETIME = 24.hours
     }
 }
+
+/** How many games the server answered with [result]. */
+private fun Collection<ImportRowResult>.countOf(result: String) = count { it.result == result }
 
 /** Whether the import added, moved or updated the game. */
 private val ImportRowResult.changedLibrary: Boolean

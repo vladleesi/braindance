@@ -160,7 +160,7 @@ export function fakeImport(idle: SearchView) {
         openSource: vi.fn(),
         keepText: vi.fn(),
         askAboutText: vi.fn(),
-        takeRows: vi.fn((_source: string, _rows: unknown[]) => true),
+        takeRows: vi.fn((_source: string, _rows: unknown[], _isNewInput: boolean) => true),
         lookUpAgain: vi.fn(),
         stopLookUp: vi.fn(),
         choose: vi.fn(),

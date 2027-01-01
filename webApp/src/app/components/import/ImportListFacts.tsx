@@ -8,6 +8,7 @@ import { fileStrings } from "./fileStrings";
 import { importStrings as words } from "./importStrings";
 import type { ListDraft } from "./listDraft";
 import type { LostTitle } from "./lostTitles";
+import { canBeWrittenOver } from "./rowWords";
 import { Choices } from "./StatusChoices";
 
 /** More lines than this about what changed are folded away. */
@@ -86,17 +87,21 @@ export function ImportListFacts({
     const total = lost.length + leftOut;
     const changes = changeLines(view, draft);
     const said = changes.map((change) => <p key={change}>{change}</p>);
-    // Only a file that says more than titles has anything to write over what is there.
-    const canReplace =
-        draft.source === "file" &&
-        draft.rows.some((row) => row.statusFromFile || row.rating || row.hours || row.notes || row.ownedKind);
+    // Only a file is written over what is there, only a game it says something about, and only when the library could
+    // be asked about every game.
+    const writable = view.rows.filter(canBeWrittenOver).length;
+    const canReplace = draft.source === "file" && writable > 0 && !view.unchecked;
     return (
         <>
             {owned > 0 && (
                 <div className="bd-import-fact">
                     <h2>{words.review.ownedTitle}</h2>
                     <div>
-                        <p>{view.replacing ? fileStrings.review.replaced(owned) : words.review.owned(owned)}</p>
+                        <p>
+                            {view.replacing && writable > 0
+                                ? fileStrings.review.replaced(writable)
+                                : words.review.owned(owned)}
+                        </p>
                     </div>
                     {canReplace && <KeepOrReplace holder={holder} replacing={view.replacing} />}
                 </div>

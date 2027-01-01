@@ -18,7 +18,7 @@ import { importStatuses, importStrings as words } from "./importStrings";
 import { listDraft } from "./listDraft";
 import { isListed, type LostTitle, lostTitles, placeName } from "./lostTitles";
 import { RowMenu } from "./RowMenu";
-import { comesAlong } from "./rowWords";
+import { canBeWrittenOver, comesAlong } from "./rowWords";
 import "../ui/formControls.css";
 
 /** How many rows show at first, and how many more each press adds. */
@@ -37,9 +37,9 @@ const savingMinutes = (total: number) => Math.ceil((Math.ceil(total / 100) - 5) 
 const folded = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
 /** Who sees the games, one line, or one for each shelf when the two differ. */
-function audienceLines(view: ImportView, adding: ImportRowView[]): string[] {
-    const wishlist = adding.filter((row) => row.status === "wishlist").length;
-    const collection = adding.length - wishlist;
+function audienceLines(view: ImportView, sent: ImportRowView[]): string[] {
+    const wishlist = sent.filter((row) => row.status === "wishlist").length;
+    const collection = sent.length - wishlist;
     const forCollection = words.audience[view.collectionAudience] ?? "";
     const forWishlist = words.audience[view.wishlistAudience] ?? "";
     if (wishlist === 0) return [forCollection];
@@ -91,7 +91,9 @@ function Row({
                 <span className="bd-import-row__name">{game.title}</span>
                 <span className="bd-import-row__note">{game.labelValue ?? words.yearUnknown}</span>
                 {row.leavesWishlist && <span className="bd-import-row__note">{words.movesFromWishlist}</span>}
-                {row.kind === "Owned" && <span className="bd-import-row__note">{words.alreadyYours}</span>}
+                {row.kind === "Owned" && !(replacing && canBeWrittenOver(row)) && (
+                    <span className="bd-import-row__note">{words.alreadyYours}</span>
+                )}
                 {plays > 1 && (
                     <span className="bd-import-row__note">
                         {fromFile ? fileStrings.playsOn(plays) : words.review.onLines(plays)}
@@ -266,8 +268,10 @@ export function ImportReview({ holder, view }: { holder: ImportHolder; view: Imp
     };
     const tooMany = view.overBy > 0;
     const nothing = adding.length === 0;
-    // Games of the library that take what the file says, which is something to import too.
-    const updating = view.replacing ? of("Owned").length : 0;
+    // Games of the library that take what the file says, which are imported too.
+    const updating = view.replacing ? view.rows.filter(canBeWrittenOver) : [];
+    const sent = [...adding, ...updating];
+    const sending = sent.length;
     const leftOut = of("LeftOut").length;
     const allOwned = nothing && leftOut === 0 && lost.length === 0;
     const nothingLead = () => {
@@ -277,17 +281,17 @@ export function ImportReview({ holder, view }: { holder: ImportHolder; view: Imp
     const ownedListLead = fromFile ? fileStrings.review.allOwnedLead : words.review.allOwnedLead;
     const [title, lead] = tooMany
         ? [words.tooManyTitle, words.tooManyLead]
-        : allOwned
-          ? [words.allOwnedTitle, listed ? ownedListLead : words.allOwnedLead]
-          : nothing
-            ? [words.nothingTitle, nothingLead()]
-            : [words.ready(adding.length), words.readyLead];
+        : sending > 0
+          ? [words.ready(sending), words.readyLead]
+          : allOwned
+            ? [words.allOwnedTitle, listed ? ownedListLead : words.allOwnedLead]
+            : [words.nothingTitle, nothingLead()];
     return (
         <>
             <div className="bd-import-head">
                 <PageHeading className="bd-import-head__title">{title}</PageHeading>
                 <p>{lead}</p>
-                {adding.length > LONG && <p>{words.review.takes(savingMinutes(adding.length))}</p>}
+                {sending > LONG && <p>{words.review.takes(savingMinutes(sending))}</p>}
             </div>
             {view.unchecked && (
                 <p className="bd-import-notice" role="alert">
@@ -323,11 +327,11 @@ export function ImportReview({ holder, view }: { holder: ImportHolder; view: Imp
                         </div>
                     </div>
                 )}
-                {!nothing && (
+                {sending > 0 && (
                     <div className="bd-import-fact">
                         <h2>{words.audienceTitle}</h2>
                         <div>
-                            {audienceLines(view, adding).map((line) => (
+                            {audienceLines(view, sent).map((line) => (
                                 <p key={line}>{line}</p>
                             ))}
                         </div>
@@ -472,7 +476,7 @@ export function ImportReview({ holder, view }: { holder: ImportHolder; view: Imp
                 }
             >
                 <Button onClick={() => holder.back()}>{words.back}</Button>
-                {nothing && updating === 0 ? (
+                {sending === 0 ? (
                     <ButtonLink to={app.routes.library()} variant="primary">
                         {words.goToLibrary}
                     </ButtonLink>
@@ -486,7 +490,7 @@ export function ImportReview({ holder, view }: { holder: ImportHolder; view: Imp
                             holder.startImport();
                         }}
                     >
-                        {words.importCount(adding.length + updating)}
+                        {words.importCount(sending)}
                     </Button>
                 )}
             </ImportBar>

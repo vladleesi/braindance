@@ -65,7 +65,7 @@ internal class ImportListModelTest : ImportFixture() {
                 if (random.nextInt(3) == 0) rows = someRows(random)
                 fail(random)
                 history += "rows ${rows.map { it.title to it.gameId }}"
-                import.listSteps.useRows("paste", rows)
+                import.listSteps.useRows("paste", rows, isNewInput = false)
             } else {
                 press(random)
             }

@@ -13,7 +13,7 @@ import { FileRead, type Refused } from "./FileRead";
 import { fileStrings as words } from "./fileStrings";
 import { ImportBar } from "./ImportBar";
 import { importStrings } from "./importStrings";
-import { listDraft, refuse } from "./listDraft";
+import { listDraft, refuse, takeRows } from "./listDraft";
 import { Choices as Radios } from "./StatusChoices";
 import { useAlive } from "./useAlive";
 
@@ -85,7 +85,7 @@ export function FileQuestions({ holder }: { holder: ImportHolder }) {
         draft.rows = answer.rows;
         draft.leftOut = answer.leftOut;
         draft.changed = answer.changed;
-        if (!holder.takeRows("file", answer.rows)) giveUp({ code: "failed" });
+        if (!takeRows(holder, draft)) giveUp({ code: "failed" });
     };
 
     const questions = understanding.questions.map((question) => ({

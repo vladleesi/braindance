@@ -111,7 +111,7 @@ internal class ImportDraft(
     val lostEarlier = HashSet<Int>()
     val foundCounted = HashSet<Int>()
 
-    /** The games a stop gave up, which no later press sends. */
+    /** The games a stop or a new import gave up, which no later press sends. */
     val givenUp = HashSet<Int>()
 
     /** The games of the batch that is on its way. */
@@ -129,6 +129,22 @@ internal class ImportDraft(
     fun unanswered(): List<ImportRow> =
         rows.filter { it.igdbGameId.toInt().let { id -> id !in results && id !in givenUp } }
 
+    /** The games given up before they were sent. A lost answer may still have saved the others. */
+    fun notSent(): List<Int> = givenUp.filterNot { it in uncertain }
+
+    /**
+     * Under another ID the server cannot say whether it was this import that saved the lost games. Gives up those a
+     * second send could change after the player decided otherwise: all of them in a run that writes over games, and
+     * else those to move off the wishlist. Filling leaves any other game that is there as it is.
+     */
+    fun carryLostToNewId() {
+        lostEarlier += uncertain
+        for (row in rows) {
+            val id = row.igdbGameId.toInt()
+            if ((replacing || row.fromWishlist == true) && id in uncertain) givenUp += id
+        }
+    }
+
     fun giveUpTheRest() {
         givenUp += unanswered().map { it.igdbGameId.toInt() }
     }
@@ -139,8 +155,11 @@ internal class ImportDraft(
     /** Games of the library are written over only when the review could say which they are. */
     fun writesOver() = replacing && isAllChecked()
 
-    /** The games of the review, as Import would save them. */
-    fun reviewRows(): List<ImportReviewRow> {
+    /**
+     * The games of the review, as Import would save them. While the library is asked again, [isWritingOver] is the
+     * choice as made.
+     */
+    fun reviewRows(isWritingOver: Boolean): List<ImportReviewRow> {
         val inReview = games
         // A review that could not check every game asks for no move.
         val checkedAll = isAllChecked()
@@ -158,9 +177,16 @@ internal class ImportDraft(
                     onWishlist && wanted == LibraryStatus.Wishlist -> ImportRowKind.Owned
                     else -> ImportRowKind.Add
                 }
+            // A file written over a game in the collection gives it the status it names, and never Wishlist.
+            val isWritten = isWritingOver && joined?.statusFromFile == true && answer != LibraryStatus.Wishlist
             ImportReviewRow(
                 game = game,
-                status = if (standing is GameStanding.InCollection) standing.status else wanted,
+                status =
+                    when {
+                        standing !is GameStanding.InCollection -> wanted
+                        isWritten -> answer
+                        else -> standing.status
+                    },
                 kind = kind,
                 leavesWishlist = checkedAll && onWishlist && kind == ImportRowKind.Add,
                 imported = joined,
@@ -208,9 +234,8 @@ internal class ImportDraft(
         return results.values
             .filter { it.result == "added" || it.result == "moved" }
             .mapNotNull { sentTo[it.igdbGameId] }
-            .groupingBy { it }
-            .eachCount()
-            .map { (status, games) -> ImportPlace(status, games) }
+            .groupBy { it }
+            .map { (status, sent) -> ImportPlace(status, sent.size) }
     }
 }
 

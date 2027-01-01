@@ -58,7 +58,7 @@ internal class ImportAnswersTest : ImportFixture() {
             import.listSteps.leaveRest()
 
             import.back()
-            import.listSteps.useRows("paste", mixed)
+            import.listSteps.useRows("paste", mixed, isNewInput = false)
             advanceUntilIdle()
             import.next()
             advanceUntilIdle()

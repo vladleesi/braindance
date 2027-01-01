@@ -34,7 +34,6 @@ class ImportedGameView internal constructor(
     val startedOn: String? = game.startedOn
     val finishedOn: String? = game.finishedOn
     val hasNotes: Boolean = game.notes != null
-    val noteShortened: Boolean = game.noteShortened
     val notesLeftOut: Boolean = game.notesLeftOut
     val datesDropped: Boolean = game.datesDropped
     val ownedKind: String? = game.ownedCopy?.kind
@@ -44,6 +43,7 @@ class ImportedGameView internal constructor(
             .orEmpty()
             .toTypedArray()
     val allAchievements: Boolean = game.allAchievements
+    val bringsSomething: Boolean = game.bringsSomething
 }
 
 /** A title to choose a game for: [result] is `choose`, `not_found` or `unavailable`. */

@@ -39,7 +39,7 @@ internal class ImportedRows {
 
     /** The answers and the choices, both by [key] of what was asked. A null choice leaves the game out. */
     private val answers = HashMap<ImportMatchRow, Answer>()
-    private val choices = HashMap<ImportMatchRow, GameCardModel?>()
+    val choices = HashMap<ImportMatchRow, GameCardModel?>()
 
     /** What the server could not answer and is now asked again. */
     private val retrying = HashSet<ImportMatchRow>()
@@ -215,31 +215,34 @@ internal class ImportedRows {
     ): ImportedGame {
         // A status from the file goes before an answer, then the order of [STATUS_RANK].
         val main = plays.minWith(compareBy({ !it.statusFromFile }, { STATUS_RANK.indexOf(it.status) }))
+
+        // One value of each row that has it, in the order of the rows.
+        fun <T : Any> valuesOf(value: (ImportedRow) -> T?): List<T> = plays.mapNotNull(value)
         var notes: String? = null
         var notesLeftOut = false
-        for (note in plays.mapNotNull { it.notes }) {
+        for (note in valuesOf { it.notes }) {
             val joined = notes?.let { "$it\n\n$note" } ?: note
             if (joined.length <= ImportedRow.MAX_NOTES_LENGTH) notes = joined else notesLeftOut = true
         }
-        val startedOn = plays.mapNotNull { it.startedOn }.minOrNull()
-        val finishedOn = plays.mapNotNull { it.finishedOn }.maxOrNull()
+        val startedOn = valuesOf { it.startedOn }.minOrNull()
+        val finishedOn = valuesOf { it.finishedOn }.maxOrNull()
         val datesDropped = startedOn != null && finishedOn != null && finishedOn < startedOn
-        val hours = plays.mapNotNull { it.hours }
+        val hours = valuesOf { it.hours }
         return ImportedGame(
             game = game,
             status = main.status,
             statusFromFile = main.statusFromFile,
             plays = plays.size,
-            verdict = plays.lastOrNull { it.verdict != null }?.verdict,
+            verdict = valuesOf { it.verdict }.lastOrNull(),
             hours = hours.takeIf { it.isNotEmpty() }?.let { tenths(it.sum()).coerceAtMost(ImportedRow.MAX_HOURS) },
-            platformId = plays.lastOrNull { it.platformId != null }?.platformId,
+            platformId = valuesOf { it.platformId }.lastOrNull(),
             startedOn = startedOn.takeUnless { datesDropped },
             finishedOn = finishedOn.takeUnless { datesDropped },
             notes = notes,
             noteShortened = plays.any { it.noteShortened },
             notesLeftOut = notesLeftOut,
             datesDropped = datesDropped,
-            ownedCopy = joinCopies(plays.mapNotNull { it.ownedCopy }),
+            ownedCopy = joinCopies(valuesOf { it.ownedCopy }),
             allAchievements = plays.any { it.allAchievements },
         )
     }

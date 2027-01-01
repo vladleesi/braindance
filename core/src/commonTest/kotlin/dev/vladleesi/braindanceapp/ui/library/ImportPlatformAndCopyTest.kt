@@ -139,7 +139,7 @@ internal class ImportPlatformAndCopyTest : ImportFixture() {
             import.listSteps.openSource(ImportStep.File)
             import.listSteps.keepText(true)
             import.listSteps.askAboutText()
-            import.listSteps.useRows("file", listOf(row(1).copy(hours = 3.0), row(2)))
+            import.listSteps.useRows("file", listOf(row(1).copy(hours = 3.0), row(2)), isNewInput = false)
             advanceUntilIdle()
             import.listSteps.replaceExisting(true)
             while (state.step != ImportStep.Platform) import.back()

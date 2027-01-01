@@ -177,7 +177,7 @@ internal abstract class ImportFixture : ViewModelTest() {
         import.listSteps.openSource(ImportStep.Paste)
         import.listSteps.keepText(true)
         import.listSteps.askAboutText()
-        val isTaken = import.listSteps.useRows("paste", rows)
+        val isTaken = import.listSteps.useRows("paste", rows, isNewInput = false)
         if (isHeld) runCurrent() else advanceUntilIdle()
         return isTaken
     }

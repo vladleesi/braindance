@@ -97,7 +97,8 @@ class ImportHolder internal constructor(
     fun takeRows(
         source: String,
         rows: Array<ImportedRowInput>,
-    ): Boolean = viewModel.listSteps.useRows(source, rows.map { it.toRow() ?: return false })
+        isNewInput: Boolean,
+    ): Boolean = viewModel.listSteps.useRows(source, rows.map { it.toRow() ?: return false }, isNewInput)
 
     fun lookUpAgain() = viewModel.listSteps.lookUpAgain()
 

@@ -200,12 +200,117 @@ describe("A file none of whose titles is a game", () => {
 });
 
 describe("The review of a file", () => {
-    async function review(content: string, rows = [listedRow(zelda, "Owned")]) {
+    /** A row of a game in the library that the file says something about, as Kotlin tells it. */
+    const owned = (held = zelda, bringsSomething = true) => listedRow(held, "Owned", { plays: 1, bringsSomething });
+
+    async function review(content: string, rows = [owned()]) {
         const page = await ask(content);
         await goOn();
         show(page, { step: "Review", rows });
         return page;
     }
+
+    const hades = game(2, "Hades", null, "2020");
+    const kept = () => screen.queryAllByText(words.alreadyYours).length;
+
+    it("offers to replace also what brings only a platform", async () => {
+        const page = await ask("title,platform\nZelda,PC");
+        await userEvent.click(screen.getByRole("radio", { name: /Backlog/ }));
+        await settle();
+        await goOn();
+        expect(sentRows(page)).toMatchObject([{ platformId: 6, statusFromFile: false }]);
+        show(page, { step: "Review", rows: [owned()] });
+        expect(screen.getByRole("button", { name: words.change })).toBeTruthy();
+    });
+
+    it("offers no replacing when nothing it has would go to a game in the library", async () => {
+        await review("title,status\nZelda,completed\nHades,completed", [
+            owned(zelda, false),
+            listedRow(hades, "LeftOut"),
+        ]);
+        expect(screen.queryByRole("button", { name: words.change })).toBeNull();
+    });
+
+    it("offers no replacing when the library could not be asked about every game", async () => {
+        const page = await review("title,status\nZelda,completed");
+        expect(screen.getByRole("button", { name: words.change })).toBeTruthy();
+        show(page, { step: "Review", rows: [owned()], unchecked: true });
+        expect(screen.queryByRole("button", { name: words.change })).toBeNull();
+    });
+
+    it("says who sees the games that are written over, beside those added", async () => {
+        const wished = { ...listedRow(hades), status: "wishlist" };
+        const shelves = { step: "Review", collectionAudience: "Everyone", wishlistAudience: "OnlyYou" } as const;
+        const forCollection = words.forCollection(1, words.audience.Everyone ?? "");
+        const page = await review("title,status\nZelda,completed\nHades,wishlist");
+        show(page, { ...shelves, rows: [owned(), wished] });
+        expect(screen.queryByText(forCollection)).toBeNull();
+
+        show(page, { ...shelves, rows: [owned(), wished], replacing: true });
+        expect(screen.getByText(forCollection)).toBeTruthy();
+        expect(screen.getByText(words.forWishlist(1, words.audience.OnlyYou ?? ""))).toBeTruthy();
+
+        // Also when nothing is added.
+        show(page, { ...shelves, rows: [owned()], replacing: true });
+        expect(screen.getByText(words.audience.Everyone ?? "")).toBeTruthy();
+    });
+
+    it("counts for Import only the games Kotlin will send", async () => {
+        const page = await review("title\nZelda\nHades");
+        show(page, { step: "Review", rows: [owned(zelda, false), listedRow(hades, "LeftOut")], replacing: true });
+
+        expect(screen.queryByRole("button", { name: words.importCount(1) })).toBeNull();
+        expect(screen.getByRole("link", { name: words.goToLibrary })).toBeTruthy();
+        expect(heading()).toBe(words.nothingTitle);
+    });
+
+    it("says of each game in the library whether the file is written over it", async () => {
+        const rows = [owned(zelda), owned(hades, false)];
+        const page = await review("title,notes\nZelda,mine\nHades,", rows);
+        expect(kept()).toBe(2);
+        expect(heading()).toBe(words.allOwnedTitle);
+
+        show(page, { step: "Review", rows, replacing: true });
+
+        expect(kept()).toBe(1);
+        expect(main()).toContain(fileStrings.review.replaced(1));
+        // Something is saved, so nothing says that nothing changes.
+        expect(heading()).toBe(words.ready(1));
+        expect(main()).not.toContain(fileStrings.review.allOwnedLead);
+        expect(button(words.importCount(1))).toBeTruthy();
+    });
+
+    it("has every game that is sent in its title, also beside one that is left out", async () => {
+        const page = await review("title,notes\nZelda,mine\nHades,");
+        show(page, { step: "Review", rows: [owned(), listedRow(hades, "LeftOut")], replacing: true });
+
+        expect(heading()).toBe(words.ready(1));
+        expect(button(words.importCount(1))).toBeTruthy();
+    });
+
+    it("says how long saving takes by every game that is sent", async () => {
+        const many = Array.from({ length: 1001 }, (_, at) => owned(game(at + 10, `Game ${at}`, null, "2017")));
+        const page = await review("title,notes\nZelda,mine");
+        show(page, { step: "Review", rows: many, replacing: true });
+        expect(main()).toContain(words.review.takes(1));
+    });
+
+    it("tells Kotlin which rows are of another file or list than the ones before", async () => {
+        const page = await ask("title,status\nZelda,completed");
+        const isNewInput = () => page.calls.takeRows.mock.calls.map((call) => call[2]);
+        await goOn();
+        // The same file again, after going back.
+        show(page, { step: "Match" });
+        show(page, { step: "Questions" });
+        await goOn();
+        expect(isNewInput()).toEqual([true, false]);
+
+        show(page, { step: "File" });
+        await choose(new File(["title,status\nZelda,completed"], "games.csv"));
+        show(page, { step: "Questions" });
+        await goOn();
+        expect(isNewInput()).toEqual([true, false, true]);
+    });
 
     it("offers to replace what is in the library, and says that an undo brings it back", async () => {
         const page = await review("title,status,notes,hours\nZelda,completed,mine,5");

@@ -2,7 +2,7 @@
 
 // What a row of a file says about a game, in a few words, to tell it apart and to say what comes along with it.
 
-import type { ImportedGameView } from "braindance";
+import type { ImportedGameView, ImportRowView } from "braindance";
 import type { ImportedRow } from "../../importFile/messages";
 import table from "../../importFile/platforms.json";
 import { dayName } from "./askedOf";
@@ -28,6 +28,9 @@ export function rowFacts(row: ImportedRow): string[] {
         row.hours === null ? "" : words.hoursShort(row.hours),
     ].filter(Boolean);
 }
+
+/** Whether a game in the library takes something of its rows when the player has it written over, as Kotlin sends it. */
+export const canBeWrittenOver = (row: ImportRowView) => row.kind === "Owned" && row.imported?.bringsSomething === true;
 
 /** What is saved with a game besides its status, or nothing. */
 export function comesAlong(game: ImportedGameView): string {

@@ -10,7 +10,7 @@ import { FileQuestions } from "./FileQuestions";
 import { withCopy } from "./givenCopy";
 import { ImportBar } from "./ImportBar";
 import { importStrings as words } from "./importStrings";
-import { listDraft } from "./listDraft";
+import { listDraft, takeRows } from "./listDraft";
 import { PlatformAndStore } from "./PlatformAndStore";
 import { StatusChoices } from "./StatusChoices";
 import { useAlive } from "./useAlive";
@@ -85,7 +85,7 @@ function ListQuestions({ holder }: { holder: ImportHolder }) {
         draft.rows = status === "wishlist" ? answer.rows : withCopy(answer.rows, draft.copy);
         draft.leftOut = answer.leftOut;
         draft.changed = answer.changed;
-        if (!holder.takeRows("paste", draft.rows)) giveUp({ code: "failed" });
+        if (!takeRows(holder, draft)) giveUp({ code: "failed" });
     };
 
     return (

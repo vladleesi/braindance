@@ -9,6 +9,7 @@ import { PageHeading } from "../../router/PageHeading";
 import { Button } from "../ui/Button";
 import { Icon } from "../ui/Icon";
 import "../ui/formControls.css";
+import { nothingGiven } from "./givenCopy";
 import { ImportBar } from "./ImportBar";
 import { importStrings as words } from "./importStrings";
 import { forgetReading, listDraft } from "./listDraft";
@@ -100,7 +101,14 @@ export function PasteList({ holder }: { holder: ImportHolder }) {
         forgetReading(draft);
         draft.choices = choices;
         draft.text = value;
-        holder.keepText(value.trim() !== "");
+        const isHeld = value.trim() !== "";
+        // An emptied text ends the list: what comes next is another one, which takes nothing given to this one.
+        if (!isHeld) {
+            draft.input = null;
+            draft.copy = nothingGiven;
+            holder.setPlatformAndCopy(null, null, []);
+        }
+        holder.keepText(isHeld);
         setText(value);
         setProblem(null);
         setCommas(null);
