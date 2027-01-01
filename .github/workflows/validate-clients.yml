@@ -375,7 +375,11 @@ jobs:
           pkill -f org.jetbrains.kotlin.daemon.KotlinCompileDaemon || true
           free -m
 
-      # adb waits forever for an emulator that has gone offline, so reading the device log has a time limit.
+      # adb waits forever for an emulator that has gone offline, so reading the device log has a time limit. The tests
+      # have one too: a job stopped by its own limit counts as cancelled, and the steps below would keep nothing of it.
+      # Android 7 compiles an app while installing it, and with several threads its compiler sometimes waits for itself
+      # forever, so the install never ends. One thread has nothing to wait for. Only root may set that, and the tests
+      # run without it.
       - name: Run Android Instrumented Tests
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
@@ -389,7 +393,8 @@ jobs:
           # and 36 often stopped without a message while the first test opened a game page.
           emulator-options: -no-window -gpu swangle -no-snapshot -noaudio -no-boot-anim
           script: >-
-            ./gradlew -PAPI_FIXTURES=true -PSTAGING_WEB_APP_URL=https://app.example.test :androidApp:connectedCheck :persistence:connectedAndroidDeviceTest
+            { [ "${{ matrix.api-level }}" != 24 ] || { adb root && timeout 60 adb wait-for-device && adb shell setprop dalvik.vm.dex2oat-threads 1
+            && adb unroot && timeout 60 adb wait-for-device; }; } && timeout --kill-after=30 720 ./gradlew -PAPI_FIXTURES=true -PSTAGING_WEB_APP_URL=https://app.example.test :androidApp:connectedCheck :persistence:connectedAndroidDeviceTest
             --stacktrace || { timeout 60 adb logcat -d > device-logcat.txt; exit 1; }
 
       # An emulator that the kernel killed or that crashed leaves no message in its own log.
