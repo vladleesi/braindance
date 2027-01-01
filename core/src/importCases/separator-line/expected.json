@@ -1,0 +1,88 @@
+{
+    "opened": {
+        "choices": {
+            "firstRowIsNames": true,
+            "uses": [
+                "title",
+                "status"
+            ],
+            "statusOfAll": null,
+            "played": null,
+            "words": [
+                [
+                    "done",
+                    "completed"
+                ]
+            ],
+            "otherWords": null,
+            "stores": [],
+            "bestScore": null,
+            "dateOrder": null,
+            "unit": null,
+            "longNotes": null
+        },
+        "questions": []
+    },
+    "summary": {
+        "format": "csv",
+        "rows": 1,
+        "columns": [
+            {
+                "name": "title",
+                "examples": [
+                    "Hades"
+                ]
+            },
+            {
+                "name": "status",
+                "examples": [
+                    "done"
+                ]
+            }
+        ],
+        "repeatedLines": 0,
+        "commaTitles": null
+    },
+    "choices": {
+        "firstRowIsNames": true,
+        "uses": [
+            "title",
+            "status"
+        ],
+        "statusOfAll": null,
+        "played": null,
+        "words": [
+            [
+                "done",
+                "completed"
+            ]
+        ],
+        "otherWords": null,
+        "stores": [],
+        "bestScore": null,
+        "dateOrder": null,
+        "unit": null,
+        "longNotes": null
+    },
+    "rows": [
+        {
+            "row": 2,
+            "title": "Hades",
+            "gameId": null,
+            "status": "completed",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        }
+    ],
+    "leftOut": [],
+    "changed": []
+}

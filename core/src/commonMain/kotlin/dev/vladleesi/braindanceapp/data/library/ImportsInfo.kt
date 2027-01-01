@@ -14,5 +14,5 @@ class ImportsInfo(
     val open: Boolean,
     val limits: ImportLimits,
     val sources: ImportSources,
-    val recent: List<ImportRecord> = emptyList(),
+    val recent: List<RecentImport> = emptyList(),
 )

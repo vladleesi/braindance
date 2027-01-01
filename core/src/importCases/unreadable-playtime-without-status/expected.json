@@ -1,0 +1,160 @@
+{
+    "opened": {
+        "choices": {
+            "firstRowIsNames": true,
+            "uses": [
+                "title",
+                "status",
+                "hours"
+            ],
+            "statusOfAll": null,
+            "played": null,
+            "words": [
+                [
+                    "done",
+                    "completed"
+                ],
+                [
+                    "",
+                    "backlog"
+                ]
+            ],
+            "otherWords": null,
+            "stores": [],
+            "bestScore": null,
+            "dateOrder": null,
+            "unit": "hours",
+            "longNotes": null
+        },
+        "questions": [
+            {
+                "kind": "played",
+                "word": "",
+                "rows": 1,
+                "examples": [
+                    "Doom"
+                ],
+                "answered": false
+            }
+        ]
+    },
+    "summary": {
+        "format": "csv",
+        "rows": 3,
+        "columns": [
+            {
+                "name": "title",
+                "examples": [
+                    "Doom",
+                    "Quake",
+                    "Braid"
+                ]
+            },
+            {
+                "name": "status",
+                "examples": [
+                    "done"
+                ]
+            },
+            {
+                "name": "hours",
+                "examples": [
+                    "1,234",
+                    "5",
+                    "-"
+                ]
+            }
+        ],
+        "repeatedLines": 0,
+        "commaTitles": null
+    },
+    "choices": {
+        "firstRowIsNames": true,
+        "uses": [
+            "title",
+            "status",
+            "hours"
+        ],
+        "statusOfAll": null,
+        "played": "completed",
+        "words": [
+            [
+                "done",
+                "completed"
+            ],
+            [
+                "",
+                "backlog"
+            ]
+        ],
+        "otherWords": null,
+        "stores": [],
+        "bestScore": null,
+        "dateOrder": null,
+        "unit": "hours",
+        "longNotes": null
+    },
+    "rows": [
+        {
+            "row": 2,
+            "title": "Doom",
+            "gameId": null,
+            "status": "completed",
+            "statusFromFile": false,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 3,
+            "title": "Quake",
+            "gameId": null,
+            "status": "completed",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": 5,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 4,
+            "title": "Braid",
+            "gameId": null,
+            "status": "backlog",
+            "statusFromFile": false,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        }
+    ],
+    "leftOut": [],
+    "changed": [
+        {
+            "kind": "hoursDropped",
+            "rows": [
+                2
+            ],
+            "example": "1,234"
+        }
+    ]
+}

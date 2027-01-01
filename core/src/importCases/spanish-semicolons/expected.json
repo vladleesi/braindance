@@ -1,0 +1,182 @@
+{
+    "opened": {
+        "choices": {
+            "firstRowIsNames": true,
+            "uses": [
+                "title",
+                "status",
+                "rating",
+                "hours",
+                "platform",
+                "store"
+            ],
+            "statusOfAll": null,
+            "played": null,
+            "words": [
+                [
+                    "completed",
+                    "completed"
+                ],
+                [
+                    "backlog",
+                    "backlog"
+                ]
+            ],
+            "otherWords": null,
+            "stores": [
+                [
+                    "Steam",
+                    "steam"
+                ],
+                [
+                    "eShop",
+                    "nintendo"
+                ]
+            ],
+            "bestScore": 10,
+            "dateOrder": null,
+            "unit": "hours",
+            "longNotes": null
+        },
+        "questions": []
+    },
+    "summary": {
+        "format": "csv",
+        "rows": 2,
+        "columns": [
+            {
+                "name": "Título",
+                "examples": [
+                    "Hades",
+                    "Celeste"
+                ]
+            },
+            {
+                "name": "Estado",
+                "examples": [
+                    "completed",
+                    "backlog"
+                ]
+            },
+            {
+                "name": "Puntuación",
+                "examples": [
+                    "8,5",
+                    "10"
+                ]
+            },
+            {
+                "name": "Horas",
+                "examples": [
+                    "48,5",
+                    "2,25"
+                ]
+            },
+            {
+                "name": "Plataforma",
+                "examples": [
+                    "PC",
+                    "Switch"
+                ]
+            },
+            {
+                "name": "Tienda",
+                "examples": [
+                    "Steam",
+                    "eShop"
+                ]
+            }
+        ],
+        "repeatedLines": 0,
+        "commaTitles": null
+    },
+    "choices": {
+        "firstRowIsNames": true,
+        "uses": [
+            "title",
+            "status",
+            "rating",
+            "hours",
+            "platform",
+            "store"
+        ],
+        "statusOfAll": null,
+        "played": null,
+        "words": [
+            [
+                "completed",
+                "completed"
+            ],
+            [
+                "backlog",
+                "backlog"
+            ]
+        ],
+        "otherWords": null,
+        "stores": [
+            [
+                "Steam",
+                "steam"
+            ],
+            [
+                "eShop",
+                "nintendo"
+            ]
+        ],
+        "bestScore": 10,
+        "dateOrder": null,
+        "unit": "hours",
+        "longNotes": null
+    },
+    "rows": [
+        {
+            "row": 2,
+            "title": "Hades",
+            "gameId": null,
+            "status": "completed",
+            "statusFromFile": true,
+            "rating": "love",
+            "hours": 48.5,
+            "platformId": 6,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": "digital",
+            "ownedPlaces": [
+                "steam"
+            ],
+            "allAchievements": false
+        },
+        {
+            "row": 3,
+            "title": "Celeste",
+            "gameId": null,
+            "status": "backlog",
+            "statusFromFile": true,
+            "rating": "love",
+            "hours": 2.3,
+            "platformId": 130,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": "digital",
+            "ownedPlaces": [
+                "nintendo"
+            ],
+            "allAchievements": false
+        }
+    ],
+    "leftOut": [],
+    "changed": [
+        {
+            "kind": "scoresConverted",
+            "rows": [
+                2,
+                3
+            ],
+            "example": "8,5"
+        }
+    ]
+}

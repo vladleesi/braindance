@@ -1,0 +1,160 @@
+{
+    "opened": {
+        "choices": {
+            "firstRowIsNames": true,
+            "uses": [
+                "title",
+                "notes"
+            ],
+            "statusOfAll": null,
+            "played": null,
+            "words": [],
+            "otherWords": null,
+            "stores": [],
+            "bestScore": null,
+            "dateOrder": null,
+            "unit": null,
+            "longNotes": null
+        },
+        "questions": [
+            {
+                "kind": "statusOfAll",
+                "rows": 4,
+                "answered": false
+            }
+        ]
+    },
+    "summary": {
+        "format": "csv",
+        "rows": 4,
+        "columns": [
+            {
+                "name": "title",
+                "examples": [
+                    "=1+1",
+                    "@home",
+                    "'quoted'"
+                ]
+            },
+            {
+                "name": "notes",
+                "examples": [
+                    "a;=2",
+                    "one - two",
+                    "b,+3|'@4"
+                ]
+            }
+        ],
+        "repeatedLines": 0,
+        "commaTitles": null
+    },
+    "choices": {
+        "firstRowIsNames": true,
+        "uses": [
+            "title",
+            "notes"
+        ],
+        "statusOfAll": "backlog",
+        "played": null,
+        "words": [],
+        "otherWords": null,
+        "stores": [],
+        "bestScore": null,
+        "dateOrder": null,
+        "unit": null,
+        "longNotes": null
+    },
+    "rows": [
+        {
+            "row": 2,
+            "title": "=1+1",
+            "gameId": null,
+            "status": "backlog",
+            "statusFromFile": false,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": "a;=2",
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 3,
+            "title": "@home",
+            "gameId": null,
+            "status": "backlog",
+            "statusFromFile": false,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": "one\n- two",
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 4,
+            "title": "'quoted'",
+            "gameId": null,
+            "status": "backlog",
+            "statusFromFile": false,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": "b,+3|'@4",
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 5,
+            "title": "plain",
+            "gameId": null,
+            "status": "backlog",
+            "statusFromFile": false,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": "x\t=5",
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        }
+    ],
+    "leftOut": [],
+    "changed": [],
+    "download": {
+        "rows": [
+            {
+                "row": 2,
+                "reason": "Not found"
+            },
+            {
+                "row": 3,
+                "reason": "Not found"
+            },
+            {
+                "row": 4,
+                "reason": "Not found"
+            },
+            {
+                "row": 5,
+                "reason": "Not found"
+            }
+        ],
+        "text": "﻿title,notes,Why it was left out\r\n\"'=1+1\",\"a;'=2\",Not found\r\n\"'@home\",\"one\n'- two\",Not found\r\n\"'quoted'\",\"b,'+3|''@4\",Not found\r\nplain,\"x\t'=5\",Not found\r\n"
+    }
+}

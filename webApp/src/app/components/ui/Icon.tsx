@@ -20,6 +20,7 @@ const paths = {
     calendar: "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4",
     news: "M5 4h11v16H5zM16 8h3v10a2 2 0 0 1-2 2M8 8h5M8 12h5M8 16h5",
     library: "M5 4v16M9 4v16M13 5l4 15",
+    file: "M14 3H6v18h12V7zM14 3v4h4",
     download: "M12 4v11M7 10l5 5 5-5M5 20h14",
     check: "M5 12.5l4.5 4.5L19 7.5",
     clock: "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 7v5l3 2",

@@ -10,6 +10,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
+import kotlinx.serialization.json.JsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -61,6 +62,22 @@ internal class ImportedGamesTest : RepositoryFixture() {
                 advanceUntilIdle()
                 assertEquals(revision + 1, repository.memory.value.importRevision, "the batch still on its way")
             }
+        }
+
+    @Test
+    fun theLogHeldForAGameTheImportAnsweredForIsDropped() =
+        test {
+            backend.statuses[GAME] = "backlog"
+            backend.fields[GAME] = mutableMapOf("rating" to JsonPrimitive("love"))
+            known()
+            repository.readEntryForLog(GAME)
+            assertEquals("love", record()?.log?.rating)
+
+            val batch = repository.importStarted(listOf(GAME))
+            repository.noteImported(batch, listOf(ImportRowResult(GAME, result = "updated", status = "backlog")))
+
+            // An import that replaces what a file says may have changed every field of it.
+            assertNull(record()?.log)
         }
 
     @Test

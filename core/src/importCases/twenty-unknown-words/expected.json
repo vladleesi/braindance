@@ -1,0 +1,619 @@
+{
+    "opened": {
+        "choices": {
+            "firstRowIsNames": true,
+            "uses": [
+                "title",
+                "status"
+            ],
+            "statusOfAll": null,
+            "played": null,
+            "words": [
+                [
+                    "word1",
+                    null
+                ],
+                [
+                    "word2",
+                    null
+                ],
+                [
+                    "word3",
+                    null
+                ],
+                [
+                    "word4",
+                    null
+                ],
+                [
+                    "word5",
+                    null
+                ],
+                [
+                    "word6",
+                    null
+                ],
+                [
+                    "word7",
+                    null
+                ],
+                [
+                    "word8",
+                    null
+                ],
+                [
+                    "word9",
+                    null
+                ],
+                [
+                    "word10",
+                    null
+                ],
+                [
+                    "word11",
+                    null
+                ],
+                [
+                    "word12",
+                    null
+                ],
+                [
+                    "word13",
+                    null
+                ],
+                [
+                    "word14",
+                    null
+                ],
+                [
+                    "word15",
+                    null
+                ],
+                [
+                    "word16",
+                    null
+                ],
+                [
+                    "word17",
+                    null
+                ],
+                [
+                    "word18",
+                    null
+                ],
+                [
+                    "word19",
+                    null
+                ],
+                [
+                    "word20",
+                    null
+                ]
+            ],
+            "otherWords": null,
+            "stores": [],
+            "bestScore": null,
+            "dateOrder": null,
+            "unit": null,
+            "longNotes": null
+        },
+        "questions": [
+            {
+                "kind": "word",
+                "word": "word1",
+                "rows": 1,
+                "examples": [
+                    "Game 1"
+                ],
+                "answered": false
+            },
+            {
+                "kind": "word",
+                "word": "word2",
+                "rows": 1,
+                "examples": [
+                    "Game 2"
+                ],
+                "answered": false
+            },
+            {
+                "kind": "word",
+                "word": "word3",
+                "rows": 1,
+                "examples": [
+                    "Game 3"
+                ],
+                "answered": false
+            },
+            {
+                "kind": "otherWords",
+                "rows": 17,
+                "words": [
+                    "word4",
+                    "word5",
+                    "word6",
+                    "word7",
+                    "word8",
+                    "word9",
+                    "word10",
+                    "word11",
+                    "word12",
+                    "word13",
+                    "word14",
+                    "word15",
+                    "word16",
+                    "word17",
+                    "word18",
+                    "word19",
+                    "word20"
+                ],
+                "answered": false
+            }
+        ]
+    },
+    "summary": {
+        "format": "csv",
+        "rows": 20,
+        "columns": [
+            {
+                "name": "title",
+                "examples": [
+                    "Game 1",
+                    "Game 2",
+                    "Game 3"
+                ]
+            },
+            {
+                "name": "status",
+                "examples": [
+                    "word1",
+                    "word2",
+                    "word3"
+                ]
+            }
+        ],
+        "repeatedLines": 0,
+        "commaTitles": null
+    },
+    "choices": {
+        "firstRowIsNames": true,
+        "uses": [
+            "title",
+            "status"
+        ],
+        "statusOfAll": null,
+        "played": null,
+        "words": [
+            [
+                "word1",
+                "paused"
+            ],
+            [
+                "word2",
+                "paused"
+            ],
+            [
+                "word3",
+                "paused"
+            ],
+            [
+                "word4",
+                null
+            ],
+            [
+                "word5",
+                null
+            ],
+            [
+                "word6",
+                null
+            ],
+            [
+                "word7",
+                null
+            ],
+            [
+                "word8",
+                null
+            ],
+            [
+                "word9",
+                null
+            ],
+            [
+                "word10",
+                null
+            ],
+            [
+                "word11",
+                null
+            ],
+            [
+                "word12",
+                null
+            ],
+            [
+                "word13",
+                null
+            ],
+            [
+                "word14",
+                null
+            ],
+            [
+                "word15",
+                null
+            ],
+            [
+                "word16",
+                null
+            ],
+            [
+                "word17",
+                null
+            ],
+            [
+                "word18",
+                null
+            ],
+            [
+                "word19",
+                null
+            ],
+            [
+                "word20",
+                null
+            ]
+        ],
+        "otherWords": "dropped",
+        "stores": [],
+        "bestScore": null,
+        "dateOrder": null,
+        "unit": null,
+        "longNotes": null
+    },
+    "rows": [
+        {
+            "row": 2,
+            "title": "Game 1",
+            "gameId": null,
+            "status": "paused",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 3,
+            "title": "Game 2",
+            "gameId": null,
+            "status": "paused",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 4,
+            "title": "Game 3",
+            "gameId": null,
+            "status": "paused",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 5,
+            "title": "Game 4",
+            "gameId": null,
+            "status": "dropped",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 6,
+            "title": "Game 5",
+            "gameId": null,
+            "status": "dropped",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 7,
+            "title": "Game 6",
+            "gameId": null,
+            "status": "dropped",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 8,
+            "title": "Game 7",
+            "gameId": null,
+            "status": "dropped",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 9,
+            "title": "Game 8",
+            "gameId": null,
+            "status": "dropped",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 10,
+            "title": "Game 9",
+            "gameId": null,
+            "status": "dropped",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 11,
+            "title": "Game 10",
+            "gameId": null,
+            "status": "dropped",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 12,
+            "title": "Game 11",
+            "gameId": null,
+            "status": "dropped",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 13,
+            "title": "Game 12",
+            "gameId": null,
+            "status": "dropped",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 14,
+            "title": "Game 13",
+            "gameId": null,
+            "status": "dropped",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 15,
+            "title": "Game 14",
+            "gameId": null,
+            "status": "dropped",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 16,
+            "title": "Game 15",
+            "gameId": null,
+            "status": "dropped",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 17,
+            "title": "Game 16",
+            "gameId": null,
+            "status": "dropped",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 18,
+            "title": "Game 17",
+            "gameId": null,
+            "status": "dropped",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 19,
+            "title": "Game 18",
+            "gameId": null,
+            "status": "dropped",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 20,
+            "title": "Game 19",
+            "gameId": null,
+            "status": "dropped",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 21,
+            "title": "Game 20",
+            "gameId": null,
+            "status": "dropped",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        }
+    ],
+    "leftOut": [],
+    "changed": []
+}

@@ -1,0 +1,348 @@
+{
+    "opened": {
+        "choices": {
+            "firstRowIsNames": true,
+            "uses": [
+                "title",
+                "status",
+                "rating",
+                "hours",
+                "platform",
+                "startedOn",
+                "finishedOn",
+                "notes",
+                "store",
+                "unused",
+                "unused"
+            ],
+            "statusOfAll": null,
+            "played": null,
+            "words": [
+                [
+                    "Completed",
+                    "completed"
+                ],
+                [
+                    "playing",
+                    "playing"
+                ],
+                [
+                    "on-hold",
+                    "paused"
+                ],
+                [
+                    "want",
+                    "wishlist"
+                ],
+                [
+                    "",
+                    "backlog"
+                ]
+            ],
+            "otherWords": null,
+            "stores": [
+                [
+                    "Steam",
+                    "steam"
+                ],
+                [
+                    "GOG",
+                    "gog"
+                ],
+                [
+                    "Disc",
+                    "physical"
+                ],
+                [
+                    "PS Plus",
+                    "ps_plus"
+                ]
+            ],
+            "bestScore": 10,
+            "dateOrder": null,
+            "unit": "hours",
+            "longNotes": null
+        },
+        "questions": []
+    },
+    "summary": {
+        "format": "csv",
+        "rows": 5,
+        "columns": [
+            {
+                "name": "title",
+                "examples": [
+                    "Hades",
+                    "Celeste",
+                    "Hollow Knight"
+                ]
+            },
+            {
+                "name": "status",
+                "examples": [
+                    "Completed",
+                    "playing",
+                    "on-hold"
+                ]
+            },
+            {
+                "name": "rating",
+                "examples": [
+                    "9",
+                    "7",
+                    "5"
+                ]
+            },
+            {
+                "name": "hours",
+                "examples": [
+                    "48.5",
+                    "12:30",
+                    "0"
+                ]
+            },
+            {
+                "name": "platform",
+                "examples": [
+                    "PC",
+                    "Nintendo Switch",
+                    "PS5"
+                ]
+            },
+            {
+                "name": "started",
+                "examples": [
+                    "2024-01-05",
+                    "2024-03-01 18:22:10",
+                    "2024-05-05"
+                ]
+            },
+            {
+                "name": "finished",
+                "examples": [
+                    "2024-02-10",
+                    "2024-05-04"
+                ]
+            },
+            {
+                "name": "notes",
+                "examples": [
+                    "Great run. Second line."
+                ]
+            },
+            {
+                "name": "store",
+                "examples": [
+                    "Steam",
+                    "Steam, GOG",
+                    "Disc"
+                ]
+            },
+            {
+                "name": "achievements",
+                "examples": [
+                    "yes",
+                    "no"
+                ]
+            },
+            {
+                "name": "edition",
+                "examples": [
+                    "Deluxe"
+                ]
+            }
+        ],
+        "repeatedLines": 0,
+        "commaTitles": null
+    },
+    "choices": {
+        "firstRowIsNames": true,
+        "uses": [
+            "title",
+            "status",
+            "rating",
+            "hours",
+            "platform",
+            "startedOn",
+            "finishedOn",
+            "notes",
+            "store",
+            "unused",
+            "unused"
+        ],
+        "statusOfAll": null,
+        "played": null,
+        "words": [
+            [
+                "Completed",
+                "completed"
+            ],
+            [
+                "playing",
+                "playing"
+            ],
+            [
+                "on-hold",
+                "paused"
+            ],
+            [
+                "want",
+                "wishlist"
+            ],
+            [
+                "",
+                "backlog"
+            ]
+        ],
+        "otherWords": null,
+        "stores": [
+            [
+                "Steam",
+                "steam"
+            ],
+            [
+                "GOG",
+                "gog"
+            ],
+            [
+                "Disc",
+                "physical"
+            ],
+            [
+                "PS Plus",
+                "ps_plus"
+            ]
+        ],
+        "bestScore": 10,
+        "dateOrder": null,
+        "unit": "hours",
+        "longNotes": null
+    },
+    "rows": [
+        {
+            "row": 2,
+            "title": "Hades",
+            "gameId": null,
+            "status": "completed",
+            "statusFromFile": true,
+            "rating": "love",
+            "hours": 48.5,
+            "platformId": 6,
+            "startedOn": "2024-01-05",
+            "finishedOn": "2024-02-10",
+            "notes": "Great run.\nSecond line.",
+            "noteShortened": false,
+            "ownedKind": "digital",
+            "ownedPlaces": [
+                "steam"
+            ],
+            "allAchievements": false
+        },
+        {
+            "row": 3,
+            "title": "Celeste",
+            "gameId": null,
+            "status": "playing",
+            "statusFromFile": true,
+            "rating": "like",
+            "hours": 12.5,
+            "platformId": 130,
+            "startedOn": "2024-03-01",
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": "digital",
+            "ownedPlaces": [
+                "steam",
+                "gog"
+            ],
+            "allAchievements": false
+        },
+        {
+            "row": 4,
+            "title": "Hollow Knight",
+            "gameId": null,
+            "status": "paused",
+            "statusFromFile": true,
+            "rating": "mixed",
+            "hours": null,
+            "platformId": 167,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": "physical",
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 5,
+            "title": "Outer Wilds",
+            "gameId": null,
+            "status": "backlog",
+            "statusFromFile": false,
+            "rating": null,
+            "hours": null,
+            "platformId": 169,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": "subscription",
+            "ownedPlaces": [
+                "ps_plus"
+            ],
+            "allAchievements": false
+        },
+        {
+            "row": 6,
+            "title": "Control",
+            "gameId": null,
+            "status": "wishlist",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        }
+    ],
+    "leftOut": [],
+    "changed": [
+        {
+            "kind": "scoresConverted",
+            "rows": [
+                2,
+                3,
+                4
+            ],
+            "example": "9"
+        },
+        {
+            "kind": "datesDoNotFit",
+            "rows": [
+                6
+            ],
+            "example": "2024-05-05 - 2024-05-04"
+        },
+        {
+            "kind": "platformUnknown",
+            "rows": [
+                6
+            ],
+            "example": "Amiga"
+        },
+        {
+            "kind": "storeUnknown",
+            "rows": [
+                6
+            ],
+            "example": "Humble"
+        }
+    ]
+}

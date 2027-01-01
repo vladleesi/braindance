@@ -20,6 +20,11 @@
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
 
+# The reader of an imported file or list runs in a worker of its own. It loads nothing and sends nothing, so it may do
+# neither: a mistake in it cannot send a player's titles anywhere. Pages adds this to the policy of /* above.
+/assets/reader.worker-*
+  Content-Security-Policy: default-src 'none'
+
 # Everything else, including the pages, keeps Pages' default of revalidating.
 
 # Only the custom domain should be indexed, not the project's pages.dev address.

@@ -4,7 +4,9 @@ package dev.vladleesi.braindanceapp.web
 
 import dev.vladleesi.braindanceapp.data.library.GameStanding
 import dev.vladleesi.braindanceapp.ui.common.GameCardModel
+import dev.vladleesi.braindanceapp.ui.library.ImportQuestion
 import dev.vladleesi.braindanceapp.ui.library.ImportState
+import dev.vladleesi.braindanceapp.ui.library.ImportedGame
 import kotlin.js.JsExport
 
 /** A game of the review: [kind] is `Add`, `Owned` or `LeftOut`. */
@@ -14,7 +16,47 @@ class ImportRowView internal constructor(
     val status: String?,
     val kind: String,
     val leavesWishlist: Boolean,
+    /** What the file or list says about the game, or null for a picked one. */
+    val imported: ImportedGameView?,
 )
+
+/** What the rows of one game say together, joined from [plays] rows. */
+@JsExport
+class ImportedGameView internal constructor(
+    game: ImportedGame,
+) {
+    val plays: Int = game.plays
+    val rating: String? = game.verdict
+    val hours: Double? = game.hours
+    val platformId: Int? = game.platformId
+    val startedOn: String? = game.startedOn
+    val finishedOn: String? = game.finishedOn
+    val hasNotes: Boolean = game.notes != null
+    val noteShortened: Boolean = game.noteShortened
+    val notesLeftOut: Boolean = game.notesLeftOut
+    val datesDropped: Boolean = game.datesDropped
+    val ownedKind: String? = game.ownedCopy?.kind
+    val ownedPlaces: Array<String> =
+        game.ownedCopy
+            ?.places
+            .orEmpty()
+            .toTypedArray()
+    val allAchievements: Boolean = game.allAchievements
+}
+
+/** A title to choose a game for: [result] is `choose`, `not_found` or `unavailable`. */
+@JsExport
+class ImportQuestionView internal constructor(
+    question: ImportQuestion,
+) {
+    val row: Int = question.row
+    val title: String? = question.title
+    val rows: Int = question.rows
+    val result: String = question.result
+    val games: Array<GameCard> = question.games.toCards()
+    val choice: GameCard? = question.choice?.toCard()
+    val leftOut: Boolean = question.leftOut
+}
 
 /** Where [games] of the added and moved games were sent: [status], the server's name. */
 @JsExport
@@ -52,12 +94,14 @@ class ImportView internal constructor(
     val status: String? = state.status?.apiName
     val rows: Array<ImportRowView> =
         state.rows
-            .map { ImportRowView(it.game.toCard(), it.status?.apiName, it.kind.name, it.leavesWishlist) }
-            .toTypedArray()
+            .map { row ->
+                val imported = row.imported?.let(::ImportedGameView)
+                ImportRowView(row.game.toCard(), row.status?.apiName, row.kind.name, row.leavesWishlist, imported)
+            }.toTypedArray()
     val checking: Boolean = state.checking
 
-    /** The library could not be asked about some of the picks, so it is not known which of them are in it. */
-    val unchecked: Boolean = !state.checking && state.picks.any { it.id !in state.standings }
+    /** The library could not be asked about some of the games, so it is not known which of them are in it. */
+    val unchecked: Boolean = !state.checking && state.rows.any { it.game.id !in state.standings }
     val held: Int = state.held
     val newGames: Int = state.newGames
     val overBy: Int = state.overBy
@@ -81,6 +125,18 @@ class ImportView internal constructor(
 
     /** When the day's limit allows the rest, in milliseconds since 1970. */
     val retryAt: Double? = state.retryAt?.toEpochMilliseconds()?.toDouble()
+
+    /** Grows when the draft is replaced, so that the page lets go of the file or text it keeps. */
+    val draft: Int = state.draft
+    val canMatch: Boolean = state.canMatch
+    val looking: Boolean = state.looking
+    val waiting: Boolean = state.waiting
+    val asked: Int = state.asked
+    val asks: Int = state.asks
+    val questions: Array<ImportQuestionView> = state.questions.map(::ImportQuestionView).toTypedArray()
+    val repeated: Int = state.repeated
+    val updated: Int = state.updated
+    val replacing: Boolean = state.replacing
 }
 
 private fun List<GameCardModel>.toCards(): Array<GameCard> = map(GameCardModel::toCard).toTypedArray()

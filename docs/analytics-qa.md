@@ -35,7 +35,8 @@ node webApp/src/e2eTest/analyticsCheck.mjs web.ndjson --same-as android.ndjson
 ```
 
 To check the import on staging, pick a few games by their covers and import them. Expect one `library_import` when the
-result shows, and no `library_add`.
+result shows, and no `library_add`. Then paste a short list of titles and import it. Expect one more, with
+`import_source` as `paste`, and no title in any event. An import from a file says `file`.
 
 A line is an event, `{"name":"search","parameters":{"results":"1-9"},"at":1766900000000}`, or a request to Google
 Analytics, `{"url":"…/g/collect?…","body":"…","at":1766900000000}`. `at` is the time in milliseconds, and repeats are found

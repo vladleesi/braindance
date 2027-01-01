@@ -13,7 +13,7 @@ import dev.vladleesi.braindanceapp.data.auth.SessionManager
 import dev.vladleesi.braindanceapp.data.games.GameItem
 import dev.vladleesi.braindanceapp.data.games.GamesRemote
 import dev.vladleesi.braindanceapp.data.library.GameStanding
-import dev.vladleesi.braindanceapp.data.library.ImportRecord
+import dev.vladleesi.braindanceapp.data.library.ImportLimits
 import dev.vladleesi.braindanceapp.data.library.ImportRequest
 import dev.vladleesi.braindanceapp.data.library.ImportRow
 import dev.vladleesi.braindanceapp.data.library.ImportRowResult
@@ -22,7 +22,6 @@ import dev.vladleesi.braindanceapp.data.library.LibraryException
 import dev.vladleesi.braindanceapp.data.library.LibraryProblem
 import dev.vladleesi.braindanceapp.data.library.LibraryRemote
 import dev.vladleesi.braindanceapp.data.library.LibraryStatus
-import dev.vladleesi.braindanceapp.data.library.LibrarySummary
 import dev.vladleesi.braindanceapp.data.library.RemoteLibraryRepository
 import dev.vladleesi.braindanceapp.data.profile.ProfileException
 import dev.vladleesi.braindanceapp.data.profile.ProfileRemote
@@ -44,6 +43,7 @@ import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
+import kotlin.time.TimeSource
 import kotlin.uuid.Uuid
 
 /** The routes an import reads and writes. */
@@ -73,22 +73,33 @@ class ImportViewModel(
     private val remotes: ImportRemotes,
     /** This page's own search, so that the one in the header keeps its text. */
     val search: GameSearchViewModel,
-    private val sessions: SessionManager,
+    internal val sessions: SessionManager,
     private val analytics: Analytics,
-    private val clock: Clock = Clock.System,
+    internal val clock: Clock = Clock.System,
+    /** Measures how long a look-up waits for its turn. */
+    internal val time: TimeSource = TimeSource.Monotonic,
 ) : ScreenViewModel(),
     SessionEndListener,
     AccountLeftListener {
     private val saver = ImportSaver(remotes.library)
-    private var draft = Draft(userId = null)
+    internal var draft = ImportDraft(userId = null)
+        private set
+
+    /** What only a file or a pasted list does on its way to the review. */
+    val listSteps = ImportListSteps(this, remotes.library)
+
+    /** Grows with every draft. */
+    private var drafts = 0
+    internal var canMatch = false
+        private set
 
     /** Grows with every run that starts and every run that is ended. */
-    private var runs = 0
+    internal var runs = 0
 
     /** Grows with every review, so an older one does not end the newer one's reading. */
     private var reviews = 0
 
-    private var closed = false
+    internal var closed = false
     private var checking = false
     private val standings = HashMap<Int, GameStanding>()
     private val popular = HashMap<ImportPlatform, List<GameCardModel>>()
@@ -120,7 +131,7 @@ class ImportViewModel(
             ImportStep.Pick, ImportStep.Where -> readStandings(tiles())
             ImportStep.Review -> {
                 checkReview()
-                readStandings(tiles() - draft.picks.keys)
+                readStandings(tiles() - draft.games.keys)
             }
             else -> Unit
         }
@@ -138,7 +149,7 @@ class ImportViewModel(
         // A run the player had stopped stays stopped.
         if (saving && draft.stopped.isCompleted) endAsStopped()
         standings.clear()
-        draft.review = Review()
+        draft.review = ImportReviewRead()
         search.forget()
         publish()
     }
@@ -157,7 +168,8 @@ class ImportViewModel(
 
     private fun replaceDraft(userId: String?) {
         endRun()
-        draft = Draft(userId)
+        drafts += 1
+        draft = ImportDraft(userId)
         standings.clear()
         closed = false
         checking = false
@@ -167,6 +179,7 @@ class ImportViewModel(
     /** Ends the run without waiting for it. A batch that is on its way may still be saved. */
     private fun endRun() {
         runs += 1
+        draft.stopLooking(ImportStopReason.SignedOut)
         draft.uncertain += draft.sending
         draft.sending = emptyList()
         if (draft.step == ImportStep.Saving) {
@@ -180,15 +193,19 @@ class ImportViewModel(
         val current = draft
         val key = sessions.sessionKey()
         viewModelScope.launch {
+            var limits: ImportLimits? = null
             val open =
                 try {
-                    remotes.library.imports().open
+                    val info = remotes.library.imports()
+                    limits = info.limits
+                    info.open
                 } catch (error: LibraryException) {
                     // A server without the route has no imports. Any other failure is met again at Import.
                     error.problem !is LibraryProblem.NotFound
                 }
             if (current === draft && key == sessions.sessionKey() && draft.step != ImportStep.Saving) {
                 closed = !open
+                if (limits != null) canMatch = limits.canMatch
                 publish()
             }
         }
@@ -252,8 +269,15 @@ class ImportViewModel(
             ImportStep.Pick -> if (draft.picks.isNotEmpty()) draft.step = ImportStep.Where
             ImportStep.Where ->
                 if (draft.status != null) {
+                    draft.startFrom(null)
                     draft.step = ImportStep.Review
                     checkReview()
+                }
+            ImportStep.Match -> review()
+            ImportStep.LookingUp ->
+                if (!draft.looking) {
+                    draft.imports.giveUpAsking()
+                    listSteps.showWhatWasFound()
                 }
             else -> Unit
         }
@@ -264,8 +288,19 @@ class ImportViewModel(
         draft.step =
             when (draft.step) {
                 ImportStep.Pick -> ImportStep.Platform
+                ImportStep.File, ImportStep.Paste -> draft.openedFrom
                 ImportStep.Where -> ImportStep.Pick
-                ImportStep.Review -> ImportStep.Where
+                ImportStep.Questions -> draft.entry
+                ImportStep.LookingUp, ImportStep.Match -> {
+                    endLookUp()
+                    ImportStep.Questions
+                }
+                ImportStep.Review ->
+                    when {
+                        draft.source == null -> ImportStep.Where
+                        draft.imports.questions().isEmpty() -> ImportStep.Questions
+                        else -> ImportStep.Match
+                    }
                 else -> return
             }
         publish()
@@ -276,6 +311,38 @@ class ImportViewModel(
         if (draft.step != ImportStep.Where) return
         draft.status = status
         publish()
+    }
+
+    internal fun endLookUp() {
+        runs += 1
+        draft.stopLooking(reason = null)
+    }
+
+    /** Joins the rows that have a game, and shows them in the review. */
+    internal fun review() {
+        joinRows()
+        draft.step = ImportStep.Review
+        if (draft.imported.isEmpty()) draft.review = ImportReviewRead() else checkReview()
+    }
+
+    /** A title of the review got another game: only where that one stands is read. */
+    internal fun reviewChanged() {
+        val before = draft.imported.keys.toHashSet()
+        joinRows()
+        when {
+            // The check that is running reads it too.
+            checking -> Unit
+            // A review without a game has read nothing yet.
+            before.isEmpty() -> checkReview()
+            else -> checkAdded(before)
+        }
+    }
+
+    private fun joinRows() {
+        endLookUp()
+        draft.imported.clear()
+        draft.imports.games().associateByTo(draft.imported) { it.game.id }
+        draft.changes.keys.retainAll(draft.imported.keys)
     }
 
     // Review
@@ -305,23 +372,59 @@ class ImportViewModel(
         val key = sessions.sessionKey()
         val number = ++reviews
         checking = true
-        standings.keys.removeAll(current.picks.keys)
-        current.review = Review()
+        val games = current.games.keys.toList()
+        standings.keys.removeAll(games.toSet())
+        current.review = ImportReviewRead()
         publish()
         val isCurrent = { number == reviews && current === draft && key == sessions.sessionKey() }
         viewModelScope.launch {
+            val asked = HashSet<Int>()
             val review =
                 coroutineScope {
-                    val found = async { fetchStandings(current.picks.keys.toList(), isCurrent) }
+                    val found = async { readGames(current, asked, isCurrent) }
                     val audiences = async { readAudiences() }
                     library.refreshSummary()
-                    Review(found.await(), library.memory.value.summary, audiences.await())
+                    val seen = audiences.await()
+                    // A title may have got another game while the profile or the summary were still on their way.
+                    val standing = found.await() + readGames(current, asked, isCurrent)
+                    ImportReviewRead(standing, library.memory.value.summary, seen)
                 }
             if (!isCurrent()) return@launch
             current.review = review
             checking = false
             publish()
         }
+    }
+
+    /** Adds to the review where the games stand that it did not hold [before]. */
+    private fun checkAdded(before: MutableSet<Int>) {
+        val current = draft
+        val key = sessions.sessionKey()
+        val number = reviews
+        val isCurrent = { number == reviews && current === draft && key == sessions.sessionKey() }
+        checking = true
+        viewModelScope.launch {
+            val found = readGames(current, before, isCurrent)
+            if (!isCurrent()) return@launch
+            current.review.standings += found
+            checking = false
+            publish()
+        }
+    }
+
+    /** Reads where the games of the review stand that are not in [asked], also of those it gets while reading. */
+    private suspend fun readGames(
+        current: ImportDraft,
+        asked: MutableSet<Int>,
+        isCurrent: () -> Boolean,
+    ): Map<Int, GameStanding> {
+        val read = HashMap<Int, GameStanding>()
+        while (isCurrent()) {
+            val next = current.games.keys.filter(asked::add)
+            if (next.isEmpty()) break
+            read += fetchStandings(next, isCurrent)
+        }
+        return read
     }
 
     /** A read for the picker, dropped once a newer review has read. */
@@ -375,56 +478,22 @@ class ImportViewModel(
         return audience(mine.showGames) to audience(mine.showWishlist)
     }
 
-    private fun rows(): List<ImportReviewRow> {
-        val answer = draft.status ?: return emptyList()
-        // A review that could not check every pick asks for no move.
-        val checkedAll = draft.picks.keys.all { it in draft.review.standings }
-        return draft.picks.values.map { game ->
-            val changed = draft.changes[game.id]
-            val status = changed ?: answer
-            val standing = draft.review.standings[game.id]
-            val onWishlist = standing == GameStanding.OnWishlist
-            val kind =
-                when {
-                    game.id in draft.changes && changed == null -> ImportRowKind.LeftOut
-                    standing is GameStanding.InCollection -> ImportRowKind.Owned
-                    onWishlist && status == LibraryStatus.Wishlist -> ImportRowKind.Owned
-                    else -> ImportRowKind.Add
-                }
-            ImportReviewRow(
-                game = game,
-                status = if (standing is GameStanding.InCollection) standing.status else status,
-                kind = kind,
-                leavesWishlist = checkedAll && onWishlist && kind == ImportRowKind.Add,
-            )
-        }
-    }
-
-    /** How many games of [rows] the library does not hold yet. One on the wishlist is in it already. */
-    private fun newGames(rows: List<ImportReviewRow>): Int =
-        rows.count { it.kind == ImportRowKind.Add && draft.review.standings[it.game.id] != GameStanding.OnWishlist }
-
-    private fun overBy(rows: List<ImportReviewRow>): Int {
-        val room = draft.review.cap ?: return 0
-        val new = newGames(rows)
-        return if (new == 0) 0 else (draft.review.held + new - room).coerceAtLeast(0)
-    }
-
     // Saving
 
     /** Saves the games the review shows as new. */
     fun startImport() {
         if (draft.step != ImportStep.Review || checking) return
-        val rows = rows()
-        val adding = rows.filter { it.kind == ImportRowKind.Add }
-        if (adding.isEmpty() || overBy(rows) > 0) return
-        draft.rows =
-            adding.mapNotNull { row ->
-                // Only a game already in the collection can be without a status, and none of these is in it.
-                val status = row.status ?: return@mapNotNull null
-                ImportRow(row.game.id.toLong(), status.apiName, fromWishlist = true.takeIf { row.leavesWishlist })
+        val rows = draft.reviewRows()
+        // Kept for the whole run, as what the review read may be gone before the last batch.
+        draft.replacing = draft.writesOver()
+        val sending =
+            rows.filter {
+                it.kind == ImportRowKind.Add ||
+                    (draft.replacing && it.kind == ImportRowKind.Owned && it.imported?.bringsSomething == true)
             }
-        draft.owned = rows.count { it.kind == ImportRowKind.Owned }
+        if (sending.isEmpty() || draft.overBy(rows) > 0) return
+        draft.rows = sending.mapNotNull(draft::toImportRow)
+        draft.owned = rows.count { it.kind == ImportRowKind.Owned && it !in sending }
         draft.results.clear()
         draft.lostEarlier.clear()
         draft.foundCounted.clear()
@@ -487,7 +556,7 @@ class ImportViewModel(
     }
 
     private suspend fun save(
-        current: Draft,
+        current: ImportDraft,
         isCurrent: () -> Boolean,
     ) {
         val info =
@@ -497,14 +566,7 @@ class ImportViewModel(
                 if (isCurrent()) {
                     // Nothing was sent, so a run the player has stopped is over, whatever this answer was.
                     if (current.stopped.isCompleted) return endAsStopped()
-                    stopAt(
-                        when (error.problem) {
-                            LibraryProblem.Network -> ImportStopReason.Connection
-                            LibraryProblem.SessionEnded -> ImportStopReason.SignedOut
-                            is LibraryProblem.NotFound -> ImportStopReason.Off
-                            else -> ImportStopReason.Other
-                        },
-                    )
+                    stopAt(error.problem.toStopReason())
                 }
                 return
             }
@@ -514,12 +576,18 @@ class ImportViewModel(
         closed = false
         useImport(info)
         val pending = current.unanswered()
-        for (batch in pending.chunked(info.limits.rowsPerRequest.coerceIn(1, ROWS_PER_REQUEST))) {
+        for (batch in importBatches(pending, info.limits.rowsPerRequest.coerceIn(1, ROWS_PER_REQUEST))) {
             if (current.stopped.isCompleted) break
             current.sending = batch.map { it.igdbGameId.toInt() }
             val lostBefore = current.sending.filterTo(HashSet()) { it in current.uncertain }
             val request =
-                ImportRequest(checkNotNull(current.importId), checkNotNull(current.startedAt), SOURCE, MODE, batch)
+                ImportRequest(
+                    importId = checkNotNull(current.importId),
+                    startedAt = checkNotNull(current.startedAt),
+                    source = current.source ?: SOURCE,
+                    mode = if (current.replacing && current.source != null) MODE_REPLACE else MODE,
+                    games = batch,
+                )
             val games = batch.map { it.igdbGameId }
             val onItsWay = library.importStarted(games)
             val end =
@@ -563,7 +631,7 @@ class ImportViewModel(
      * answers that were [lostBefore] this batch went.
      */
     private fun settle(
-        current: Draft,
+        current: ImportDraft,
         batch: List<ImportRow>,
         end: BatchEnd,
         lostBefore: Set<Int>,
@@ -603,12 +671,12 @@ class ImportViewModel(
         if (reason == ImportStopReason.NewImport) draft.spent = true
         if (reason == ImportStopReason.Off) closed = true
         publish()
-        val userId = draft.userId
-        if (reason == ImportStopReason.SignedOut &&
-            userId != null
-        ) {
-            viewModelScope.launch { sessions.endSessionOf(userId) }
-        }
+        endSessionAt(reason)
+    }
+
+    internal fun endSessionAt(reason: ImportStopReason) {
+        val userId = draft.userId ?: return
+        if (reason == ImportStopReason.SignedOut) viewModelScope.launch { sessions.endSessionOf(userId) }
     }
 
     /** A game put off may still be tried, and the count is sent once, so it waits for that. */
@@ -627,7 +695,7 @@ class ImportViewModel(
         if (draft.counted || changed == 0) return
         draft.counted = true
         draft.foundCounted += found
-        analytics.track(AnalyticsEvent.LibraryImport(SOURCE, changed))
+        analytics.track(AnalyticsEvent.LibraryImport(draft.source ?: SOURCE, changed))
     }
 
     // State
@@ -636,13 +704,13 @@ class ImportViewModel(
     fun warnsBeforeClosing(): Boolean {
         if (draft.step == ImportStep.Saving) return true
         val gate = gate()
-        return (gate == null || gate == ImportGate.Closed) && draft.step != ImportStep.Done && draft.picks.isNotEmpty()
+        return (gate == null || gate == ImportGate.Closed) && draft.step != ImportStep.Done && draft.hasChoices
     }
 
     /** Whether picks wait, hidden, for their player to sign in again. */
     fun keepsHiddenPicks(): Boolean = gate() == ImportGate.SignedOut && draft.step != ImportStep.Done
 
-    private fun publish() {
+    internal fun publish() {
         mutableState.value = snapshot()
     }
 
@@ -650,8 +718,7 @@ class ImportViewModel(
         val account = library.account.value
         return when {
             account == AuthState.Unknown -> ImportGate.Loading
-            account !is AuthState.SignedIn ->
-                if (draft.picks.isEmpty()) ImportGate.Guest else ImportGate.SignedOut
+            account !is AuthState.SignedIn -> if (draft.hasChoices) ImportGate.SignedOut else ImportGate.Guest
             closed -> ImportGate.Closed
             else -> null
         }
@@ -661,8 +728,12 @@ class ImportViewModel(
         val gate = gate()
         // Closed imports hide nothing from the account that picked.
         val shown = gate == null || gate == ImportGate.Closed
-        val rows = if (shown) rows() else emptyList()
+        val rows = if (shown) draft.reviewRows() else emptyList()
         val picked = if (shown) draft.picks else emptyMap()
+        val games = if (shown) draft.games else emptyMap()
+        val isLooking = draft.step == ImportStep.LookingUp
+        val (asked, asks) = if (shown && isLooking) draft.imports.progress() else 0 to 0
+        val showsQuestions = shown && (draft.step == ImportStep.Match || draft.step == ImportStep.Review)
         val results = draft.results.values
         val foundAgain = draft.foundAgain().size
         val unchanged = results.count { it.result == "unchanged" } - foundAgain
@@ -686,114 +757,45 @@ class ImportViewModel(
             rows = rows,
             checking = checking,
             held = draft.review.held,
-            newGames = newGames(rows),
-            overBy = overBy(rows),
+            newGames = draft.newGames(rows),
+            overBy = draft.overBy(rows),
             collectionAudience = draft.review.collectionAudience,
             wishlistAudience = draft.review.wishlistAudience,
             total = draft.rows.size - notImported,
             saved = draft.rows.count { it.igdbGameId.toInt() in draft.results },
             imported = results.count { it.changedLibrary },
-            places = if (shown) places() else emptyList(),
+            places = if (shown) draft.places() else emptyList(),
             unchanged = unchanged,
             foundAgain = foundAgain,
             already = draft.owned + unchanged,
             failed =
                 results.mapNotNull { row ->
                     if (row.result != DEFERRED && row.result != "rejected") return@mapNotNull null
-                    val game = picked[row.igdbGameId.toInt()] ?: return@mapNotNull null
+                    val game = games[row.igdbGameId.toInt()] ?: return@mapNotNull null
                     ImportFailedRow(game, if (row.result == DEFERRED) null else row.code ?: row.result)
                 },
-            unsure = draft.uncertain.mapNotNull { picked[it] },
+            unsure = draft.uncertain.mapNotNull { games[it] },
             unsureCount = draft.uncertain.size,
             notImported = notImported,
             stop = draft.stop,
             retryAt = draft.retryAt,
+            draft = drafts,
+            canMatch = canMatch,
+            looking = draft.looking,
+            waiting = draft.waiting,
+            asked = asked,
+            asks = asks,
+            questions = if (showsQuestions) draft.imports.questions() else emptyList(),
+            repeated = if (showsQuestions) draft.imports.repeated else 0,
+            replacing = draft.writesOver(),
+            updated = results.count { it.result == "updated" },
         )
-    }
-
-    /**
-     * The destinations of the games added or moved, as they were sent. An updated game keeps its status, so it has
-     * none.
-     */
-    private fun places(): List<ImportPlace> {
-        val sentTo = draft.rows.associate { it.igdbGameId to it.status }
-        return draft.results.values
-            .filter { it.result == "added" || it.result == "moved" }
-            .mapNotNull { sentTo[it.igdbGameId] }
-            .groupingBy { it }
-            .eachCount()
-            .map { (status, games) -> ImportPlace(status, games) }
-    }
-
-    /** What one review read about the account: where the picks stand, its games, its room, and who sees them. */
-    private class Review(
-        val standings: Map<Int, GameStanding> = emptyMap(),
-        summary: LibrarySummary? = null,
-        audiences: Pair<ImportAudience, ImportAudience>? = null,
-    ) {
-        val held = summary?.let { it.collectionTotal + it.wishlistCount } ?: 0
-        val cap = summary?.caps?.games
-        val collectionAudience = audiences?.first ?: ImportAudience.Unknown
-        val wishlistAudience = audiences?.second ?: ImportAudience.Unknown
-    }
-
-    private class Draft(
-        val userId: String?,
-    ) {
-        var step = ImportStep.Platform
-        var platform: ImportPlatform? = null
-        val picks = LinkedHashMap<Int, GameCardModel>()
-        var status: LibraryStatus? = null
-
-        /** What the last review read, or nothing while one is reading. */
-        var review = Review()
-
-        /** The games of the review with their own status, or null for one left out. */
-        val changes = HashMap<Int, LibraryStatus?>()
-
-        /** The games of the last press of Import, and how many the review left out as already owned. */
-        var rows = emptyList<ImportRow>()
-        var owned = 0
-        var importId: String? = null
-        var startedAt: String? = null
-
-        /** Whether the server takes no more games for [importId]. */
-        var spent = false
-        var record: ImportRecord? = null
-        var counted = false
-        val results = LinkedHashMap<Int, ImportRowResult>()
-        val uncertain = LinkedHashSet<Int>()
-
-        /** The games whose answer was lost under an import ID that was replaced, and those of them already counted. */
-        val lostEarlier = HashSet<Int>()
-        val foundCounted = HashSet<Int>()
-
-        /** The games a stop gave up, which no later press sends. */
-        val givenUp = HashSet<Int>()
-
-        /** The games of the batch that is on its way. */
-        var sending = emptyList<Int>()
-
-        /** Completes when the player stops the run. */
-        var stopped = CompletableDeferred<Unit>()
-        var stop: ImportStopReason? = null
-        var retryAt: Instant? = null
-
-        /** Games of [lostEarlier] that the server has since found in the library. */
-        fun foundAgain(): List<Int> =
-            lostEarlier.filter { results[it]?.let { row -> row.result == "unchanged" && row.status != null } == true }
-
-        fun unanswered(): List<ImportRow> =
-            rows.filter { it.igdbGameId.toInt().let { id -> id !in results && id !in givenUp } }
-
-        fun giveUpTheRest() {
-            givenUp += unanswered().map { it.igdbGameId.toInt() }
-        }
     }
 
     private companion object {
         const val SOURCE = "picks"
         const val MODE = "fill"
+        const val MODE_REPLACE = "replace"
         const val DEFERRED = "deferred"
         const val ROWS_PER_REQUEST = 100
         const val STANDINGS_PER_REQUEST = 100

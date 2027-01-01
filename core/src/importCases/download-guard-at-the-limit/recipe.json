@@ -1,0 +1,17 @@
+{
+    "input": "input.csv",
+    "parts": [
+        [
+            "\ufefftitle,notes,Why it was left out\r\nX,\"",
+            1
+        ],
+        [
+            " ",
+            9996
+        ],
+        [
+            "a;'=1\",Not found\r\n",
+            1
+        ]
+    ]
+}

@@ -17,10 +17,15 @@ object LogDates {
         finishedOn: String?,
         today: LocalDate,
     ): LogProblem? {
-        val days = earliest..today
-        val start = startedOn?.let { day -> parseDay(day)?.takeIf { it in days } ?: return LogProblem.StartOutOfRange }
+        // Comparisons, not a range of days: a range costs too much to build for each of a file's thousands of rows.
+        val start =
+            startedOn?.let { day ->
+                parseDay(day)?.takeIf { it >= earliest && it <= today } ?: return LogProblem.StartOutOfRange
+            }
         val finish =
-            finishedOn?.let { day -> parseDay(day)?.takeIf { it in days } ?: return LogProblem.FinishOutOfRange }
+            finishedOn?.let { day ->
+                parseDay(day)?.takeIf { it >= earliest && it <= today } ?: return LogProblem.FinishOutOfRange
+            }
         return LogProblem.FinishBeforeStart.takeIf { start != null && finish != null && finish < start }
     }
 }

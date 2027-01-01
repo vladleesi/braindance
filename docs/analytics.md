@@ -85,7 +85,7 @@ its events would hold raw addresses and would count some actions twice.
 | `method` of `share` | `sheet`, `copy`, `email`, `x`, `bluesky`, `reddit` |
 | `results` | `0`, `1-9`, `10+` |
 | `status` | `playing`, `completed`, `backlog`, `paused`, `dropped`, `wishlist` |
-| `import_source` | `picks` (chosen by their covers) |
+| `import_source` | `picks` (chosen by their covers), `paste` (a pasted list of titles), `file` (a CSV or JSON file) |
 | `games` | `1-9`, `10-99`, `100-999`, `1000+` |
 | `content_type` of `share` | `game`, `giveaway`, `event`, `games` (a full list, such as Popular), `events`, `list`, `profile` |
 | `content_type` of `make_public` | `profile`, `list` |

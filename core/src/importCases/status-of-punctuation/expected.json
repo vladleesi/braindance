@@ -1,0 +1,161 @@
+{
+    "opened": {
+        "choices": {
+            "firstRowIsNames": true,
+            "uses": [
+                "title",
+                "status"
+            ],
+            "statusOfAll": null,
+            "played": null,
+            "words": [
+                [
+                    "done",
+                    "completed"
+                ],
+                [
+                    "-",
+                    null
+                ],
+                [
+                    "--",
+                    null
+                ]
+            ],
+            "otherWords": null,
+            "stores": [],
+            "bestScore": null,
+            "dateOrder": null,
+            "unit": null,
+            "longNotes": null
+        },
+        "questions": [
+            {
+                "kind": "word",
+                "word": "-",
+                "rows": 1,
+                "examples": [
+                    "B"
+                ],
+                "answered": false
+            },
+            {
+                "kind": "word",
+                "word": "--",
+                "rows": 1,
+                "examples": [
+                    "C"
+                ],
+                "answered": false
+            }
+        ]
+    },
+    "summary": {
+        "format": "csv",
+        "rows": 3,
+        "columns": [
+            {
+                "name": "title",
+                "examples": [
+                    "A",
+                    "B",
+                    "C"
+                ]
+            },
+            {
+                "name": "status",
+                "examples": [
+                    "done",
+                    "-",
+                    "--"
+                ]
+            }
+        ],
+        "repeatedLines": 0,
+        "commaTitles": null
+    },
+    "choices": {
+        "firstRowIsNames": true,
+        "uses": [
+            "title",
+            "status"
+        ],
+        "statusOfAll": null,
+        "played": null,
+        "words": [
+            [
+                "done",
+                "completed"
+            ],
+            [
+                "-",
+                "backlog"
+            ],
+            [
+                "--",
+                "dropped"
+            ]
+        ],
+        "otherWords": null,
+        "stores": [],
+        "bestScore": null,
+        "dateOrder": null,
+        "unit": null,
+        "longNotes": null
+    },
+    "rows": [
+        {
+            "row": 2,
+            "title": "A",
+            "gameId": null,
+            "status": "completed",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 3,
+            "title": "B",
+            "gameId": null,
+            "status": "backlog",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 4,
+            "title": "C",
+            "gameId": null,
+            "status": "dropped",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        }
+    ],
+    "leftOut": [],
+    "changed": []
+}

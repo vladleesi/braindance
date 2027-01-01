@@ -5,7 +5,10 @@ import { useApp } from "../../bridge/AppContext";
 import { PageHeading } from "../../router/PageHeading";
 import { Button, ButtonLink } from "../ui/Button";
 import { Mascot } from "../ui/Mascot";
+import { fileStrings } from "./fileStrings";
 import { importStrings as words } from "./importStrings";
+import { listDraft } from "./listDraft";
+import { isListed } from "./lostTitles";
 
 /** The games going into the library, batch by batch. */
 export function ImportSaving({ view }: { view: ImportView }) {
@@ -51,6 +54,7 @@ export function ImportStopped({
           : view.stop === "Connection"
             ? words.connectionTitle
             : words.stoppedTitle;
+    const listStays = listDraft(holder).source === "file" ? fileStrings.review.listStays : words.review.listStays;
     return (
         <div className="bd-import-card">
             <Mascot pose="error" size={112} />
@@ -58,7 +62,7 @@ export function ImportStopped({
             <div role="alert">
                 <p>{nothingSaved ? unsaved(view) : words.stopped(view)}</p>
                 {dayLimit && view.retryAt != null && <p>{words.saveAfter(view.retryAt)}</p>}
-                {dayLimit && <p>{words.picksStay}</p>}
+                {dayLimit && <p>{isListed(view) ? listStays : words.picksStay}</p>}
             </div>
             <div className="bd-import-card__actions">
                 {/* The day's limit lets nothing more in today, so the way on is the library. */}

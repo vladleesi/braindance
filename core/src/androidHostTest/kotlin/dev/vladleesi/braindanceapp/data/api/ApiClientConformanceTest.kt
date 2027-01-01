@@ -11,6 +11,7 @@ import dev.vladleesi.braindanceapp.data.auth.RefreshOutcome
 import dev.vladleesi.braindanceapp.data.auth.SignInResponse
 import dev.vladleesi.braindanceapp.data.games.GamesRemote
 import dev.vladleesi.braindanceapp.data.giveaways.GamerPowerRemote
+import dev.vladleesi.braindanceapp.data.library.ImportMatchRow
 import dev.vladleesi.braindanceapp.data.library.ImportRequest
 import dev.vladleesi.braindanceapp.data.library.ImportRow
 import dev.vladleesi.braindanceapp.data.library.LibraryEntryChange
@@ -146,6 +147,8 @@ class ApiClientConformanceTest {
             "librarySync" to { library.sync(SYNC_CHANGES) },
             "libraryImports" to { library.imports() },
             "saveImportedGames" to { library.saveImport(IMPORT_REQUEST) },
+            "matchImportRows" to { library.matchImport(MATCH_ROWS) },
+            "undoImport" to { library.undoImport(LIST_ID) },
             "gameStandings" to { library.standings(listOf(GAME_ID.toLong())) },
             "popularByPlatform" to { games.popularByPlatform("switch") },
             "libraryEntry" to { library.entry(GAME_ID.toLong()) },
@@ -393,6 +396,8 @@ class ApiClientConformanceTest {
                 mode = "fill",
                 games = listOf(ImportRow(GAME_ID.toLong(), "completed", fromWishlist = true)),
             )
+        val MATCH_ROWS =
+            listOf(ImportMatchRow(igdbGameId = GAME_ID.toLong(), title = "Sample"), ImportMatchRow(title = "Sample"))
         val CREDENTIAL: JsonObject =
             JsonObject(
                 mapOf(

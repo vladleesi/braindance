@@ -298,6 +298,18 @@ export function GamePicker({ holder, view }: { holder: ImportHolder; view: Impor
                     results()
                 )}
             </div>
+            {view.canMatch && (
+                <section className="bd-import-faster">
+                    <h2 className="bd-import-subtitle">{words.fasterTitle}</h2>
+                    <button type="button" className="bd-import-way" onClick={() => holder.openSource("Paste")}>
+                        <span className="bd-import-way__text">
+                            <span className="bd-import-way__name">{words.pasteWay}</span>
+                            <span className="bd-import-way__body">{words.pasteWayBody}</span>
+                        </span>
+                        <Icon name="chevronRight" size={18} strokeWidth={2} />
+                    </button>
+                </section>
+            )}
             <ImportBar
                 status={
                     missing ? (

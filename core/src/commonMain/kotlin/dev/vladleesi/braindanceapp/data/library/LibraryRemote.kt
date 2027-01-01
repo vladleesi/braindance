@@ -153,6 +153,29 @@ class LibraryRemote(
             }
         }.read()
 
+    /**
+     * Finds the games of [rows]. Sent once, because the request is counted against the account, and with patience,
+     * because the server may take 25 seconds.
+     */
+    suspend fun matchImport(rows: List<ImportMatchRow>): ImportMatchAnswer =
+        send {
+            httpClient.post(LibraryEndpoints.IMPORT_MATCH) {
+                retry { noRetry() }
+                timeout { requestTimeoutMillis = IMPORT_TIMEOUT.inWholeMilliseconds }
+                jsonBody(ImportMatchRequest(rows))
+            }
+        }.read()
+
+    /** Takes back part of an import. Sent again until the answer says it is done. */
+    suspend fun undoImport(importId: String): ImportUndo =
+        send {
+            httpClient.post(LibraryEndpoints.IMPORT_UNDO) {
+                retry { noRetry() }
+                timeout { requestTimeoutMillis = IMPORT_TIMEOUT.inWholeMilliseconds }
+                jsonBody(ImportUndoRequest(importId))
+            }
+        }.read()
+
     /** Which of [ids], 100 at most, are in the library. It only reads. */
     suspend fun standings(ids: List<Long>): StandingsAnswer =
         send { httpClient.post(LibraryEndpoints.STANDINGS) { jsonBody(StandingsRequest(ids)) } }.read()

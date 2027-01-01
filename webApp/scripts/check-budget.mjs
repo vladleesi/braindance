@@ -29,8 +29,10 @@ const LIMITS = {
     // approval: the import's handling of what overlaps it and of what its result can claim took it to just over 563 KB.
     // Raised to 565 KB on 2026-12-30, with the owner's approval: the import page's shared code together with the shared
     // tab head took it to 564.1 KB. Raised to 577 KB on 2026-12-30, with the owner's approval of at most 580 KB for the
-    // import and the game log together: the log's shared rules, view model and facade took it to 576.2 KB.
-    initial: 577 * KB,
+    // import and the game log together: the log's shared rules, view model and facade took it to 576.2 KB. Raised to
+    // 588 KB on 2026-12-31, with the owner's approval of at most 588 KB for the pasted list: its look-up, questions and
+    // review in Kotlin took it to 587.0 KB.
+    initial: 588 * KB,
     initialTarget: 400 * KB,
     // P2: the Kotlin part of the bundle. Raised from 350 KB to 390 KB for the 0.40.0 library, with the owner's
     // approval: after trimming, the chunk measured 384.0 KB (347.7 KB without the library), so the excess of 34.0 KB was
@@ -45,13 +47,20 @@ const LIMITS = {
     // Raised to 423 KB on 2026-12-30, with the owner's approval: taking only the overview's validator for a change,
     // reading the counts again after one and telling each batch of an import apart took it to 422.2 KB. Raised to 435 KB
     // on 2026-12-30, with the owner's approval of at most 439 KB for the import and the game log together: the log's
-    // shared rules, view model and facade took it to 434.5 KB.
-    kotlin: 435 * KB,
+    // shared rules, view model and facade took it to 434.5 KB. Raised to 446 KB on 2026-12-31, with the owner's
+    // approval of at most 446 KB for the pasted list: its look-up, questions and review took it to 445.3 KB.
+    kotlin: 446 * KB,
     // P3: each page chunk loaded later, and all CSS. CSS raised from 40 KB to 42 KB on 2026-12-30, with the owner's
     // approval of at most 44 KB for the game log and what is left of the import: the log's line and editor took it to
-    // 41.4 KB.
+    // 41.4 KB. Raised to 43 KB on 2026-12-31, within that approval: the questions of a file and how it was read took
+    // it to 42.2 KB.
     lazyChunk: 50 * KB,
-    css: 42 * KB,
+    css: 43 * KB,
+    // The reader of an imported file or list, a worker the import page starts. No import() names it, so it is looked
+    // for by name. Added on 2026-12-31 with the first page that starts it, when it measured 11.6 KB. Raised to 13 KB
+    // on 2026-12-31: telling apart what it cannot read exactly took it to 12.4 KB. It loads only when a list or a file
+    // is read.
+    worker: 13 * KB,
     // P4: the four self-hosted Poppins weights, about 7.8 KB each.
     fontCount: 4,
     fontFile: 12 * KB,
@@ -144,6 +153,9 @@ for (const root of [...lazyRoots].sort()) {
     lazy.push({ root, added, size });
     measure("lazy", root);
 }
+const workers = assets.filter((name) => /^reader\.worker-.*\.js$/.test(name)).map((name) => `assets/${name}`);
+if (workers.length !== 1) failures.push(`expected one reader worker, found ${workers.length}`);
+const workerGzip = workers.reduce((sum, file) => sum + measure("worker", file).gzip, 0);
 const cssFiles = assets.filter((name) => name.endsWith(".css")).map((name) => `assets/${name}`);
 const cssGzip = cssFiles.reduce((sum, file) => sum + gzip(file), 0);
 
@@ -312,6 +324,7 @@ for (const chunk of lazy) {
         `P3 page chunk ${chunk.root}: ${kb(chunk.size)} with ${chunk.added.length} file(s) (limit ${kb(LIMITS.lazyChunk)})`,
     );
 }
+console.log(`P3 reader worker: ${kb(workerGzip)} (limit ${kb(LIMITS.worker)})`);
 console.log(`P3 all CSS: ${kb(cssGzip)} (limit ${kb(LIMITS.css)})`);
 for (const entry of pageCode) {
     console.log(`P5 page code ${entry.name}: ${kb(entry.size)} with ${entry.files.length} file(s) preloaded`);
@@ -323,6 +336,7 @@ for (const chunk of lazy) {
     if (chunk.size > LIMITS.lazyChunk)
         failures.push(`P3: ${chunk.root} adds ${kb(chunk.size)}, over ${kb(LIMITS.lazyChunk)}`);
 }
+if (workerGzip > LIMITS.worker) failures.push(`P3: the worker ${kb(workerGzip)} is over ${kb(LIMITS.worker)}`);
 if (cssGzip > LIMITS.css) failures.push(`P3: CSS ${kb(cssGzip)} is over ${kb(LIMITS.css)}`);
 if (!existsSync(join(dist, "assets"))) failures.push("no assets folder");
 

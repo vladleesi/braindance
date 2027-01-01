@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
-import type { ImportHolder, ImportRowView, ImportView, SearchView } from "braindance";
+import type { ImportHolder, ImportQuestionView, ImportRowView, ImportView, SearchView } from "braindance";
 import { vi } from "vitest";
 import { FakeObservable } from "./observable";
 
@@ -38,12 +38,45 @@ export function importView(changes: Partial<Record<keyof ImportView, unknown>> =
         notImported: 0,
         stop: null,
         retryAt: null,
+        draft: 0,
+        canMatch: false,
+        looking: false,
+        waiting: false,
+        asked: 0,
+        asks: 0,
+        questions: [],
+        repeated: 0,
+        updated: 0,
         ...changes,
     } as unknown as ImportView;
 }
 
 export function importRow(game: unknown, status = "completed", kind = "Add", leavesWishlist = false): ImportRowView {
-    return { game, status, kind, leavesWishlist } as unknown as ImportRowView;
+    return { game, status, kind, leavesWishlist, imported: null } as unknown as ImportRowView;
+}
+
+/** A row of a list's review, with what [imported] says of its lines. */
+export function listedRow(game: unknown, kind = "Add", imported: object = { plays: 1 }): ImportRowView {
+    return { game, status: "backlog", kind, leavesWishlist: false, imported } as unknown as ImportRowView;
+}
+
+/** A title to choose a game for, from line [row] of a list. */
+export function importQuestion(
+    row: number,
+    title: string,
+    result = "choose",
+    changes: Partial<Record<keyof ImportQuestionView, unknown>> = {},
+): ImportQuestionView {
+    return {
+        row,
+        title,
+        rows: 1,
+        result,
+        games: [],
+        choice: null,
+        leftOut: false,
+        ...changes,
+    } as unknown as ImportQuestionView;
 }
 
 export type FakeImport = ReturnType<typeof fakeImport>;
@@ -80,6 +113,18 @@ export function fakeImport(idle: SearchView) {
         leftDone: vi.fn(),
         warnsBeforeClosing: vi.fn(() => false),
         keepsHiddenPicks: vi.fn(() => false),
+        openSource: vi.fn(),
+        keepText: vi.fn(),
+        askAboutText: vi.fn(),
+        takeRows: vi.fn((_source: string, _rows: unknown[]) => true),
+        lookUpAgain: vi.fn(),
+        stopLookUp: vi.fn(),
+        choose: vi.fn(),
+        leaveRest: vi.fn(),
+        changeGame: vi.fn(),
+        gameRows: vi.fn((): number[] => []),
+        notSent: vi.fn((): number[] => []),
+        replaceExisting: vi.fn(),
     };
     const holder = { state: view, search, ...calls } as unknown as ImportHolder;
     return { holder, view, found, search, calls };

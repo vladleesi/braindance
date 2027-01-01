@@ -17,6 +17,7 @@ import io.ktor.http.content.TextContent
 import io.ktor.http.headersOf
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.delay
 import kotlinx.io.IOException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -24,6 +25,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
+import kotlin.time.Duration
 
 /** What the fake server does with one batch. Unless it says so, a batch that is not answered saves nothing. */
 internal sealed interface Batch {
@@ -59,6 +61,40 @@ internal sealed interface Batch {
     ) : Batch
 }
 
+/** What the fake server does with one request to find games. */
+internal sealed interface Lookup {
+    data object Answer : Lookup
+
+    /** Every row is answered `unavailable`. */
+    data object NoneAvailable : Lookup
+
+    data object Drop : Lookup
+
+    class Refuse(
+        val status: HttpStatusCode,
+        val code: String,
+        val retryAfter: String? = null,
+    ) : Lookup
+
+    /** Waits for [gate], then does [then]. */
+    class Hold(
+        val gate: CompletableDeferred<Unit>,
+        val then: Lookup = Answer,
+    ) : Lookup
+
+    /** Does [then] once the request has [took] this long. */
+    class Slow(
+        val took: Duration,
+        val then: Lookup,
+    ) : Lookup
+}
+
+/** One request to find games, as it arrived: each row as its game number and title. */
+internal data class SentLookup(
+    val token: String,
+    val rows: List<Pair<Long?, String?>>,
+)
+
 /** One request for a batch, as it arrived. */
 internal data class SentBatch(
     val token: String,
@@ -69,6 +105,9 @@ internal data class SentBatch(
     val ids: List<Long>,
     val statuses: List<String>,
     val fromWishlist: List<Long>,
+    /** The rows as sent, and the size of the whole request. */
+    val rows: List<JsonObject>,
+    val bytes: Int,
 )
 
 /**
@@ -81,6 +120,24 @@ internal class ImportServer {
     /** Every request's method, path and token, in order. */
     val requests = mutableListOf<String>()
     val batches = ArrayDeque<Batch>()
+
+    /**
+     * The catalogue knows `Game 7` as game 7, offers 7 and 1007 for `Twin 7`, fails once for `Flaky 7` and knows no
+     * other title. A game number is found unless it is in [unknownIds].
+     */
+    val lookups = mutableListOf<SentLookup>()
+    val lookupQueue = ArrayDeque<Lookup>()
+    val unknownIds = mutableSetOf<Long>()
+    private val failedOnce = mutableSetOf<String>()
+
+    /** Has every `Flaky` title fail once more, and nothing planned for the next requests. */
+    fun forgetLookups() {
+        failedOnce.clear()
+        lookupQueue.clear()
+    }
+
+    /** While false the server is an older one, which cannot find games. */
+    var canMatch = true
     private val libraries = mutableMapOf<String, MutableMap<Long, String>>()
 
     /** The results each import gave each game, so a repeat gets the same ones. */
@@ -149,6 +206,7 @@ internal class ImportServer {
             "v1/auth/refresh" -> error(HttpStatusCode.Unauthorized, "unauthorized")
             "v1/me/library/imports" -> imports()
             "v1/me/library/imports/games" -> save(request, token)
+            "v1/me/library/imports/match" -> match(request, token)
             "v1/me/library/standings" -> {
                 val gate = if (standingsBeforeGate-- > 0) null else standingsGate.also { standingsGate = null }
                 standings(request, token).also { gate?.await() }
@@ -253,10 +311,66 @@ internal class ImportServer {
 
     private fun MockRequestHandleScope.imports(): HttpResponseData {
         importsAnswer?.let { return error(it, "not_found") }
+        val matching = if (canMatch) ""","match_ids_per_request":100,"match_titles_per_request":50""" else ""
         return respondJson(
             """{"now":"$now","open":$open,"limits":{"rows_per_request":100,"rows_per_day":10000,""" +
-                """"imports_per_day":50},"sources":{"steam":{"available":false,"connected":false}},"recent":[]}""",
+                """"imports_per_day":50$matching},"sources":{"steam":{"available":false,"connected":false}},""" +
+                """"recent":[]}""",
         )
+    }
+
+    private suspend fun MockRequestHandleScope.match(
+        request: HttpRequestData,
+        token: String,
+    ): HttpResponseData {
+        val rows =
+            json(request).getValue("rows").jsonArray.map { it.jsonObject }.map { row ->
+                row["igdb_game_id"]?.jsonPrimitive?.long to row["title"]?.jsonPrimitive?.content
+            }
+        lookups += SentLookup(token, rows)
+        var lookup = lookupQueue.removeFirstOrNull() ?: Lookup.Answer
+        while (true) {
+            lookup =
+                when (lookup) {
+                    is Lookup.Hold -> lookup.gate.await().let { lookup.then }
+                    is Lookup.Slow -> delay(lookup.took).let { lookup.then }
+                    else -> break
+                }
+        }
+        return when (lookup) {
+            is Lookup.Refuse -> error(lookup.status, lookup.code, lookup.retryAfter)
+            Lookup.Drop -> throw IOException("The connection was lost")
+            Lookup.NoneAvailable -> results(rows.map { found("unavailable") })
+            else -> results(rows.map { (id, title) -> find(id, title) })
+        }
+    }
+
+    private fun MockRequestHandleScope.results(results: List<String>) =
+        respondJson("""{"results":[${results.joinToString(",")}]}""")
+
+    private fun find(
+        id: Long?,
+        title: String?,
+    ): String {
+        if (id != null) return if (id in unknownIds) found("not_found") else found("matched", id)
+        val words = checkNotNull(title).split(' ')
+        val number = words.getOrNull(1)?.toLongOrNull()
+        return when {
+            number == null -> found("not_found")
+            words[0].equals("Game", ignoreCase = true) -> found("matched", number)
+            words[0] == "Twin" -> found("choose", number, number + 1000)
+            words[0] == "Flaky" ->
+                if (failedOnce.add(title)) found("unavailable") else found("matched", number)
+            else -> found("not_found")
+        }
+    }
+
+    private fun found(
+        result: String,
+        vararg ids: Long,
+    ): String {
+        val games = ids.joinToString(",") { """{"id":$it,"name":"Game $it"}""" }
+        return """{"result":"$result","games":[$games]}"""
     }
 
     private suspend fun MockRequestHandleScope.save(
@@ -276,6 +390,8 @@ internal class ImportServer {
                 ids = rows.map { it.number("igdb_game_id") },
                 statuses = rows.map { it.text("status") },
                 fromWishlist = rows.filter { it["from_wishlist"] != null }.map { it.number("igdb_game_id") },
+                rows = rows,
+                bytes = (request.body as TextContent).text.encodeToByteArray().size,
             )
         var batch = batches.removeFirstOrNull() ?: Batch.Save
         while (batch is Batch.Hold) {
@@ -283,7 +399,7 @@ internal class ImportServer {
             batch = batch.then
         }
         if (batch is Batch.Refuse) return error(batch.status, batch.code, batch.retryAfter)
-        val answer = apply(token, id, rows)
+        val answer = apply(token, id, rows, body.text("mode"))
         return when (batch) {
             Batch.SaveAndDrop -> throw IOException("The answer was lost")
             Batch.SaveAndGarble -> respondJson("{")
@@ -300,6 +416,7 @@ internal class ImportServer {
         token: String,
         importId: String,
         rows: List<JsonObject>,
+        mode: String,
     ): String {
         val library = libraries.getOrPut(token) { mutableMapOf() }
         val record = records.getOrPut("$token $importId") { LinkedHashMap() }
@@ -315,6 +432,7 @@ internal class ImportServer {
                             when {
                                 held == null -> "added"
                                 held == "wishlist" && row["from_wishlist"] != null -> "moved"
+                                mode == "replace" -> "updated"
                                 else -> "unchanged"
                             }.also { if (it != "unchanged") library[gameId] = row.text("status") }
                         }

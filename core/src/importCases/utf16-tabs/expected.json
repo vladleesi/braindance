@@ -1,0 +1,166 @@
+{
+    "opened": {
+        "choices": {
+            "firstRowIsNames": true,
+            "uses": [
+                "title",
+                "hours",
+                "gameId",
+                "store"
+            ],
+            "statusOfAll": null,
+            "played": null,
+            "words": [],
+            "otherWords": null,
+            "stores": [
+                [
+                    "Nintendo eShop",
+                    "nintendo"
+                ]
+            ],
+            "bestScore": null,
+            "dateOrder": null,
+            "unit": "minutes",
+            "longNotes": null
+        },
+        "questions": [
+            {
+                "kind": "statusOfAll",
+                "rows": 3,
+                "answered": false
+            }
+        ]
+    },
+    "summary": {
+        "format": "csv",
+        "rows": 3,
+        "columns": [
+            {
+                "name": "Name",
+                "examples": [
+                    "Pokémon Sword",
+                    "Mystery"
+                ]
+            },
+            {
+                "name": "Playtime (minutes)",
+                "examples": [
+                    "90",
+                    "2",
+                    "45"
+                ]
+            },
+            {
+                "name": "IGDB ID",
+                "examples": [
+                    "37382",
+                    "abc",
+                    "1942"
+                ]
+            },
+            {
+                "name": "Launcher",
+                "examples": [
+                    "Nintendo eShop"
+                ]
+            }
+        ],
+        "repeatedLines": 0,
+        "commaTitles": null
+    },
+    "choices": {
+        "firstRowIsNames": true,
+        "uses": [
+            "title",
+            "hours",
+            "gameId",
+            "store"
+        ],
+        "statusOfAll": "backlog",
+        "played": null,
+        "words": [],
+        "otherWords": null,
+        "stores": [
+            [
+                "Nintendo eShop",
+                "nintendo"
+            ]
+        ],
+        "bestScore": null,
+        "dateOrder": null,
+        "unit": "minutes",
+        "longNotes": null
+    },
+    "rows": [
+        {
+            "row": 2,
+            "title": "Pokémon Sword",
+            "gameId": 37382,
+            "status": "backlog",
+            "statusFromFile": false,
+            "rating": null,
+            "hours": 1.5,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": "digital",
+            "ownedPlaces": [
+                "nintendo"
+            ],
+            "allAchievements": false
+        },
+        {
+            "row": 3,
+            "title": "Mystery",
+            "gameId": null,
+            "status": "backlog",
+            "statusFromFile": false,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 4,
+            "title": null,
+            "gameId": 1942,
+            "status": "backlog",
+            "statusFromFile": false,
+            "rating": null,
+            "hours": 0.8,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        }
+    ],
+    "leftOut": [],
+    "changed": [
+        {
+            "kind": "hoursDropped",
+            "rows": [
+                3
+            ],
+            "example": "2"
+        },
+        {
+            "kind": "gameIdDropped",
+            "rows": [
+                3
+            ],
+            "example": "abc"
+        }
+    ]
+}

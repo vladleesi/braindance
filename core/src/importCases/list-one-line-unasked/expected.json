@@ -1,0 +1,76 @@
+{
+    "opened": {
+        "choices": {
+            "firstRowIsNames": false,
+            "uses": [
+                "title"
+            ],
+            "statusOfAll": null,
+            "played": null,
+            "words": [],
+            "otherWords": null,
+            "stores": [],
+            "bestScore": null,
+            "dateOrder": null,
+            "unit": null,
+            "longNotes": null
+        },
+        "questions": [
+            {
+                "kind": "statusOfAll",
+                "rows": 1,
+                "answered": false
+            }
+        ]
+    },
+    "summary": {
+        "format": "list",
+        "rows": 1,
+        "columns": [
+            {
+                "name": "",
+                "examples": [
+                    "Crouching Tiger, Hidden Dragon"
+                ]
+            }
+        ],
+        "repeatedLines": 0,
+        "commaTitles": 2
+    },
+    "choices": {
+        "firstRowIsNames": false,
+        "uses": [
+            "title"
+        ],
+        "statusOfAll": "backlog",
+        "played": null,
+        "words": [],
+        "otherWords": null,
+        "stores": [],
+        "bestScore": null,
+        "dateOrder": null,
+        "unit": null,
+        "longNotes": null
+    },
+    "rows": [
+        {
+            "row": 1,
+            "title": "Crouching Tiger, Hidden Dragon",
+            "gameId": null,
+            "status": "backlog",
+            "statusFromFile": false,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        }
+    ],
+    "leftOut": [],
+    "changed": []
+}

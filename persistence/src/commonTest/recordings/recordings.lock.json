@@ -1,7 +1,7 @@
 {
   "format": 1,
   "backend_version": "0.28.0",
-  "contract_version": "1.7.0",
+  "contract_version": "1.9.0",
   "files": {
     "sync-entry.json": "5e8f22c62d1ae9c96c33655234fe04001f642e0fe3827dc08c951f8c071d4bbd",
     "sync-list.json": "cfeadf889eee04695d13da1790848cf1b025c4dfef238f08401da94c98d5913f",

@@ -21,6 +21,7 @@ export const iconNames = [
     "calendar",
     "news",
     "library",
+    "file",
     "check",
     "clock",
     "info",

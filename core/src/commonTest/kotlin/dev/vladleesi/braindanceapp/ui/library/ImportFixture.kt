@@ -85,6 +85,7 @@ internal abstract class ImportFixture : ViewModelTest() {
                 sessions = sessions,
                 analytics = counting,
                 clock = clock,
+                time = testScheduler.timeSource,
             )
         auth =
             AuthRepository(
@@ -155,6 +156,30 @@ internal abstract class ImportFixture : ViewModelTest() {
         pick(ids)
         review(status)
         import.startImport()
+    }
+
+    /** A row of a pasted list, as the page's reader gives it. */
+    protected fun row(
+        number: Int,
+        title: String? = "Game $number",
+        gameId: Int? = null,
+        status: LibraryStatus = LibraryStatus.Backlog,
+    ) = ImportedRow(number, title, gameId, status, statusFromFile = false)
+
+    /**
+     * From the platforms to the questions about a pasted list, and on with [rows]. With [isHeld] only what is due runs,
+     * so that a request the server holds is not timed out.
+     */
+    protected fun TestScope.paste(
+        rows: List<ImportedRow>,
+        isHeld: Boolean = false,
+    ): Boolean {
+        import.listSteps.openSource(ImportStep.Paste)
+        import.listSteps.keepText(true)
+        import.listSteps.askAboutText()
+        val isTaken = import.listSteps.useRows("paste", rows)
+        if (isHeld) runCurrent() else advanceUntilIdle()
+        return isTaken
     }
 
     protected companion object {

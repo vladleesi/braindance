@@ -9,21 +9,24 @@ import { useDismiss } from "../ui/useDismiss";
 import { importStatuses, importStrings as words } from "./importStrings";
 
 /**
- * The menu of one game of the review: its status or leaving it out, and for a game left out, putting it back. On a
- * computer it is a disclosure: Tab moves through it, and Escape or a press outside closes it. A phone shows it as a
- * sheet.
+ * The menu of one game of the review: its status or leaving it out, and for a game left out, putting it back. A game of
+ * a list can be changed for another one, and one that is in the library already offers only that. On a computer it is a
+ * disclosure: Tab moves through it, and Escape or a press outside closes it. A phone shows it as a sheet.
  */
 export function RowMenu({
     game,
     leftOut,
     onStatus,
     onPutBack,
+    onChangeGame,
 }: {
     game: string;
     leftOut: boolean;
-    /** The game's new status, or null to leave it out. */
-    onStatus: (status: string | null) => void;
+    /** The game's new status, or null to leave it out. Nothing for a game nothing can be said about. */
+    onStatus: ((status: string | null) => void) | null;
     onPutBack: () => void;
+    /** Nothing for a picked game, which the player chose by its cover. */
+    onChangeGame: (() => void) | null;
 }) {
     const [open, setOpen] = useState(false);
     const [statuses, setStatuses] = useState(false);
@@ -51,30 +54,37 @@ export function RowMenu({
         button.current?.focus();
         change();
     };
+    const another = onChangeGame && item("search", words.review.changeGame, done(onChangeGame));
     const choices = leftOut ? (
-        item("retry", words.putBack, done(onPutBack))
+        <>
+            {item("retry", words.putBack, done(onPutBack))}
+            {another}
+        </>
+    ) : !onStatus ? (
+        another
     ) : statuses ? (
         <>
             {importStatuses.map((option) =>
                 item(
                     option.icon,
                     option.name,
-                    done(() => onStatus(option.value)),
+                    done(() => onStatus?.(option.value)),
                 ),
             )}
             {item(
                 "close",
                 words.dontImport,
-                done(() => onStatus(null)),
+                done(() => onStatus?.(null)),
             )}
         </>
     ) : (
         <>
+            {another}
             {item("edit", words.changeStatus, () => setStatuses(true))}
             {item(
                 "close",
                 words.leaveOut,
-                done(() => onStatus(null)),
+                done(() => onStatus?.(null)),
             )}
         </>
     );

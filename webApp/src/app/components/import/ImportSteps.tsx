@@ -8,7 +8,12 @@ import { importStrings as words } from "./importStrings";
 const stepNumbers: Record<string, number> = {
     Platform: 1,
     Pick: 1,
+    File: 1,
+    Paste: 1,
     Where: 2,
+    Questions: 2,
+    LookingUp: 3,
+    Match: 3,
     Review: 4,
     Saving: 4,
     Stopped: 4,

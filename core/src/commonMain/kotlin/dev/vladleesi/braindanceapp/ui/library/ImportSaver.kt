@@ -2,8 +2,10 @@
 
 package dev.vladleesi.braindanceapp.ui.library
 
+import dev.vladleesi.braindanceapp.data.api.backendJson
 import dev.vladleesi.braindanceapp.data.library.ImportAnswer
 import dev.vladleesi.braindanceapp.data.library.ImportRequest
+import dev.vladleesi.braindanceapp.data.library.ImportRow
 import dev.vladleesi.braindanceapp.data.library.ImportRowResult
 import dev.vladleesi.braindanceapp.data.library.LibraryException
 import dev.vladleesi.braindanceapp.data.library.LibraryProblem
@@ -27,6 +29,31 @@ internal sealed interface BatchEnd {
         val retryAfter: Duration? = null,
     ) : BatchEnd
 }
+
+/**
+ * [rows] as the requests that save them: [most] at a time, and fewer when long notes would make a request heavier than
+ * the server takes.
+ */
+internal fun importBatches(
+    rows: List<ImportRow>,
+    most: Int,
+): List<List<ImportRow>> {
+    val batches = mutableListOf<MutableList<ImportRow>>()
+    var size = 0
+    for (row in rows) {
+        val rowSize = backendJson.encodeToString(ImportRow.serializer(), row).encodeToByteArray().size
+        if (batches.isEmpty() || batches.last().size == most || size + rowSize > LARGEST_BATCH) {
+            batches += mutableListOf<ImportRow>()
+            size = 0
+        }
+        batches.last() += row
+        size += rowSize
+    }
+    return batches
+}
+
+/** The server takes 256 KiB, and this leaves room for what stands around the rows. */
+private const val LARGEST_BATCH = 200 * 1024
 
 /** Sends one batch of an import until the server answers it or sending it again makes no sense. */
 internal class ImportSaver(

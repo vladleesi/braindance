@@ -7,6 +7,7 @@ import type { IconName } from "../ui/Icon";
 const number = new Intl.NumberFormat("en-US");
 const count = (value: number) => number.format(value);
 const games = (value: number) => `${count(value)} ${strings.gamesUnit(value)}`;
+const titles = (value: number) => `${count(value)} ${value === 1 ? "title" : "titles"}`;
 const time = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" });
 const day = new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric" });
 
@@ -219,6 +220,48 @@ export const importStrings = {
     goToLibrary: "Go to Library",
 
     savingTitle: "Saving your games",
+    review: {
+        ownedTitle: "Already in your library",
+        owned: (total: number) =>
+            total === 1 ? "1 game. It stays as it is." : `${games(total)}. They stay as they are.`,
+        leftOut: (total: number, why: { notFound: number; notLookedUp: number; yours: number; unreadable: number }) => {
+            const parts = [
+                why.notFound > 0 ? `${count(why.notFound)} ${why.notFound === 1 ? "wasn’t" : "weren’t"} found` : "",
+                why.notLookedUp > 0
+                    ? `${count(why.notLookedUp)} ${why.notLookedUp === 1 ? "wasn’t" : "weren’t"} looked up`
+                    : "",
+                why.yours > 0 ? `${count(why.yours)} you left out` : "",
+                why.unreadable > 0 ? `${count(why.unreadable)} couldn’t be read` : "",
+            ].filter(Boolean);
+            return `${titles(total)}: ${parts.join(", ")}.`;
+        },
+        show: "Show them",
+        showLeftOut: "Show what is left out",
+        changedTitle: "What we changed",
+        joined: (total: number) =>
+            total === 1
+                ? "One game was on more than one line. It is imported once."
+                : `${count(total)} games were on more than one line. Each is imported once.`,
+        reasons: {
+            notFound: "Not found",
+            notLookedUp: "Not looked up",
+            yours: "You left it out",
+            noTitle: "No title",
+            tooManyCells: "More cells than the file has columns",
+        },
+        changeGame: "Change the game",
+        movedTo: (title: string, chip: string) => `“${title}” is now under “${chip}”.`,
+        cancel: "Cancel",
+        onLines: (total: number) => `On ${count(total)} lines of your list`,
+        inList: (title: string) => `In your list: “${title}”`,
+        /** How long saving a long list takes, as the server takes only so many games a minute. */
+        takes: (minutes: number) =>
+            minutes === 1 ? "Saving takes about a minute." : `Saving takes about ${count(minutes)} minutes.`,
+        allOwnedLead: "Every game in your list is in your library already. Nothing changes.",
+        nothingFoundLead: "There is no new game to import. Search for the titles left out below, or go back a step.",
+        nothingAnsweredLead: "There is no new game to import. Go back a step to change your answers.",
+        listStays: "Until then your list stays while this tab is open. If you close it, paste it again later.",
+    },
     progress: (saved: number, total: number) => `${count(saved)} of ${games(total)}`,
     progressUnit: (total: number) => `of ${games(total)}`,
     keepOpen: "Keep this page open until it is done.",
@@ -291,7 +334,132 @@ export const importStrings = {
     closedBody: "We turned them off for a short while to fix something. Your library is fine.",
     closedSaved: soFar,
     picksKept: "Your picks stay on this page while it is open.",
+    listKept: "Your list stays on this page while it is open.",
+    signedOutList: "Your list stays on this page while it is open, and nothing has been saved.",
     backToLibrary: "Back to Library",
+
+    fasterTitle: "Faster with many games",
+    pasteWay: "Paste a list",
+    pasteWayBody: "If you have the titles as text somewhere.",
+    paste: {
+        title: "Paste a list",
+        lead: "Put one title on each line. You can copy it from anywhere: a note, a web page, a chat.",
+        label: "Your titles",
+        placeholder: "The Witcher 3: Wild Hunt\nCyberpunk 2077\nGhost of Tsushima",
+        upTo: (limit: number) => `Up to ${count(limit)} titles.`,
+        blankLines: (total: number) =>
+            total === 1 ? "An empty line is left out." : `${count(total)} empty lines are left out.`,
+        doubleLines: (total: number) =>
+            total === 1
+                ? "A line that is there twice is counted once."
+                : `${count(total)} lines that are there twice are counted once.`,
+        longTitles: (total: number, limit: number) =>
+            total === 1
+                ? `A title longer than ${count(limit)} characters is cut there.`
+                : `${count(total)} titles longer than ${count(limit)} characters are cut there.`,
+        nothing: "Put in at least one title.",
+        tooMany: (over: number) =>
+            `That is ${titles(over)} too many for one import. Take ${over === 1 ? "it" : "them"} out and import ${over === 1 ? "it" : "them"} after this one.`,
+        tooBig: "That is too much text for one import. Split the list and import the parts one after the other.",
+        failed: "We couldn’t read your list. Try again.",
+        commaTitle: "Is this one title or a list?",
+        commaBody: (commas: number) =>
+            `It is one line with ${count(commas)} ${commas === 1 ? "comma" : "commas"} in it.`,
+        split: "Split at the commas",
+        keepOne: "Keep it as one title",
+        has: (total: number) => `${titles(total)}.`,
+        empty: "Nothing here yet.",
+        over: (over: number) => `${titles(over)} too many.`,
+        overHint: (over: number) => `Take ${over === 1 ? "it" : "them"} out to go on.`,
+    },
+    pastedSummary: (total: number) => `${titles(total)} you pasted`,
+    repeatedLines: (total: number) =>
+        total === 1
+            ? "A line that was there twice is counted once."
+            : `${count(total)} lines that were there twice are counted once.`,
+    changeList: "Change the list",
+    lookUp: {
+        title: "Looking up your games",
+        waitingTitle: "Waiting for a turn",
+        waitingBody: "Other imports are running. Yours starts by itself.",
+        progress: (asked: number, asks: number) => `${count(asked)} of ${titles(asks)}`,
+        minutesLeft: (minutes: number) =>
+            minutes === 1 ? "About a minute left." : `About ${count(minutes)} minutes left.`,
+        keepOpen: "Keep this page open: closing it means starting again.",
+        stop: "Stop",
+        stoppedTitle: "Stopped",
+        stoppedBody: (asked: number) =>
+            asked === 0
+                ? "You can go on whenever you want."
+                : `The ${titles(asked)} looked up so far ${asked === 1 ? "is" : "are"} kept. You can go on with the rest whenever you want.`,
+        goOn: "Go on",
+        offlineBody: "What was looked up is kept on this page. The rest goes on when you’re back online.",
+        droppedBody: "What was looked up is kept on this page.",
+        otherTitle: "Something went wrong",
+        otherBody: "It is on our side. What was looked up is kept on this page.",
+        dayTitle: "That’s all for now",
+        dayBody:
+            "You’ve looked up as many games as one account can for now. Your library hasn’t changed, and the games found so far are still on this page.",
+        goOnAfter: (retryAt: number) => {
+            const at = new Date(retryAt);
+            return `You can look up the rest after ${time.format(at)} ${dayOf(at)}.`;
+        },
+        dayOverTitle: "You can go on",
+        dayOverBody: "The games found so far are still on this page, and you can look up the rest now.",
+        useFound: "Go on with the games found",
+    },
+    match: {
+        title: "Which game did you mean?",
+        doneTitle: "Every title has its game",
+        doneLead: "There is nothing left to choose.",
+        /** [givenUp] is how many of the [fit] titles the player left out, once none of them waits any more. */
+        lead: (fit: number, unfound: number, unasked: number, matched: number, givenUp = 0) => {
+            const waiting = fit === 1 ? "One title fits more than one game" : `${titles(fit)} fit more than one game`;
+            const left = givenUp === 1 ? "One title is left out" : `${titles(givenUp)} are left out`;
+            const fits = givenUp > 0 ? left : waiting;
+            const parts = [
+                unfound > 0 ? `we couldn’t find ${count(unfound)}` : "",
+                unasked > 0 ? `${count(unasked)} ${unasked === 1 ? "wasn’t" : "weren’t"} looked up` : "",
+            ].filter(Boolean);
+            const others = parts.length > 0 ? "The rest" : "The others";
+            const done = matched > 0 ? ` ${others} are matched already.` : "";
+            return `${[fits, ...parts].join(", and ")}.${done}`;
+        },
+        chips: { choose: "To pick", not_found: "Not found", unavailable: "Try again" } as Record<string, string>,
+        line: (row: number) => `Line ${count(row)}`,
+        onLines: (rows: number) => `on ${count(rows)} lines`,
+        leaveIt: "None of these, leave it out",
+        searchAnother: "Search for another game",
+        search: "Search",
+        searchFor: (title: string) => `Search for a game for ${title}`,
+        nextTitle: "Next title",
+        fits: (total: number) => `Fits ${count(total)} ${total === 1 ? "game" : "games"}`,
+        leftOut: "Left out",
+        choose: "Choose",
+        change: "Change",
+        chooseFor: (title: string) => `Choose the game for ${title}`,
+        changeFor: (title: string) => `Change the game for ${title}`,
+        leaveRest: "Leave the rest out",
+        notFoundTitle: (total: number) => (total === 1 ? "One title wasn’t found" : `${titles(total)} weren’t found`),
+        notFoundLead: "Often it is a typing mistake. Search for the ones you want to keep. The others stay out.",
+        unavailableTitle: (total: number) =>
+            total === 1 ? "One title wasn’t looked up" : `${titles(total)} weren’t looked up`,
+        unavailableLead: "The game database didn’t answer for them.",
+        tryThese: (total: number) => (total === 1 ? "Try it again" : "Try these again"),
+        /** What still waits, told apart: a title nobody looked up may well be a game we have. */
+        stillOpen: (fit: number, unfound: number, unasked: number) =>
+            [
+                fit > 0 ? `${titles(fit)} to pick.` : "",
+                unfound > 0 ? `${titles(unfound)} ${unfound === 1 ? "wasn’t" : "weren’t"} found.` : "",
+                unasked > 0 ? `${titles(unasked)} ${unasked === 1 ? "wasn’t" : "weren’t"} looked up.` : "",
+            ]
+                .filter(Boolean)
+                .join(" "),
+        leftOutIfGoOn: (total: number) =>
+            total === 1 ? "If you continue, it is left out." : `If you continue, ${titles(total)} are left out.`,
+        continueWithout: (total: number) => `Continue without ${count(total)}`,
+        allAnswered: "All answered.",
+    },
 
     leaveTitle: "Leave the import?",
     leaveBody: "Nothing has been saved and your library hasn’t changed. Next time you start from the beginning.",

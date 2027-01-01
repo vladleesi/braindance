@@ -1,0 +1,315 @@
+{
+    "opened": {
+        "choices": {
+            "firstRowIsNames": true,
+            "uses": [
+                "title",
+                "status",
+                "hours"
+            ],
+            "statusOfAll": null,
+            "played": null,
+            "words": [
+                [
+                    "Platinum",
+                    null
+                ],
+                [
+                    "100%",
+                    null
+                ],
+                [
+                    "Endless",
+                    null
+                ],
+                [
+                    "Maybe later",
+                    null
+                ],
+                [
+                    "Someday",
+                    null
+                ],
+                [
+                    "MASTERED",
+                    null
+                ],
+                [
+                    "",
+                    "backlog"
+                ]
+            ],
+            "otherWords": null,
+            "stores": [],
+            "bestScore": null,
+            "dateOrder": null,
+            "unit": "hours",
+            "longNotes": null
+        },
+        "questions": [
+            {
+                "kind": "played",
+                "word": "played",
+                "rows": 2,
+                "examples": [
+                    "A",
+                    "B"
+                ],
+                "answered": false
+            },
+            {
+                "kind": "word",
+                "word": "Platinum",
+                "rows": 2,
+                "examples": [
+                    "C",
+                    "D"
+                ],
+                "answered": false
+            },
+            {
+                "kind": "word",
+                "word": "100%",
+                "rows": 1,
+                "examples": [
+                    "E"
+                ],
+                "answered": false
+            },
+            {
+                "kind": "word",
+                "word": "Endless",
+                "rows": 1,
+                "examples": [
+                    "F"
+                ],
+                "answered": false
+            },
+            {
+                "kind": "otherWords",
+                "rows": 3,
+                "words": [
+                    "Maybe later",
+                    "Someday",
+                    "MASTERED"
+                ],
+                "answered": false
+            }
+        ]
+    },
+    "summary": {
+        "format": "csv",
+        "rows": 10,
+        "columns": [
+            {
+                "name": "title",
+                "examples": [
+                    "A",
+                    "B",
+                    "C"
+                ]
+            },
+            {
+                "name": "status",
+                "examples": [
+                    "played",
+                    "Platinum",
+                    "platinum"
+                ]
+            },
+            {
+                "name": "hours",
+                "examples": [
+                    "3"
+                ]
+            }
+        ],
+        "repeatedLines": 0,
+        "commaTitles": null
+    },
+    "choices": {
+        "firstRowIsNames": true,
+        "uses": [
+            "title",
+            "status",
+            "hours"
+        ],
+        "statusOfAll": null,
+        "played": "completed",
+        "words": [
+            [
+                "Platinum",
+                "completed"
+            ],
+            [
+                "100%",
+                "completed"
+            ],
+            [
+                "Endless",
+                "playing"
+            ],
+            [
+                "Maybe later",
+                null
+            ],
+            [
+                "Someday",
+                null
+            ],
+            [
+                "MASTERED",
+                null
+            ],
+            [
+                "",
+                "backlog"
+            ]
+        ],
+        "otherWords": "leaveOut",
+        "stores": [],
+        "bestScore": null,
+        "dateOrder": null,
+        "unit": "hours",
+        "longNotes": null
+    },
+    "rows": [
+        {
+            "row": 2,
+            "title": "A",
+            "gameId": null,
+            "status": "completed",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 3,
+            "title": "B",
+            "gameId": null,
+            "status": "completed",
+            "statusFromFile": false,
+            "rating": null,
+            "hours": 3,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 4,
+            "title": "C",
+            "gameId": null,
+            "status": "completed",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 5,
+            "title": "D",
+            "gameId": null,
+            "status": "completed",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 6,
+            "title": "E",
+            "gameId": null,
+            "status": "completed",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 7,
+            "title": "F",
+            "gameId": null,
+            "status": "playing",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 9,
+            "title": "H",
+            "gameId": null,
+            "status": "backlog",
+            "statusFromFile": false,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        }
+    ],
+    "leftOut": [
+        {
+            "row": 8,
+            "title": "G",
+            "reason": "answer"
+        },
+        {
+            "row": 10,
+            "title": "I",
+            "reason": "answer"
+        },
+        {
+            "row": 11,
+            "title": "J",
+            "reason": "answer"
+        }
+    ],
+    "changed": []
+}

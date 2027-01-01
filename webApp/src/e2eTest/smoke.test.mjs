@@ -21,7 +21,7 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import http from "node:http";
 import https from "node:https";
 import { join } from "node:path";
@@ -266,6 +266,13 @@ describe(`web app in ${mode} mode`, () => {
         for (const path of ["/_worker.js", "/_headers", "/_routes.json", "/_redirects"]) {
             assert.equal((await get(path)).status, 404, `${path} stays private`);
         }
+    });
+
+    it("serves the import's reader with a policy that lets it load and send nothing", { skip: live }, async () => {
+        const worker = readdirSync(join(dist, "assets")).find((name) => /^reader\.worker-.*\.js$/.test(name));
+        const response = await fetch(`${base}/assets/${worker}`);
+        assert.equal(response.status, 200);
+        assert.match(response.headers.get("content-security-policy") ?? "", /default-src 'none'/);
     });
 
     it("gives every page one inline script that its policy allows by hash, and no separate theme file", async () => {
@@ -1668,6 +1675,112 @@ function signUpJourneys() {
             await page.evaluate(`document.querySelector(".bd-log").scrollTo(0, ${scrolled})`);
             assert.equal(await page.evaluate(inSight), true, `scrolled to ${scrolled}`);
         }
+    }, options);
+
+    // Only a browser starts the worker, under the policies the files are served with.
+    signUpJourney("IM1. A pasted list is read by its worker, and the page's policy refuses nothing", async (page) => {
+        await stubSignUpApi(page, { library: true });
+        await fillSignUp(page, "ann_plays");
+        await page.clickButton("Create account");
+        await confirmCode(page);
+        await page.waitFor("location.pathname === '/'", 15_000);
+        await page.evaluate(`history.pushState(null, "", "/library/import"); dispatchEvent(new PopStateEvent("popstate"))`);
+        await page.settle("!!document.querySelector('.bd-import-way')");
+        const picked = "[...document.querySelectorAll('.bd-import-way')].find((w) => w.textContent.startsWith('Discs'))";
+        await page.evaluate(`${picked}.click()`);
+        const paste = "[...document.querySelectorAll('main button')].find((b) => b.textContent.startsWith('Paste a list'))";
+        await page.settle(`!!${paste}`);
+        await page.evaluate(`${paste}.click()`);
+        await page.settle("!!document.querySelector('.bd-import-titles')");
+        await page.evaluate("document.querySelector('.bd-import-titles').focus()");
+        await page.send("Input.insertText", { text: "Crimson Citadel\nSilent Orbit" });
+        await page.clickButton("Continue");
+        await page.waitFor("!!document.querySelector('.bd-import-choice')", 30_000);
+        const seen = await page.evaluate(`({
+            heading: document.querySelector("main h1, main h2").textContent,
+            violations: window.__violations,
+        })`);
+        assert.equal(seen.heading, "Where do these 2 games go?");
+        assert.deepEqual(seen.violations, []);
+    }, options);
+
+    // The same for a file, which the worker reads from the file itself and not from text the page holds.
+    signUpJourney("IM2. A chosen file is read by its worker, and the page's policy refuses nothing", async (page) => {
+        await stubSignUpApi(page, { library: true });
+        await fillSignUp(page, "ann_plays");
+        await page.clickButton("Create account");
+        await confirmCode(page);
+        await page.waitFor("location.pathname === '/'", 15_000);
+        await page.evaluate(`history.pushState(null, "", "/library/import"); dispatchEvent(new PopStateEvent("popstate"))`);
+        await page.settle("!!document.querySelector('.bd-import-way')");
+        await page.evaluate("[...document.querySelectorAll('.bd-import-way')].at(-1).click()");
+        await page.settle("!!document.querySelector('input[type=file]')");
+        await page.evaluate(`(() => {
+            const input = document.querySelector('input[type=file]');
+            const chosen = new DataTransfer();
+            chosen.items.add(new File(['title,rating\\nCrimson Citadel,4\\nSilent Orbit,5\\n'], 'games.csv'));
+            input.files = chosen.files;
+            input.dispatchEvent(new Event('change', { bubbles: true }));
+        })()`);
+        await page.waitFor("!!document.querySelector('.bd-import-read')", 30_000);
+        const seen = await page.evaluate(`({
+            questions: [...document.querySelectorAll('main legend')].length,
+            file: document.querySelector('.bd-import-summary__title').textContent,
+            violations: window.__violations,
+        })`);
+        assert.equal(seen.file, "games.csv");
+        assert.equal(seen.questions, 2, "where the games go, and what a score of 5 is out of");
+        assert.deepEqual(seen.violations, []);
+    }, options);
+
+    // The page and the shared code together: what was looked at before must not be what is saved.
+    signUpJourney("IM3. Picked games are saved as picked, after a look at a pasted list", async (page) => {
+        await stubSignUpApi(page, { library: true, picking: true });
+        await fillSignUp(page, "ann_plays");
+        await page.clickButton("Create account");
+        await confirmCode(page);
+        await page.waitFor("location.pathname === '/'", 15_000);
+        await page.evaluate(`history.pushState(null, "", "/library/import"); dispatchEvent(new PopStateEvent("popstate"))`);
+        await page.settle("!!document.querySelector('.bd-import-way')");
+        const named = (selector, start) =>
+            `[...document.querySelectorAll('${selector}')].find((e) => e.textContent.trim().startsWith('${start}'))`;
+        const press = async (selector, start) => {
+            await page.settle(`!!${named(selector, start)}`);
+            await page.evaluate(`${named(selector, start)}.click()`);
+        };
+        const answer = async () => {
+            await press("main label", "Backlog");
+            await press("main button", "Continue");
+        };
+        const review = "document.querySelector('main h1, main h2')?.textContent.startsWith('Ready to import')";
+
+        await press(".bd-import-way", "Discs");
+        await press("main label", "Crimson Citadel");
+        await press("main button", "Continue");
+        await press("main button", "Back");
+        await press("main button", "Paste a list");
+        await page.settle("!!document.querySelector('.bd-import-titles')");
+        await page.evaluate("document.querySelector('.bd-import-titles').focus()");
+        await page.send("Input.insertText", { text: "Silent Orbit\nGhost Harbor" });
+        await press("main button", "Continue");
+        await answer();
+        await page.settle(review, 30_000);
+        // Back through the questions and the text to the picker.
+        const picker = named("main label", "Crimson Citadel");
+        for (let step = 0; step < 4 && !(await page.evaluate(`!!${picker}`)); step += 1) {
+            await press("main button", "Back");
+        }
+        await press("main button", "Continue");
+        await answer();
+        await page.settle(review);
+        await press("main button", "Import ");
+        await page.settle("!!document.querySelector('.bd-import-card')");
+
+        const saves = page.api.filter((call) => call.path === "/v1/me/library/imports/games" && call.body);
+        const sent = JSON.parse(saves[0].body);
+        assert.equal(sent.source, "picks");
+        assert.equal(sent.mode, "fill");
+        assert.deepEqual(sent.games, [{ igdb_game_id: 1, status: "backlog" }]);
     }, options);
 
     signUpJourney("S1. A sign-up sends the code, then claims the username, and the menu shows it without a reload", async (page) => {
@@ -3190,7 +3303,7 @@ async function interceptHosts(page, hosts) {
  * everything else the API would answer fails like a connection that cannot be made. Every request is kept in
  * `page.api`, with its body and whether it carried a token.
  */
-async function stubSignUpApi(page, { taken = [], failFirstClaim = false, library = false } = {}) {
+async function stubSignUpApi(page, { taken = [], failFirstClaim = false, library = false, picking = false } = {}) {
     page.api = [];
     // The library of one list, for the journeys that edit it: its version grows with each change, a PATCH waits for
     // `page.holdPatch` (a promise) when there is one, `page.refusePatch` makes the next PATCH a 429, and `page.losePatch`
@@ -3261,6 +3374,26 @@ async function stubSignUpApi(page, { taken = [], failFirstClaim = false, library
             });
         }
         if (path === "/v1/me/sessions" || path === "/v1/me/passkeys") return json(200, []);
+        if (library && path === "/v1/me/library/imports") {
+            const limits = { rows_per_request: 100, rows_per_day: 10000, imports_per_day: 50 };
+            return json(200, {
+                now: "2026-12-01T00:00:00Z",
+                open: true,
+                limits: { ...limits, match_ids_per_request: 100, match_titles_per_request: 50 },
+                sources: { steam: { available: false, connected: false } },
+                recent: [],
+            });
+        }
+        // A picker with one popular game, a server that finds every title, and one that takes no save.
+        if (picking && path === "/v1/games/all-time") return json(200, [{ id: 1, name: "Crimson Citadel" }]);
+        if (picking && path === "/v1/me/library/standings") return json(200, { games: [] });
+        if (picking && path === "/v1/me/library/imports/match") {
+            const found = (row, at) => ({ result: "matched", games: [{ id: 8 + at, name: row.title }] });
+            return json(200, { results: body.rows.map(found) });
+        }
+        if (picking && path === "/v1/me/library/imports/games") {
+            return json(400, { error: { code: "invalid_parameter", message: "m", request_id: "r" } });
+        }
         if (library && path === "/v1/me/library/overview") {
             return json(200, {
                 collection: { total: 0, playing: 0, completed: 0, backlog: 0, paused: 0, dropped: 0 },

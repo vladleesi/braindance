@@ -22,6 +22,9 @@ The Braindance API is versioned and released separately.
 ### Web
 
 - Add many games at once. Pick your platform, tap the covers of the games you have, and choose where they go.
+  Or paste a list of titles, one on each line, and check what was found before anything is saved.
+- Bring your games from another app or a spreadsheet as a CSV or JSON file. It is read on your device, you are
+  asked only what the file leaves unclear, and you can download the rows that did not come in.
 - Keep a log for each game: what you thought of it, when and how long you played, which edition you have and where
   you own it, whether you earned every trophy, and notes only you can see.
 - Text fields and search fields have an edge that is easy to see, and on the light theme the ring around what the

@@ -44,6 +44,9 @@ To report a vulnerability, see the [security policy](../SECURITY.md).
   and `_headers` sends
   `frame-ancestors 'none'`, `X-Frame-Options`, `nosniff`, and HSTS for every page. The web app's npm packages install
   from `webApp/package-lock.json` with `npm ci --ignore-scripts`.
+- **Reading a file or list (web):** what a player pastes or picks is read in a worker of its own. `_headers` gives the
+  worker's script `default-src 'none'`, so the code that parses that input can load and send nothing. `webE2e` checks
+  the header, and that the page starts the worker under it.
 - **Trusted Types (web, report only):** every page also carries `Content-Security-Policy-Report-Only:
   require-trusted-types-for 'script'`. It blocks nothing and sends no request: a browser that supports it logs a
   violation in its console where page code hands text to an injection point such as `innerHTML` or a script's `src`.

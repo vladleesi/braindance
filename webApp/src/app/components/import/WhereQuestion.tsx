@@ -4,10 +4,10 @@ import type { ImportHolder, ImportView } from "braindance";
 import { useEffect, useRef, useState } from "react";
 import { PageHeading } from "../../router/PageHeading";
 import { Button } from "../ui/Button";
-import { classes } from "../ui/classes";
 import { Icon } from "../ui/Icon";
 import { ImportBar } from "./ImportBar";
-import { importStatuses, importStrings as words } from "./importStrings";
+import { importStrings as words } from "./importStrings";
+import { StatusChoices } from "./StatusChoices";
 
 /** How many of the picked games the summary names. */
 const NAMED = 3;
@@ -38,26 +38,11 @@ export function WhereQuestion({ holder, view }: { holder: ImportHolder; view: Im
                 </div>
                 <Button onClick={() => holder.back()}>{words.change}</Button>
             </section>
-            <fieldset className="bd-import-choices">
-                <legend className="bd-visually-hidden">{words.question(total)}</legend>
-                {importStatuses.map((option) => (
-                    <label
-                        key={option.value}
-                        className={classes("bd-import-choice", view.status === option.value && "is-selected")}
-                    >
-                        <input
-                            type="radio"
-                            name="bd-import-where"
-                            checked={view.status === option.value}
-                            onChange={() => holder.answer(option.value)}
-                        />
-                        <span>
-                            <span className="bd-import-choice__name">{option.name}</span>
-                            <span className="bd-import-choice__hint">{option.hint}</span>
-                        </span>
-                    </label>
-                ))}
-            </fieldset>
+            <StatusChoices
+                legend={words.question(total)}
+                selected={view.status}
+                onSelect={(status) => holder.answer(status)}
+            />
             <ImportBar
                 status={
                     missing ? (

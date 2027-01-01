@@ -4,7 +4,9 @@ package dev.vladleesi.braindanceapp.web
 
 import androidx.lifecycle.viewModelScope
 import dev.vladleesi.braindanceapp.data.library.LibraryStatus
+import dev.vladleesi.braindanceapp.ui.library.ImportGate
 import dev.vladleesi.braindanceapp.ui.library.ImportPlatform
+import dev.vladleesi.braindanceapp.ui.library.ImportStep
 import dev.vladleesi.braindanceapp.ui.library.ImportViewModel
 import kotlin.js.JsExport
 
@@ -22,10 +24,12 @@ class ImportHolder internal constructor(
     /** The import's own search, so that the header's keeps its text. */
     val search: SearchHolder = SearchHolder { importViewModel.search }
 
-    // No platform means no picker: the picks are hidden or gone, and what searched for them goes before that shows.
+    // Without a picker or a list of titles to choose for, what searched for them goes before that shows.
     private val view =
         DerivedView(viewModel.state.value) { state ->
-            if (state.platform == null) search.clear()
+            val isHidden = state.gate != null && state.gate != ImportGate.Closed
+            val isChoosing = state.step == ImportStep.Match || state.step == ImportStep.Review
+            if (isHidden || (state.platform == null && !isChoosing)) search.clear()
             ImportView(state)
         }
 
@@ -68,6 +72,46 @@ class ImportHolder internal constructor(
     }
 
     fun putBack(gameId: Int) = viewModel.putBack(gameId)
+
+    /** [step] is `File` or `Paste`. */
+    fun openSource(step: String) {
+        search.clear()
+        viewModel.listSteps.openSource(ImportStep.valueOf(step))
+    }
+
+    /** Whether the page holds a file or typed text, which closing it would lose. */
+    fun keepText(isHeld: Boolean) = viewModel.listSteps.keepText(isHeld)
+
+    fun askAboutText() = viewModel.listSteps.askAboutText()
+
+    /** [source] is `file` or `paste`. False when a row breaks a rule of the reader, and then nothing is sent. */
+    fun takeRows(
+        source: String,
+        rows: Array<ImportedRowInput>,
+    ): Boolean = viewModel.listSteps.useRows(source, rows.map { it.toRow() ?: return false })
+
+    fun lookUpAgain() = viewModel.listSteps.lookUpAgain()
+
+    fun stopLookUp() = viewModel.listSteps.stopLookUp()
+
+    /** The game for the title of [row], or none of them with null. */
+    fun choose(
+        row: Int,
+        gameId: Int?,
+    ) = viewModel.listSteps.choose(row, gameId)
+
+    fun leaveRest() = viewModel.listSteps.leaveRest()
+
+    fun changeGame(
+        gameId: Int,
+        newGameId: Int,
+    ) = viewModel.listSteps.changeGame(gameId, newGameId)
+
+    fun gameRows(): IntArray = viewModel.listSteps.gameRows().toIntArray()
+
+    fun notSent(): IntArray = viewModel.listSteps.notSent().toIntArray()
+
+    fun replaceExisting(isReplacing: Boolean) = viewModel.listSteps.replaceExisting(isReplacing)
 
     fun startImport() = viewModel.startImport()
 

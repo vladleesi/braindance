@@ -32,6 +32,8 @@ object ApiConfig {
         const val SYNC = "v1/me/library/sync"
         const val IMPORTS = "v1/me/library/imports"
         const val IMPORT_GAMES = "v1/me/library/imports/games"
+        const val IMPORT_MATCH = "v1/me/library/imports/match"
+        const val IMPORT_UNDO = "v1/me/library/imports/undo"
         const val STANDINGS = "v1/me/library/standings"
         const val LISTS = "v1/me/lists"
 

@@ -3,6 +3,7 @@
 package dev.vladleesi.braindanceapp.ui.library
 
 import dev.vladleesi.braindanceapp.data.library.GameStanding
+import dev.vladleesi.braindanceapp.data.library.LibraryProblem
 import dev.vladleesi.braindanceapp.data.library.LibraryStatus
 import dev.vladleesi.braindanceapp.ui.common.GameCardModel
 import kotlin.time.Instant
@@ -20,7 +21,8 @@ enum class ImportPlatform(
     Elsewhere(null),
 }
 
-enum class ImportStep { Platform, Pick, Where, Review, Saving, Stopped, Done }
+/** [File], [Paste] and [Questions] are read by the page, which keeps the file or the text. */
+enum class ImportStep { Platform, File, Paste, Questions, LookingUp, Match, Pick, Where, Review, Saving, Stopped, Done }
 
 /** Why the import itself cannot show. */
 enum class ImportGate {
@@ -33,8 +35,8 @@ enum class ImportGate {
     Closed,
 }
 
-/** Why a run stopped before every game had an answer. */
-enum class ImportStopReason { Connection, DailyLimit, Off, NewImport, SignedOut, Other }
+/** Why a run stopped before every game had an answer. Only looking games up is stopped by the [Player]. */
+enum class ImportStopReason { Connection, DailyLimit, Off, NewImport, SignedOut, Player, Other }
 
 /** Who can see the games of one shelf on the player's profile. */
 enum class ImportAudience { OnlyYou, Everyone, Unknown }
@@ -48,6 +50,8 @@ class ImportReviewRow(
     val status: LibraryStatus?,
     val kind: ImportRowKind,
     val leavesWishlist: Boolean,
+    /** What the file or list says about the game, or null for a picked one. */
+    val imported: ImportedGame? = null,
 )
 
 /** A picked game that did not get in: [code] is the server's reason, and null means it can be tried again. */
@@ -110,4 +114,31 @@ data class ImportState(
     val stop: ImportStopReason?,
     /** When the day's limit allows the rest. */
     val retryAt: Instant?,
+    /** Grows when the draft is replaced, so that the page lets go of the file or list it keeps. */
+    val draft: Int,
+    /** Whether the server can find the games of a list. */
+    val canMatch: Boolean,
+    /** Games are being looked up, and with [waiting] the server is busy with other players' lists. */
+    val looking: Boolean,
+    val waiting: Boolean,
+    /** How many of the [asks] of the rows have an answer. */
+    val asked: Int,
+    val asks: Int,
+    /** The titles the player has to choose a game for, or already chose one for. */
+    val questions: List<ImportQuestion>,
+    /** Rows that only repeat another one. */
+    val repeated: Int,
+    /** Games already in the library that take what the file says. */
+    val replacing: Boolean,
+    /** Games already in the library that the server changed. */
+    val updated: Int,
 )
+
+/** Why a failed call stops the import. */
+internal fun LibraryProblem.toStopReason(): ImportStopReason =
+    when (this) {
+        LibraryProblem.Network -> ImportStopReason.Connection
+        LibraryProblem.SessionEnded -> ImportStopReason.SignedOut
+        is LibraryProblem.NotFound -> ImportStopReason.Off
+        else -> ImportStopReason.Other
+    }

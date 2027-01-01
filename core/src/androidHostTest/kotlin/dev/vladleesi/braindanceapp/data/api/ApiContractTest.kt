@@ -62,13 +62,20 @@ import dev.vladleesi.braindanceapp.data.library.GameState
 import dev.vladleesi.braindanceapp.data.library.GameStateEntry
 import dev.vladleesi.braindanceapp.data.library.ImportAnswer
 import dev.vladleesi.braindanceapp.data.library.ImportLimits
+import dev.vladleesi.braindanceapp.data.library.ImportMatch
+import dev.vladleesi.braindanceapp.data.library.ImportMatchAnswer
+import dev.vladleesi.braindanceapp.data.library.ImportMatchRequest
+import dev.vladleesi.braindanceapp.data.library.ImportMatchRow
 import dev.vladleesi.braindanceapp.data.library.ImportRecord
 import dev.vladleesi.braindanceapp.data.library.ImportRequest
 import dev.vladleesi.braindanceapp.data.library.ImportRow
 import dev.vladleesi.braindanceapp.data.library.ImportRowResult
 import dev.vladleesi.braindanceapp.data.library.ImportSourceState
 import dev.vladleesi.braindanceapp.data.library.ImportSources
+import dev.vladleesi.braindanceapp.data.library.ImportUndo
+import dev.vladleesi.braindanceapp.data.library.ImportUndoRequest
 import dev.vladleesi.braindanceapp.data.library.ImportsInfo
+import dev.vladleesi.braindanceapp.data.library.KeptGame
 import dev.vladleesi.braindanceapp.data.library.LibraryChanges
 import dev.vladleesi.braindanceapp.data.library.LibraryEntry
 import dev.vladleesi.braindanceapp.data.library.LibraryEntryChange
@@ -86,6 +93,7 @@ import dev.vladleesi.braindanceapp.data.library.ListItem
 import dev.vladleesi.braindanceapp.data.library.NewList
 import dev.vladleesi.braindanceapp.data.library.OverviewList
 import dev.vladleesi.braindanceapp.data.library.OwnedCopy
+import dev.vladleesi.braindanceapp.data.library.RecentImport
 import dev.vladleesi.braindanceapp.data.library.ShelfItem
 import dev.vladleesi.braindanceapp.data.library.ShelfPage
 import dev.vladleesi.braindanceapp.data.library.StandingsAnswer
@@ -262,12 +270,20 @@ class ApiContractTest {
         mapOf(
             "ImportAnswer" to ImportAnswer.serializer().descriptor,
             "ImportLimits" to ImportLimits.serializer().descriptor,
+            "ImportMatch" to ImportMatch.serializer().descriptor,
+            "ImportMatchAnswer" to ImportMatchAnswer.serializer().descriptor,
+            "ImportMatchRequest" to ImportMatchRequest.serializer().descriptor,
+            "ImportMatchRow" to ImportMatchRow.serializer().descriptor,
             "ImportRecord" to ImportRecord.serializer().descriptor,
             "ImportRequest" to ImportRequest.serializer().descriptor,
             "ImportRow" to ImportRow.serializer().descriptor,
             "ImportRowResult" to ImportRowResult.serializer().descriptor,
             "ImportSourceState" to ImportSourceState.serializer().descriptor,
             "ImportSources" to ImportSources.serializer().descriptor,
+            "ImportUndo" to ImportUndo.serializer().descriptor,
+            "ImportUndoRequest" to ImportUndoRequest.serializer().descriptor,
+            "KeptGame" to KeptGame.serializer().descriptor,
+            "RecentImport" to RecentImport.serializer().descriptor,
             "ImportsInfo" to ImportsInfo.serializer().descriptor,
             "LibraryStanding" to LibraryStanding.serializer().descriptor,
             "OwnedCopy" to OwnedCopy.serializer().descriptor,

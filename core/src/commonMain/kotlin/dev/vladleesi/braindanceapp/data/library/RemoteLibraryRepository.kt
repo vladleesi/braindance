@@ -608,7 +608,7 @@ class RemoteLibraryRepository(
             val held = confirmed[row.igdbGameId] ?: continue
             // The version and the log held belong to the entry before the import, so the game is read again.
             confirmed[row.igdbGameId] =
-                held.copy(standing = GameStanding.ofApiName(row.status), version = null, readAt = null)
+                held.copy(standing = GameStanding.ofApiName(row.status), version = null, readAt = null, log = null)
         }
         if (answerLost) games.forEach(::forgetReadTime)
         summaryReadAt = null

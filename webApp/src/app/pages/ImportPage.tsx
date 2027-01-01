@@ -5,12 +5,19 @@ import { type RefObject, useEffect, useRef, useState } from "react";
 import { useApp } from "../bridge/AppContext";
 import { useObservable } from "../bridge/useObservable";
 import { usePhoneLayout } from "../components/browse/PageParts";
+import { FileHelp, FilePick } from "../components/import/FilePick";
+import { fileStrings } from "../components/import/fileStrings";
 import { GamePicker } from "../components/import/GamePicker";
 import { ImportDone } from "../components/import/ImportDone";
+import { ImportLookUp } from "../components/import/ImportLookUp";
+import { ImportMatch } from "../components/import/ImportMatch";
+import { ImportQuestions } from "../components/import/ImportQuestions";
 import { ImportReview } from "../components/import/ImportReview";
 import { ImportSaving, ImportStopped } from "../components/import/ImportSaving";
 import { ImportSteps } from "../components/import/ImportSteps";
 import { importStrings as words } from "../components/import/importStrings";
+import { type ListDraft, listDraft } from "../components/import/listDraft";
+import { PasteList } from "../components/import/PasteList";
 import { PlatformList } from "../components/import/PlatformList";
 import { WhereQuestion } from "../components/import/WhereQuestion";
 import { EmptyBlock } from "../components/library/EmptyBlock";
@@ -88,16 +95,19 @@ function Question({
     );
 }
 
+/** What the page holds beside the picks: a chosen file, typed text, or neither. */
+type Held = "file" | "list" | null;
+
 /** What a switched off import says, with how far a run got and that the picks are still there. */
-function closedBody(view: ImportView): string {
+function closedBody(view: ImportView, holds: Held): string {
     const stopped = view.step === "Stopped" && view.saved + view.unsureCount > 0;
-    return [words.closedBody, stopped ? words.closedSaved(view) : "", view.picks.length > 0 ? words.picksKept : ""]
-        .filter(Boolean)
-        .join(" ");
+    const listKept = holds === "file" ? fileStrings.listKept : holds === "list" ? words.listKept : "";
+    const kept = view.picks.length > 0 ? words.picksKept : listKept;
+    return [words.closedBody, stopped ? words.closedSaved(view) : "", kept].filter(Boolean).join(" ");
 }
 
 /** The screen for a visitor the import cannot go on for now, or nothing while it can. */
-function Gate({ view }: { view: ImportView }) {
+function Gate({ view, holds }: { view: ImportView; holds: Held }) {
     const app = useApp();
     if (view.gate === "Loading") return <Loader label={words.title} />;
     const signIn = (
@@ -107,7 +117,8 @@ function Gate({ view }: { view: ImportView }) {
     );
     // A finished import saves nothing more: what a stop gave up is not offered again.
     const unanswered = view.step === "Done" ? 0 : view.total - view.saved;
-    const unsaved = view.step === "Done" ? words.signedOutStopped : words.signedOutUnsaved;
+    const unsavedHeld = holds === "file" ? fileStrings.signedOutList : words.signedOutList;
+    const unsaved = view.step === "Done" ? words.signedOutStopped : holds ? unsavedHeld : words.signedOutUnsaved;
     const [title, body] =
         view.gate === "Guest"
             ? [words.guestTitle, words.guestBody]
@@ -116,7 +127,7 @@ function Gate({ view }: { view: ImportView }) {
                     words.signedOutTitle,
                     view.saved + view.unsureCount === 0 ? unsaved : words.signedOutSaved(view, unanswered),
                 ]
-              : [words.closedTitle, closedBody(view)];
+              : [words.closedTitle, closedBody(view, holds)];
     return (
         <>
             <PageHeading className="bd-title">{words.title}</PageHeading>
@@ -139,6 +150,8 @@ function Gate({ view }: { view: ImportView }) {
         </>
     );
 }
+
+const heldBy = ({ file, text }: ListDraft): Held => (file ? "file" : text.trim() !== "" ? "list" : null);
 
 /** `/library/import`: adding many games at once. Kotlin holds the draft and saves it; the page shows its steps. */
 export default function ImportPage() {
@@ -171,20 +184,33 @@ export default function ImportPage() {
         holder.leave();
         router.navigate(app.routes.library());
     };
-    const askToLeave = () => (saving || picked ? ask() : leave());
+    const askToLeave = () => (saving || picked || holder.warnsBeforeClosing() ? ask() : leave());
     const back = () => {
         if (saving || (step === "Pick" && picked)) ask();
         else holder.back();
     };
-    const holdsBack = gate === null && (step === "Pick" || step === "Where" || step === "Review" || saving);
+    const hasStepBefore = ["Pick", "File", "Paste", "Questions", "LookingUp", "Match", "Where", "Review"].includes(
+        step,
+    );
+    const holdsBack = gate === null && (hasStepBefore || saving);
     const hasLeave = step !== "Done" && step !== "Stopped" && (step !== "Platform" || picked);
 
     const screen = () => {
         switch (step) {
             case "Platform":
-                return <PlatformList holder={holder} />;
+                return <PlatformList holder={holder} canMatch={view.canMatch} />;
             case "Pick":
                 return <GamePicker holder={holder} view={view} />;
+            case "File":
+                return <FilePick holder={holder} phone={phone} />;
+            case "Paste":
+                return <PasteList holder={holder} />;
+            case "Questions":
+                return <ImportQuestions holder={holder} />;
+            case "LookingUp":
+                return <ImportLookUp holder={holder} view={view} onLeave={askToLeave} />;
+            case "Match":
+                return <ImportMatch holder={holder} view={view} />;
             case "Where":
                 return <WhereQuestion holder={holder} view={view} />;
             case "Review":
@@ -239,9 +265,10 @@ export default function ImportPage() {
                                 ))}
                             </aside>
                         )}
+                        {step === "File" && <FileHelp />}
                     </>
                 ) : (
-                    <Gate view={view} />
+                    <Gate view={view} holds={heldBy(listDraft(holder))} />
                 )}
             </div>
             {askedOn === screenName &&

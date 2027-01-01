@@ -4,12 +4,33 @@ import type { ImportHolder, ImportView } from "braindance";
 import { useApp } from "../../bridge/AppContext";
 import { PageHeading } from "../../router/PageHeading";
 import { Button, ButtonLink } from "../ui/Button";
+import { DownloadRows } from "./DownloadRows";
+import { rowsNotImported } from "./download";
+import { fileStrings } from "./fileStrings";
 import { importStatuses, importStrings as words } from "./importStrings";
+import { type ListDraft, listDraft } from "./listDraft";
+
+/** The rows of a file that did not come in, to take away and put right. */
+function NotImported({ holder, view, draft }: { holder: ImportHolder; view: ImportView; draft: ListDraft }) {
+    const rows = () => rowsNotImported(holder, view, draft);
+    const total = rows().length;
+    if (total === 0) return null;
+    return (
+        <section className="bd-import-failed">
+            <h2 className="bd-import-subtitle">{fileStrings.notIn(total)}</h2>
+            <p>{fileStrings.notInBody}</p>
+            <DownloadRows draft={draft} rows={rows} />
+        </section>
+    );
+}
 
 /** What the import did. */
 export function ImportDone({ holder, view }: { holder: ImportHolder; view: ImportView }) {
     const app = useApp();
-    const leftOut = view.rows.filter((row) => row.kind === "LeftOut").length;
+    // With the titles of a list that had no game.
+    const draft = listDraft(holder);
+    const leftOut = view.rows.filter((row) => row.kind === "LeftOut").length + draft.unmatched;
+    const datesDropped = view.rows.filter((row) => row.kind === "Add" && row.imported?.datesDropped).length;
     const again = view.failed.filter((row) => row.code == null).length;
     // The page says what this import did, never what the library holds now: the player may have changed it since.
     // While some games may still get in, "no games were imported" would say too much, and so it would for a game that
@@ -22,6 +43,8 @@ export function ImportDone({ holder, view }: { holder: ImportHolder; view: Impor
     const only = places.length === 1 && places[0]?.games === view.imported ? places[0] : undefined;
     const facts = [
         ...(only ? [] : places.map((place) => ({ total: place.games, label: words.toPlace(place.status) }))),
+        { total: view.updated, label: fileStrings.updated },
+        { total: datesDropped, label: fileStrings.datesDropped },
         { total: view.already, label: words.wereAlready(view.already) },
         { total: view.foundAgain, label: words.foundAgain },
         { total: leftOut, label: words.wereLeftOut },
@@ -49,6 +72,10 @@ export function ImportDone({ holder, view }: { holder: ImportHolder; view: Impor
                 </ButtonLink>
                 <Button onClick={() => holder.leave()}>{words.importMore}</Button>
             </div>
+            {/* The page keeps a file's rows also when picked games are imported after it was looked at. */}
+            {draft.source === "file" && view.rows.every((row) => row.imported) && (
+                <NotImported holder={holder} view={view} draft={draft} />
+            )}
             {view.unsure.length > 0 && (
                 <section className="bd-import-failed">
                     <p>{words.unsureTitle}</p>

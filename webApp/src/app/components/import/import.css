@@ -356,7 +356,7 @@ div.bd-import-ways {
 .bd-import-actions {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: var(--bd-button-gap);
 }
 
 /* A label that wraps at large text keeps off the edges of its button. */
@@ -394,6 +394,11 @@ div.bd-import-ways {
 
     .bd-import-bar__actions > :last-child {
         flex: 1 1 10rem;
+    }
+
+    /* The full-width main button ends short of the column's edge, so that its trail stays inside. */
+    .bd-import-actions--end > a {
+        margin-inline-end: 8px;
     }
 }
 
@@ -491,8 +496,18 @@ div.bd-import-ways {
     gap: 12px;
 }
 
+/* With no room for the name beside the button, as with large text, the button goes under it. */
 .bd-import-summary > div {
+    flex: 1 1 8rem;
     min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+/* On a phone the file's name needs the room of its picture. */
+@media (width < 37.5em) {
+    .bd-import-summary > svg {
+        display: none;
+    }
 }
 
 .bd-import-summary p {
@@ -559,7 +574,28 @@ div.bd-import-ways {
     gap: 8px 24px;
 }
 
-.bd-import-fact > div {
+/* The facts before the list share their lines. */
+.bd-import-checks {
+    display: grid;
+    border-top: 1px solid var(--bd-divider);
+}
+
+.bd-import-checks:empty {
+    display: none;
+}
+
+.bd-import-checks > .bd-import-fact {
+    border-top: 0;
+}
+
+/* On a phone what a fact says is under its name. */
+@media (width < 37.5em) {
+    .bd-import-fact > :is(h2, h3) {
+        flex-basis: 100%;
+    }
+}
+
+.bd-import-fact > div:not(.bd-import-panel) {
     flex: 1 1 14rem;
     color: var(--bd-muted);
 }
@@ -623,9 +659,46 @@ div.bd-import-ways {
         grid-row: 2;
     }
 
-    .bd-import-row > :last-child {
+    .bd-import-row > :nth-child(4) {
         grid-column: 3;
         grid-row: 1;
+    }
+}
+
+/* A title without a game has a button where the others have their menu, and nothing in the place of its cover. */
+.bd-import-row--lost {
+    grid-template-columns: 48px minmax(0, 1fr) 9rem auto;
+}
+
+.bd-import-row--lost .bd-import-row__cover {
+    background: var(--bd-surface);
+}
+
+.bd-import-row__change {
+    grid-column: 1 / -1;
+    display: grid;
+    justify-items: start;
+    gap: 12px;
+}
+
+.bd-import-row__change > * {
+    justify-self: stretch;
+}
+
+.bd-import-match__search .bd-import-match__field {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+}
+
+.bd-import-match__field > .bd-import-search {
+    flex: 1;
+    min-width: 0;
+}
+
+@media (width < 37.5em) {
+    .bd-import-row--lost {
+        grid-template-columns: 48px minmax(0, 1fr) auto;
     }
 }
 
@@ -770,7 +843,7 @@ div.bd-import-ways {
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    gap: 8px;
+    gap: var(--bd-button-gap);
 }
 
 .bd-import-facts {
@@ -832,4 +905,251 @@ div.bd-import-ways {
 
 .bd-import-dialog .bd-import-actions {
     justify-content: flex-end;
+}
+
+/* A pasted list */
+
+.bd-import-titles.bd-field__input {
+    min-height: 12rem;
+    padding-block: 12px;
+    line-height: 1.6;
+    resize: vertical;
+}
+
+.bd-import-count {
+    color: var(--bd-muted);
+    font-size: 0.8125rem;
+}
+
+.bd-import-faster {
+    display: grid;
+    gap: 12px;
+}
+
+/* Matching titles */
+
+.bd-import .bd-import-match {
+    border-top: 1px solid var(--bd-divider);
+}
+
+.bd-import-match > li {
+    padding-block: 12px;
+    border-bottom: 1px solid var(--bd-divider);
+}
+
+.bd-import-match__closed {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.bd-import-match__open,
+.bd-import-match__search {
+    display: grid;
+    justify-items: start;
+    gap: 12px;
+}
+
+.bd-import-match__search,
+.bd-import-match__search > * {
+    justify-self: stretch;
+}
+
+.bd-import-options {
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    display: grid;
+    gap: 8px;
+}
+
+.bd-import-option {
+    min-height: 56px;
+    padding: 8px 14px;
+    border: 1px solid var(--bd-divider);
+    border-radius: var(--bd-radius-row);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+}
+
+.bd-import-option.is-selected {
+    border-color: var(--bd-text);
+}
+
+.bd-import-option--pick {
+    width: 100%;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+}
+
+.bd-import-option input {
+    flex: none;
+    margin-inline-start: auto;
+    width: 20px;
+    height: 20px;
+    accent-color: var(--bd-text);
+}
+
+.bd-import-option__text {
+    min-width: 0;
+    display: grid;
+    overflow-wrap: anywhere;
+}
+
+/* A file */
+
+.bd-import-drop {
+    padding: 40px 20px;
+    border: 2px dashed var(--bd-line);
+    border-radius: var(--bd-radius-card);
+    display: grid;
+    justify-items: center;
+    gap: 14px;
+    text-align: center;
+}
+
+.bd-import-drop p {
+    max-width: 32rem;
+    margin-inline: auto;
+}
+
+.bd-import-drop.is-over {
+    border-style: solid;
+    border-color: var(--bd-text);
+    background: var(--bd-surface);
+}
+
+.bd-import-drop.is-refused {
+    border-style: solid;
+    border-color: var(--bd-danger);
+}
+
+.bd-import-drop.is-refused .bd-import-drop__icon {
+    color: var(--bd-danger);
+}
+
+.bd-import-drop .bd-import-actions {
+    justify-content: center;
+}
+
+.bd-import-promises h3 {
+    font-size: 0.875rem;
+}
+
+/* The answers of a question stand in two columns where each keeps 17rem. */
+.bd-import-choices--two {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, max(17.25rem, 50% - 4px)), 1fr));
+}
+
+.bd-import-choices--two > p {
+    grid-column: 1 / -1;
+}
+
+.bd-import-choices--two ~ .bd-import-choices--two {
+    margin-top: 16px;
+}
+
+/* The name of a question that stands among others, with its number beside it. */
+.bd-import-legend {
+    margin-bottom: 6px;
+    padding: 0 0 0 2.625rem;
+    overflow-wrap: anywhere;
+    font-size: 1.125rem;
+    font-weight: 600;
+}
+
+.bd-import-legend__number {
+    display: inline-block;
+    width: 2.625rem;
+    margin-inline-start: -2.625rem;
+    color: var(--bd-muted);
+    font-size: 1.25rem;
+    font-style: italic;
+    font-weight: 700;
+}
+
+.bd-import-legend__about {
+    margin-bottom: 6px;
+    padding-inline-start: 2.625rem;
+    color: var(--bd-muted);
+    font-size: 0.9375rem;
+}
+
+.bd-import-read > summary {
+    min-height: 64px;
+    padding: 12px 20px;
+    border-radius: var(--bd-radius-card);
+    background: var(--bd-control);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 16px;
+    list-style: none;
+    cursor: pointer;
+}
+
+.bd-import-read > summary::-webkit-details-marker {
+    display: none;
+}
+
+.bd-import-read > summary h2 {
+    font-size: 1rem;
+}
+
+.bd-import-read__turn {
+    grid-area: 1 / 2 / span 2;
+}
+
+.bd-import-read[open] .bd-import-read__turn {
+    rotate: 180deg;
+}
+
+/* What a Change opens takes the whole line under its button. */
+.bd-import-panel {
+    flex-basis: 100%;
+    display: grid;
+    gap: 10px;
+}
+
+.bd-import .bd-import-map {
+    display: grid;
+}
+
+.bd-import-map li > .bd-import-alert {
+    grid-column: 1 / -1;
+}
+
+.bd-import-map li {
+    padding: 8px 0;
+    border-bottom: 1px solid var(--bd-divider);
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
+    align-items: center;
+    gap: 8px 16px;
+}
+
+.bd-import-check {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.bd-import-check input {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--bd-text);
+}
+
+.bd-import-fact summary {
+    min-height: 24px;
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 3px;
 }
