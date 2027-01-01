@@ -88,9 +88,9 @@ private val viewModelModule =
         viewModel { (id: Int) -> GiveawayDetailsViewModel(giveawayId = id, gamerPowerRepo = get()) }
         viewModel { SignInViewModel(repository = get(), profiles = get()) }
         viewModel { AccountViewModel(repository = get(), outbox = get()) }
-        viewModel { (section: LibrarySection) -> LibraryViewModel(section = section, repository = get()) }
+        viewModel { (section: LibrarySection) -> LibraryViewModel(section, repository = get(), known = get()) }
         viewModel { (listId: String) ->
-            LibraryListViewModel(listId = listId, repository = get(), profiles = get())
+            LibraryListViewModel(listId, repository = get(), profiles = get(), known = get())
         }
         viewModel { (handle: String, section: UserSection, listId: String?) ->
             PublicProfileViewModel(handle, section, listId, profiles = get(), auth = get())

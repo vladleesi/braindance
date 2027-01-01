@@ -127,6 +127,10 @@ class BaselineProfileGenerator {
             check(device.wait(Until.hasObject(By.text(ADD_TO_COLLECTION)), CONTENT_TIMEOUT_MILLIS)) {
                 "The game page never showed \"$ADD_TO_COLLECTION\""
             }
+            // The buttons show before the details do, so the profile waits for the loaded page too.
+            check(device.wait(Until.hasObject(By.text(OVERVIEW_TITLE)), CONTENT_TIMEOUT_MILLIS)) {
+                "The game page never showed \"$OVERVIEW_TITLE\""
+            }
         }
 
     @Test
@@ -160,6 +164,7 @@ class BaselineProfileGenerator {
         const val HOME_LABEL = "Home"
         const val GUEST_TITLE = "Sign in to start your library"
         const val ADD_TO_COLLECTION = "Add to collection"
+        const val OVERVIEW_TITLE = "Overview"
         const val SEE_ALL_PREFIX = "See all "
         const val EDIT_TEXT_CLASS = "android.widget.EditText"
 

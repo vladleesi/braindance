@@ -4,6 +4,7 @@ package dev.vladleesi.braindanceapp.data.api.fixtures
 
 import dev.vladleesi.braindanceapp.data.DataError
 import dev.vladleesi.braindanceapp.data.Outcome
+import dev.vladleesi.braindanceapp.data.api.backendJson
 import dev.vladleesi.braindanceapp.data.api.clients.BackendClient
 import dev.vladleesi.braindanceapp.data.games.FeedPage
 import dev.vladleesi.braindanceapp.data.games.GameDetailsRepo
@@ -124,12 +125,18 @@ class ApiFixtureEngineTest {
             assertEquals(3, homeRepo.mostAnticipated(pageSize = 3).successValue().size)
         }
 
+    /** Compares answers by everything they hold: many of their types are plain classes, for the web's size. */
+    private inline fun <reified T> assertSameData(
+        expected: T,
+        actual: T,
+    ) = assertEquals(backendJson.encodeToString(expected), backendJson.encodeToString(actual))
+
     @Test
     fun feedsPageLikeTheApi() =
         runTest(dispatcher) {
             val popular = homeRepo.popularPage(page = 1).successValue()
             assertTrue(popular.items.isNotEmpty() && popular.isLast)
-            assertEquals(homeRepo.trendingNow().successValue(), popular.items)
+            assertSameData(homeRepo.trendingNow().successValue(), popular.items)
             assertTrue(
                 homeRepo
                     .popularPage(page = 2)
@@ -139,7 +146,7 @@ class ApiFixtureEngineTest {
             )
 
             val anticipated = homeRepo.anticipatedPage(page = 1).successValue()
-            assertEquals(
+            assertSameData(
                 homeRepo.mostAnticipated(pageSize = HomeRepo.ANTICIPATED_PAGE_SIZE).successValue(),
                 anticipated.items,
             )
@@ -162,11 +169,23 @@ class ApiFixtureEngineTest {
             // Fifty-two sample games: two full pages, then a short one that ends the list.
             assertEquals(listOf(20, 20, 12), loaded.map { it.items.size })
             assertEquals(listOf(false, false, true), loaded.map { it.isLast })
-            assertEquals(homeRepo.allTime().successValue(), loaded.first().items)
+            assertSameData(homeRepo.allTime().successValue(), loaded.first().items)
             val ids = loaded.flatMap { page -> page.items.mapNotNull { it.id } }
             assertEquals(ids.size, ids.toSet().size)
             ids.forEach { id -> detailsRepo.gameDetails(id).successValue() }
             assertEquals(DataError.Unknown, homeRepo.allTimePage(page = 6).failureError())
+        }
+
+    @Test
+    fun aCardSaysWhatItsGamesDetailsHave() =
+        runTest(dispatcher) {
+            val cards = homeRepo.allTime().successValue().map { Triple(it.id, it.hasBackdrop, it.status) }
+            val details =
+                cards.map { (id) ->
+                    val game = detailsRepo.gameDetails(checkNotNull(id)).successValue()
+                    Triple(id, game.backdrop != null, game.status)
+                }
+            assertEquals(details, cards)
         }
 
     @Test

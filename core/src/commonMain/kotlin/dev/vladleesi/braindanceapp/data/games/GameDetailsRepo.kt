@@ -18,4 +18,7 @@ class GameDetailsRepo(
 
     suspend fun recommendations(gameId: Int): Outcome<List<SimilarGame>> =
         safeCall { gamesRemote.recommendations(gameId) }
+
+    /** The game's name and cover from the list or page that showed it last, or null when none did. */
+    fun knownGame(gameId: Int): KnownGame? = gamesRemote.known[gameId.toLong()]
 }

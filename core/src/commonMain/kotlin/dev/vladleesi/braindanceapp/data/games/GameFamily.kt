@@ -33,4 +33,8 @@ class FamilyGame(
     val cover: Cover? = null,
     @SerialName("first_release_date")
     val firstReleaseDate: Long? = null,
+    /** Whether the game's page has a picture at its top. Absent when the API does not know. */
+    @SerialName("has_backdrop")
+    val hasBackdrop: Boolean? = null,
+    val status: String? = null,
 )

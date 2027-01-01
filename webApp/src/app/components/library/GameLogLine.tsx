@@ -17,14 +17,17 @@ const logEditor = retryableLazy(() => import("./GameLogEditor"));
 
 /**
  * The line of the player's row that sums up their log and opens the editor, only for a game in the collection, with the
- * editor itself and the "Saved" notice. [fallbackFocus] takes the focus when the line has gone, as after a removal.
+ * editor itself and the "Saved" notice. [fallbackFocus] takes the focus when the line has gone, as after a removal. While
+ * the game's details are on their way there is no line yet, and [expected] keeps its place.
  */
 export function GameLogLine({
     holder,
     fallbackFocus,
+    expected,
 }: {
     holder: GameLogHolder;
     fallbackFocus: RefObject<HTMLElement | null>;
+    expected: boolean;
 }) {
     const line = useObservable(holder.line);
     const view = useObservable(holder.state);
@@ -56,6 +59,12 @@ export function GameLogLine({
     };
     return (
         <>
+            {!line && expected && (
+                <span className="bd-skeleton bd-log-line bd-log-line--place" aria-hidden="true">
+                    {words.add}
+                    <Icon name="plus" size={16} strokeWidth={1.8} />
+                </span>
+            )}
             {line && (
                 <button
                     ref={button}

@@ -103,7 +103,7 @@ internal fun libraryParts(
     zone: () -> TimeZone = { TimeZone.currentSystemDefault() },
 ): LibraryParts =
     LibraryParts(
-        section = { section -> remember(section) { LibraryViewModel(section, repository, zone) } },
+        section = { section -> remember(section) { LibraryViewModel(section, repository, zone = zone) } },
         list = { listId -> remember(listId) { LibraryListViewModel(listId, repository, zone = zone) } },
         picker = { remember { CollectionPickerViewModel(repository) } },
         repository = repository,

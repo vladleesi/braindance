@@ -6,7 +6,6 @@ import androidx.lifecycle.viewModelScope
 import dev.vladleesi.braindanceapp.data.library.LibraryRepository
 import dev.vladleesi.braindanceapp.data.library.ListDraft
 import dev.vladleesi.braindanceapp.data.library.RemoteLibraryRepository
-import dev.vladleesi.braindanceapp.data.profile.ProfileRepository
 import dev.vladleesi.braindanceapp.ui.library.CollectionPickerViewModel
 import dev.vladleesi.braindanceapp.ui.library.LibraryListState
 import dev.vladleesi.braindanceapp.ui.library.LibraryListViewModel
@@ -18,11 +17,11 @@ class LibraryListScreen internal constructor(
     private val listId: String,
     repository: LibraryRepository,
     private val saver: RemoteLibraryRepository,
-    profiles: ProfileRepository,
     private val origins: WebOrigins,
+    list: () -> LibraryListViewModel,
 ) {
     private val scope = HolderScope()
-    private val viewModel = scope.viewModel("list") { LibraryListViewModel(listId, repository, profiles = profiles) }
+    private val viewModel = scope.viewModel("list") { list() }
     private val view = DerivedView(viewModel.state.value, ::toView)
 
     val state: Observable<LibraryListView> = view.observable

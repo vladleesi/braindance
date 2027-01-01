@@ -38,6 +38,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -48,6 +49,7 @@ import dev.vladleesi.braindanceapp.system.windowSize
 import dev.vladleesi.braindanceapp.ui.components.COVER_ASPECT_RATIO
 import dev.vladleesi.braindanceapp.ui.components.FallbackPlate
 import dev.vladleesi.braindanceapp.ui.components.SpacerTopBarWithStatusBarInsets
+import dev.vladleesi.braindanceapp.ui.components.TagSize
 import dev.vladleesi.braindanceapp.ui.components.forAttempt
 import dev.vladleesi.braindanceapp.ui.components.pageColumn
 import dev.vladleesi.braindanceapp.ui.components.pageGutter
@@ -61,6 +63,7 @@ import dev.vladleesi.braindanceapp.ui.style.foreground
 import dev.vladleesi.braindanceapp.ui.style.line
 import dev.vladleesi.braindanceapp.ui.style.productType
 import dev.vladleesi.braindanceapp.utils.placeholder
+import dev.vladleesi.braindanceapp.utils.placeholderSemantics
 import dev.vladleesi.braindanceapp.utils.rememberCachedImageRequest
 import dev.vladleesi.braindanceapp.utils.toContentDescription
 import dev.vladleesi.braindanceapp.utils.trimHeading
@@ -81,6 +84,12 @@ private val HeadGapExpanded = 10.dp
 // A title steps down one size past this many characters.
 private const val LONG_TITLE_LENGTH = 40
 private const val TITLE_LINES = 3
+private const val TITLE_PLACE_FRACTION = 0.7f
+private const val STRAP_PLACE_FRACTION = 0.6f
+private const val TAGS_PLACE_FRACTION = 0.5f
+
+// Between the platforms and the genre tags when they take two lines.
+private val FactsLineGap = Dimens.space3 - Dimens.micro
 private const val TITLE_LINES_LONG_COMPACT = 5
 
 /**
@@ -96,6 +105,10 @@ private const val TITLE_LINES_LONG_COMPACT = 5
  * [GameHeroPicture]). While [loadingRelease], another version's cover, title, and strap line are loading: the current
  * ones keep their place as shimmering placeholders of their exact size, so nothing moves until the new ones arrive. The
  * editions and your row never shimmer.
+ *
+ * While [waiting], the page is opening and [details] hold only what a card told. The strap line and the platforms keep
+ * their places, and so does the picture when one is expected, so the cover and the title stay where they are when the
+ * rest arrives. The places shimmer with [shimmer].
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -108,13 +121,21 @@ internal fun GameDetailsHero(
     versions: (@Composable () -> Unit)? = null,
     relation: (@Composable () -> Unit)? = null,
     loadingRelease: Boolean = false,
+    waiting: Boolean = false,
+    shimmer: Boolean = false,
     scrolledPx: () -> Int = { 0 },
     onPictureShown: (Boolean) -> Unit = {},
 ) {
     val statusBadges = details.badges.filter { it !is GameBadge.Score }
     val scores = details.badges.filterIsInstance<GameBadge.Score>()
+    // A page that opens shows the cover and the title at once, unless no card has told them.
+    val coverAndTitleShimmer = loadingRelease || (shimmer && details.name.isEmpty())
     val info: @Composable () -> Unit = {
-        HeroInfo(details, versions, libraryActions, onGenreClick, loadingRelease)
+        if (waiting) {
+            HeroInfoPlaces(libraryActions, compact = !expanded, shimmer)
+        } else {
+            HeroInfo(details, versions, libraryActions, onGenreClick, loadingRelease)
+        }
     }
     val window = windowSize()
     val scale = heroScale(window, compact = !expanded)
@@ -125,6 +146,7 @@ internal fun GameDetailsHero(
     // Whether the loaded picture fits the band by the guide's rule. Until it has loaded, the hero keeps its place.
     var pictureFits by remember(pictureUrl) { mutableStateOf(true) }
     val hasPicture = pictureUrl != null && !retries.failed && pictureFits
+    val roomForPicture = hasPicture || details.expectsBackdrop
     val reportPicture by rememberUpdatedState(onPictureShown)
     LaunchedEffect(hasPicture) { reportPicture(hasPicture) }
     Box(modifier = modifier.fillMaxWidth().bottomLine(line)) {
@@ -144,34 +166,34 @@ internal fun GameDetailsHero(
             SpacerTopBarWithStatusBarInsets()
             if (expanded) {
                 val lift =
-                    if (hasPicture) {
+                    if (roomForPicture) {
                         scale.band - scale.over - Dimens.backTopBarHeight
                     } else {
                         LiftWithoutPictureExpanded
                     }
                 Spacer(Modifier.height(lift.coerceAtLeast(Dimens.space3)))
-                ExpandedLead(details, hasPicture, relation, info, loadingRelease)
+                ExpandedLead(details, roomForPicture, relation, info, coverAndTitleShimmer)
                 Spacer(Modifier.height(Dimens.space10))
             } else {
                 val lift =
-                    if (hasPicture) {
+                    if (roomForPicture) {
                         scale.band - CoverOverlapCompact - Dimens.backTopBarHeight
                     } else {
                         LiftWithoutPictureCompact
                     }
                 Spacer(Modifier.height(lift.coerceAtLeast(Dimens.space3)))
                 Row(horizontalArrangement = Arrangement.spacedBy(scale.gap), verticalAlignment = Alignment.Top) {
-                    HeroCover(details, scale.coverWidth, hasPicture, loadingRelease)
+                    HeroCover(details, scale.coverWidth, roomForPicture, coverAndTitleShimmer)
                     Column(
                         modifier =
                             Modifier
                                 .weight(1f)
                                 .heightIn(min = scale.coverWidth / COVER_ASPECT_RATIO)
-                                .padding(top = if (hasPicture) TitleTopCompactOverPicture else 0.dp),
+                                .padding(top = if (roomForPicture) TitleTopCompactOverPicture else 0.dp),
                         verticalArrangement = Arrangement.spacedBy(Dimens.space2),
                     ) {
                         GameStatusBadges(statusBadges, placeholder = loadingRelease)
-                        HeroTitle(name = details.name, scale = scale, placeholder = loadingRelease)
+                        HeroTitle(name = details.name, scale = scale, placeholder = coverAndTitleShimmer)
                         relation?.invoke()
                     }
                 }
@@ -231,6 +253,51 @@ private fun ExpandedLead(
     }
 }
 
+/**
+ * What is under the title while the details load: your row, between the places of the strap line and the platforms. On
+ * a [compact] page the genre tags seldom fit beside the platforms, so they have a line of their own.
+ */
+@Composable
+private fun HeroInfoPlaces(
+    libraryActions: @Composable () -> Unit,
+    compact: Boolean,
+    shimmer: Boolean,
+) {
+    LinePlace(productType.strap, STRAP_PLACE_FRACTION, shimmer)
+    libraryActions()
+    Column(verticalArrangement = Arrangement.spacedBy(FactsLineGap)) {
+        LinePlace(platformStyle(), 1f, shimmer)
+        if (compact) {
+            LinePlace(
+                productType.caption,
+                TAGS_PLACE_FRACTION,
+                shimmer,
+                Modifier.heightIn(min = TagSize.Regular.height),
+            )
+        }
+    }
+}
+
+/** Room for one line of text in [style], which shimmers while [visible] and says nothing to a screen reader. */
+@Composable
+internal fun LinePlace(
+    style: TextStyle,
+    widthFraction: Float,
+    visible: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    Text(
+        // An empty text is measured without the style's font, up to 1 dp lower than the line it stands for.
+        text = "\u00A0",
+        style = style,
+        modifier =
+            modifier
+                .fillMaxWidth(widthFraction)
+                .placeholderSemantics()
+                .placeholder(visible = visible, shape = CornerShapes.small),
+    )
+}
+
 /** What is under the title: the strap line, the editions, your row, and the platforms with the genre tags. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -247,7 +314,7 @@ private fun HeroInfo(
     if (details.platformNames.isNotEmpty() || details.genres.isNotEmpty()) {
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(Dimens.space4),
-            verticalArrangement = Arrangement.spacedBy(Dimens.space3 - Dimens.micro),
+            verticalArrangement = Arrangement.spacedBy(FactsLineGap),
             itemVerticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.placeholder(visible = loadingRelease, shape = CornerShapes.small),
         ) {
@@ -272,6 +339,7 @@ private fun HeroCover(
     onPicture: Boolean,
     placeholder: Boolean,
 ) {
+    val unnamed = details.name.isEmpty()
     val retries = rememberCoverRetries(details.coverImageUrl)
     val box =
         Modifier
@@ -282,6 +350,10 @@ private fun HeroCover(
             .clip(CornerShapes.small)
             .background(control)
             .border(Dimens.one, line, CornerShapes.small)
+    if (unnamed) {
+        Box(box)
+        return
+    }
     val showsFallback = !placeholder && (details.coverImageUrl.isBlank() || retries.failed)
     if (showsFallback) {
         FallbackPlate(
@@ -310,7 +382,8 @@ private fun HeroCover(
 
 /**
  * The game's name as the screen's heading, three lines at most, and on a phone five for a name over 40 characters,
- * which also steps down one size. The whole name is there for screen readers.
+ * which also steps down one size. The whole name is there for screen readers. A name that is not known yet leaves the
+ * place of one line.
  */
 @Composable
 private fun HeroTitle(
@@ -323,6 +396,11 @@ private fun HeroTitle(
     // The guide's sizes for the window's class, on the design's line heights for a phone or a wide layout.
     val base = if (compact) productType.gameTitleMobile else productType.displayLg
     val size = if (long) scale.longTitleSize else scale.titleSize
+    if (name.isEmpty()) {
+        val bottom = if (compact) TitleTrimCompact else TitleTrimDesktop
+        LinePlace(base.copy(fontSize = size), TITLE_PLACE_FRACTION, placeholder, Modifier.trimHeading(bottom = bottom))
+        return
+    }
     // Lines of like length, as the web balances them.
     val style = base.copy(fontSize = size, lineBreak = LineBreak.Heading)
     Text(

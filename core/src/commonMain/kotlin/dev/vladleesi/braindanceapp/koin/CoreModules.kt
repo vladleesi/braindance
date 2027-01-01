@@ -21,6 +21,7 @@ import dev.vladleesi.braindanceapp.data.games.GameDetailsRepo
 import dev.vladleesi.braindanceapp.data.games.GameSearchRepo
 import dev.vladleesi.braindanceapp.data.games.GamesRemote
 import dev.vladleesi.braindanceapp.data.games.HomeRepo
+import dev.vladleesi.braindanceapp.data.games.KnownGames
 import dev.vladleesi.braindanceapp.data.giveaways.GamerPowerRemote
 import dev.vladleesi.braindanceapp.data.giveaways.GamerPowerRepo
 import dev.vladleesi.braindanceapp.data.profile.ProfileRemote
@@ -124,6 +125,7 @@ private val authModule =
 
 private val remoteModule =
     module {
+        singleOf(::KnownGames)
         singleOf(::GamesRemote)
         singleOf(::GamerPowerRemote)
         singleOf(::ProfileRemote)

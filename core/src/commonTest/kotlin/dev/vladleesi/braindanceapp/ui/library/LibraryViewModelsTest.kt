@@ -4,6 +4,8 @@ package dev.vladleesi.braindanceapp.ui.library
 
 import dev.vladleesi.braindanceapp.analytics.noAnalytics
 import dev.vladleesi.braindanceapp.data.auth.AuthState
+import dev.vladleesi.braindanceapp.data.games.KnownGames
+import dev.vladleesi.braindanceapp.data.games.said
 import dev.vladleesi.braindanceapp.data.library.FakeLibraryBackend
 import dev.vladleesi.braindanceapp.data.library.GameStanding
 import dev.vladleesi.braindanceapp.data.library.LibraryStatus
@@ -30,6 +32,7 @@ import kotlin.test.assertTrue
 
 private const val GAME = 7L
 private const val OTHER_GAME = 8L
+private const val KNOWN_LIST = "5c2f4b3f-1d6e-4f7a-9b8c-0d1e2f3a4b5c"
 
 /** The library's view models over the real repository and a fake backend. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -84,6 +87,21 @@ class LibraryViewModelsTest : ViewModelTest() {
             session.value = AuthState.SignedIn("bob")
             advanceUntilIdle()
             assertEquals(2, backend.seen.count { it.path == "v1/me/library" }, "the next account loads its own page")
+        }
+
+    @Test
+    fun theGamesOfAShelfAndOfAListAreKnownToTheirPages() =
+        test {
+            session.value = AuthState.SignedIn("ann")
+            backend.statuses[GAME] = "playing"
+            backend.lists[KNOWN_LIST] = mutableMapOf("name" to "Co-op", "description" to null)
+            backend.members[KNOWN_LIST] = mutableSetOf(OTHER_GAME)
+            val known = KnownGames()
+            LibraryViewModel(LibrarySection.Playing, repository, known).load()
+            LibraryListViewModel(KNOWN_LIST, repository, known = known).load()
+            advanceUntilIdle()
+            assertEquals(said("Game $GAME", null), known[GAME].said())
+            assertEquals(said("Game $OTHER_GAME", null), known[OTHER_GAME].said())
         }
 
     private fun LibraryViewModel.shownIds(): List<Long> =

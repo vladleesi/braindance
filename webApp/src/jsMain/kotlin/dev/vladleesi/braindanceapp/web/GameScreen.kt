@@ -324,6 +324,9 @@ class GamePage internal constructor(
     val storyline: String? = details.storyline.takeIf(String::isNotBlank)
     val cover: ImageSources? = coverSources(details.coverImageUrl)
     val backdrop: ImageSources? = details.backdrop?.toSources()
+
+    /** Before the details arrive: whether a [backdrop] is likely to come, so the page keeps its place. */
+    val expectsBackdrop: Boolean = details.expectsBackdrop
     val releaseDate: String? = details.releaseDate?.takeIf(String::isNotBlank)
     val platforms: Array<PlatformKey> = details.platforms.map { it.toKey() }.toTypedArray()
     val platformNames: Array<String> = details.platformNames.toTypedArray()
@@ -387,13 +390,21 @@ class GameView internal constructor(
 ) {
     val phase: DetailPhase =
         when (details) {
-            GameDetailsState.Loading -> DetailPhase.Loading
+            is GameDetailsState.Loading -> DetailPhase.Loading
             is GameDetailsState.Success -> DetailPhase.Ready
             GameDetailsState.NotFound -> DetailPhase.NotFound
             is GameDetailsState.Error -> DetailPhase.Failed
         }
     val error: ErrorKind? = (details as? GameDetailsState.Error)?.error?.toKind()
-    val game: GamePage? = (details as? GameDetailsState.Success)?.gameDetails?.let { GamePage(it, origins) }
+
+    /** The game's page once [phase] is Ready. Before that, and after a failure, only its name and cover, if known. */
+    val game: GamePage? =
+        when (details) {
+            is GameDetailsState.Loading -> details.preview
+            is GameDetailsState.Success -> details.gameDetails
+            is GameDetailsState.Error -> details.preview
+            GameDetailsState.NotFound -> null
+        }?.let { GamePage(it, origins) }
     val switchingVersion: Boolean = (details as? GameDetailsState.Success)?.isSwitchingVersion == true
     val similar: Shelf<GameCard> =
         when (similar) {

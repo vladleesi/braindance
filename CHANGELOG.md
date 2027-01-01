@@ -41,6 +41,7 @@ The Braindance API is versioned and released separately.
 
 ### Android, iOS, and Web
 
+- A game's page opens at once with the cover, the name, and the buttons, while the details load.
 - A long shelf or list keeps your place when it loads again. It brings back the games you had loaded, up to 100.
 - A game's page shows its first release date. It could show the date of a later version, or only the year.
 - A sign-up code now works only where the sign-up was started.

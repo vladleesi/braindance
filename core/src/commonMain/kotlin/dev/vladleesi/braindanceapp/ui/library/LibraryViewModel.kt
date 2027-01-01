@@ -4,6 +4,7 @@ package dev.vladleesi.braindanceapp.ui.library
 
 import androidx.lifecycle.viewModelScope
 import dev.vladleesi.braindanceapp.data.auth.AuthState
+import dev.vladleesi.braindanceapp.data.games.KnownGames
 import dev.vladleesi.braindanceapp.data.library.GameStanding
 import dev.vladleesi.braindanceapp.data.library.LibraryMemory
 import dev.vladleesi.braindanceapp.data.library.LibraryRead
@@ -12,6 +13,7 @@ import dev.vladleesi.braindanceapp.data.library.LibrarySort
 import dev.vladleesi.braindanceapp.data.library.LibraryStatus
 import dev.vladleesi.braindanceapp.data.library.ShelfEntry
 import dev.vladleesi.braindanceapp.data.library.ShelfRequest
+import dev.vladleesi.braindanceapp.data.library.remember
 import dev.vladleesi.braindanceapp.navigation.routes.LibrarySection
 import dev.vladleesi.braindanceapp.ui.common.PagerState
 import dev.vladleesi.braindanceapp.ui.common.ScreenViewModel
@@ -32,18 +34,21 @@ import kotlinx.datetime.TimeZone
  * A change to a game updates its card in place. A card the change takes out of the view, such as Completed while the
  * view is Playing, leaves at once and the total drops with it, and Undo puts it back where it was. A game the change
  * brings into the view shows at the next background reload ([revalidate]). [zone] is the device's, asked at every
- * state, so a change of zone shows at the next one.
+ * state, so a change of zone shows at the next one. The games it reads become [known], so their pages open with them.
  */
 class LibraryViewModel(
     val section: LibrarySection,
     private val repository: LibraryRepository,
+    private val known: KnownGames = KnownGames(),
     private val zone: () -> TimeZone = { TimeZone.currentSystemDefault() },
 ) : ScreenViewModel() {
     private val shelf: Shelf? = shelfOf(section)
     private val pager: LibraryPager<ShelfEntry>? =
         shelf?.let { source ->
             LibraryPager(viewModelScope, defaultSort(section), ShelfEntry::gameId) { sort, query, cursor, shown ->
-                repository.shelf(ShelfRequest(source.wishlist, source.status, sort, query, cursor, shown))
+                val read = repository.shelf(ShelfRequest(source.wishlist, source.status, sort, query, cursor, shown))
+                (read as? LibraryRead.Value)?.value?.items?.forEach { known.remember(it.gameId, it.facts) }
+                read
             }
         }
     private val summaryFailed = MutableStateFlow(false)

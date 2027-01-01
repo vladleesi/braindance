@@ -6,6 +6,7 @@ import dev.vladleesi.braindanceapp.data.auth.AccessTokenSource
 import dev.vladleesi.braindanceapp.data.auth.CredentialPolicy
 import dev.vladleesi.braindanceapp.data.config.ApiConfig.AuthEndpoints
 import dev.vladleesi.braindanceapp.data.config.ApiConfig.ProfileEndpoints
+import dev.vladleesi.braindanceapp.data.games.KnownGames
 import dev.vladleesi.braindanceapp.data.library.LibraryPage
 import dev.vladleesi.braindanceapp.data.library.LibrarySort
 import dev.vladleesi.braindanceapp.data.library.LibraryStatus
@@ -40,6 +41,7 @@ class ProfileRepositoryTest {
     private var cookiesAllowedFor = mutableListOf<String>()
     private var answer: (HttpRequestData) -> Pair<HttpStatusCode, String> = { _ -> HttpStatusCode.OK to "{}" }
     private var retryAfter: String? = null
+    private val known = KnownGames()
     private val repository =
         ProfileRepository(
             ProfileRemote(
@@ -69,6 +71,7 @@ class ProfileRepositoryTest {
                     )
                 },
             ),
+            known,
         )
 
     private fun reply(
@@ -181,6 +184,30 @@ class ProfileRepositoryTest {
             assertEquals("Cozy games", list.name)
             assertEquals(LocalDate(2026, 12, 2), list.updatedOn)
             assertEquals(2, list.coverUrls.size)
+        }
+
+    @Test
+    fun everyGameAProfileShowsIsKnownToItsPage() =
+        runTest(dispatcher) {
+            reply(HttpStatusCode.OK, ProfileSamples.OVERVIEW)
+            repository.overview("ann_plays")
+            assertEquals("Game 1", known[1]?.name)
+            assertEquals("https://images.igdb.com/igdb/image/upload/t_720p/co1.webp", known[1]?.coverUrl)
+            assertEquals(listOf("Game 3", "Game 8"), listOf(known[3]?.name, known[8]?.name))
+            reply(HttpStatusCode.OK, ProfileSamples.GAMES_PAGE_ONE)
+            repository.games("ann_plays", null, LibrarySort.Added, null)
+            assertEquals("Game 6", known[6]?.name)
+
+            for ((body, read) in listOf<Pair<String, suspend () -> Unit>>(
+                ProfileSamples.WISHLIST to { repository.wishlist("ann_plays", LibrarySort.Added, null) },
+                ProfileSamples.LIST.replace("\"igdb_game_id\":1,", "\"igdb_game_id\":7,") to
+                    { repository.list("ann_plays", LIST_ID, LibrarySort.Added, null) },
+            )) {
+                known.remember(7L, "Before", null)
+                reply(HttpStatusCode.OK, body)
+                read()
+                assertTrue(known[7]?.name != "Before", "read again")
+            }
         }
 
     @Test

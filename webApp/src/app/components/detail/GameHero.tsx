@@ -45,6 +45,7 @@ export function GameHero({
     crumbs,
     share,
     screen,
+    waiting = false,
     fold,
     onSelectVersion,
 }: {
@@ -53,6 +54,8 @@ export function GameHero({
     crumbs: Crumb[];
     share?: ReactNode;
     screen: GameScreen;
+    /** The details are on their way, and [game] holds only its name and cover. */
+    waiting?: boolean;
     /** Kotlin's folded row of editions for a phone or a wider window. */
     fold: (phone: boolean) => VersionChip[];
     onSelectVersion: (chip: VersionChip) => void;
@@ -70,12 +73,20 @@ export function GameHero({
     );
     const info = (
         <div className="bd-game-hero__info">
-            <Strap releaseDate={game.releaseDate} developer={game.developer} />
+            {waiting ? (
+                <Skeleton className="bd-game-skeleton__strap" />
+            ) : (
+                <Strap releaseDate={game.releaseDate} developer={game.developer} />
+            )}
             {game.versions.length > 1 && (
                 <HeroEditions versions={game.versions} fold={fold} onSelect={onSelectVersion} />
             )}
             <GameRow screen={screen} name={game.name} image={game.cover} share={share} />
-            <Facts key={game.releaseId} platformNames={game.platformNames} genres={game.genres} />
+            {waiting ? (
+                <Skeleton className="bd-game-skeleton__facts" />
+            ) : (
+                <Facts key={game.releaseId} platformNames={game.platformNames} genres={game.genres} />
+            )}
             {!scoresUnderCover && <Scores badges={game.badges} />}
         </div>
     );
@@ -154,6 +165,11 @@ export function GameHero({
                 </div>
                 {phone && info}
             </div>
+            {waiting && (
+                <p className="bd-visually-hidden" role="status">
+                    {detailStrings.loading}
+                </p>
+            )}
         </div>
     );
 }
@@ -304,6 +320,7 @@ export function GameHeroSkeleton() {
                 <span className="bd-skeleton bd-game-wait" />
                 <span className="bd-skeleton bd-game-wait bd-game-wait--short" />
             </div>
+            <Skeleton className="bd-game-skeleton__facts" />
         </div>
     );
     return (

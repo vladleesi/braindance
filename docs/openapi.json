@@ -2,7 +2,7 @@
     "openapi": "3.1.0",
     "info": {
         "title": "Braindance API (client contract)",
-        "version": "1.9.0",
+        "version": "1.10.0",
         "x-min-backend-version": "0.28.0",
         "description": "JSON API that serves game data from IGDB, giveaways from GamerPower, the newest video of the Braindance YouTube channel, the sign-in and account routes, and the library and lists the clients use. Sign-in requests are never retried, except a refresh, up to twice, with its retry key. Responses may contain fields not listed here, which clients ignore. Clients retry 502, 503, and 504 and treat 429 as rate limiting. A 429 or 503 may carry Retry-After in seconds, which browsers can read on the sign-in, account, and public profile routes. A request body may hold at most x-max-body-bytes bytes: 16,384 (16 KiB) as the document sets it, or what its operation's requestBody sets. A longer one is refused with 413 payload_too_large, and nothing in it applies. Text lengths (minLength, maxLength) count UTF-16 code units, as Kotlin and JavaScript strings do, so a character outside the Basic Multilingual Plane, such as most emoji, counts as two.",
         "license": {
@@ -3960,6 +3960,14 @@
                     "platform": {
                         "type": "string",
                         "description": "Short platform name, sent only with new_platform."
+                    },
+                    "has_backdrop": {
+                        "type": "boolean",
+                        "description": "Since 1.10.0, on the cards of the public game lists, recommendations, and a game's family. Whether the game's details have a `backdrop`. Absent means unknown, not false, and it is always absent for an adult game."
+                    },
+                    "status": {
+                        "type": "string",
+                        "description": "Since 1.10.0. The `status` of the game's details. Absent for a released game, and when unknown. Ignore unknown values."
                     }
                 }
             },
@@ -4063,6 +4071,10 @@
                         "$ref": "#/components/schemas/Cover",
                         "description": "Game details only. The image for the top of the game's page: its key art when one fits a wide header, otherwise its first still screenshot, or the canonical game's when it has neither. Absent when there is none."
                     },
+                    "has_backdrop": {
+                        "type": "boolean",
+                        "description": "Since 1.10.0, on the cards of the public game lists, recommendations, and a game's family. Whether the game's details have a `backdrop`. Absent means unknown, not false, and it is always absent for an adult game."
+                    },
                     "developers": {
                         "type": "array",
                         "items": {
@@ -4108,7 +4120,7 @@
                         "$ref": "#/components/schemas/GameRating"
                     },
                     "status": {
-                        "description": "Game details only. Unreleased or inactive status. Ignore unknown values.",
+                        "description": "In game details, and since 1.10.0 on the cards of the public game lists. Unreleased or inactive status. A card of an edition or update without one carries that of its game. Absent for a released game, and on a card also when unknown. Ignore unknown values.",
                         "type": "string"
                     },
                     "time_to_beat": {
@@ -4314,6 +4326,14 @@
                     "first_release_date": {
                         "type": "integer",
                         "description": "Unix time in seconds."
+                    },
+                    "has_backdrop": {
+                        "type": "boolean",
+                        "description": "Since 1.10.0, on the cards of the public game lists, recommendations, and a game's family. Whether the game's details have a `backdrop`. Absent means unknown, not false, and it is always absent for an adult game."
+                    },
+                    "status": {
+                        "type": "string",
+                        "description": "Since 1.10.0. The `status` of the game's details, or, for an edition or update without one, that of its game. Absent for a released game, and when unknown. Ignore unknown values."
                     }
                 }
             },
@@ -4328,6 +4348,14 @@
                     },
                     "cover": {
                         "$ref": "#/components/schemas/Cover"
+                    },
+                    "has_backdrop": {
+                        "type": "boolean",
+                        "description": "Since 1.10.0, on the cards of the public game lists, recommendations, and a game's family. Whether the game's details have a `backdrop`. Absent means unknown, not false, and it is always absent for an adult game."
+                    },
+                    "status": {
+                        "type": "string",
+                        "description": "Since 1.10.0. The `status` of the game's details. Absent for a released game, and when unknown. Ignore unknown values."
                     }
                 }
             },

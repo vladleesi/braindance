@@ -13,17 +13,22 @@ internal data class LibraryHint(
 
 /**
  * The facts of the game the page shows, for the library to remember, or null when the page has none to give yet. They
- * are only given by a loaded page that is not in the middle of switching versions, and only when the loaded release is
- * the one [shownGameId] names, so no hint pairs one game's id with another's name or cover. An adult game or one
- * without a cover has no cover URL, and the release is never given: the page does not know it as the library does.
+ * come from the loaded page, or from the name and cover a page starts with, never in the middle of switching versions,
+ * and only when that release is the one [shownGameId] names, so no hint pairs one game's id with another's name or
+ * cover. An adult game or one without a cover has no cover URL, and the release is never given: the page does not know
+ * it as the library does.
  */
 internal fun libraryHintFor(
     state: GameDetailsState,
     shownGameId: Long,
 ): LibraryHint? {
-    val loaded = state as? GameDetailsState.Success ?: return null
-    if (loaded.isSwitchingVersion) return null
-    val details = loaded.gameDetails
+    val details =
+        when (state) {
+            is GameDetailsState.Success -> state.gameDetails.takeUnless { state.isSwitchingVersion }
+            is GameDetailsState.Loading -> state.preview
+            is GameDetailsState.Error -> state.preview
+            GameDetailsState.NotFound -> null
+        } ?: return null
     if (details.releaseId.toLong() != shownGameId) return null
     return LibraryHint(
         gameId = shownGameId,

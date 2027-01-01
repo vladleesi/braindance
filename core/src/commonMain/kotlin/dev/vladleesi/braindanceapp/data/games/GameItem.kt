@@ -45,6 +45,9 @@ data class GameItem(
     @SerialName("user_rating")
     val userRating: GameRating? = null,
     val status: String? = null,
+    /** Lists only: whether the game's page has a picture at its top. Absent when the API does not know. */
+    @SerialName("has_backdrop")
+    val hasBackdrop: Boolean? = null,
     @SerialName("time_to_beat")
     val timeToBeat: TimeToBeat? = null,
     /**

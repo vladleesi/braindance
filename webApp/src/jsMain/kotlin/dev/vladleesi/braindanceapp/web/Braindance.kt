@@ -11,6 +11,7 @@ import dev.vladleesi.braindanceapp.data.config.AppEndpoints
 import dev.vladleesi.braindanceapp.data.games.GameDetailsRepo
 import dev.vladleesi.braindanceapp.data.games.GameSearchRepo
 import dev.vladleesi.braindanceapp.data.games.HomeRepo
+import dev.vladleesi.braindanceapp.data.games.KnownGames
 import dev.vladleesi.braindanceapp.data.giveaways.GamerPowerRepo
 import dev.vladleesi.braindanceapp.data.library.GameLogs
 import dev.vladleesi.braindanceapp.data.library.LibraryRepository
@@ -28,6 +29,7 @@ import dev.vladleesi.braindanceapp.ui.auth.BrowserAuthReturn
 import dev.vladleesi.braindanceapp.ui.auth.consumeBrowserAuthReturn
 import dev.vladleesi.braindanceapp.ui.auth.usableWith
 import dev.vladleesi.braindanceapp.ui.library.ImportViewModel
+import dev.vladleesi.braindanceapp.ui.library.LibraryListViewModel
 import dev.vladleesi.braindanceapp.ui.profile.OwnProfileViewModel
 import dev.vladleesi.braindanceapp.ui.search.GameSearchViewModel
 import kotlinx.coroutines.CoroutineScope
@@ -185,18 +187,16 @@ class BraindanceWeb internal constructor(
         )
 
     /** One part of the library: the collection, a status, the wishlist, or the overview of lists. */
-    fun openLibrary(section: LibrarySection): LibraryScreen = LibraryScreen(section, koin.get<LibraryRepository>())
+    fun openLibrary(section: LibrarySection): LibraryScreen =
+        LibraryScreen(section, koin.get<LibraryRepository>(), koin.get<KnownGames>())
 
     /** The list with [id], a canonical lowercase UUID. Any other value is a programming error. */
     fun openLibraryList(id: String): LibraryListScreen {
         require(LibraryRules.isListId(id)) { "Not a list ID" }
-        return LibraryListScreen(
-            id,
-            koin.get<LibraryRepository>(),
-            koin.get<RemoteLibraryRepository>(),
-            koin.get<ProfileRepository>(),
-            origins,
-        )
+        val library = koin.get<LibraryRepository>()
+        return LibraryListScreen(id, library, koin.get<RemoteLibraryRepository>(), origins) {
+            LibraryListViewModel(id, library, koin.get<ProfileRepository>(), koin.get<KnownGames>())
+        }
     }
 
     /** Someone's public profile or one part of it. [handle] and [listId] are checked as the route table does. */

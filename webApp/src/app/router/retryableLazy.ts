@@ -6,7 +6,10 @@ import { type ComponentType, lazy } from "react";
 export interface RetryableLazy<P> {
     /** The component to draw now. */
     readonly component: ComponentType<P>;
-    /** Loads the code ahead, so the next draw does not wait for it. A failure is left for that draw to report. */
+    /**
+     * Loads the code ahead, so the first draw does not wait for it. A failure is left for that draw to report. Does
+     * nothing once the component was drawn: another component in its place would start the page over.
+     */
     preload(): Promise<void>;
     /** After a failed load, makes the next draw load the code again. Does nothing when no load failed. */
     retry(): void;
@@ -19,6 +22,7 @@ export interface RetryableLazy<P> {
  */
 export function retryableLazy<P>(load: () => Promise<{ default: ComponentType<P> }>): RetryableLazy<P> {
     let failed = false;
+    let drawn = false;
     const make = (): ComponentType<P> =>
         lazy(() =>
             load().catch((error: unknown) => {
@@ -29,11 +33,14 @@ export function retryableLazy<P>(load: () => Promise<{ default: ComponentType<P>
     let component = make();
     return {
         get component() {
+            drawn = true;
             return component;
         },
         async preload() {
+            if (drawn) return;
             try {
-                component = (await load()).default;
+                const loaded = (await load()).default;
+                if (!drawn) component = loaded;
             } catch {
                 // Drawing the page loads it again and shows the failure.
             }
@@ -41,6 +48,7 @@ export function retryableLazy<P>(load: () => Promise<{ default: ComponentType<P>
         retry() {
             if (!failed) return;
             failed = false;
+            drawn = false;
             component = make();
         },
     };

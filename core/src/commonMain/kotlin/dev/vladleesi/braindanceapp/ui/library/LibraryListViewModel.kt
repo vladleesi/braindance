@@ -4,6 +4,7 @@ package dev.vladleesi.braindanceapp.ui.library
 
 import androidx.lifecycle.viewModelScope
 import dev.vladleesi.braindanceapp.data.auth.AuthState
+import dev.vladleesi.braindanceapp.data.games.KnownGames
 import dev.vladleesi.braindanceapp.data.library.LibraryMemory
 import dev.vladleesi.braindanceapp.data.library.LibraryRead
 import dev.vladleesi.braindanceapp.data.library.LibraryReadFailure
@@ -12,6 +13,7 @@ import dev.vladleesi.braindanceapp.data.library.LibrarySort
 import dev.vladleesi.braindanceapp.data.library.ListEntry
 import dev.vladleesi.braindanceapp.data.library.ListHeader
 import dev.vladleesi.braindanceapp.data.library.ListRequest
+import dev.vladleesi.braindanceapp.data.library.remember
 import dev.vladleesi.braindanceapp.data.profile.ProfileRepository
 import dev.vladleesi.braindanceapp.data.profile.ProfileResult
 import dev.vladleesi.braindanceapp.ui.common.PagerState
@@ -32,12 +34,14 @@ import kotlinx.datetime.TimeZone
 /**
  * One of the player's lists: its header and games, with delete. Each platform edits a list in its own way, so that is
  * not here (see [OfflineListForm] for the apps). The list may be one the player made a moment ago, whose first read
- * waits for it to exist on the server. [zone] is the device's, read at every state.
+ * waits for it to exist on the server. [zone] is the device's, read at every state. The games it reads become
+ * [known], so their pages open with them.
  */
 class LibraryListViewModel(
     val listId: String,
     private val repository: LibraryRepository,
     private val profiles: ProfileRepository? = null,
+    private val known: KnownGames = KnownGames(),
     private val zone: () -> TimeZone = { TimeZone.currentSystemDefault() },
 ) : ScreenViewModel() {
     private val publicHandle = MutableStateFlow<String?>(null)
@@ -51,6 +55,8 @@ class LibraryListViewModel(
             when (val read = repository.listGames(ListRequest(listId, sort, query, cursor, shown))) {
                 is LibraryRead.Value -> {
                     firstHeader.value = read.value.header ?: firstHeader.value
+                    read.value.page.items
+                        .forEach { known.remember(it.gameId, it.facts) }
                     LibraryRead.Value(read.value.page)
                 }
                 is LibraryRead.Failed -> {

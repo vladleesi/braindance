@@ -9,6 +9,7 @@ import dev.vladleesi.braindanceapp.data.games.GameDetailsRepo
 import dev.vladleesi.braindanceapp.data.games.GameItem
 import dev.vladleesi.braindanceapp.data.games.GameKind
 import dev.vladleesi.braindanceapp.data.games.GameRating
+import dev.vladleesi.braindanceapp.data.games.KnownGame
 import dev.vladleesi.braindanceapp.data.games.NamedItem
 import dev.vladleesi.braindanceapp.data.games.Platform
 import dev.vladleesi.braindanceapp.data.games.SimilarGame
@@ -41,7 +42,7 @@ class GameDetailsViewModel(
     private val gameId: Int,
     private val gameDetailsRepo: GameDetailsRepo,
 ) : ScreenViewModel() {
-    private val detailsState = MutableStateFlow<GameDetailsState>(GameDetailsState.Loading)
+    private val detailsState = MutableStateFlow<GameDetailsState>(GameDetailsState.Loading(preview(gameId)))
     val gameDetailsState: StateFlow<GameDetailsState> = detailsState.asStateFlow()
 
     private val _recommendations = MutableStateFlow<RecommendationsState>(RecommendationsState.Loading)
@@ -133,7 +134,7 @@ class GameDetailsViewModel(
         detailsJob =
             viewModelScope.launch {
                 if (!inPlace) {
-                    detailsState.value = GameDetailsState.Loading
+                    detailsState.value = GameDetailsState.Loading(preview(id))
                     loadRecommendations(id)
                 }
                 detailsState.value =
@@ -151,11 +152,13 @@ class GameDetailsViewModel(
                                 GameDetailsState.NotFound
                             } else {
                                 BLogger.error(message = "Game details unavailable", throwable = outcome.cause)
-                                GameDetailsState.Error(outcome.error)
+                                GameDetailsState.Error(outcome.error, preview(id))
                             }
                     }
             }
     }
+
+    private fun preview(id: Int): GameDetails? = gameDetailsRepo.knownGame(id)?.toPreview(id)
 
     private fun loadRecommendations(gameId: Int) {
         recommendationsFor = gameId
@@ -175,6 +178,25 @@ class GameDetailsViewModel(
             }
     }
 }
+
+/** What the page can draw of a game before its details arrive: its name, cover and status. */
+private fun KnownGame.toPreview(id: Int) =
+    GameDetails(
+        id = id,
+        name = name,
+        summary = "",
+        storyline = "",
+        coverImageUrl = coverUrl.orEmpty(),
+        backdrop = null,
+        // Most games have a picture, so one that is not known to have none is expected to.
+        expectsBackdrop = hasBackdrop != false && !adult,
+        isAdult = adult,
+        badges = listOfNotNull(GameBadge.Adult.takeIf { adult }, statusBadge(status)),
+        releaseDate = null,
+        platforms = emptyList(),
+        stores = emptyList(),
+        genres = emptyList(),
+    )
 
 /**
  * The page for this details response. An edition or update with a known canonical game is shown as that release of
@@ -404,8 +426,11 @@ private fun GameItem.toBadges() =
     listOfNotNull(
         criticRating.badge(ScoreLabel.Critic),
         userRating.badge(ScoreLabel.User),
-        GameBadge.Status.entries.firstOrNull { it.apiName == status },
+        statusBadge(status),
     )
+
+private fun statusBadge(apiName: String?): GameBadge.Status? =
+    GameBadge.Status.entries.firstOrNull { it.apiName == apiName }
 
 private fun GameRating?.badge(label: ScoreLabel): GameBadge? =
     this?.takeIf { it.score in 0..MAX_RATING }?.let { GameBadge.Score(label, it.score) }
@@ -518,7 +543,13 @@ sealed interface RecommendationsState {
 }
 
 sealed class GameDetailsState {
-    data object Loading : GameDetailsState()
+    /**
+     * The details are on their way. [preview] holds the game's name and cover, and nothing else, when a list or another
+     * page has shown them, so the page can draw its head at once. It is null when nothing is known, as after a reload.
+     */
+    data class Loading(
+        val preview: GameDetails? = null,
+    ) : GameDetailsState()
 
     /** The backend has no game with this ID. */
     data object NotFound : GameDetailsState()
@@ -529,8 +560,10 @@ sealed class GameDetailsState {
         val isSwitchingVersion: Boolean = false,
     ) : GameDetailsState()
 
+    /** [preview] is the one the page showed while it loaded. */
     data class Error(
         val error: DataError,
+        val preview: GameDetails? = null,
     ) : GameDetailsState()
 }
 
@@ -544,6 +577,8 @@ data class GameDetails(
     val coverImageUrl: String,
     /** The hero's background, or null when the game has no still screenshot. */
     val backdrop: BackdropImage?,
+    /** Before the details arrive: whether a [backdrop] is likely to come, so the hero keeps its place. */
+    val expectsBackdrop: Boolean = false,
     val releaseDate: String?,
     val platforms: List<ParentPlatformType>,
     /** The platforms' own names, such as "PlayStation 5", for the hero's facts; empty when the API has none. */

@@ -271,6 +271,15 @@ they fall in:
 The web app is built with React in `webApp/src/app` (see [Web app runtime](#web-app-runtime)), and its header,
 footer, and phone bars follow the [product design guide](design/README.md). The Compose app has no desktop layout.
 
+#### A game's page before its details
+
+A card hands nothing over when it opens a game. `KnownGames` in `core` remembers the top of the page for the newest 500
+games that any list, search, profile, library page, or details answer named, in memory only. `GameDetailsViewModel`
+starts with what it knows as the `preview` of `Loading`, and keeps it in `Error`. Both UIs draw the preview with the
+components of the loaded page, so the cover and the title are the same elements before and after, and nothing moves.
+Placeholders keep the places of the rest and show after 150 ms. `expectsBackdrop` keeps the picture's place unless the
+API said that the game has none (`has_backdrop`). A new source of game cards must fill `KnownGames` too.
+
 #### Top bars
 
 - Top-level bars are 64 dp. Use `TopAppBar(showBackButton = true)` for screen navigation. Game Details sets the

@@ -182,6 +182,11 @@ export class Router {
         return this.basePath + appPath.replace(/^\//, "");
     }
 
+    /** The page an app path opens, or null for a path that is no page. */
+    pageAt(appPath: string): PageRef | null {
+        return this.routes.resolve(appPath) ?? null;
+    }
+
     /**
      * Opens [appPath] in a new history entry, or in place of the current one with [options.replace]. While the router
      * handles Back or Forward, every navigation replaces instead, so the browser's forward entries survive. With

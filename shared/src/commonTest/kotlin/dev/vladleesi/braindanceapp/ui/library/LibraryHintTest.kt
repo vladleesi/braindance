@@ -64,7 +64,7 @@ class LibraryHintTest {
 
     @Test
     fun nothingIsGivenBeforeALoadOrAfterAFailure() {
-        assertNull(libraryHintFor(GameDetailsState.Loading, 1942))
+        assertNull(libraryHintFor(GameDetailsState.Loading(), 1942))
         assertNull(libraryHintFor(GameDetailsState.NotFound, 1942))
         assertNull(libraryHintFor(GameDetailsState.Error(DataError.Network), 1942))
     }

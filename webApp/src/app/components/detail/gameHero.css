@@ -678,6 +678,26 @@
     height: 20px;
 }
 
+.bd-game-skeleton__facts {
+    width: 420px;
+    max-width: 100%;
+    height: 24px;
+}
+
+/* Beside a cover and title that are already here, the placeholders keep their places from the first frame and show only
+   when the details take a moment, so a quick answer brings no flash. */
+.bd-game-page--waiting .bd-skeleton {
+    animation:
+        bd-game-late 200ms 150ms backwards,
+        bd-pulse 1.4s ease-in-out 350ms infinite;
+}
+
+@keyframes bd-game-late {
+    from {
+        opacity: 0;
+    }
+}
+
 @media (width < 37.5em) {
     /* Phones: the band is 61.5% of the width, 200 to 300 px, and the cover starts 80 px above its end, under Back and
        Share. A window under 360 px gets the smaller cover. */
@@ -749,6 +769,11 @@
         flex-direction: column;
         align-items: flex-start;
         gap: 12px;
+    }
+
+    /* A line of platforms over a line of genres. */
+    .bd-game-skeleton__facts {
+        height: 3.625rem;
     }
 
     .bd-game-score__value {
@@ -883,6 +908,16 @@
 
 .bd-log-line--empty {
     border-style: dashed;
+}
+
+.bd-log-line--place {
+    box-sizing: border-box;
+    width: auto;
+    border-color: transparent;
+    background: var(--bd-control);
+    color: transparent;
+    cursor: default;
+    height: auto;
 }
 
 .bd-log-line:hover {

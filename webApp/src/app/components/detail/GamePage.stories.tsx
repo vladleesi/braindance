@@ -109,6 +109,7 @@ function game(overrides: Partial<Record<keyof GamePage, unknown>> = {}): GamePag
         name: "Phantom Blade Zero",
         cover: coverArt,
         backdrop: keyArt,
+        expectsBackdrop: false,
         releaseDate: "Oct 29, 2026",
         developer: "S-Game",
         platformNames: ["PC", "PlayStation 5"],
@@ -142,18 +143,32 @@ const EDITIONS: [string | null, string, number | null][] = [
     ["Game of the Year Edition", "EDITION", null],
 ];
 
+/** What a page that opens does not know yet, with a picture on its way. */
+const OPENING: Partial<Record<keyof GamePage, unknown>> = {
+    backdrop: null,
+    expectsBackdrop: true,
+    releaseDate: null,
+    developer: null,
+    platformNames: [],
+    genres: [],
+    badges: [],
+};
+
 /** The hero as a page shows it, with the editions' fold done as Kotlin does it. */
 function Hero({
     library = "NotInLibrary",
     lists = 0,
     editions = 0,
     selected = 0,
+    waiting = false,
     overrides,
 }: {
     library?: Library;
     lists?: number;
     editions?: number;
     selected?: number;
+    /** The page opens: only what a card told is known. */
+    waiting?: boolean;
     overrides?: Partial<Record<keyof GamePage, unknown>>;
 }) {
     const [chosen, setChosen] = useState(selected);
@@ -166,7 +181,7 @@ function Hero({
         const first = chips.slice(0, maxShown);
         return chosen < maxShown ? first : [...first.slice(0, maxShown - 1), chips[chosen] as VersionChip];
     };
-    const page = game({ versions: chips, ...overrides });
+    const page = game({ versions: chips, ...(waiting ? OPENING : {}), ...overrides });
     return (
         <Providers>
             <HeroPage
@@ -185,6 +200,7 @@ function Hero({
                     />
                 }
                 screen={screenFor(library, lists)}
+                waiting={waiting}
                 fold={fold}
                 onSelectVersion={(chip) => setChosen(chip.id)}
             />
@@ -196,7 +212,13 @@ function Hero({
 function HeroPage(props: Omit<ComponentProps<typeof GameHero>, "picture">) {
     const picture = useHeroPicture(props.game.backdrop);
     return (
-        <div className={classes("bd-game-page", picture.shown && "bd-game-page--picture")} style={picture.style}>
+        <div
+            className={classes(
+                "bd-game-page",
+                (picture.shown || props.game.expectsBackdrop) && "bd-game-page--picture",
+            )}
+            style={picture.style}
+        >
             <GameHero {...props} picture={picture} />
         </div>
     );
@@ -291,6 +313,14 @@ export const OneScore = meta.story({
 
 /** No scores leaves no gap under the cover. */
 export const NoScores = meta.story({ render: () => <Hero overrides={{ badges: [] }} editions={2} /> });
+
+/** The page opens: the cover, the title and your row, with placeholders for the rest and room for the picture. */
+export const Opening = meta.story({ render: () => <Hero waiting /> });
+
+/** The page of a game known to have no picture opens without its room, so nothing moves up later. */
+export const OpeningWithoutPicture = meta.story({
+    render: () => <Hero waiting overrides={{ expectsBackdrop: false }} />,
+});
 
 /** The phone layout: Back and Share on the picture, the cover beside the title, the row under the cover. */
 export const Phone = meta.story({

@@ -32,6 +32,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.Placeholder
 import androidx.compose.ui.text.PlaceholderVerticalAlign
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -149,6 +150,10 @@ internal fun PlatformFact(
     }
 }
 
+/** The text of the platforms, which the place of the line has too while the details load. */
+@Composable
+internal fun platformStyle(): TextStyle = productType.label.copy(lineHeight = designLineHeight(PLATFORM_LINE_HEIGHT))
+
 /** The platforms as one line of text, cut to the first [SHOWN_PLATFORMS] unless [expanded], with [pill] after them. */
 @Composable
 private fun PlatformValue(
@@ -158,7 +163,7 @@ private fun PlatformValue(
 ) {
     val shown = if (expanded) names else names.take(SHOWN_PLATFORMS)
     val joined = shown.joinToString(", ")
-    val style = productType.label.copy(lineHeight = designLineHeight(PLATFORM_LINE_HEIGHT))
+    val style = platformStyle()
     if (pill == null) {
         Text(text = joined, style = style, color = foreground)
         return

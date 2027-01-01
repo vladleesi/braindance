@@ -509,6 +509,7 @@ export function gamePage(
         storyline: null,
         cover: image("https://images.test/cover.jpg"),
         backdrop: image("https://images.test/backdrop.jpg"),
+        expectsBackdrop: false,
         releaseDate: "Oct 29, 2026",
         platforms: [PlatformKey.PC],
         platformNames: ["PC", "PlayStation 5"],

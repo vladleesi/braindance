@@ -77,6 +77,7 @@ export function GameRow({
 }) {
     const app = useApp();
     const phone = usePhoneLayout();
+    const page = useObservable(screen.state);
     const library = useObservable(screen.library);
     const lists = useObservable(screen.lists);
     const picker = usePickerTarget(screen.picker);
@@ -248,7 +249,11 @@ export function GameRow({
                         {words.addToList}
                     </button>
                 )}
-                <GameLogLine holder={screen.log} fallbackFocus={white} />
+                <GameLogLine
+                    holder={screen.log}
+                    fallbackFocus={white}
+                    expected={inCollection && (page.phase.name === "Loading" || page.switchingVersion)}
+                />
                 {!phone && share}
             </div>
             {signedOut && (

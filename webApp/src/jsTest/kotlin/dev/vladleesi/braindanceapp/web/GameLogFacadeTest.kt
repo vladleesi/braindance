@@ -41,6 +41,9 @@ internal class GameLogFacadeTest : FacadeTest() {
     /** Takes over the requests for the entry, to script what a test needs. */
     private var entry: (MockRequestHandleScope.(HttpRequestData) -> HttpResponseData)? = null
 
+    /** The game whose details the server cannot answer. */
+    private var failingId: String? = null
+
     private fun backendApp(): BraindanceWeb =
         app { request ->
             val path = request.url.encodedPath
@@ -52,6 +55,7 @@ internal class GameLogFacadeTest : FacadeTest() {
                         """{"id":"ann","display_name":"Ann","created_at":"2026-12-01T00:00:00Z","identities":[],""" +
                             """"second_factors":{"authenticator_app":false,"recovery_codes_left":0,"passkeys":0}}""",
                     )
+                path == "/v1/games/details" && request.url.parameters["id"] == failingId -> failure()
                 path == "/v1/games/details" ->
                     json(if (request.url.parameters["id"] == "43") "[$EDITION]" else "[$DETAILS]")
                 path == "/v1/me/games/43" ->
@@ -221,6 +225,25 @@ internal class GameLogFacadeTest : FacadeTest() {
             assertEquals("NotInCollection", view.problem)
             assertEquals("Mine", view.form?.notes)
             assertEquals(0, view.savedCount)
+        }
+
+    @Test
+    fun aVersionThatDoesNotLoadIsTheOneThePageNamesAndTheRowActsOn() =
+        runFacadeTest {
+            val game = signedInGame()
+            failingId = "43"
+
+            game.showVersion(43)
+            advanceUntilIdle()
+
+            val view = game.state.get()
+            assertEquals(DetailPhase.Failed, view.phase)
+            assertEquals("Zelda: Master Edition", view.game?.name)
+            game.picker.open(game.libraryGameId)
+            advanceUntilIdle()
+            game.picker.pickStatus(LibraryStatusKey.Completed)
+            advanceUntilIdle()
+            assertEquals("/v1/me/library/43", patches.single().url.encodedPath)
         }
 
     @Test
