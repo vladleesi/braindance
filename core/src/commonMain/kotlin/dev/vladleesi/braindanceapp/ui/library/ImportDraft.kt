@@ -8,6 +8,7 @@ import dev.vladleesi.braindanceapp.data.library.ImportRow
 import dev.vladleesi.braindanceapp.data.library.ImportRowResult
 import dev.vladleesi.braindanceapp.data.library.LibraryStatus
 import dev.vladleesi.braindanceapp.data.library.LibrarySummary
+import dev.vladleesi.braindanceapp.data.library.OwnedCopy
 import dev.vladleesi.braindanceapp.ui.common.GameCardModel
 import kotlinx.coroutines.CompletableDeferred
 import kotlin.time.Instant
@@ -32,6 +33,10 @@ internal class ImportDraft(
     var platform: ImportPlatform? = null
     val picks = LinkedHashMap<Int, GameCardModel>()
     var status: LibraryStatus? = null
+
+    /** The platform and copy the player gave all picked games, if any. */
+    var platformId: Int? = null
+    var copy: OwnedCopy? = null
 
     /** The step the file or list page was opened from, where Back from it goes. */
     var openedFrom = ImportStep.Platform
@@ -183,7 +188,15 @@ internal class ImportDraft(
         }
         // Only a game already in the collection can be without a status, and no picked one of these is in it.
         val saved = row.status ?: return null
-        return ImportRow(id.toLong(), saved.apiName, fromWishlist = true.takeIf { row.leavesWishlist })
+        // An answer of Wishlist says the player does not own the games, so none takes a platform or a copy.
+        val isOwned = status != LibraryStatus.Wishlist
+        return ImportRow(
+            id.toLong(),
+            saved.apiName,
+            fromWishlist = true.takeIf { row.leavesWishlist },
+            platformId = platformId.takeIf { isOwned },
+            ownedCopy = copy.takeIf { isOwned },
+        )
     }
 
     /**
@@ -199,4 +212,16 @@ internal class ImportDraft(
             .eachCount()
             .map { (status, games) -> ImportPlace(status, games) }
     }
+}
+
+/**
+ * The platform and copy that every picked game is saved with, or null for one not given. They stay with the draft,
+ * and an answer of Wishlist sends neither. The rows of a file or list bring their own.
+ */
+fun ImportViewModel.setPlatformAndCopy(
+    platformId: Int?,
+    copy: OwnedCopy?,
+) {
+    draft.platformId = platformId
+    draft.copy = copy
 }

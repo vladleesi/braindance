@@ -316,14 +316,23 @@ describe("A change made while the page is busy", () => {
         await userEvent.click(first as HTMLInputElement);
         await settle();
 
-        fireEvent.click(button(words.continue));
-        // The page shows that it is at work before the rows are put together.
-        expect(page.calls.takeRows).not.toHaveBeenCalled();
-        await settle();
-        expect(button(words.continue).className).toContain("is-busy");
-        fireEvent.click(second as HTMLInputElement);
-        await act(afterPaint);
-        await settle();
+        // The page stays busy until two frames are drawn. Here they come only when the test says so.
+        vi.useFakeTimers({ toFake: ["requestAnimationFrame", "cancelAnimationFrame"] });
+        try {
+            fireEvent.click(button(words.continue));
+            // The page shows that it is at work before the rows are put together.
+            expect(page.calls.takeRows).not.toHaveBeenCalled();
+            await settle();
+            expect(button(words.continue).className).toContain("is-busy");
+            fireEvent.click(second as HTMLInputElement);
+            await settle();
+            vi.advanceTimersToNextFrame();
+            vi.advanceTimersToNextFrame();
+            await settle();
+            expect(button(words.continue).className).not.toContain("is-busy");
+        } finally {
+            vi.useRealTimers();
+        }
 
         expect(page.calls.takeRows).not.toHaveBeenCalled();
         await goOn();

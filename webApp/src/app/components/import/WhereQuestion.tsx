@@ -7,6 +7,7 @@ import { Button } from "../ui/Button";
 import { Icon } from "../ui/Icon";
 import { ImportBar } from "./ImportBar";
 import { importStrings as words } from "./importStrings";
+import { PlatformAndStore } from "./PlatformAndStore";
 import { StatusChoices } from "./StatusChoices";
 
 /** How many of the picked games the summary names. */
@@ -43,6 +44,7 @@ export function WhereQuestion({ holder, view }: { holder: ImportHolder; view: Im
                 selected={view.status}
                 onSelect={(status) => holder.answer(status)}
             />
+            {view.status !== "wishlist" && <PlatformAndStore holder={holder} />}
             <ImportBar
                 status={
                     missing ? (

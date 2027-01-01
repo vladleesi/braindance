@@ -172,6 +172,19 @@ export const importStrings = {
         total === 1 ? "Where does this game go?" : `Where do these ${count(total)} games go?`,
     questionLead: "One answer for all of them. You can change single games before the import.",
     oneLeft: "1 question left.",
+    /** The platform and store of all picked games, or all titles of a list, which need no answer. */
+    optional: {
+        title: "Optional",
+        lead: "Leave this empty if you like.",
+        heading: "Platform and store",
+        empty: "Not set. You can add them, or leave it.",
+        same: "The same for all of them.",
+        add: "Add",
+        addWhat: (what: string) => `Add: ${what}`,
+        platform: "Platform",
+        ownedOn: "Owned on",
+        notSet: "Not set",
+    },
     allAnswered: "All answered.",
     chooseWhere: (total: number) =>
         total === 1 ? "Choose where the game goes." : `Choose where these ${count(total)} games go.`,

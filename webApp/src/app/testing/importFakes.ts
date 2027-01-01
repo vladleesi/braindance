@@ -169,6 +169,7 @@ export function fakeImport(idle: SearchView) {
         gameRows: vi.fn((): number[] => []),
         notSent: vi.fn((): number[] => []),
         replaceExisting: vi.fn(),
+        setPlatformAndCopy: vi.fn(),
         undoImport: vi.fn(),
         retryUndo: vi.fn(),
         closeUndo: vi.fn(),

@@ -7,9 +7,11 @@ import { PageHeading } from "../../router/PageHeading";
 import { Button } from "../ui/Button";
 import { Icon } from "../ui/Icon";
 import { FileQuestions } from "./FileQuestions";
+import { withCopy } from "./givenCopy";
 import { ImportBar } from "./ImportBar";
 import { importStrings as words } from "./importStrings";
 import { listDraft } from "./listDraft";
+import { PlatformAndStore } from "./PlatformAndStore";
 import { StatusChoices } from "./StatusChoices";
 import { useAlive } from "./useAlive";
 
@@ -79,10 +81,11 @@ function ListQuestions({ holder }: { holder: ImportHolder }) {
             return;
         }
         draft.source = "paste";
-        draft.rows = answer.rows;
+        // Games for the wishlist are not owned, so they take no platform and no copy.
+        draft.rows = status === "wishlist" ? answer.rows : withCopy(answer.rows, draft.copy);
         draft.leftOut = answer.leftOut;
         draft.changed = answer.changed;
-        if (!holder.takeRows("paste", answer.rows)) giveUp({ code: "failed" });
+        if (!holder.takeRows("paste", draft.rows)) giveUp({ code: "failed" });
     };
 
     return (
@@ -99,6 +102,7 @@ function ListQuestions({ holder }: { holder: ImportHolder }) {
                 <Button onClick={() => holder.back()}>{words.changeList}</Button>
             </section>
             <StatusChoices legend={words.question(total)} selected={status} onSelect={choose} />
+            {status !== "wishlist" && <PlatformAndStore holder={holder} />}
             <ImportBar
                 status={
                     missing ? (

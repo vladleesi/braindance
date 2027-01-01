@@ -71,7 +71,8 @@
 }
 
 .bd-import__promises h2,
-.bd-import-fact h2 {
+.bd-import-fact h2,
+.bd-import-head h3 {
     font-size: 0.9375rem;
 }
 
@@ -1144,6 +1145,12 @@ div.bd-import-ways {
     flex-basis: 100%;
     display: grid;
     gap: 10px;
+}
+
+/* The two selects stand side by side where both have room. */
+.bd-import-selects {
+    grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr));
+    gap: 16px;
 }
 
 .bd-import .bd-import-map {

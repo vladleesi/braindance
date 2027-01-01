@@ -6,6 +6,7 @@
 import { cut, example, manyLines, oneLine } from "./cellText";
 import { parseDate, parseGameId, parsePlaytime, parseScore, saysAll, saysNotAll, saysPlayed } from "./cellValues";
 import { cellOf, textOf, type View } from "./columns";
+import { type Kind, kindOf } from "./copyKind";
 import { placeOfStore, statusOfWord } from "./knownWords";
 import type {
     ChangeKind,
@@ -27,7 +28,6 @@ const MAX_HOURS = 99_999.9;
 const FIRST_DAY = "1970-01-01";
 /** Unknown words with a question of their own. The rest share one. */
 const WORDS_ASKED_ALONE = 3;
-const SUBSCRIPTIONS: ReadonlySet<Place> = new Set<Place>(["ps_plus", "game_pass", "ea_play", "ubisoft_plus"]);
 const CHANGE_ORDER: ChangeKind[] = [
     "firstRowAsNames",
     "scoresConverted",
@@ -122,11 +122,8 @@ function dateOf(text: string, order: Choices["dateOrder"], today: Date, note: No
 
 type Copy = Pick<ImportedRow, "ownedKind" | "ownedPlaces">;
 
-type Kind = NonNullable<ImportedRow["ownedKind"]>;
 /** The best first. A game keeps one kind of copy. */
 const KINDS: Kind[] = ["digital", "physical", "subscription", "borrowed"];
-const kindOf = (place: Place | "physical" | "borrowed"): Kind =>
-    place === "physical" || place === "borrowed" ? place : SUBSCRIPTIONS.has(place) ? "subscription" : "digital";
 
 /** The best kind of copy among the stores of [cell], with its places. A store of another kind is listed. */
 function copyOf(cell: string, chosen: (name: string) => Choices["stores"][number][1] | undefined, note: Note): Copy {

@@ -7,6 +7,7 @@
 import type { ImportHolder } from "braindance";
 import type { AnswerOf, ChangeNote, Choices, ImportedRow, LeftOutRow, Problem } from "../../importFile/messages";
 import { type ReaderSession, readerSession } from "../../importFile/readerSession";
+import { type GivenCopy, nothingGiven } from "./givenCopy";
 
 /** Why the chosen or dropped files were not taken. */
 export type Refusal =
@@ -36,6 +37,8 @@ export interface ListDraft {
     lost: { row: number; reason: string }[];
     /** How many titles those were. */
     unmatched: number;
+    /** The platform and store the player gave all picked games, or all titles of a list. It stays with the draft. */
+    copy: GivenCopy;
     /** What the reader could not do after the player left the page of the text, which says it on returning. */
     problem: Problem | null;
     /** The reader of this file or text. A new one starts after [end]. */
@@ -65,6 +68,7 @@ function emptyDraft(): ListDraft {
         refusal: null,
         source: "paste",
         problem: null,
+        copy: nothingGiven,
         reader() {
             session ??= readerSession();
             return session;
@@ -101,7 +105,7 @@ export function listDraft(holder: ImportHolder): ListDraft {
         if (next.draft !== number) {
             number = next.draft;
             forgetReading(draft);
-            Object.assign(draft, { text: "", refusal: null, problem: null });
+            Object.assign(draft, { text: "", refusal: null, problem: null, copy: nothingGiven });
         } else if (left) {
             // Back from the page that takes a file gives the file up.
             forgetReading(draft);

@@ -556,8 +556,12 @@ describe("The design of the question and the review", () => {
     it("has one title, a question's own, and no heading before it", async () => {
         await open({ step: "Where", picks: [zelda, hades, celeste] });
         const headings = [...document.querySelectorAll("main h1, main h2, main h3")];
-        expect(headings.map((heading) => heading.tagName)).toEqual(["H1"]);
-        expect(headings[0]?.textContent).toBe(words.question(3));
+        // The only headings after it belong to what may be left empty.
+        expect(headings.map((heading) => `${heading.tagName} ${heading.textContent}`)).toEqual([
+            `H1 ${words.question(3)}`,
+            `H2 ${words.optional.title}`,
+            `H3 ${words.optional.heading}`,
+        ]);
         // Nothing of the step is read before it, though the summary of the picks shows above it.
         const following = headings[0]?.compareDocumentPosition(button(words.change)) ?? 0;
         expect(following & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();

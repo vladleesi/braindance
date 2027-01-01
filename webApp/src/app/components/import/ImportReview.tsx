@@ -11,6 +11,7 @@ import { ChangeGame } from "./ChangeGame";
 import { rowsWithoutGame } from "./download";
 import { fileStrings } from "./fileStrings";
 import { GameCover } from "./GameTile";
+import { copyWords } from "./givenCopy";
 import { ImportBar } from "./ImportBar";
 import { ImportListFacts } from "./ImportListFacts";
 import { importStatuses, importStrings as words } from "./importStrings";
@@ -56,6 +57,7 @@ function Row({
     onChangeGame,
     changing,
     fromFile,
+    replacing,
 }: {
     holder: ImportHolder;
     row: ImportRowView;
@@ -69,12 +71,17 @@ function Row({
     /** What is open under the row to change its game. */
     changing: ReactNode;
     fromFile: boolean;
+    /** Whether games of the library take what the file says. */
+    replacing: boolean;
 }) {
     const leftOut = row.kind === "LeftOut";
     const status = importStatuses.find((option) => option.value === row.status);
     const game = row.game;
     const plays = row.imported?.plays ?? 0;
-    const along = row.imported && !leftOut ? comesAlong(row.imported) : "";
+    // A game that is in the library already keeps what it has, unless the player had the file written over it. A pasted
+    // list brings only what the review says of all its titles at once.
+    const takes = fromFile && !leftOut && (row.kind !== "Owned" || replacing);
+    const along = row.imported && takes ? comesAlong(row.imported) : "";
     return (
         <li className="bd-import-row" data-game={game.id} data-key={`game-${game.id}`}>
             <span className="bd-import-row__cover">
@@ -202,6 +209,9 @@ export function ImportReview({ holder, view }: { holder: ImportHolder; view: Imp
     const listed = isListed(view);
     const fromFile = listed && draft.source === "file";
     const lost = lostTitles(view, draft);
+    // A file says these things row by row. An answer of Wishlist takes neither.
+    const answer = listed ? draft.choices?.statusOfAll : view.status;
+    const given = fromFile || answer === "wishlist" ? "" : copyWords(draft.copy);
     const of = (kind: string) => view.rows.filter((row) => row.kind === kind);
     const countOf = (kind: string) => of(kind).length + (kind === "LeftOut" ? lost.length : 0);
     const adding = of("Add");
@@ -305,6 +315,14 @@ export function ImportReview({ holder, view }: { holder: ImportHolder; view: Imp
                         onShowLeftOut={showLeftOut}
                     />
                 )}
+                {given && (
+                    <div className="bd-import-fact">
+                        <h2>{words.optional.heading}</h2>
+                        <div>
+                            <p>{given}</p>
+                        </div>
+                    </div>
+                )}
                 {!nothing && (
                     <div className="bd-import-fact">
                         <h2>{words.audienceTitle}</h2>
@@ -388,6 +406,7 @@ export function ImportReview({ holder, view }: { holder: ImportHolder; view: Imp
                             fixed={row.kind === "Owned" && !view.wishlisted.includes(row.game.id)}
                             typed={typed && typed.toLowerCase() !== row.game.title.toLowerCase() ? typed : null}
                             fromFile={fromFile}
+                            replacing={view.replacing}
                             onUse={() => {
                                 used.current = { id: row.game.id, at };
                             }}

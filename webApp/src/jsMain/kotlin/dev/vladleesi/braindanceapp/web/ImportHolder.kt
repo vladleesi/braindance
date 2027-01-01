@@ -4,10 +4,12 @@ package dev.vladleesi.braindanceapp.web
 
 import androidx.lifecycle.viewModelScope
 import dev.vladleesi.braindanceapp.data.library.LibraryStatus
+import dev.vladleesi.braindanceapp.data.library.OwnedCopy
 import dev.vladleesi.braindanceapp.ui.library.ImportGate
 import dev.vladleesi.braindanceapp.ui.library.ImportPlatform
 import dev.vladleesi.braindanceapp.ui.library.ImportStep
 import dev.vladleesi.braindanceapp.ui.library.ImportViewModel
+import dev.vladleesi.braindanceapp.ui.library.setPlatformAndCopy
 import kotlin.js.JsExport
 
 /**
@@ -72,6 +74,13 @@ class ImportHolder internal constructor(
     }
 
     fun putBack(gameId: Int) = viewModel.putBack(gameId)
+
+    /** The platform and copy of every picked game, or null for one not given. */
+    fun setPlatformAndCopy(
+        platformId: Int?,
+        ownedKind: String?,
+        ownedPlaces: Array<String>,
+    ) = viewModel.setPlatformAndCopy(platformId, ownedKind?.let { OwnedCopy(it, ownedPlaces.toList()) })
 
     /** [step] is `File` or `Paste`. */
     fun openSource(step: String) {

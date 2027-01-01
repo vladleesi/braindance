@@ -25,7 +25,8 @@ The Braindance API is versioned and released separately.
 ### Web
 
 - Add many games at once. Pick your platform, tap the covers of the games you have, and choose where they go.
-  Or paste a list of titles, one on each line, and check what was found before anything is saved.
+  Or paste a list of titles, one on each line, and check what was found before anything is saved. If you like,
+  add one platform and store for all of them.
 - Bring your games from another app or a spreadsheet as a CSV or JSON file. It is read on your device, you are
   asked only what the file leaves unclear, and you can download the rows that did not come in.
 - Undo an import for up to 7 days. Games you changed since stay as you left them, and very large imports after it can
