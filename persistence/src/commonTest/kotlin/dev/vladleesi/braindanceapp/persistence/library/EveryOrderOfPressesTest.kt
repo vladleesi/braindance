@@ -5,6 +5,7 @@ package dev.vladleesi.braindanceapp.persistence.library
 import dev.vladleesi.braindanceapp.data.library.SyncChangeResult
 import dev.vladleesi.braindanceapp.data.library.SyncResponse
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.test.TestResult
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Instant
@@ -179,29 +180,30 @@ class EveryOrderOfPressesTest {
         return all
     }
 
+    // Two tests, so that each start has the test framework's minute to itself on a slow machine.
     @Test
-    fun everyOrderOfPressesAndAnswersCountsWhatTheRuleSays() =
+    fun everyOrderCountsRightFromTheShelf() = everyOrderCountsRight(heldAtStart = true)
+
+    @Test
+    fun everyOrderCountsRightFromOutsideTheLibrary() = everyOrderCountsRight(heldAtStart = false)
+
+    private fun everyOrderCountsRight(heldAtStart: Boolean): TestResult =
         storeTest { store, _, _ ->
-            var id = 1L
-            var tried = 0
+            val orders = orders(MAX_STEPS, onShelf = heldAtStart)
             val wrong = ArrayList<String>()
-            for (held in listOf(true, false)) {
-                for (order in orders(MAX_STEPS, onShelf = held)) {
-                    val game = Game(store, id++, held)
-                    game.play(order)
-                    tried += 1
-                    if (game.actual != game.expected) {
-                        val text = order.joinToString("") { it.letter.toString() }
-                        val start = if (held) "held" else "not held"
-                        wrong += "$start $text: expected ${game.expected}, counted ${game.actual}"
-                    }
+            orders.forEachIndexed { index, order ->
+                val game = Game(store, id = index + 1L, heldAtStart)
+                game.play(order)
+                if (game.actual != game.expected) {
+                    val text = order.joinToString("") { it.letter.toString() }
+                    wrong += "$text: expected ${game.expected}, counted ${game.actual}"
                 }
             }
 
             assertEquals(
                 emptyList(),
                 wrong,
-                "of $tried orders (A add by hand, R remove, U Undo, B send, F send deferred, E answer)",
+                "of ${orders.size} orders (A add by hand, R remove, U Undo, B send, F send deferred, E answer)",
             )
         }
 
