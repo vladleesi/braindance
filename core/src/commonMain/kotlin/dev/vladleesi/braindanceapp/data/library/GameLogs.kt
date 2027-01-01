@@ -6,10 +6,13 @@ package dev.vladleesi.braindanceapp.data.library
 interface GameLogs {
     suspend fun read(gameId: Long): LogRead
 
-    /** Saves the fields in [change] to the entry, if it is still at [version]. */
+    /**
+     * Saves the fields in [change] to the entry, unless it has changed since [draft] was made from it. The web's server
+     * compares versions. The phone compares the fields [draft] changes with its own copy.
+     */
     suspend fun save(
         gameId: Long,
         change: LibraryEntryChange,
-        version: Long,
+        draft: GameLogDraft,
     ): LogSave
 }

@@ -24,10 +24,10 @@ class RemoteGameLogs(
     override suspend fun save(
         gameId: Long,
         change: LibraryEntryChange,
-        version: Long,
+        draft: GameLogDraft,
     ): LogSave =
         try {
-            val saved = repository.saveEntryForLog(gameId, change, version)
+            val saved = repository.saveEntryForLog(gameId, change, draft.saved.version)
             if (saved == null) LogSave.Dropped else LogSave.Saved
         } catch (error: LibraryException) {
             LogSave.Failed(error.problem.toLogProblem())

@@ -206,7 +206,7 @@ class GameLogViewModel(
         draft: GameLogDraft,
     ): GameLogState {
         val change = draft.change() ?: return saved()
-        return stateAfter(logs.save(shown.id, change, draft.saved.version), shown, draft)
+        return stateAfter(logs.save(shown.id, change, draft), shown, draft)
     }
 
     private fun read(shown: LogGame) {

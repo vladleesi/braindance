@@ -11,6 +11,7 @@ import dev.vladleesi.braindanceapp.data.library.EditionOption
 import dev.vladleesi.braindanceapp.data.library.EditionRow
 import dev.vladleesi.braindanceapp.data.library.FakeLibraryRepository
 import dev.vladleesi.braindanceapp.data.library.GameLog
+import dev.vladleesi.braindanceapp.data.library.GameLogDraft
 import dev.vladleesi.braindanceapp.data.library.GameLogs
 import dev.vladleesi.braindanceapp.data.library.GameRecord
 import dev.vladleesi.braindanceapp.data.library.GameStanding
@@ -74,9 +75,9 @@ internal class ScriptedLogs : GameLogs {
     override suspend fun save(
         gameId: Long,
         change: LibraryEntryChange,
-        version: Long,
+        draft: GameLogDraft,
     ): LogSave {
-        saves += Triple(gameId, change, version)
+        saves += Triple(gameId, change, draft.saved.version)
         saveGate?.await()
         return saveAnswer
     }

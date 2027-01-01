@@ -34,6 +34,7 @@ internal class LibraryReads(
     private val entries = database.entries()
     private val itemCounts = database.listItemCounts()
     private val lists = database.lists()
+    private val pending = database.pending()
     private val syncState = database.syncState()
 
     suspend fun record(gameId: Long): GameRecord {
@@ -46,7 +47,10 @@ internal class LibraryReads(
     }
 
     /** The log of a game in the collection, or null for any other game. */
-    suspend fun log(gameId: Long): GameLog? = entries.get(gameId)?.takeIf { it.shelf == SHELF_COLLECTION }?.toGameLog()
+    suspend fun log(gameId: Long): GameLog? {
+        val row = entries.get(gameId)?.takeIf { it.shelf == SHELF_COLLECTION } ?: return null
+        return row.withServerValues(pending.get(KIND_ENTRY, gameId.toString())).toGameLog()
+    }
 
     suspend fun listHeader(listId: String): ListHeader? {
         val row = lists.get(listId)?.takeIf { it.present } ?: return null

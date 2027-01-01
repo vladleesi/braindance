@@ -271,7 +271,7 @@ class LogHistoriesTest {
                     startedOn = changed["started_on"],
                     finishedOn = changed["finished_on"],
                 )
-            phoneWrites { logs.save(gameId, change, version = 0) }
+            phoneWrites { harness.save(gameId, change) }
         }
 
         suspend fun changeStatus() {
@@ -386,7 +386,7 @@ class LogHistoriesTest {
             harness.repository.setStatus(gameId, LibraryStatus.Playing)
             harness.settle()
             val note = "beside $step $gameId"
-            logs.save(gameId, LibraryEntryChange(notes = JsonPrimitive(note)), version = 0)
+            harness.save(gameId, LibraryEntryChange(notes = JsonPrimitive(note)))
             harness.pass(A_MOMENT)
             harness.backend.serverSetStatus(gameId, "paused")
             harness.pass(A_MOMENT)

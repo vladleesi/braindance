@@ -49,9 +49,8 @@ class OlderServerTest {
         (waitingGames + 8L).forEach { repository.readGame(it) }
         goOffline()
         pass(3.seconds)
-        val logs = OfflineGameLogs(repository)
-        waitingGames.forEach { assertEquals(LogSave.Saved, logs.save(it, editionSaved, 0)) }
-        assertEquals(LogSave.Saved, logs.save(8, LibraryEntryChange(rating = JsonPrimitive("loved")), 0))
+        waitingGames.forEach { assertEquals(LogSave.Saved, save(it, editionSaved)) }
+        assertEquals(LogSave.Saved, save(8, LibraryEntryChange(rating = JsonPrimitive("loved"))))
         backend.refuseBatch = ::older
         // Past every backoff the outage gave the changes, so that they are all due at once.
         pass(LONG_WAIT)
@@ -141,7 +140,7 @@ class OlderServerTest {
             harness.pass(2.minutes)
             val before = harness.pushes()
 
-            OfflineGameLogs(harness.repository).save(8, editionSaved, 0)
+            harness.save(8, editionSaved)
             harness.pass(3.seconds)
 
             assertEquals(before + 1, harness.pushes(), "one refused request for the new change")

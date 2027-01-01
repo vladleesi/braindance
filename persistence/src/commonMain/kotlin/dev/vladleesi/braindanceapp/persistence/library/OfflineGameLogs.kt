@@ -2,6 +2,7 @@
 
 package dev.vladleesi.braindanceapp.persistence.library
 
+import dev.vladleesi.braindanceapp.data.library.GameLogDraft
 import dev.vladleesi.braindanceapp.data.library.GameLogs
 import dev.vladleesi.braindanceapp.data.library.LibraryEntryChange
 import dev.vladleesi.braindanceapp.data.library.LogRead
@@ -16,10 +17,13 @@ internal class OfflineGameLogs(
 ) : GameLogs {
     override suspend fun read(gameId: Long): LogRead = library.readLog(gameId)
 
-    /** Each field is merged by the time it was changed, so there is no version to check against. */
+    /**
+     * Each field is merged by the time it was changed, so there is no version to check against. What is checked is the
+     * device's own copy: a newer value it holds for a field being changed is not saved over.
+     */
     override suspend fun save(
         gameId: Long,
         change: LibraryEntryChange,
-        version: Long,
-    ): LogSave = library.saveLog(gameId, change)
+        draft: GameLogDraft,
+    ): LogSave = library.saveLog(gameId, change, draft::replacesUnseen)
 }

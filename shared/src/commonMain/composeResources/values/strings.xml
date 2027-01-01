@@ -873,6 +873,7 @@
     <string name="game_log_problem_start_range">Choose a start date from 1970 to today.</string>
     <string name="game_log_problem_finish_range">Choose a finish date from 1970 to today.</string>
     <string name="game_log_problem_finish_before_start">The finish date is before the start date.</string>
+    <string name="game_log_problem_changed_elsewhere">This game changed on another device. Check the fields and save again.</string>
     <string name="game_log_problem_gone">This game is no longer in your collection. Copy what you want to keep before you close.</string>
     <string name="game_log_problem_unavailable">This can't be saved right now. Try again later.</string>
 
@@ -888,6 +889,7 @@
     <string name="library_notice_failed_network">Couldn't save. Check your connection and try again.</string>
     <string name="library_notice_failed_too_many">Too many changes at once. Try again in a moment.</string>
     <string name="library_notice_failed_other">Couldn't save right now. Try again in a moment.</string>
+    <string name="library_notice_change_not_saved">This change couldn't be saved.</string>
     <string name="library_notice_dates_not_saved">The dates weren't saved, because the finish would be before the start.</string>
     <string name="library_notice_failed_not_addable">This game can't be added.</string>
     <string name="library_notice_failed_list_gone">This list no longer exists.</string>
@@ -921,6 +923,7 @@
         <item quantity="one">%1$d library change on this device hasn't reached your account. If you sign out now, it's lost.</item>
         <item quantity="other">%1$d library changes on this device haven't reached your account. If you sign out now, they're lost.</item>
     </plurals>
+    <string name="sign_out_gate_refused_body">Not all library changes made on this device could be saved to your account.</string>
     <string name="sign_out_gate_unchecked_title">Changes not checked</string>
     <string name="sign_out_gate_unchecked_body">Library changes on this device couldn't be checked. If you sign out now, any that haven't reached your account are lost.</string>
     <string name="sign_out_gate_reason_network">Check your connection and try again.</string>

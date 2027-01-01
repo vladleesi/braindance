@@ -3,6 +3,7 @@
 package dev.vladleesi.braindanceapp.persistence.library
 
 import dev.vladleesi.braindanceapp.data.library.GameLog
+import dev.vladleesi.braindanceapp.data.library.GameLogDraft
 import dev.vladleesi.braindanceapp.data.library.LibraryEntryChange
 import dev.vladleesi.braindanceapp.data.library.LogRead
 import dev.vladleesi.braindanceapp.data.library.LogSave
@@ -24,7 +25,7 @@ internal val Harness.logs get() = OfflineGameLogs(repository)
 internal suspend fun Harness.save(
     gameId: Long,
     change: LibraryEntryChange,
-): LogSave = logs.save(gameId, change, version = 0)
+): LogSave = logs.save(gameId, change, GameLogDraft(GameLog(version = 0)))
 
 internal suspend fun Harness.log(gameId: Long): GameLog = (logs.read(gameId) as LogRead.Found).log
 

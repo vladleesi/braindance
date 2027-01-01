@@ -179,6 +179,39 @@ class SignOutDialogTest {
         }
 
     @Test
+    fun aRefusedChangeIsSaidBesideTheCountOfWhatStillWaits() =
+        runComposeUiTest {
+            show(SignOutGate.NotSaved(1, LibraryFailure.ChangeNotSaved, everywhere = false))
+
+            listOf(
+                "Changes not saved yet",
+                "1 library change on this device hasn't reached your account. If you sign out now, it's lost.",
+                "Not all library changes made on this device could be saved to your account.",
+                "Couldn't save right now. Try again in a moment.",
+                "Try again",
+                "Sign out anyway",
+                "Cancel",
+            ).forEach { onNodeWithText(it).assertIsDisplayed() }
+        }
+
+    @Test
+    fun aRefusedChangeIsSaidWithNothingToTryAgain() =
+        runComposeUiTest {
+            show(SignOutGate.NotSaved(0, LibraryFailure.Other, everywhere = false))
+
+            onNodeWithText("Library changes not saved").assertIsDisplayed()
+            onNodeWithText(
+                "Not all library changes made on this device could be saved to your account.",
+            ).assertIsDisplayed()
+            assertEquals(0, onAllNodesWithText("Try again").fetchSemanticsNodes().size)
+            listOf("Sign out", "Cancel").forEach { onNodeWithText(it).assertHeightIsAtLeast(44.dp) }
+            onNodeWithText("Sign out").performClick()
+            onNodeWithText("Cancel").performClick()
+
+            assertEquals(listOf(0, 1, 1), listOf(tryAgains, anyways, cancels))
+        }
+
+    @Test
     fun theTitleIsTheFirstHeadingAndTheCardIsNamedByIt() =
         runComposeUiTest {
             show(SignOutGate.NotSaved(2, LibraryFailure.Network, everywhere = false))

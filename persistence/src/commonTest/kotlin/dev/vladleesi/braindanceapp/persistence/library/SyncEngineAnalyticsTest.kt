@@ -223,7 +223,7 @@ class SyncEngineAnalyticsTest {
             advanceTimeBy(1.seconds)
             setup.store.setStatus(5, "backlog", null)
             advanceTimeBy(1.seconds)
-            setup.store.saveLog(5, JsonObject(mapOf("notes" to JsonPrimitive("Mine"))))
+            setup.store.saveLog(5, JsonObject(mapOf("notes" to JsonPrimitive("Mine")))) { false }
 
             setup.engine.run(RunKind.Flush, startedEpoch = 0)
 

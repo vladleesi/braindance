@@ -206,11 +206,17 @@ internal class SyncController(
      * Residuals, judged too unlikely to be worth a lock: the epoch check before [handle] and [handle] itself are not
      * one step, so an account switch between them can still let the old account's report move the new one's timing.
      */
-    private fun takeOver() {
-        val job = running ?: return
-        if (runningKind == RunKind.Flush || !job.isActive) return
+    private fun takeOver(): Job? {
+        val job = running ?: return null
+        if (runningKind == RunKind.Flush || !job.isActive) return null
         takenOver = true
         job.cancel()
+        return job
+    }
+
+    /** Stops the run in flight as a flush does, and returns once it has handed over what it committed. */
+    suspend fun stopRun() {
+        takeOver()?.join()
     }
 
     /** The session ended: forget the plan and release everybody waiting. Does not suspend. */

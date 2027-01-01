@@ -35,6 +35,7 @@ class LibraryNoticeCopyTest {
                 LibraryFailure.Unavailable,
             ) to "Couldn't save right now. Try again in a moment.",
             LibraryNoticeContent.Failed(LibraryFailure.Other) to "Couldn't save right now. Try again in a moment.",
+            LibraryNoticeContent.Failed(LibraryFailure.ChangeNotSaved) to "This change couldn't be saved.",
             LibraryNoticeContent.Failed(LibraryFailure.GameNotAddable) to "This game can't be added.",
             LibraryNoticeContent.Failed(LibraryFailure.ListGone) to "This list no longer exists.",
             LibraryNoticeContent.Failed(LibraryFailure.LibraryFull(5000)) to

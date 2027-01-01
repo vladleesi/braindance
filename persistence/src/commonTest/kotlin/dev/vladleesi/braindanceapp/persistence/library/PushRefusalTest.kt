@@ -118,7 +118,7 @@ class PushRefusalTest {
             assertEquals(0, harness.pendingRows().size)
             assertNull(harness.entry(5), "the dropped change was taken back")
             assertEquals(
-                LibraryNoticeContent.Failed(LibraryFailure.Other),
+                LibraryNoticeContent.Failed(LibraryFailure.ChangeNotSaved),
                 harness.repository.notice.value
                     ?.content,
             )

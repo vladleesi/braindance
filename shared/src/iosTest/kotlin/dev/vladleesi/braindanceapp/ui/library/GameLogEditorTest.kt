@@ -312,6 +312,22 @@ class GameLogEditorTest {
         }
 
     @Test
+    fun aChangeMadeElsewhereIsSaidAndWhatWasTypedStays() =
+        runComposeUiTest {
+            page()
+            open()
+            onNodeWithContentDescription("Notes. Only you can see this").performScrollTo().performTextInput("Mine")
+            waitForIdle()
+            logs.saveAnswer = LogSave.Failed(LogProblem.ChangedElsewhere)
+
+            press("Save")
+
+            onNodeWithText("This game changed on another device. Check the fields and save again.").assertExists()
+            onNodeWithText("Mine").assertExists()
+            onNodeWithText("Save").assertExists()
+        }
+
+    @Test
     fun aGameThatLeftTheCollectionKeepsTheNotesToCopyAndOffersOnlyClose() =
         runComposeUiTest {
             page()

@@ -25,6 +25,7 @@ import dev.vladleesi.braindanceapp.resources.game_log_place_playstation_plus
 import dev.vladleesi.braindanceapp.resources.game_log_place_playstation_store
 import dev.vladleesi.braindanceapp.resources.game_log_place_steam
 import dev.vladleesi.braindanceapp.resources.game_log_place_ubisoft_plus
+import dev.vladleesi.braindanceapp.resources.game_log_problem_changed_elsewhere
 import dev.vladleesi.braindanceapp.resources.game_log_problem_finish_before_start
 import dev.vladleesi.braindanceapp.resources.game_log_problem_finish_range
 import dev.vladleesi.braindanceapp.resources.game_log_problem_gone
@@ -111,7 +112,7 @@ internal fun LogProblem.text(): String =
             LogProblem.Network -> Res.string.library_notice_failed_network
             LogProblem.TooManyRequests -> Res.string.library_notice_failed_too_many
             LogProblem.OlderServer -> Res.string.game_log_problem_unavailable
-            LogProblem.ChangedElsewhere, LogProblem.Unavailable, LogProblem.Refused ->
-                Res.string.library_notice_failed_other
+            LogProblem.ChangedElsewhere -> Res.string.game_log_problem_changed_elsewhere
+            LogProblem.Unavailable, LogProblem.Refused -> Res.string.library_notice_failed_other
         },
     )

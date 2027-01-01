@@ -18,12 +18,19 @@ internal class RemovedEntry(
     val changed: ChangedDates,
 ) {
     /**
-     * The removed fields to send again when the server may have the removal, with the null of each field the player had
-     * cleared and the server may not know of. Null when there are none.
+     * The removed entry under what [held], the row as it is now, says the server holds: a pull since the removal is
+     * newer than what was taken, except where the player's own change waited.
      */
-    fun fieldsToSendAgain(): String? {
+    fun overWhatIsHeld(held: EntryRow?): EntryRow? =
+        row?.overServer(parseObject(waiting?.fields), held?.serverStatus, held?.serverFields)
+
+    /**
+     * The fields of [taken] to send again when the server may have the removal, with the null of each field the player
+     * had cleared and the server may not know of. Null when there are none.
+     */
+    fun fieldsToSendAgain(taken: EntryRow?): String? {
         val cleared = parseObject(waiting?.fields).filterValues { it is JsonNull }
-        val fields = JsonObject(parseObject(row?.fields) + cleared)
+        val fields = JsonObject(parseObject(taken?.fields) + cleared)
         return fields.takeIf { it.isNotEmpty() }?.toString()
     }
 }

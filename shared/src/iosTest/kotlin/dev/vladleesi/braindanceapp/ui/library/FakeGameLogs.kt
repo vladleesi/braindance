@@ -3,6 +3,7 @@
 package dev.vladleesi.braindanceapp.ui.library
 
 import dev.vladleesi.braindanceapp.data.library.GameLog
+import dev.vladleesi.braindanceapp.data.library.GameLogDraft
 import dev.vladleesi.braindanceapp.data.library.GameLogs
 import dev.vladleesi.braindanceapp.data.library.LibraryEntryChange
 import dev.vladleesi.braindanceapp.data.library.LogRead
@@ -21,7 +22,7 @@ internal class FakeGameLogs(
     override suspend fun save(
         gameId: Long,
         change: LibraryEntryChange,
-        version: Long,
+        draft: GameLogDraft,
     ): LogSave {
         saves += change
         return saveAnswer

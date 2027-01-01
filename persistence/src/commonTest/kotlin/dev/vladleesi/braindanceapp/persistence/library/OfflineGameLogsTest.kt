@@ -138,6 +138,42 @@ class OfflineGameLogsTest {
         }
 
     @Test
+    fun aSavedLogEndsTheUndoThatWaitsForTheSameGame() =
+        harnessTest { harness ->
+            harness.signInAndSync()
+            harness.repository.setStatus(5, LibraryStatus.Playing)
+            harness.settle()
+            val added = assertNotNull(harness.repository.notice.value)
+
+            harness.save(5, LibraryEntryChange(notes = text("Mine")))
+
+            assertNull(harness.repository.notice.value)
+            harness.repository.undo(added.id)
+            harness.settle()
+            assertEquals("Mine", harness.log(5).notes)
+            syncNow(harness)
+            assertEquals("Mine", harness.serverField(5, "notes"))
+        }
+
+    @Test
+    fun aSavedLogLeavesTheUndoOfAnotherGame() =
+        harnessTest { harness ->
+            harness.signInAndSync()
+            harness.repository.setStatus(5, LibraryStatus.Playing)
+            harness.repository.setStatus(6, LibraryStatus.Playing)
+            harness.settle()
+            val added = assertNotNull(harness.repository.notice.value)
+
+            harness.save(5, LibraryEntryChange(notes = text("Mine")))
+
+            assertEquals(added, harness.repository.notice.value)
+            harness.repository.undo(added.id)
+            harness.settle()
+            assertEquals(LogRead.Gone, harness.logs.read(6))
+            assertEquals("Mine", harness.log(5).notes)
+        }
+
+    @Test
     fun aRefusedPairOfDatesGoesBackAndTheNotesAndTheVerdictAreStillSent() =
         harnessTest { harness ->
             harness.playingAndOffline(5)
@@ -219,7 +255,7 @@ class OfflineGameLogsTest {
 
             syncNow(harness)
 
-            assertEquals(LibraryFailure.Other, harness.failure())
+            assertEquals(LibraryFailure.ChangeNotSaved, harness.failure())
             assertEquals(true, harness.backend.hasTombstone(5), "the phone sends no status, so it stays removed")
             assertEquals(0, harness.pendingRows().size)
             assertEquals(LogRead.Gone, harness.logs.read(5))
@@ -235,7 +271,7 @@ class OfflineGameLogsTest {
 
             syncNow(harness)
 
-            assertEquals(LibraryFailure.Other, harness.failure())
+            assertEquals(LibraryFailure.ChangeNotSaved, harness.failure())
             assertEquals(true, harness.backend.hasTombstone(5))
             assertEquals(0, harness.pendingRows().size)
         }
@@ -656,7 +692,7 @@ class OfflineGameLogsTest {
 
             assertEquals(true, harness.backend.hasTombstone(5))
             assertEquals(LogRead.Gone, harness.logs.read(5))
-            assertEquals(LibraryFailure.Other, harness.failure(), "the player is told that it was not saved")
+            assertEquals(LibraryFailure.ChangeNotSaved, harness.failure(), "the player is told that it was not saved")
             assertEquals(0, harness.pendingRows().size)
         }
 }

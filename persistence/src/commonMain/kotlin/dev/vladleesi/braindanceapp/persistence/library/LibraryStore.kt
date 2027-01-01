@@ -5,6 +5,7 @@ package dev.vladleesi.braindanceapp.persistence.library
 import androidx.room3.withWriteTransaction
 import dev.vladleesi.braindanceapp.analytics.AnalyticsEvent
 import dev.vladleesi.braindanceapp.analytics.PublicContent
+import dev.vladleesi.braindanceapp.data.library.GameLog
 import dev.vladleesi.braindanceapp.data.library.LibraryChanges
 import dev.vladleesi.braindanceapp.data.library.LibraryEntry
 import dev.vladleesi.braindanceapp.data.library.LibraryFailure
@@ -15,6 +16,8 @@ import dev.vladleesi.braindanceapp.data.library.LibraryOverview
 import dev.vladleesi.braindanceapp.data.library.LibraryStatus
 import dev.vladleesi.braindanceapp.data.library.ListGameKey
 import dev.vladleesi.braindanceapp.data.library.ListItem
+import dev.vladleesi.braindanceapp.data.library.LogProblem
+import dev.vladleesi.braindanceapp.data.library.LogSave
 import dev.vladleesi.braindanceapp.data.library.SyncChangeResult
 import dev.vladleesi.braindanceapp.data.library.SyncResponse
 import dev.vladleesi.braindanceapp.persistence.BraindanceDatabase
@@ -65,6 +68,13 @@ internal class LibraryStore(
 
     /** Games whose log an Undo sends again and the server has not answered for. */
     private val restoredByUndo = MutableStateFlow(emptySet<Long>())
+
+    /**
+     * The waiting changes, by [PendingRow.seq], of games that start over, until the server takes their clears. The
+     * fields do not tell such a change from a save of the whole log, which must never lose a day to a refusal. So this
+     * is in memory, and after a restart the change counts as a save.
+     */
+    private val startingOver = MutableStateFlow(emptySet<Long>())
 
     private fun now(): Long = clock.now().toEpochMilliseconds()
 
@@ -130,9 +140,13 @@ internal class LibraryStore(
             val now = now()
             val restore = if (onShelf) null else restoreFields
             val shelf = if (status == WISHLIST) SHELF_WISHLIST else SHELF_COLLECTION
+            val waiting = pending.get(KIND_ENTRY, gameId.toString())
+            // A game the player removed and adds again by hand starts with an empty log. The add takes the place of a
+            // removal the server has not answered for, so it has to clear every field itself.
+            val startsOver = waiting?.removed == true && !undoOfRemoval
             // A change the server has not seen leaves its own date in force when the game ends where the server holds
             // it. A crossing, or a return after a removal, is dated by the server again, so by now until it says.
-            val unsent = pending.get(KIND_ENTRY, gameId.toString())?.sentRevision == null
+            val unsent = waiting?.sentRevision == null
             val sameShelfAsServer = row?.serverStatus != null && shelfOf(row.serverStatus) == shelf
             val keepsServerDate = unsent && sameShelfAsServer
             val staysOnSameShelf = onShelf && row.shelf == shelf
@@ -160,10 +174,12 @@ internal class LibraryStore(
             )
             val set =
                 buildMap<String, JsonElement> {
+                    if (startsOver) putAll(EMPTY_LOG)
                     putAll(parseObject(restore))
                     put(STATUS_FIELD, JsonPrimitive(status))
                 }
             merge(PendingTarget.entry(gameId), JsonObject(set), removed = false, now)
+            if (startsOver) startingOver.update { it + waiting.seq }
             dropEntryIfNoop(gameId)
             hint?.let { storeHint(gameId, it) }
             // Only the player's own press from outside the library ends the mark. A move, a removal or a later Undo of
@@ -201,7 +217,7 @@ internal class LibraryStore(
             merge(PendingTarget.entry(gameId), EMPTY_OBJECT, removed = true, now())
             dropEntryIfNoop(gameId)
             val isDropped = pending.get(KIND_ENTRY, gameId.toString()) == null
-            RemovedEntry(row, waiting, isDropped, changed())
+            RemovedEntry(row.withServerValues(waiting), waiting, isDropped, changed())
         }
 
     /** Puts a removed game back on the shelf of [status], for an Undo of the removal [removed] tells of. */
@@ -211,15 +227,18 @@ internal class LibraryStore(
         removed: RemovedEntry,
         restoreFields: Boolean,
         hint: LibraryGameFacts?,
-    ): WriteResult =
-        restoreUnheardRemoval(gameId, removed, hint)
-            ?: setStatus(
-                gameId,
-                status,
-                removed.fieldsToSendAgain().takeIf { restoreFields },
-                hint,
-                undoOfRemoval = true,
-            )
+    ): WriteResult {
+        restoreUnheardRemoval(gameId, removed, hint)?.let { return it }
+        val taken = removed.overWhatIsHeld(entries.get(gameId))
+        return setStatus(
+            gameId,
+            // A newer status of the server's stays too, within the collection.
+            taken?.status?.takeIf { status != WISHLIST } ?: status,
+            removed.fieldsToSendAgain(taken).takeIf { restoreFields },
+            hint,
+            undoOfRemoval = true,
+        )
+    }
 
     /**
      * Takes back a removal the server has not heard of as if it was never pressed: the entry and the change that waited
@@ -313,20 +332,28 @@ internal class LibraryStore(
 
     /**
      * Writes the fields the player changed to a game in the collection, and queues only those, so that a field this
-     * device holds no copy of is never cleared on the server. Null when the game is not in the collection.
+     * device holds no copy of is never cleared on the server. Nothing is written for a game not in the collection, or
+     * when [replacesUnseen] says that this device's copy changed under the player. The answer comes with what moved.
      */
     suspend fun saveLog(
         gameId: Long,
         edits: JsonObject,
-    ): WriteResult.Done? =
+        replacesUnseen: (GameLog) -> Boolean,
+    ): Pair<LogSave, ChangedDates> =
         dateTransaction {
-            val row = entries.get(gameId)?.takeIf { it.shelf == SHELF_COLLECTION } ?: return@dateTransaction null
-            val status = (edits[STATUS_FIELD] as? JsonPrimitive)?.contentOrNull ?: row.status
-            val fields = JsonObject(parseObject(row.fields) + (edits - STATUS_FIELD))
+            val row =
+                entries.get(gameId)?.takeIf { it.shelf == SHELF_COLLECTION }
+                    ?: return@dateTransaction LogSave.Failed(LogProblem.NotInCollection) to changed()
+            val shown = row.withServerValues(pending.get(KIND_ENTRY, gameId.toString()))
+            if (replacesUnseen(shown.toGameLog())) {
+                return@dateTransaction LogSave.Failed(LogProblem.ChangedElsewhere) to changed()
+            }
+            val status = (edits[STATUS_FIELD] as? JsonPrimitive)?.contentOrNull ?: shown.status
+            val fields = JsonObject(parseObject(shown.fields) + (edits - STATUS_FIELD))
             putEntry(row, row.copy(status = status, fields = normalizedJson(fields)))
             merge(PendingTarget.entry(gameId), edits, removed = false, now())
             dropEntryIfNoop(gameId)
-            WriteResult.Done(changed())
+            LogSave.Saved to changed()
         }
 
     suspend fun createList(
@@ -523,7 +550,11 @@ internal class LibraryStore(
         )
     }
 
-    /** A change that leaves the entry as the server holds it is no change, unless a request is in flight. */
+    /**
+     * A change that leaves the entry as the server holds it is no change, unless a request is in flight. One that
+     * writes the whole log is kept all the same: a game that starts over clears every field, and the server may hold
+     * one this device has never seen.
+     */
     private suspend fun DateLedger.dropEntryIfNoop(gameId: Long) {
         val row = entries.get(gameId) ?: return
         val change = pending.get(KIND_ENTRY, gameId.toString()) ?: return
@@ -533,7 +564,7 @@ internal class LibraryStore(
             } else {
                 row.status == row.serverStatus && normalizedJson(row.fields) == normalizedJson(row.serverFields)
             }
-        if (same && change.sentRevision == null) {
+        if (same && change.sentRevision == null && !change.writesWholeLog()) {
             pending.delete(KIND_ENTRY, gameId.toString())
             if (row.shelf == SHELF_ABSENT) {
                 dropEntry(row, gameId)
@@ -543,6 +574,10 @@ internal class LibraryStore(
             }
         }
     }
+
+    /** The dates are not counted: a refusal can take them out of a change. */
+    private fun PendingRow.writesWholeLog(): Boolean =
+        parseObject(fields).keys.containsAll(EMPTY_LOG.keys - DATE_FIELDS)
 
     private suspend fun dropListIfNoop(id: String) {
         val row = lists.get(id) ?: return
@@ -753,7 +788,7 @@ internal class LibraryStore(
                         if (accepted(row, current, result)) {
                             serverChanged = true
                             val isLost = losesLog(row, current, result) || row.losesPart(current, answers, knownAddedAt)
-                            if (isLost) failure = LibraryFailure.Other
+                            if (isLost) failure = LibraryFailure.ChangeNotSaved
                             // Only `applied` says this answer is the one that changed the server. The first answer
                             // is the one for the status.
                             if (result.outcome == OUTCOME_APPLIED) {
@@ -834,8 +869,12 @@ internal class LibraryStore(
         val isIgnoredSet = sent.kind == KIND_ENTRY && !sent.removed && result.outcome == OUTCOME_IGNORED
         val isGone = result.entry.let { it == null || it.removed || it.status == null }
         val wasSentAsItIs = current.sentRevision == current.revision
-        return isIgnoredSet && isGone && wasSentAsItIs && parseObject(sent.fields).keys.any { it != STATUS_FIELD }
+        return isIgnoredSet && isGone && wasSentAsItIs && sent.writesLog()
     }
+
+    /** Whether the change writes a value into the log: a cleared field loses nothing with a game that is gone. */
+    private fun PendingRow.writesLog(): Boolean =
+        parseObject(fields).any { (name, value) -> name != STATUS_FIELD && value !is JsonNull }
 
     /**
      * What an `applied` answer made true that a press began, judged by [read], what the device knew when the batch was
@@ -960,13 +999,14 @@ internal class LibraryStore(
     ): Boolean {
         val unchanged = current.sentRevision == current.revision
         return when (current.kind) {
-            KIND_ENTRY -> acceptedEntry(current, result, unchanged)
+            KIND_ENTRY -> acceptedEntry(sent, current, result, unchanged)
             KIND_LIST -> acceptedList(sent, current, result, unchanged)
             else -> acceptedItem(sent, current, result, unchanged)
         }
     }
 
     private suspend fun DateLedger.acceptedEntry(
+        sent: PendingRow,
         current: PendingRow,
         result: SyncChangeResult,
         unchanged: Boolean,
@@ -1016,6 +1056,7 @@ internal class LibraryStore(
         } else {
             putEntry(row, shadowed)
             pending.upsert(current.copy(sentRevision = null))
+            if (sent.writesWholeLog()) startingOver.update { it - current.seq }
             dropEntryIfNoop(gameId)
         }
         return true
@@ -1202,7 +1243,9 @@ internal class LibraryStore(
             }
         }
         val areDatesRefused = error in DATE_ERRORS && !newer && current.kind == KIND_ENTRY
-        if (areDatesRefused && takeBackDates(current)) return Rejection(LibraryFailure.DatesNotSaved, capsStale)
+        if (areDatesRefused && takeBackDates(current, error)) {
+            return Rejection(LibraryFailure.DatesNotSaved, capsStale)
+        }
         if (newer) {
             pending.upsert(current.copy(sentRevision = null))
             when (current.kind) {
@@ -1220,20 +1263,30 @@ internal class LibraryStore(
                 ERROR_LIST_FULL -> LibraryFailure.ListFull(listName, sync.capsGamesPerList)
                 ERROR_LIST_ITEMS_FULL -> LibraryFailure.ListItemsFull(sync.capsListGamesTotal)
                 ERROR_GAME_NOT_FOUND -> LibraryFailure.GameNotAddable
-                else -> LibraryFailure.Other
+                else -> LibraryFailure.ChangeNotSaved
             }
         return Rejection(failure, capsStale)
     }
 
     /**
-     * Takes the start and finish dates out of a refused change and puts the server's back. The rest of the change,
-     * notes and verdict among it, goes out again at once. False when the change sets no date, so that it is refused as
-     * a whole.
+     * Takes the refused day out of a change and shows the server's in its place. A day the player cleared stays
+     * cleared, and a game that starts over, which clears both, keeps that clear in the refused day's place, so that an
+     * old day of the server's never comes back. The day [error] names is refused, or every day sent where it names
+     * none of them, and the dates as a whole once no day is left to take. The rest of the change, notes and verdict
+     * among it, goes out again at once. False when the change sets no date, so that it is refused as a whole.
      */
-    private suspend fun DateLedger.takeBackDates(current: PendingRow): Boolean {
+    private suspend fun DateLedger.takeBackDates(
+        current: PendingRow,
+        error: String?,
+    ): Boolean {
         val refused = parseObject(current.fields)
-        if (DATE_FIELDS.none { it in refused }) return false
-        val rest = JsonObject(refused - DATE_FIELDS)
+        val sent = refused.keys.filter { it in DATE_FIELDS }
+        if (sent.isEmpty()) return false
+        val days = sent.filter { refused[it] !is JsonNull }
+        val dropped = days.filter { error == "invalid_$it" }.ifEmpty { days.ifEmpty { sent } }.toSet()
+        val startsOver = days.isNotEmpty() && current.seq in startingOver.value
+        val rest =
+            JsonObject(if (startsOver) refused + dropped.associateWith { JsonNull } else refused - dropped)
         if (rest.isEmpty()) {
             pending.delete(current.kind, current.entityKey)
             revert(current)
@@ -1241,8 +1294,8 @@ internal class LibraryStore(
         }
         val gameId = checkNotNull(current.gameId)
         entries.get(gameId)?.let { row ->
-            val server = parseObject(row.serverFields).filterKeys { it in DATE_FIELDS }
-            val fields = JsonObject(parseObject(row.fields) - DATE_FIELDS + server)
+            val server = if (startsOver) emptyMap() else parseObject(row.serverFields).filterKeys { it in dropped }
+            val fields = JsonObject(parseObject(row.fields) - dropped + server)
             putEntry(row, row.copy(fields = normalizedJson(fields)))
         }
         pending.upsert(current.copy(fields = rest.toString(), sentRevision = null, attempts = 0, nextAttemptAt = 0))

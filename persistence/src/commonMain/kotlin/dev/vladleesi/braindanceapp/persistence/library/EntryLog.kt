@@ -6,6 +6,7 @@ import dev.vladleesi.braindanceapp.data.library.GameLog
 import dev.vladleesi.braindanceapp.data.library.LibraryStatus
 import dev.vladleesi.braindanceapp.data.library.LogSummary
 import dev.vladleesi.braindanceapp.data.library.OwnedCopy
+import dev.vladleesi.braindanceapp.persistence.normalizedJson
 import dev.vladleesi.braindanceapp.persistence.parseObject
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -14,6 +15,30 @@ import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.longOrNull
+
+/**
+ * This row as the log editor reads and saves it, and as a removal takes it: with the server's values wherever
+ * [waiting], the change not yet settled, writes nothing. A pull keeps them apart while a change waits, and neither a
+ * save nor an Undo may replace one of them unseen.
+ */
+internal fun EntryRow.withServerValues(waiting: PendingRow?): EntryRow =
+    if (waiting == null) this else overServer(parseObject(waiting.fields), serverStatus, serverFields)
+
+/**
+ * This row with the [server] status and [fields] under what the player's own change [written] holds. The wishlist has
+ * no log, so a row the server holds there, or not at all, stays as it is.
+ */
+internal fun EntryRow.overServer(
+    written: JsonObject,
+    server: String?,
+    fields: String?,
+): EntryRow {
+    if (server == null || server == LibraryStatus.Wishlist.apiName) return this
+    return copy(
+        status = if (STATUS_FIELD in written) status else server,
+        fields = normalizedJson(JsonObject(parseObject(fields) + (written - STATUS_FIELD))),
+    )
+}
 
 /** The log in this row's status and fields, at the version the server gave last, or 0 for one it has not seen. */
 internal fun EntryRow.toGameLog(): GameLog {

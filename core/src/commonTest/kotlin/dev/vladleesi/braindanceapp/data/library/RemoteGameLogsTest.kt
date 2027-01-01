@@ -59,10 +59,13 @@ internal class RemoteGameLogsTest : RepositoryFixture() {
         change: LibraryEntryChange,
         version: Long,
     ): LogSave {
-        val saved = async { logs.save(GAME, change, version) }
+        val saved = async { logs.save(GAME, change, draftAt(version)) }
         advanceUntilIdle()
         return saved.await()
     }
+
+    /** The web sends the version the editor read and nothing else of it. */
+    private fun draftAt(version: Long) = GameLogDraft(GameLog(version))
 
     private suspend fun TestScope.found(): GameLog = assertIs<LogRead.Found>(read()).log
 
@@ -313,7 +316,7 @@ internal class RemoteGameLogsTest : RepositoryFixture() {
             val answer = CompletableDeferred<Unit>()
             backend.answerGates["PATCH"] = answer
 
-            val saved = async { logs.save(GAME, loved, version) }
+            val saved = async { logs.save(GAME, loved, draftAt(version)) }
             runCurrent()
             session.value = AuthState.SignedOut
             runCurrent()
@@ -390,7 +393,7 @@ internal class RemoteGameLogsTest : RepositoryFixture() {
             known()
             val version = found().version
 
-            val saved = async(start = CoroutineStart.UNDISPATCHED) { logs.save(GAME, loved, version) }
+            val saved = async(start = CoroutineStart.UNDISPATCHED) { logs.save(GAME, loved, draftAt(version)) }
             session.value = AuthState.SignedIn("bob")
             advanceUntilIdle()
 

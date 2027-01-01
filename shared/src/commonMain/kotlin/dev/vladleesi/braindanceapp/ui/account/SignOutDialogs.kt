@@ -25,6 +25,7 @@ import dev.vladleesi.braindanceapp.data.library.LibraryOutbox
 import dev.vladleesi.braindanceapp.data.library.LostChanges
 import dev.vladleesi.braindanceapp.resources.Res
 import dev.vladleesi.braindanceapp.resources.account_cancel
+import dev.vladleesi.braindanceapp.resources.account_sign_out
 import dev.vladleesi.braindanceapp.resources.auth_try_again
 import dev.vladleesi.braindanceapp.resources.lost_changes_body
 import dev.vladleesi.braindanceapp.resources.lost_changes_close
@@ -37,6 +38,7 @@ import dev.vladleesi.braindanceapp.resources.sign_out_gate_not_saved_title
 import dev.vladleesi.braindanceapp.resources.sign_out_gate_reason_network
 import dev.vladleesi.braindanceapp.resources.sign_out_gate_reason_other
 import dev.vladleesi.braindanceapp.resources.sign_out_gate_reason_too_many_requests
+import dev.vladleesi.braindanceapp.resources.sign_out_gate_refused_body
 import dev.vladleesi.braindanceapp.resources.sign_out_gate_saving_body
 import dev.vladleesi.braindanceapp.resources.sign_out_gate_saving_status
 import dev.vladleesi.braindanceapp.resources.sign_out_gate_saving_title
@@ -60,7 +62,8 @@ import org.koin.compose.koinInject
 
 /**
  * What the account page asks before it signs out while library changes made on this device may not have reached the
- * account. Each kind of [gate] is its own dialog, read from its title. A retry stays in the dialog that asked for it.
+ * account. Each kind of [gate] is its own dialog, read from its title, and so is a refused change, which leaves
+ * nothing to send. A retry stays in the dialog that asked for it.
  */
 @Composable
 internal fun SignOutGateDialog(
@@ -69,16 +72,21 @@ internal fun SignOutGateDialog(
     onSignOutAnyway: () -> Unit,
     onCancel: () -> Unit,
 ) {
-    key(gate::class) {
+    val wasRefused = gate is SignOutGate.NotSaved && gate.changes == 0
+    key(gate::class, wasRefused) {
         when (gate) {
             is SignOutGate.Saving -> SavingDialog(gate.changes, onCancel)
             is SignOutGate.NotSaved ->
-                NotSavedDialog(
-                    gate = gate,
-                    onTryAgain = onTryAgain,
-                    onSignOutAnyway = onSignOutAnyway,
-                    onCancel = onCancel,
-                )
+                if (wasRefused) {
+                    RefusedDialog(onSignOut = onSignOutAnyway, onCancel = onCancel)
+                } else {
+                    NotSavedDialog(
+                        gate = gate,
+                        onTryAgain = onTryAgain,
+                        onSignOutAnyway = onSignOutAnyway,
+                        onCancel = onCancel,
+                    )
+                }
             is SignOutGate.Unchecked ->
                 UncheckedDialog(
                     retrying = gate.retrying,
@@ -130,7 +138,32 @@ private fun NotSavedDialog(
         actions = { GateButtons(retrying, onTryAgain, onSignOutAnyway, onCancel) },
     ) {
         AuthBody(pluralStringResource(Res.plurals.sign_out_gate_not_saved_body, gate.changes, gate.changes))
+        if (gate.failure == LibraryFailure.ChangeNotSaved) {
+            AuthBody(stringResource(Res.string.sign_out_gate_refused_body))
+        }
         ReasonLine(reason = stringResource(reason), retrying = retrying)
+    }
+}
+
+/** The server refused a change, which is gone: nothing is left to send, so there is nothing to try again. */
+@Composable
+private fun RefusedDialog(
+    onSignOut: () -> Unit,
+    onCancel: () -> Unit,
+) {
+    AppDialog(
+        title = stringResource(Res.string.lost_changes_unreadable_title),
+        onDismissRequest = onCancel,
+        actions = {
+            PrimaryButton(
+                text = stringResource(Res.string.account_sign_out),
+                onClick = onSignOut,
+                modifier = Modifier.fillMaxWidth().padding(end = Dimens.space2),
+            )
+            CancelButton(onCancel)
+        },
+    ) {
+        AuthBody(stringResource(Res.string.sign_out_gate_refused_body))
     }
 }
 
@@ -331,6 +364,22 @@ internal fun NotSavedRetryingDialogLightPreview() {
             {},
             {},
         )
+    }
+}
+
+@Preview
+@Composable
+internal fun RefusedDialogPreview() {
+    BraindanceTheme {
+        SignOutGateDialog(SignOutGate.NotSaved(0, LibraryFailure.Other, everywhere = false), {}, {}, {})
+    }
+}
+
+@Preview
+@Composable
+internal fun RefusedDialogLightPreview() {
+    BraindanceTheme(darkTheme = false) {
+        SignOutGateDialog(SignOutGate.NotSaved(0, LibraryFailure.Other, everywhere = false), {}, {}, {})
     }
 }
 

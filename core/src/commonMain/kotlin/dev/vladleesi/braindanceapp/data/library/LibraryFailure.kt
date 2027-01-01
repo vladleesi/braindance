@@ -18,6 +18,12 @@ sealed interface LibraryFailure {
      */
     data object DatesNotSaved : LibraryFailure
 
+    /**
+     * The server refused a change that waited to be sent, or ignored a log for a game that is gone. The change was
+     * dropped, so trying again cannot help. Only the Android and iOS apps say it, for the same reason.
+     */
+    data object ChangeNotSaved : LibraryFailure
+
     /** IGDB does not know the game. */
     data object GameNotAddable : LibraryFailure
 

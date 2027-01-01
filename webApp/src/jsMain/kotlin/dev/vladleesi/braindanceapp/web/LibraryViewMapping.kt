@@ -65,7 +65,8 @@ internal fun LibraryNotice.toView(): LibraryNoticeView {
                                 failure.listGamesTotal
                         }
                     is LibraryFailure.ListLimit -> NoticeKind.FailedListLimit.also { count = failure.lists }
-                    // Also DatesNotSaved, which only the phones raise: naming it here would ship it to the web.
+                    // Also DatesNotSaved and ChangeNotSaved, which only the phones raise: naming them here would ship
+                    // them to the web.
                     else -> NoticeKind.FailedOther
                 }
         }

@@ -9,6 +9,7 @@ import dev.vladleesi.braindanceapp.resources.Res
 import dev.vladleesi.braindanceapp.resources.library_notice_added_to_list
 import dev.vladleesi.braindanceapp.resources.library_notice_added_to_status
 import dev.vladleesi.braindanceapp.resources.library_notice_added_to_wishlist
+import dev.vladleesi.braindanceapp.resources.library_notice_change_not_saved
 import dev.vladleesi.braindanceapp.resources.library_notice_dates_not_saved
 import dev.vladleesi.braindanceapp.resources.library_notice_failed_items_full
 import dev.vladleesi.braindanceapp.resources.library_notice_failed_items_full_unknown
@@ -61,6 +62,7 @@ private fun LibraryFailure.text(): String =
         LibraryFailure.TooManyRequests -> stringResource(Res.string.library_notice_failed_too_many)
         LibraryFailure.Unavailable, LibraryFailure.Other -> stringResource(Res.string.library_notice_failed_other)
         LibraryFailure.DatesNotSaved -> stringResource(Res.string.library_notice_dates_not_saved)
+        LibraryFailure.ChangeNotSaved -> stringResource(Res.string.library_notice_change_not_saved)
         LibraryFailure.GameNotAddable -> stringResource(Res.string.library_notice_failed_not_addable)
         LibraryFailure.ListGone -> stringResource(Res.string.library_notice_failed_list_gone)
         is LibraryFailure.LibraryFull -> {

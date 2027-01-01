@@ -6,6 +6,7 @@ import dev.vladleesi.braindanceapp.analytics.Analytics
 import dev.vladleesi.braindanceapp.data.auth.AuthState
 import dev.vladleesi.braindanceapp.data.auth.SessionEndListener
 import dev.vladleesi.braindanceapp.data.library.FlushResult
+import dev.vladleesi.braindanceapp.data.library.GameLog
 import dev.vladleesi.braindanceapp.data.library.GameRecord
 import dev.vladleesi.braindanceapp.data.library.GameStanding
 import dev.vladleesi.braindanceapp.data.library.LibraryEntryChange
@@ -221,6 +222,15 @@ internal class OfflineLibraryRepository(
     private val mutableNotice = MutableStateFlow<LibraryNotice?>(null)
     private val undoPlan = MutableStateFlow<Pair<Int, UndoPlan?>>(0 to null)
     private val noticeIds = MutableStateFlow(0)
+
+    /** The notice of the last change a run found dropped, or 0. */
+    private val refusalNoticeId = MutableStateFlow(0)
+
+    /**
+     * Set by the session's first sign-out: the id of the last refusal whose notice was gone by then, or 0. Every
+     * flush says of any other refusal, also after its notice has closed.
+     */
+    private val refusalReadBeforeSignOut = MutableStateFlow<Int?>(null)
     private val committedPending = MutableStateFlow(0)
     private val unreadable = MutableStateFlow(false)
 
@@ -382,6 +392,7 @@ internal class OfflineLibraryRepository(
             )
         }
         mutableNotice.value = null
+        refusalReadBeforeSignOut.value = null
         undoPlan.value = ended to null
         readiness.value = Readiness.Idle
         requestedUser.value = null
@@ -797,6 +808,10 @@ internal class OfflineLibraryRepository(
         try {
             val current = handles.value?.takeIf { it.epoch == command.epoch && command.epoch == epoch.value } ?: return
             val report = command.report
+            // First, with no wait before it: nothing may show as pending no more before the refusal does, and a
+            // report that waits can outlive its account.
+            report.rejection?.let(::postRefusal)
+            if (report.listGone) postRefusal(LibraryFailure.ListGone)
             committedPending.value = current.store.pendingCount()
             publishPending()
             val sync = current.store.syncState()
@@ -811,8 +826,6 @@ internal class OfflineLibraryRepository(
             }
             refreshSummaryInMemory()
             updateReadiness(sync?.firstSyncDone == true, report.outcome)
-            report.rejection?.let { post(LibraryNoticeContent.Failed(it), null) }
-            if (report.listGone) post(LibraryNoticeContent.Failed(LibraryFailure.ListGone), null)
         } finally {
             command.done.complete(Unit)
         }
@@ -1070,23 +1083,24 @@ internal class OfflineLibraryRepository(
     suspend fun saveLog(
         gameId: Long,
         change: LibraryEntryChange,
+        replacesUnseen: (GameLog) -> Boolean,
     ): LogSave {
         if (signedInUser() == null) return LogSave.Dropped
         val started = epoch.value
         val edits = Json.encodeToJsonElement(LibraryEntryChange.serializer(), change).jsonObject
-        val isStored = CompletableDeferred<Boolean>()
+        val written = CompletableDeferred<LogSave>()
         enqueueWrite(gameId) { store ->
-            val stored = store.saveLog(gameId, edits)
-            isStored.complete(stored != null)
-            stored ?: WriteResult.Done(ChangedDates.None)
+            val (save, changed) = store.saveLog(gameId, edits, replacesUnseen)
+            if (save == LogSave.Saved) endUndoOf(gameId)
+            written.complete(save)
+            WriteResult.Done(changed)
         }
         barrier()
         return when {
             epoch.value != started -> LogSave.Dropped
             // The write was refused or failed, and a notice says so: what the player typed stays in the editor.
-            !isStored.isCompleted -> LogSave.Failed(LogProblem.Unavailable)
-            isStored.await() -> LogSave.Saved
-            else -> LogSave.Failed(LogProblem.NotInCollection)
+            !written.isCompleted -> LogSave.Failed(LogProblem.Unavailable)
+            else -> written.await()
         }
     }
 
@@ -1490,13 +1504,25 @@ internal class OfflineLibraryRepository(
         mutableNotice.value = null
     }
 
+    /** A saved log ends the Undo that waits for its game, which would take the game and the log away with it. */
+    private fun endUndoOf(gameId: Long) {
+        val (noticeId, plan) = undoPlan.value
+        if (plan is UndoPlan.Entry && plan.gameId == gameId) dismiss(noticeId)
+    }
+
     private fun post(
         content: LibraryNoticeContent,
         undo: UndoPlan?,
-    ) {
+    ): Int {
         val id = noticeIds.updateAndGet { it + 1 }
         undoPlan.value = id to undo
         mutableNotice.value = LibraryNotice(id, content, canUndo = undo != null)
+        return id
+    }
+
+    /** Says that a change waiting to be sent was dropped, and keeps which notice says it, for a sign-out. */
+    private fun postRefusal(failure: LibraryFailure) {
+        refusalNoticeId.value = post(LibraryNoticeContent.Failed(failure), null)
     }
 
     // Outbox
@@ -1504,6 +1530,8 @@ internal class OfflineLibraryRepository(
     override suspend fun flush(timeout: Duration): FlushResult {
         val started = epoch.value
         val deadline = clock.now() + timeout
+        val isRefusalUp = mutableNotice.value?.id == refusalNoticeId.value
+        refusalReadBeforeSignOut.compareAndSet(null, if (isRefusalUp) 0 else refusalNoticeId.value)
         val outcome =
             withTimeoutOrNull(timeout) {
                 coroutineScope {
@@ -1534,8 +1562,20 @@ internal class OfflineLibraryRepository(
         }
     }
 
-    /** [FlushResult.NotSaved] for what is pending, or [FlushResult.Saved] when nothing is: it never counts zero. */
-    private fun notSaved(failure: LibraryFailure): FlushResult = flushResultFor(mutablePending.value, failure)
+    /**
+     * [FlushResult.NotSaved] for what is pending, or [nothingPending] when nothing is: it never counts zero. After a
+     * refusal its reason is that, because the dialog has to say that a change is already gone.
+     */
+    private fun notSaved(failure: LibraryFailure): FlushResult {
+        val reason = if (hasRefusalToSay()) LibraryFailure.ChangeNotSaved else failure
+        return flushResultFor(mutablePending.value, reason).takeUnless { it == FlushResult.Saved } ?: nothingPending()
+    }
+
+    private fun nothingPending(): FlushResult = if (hasRefusalToSay()) FlushResult.Refused else FlushResult.Saved
+
+    /** A session's end clears the notices, so a sign-out says of a refusal before it does. */
+    private fun hasRefusalToSay(): Boolean =
+        refusalReadBeforeSignOut.value.let { it != null && it != refusalNoticeId.value }
 
     /**
      * Opens the account's copy if it is not open, and waits until that has been tried: the pending count of a copy
@@ -1569,7 +1609,12 @@ internal class OfflineLibraryRepository(
             return if (epoch.value != started) FlushResult.SessionEnded else FlushResult.Unchecked
         }
         while (true) {
-            if (mutablePending.value == 0) return FlushResult.Saved
+            if (mutablePending.value == 0) {
+                // A run still going may have dropped a change it has not reported, and a write counted the queue.
+                controller.stopRun()
+                barrier()
+                return if (epoch.value != started) FlushResult.SessionEnded else nothingPending()
+            }
             val wait = controller.retryAfterRemaining()
             if (wait != null) {
                 // A wait the server asked for that does not fit in the time left is not worth waiting for.
@@ -1590,7 +1635,7 @@ internal class OfflineLibraryRepository(
                 is RunOutcome.Failed -> return notSaved(ended.failure)
                 else -> Unit
             }
-            if (mutablePending.value == 0) return FlushResult.Saved
+            if (mutablePending.value == 0) return nothingPending()
             // Changes the server put off wait for their own time, which this sign-out cannot.
             if (report.deferredLeft && !report.moreWork) {
                 return notSaved(LibraryFailure.Unavailable)
