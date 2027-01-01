@@ -71,8 +71,15 @@ function screenFor(library: Library, lists: number): GameScreen {
         createList: () => null,
     };
     const state = new FakeObservable(view);
+    const savedLog = { verdict: "Loved", hours: "42", platform: "PlayStation 5" };
     return {
+        state: new FakeObservable({ phase: { name: "Ready" }, switchingVersion: false }),
         library: state,
+        log: {
+            state: new FakeObservable({ kind: "Closed", savedCount: 0 }),
+            line: new FakeObservable(library === "Playing" ? savedLog : null),
+            open: () => {},
+        },
         lists: new FakeObservable(LISTS.slice(0, lists)),
         picker,
         libraryGameId: 1,

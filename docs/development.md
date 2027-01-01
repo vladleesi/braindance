@@ -930,11 +930,9 @@ web command with the Node.js the Kotlin plugin downloads (`webApp/build.gradle.k
   need TypeScript's compiler API, which TypeScript 7 does not have. `:webApp:webStorybookCheck` builds Storybook and
   opens every story in headless Chrome (`src/e2eTest/stories.test.mjs`), and fails on any story that shows Storybook's
   error panel or throws after it rendered, so a story that lacks something its component reads from the app is found by
-  the build. Each story is watched for a second after Storybook says it has rendered, by four pages at a time. The home
-  hero's four stories (desktop, phone, without giveaways, and loading), which predate the check, are named in the test
-  as known to fail, and the check fails when one renders so its name comes out. A component reads the app through
-  `StoryApp` (`src/app/design/storyApp.tsx`), which gives it the routes, the profile form's rules and the router entry,
-  and a page's own stories add what that page reads.
+  CI, which runs this with its other web checks. Each story is watched for a second after Storybook says it has
+  rendered, by four pages at a time. A component reads the app through `StoryApp` (`src/app/design/storyApp.tsx`), which
+  gives it the routes, the profile form's rules and the router entry, and a page's own stories add what that page reads.
 
 ### Coding-agent tools (optional)
 

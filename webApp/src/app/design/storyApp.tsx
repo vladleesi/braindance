@@ -17,6 +17,7 @@ export const storyRoutes = {
     library: () => "/library",
     librarySection: (section: LibrarySection) =>
         section.name === "All" ? "/library" : `/library/${section.name.toLowerCase()}`,
+    libraryImport: () => "/library/import",
     settings: () => "/settings",
     settingsPart: (part: string) => `/settings/${part.toLowerCase()}`,
     signIn: () => "/signin",

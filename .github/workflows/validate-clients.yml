@@ -284,6 +284,11 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
+      # Opens every story of the component catalogue in headless Chrome and fails on one that cannot render. It reuses
+      # the production build's Kotlin, so it runs before the fixtures build replaces that.
+      - name: Check Component Catalogue
+        run: ./gradlew :webApp:webStorybookCheck --stacktrace
+
       # The main journeys on the app's sample data. The fixtures build replaces the production one in the build
       # directory, so it runs after the production build was stored. Its staging web origin is a placeholder: a list
       # page offers Share only on a build that knows where the web app is served, as the Android job's builds do.
