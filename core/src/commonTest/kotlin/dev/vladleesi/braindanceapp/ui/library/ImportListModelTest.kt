@@ -19,12 +19,27 @@ internal class ImportListModelTest : ImportFixture() {
     private val history = mutableListOf<String>()
 
     @Test
-    fun everyLineOfAListIsInExactlyOnePlaceAlways() =
+    fun everyLineOfAListIsInExactlyOnePlaceAlways() = walkAll(1..30)
+
+    @Test
+    fun everyLineOfAListIsInExactlyOnePlaceAlwaysFromSeed31() = walkAll(31..60)
+
+    @Test
+    fun everyLineOfAListIsInExactlyOnePlaceAlwaysFromSeed61() = walkAll(61..90)
+
+    @Test
+    fun everyLineOfAListIsInExactlyOnePlaceAlwaysFromSeed91() = walkAll(91..120)
+
+    @Test
+    fun everyLineOfAListIsInExactlyOnePlaceAlwaysFromSeed121() = walkAll(121..150)
+
+    /** One random history for each of [seeds]. Several tests share them, as a test in the browser has two seconds. */
+    private fun walkAll(seeds: IntRange) =
         test {
             open()
             // Some game numbers are unknown to the catalogue, so their rows are asked about by title too.
             server.unknownIds += (FIRST_ID..FIRST_ID + TITLES step 2).map(Int::toLong)
-            for (seed in 1..HISTORIES) {
+            for (seed in seeds) {
                 history.clear()
                 server.forgetLookups()
                 val lost = walk(Random(seed))
@@ -120,7 +135,6 @@ internal class ImportListModelTest : ImportFixture() {
     }
 
     private companion object {
-        const val HISTORIES = 150
         const val STEPS = 20
         const val TITLES = 12
         const val FIRST_ID = 200

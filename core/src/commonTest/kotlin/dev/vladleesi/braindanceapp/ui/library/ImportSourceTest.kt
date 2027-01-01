@@ -172,14 +172,25 @@ internal class ImportSourceTest : ImportFixture() {
     /**
      * Random orders of the steps, each from its own seed, against a plain account of what the player did: the source
      * of the review, the choices made for its games, and whether its file was set to replace. A failure names its seed
-     * and its steps.
+     * and its steps. Several tests share the seeds, as a test in the browser has two seconds.
      */
-    @Test
-    fun whatIsSentIsWhatTheReviewShowsInAnyOrderOfSteps() =
+    private fun walkAll(seeds: IntRange) =
         test {
             open()
-            for (seed in 1..WALKS) Walk(seed).run { goThrough() }
+            for (seed in seeds) Walk(seed).run { goThrough() }
         }
+
+    @Test
+    fun whatIsSentIsWhatTheReviewShowsInAnyOrderOfSteps() = walkAll(1..30)
+
+    @Test
+    fun whatIsSentIsWhatTheReviewShowsInAnyOrderOfStepsFromSeed31() = walkAll(31..60)
+
+    @Test
+    fun whatIsSentIsWhatTheReviewShowsInAnyOrderOfStepsFromSeed61() = walkAll(61..90)
+
+    @Test
+    fun whatIsSentIsWhatTheReviewShowsInAnyOrderOfStepsFromSeed91() = walkAll(91..120)
 
     private inner class Walk(
         private val seed: Int,
@@ -421,7 +432,6 @@ internal class ImportSourceTest : ImportFixture() {
     private fun shown() = state.rows.map { it.kind to it.status }
 
     private companion object {
-        const val WALKS = 120
         const val STEPS = 40
         const val GAMES = 4
         const val FAIL_ONE_IN = 12

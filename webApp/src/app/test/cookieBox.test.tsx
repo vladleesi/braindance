@@ -49,6 +49,8 @@ function counting(stored: string | null = null): VisitCounting {
 const askBox = () => screen.findByRole("dialog", { name: words.titleAsk });
 
 describe("The cookie box", () => {
+    // The box loads its code on first use. Loaded before, no test waits for it on a busy machine.
+    beforeAll(() => vi.importActual("../components/cookies/CookieBox"));
     beforeEach(() => window.localStorage.clear());
     afterEach(() => cleanup());
 

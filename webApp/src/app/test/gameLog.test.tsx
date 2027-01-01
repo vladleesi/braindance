@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { gameLogStrings as words } from "../components/library/gameLogStrings";
 import { cssAt } from "../testing/cssAt";
 import { gameApp } from "../testing/gameApp";
@@ -62,6 +62,9 @@ describe("The log's line on a game's page", () => {
 });
 
 describe("The log editor", () => {
+    // The editor loads its code on first use. Loaded before, no test waits for it on a busy machine.
+    beforeAll(() => vi.importActual("../components/library/GameLogEditor"));
+
     it("is a dialog named by the game, with every control named", async () => {
         const { dialog } = await editor();
         expect(dialog.getAttribute("aria-labelledby")).toBeTruthy();
