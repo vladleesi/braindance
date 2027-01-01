@@ -31,8 +31,9 @@ const LIMITS = {
     // tab head took it to 564.1 KB. Raised to 577 KB on 2026-12-30, with the owner's approval of at most 580 KB for the
     // import and the game log together: the log's shared rules, view model and facade took it to 576.2 KB. Raised to
     // 588 KB on 2026-12-31, with the owner's approval of at most 588 KB for the pasted list: its look-up, questions and
-    // review in Kotlin took it to 587.0 KB.
-    initial: 588 * KB,
+    // review in Kotlin took it to 587.0 KB. Raised to 592 KB on 2026-12-31, with the owner's approval of at most 592 KB
+    // for the undo of an import: its steps, state and facade took it to 590.4 KB.
+    initial: 592 * KB,
     initialTarget: 400 * KB,
     // P2: the Kotlin part of the bundle. Raised from 350 KB to 390 KB for the 0.40.0 library, with the owner's
     // approval: after trimming, the chunk measured 384.0 KB (347.7 KB without the library), so the excess of 34.0 KB was
@@ -48,8 +49,10 @@ const LIMITS = {
     // reading the counts again after one and telling each batch of an import apart took it to 422.2 KB. Raised to 435 KB
     // on 2026-12-30, with the owner's approval of at most 439 KB for the import and the game log together: the log's
     // shared rules, view model and facade took it to 434.5 KB. Raised to 446 KB on 2026-12-31, with the owner's
-    // approval of at most 446 KB for the pasted list: its look-up, questions and review took it to 445.3 KB.
-    kotlin: 446 * KB,
+    // approval of at most 446 KB for the pasted list: its look-up, questions and review took it to 445.3 KB. Raised to
+    // 450 KB on 2026-12-31, with the owner's approval of at most 450 KB for the undo of an import: its steps, state and
+    // facade took it to 448.7 KB.
+    kotlin: 450 * KB,
     // P3: each page chunk loaded later, and all CSS. CSS raised from 40 KB to 42 KB on 2026-12-30, with the owner's
     // approval of at most 44 KB for the game log and what is left of the import: the log's line and editor took it to
     // 41.4 KB. Raised to 43 KB on 2026-12-31, within that approval: the questions of a file and how it was read took

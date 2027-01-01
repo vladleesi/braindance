@@ -136,6 +136,6 @@ internal class ImportSaver(
         val OUTCOMES = setOf("added", "moved", "updated", "unchanged", "deferred", "rejected")
 
         /** The conflicts after which the games still to save need a new import. */
-        val SPENT_IDS = setOf("import_closed", "import_full", "import_mismatch")
+        val SPENT_IDS = setOf("import_closed", "import_full", "import_mismatch", "import_undone")
     }
 }

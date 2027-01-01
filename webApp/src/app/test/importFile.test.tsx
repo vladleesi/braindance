@@ -8,7 +8,6 @@ import { rowsNotImported } from "../components/import/download";
 import { fileStrings } from "../components/import/fileStrings";
 import { importStrings as words } from "../components/import/importStrings";
 import { listDraft } from "../components/import/listDraft";
-import { REPLACE_OFFERED } from "../components/import/replaceOffered";
 import type { ImportedRow } from "../importFile/messages";
 import type * as Session from "../importFile/readerSession";
 import { type FakeApp, fakeApp, game } from "../testing/fakes";
@@ -208,13 +207,12 @@ describe("The review of a file", () => {
         return page;
     }
 
-    it("does not offer to replace what is in the library while that is off", async () => {
-        expect(REPLACE_OFFERED).toBe(false);
+    it("offers to replace what is in the library, and says that an undo brings it back", async () => {
         const page = await review("title,status,notes,hours\nZelda,completed,mine,5");
-        expect(screen.getByRole("heading", { name: words.review.ownedTitle })).toBeTruthy();
-        expect(screen.queryByRole("button", { name: words.change })).toBeNull();
-        expect(screen.queryByText(fileStrings.review.replace)).toBeNull();
-        expect(page.calls.replaceExisting).not.toHaveBeenCalled();
+        await userEvent.click(screen.getByRole("button", { name: words.change }));
+        expect(screen.getByText(fileStrings.review.replaceUndo)).toBeTruthy();
+        await userEvent.click(screen.getByRole("radio", { name: fileStrings.review.replace }));
+        expect(page.calls.replaceExisting).toHaveBeenCalledWith(true);
     });
 
     it("says which columns it did not use", async () => {

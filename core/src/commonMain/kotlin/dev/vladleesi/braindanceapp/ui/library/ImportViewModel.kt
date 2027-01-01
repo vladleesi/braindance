@@ -22,8 +22,8 @@ import dev.vladleesi.braindanceapp.data.library.LibraryException
 import dev.vladleesi.braindanceapp.data.library.LibraryProblem
 import dev.vladleesi.braindanceapp.data.library.LibraryRemote
 import dev.vladleesi.braindanceapp.data.library.LibraryStatus
+import dev.vladleesi.braindanceapp.data.library.RecentImport
 import dev.vladleesi.braindanceapp.data.library.RemoteLibraryRepository
-import dev.vladleesi.braindanceapp.data.profile.ProfileException
 import dev.vladleesi.braindanceapp.data.profile.ProfileRemote
 import dev.vladleesi.braindanceapp.data.safeCall
 import dev.vladleesi.braindanceapp.ui.common.GameCardModel
@@ -88,6 +88,9 @@ class ImportViewModel(
     /** What only a file or a pasted list does on its way to the review. */
     val listSteps = ImportListSteps(this, remotes.library)
 
+    /** The imports made lately, and undoing one. */
+    val undoSteps = ImportUndoSteps(this, remotes.library, library)
+
     /** Grows with every draft. */
     private var drafts = 0
     internal var canMatch = false
@@ -101,7 +104,7 @@ class ImportViewModel(
 
     internal var closed = false
     private var checking = false
-    private val standings = HashMap<Int, GameStanding>()
+    internal val standings = HashMap<Int, GameStanding>()
     private val popular = HashMap<ImportPlatform, List<GameCardModel>>()
     private var popularFailed = false
 
@@ -146,6 +149,7 @@ class ImportViewModel(
     override fun sessionEnded() {
         val saving = draft.step == ImportStep.Saving
         endRun()
+        undoSteps.stop(ImportStopReason.SignedOut)
         // A run the player had stopped stays stopped.
         if (saving && draft.stopped.isCompleted) endAsStopped()
         standings.clear()
@@ -168,6 +172,7 @@ class ImportViewModel(
 
     private fun replaceDraft(userId: String?) {
         endRun()
+        undoSteps.reset(isSameAccount = userId == draft.userId)
         drafts += 1
         draft = ImportDraft(userId)
         standings.clear()
@@ -194,10 +199,12 @@ class ImportViewModel(
         val key = sessions.sessionKey()
         viewModelScope.launch {
             var limits: ImportLimits? = null
+            var recent: List<RecentImport>? = null
             val open =
                 try {
                     val info = remotes.library.imports()
                     limits = info.limits
+                    recent = info.recent
                     info.open
                 } catch (error: LibraryException) {
                     // A server without the route has no imports. Any other failure is met again at Import.
@@ -206,6 +213,7 @@ class ImportViewModel(
             if (current === draft && key == sessions.sessionKey() && draft.step != ImportStep.Saving) {
                 closed = !open
                 if (limits != null) canMatch = limits.canMatch
+                recent?.let { undoSteps.recent = it }
                 publish()
             }
         }
@@ -382,7 +390,7 @@ class ImportViewModel(
             val review =
                 coroutineScope {
                     val found = async { readGames(current, asked, isCurrent) }
-                    val audiences = async { readAudiences() }
+                    val audiences = async { remotes.profiles.importAudiences() }
                     library.refreshSummary()
                     val seen = audiences.await()
                     // A title may have got another game while the profile or the summary were still on their way.
@@ -464,20 +472,6 @@ class ImportViewModel(
         return read
     }
 
-    /** Who sees the collection and the wishlist, or null when the profile does not come. */
-    private suspend fun readAudiences(): Pair<ImportAudience, ImportAudience>? {
-        val mine =
-            try {
-                remotes.profiles.mine()
-            } catch (error: ProfileException) {
-                return null
-            }
-
-        fun audience(shown: Boolean) =
-            if (mine.publicProfile && !mine.hidden && shown) ImportAudience.Everyone else ImportAudience.OnlyYou
-        return audience(mine.showGames) to audience(mine.showWishlist)
-    }
-
     // Saving
 
     /** Saves the games the review shows as new. */
@@ -500,6 +494,7 @@ class ImportViewModel(
         draft.uncertain.clear()
         draft.givenUp.clear()
         draft.importId = null
+        draft.split = false
         run()
     }
 
@@ -530,6 +525,7 @@ class ImportViewModel(
         draft.giveUpTheRest()
         finishUnlessPutOff()
         publish()
+        undoSteps.loadRecent()
     }
 
     /** "Leave the import" and "Import more". */
@@ -537,6 +533,7 @@ class ImportViewModel(
         finish()
         replaceDraft(draft.userId)
         publish()
+        undoSteps.loadRecent()
     }
 
     /** The page with the result was left, so the games still put off are no longer waited for. */
@@ -623,6 +620,7 @@ class ImportViewModel(
         current.step = ImportStep.Done
         finishUnlessPutOff()
         publish()
+        undoSteps.loadRecent()
     }
 
     /**
@@ -652,6 +650,9 @@ class ImportViewModel(
         val old = now != null && started != null && now - started >= IMPORT_LIFETIME
         if (draft.importId != null && !old && !draft.spent) return
         finish()
+        // What is saved under another id from here on is only a part of what this page imported. A batch that nobody
+        // answered may be in under the old one too.
+        if (draft.record != null || draft.uncertain.isNotEmpty()) draft.split = true
         // Under another ID the server cannot say whether it was this import that added them.
         draft.lostEarlier += draft.uncertain
         draft.importId = Uuid.random().toString()
@@ -702,7 +703,7 @@ class ImportViewModel(
 
     /** Whether closing the page now would lose something the player can see, or cut off a run. */
     fun warnsBeforeClosing(): Boolean {
-        if (draft.step == ImportStep.Saving) return true
+        if (draft.step == ImportStep.Saving || undoSteps.state?.running == true) return true
         val gate = gate()
         return (gate == null || gate == ImportGate.Closed) && draft.step != ImportStep.Done && draft.hasChoices
     }
@@ -787,8 +788,12 @@ class ImportViewModel(
             asks = asks,
             questions = if (showsQuestions) draft.imports.questions() else emptyList(),
             repeated = if (showsQuestions) draft.imports.repeated else 0,
-            replacing = draft.writesOver(),
+            // While games are looked up again the choice shows as made, and nothing can be sent.
+            replacing = if (checking) draft.replacing else draft.writesOver(),
             updated = results.count { it.result == "updated" },
+            recent = if (shown || gate == ImportGate.Closed) undoSteps.recent else emptyList(),
+            result = if (shown) undoSteps.offered() else null,
+            undo = if (shown) undoSteps.state else null,
         )
     }
 

@@ -618,6 +618,29 @@ class RemoteLibraryRepository(
         rereadImportOverlap()
     }
 
+    /**
+     * An undo changed games that no answer names, so nothing held or on its way about a game is current. A game the
+     * player is changing is read again once the change is over.
+     */
+    fun noteUndone() {
+        if (adoptUser() == null) return
+        val held = confirmed.keys + gameReads.keys
+        val readAgain = gameReads.keys.filterNot(::hasWork)
+        for (gameId in held) {
+            touched(gameId)
+            stampEntry(gameId, writeSequence)
+        }
+        val changing = held.filter(::hasWork)
+        confirmed.keys.retainAll(changing.toSet())
+        gameReads.clear()
+        summaryReadAt = null
+        importRevision += 1
+        markOverlap(changing)
+        confirmWrite()
+        for (gameId in readAgain) scope.launch { readGame(gameId) }
+        rereadImportOverlap()
+    }
+
     /** Whether a change of the player to [gameId] is running or queued. */
     private fun hasWork(gameId: Long): Boolean = gameId in entryWork || memberWork.keys.any { it.gameId == gameId }
 

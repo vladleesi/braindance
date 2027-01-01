@@ -89,6 +89,26 @@ internal sealed interface Lookup {
     ) : Lookup
 }
 
+/** What the fake server does with one request of an undo. */
+internal sealed interface Undo {
+    data object Answer : Undo
+
+    /** Takes the games back, then the connection drops before the answer arrives. */
+    data object TakeAndDrop : Undo
+
+    class Refuse(
+        val status: HttpStatusCode,
+        val code: String,
+        val retryAfter: String? = null,
+    ) : Undo
+
+    /** Waits for [gate], then does [then]. */
+    class Hold(
+        val gate: CompletableDeferred<Unit>,
+        val then: Undo = Answer,
+    ) : Undo
+}
+
 /** One request to find games, as it arrived: each row as its game number and title. */
 internal data class SentLookup(
     val token: String,
@@ -143,6 +163,15 @@ internal class ImportServer {
     /** The results each import gave each game, so a repeat gets the same ones. */
     private val records = mutableMapOf<String, LinkedHashMap<Long, String>>()
 
+    /** What happens to each request of an undo in turn, and [Undo.Answer] to every one after them. */
+    val undos = ArrayDeque<Undo>()
+    var undoPerCall = 500
+
+    /** While null the server offers no undo. */
+    var undoUntil: String? = "2027-01-05T10:00:00Z"
+    private val given = mutableMapOf<String, MutableMap<Long, Pair<String?, String>>>()
+    private val takenBack = mutableMapOf<String, MutableMap<Long, Boolean>>()
+
     var now = "2026-12-29T10:00:00Z"
     var open = true
     var importsAnswer: HttpStatusCode? = null
@@ -159,6 +188,9 @@ internal class ImportServer {
 
     /** While set, the sign-out of every device answers only once it completes. */
     var signOutEverywhereGate: CompletableDeferred<Unit>? = null
+
+    /** While set, a read of one game answers only once it completes. */
+    var gameStateGate: CompletableDeferred<Unit>? = null
 
     /** While set, the shelf answers only once it completes. */
     var shelfGate: CompletableDeferred<Unit>? = null
@@ -204,7 +236,8 @@ internal class ImportServer {
         return when (path) {
             // A session that was revoked refreshes no more.
             "v1/auth/refresh" -> error(HttpStatusCode.Unauthorized, "unauthorized")
-            "v1/me/library/imports" -> imports()
+            "v1/me/library/imports" -> imports(token)
+            "v1/me/library/imports/undo" -> undo(request, token)
             "v1/me/library/imports/games" -> save(request, token)
             "v1/me/library/imports/match" -> match(request, token)
             "v1/me/library/standings" -> {
@@ -243,7 +276,10 @@ internal class ImportServer {
             "v1/games/search" -> search(request)
             else ->
                 when {
-                    path.startsWith("v1/me/games/") -> gameState(token, path.substringAfterLast('/').toLong())
+                    path.startsWith("v1/me/games/") -> {
+                        val gate = gameStateGate
+                        gameState(token, path.substringAfterLast('/').toLong()).also { gate?.await() }
+                    }
                     path.startsWith("v1/me/library/") && request.method == HttpMethod.Patch ->
                         change(request, token, path.substringAfterLast('/').toLong())
                     path.startsWith("v1/me/library/") && request.method == HttpMethod.Get ->
@@ -309,13 +345,64 @@ internal class ImportServer {
         )
     }
 
-    private fun MockRequestHandleScope.imports(): HttpResponseData {
+    private fun MockRequestHandleScope.imports(token: String): HttpResponseData {
         importsAnswer?.let { return error(it, "not_found") }
         val matching = if (canMatch) ""","match_ids_per_request":100,"match_titles_per_request":50""" else ""
         return respondJson(
             """{"now":"$now","open":$open,"limits":{"rows_per_request":100,"rows_per_day":10000,""" +
                 """"imports_per_day":50$matching},"sources":{"steam":{"available":false,"connected":false}},""" +
-                """"recent":[]}""",
+                """"recent":[${recent(token)}]}""",
+        )
+    }
+
+    /** The account's imports that changed something, newest first. */
+    private fun recent(token: String): String =
+        records.entries
+            .filter { it.key.startsWith("$token ") && it.value.values.any { result -> result != "unchanged" } }
+            .reversed()
+            .joinToString(",") { (key, record) ->
+                val counts = listOf("added", "moved", "updated").map { kind -> record.values.count { it == kind } }
+                val started = key in takenBack
+                val finished = started && given.getValue(key).keys.all { it in takenBack.getValue(key) }
+                val until = undoUntil?.takeUnless { finished }?.let { "\"$it\"" }
+                """{"id":"${key.substringAfter(' ')}","source":"picks","created_at":"$now",""" +
+                    """"added":${counts[0]},"moved":${counts[1]},"updated":${counts[2]},""" +
+                    """"undo_until":$until,"undo_started":${started && !finished}}"""
+            }
+
+    private suspend fun MockRequestHandleScope.undo(
+        request: HttpRequestData,
+        token: String,
+    ): HttpResponseData {
+        val key = "$token ${json(request).text("import_id")}"
+        var undo = undos.removeFirstOrNull() ?: Undo.Answer
+        while (undo is Undo.Hold) {
+            undo.gate.await()
+            undo = undo.then
+        }
+        if (undo is Undo.Refuse) return error(undo.status, undo.code, undo.retryAfter)
+        val changes = given[key]
+        if (changes.isNullOrEmpty() || undoUntil == null) return error(HttpStatusCode.Conflict, "undo_unavailable")
+        val library = libraries.getValue(token)
+        val outcomes = takenBack.getOrPut(key) { LinkedHashMap() }
+        changes.keys.filterNot { it in outcomes }.take(undoPerCall).forEach { gameId ->
+            val (before, after) = changes.getValue(gameId)
+            val isUntouched = library[gameId] == after
+            if (isUntouched) {
+                if (before == null) library.remove(gameId) else library[gameId] = before
+            }
+            outcomes[gameId] = isUntouched
+        }
+        if (undo is Undo.TakeAndDrop) throw IOException("The answer was lost")
+        val kept =
+            outcomes.filterValues { !it }.keys.map { gameId ->
+                val status = library[gameId]?.let { "\"$it\"" }
+                """{"igdb_game_id":$gameId,"status":$status,"game":{"name":"Game $gameId","adult":false}}"""
+            }
+        val remaining = changes.size - outcomes.size
+        return respondJson(
+            """{"done":${remaining == 0},"undone":${outcomes.values.count { it }},"kept":${kept.size},""" +
+                """"remaining":$remaining,"kept_games":[${kept.joinToString(",")}]}""",
         )
     }
 
@@ -393,6 +480,7 @@ internal class ImportServer {
                 rows = rows,
                 bytes = (request.body as TextContent).text.encodeToByteArray().size,
             )
+        if ("$token $id" in takenBack) return error(HttpStatusCode.Conflict, "import_undone")
         var batch = batches.removeFirstOrNull() ?: Batch.Save
         while (batch is Batch.Hold) {
             batch.gate.await()
@@ -434,7 +522,13 @@ internal class ImportServer {
                                 held == "wishlist" && row["from_wishlist"] != null -> "moved"
                                 mode == "replace" -> "updated"
                                 else -> "unchanged"
-                            }.also { if (it != "unchanged") library[gameId] = row.text("status") }
+                            }.also {
+                                if (it != "unchanged") {
+                                    given.getOrPut("$token $importId") { LinkedHashMap() }[gameId] =
+                                        held to row.text("status")
+                                    library[gameId] = row.text("status")
+                                }
+                            }
                         }
                     }
                 val status = library[gameId]?.let { "\"$it\"" }

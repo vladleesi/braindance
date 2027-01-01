@@ -15,15 +15,17 @@ import { ImportQuestions } from "../components/import/ImportQuestions";
 import { ImportReview } from "../components/import/ImportReview";
 import { ImportSaving, ImportStopped } from "../components/import/ImportSaving";
 import { ImportSteps } from "../components/import/ImportSteps";
+import { ImportUndo, undoPhase } from "../components/import/ImportUndo";
 import { importStrings as words } from "../components/import/importStrings";
 import { type ListDraft, listDraft } from "../components/import/listDraft";
 import { PasteList } from "../components/import/PasteList";
 import { PlatformList } from "../components/import/PlatformList";
+import { Question } from "../components/import/Question";
+import { RecentImports } from "../components/import/RecentImports";
 import { WhereQuestion } from "../components/import/WhereQuestion";
 import { EmptyBlock } from "../components/library/EmptyBlock";
-import { Button, ButtonLink, IconButton } from "../components/ui/Button";
+import { ButtonLink, IconButton } from "../components/ui/Button";
 import { Loader } from "../components/ui/Loader";
-import { Modal } from "../components/ui/Modal";
 import { RunningHead } from "../components/ui/RunningHead";
 import { PageHeading } from "../router/PageHeading";
 import { useCloseOnBack, useRouter } from "../router/RouterContext";
@@ -67,34 +69,6 @@ function useStepFocus(content: RefObject<HTMLDivElement | null>, screen: string)
     }, [content, screen]);
 }
 
-/** A question before something is given up, with the way to keep it first. */
-function Question({
-    title,
-    body,
-    confirm,
-    onConfirm,
-    onClose,
-}: {
-    title: string;
-    body: string;
-    confirm: string;
-    onConfirm: () => void;
-    onClose: () => void;
-}) {
-    return (
-        <Modal labelledBy="bd-import-question" onClose={onClose} className="bd-import-dialog">
-            <h2 id="bd-import-question">{title}</h2>
-            <p>{body}</p>
-            <div className="bd-import-actions">
-                <Button onClick={onClose}>{words.keepGoing}</Button>
-                <Button variant="danger" onClick={onConfirm}>
-                    {confirm}
-                </Button>
-            </div>
-        </Modal>
-    );
-}
-
 /** What the page holds beside the picks: a chosen file, typed text, or neither. */
 type Held = "file" | "list" | null;
 
@@ -107,7 +81,7 @@ function closedBody(view: ImportView, holds: Held): string {
 }
 
 /** The screen for a visitor the import cannot go on for now, or nothing while it can. */
-function Gate({ view, holds }: { view: ImportView; holds: Held }) {
+function Gate({ holder, view, holds }: { holder: ImportHolder; view: ImportView; holds: Held }) {
     const app = useApp();
     if (view.gate === "Loading") return <Loader label={words.title} />;
     const signIn = (
@@ -147,6 +121,7 @@ function Gate({ view, holds }: { view: ImportView; holds: Held }) {
             >
                 {body}
             </EmptyBlock>
+            {view.gate === "Closed" && <RecentImports holder={holder} view={view} />}
         </>
     );
 }
@@ -161,10 +136,12 @@ export default function ImportPage() {
     const view = useObservable(holder.state);
     const phone = usePhoneLayout();
     const content = useRef<HTMLDivElement>(null);
-    // A run or a result stays on screen when imports close meanwhile.
-    const gate = view.gate === "Closed" && (view.step === "Saving" || view.step === "Done") ? null : view.gate;
     const step = view.step;
-    const screenName = gate ?? step;
+    const undo = view.undo;
+    // A run, a result or an undo stays on screen when imports close meanwhile.
+    const stays = step === "Saving" || step === "Done" || undo != null;
+    const gate = view.gate === "Closed" && stays ? null : view.gate;
+    const screenName = gate ?? (undo ? `Undo ${undoPhase(undo)}` : step);
     const saving = step === "Saving";
     // The screen a question was asked on: it asks about that screen only, and goes when the page moves on.
     const [askedOn, setAskedOn] = useState<string | null>(null);
@@ -176,7 +153,10 @@ export default function ImportPage() {
     useEffect(() => {
         holder.show();
         warnBeforeClosing(holder);
-        return () => holder.leftDone();
+        return () => {
+            holder.leftUndo();
+            holder.leftDone();
+        };
     }, [holder]);
     useStepFocus(content, screenName);
 
@@ -192,13 +172,18 @@ export default function ImportPage() {
     const hasStepBefore = ["Pick", "File", "Paste", "Questions", "LookingUp", "Match", "Where", "Review"].includes(
         step,
     );
-    const holdsBack = gate === null && (hasStepBefore || saving);
+    const holdsBack = gate === null && !undo && (hasStepBefore || saving);
     const hasLeave = step !== "Done" && step !== "Stopped" && (step !== "Platform" || picked);
 
     const screen = () => {
         switch (step) {
             case "Platform":
-                return <PlatformList holder={holder} canMatch={view.canMatch} />;
+                return (
+                    <>
+                        <RecentImports holder={holder} view={view} />
+                        <PlatformList holder={holder} canMatch={view.canMatch} />
+                    </>
+                );
             case "Pick":
                 return <GamePicker holder={holder} view={view} />;
             case "File":
@@ -229,7 +214,7 @@ export default function ImportPage() {
             {holdsBack && <BackStep onBack={back} />}
             {phone && (
                 <div className="bd-page-bar">
-                    {step !== "Done" && (
+                    {step !== "Done" && !undo?.running && (
                         <IconButton
                             icon="chevronLeft"
                             label={words.back}
@@ -242,8 +227,10 @@ export default function ImportPage() {
                 </div>
             )}
             <RunningHead kicker={words.kicker} />
-            <div ref={content} className={gate === null ? "bd-import__layout" : "bd-import__content"}>
-                {gate === null ? (
+            <div ref={content} className={gate === null && !undo ? "bd-import__layout" : "bd-import__content"}>
+                {gate === null && undo ? (
+                    <ImportUndo holder={holder} view={view} undo={undo} />
+                ) : gate === null ? (
                     <>
                         <div className="bd-import__side">
                             {!phone && <p className="bd-title">{words.title}</p>}
@@ -268,7 +255,7 @@ export default function ImportPage() {
                         {step === "File" && <FileHelp />}
                     </>
                 ) : (
-                    <Gate view={view} holds={heldBy(listDraft(holder))} />
+                    <Gate holder={holder} view={view} holds={heldBy(listDraft(holder))} />
                 )}
             </div>
             {askedOn === screenName &&

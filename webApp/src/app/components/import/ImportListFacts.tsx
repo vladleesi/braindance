@@ -8,7 +8,6 @@ import { fileStrings } from "./fileStrings";
 import { importStrings as words } from "./importStrings";
 import type { ListDraft } from "./listDraft";
 import type { LostTitle } from "./lostTitles";
-import { REPLACE_OFFERED } from "./replaceOffered";
 import { Choices } from "./StatusChoices";
 
 /** More lines than this about what changed are folded away. */
@@ -58,6 +57,7 @@ function KeepOrReplace({ holder, replacing }: { holder: ImportHolder; replacing:
                         selected={replacing ? "replace" : "keep"}
                         onSelect={(value) => holder.replaceExisting(value === "replace")}
                     />
+                    <p>{fileStrings.review.replaceUndo}</p>
                 </fieldset>
             )}
         </>
@@ -88,7 +88,6 @@ export function ImportListFacts({
     const said = changes.map((change) => <p key={change}>{change}</p>);
     // Only a file that says more than titles has anything to write over what is there.
     const canReplace =
-        REPLACE_OFFERED &&
         draft.source === "file" &&
         draft.rows.some((row) => row.statusFromFile || row.rating || row.hours || row.notes || row.ownedKind);
     return (

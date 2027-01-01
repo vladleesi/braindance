@@ -1783,6 +1783,87 @@ function signUpJourneys() {
         assert.deepEqual(sent.games, [{ igdb_game_id: 1, status: "backlog" }]);
     }, options);
 
+    // Writing over is a file's choice: what comes after the file neither shows it nor sends it.
+    for (const [number, later, failCheck] of [
+        ["IM4", "a pasted list", false],
+        ["IM5", "a pasted list", true],
+        ["IM6", "picked games", true],
+    ]) {
+        const unchecked = failCheck ? " that the library could not check" : "";
+        const name = `${number}. After a file set to write over, ${later}${unchecked} writes over nothing`;
+        signUpJourney(name, async (page) => {
+            await stubSignUpApi(page, { library: true, picking: true });
+            // The first title of a file or list is this game, and it is in the collection.
+            page.owned = [8];
+            await fillSignUp(page, "ann_plays");
+            await page.clickButton("Create account");
+            await confirmCode(page);
+            await page.waitFor("location.pathname === '/'", 15_000);
+            await page.evaluate(`history.pushState(null, "", "/library/import"); dispatchEvent(new PopStateEvent("popstate"))`);
+            await page.settle("!!document.querySelector('.bd-import-way')");
+            const named = (selector, start) =>
+                `[...document.querySelectorAll('${selector}')].find((e) => e.textContent.trim().startsWith('${start}'))`;
+            const press = async (selector, start) => {
+                await page.settle(`!!${named(selector, start)}`, 30_000);
+                await page.evaluate(`${named(selector, start)}.click()`);
+            };
+            const answer = async () => {
+                await press("main label", "Backlog");
+                await press("main button", "Continue");
+            };
+            const said = "document.querySelector('main').textContent";
+            const review = "document.querySelector('main h1, main h2')?.textContent.startsWith('Ready to import')";
+
+            await page.evaluate("[...document.querySelectorAll('.bd-import-way')].at(-1).click()");
+            await page.settle("!!document.querySelector('input[type=file]')");
+            await page.evaluate(`(() => {
+                const input = document.querySelector('input[type=file]');
+                const chosen = new DataTransfer();
+                chosen.items.add(new File(['title,hours\\nCrimson Citadel,4\\nSilent Orbit,5\\n'], 'games.csv'));
+                input.files = chosen.files;
+                input.dispatchEvent(new Event('change', { bubbles: true }));
+            })()`);
+            await answer();
+            await page.settle(review, 30_000);
+            await press(".bd-import-fact button", "Change");
+            await press("main label", "Replace it with the file");
+            await page.settle(`${said}.includes('gets the file’s data')`);
+            for (let step = 0; step < 5 && !(await page.evaluate("!!document.querySelector('.bd-import-way')")); step += 1) {
+                await page.evaluate("history.back()");
+                await page.settle();
+            }
+
+            page.failCheck = failCheck;
+            await press(".bd-import-way", "Discs");
+            if (later === "picked games") {
+                await press("main label", "Crimson Citadel");
+                await press("main button", "Continue");
+            } else {
+                await press("main button", "Paste a list");
+                await page.settle("!!document.querySelector('.bd-import-titles')");
+                await page.evaluate("document.querySelector('.bd-import-titles').focus()");
+                await page.send("Input.insertText", { text: "Crimson Citadel\nSilent Orbit" });
+                await press("main button", "Continue");
+            }
+            await answer();
+            await page.settle(review, 30_000);
+            // A library that answers as busy is asked again for a while, and Import waits for it.
+            await page.settle(`!${said}.includes('Checking your library')`, 30_000);
+            const shown = await page.evaluate(said);
+            assert.ok(!shown.includes("gets the file’s data"), shown);
+            assert.equal(shown.includes("1 game. It stays as it is."), !failCheck, shown);
+            await press("main button", "Import ");
+            await page.settle("!!document.querySelector('.bd-import-card')");
+
+            const saves = page.api.filter((call) => call.path === "/v1/me/library/imports/games" && call.body);
+            const sent = JSON.parse(saves[0].body);
+            assert.equal(sent.mode, "fill");
+            assert.equal(sent.source, later === "picked games" ? "picks" : "paste");
+            const games = sent.games.map((game) => game.igdb_game_id);
+            assert.deepEqual(games, later === "picked games" ? [1] : failCheck ? [8, 9] : [9]);
+        }, options);
+    }
+
     signUpJourney("S1. A sign-up sends the code, then claims the username, and the menu shows it without a reload", async (page) => {
         await stubSignUpApi(page);
         await fillSignUp(page, "ann_plays");
@@ -3386,7 +3467,12 @@ async function stubSignUpApi(page, { taken = [], failFirstClaim = false, library
         }
         // A picker with one popular game, a server that finds every title, and one that takes no save.
         if (picking && path === "/v1/games/all-time") return json(200, [{ id: 1, name: "Crimson Citadel" }]);
-        if (picking && path === "/v1/me/library/standings") return json(200, { games: [] });
+        // `page.owned` are the games of the collection, and `page.failCheck` makes the look into the library fail.
+        if (picking && path === "/v1/me/library/standings") {
+            if (page.failCheck) return json(503, { error: { code: "library_busy", message: "m", request_id: "r" } });
+            const owned = (page.owned ?? []).map((id) => ({ igdb_game_id: id, status: "completed" }));
+            return json(200, { games: owned });
+        }
         if (picking && path === "/v1/me/library/imports/match") {
             const found = (row, at) => ({ result: "matched", games: [{ id: 8 + at, name: row.title }] });
             return json(200, { results: body.rows.map(found) });

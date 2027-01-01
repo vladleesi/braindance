@@ -4,8 +4,10 @@ package dev.vladleesi.braindanceapp.ui.library
 
 import dev.vladleesi.braindanceapp.data.library.GameStanding
 import dev.vladleesi.braindanceapp.data.library.LibraryStatus
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -93,6 +95,61 @@ internal class ImportSourceTest : ImportFixture() {
             assertEquals("completed", server.library(ANN)[1])
         }
 
+    /** Such a row shows the library's status and offers no other, so nothing shows what was chosen before. */
+    @Test
+    fun aGameThatEnteredTheLibraryIsWrittenOverWithWhatTheFileSays() =
+        test {
+            open()
+            take("file", listOf(row(1)))
+            import.change(1, LibraryStatus.Dropped)
+            backToTheStart()
+
+            server.library(ANN)[1] = "playing"
+            take("file", listOf(row(1, status = LibraryStatus.Completed).copy(statusFromFile = true)))
+            import.listSteps.replaceExisting(true)
+            assertEquals(ImportRowKind.Owned, state.rows.single().kind)
+            press()
+
+            assertEquals(listOf("completed"), server.sent.single().statuses)
+        }
+
+    /** A game on the wishlist may be kept there, and that choice shows on its row. */
+    @Test
+    fun aWishlistChoiceThatShowsIsSentWhenTheGameIsWrittenOver() =
+        test {
+            open()
+            server.library(ANN)[1] = "wishlist"
+            take("file", listOf(row(1, status = LibraryStatus.Completed).copy(statusFromFile = true)))
+            import.change(1, LibraryStatus.Wishlist)
+            import.listSteps.replaceExisting(true)
+            assertEquals(listOf(ImportRowKind.Owned to LibraryStatus.Wishlist), shown())
+            press()
+
+            assertEquals("replace", server.sent.single().mode)
+            assertEquals(listOf("wishlist"), server.sent.single().statuses)
+        }
+
+    /** The page shows the choice beside the games, also while they are looked up again. */
+    @Test
+    fun aWriteOverChoiceShowsAsItIsWhileTheReviewIsCheckedAgain() =
+        test {
+            open()
+            server.library(ANN)[1] = "completed"
+            take("file", listOf(row(1).copy(hours = 5.0)))
+            import.listSteps.replaceExisting(true)
+
+            val gate = CompletableDeferred<Unit>()
+            server.standingsGate = gate
+            import.refresh()
+            runCurrent()
+            assertTrue(state.checking)
+            assertTrue(state.replacing)
+
+            gate.complete(Unit)
+            advanceUntilIdle()
+            assertTrue(state.replacing)
+        }
+
     @Test
     fun whatWasChosenForTheGamesOfOneSourceIsNotTakenForAnother() =
         test {
@@ -157,6 +214,12 @@ internal class ImportSourceTest : ImportFixture() {
         }
 
         private fun TestScope.act() {
+            if (random.nextInt(ELSEWHERE_ONE_IN) == 0) {
+                // Another device adds a game to the collection, or takes one out.
+                val game = random.nextInt(1, GAMES + 1).toLong()
+                if (server.library(ANN).remove(game) == null) server.library(ANN)[game] = "completed"
+                steps += "elsewhere $game"
+            }
             if (random.nextInt(FAIL_ONE_IN) == 0) {
                 server.standingsFail = !server.standingsFail
                 steps += if (server.standingsFail) "checks fail" else "checks work"
@@ -202,6 +265,7 @@ internal class ImportSourceTest : ImportFixture() {
                         "replace" to { replace(true) },
                         "replace" to { replace(true) },
                         "keep" to { replace(false) },
+                        "refresh" to { import.refresh() },
                         "back" to { import.back() },
                         "back" to { import.back() },
                         "import" to { import() },
@@ -320,9 +384,10 @@ internal class ImportSourceTest : ImportFixture() {
             assertEquals(if (isWritingOver) "replace" else "fill", batch.mode, named)
             val statuses =
                 expected.map {
-                    // A game written over takes what the file or the player says, not what the review found.
-                    val status = if (it.kind == ImportRowKind.Owned) chosen[it.game.id] ?: it.imported?.status else null
-                    (status ?: it.status)?.apiName
+                    // A game of the collection takes what the file says, not the status its row shows. It offers no
+                    // other, so a choice made before it got there is not sent.
+                    val isHeld = state.standings[it.game.id] is GameStanding.InCollection
+                    (if (isHeld) it.imported?.status else it.status)?.apiName
                 }
             assertEquals(statuses, batch.statuses, named)
         }
@@ -360,6 +425,7 @@ internal class ImportSourceTest : ImportFixture() {
         const val STEPS = 40
         const val GAMES = 4
         const val FAIL_ONE_IN = 12
+        const val ELSEWHERE_ONE_IN = 15
         const val TWIN_ONE_IN = 5
     }
 }

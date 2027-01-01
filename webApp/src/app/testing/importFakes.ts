@@ -1,6 +1,14 @@
 // SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
-import type { ImportHolder, ImportQuestionView, ImportRowView, ImportView, SearchView } from "braindance";
+import type {
+    ImportHolder,
+    ImportQuestionView,
+    ImportRowView,
+    ImportUndoView,
+    ImportView,
+    RecentImportView,
+    SearchView,
+} from "braindance";
 import { vi } from "vitest";
 import { FakeObservable } from "./observable";
 
@@ -47,8 +55,44 @@ export function importView(changes: Partial<Record<keyof ImportView, unknown>> =
         questions: [],
         repeated: 0,
         updated: 0,
+        recent: [],
+        result: null,
+        undo: null,
         ...changes,
     } as unknown as ImportView;
+}
+
+/** A recent import of the player, one that added a game and can be undone, unless [changes] say otherwise. */
+export function recentImport(changes: Partial<Record<keyof RecentImportView, unknown>> = {}): RecentImportView {
+    return {
+        id: "first",
+        createdAt: "2026-12-29T10:00:00.000000Z",
+        added: 1,
+        changed: 0,
+        undoUntil: "2027-01-05T10:00:00Z",
+        undoStarted: false,
+        ...changes,
+    } as unknown as RecentImportView;
+}
+
+/** An undo of the import [recentImport] gives, stopped before any answer, unless [changes] say otherwise. */
+export function undoView(changes: Partial<Record<keyof ImportUndoView, unknown>> = {}): ImportUndoView {
+    return {
+        importId: "first",
+        running: false,
+        answered: false,
+        done: false,
+        undone: 0,
+        kept: 0,
+        remaining: 0,
+        stayed: [],
+        removed: [],
+        unavailable: false,
+        unsure: false,
+        stop: null,
+        retryAt: null,
+        ...changes,
+    } as unknown as ImportUndoView;
 }
 
 export function importRow(game: unknown, status = "completed", kind = "Add", leavesWishlist = false): ImportRowView {
@@ -125,6 +169,10 @@ export function fakeImport(idle: SearchView) {
         gameRows: vi.fn((): number[] => []),
         notSent: vi.fn((): number[] => []),
         replaceExisting: vi.fn(),
+        undoImport: vi.fn(),
+        retryUndo: vi.fn(),
+        closeUndo: vi.fn(),
+        leftUndo: vi.fn(),
     };
     const holder = { state: view, search, ...calls } as unknown as ImportHolder;
     return { holder, view, found, search, calls };

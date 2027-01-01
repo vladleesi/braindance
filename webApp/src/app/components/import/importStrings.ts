@@ -177,7 +177,7 @@ export const importStrings = {
         total === 1 ? "Choose where the game goes." : `Choose where these ${count(total)} games go.`,
 
     ready: (total: number) => `Ready to import ${games(total)}`,
-    readyLead: "Have a look before you import. There is no undo.",
+    readyLead: "Have a look before you import. You can undo it afterwards for up to 7 days.",
     checking: "Checking your library…",
     unchecked: "We couldn’t check your library. Games you already have stay as they are.",
     audienceTitle: "Who can see them",

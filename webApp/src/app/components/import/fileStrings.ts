@@ -385,6 +385,7 @@ export const fileStrings = {
         replaced: (total: number) =>
             total === 1 ? "1 game gets the file’s data." : `${importStrings.games(total)} get the file’s data.`,
         existing: "Games you already have",
+        replaceUndo: "Undoing the import brings back what you had, for up to 7 days.",
     },
 
     listKept: "Your file stays on this page while it is open.",

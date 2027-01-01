@@ -115,6 +115,14 @@ class ImportHolder internal constructor(
 
     fun startImport() = viewModel.startImport()
 
+    fun undoImport(importId: String) = viewModel.undoSteps.undo(importId)
+
+    fun retryUndo() = viewModel.undoSteps.retry()
+
+    fun closeUndo() = viewModel.undoSteps.close()
+
+    fun leftUndo() = viewModel.undoSteps.leave()
+
     fun saveRest() = viewModel.saveRest()
 
     fun retryPostponed() = viewModel.retryPostponed()

@@ -3,9 +3,11 @@
 package dev.vladleesi.braindanceapp.web
 
 import dev.vladleesi.braindanceapp.data.library.GameStanding
+import dev.vladleesi.braindanceapp.data.library.RecentImport
 import dev.vladleesi.braindanceapp.ui.common.GameCardModel
 import dev.vladleesi.braindanceapp.ui.library.ImportQuestion
 import dev.vladleesi.braindanceapp.ui.library.ImportState
+import dev.vladleesi.braindanceapp.ui.library.ImportUndoState
 import dev.vladleesi.braindanceapp.ui.library.ImportedGame
 import kotlin.js.JsExport
 
@@ -72,6 +74,51 @@ class ImportFailedView internal constructor(
     val code: String?,
 )
 
+/** An import the account made lately. [undoUntil] is null when it cannot be undone. */
+@JsExport
+class RecentImportView internal constructor(
+    recent: RecentImport,
+) {
+    val id: String = recent.id
+    val createdAt: String = recent.createdAt
+    val added: Int = recent.added
+
+    /** Games that were on the wishlist or in the library and were changed. */
+    val changed: Int = recent.moved + recent.updated
+    val undoUntil: String? = recent.undoUntil
+    val undoStarted: Boolean = recent.undoStarted
+}
+
+/** How the undo of [importId] is going. The counts mean nothing while [answered] is false. */
+@JsExport
+class ImportUndoView internal constructor(
+    state: ImportUndoState,
+) {
+    val importId: String = state.importId
+    val running: Boolean = state.running
+    val answered: Boolean = state.progress != null
+    val done: Boolean = state.progress?.done == true
+    val undone: Int = state.progress?.undone ?: 0
+    val kept: Int = state.progress?.kept ?: 0
+    val remaining: Int = state.progress?.remaining ?: 0
+
+    /** The names of kept games that are in the library, and of those the player had removed. */
+    val stayed: Array<String> = state.keptNames(isRemoved = false)
+    val removed: Array<String> = state.keptNames(isRemoved = true)
+    val unavailable: Boolean = state.unavailable
+    val unsure: Boolean = state.unsure
+    val stop: String? = state.stop?.name
+    val retryAt: Double? = state.retryAt?.toEpochMilliseconds()?.toDouble()
+}
+
+private fun ImportUndoState.keptNames(isRemoved: Boolean): Array<String> =
+    progress
+        ?.keptGames
+        .orEmpty()
+        .filter { (it.status == null) == isRemoved }
+        .mapNotNull { it.game?.name }
+        .toTypedArray()
+
 /**
  * What the import page shows. The text values are the names of the shared enums, and statuses are the server's. The
  * page's TypeScript types say which values each one has.
@@ -137,6 +184,9 @@ class ImportView internal constructor(
     val repeated: Int = state.repeated
     val updated: Int = state.updated
     val replacing: Boolean = state.replacing
+    val recent: Array<RecentImportView> = state.recent.map(::RecentImportView).toTypedArray()
+    val result: RecentImportView? = state.result?.let(::RecentImportView)
+    val undo: ImportUndoView? = state.undo?.let(::ImportUndoView)
 }
 
 private fun List<GameCardModel>.toCards(): Array<GameCard> = map(GameCardModel::toCard).toTypedArray()

@@ -9,6 +9,7 @@ import { rowsNotImported } from "./download";
 import { fileStrings } from "./fileStrings";
 import { importStatuses, importStrings as words } from "./importStrings";
 import { type ListDraft, listDraft } from "./listDraft";
+import { UndoOffer } from "./RecentImports";
 
 /** The rows of a file that did not come in, to take away and put right. */
 function NotImported({ holder, view, draft }: { holder: ImportHolder; view: ImportView; draft: ListDraft }) {
@@ -72,6 +73,7 @@ export function ImportDone({ holder, view }: { holder: ImportHolder; view: Impor
                 </ButtonLink>
                 <Button onClick={() => holder.leave()}>{words.importMore}</Button>
             </div>
+            {view.result && <UndoOffer holder={holder} result={view.result} />}
             {/* The page keeps a file's rows also when picked games are imported after it was looked at. */}
             {draft.source === "file" && view.rows.every((row) => row.imported) && (
                 <NotImported holder={holder} view={view} draft={draft} />

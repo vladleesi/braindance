@@ -14,7 +14,7 @@ import {
     ImageSize,
     LoadStatus,
 } from "braindance";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { App } from "../App";
 import { cardSizes, eventDate } from "../components/browse/cards";
 import { shareStrings } from "../components/browse/share";
@@ -717,6 +717,9 @@ describe("Game page", () => {
 });
 
 describe("Media viewer", () => {
+    // The page loads the viewer on first use, which can take longer than a test waits for the dialog.
+    beforeAll(() => import("../components/media/MediaViewer"));
+
     async function openGame(page = gamePage()) {
         const fake = fakeApp();
         startWith(fake, "openGame", gameView(DetailPhase.Ready, page));

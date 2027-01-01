@@ -431,7 +431,7 @@ describe("The review", () => {
         wishlistAudience: "OnlyYou",
     };
 
-    it("says there is no undo and who will see each kind, and imports on a press only", async () => {
+    it("says how long it can be undone and who will see each kind, and imports on a press only", async () => {
         const { calls } = await open(review);
         expect(screen.getByRole("heading", { level: 1, name: words.ready(2) })).toBeTruthy();
         expect(screen.getByText(words.readyLead)).toBeTruthy();

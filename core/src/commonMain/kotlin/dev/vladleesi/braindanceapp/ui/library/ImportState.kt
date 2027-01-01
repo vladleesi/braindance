@@ -5,6 +5,7 @@ package dev.vladleesi.braindanceapp.ui.library
 import dev.vladleesi.braindanceapp.data.library.GameStanding
 import dev.vladleesi.braindanceapp.data.library.LibraryProblem
 import dev.vladleesi.braindanceapp.data.library.LibraryStatus
+import dev.vladleesi.braindanceapp.data.library.RecentImport
 import dev.vladleesi.braindanceapp.ui.common.GameCardModel
 import kotlin.time.Instant
 
@@ -132,6 +133,11 @@ data class ImportState(
     val replacing: Boolean,
     /** Games already in the library that the server changed. */
     val updated: Int,
+    /** The imports the account made lately, newest first. */
+    val recent: List<RecentImport>,
+    /** The one of [recent] that the result on screen stands for, when it can be undone whole. */
+    val result: RecentImport?,
+    val undo: ImportUndoState?,
 )
 
 /** Why a failed call stops the import. */

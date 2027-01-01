@@ -565,6 +565,35 @@ div.bd-import-ways {
     font-size: 0.8125rem;
 }
 
+.bd-import-recent {
+    display: grid;
+    gap: 12px;
+}
+
+.bd-import-recent summary {
+    padding-block: 12px;
+    font-weight: 600;
+}
+
+.bd-import-undo {
+    padding: 16px;
+    border-radius: var(--bd-radius-card);
+    background: var(--bd-surface);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 24px;
+}
+
+.bd-import-undo > div {
+    flex: 1 1 14rem;
+}
+
+.bd-import-undo__body {
+    color: var(--bd-muted);
+    font-size: 0.875rem;
+}
+
 .bd-import-fact {
     padding: 14px 0;
     border-block: 1px solid var(--bd-divider);

@@ -95,6 +95,9 @@ internal class ImportDraft(
     /** Whether the server takes no more games for [importId]. */
     var spent = false
     var record: ImportRecord? = null
+
+    /** An earlier id holds some of what was imported, so undoing the current one would not take back all of it. */
+    var split = false
     var counted = false
     val results = LinkedHashMap<Int, ImportRowResult>()
     val uncertain = LinkedHashSet<Int>()
@@ -174,7 +177,8 @@ internal class ImportDraft(
         val joined = row.imported
         val id = row.game.id
         if (joined != null) {
-            val changed = changes[id]
+            // A row of a game in the collection offers no status, so one chosen before it got there is not sent.
+            val changed = changes[id].takeUnless { review.standings[id] is GameStanding.InCollection }
             return joined.toImportRow(changed ?: joined.status, changed != null, row.leavesWishlist)
         }
         // Only a game already in the collection can be without a status, and no picked one of these is in it.
