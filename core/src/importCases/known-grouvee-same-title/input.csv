@@ -1,0 +1,7 @@
+id,name,shelves,platforms,rating,review_title,review,review_platform,dates,statuses,genres,franchises,series,developers,publishers,release_date,date_added_to_collection,url,giantbomb_id,igdb_id
+1201,Lantern Deep,"{""Played"": {""date_added"": ""2026-01-02"", ""order"": 0}}",{},,,,,[],[],{},{},{},{},{},,2026-01-02 10:00:00,,,201
+1301,Lantern Deep,"{""Playing"": {""date_added"": ""2026-01-02"", ""order"": 0}}",{},,,,,[],[],{},{},{},{},{},,2026-01-02 10:00:00,,,301
+1202,Orchard Run,"{""Playing"": {""date_added"": ""2026-01-02"", ""order"": 0}}",{},,,,,[],[],{},{},{},{},{},,2026-01-02 10:00:00,,,202
+1202,Orchard Run,"{""Played"": {""date_added"": ""2026-01-02"", ""order"": 0}}",{},,,,,[],[],{},{},{},{},{},,2026-01-02 10:00:00,,,202
+1203,Quarry Song,"{""Playing"": {""date_added"": ""2026-01-02"", ""order"": 0}}",{},,,,,[],[],{},{},{},{},{},,2026-01-02 10:00:00,,,
+1203,Quarry Song,"{""Played"": {""date_added"": ""2026-01-02"", ""order"": 0}}",{},,,,,[],[],{},{},{},{},{},,2026-01-02 10:00:00,,,

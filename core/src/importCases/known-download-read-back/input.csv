@@ -1,0 +1,3 @@
+﻿id,name,shelves,platforms,rating,review_title,review,review_platform,dates,statuses,genres,franchises,series,developers,publishers,release_date,date_added_to_collection,url,giantbomb_id,igdb_id,Why it was left out
+1201,Lantern Deep,"{""Played"":{""date_added"":""2026-01-02"",""order"":0}}","{""PC"":{""url"":""https://example.test/pc""}}",5,Fine,"Short, and fine.",,"[{""date_started"":""2025-03-01"",""date_finished"":""2025-04-02"",""seconds_played"":45000,""level_of_completion"":""Main Story"",""platform"":""PC""}]",,{},{},{},{},{},,2026-01-02 10:00:00,,,201,Not found
+1203,Quarry Song,"{""Wish List"":{""date_added"":""2026-01-02"",""order"":0},""Collection"":{""date_added"":""2026-01-02"",""order"":1}}",{},,,,,,,{},{},{},{},{},,2026-01-02 10:00:00,,,203,Not found

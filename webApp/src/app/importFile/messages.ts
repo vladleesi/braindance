@@ -44,6 +44,9 @@ export type Problem =
     | { code: "columns"; columns: number }
     | { code: "broken"; line: number | null };
 
+/** A tracker the reader knows by the names of its columns. */
+export type Source = "backloggd" | "hltb" | "grouvee";
+
 export interface Summary {
     format: "csv" | "json" | "list";
     /** Rows with something in them. Column names are not counted. */
@@ -54,6 +57,8 @@ export interface Summary {
     repeatedLines: number;
     /** Set only for one line with commas: how many titles it would be. */
     commaTitles: number | null;
+    /** The tracker the file's columns say it is from, and whether it is read as one. */
+    from?: { source: Source; used: boolean };
 }
 
 /** What the player and the reader decided. Lists of pairs, never objects with keys from the file. */
@@ -128,6 +133,9 @@ export interface LeftOutRow {
 
 export type ChangeKind =
     | "firstRowAsNames"
+    | "statusPicked"
+    | "shelfDropped"
+    | "playsJoined"
     | "scoresConverted"
     | "scoreDropped"
     | "dateDropped"
@@ -153,7 +161,12 @@ export type ReaderRequest = { n: number } & (
     | { type: "openFile"; file: File }
     /** `splitCommas` is null until the player was asked whether one line with commas is several titles. */
     | { type: "openList"; text: string; splitCommas: boolean | null }
-    /** `base` is the `n` of the answer the choices were made from. Without it they are read against the latest. */
+    /** The file's columns read as the tracker's, or by their names alone, with fresh choices. Answered as opened. */
+    | { type: "reread"; asKnown: boolean }
+    /**
+     * `base` is the `n` of the answer the choices were made from. Without it they are read against the latest. Choices
+     * of a `base` that is gone, as all are after `reread`, are not applied: the answer has the latest in their place.
+     */
     | { type: "understand"; choices: Choices; base?: number | undefined }
     | { type: "rows"; choices: Choices; base?: number | undefined }
     /** The reasons are in the page's words. */

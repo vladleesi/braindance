@@ -1,0 +1,303 @@
+{
+    "opened": {
+        "choices": {
+            "firstRowIsNames": true,
+            "uses": [
+                "status",
+                "rating",
+                "startedOn",
+                "finishedOn",
+                "hours",
+                "platform",
+                "notes",
+                "unused",
+                "unused",
+                "title",
+                "unused",
+                "unused",
+                "unused",
+                "unused",
+                "unused",
+                "unused",
+                "unused",
+                "unused",
+                "unused",
+                "unused",
+                "unused",
+                "gameId",
+                "unused"
+            ],
+            "statusOfAll": null,
+            "played": null,
+            "words": [
+                [
+                    "Wish List",
+                    "wishlist"
+                ]
+            ],
+            "otherWords": null,
+            "stores": [],
+            "bestScore": null,
+            "dateOrder": null,
+            "unit": "hours",
+            "longNotes": null
+        },
+        "questions": [
+            {
+                "kind": "played",
+                "word": "Played",
+                "rows": 1,
+                "examples": [
+                    "Lantern Deep"
+                ],
+                "answered": false
+            }
+        ]
+    },
+    "summary": {
+        "format": "csv",
+        "rows": 2,
+        "columns": [
+            {
+                "name": "Status",
+                "examples": [
+                    "Played",
+                    "Wish List"
+                ]
+            },
+            {
+                "name": "Rating",
+                "examples": [
+                    "5/5"
+                ]
+            },
+            {
+                "name": "Started",
+                "examples": [
+                    "2025-03-01"
+                ]
+            },
+            {
+                "name": "Finished",
+                "examples": [
+                    "2025-04-02"
+                ]
+            },
+            {
+                "name": "Playtime",
+                "examples": [
+                    "12:30:00"
+                ]
+            },
+            {
+                "name": "Platform",
+                "examples": [
+                    "PC"
+                ]
+            },
+            {
+                "name": "Notes",
+                "examples": [
+                    "Fine Short, and fine."
+                ]
+            },
+            {
+                "name": "level_of_completion",
+                "examples": [
+                    "Main Story"
+                ]
+            },
+            {
+                "name": "id",
+                "examples": [
+                    "1201",
+                    "1203"
+                ]
+            },
+            {
+                "name": "name",
+                "examples": [
+                    "Lantern Deep",
+                    "Quarry Song"
+                ]
+            },
+            {
+                "name": "review_platform",
+                "examples": []
+            },
+            {
+                "name": "statuses",
+                "examples": []
+            },
+            {
+                "name": "genres",
+                "examples": [
+                    "{}",
+                    "{}"
+                ]
+            },
+            {
+                "name": "franchises",
+                "examples": [
+                    "{}",
+                    "{}"
+                ]
+            },
+            {
+                "name": "series",
+                "examples": [
+                    "{}",
+                    "{}"
+                ]
+            },
+            {
+                "name": "developers",
+                "examples": [
+                    "{}",
+                    "{}"
+                ]
+            },
+            {
+                "name": "publishers",
+                "examples": [
+                    "{}",
+                    "{}"
+                ]
+            },
+            {
+                "name": "release_date",
+                "examples": []
+            },
+            {
+                "name": "date_added_to_collection",
+                "examples": [
+                    "2026-01-02 10:00:00",
+                    "2026-01-02 10:00:00"
+                ]
+            },
+            {
+                "name": "url",
+                "examples": []
+            },
+            {
+                "name": "giantbomb_id",
+                "examples": []
+            },
+            {
+                "name": "igdb_id",
+                "examples": [
+                    "201",
+                    "203"
+                ]
+            },
+            {
+                "name": "Why it was left out",
+                "examples": [
+                    "Not found",
+                    "Not found"
+                ]
+            }
+        ],
+        "repeatedLines": 0,
+        "commaTitles": null,
+        "from": {
+            "source": "grouvee",
+            "used": true
+        }
+    },
+    "choices": {
+        "firstRowIsNames": true,
+        "uses": [
+            "status",
+            "rating",
+            "startedOn",
+            "finishedOn",
+            "hours",
+            "platform",
+            "notes",
+            "unused",
+            "unused",
+            "title",
+            "unused",
+            "unused",
+            "unused",
+            "unused",
+            "unused",
+            "unused",
+            "unused",
+            "unused",
+            "unused",
+            "unused",
+            "unused",
+            "gameId",
+            "unused"
+        ],
+        "statusOfAll": null,
+        "played": "completed",
+        "words": [
+            [
+                "Wish List",
+                "wishlist"
+            ]
+        ],
+        "otherWords": null,
+        "stores": [],
+        "bestScore": null,
+        "dateOrder": null,
+        "unit": "hours",
+        "longNotes": null
+    },
+    "rows": [
+        {
+            "row": 2,
+            "title": "Lantern Deep",
+            "gameId": 201,
+            "status": "completed",
+            "statusFromFile": true,
+            "rating": "love",
+            "hours": 12.5,
+            "platformId": 6,
+            "startedOn": "2025-03-01",
+            "finishedOn": "2025-04-02",
+            "notes": "Fine\n\nShort, and fine.",
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 3,
+            "title": "Quarry Song",
+            "gameId": 203,
+            "status": "wishlist",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        }
+    ],
+    "leftOut": [],
+    "changed": [
+        {
+            "kind": "shelfDropped",
+            "rows": [
+                3
+            ],
+            "example": "Collection"
+        },
+        {
+            "kind": "scoresConverted",
+            "rows": [
+                2
+            ],
+            "example": "5/5"
+        }
+    ]
+}

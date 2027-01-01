@@ -78,7 +78,9 @@ export function asked(question: Question, choices: Choices, summary: Summary): A
         case "played":
         case "word": {
             const isPlayed = question.kind === "played";
-            const why = !isPlayed ? ask.word.unknown : question.word ? ask.word.unfinished : ask.word.hours;
+            // In a known file the word is one of its lists, which the reader knows and has no status for.
+            const strange = summary.from?.used ? ask.word.noStatus : ask.word.unknown;
+            const why = !isPlayed ? strange : question.word ? ask.word.unfinished : ask.word.hours;
             return {
                 key: `${question.kind} ${question.word}`,
                 title: question.word ? ask.word.title(question.word, question.rows) : ask.word.byHours(question.rows),

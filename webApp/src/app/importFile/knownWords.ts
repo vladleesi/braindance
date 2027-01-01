@@ -123,8 +123,12 @@ const STATUSES = byKey<Status>(wordKey, [
     ["wishlist", ["wishlist", "wish list", "wishlisted", "want", "wanted"]],
 ]);
 
-/** The status a word stands for, or null for a word the reader asks about. */
-export const statusOfWord = (word: string): Status | null => STATUSES.get(wordKey(word)) ?? null;
+/**
+ * The status a word stands for, or null for a word the reader asks about. [known] is set for a known file, where two of
+ * its columns together make a word of their own.
+ */
+export const statusOfWord = (word: string, known?: unknown): Status | null =>
+    STATUSES.get(wordKey(word)) ?? (known && wordKey(word) === "played and mastered" ? "completed" : null);
 
 /** Whether a cell can only be the name of a column. "Finished" and "Beaten" are also what a game's status says. */
 export const namesColumn = (name: string) => isColumnName(name) && statusOfWord(name) === null;

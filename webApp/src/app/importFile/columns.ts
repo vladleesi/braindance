@@ -5,7 +5,7 @@
 import { isBlank, oneLine } from "./cellText";
 import { isNumberOrDate } from "./cellValues";
 import { columnUse, isReasonColumn, namesColumn } from "./knownWords";
-import type { Problem, Use } from "./messages";
+import type { Problem, Source, Use } from "./messages";
 import { MAX_COLUMNS, MAX_ROWS, type SourceRow, type Table } from "./table";
 
 /** A table read with or without a row of column names. */
@@ -20,6 +20,9 @@ export interface View {
     nested: ReadonlySet<number>;
     /** The row taken for the names though no cell of it is a known name. Null otherwise. */
     unknownNames: SourceRow | null;
+    /** Set for the file of a tracker the reader knows, whose columns need no guessing. */
+    uses?: Use[];
+    source?: Source;
 }
 
 export const cellOf = (row: SourceRow, column: number) => row.cells[column] ?? "";
@@ -100,6 +103,7 @@ export function viewOf(table: Table, firstRowIsNames: boolean): { view: View } |
 
 /** The reader's first guess: a column is taken by its name, and the first of two names for one use wins. */
 export function guessUses(view: View): Use[] {
+    if (view.uses) return view.uses;
     if (view.format === "list") return ["title"];
     const taken = new Set<Use>();
     return view.names.map((name, column) => {

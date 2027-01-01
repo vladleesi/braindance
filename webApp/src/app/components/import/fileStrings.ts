@@ -3,7 +3,7 @@
 // The words of an import from a file: the page that takes it, its questions, how it was read, what changed on the way,
 // and the download of the rows that did not come in.
 
-import type { ChangeKind, StoreChoice, Use } from "../../importFile/messages";
+import type { ChangeKind, Source, StoreChoice, Use } from "../../importFile/messages";
 import { gameLogStrings } from "../library/gameLogStrings";
 import { importStrings } from "./importStrings";
 
@@ -36,6 +36,12 @@ const values = (numbers: number[], one: string, many: string) =>
 /** What the reader did not take as it stands, one line for each kind. [example] is the first value. */
 const changes: Record<ChangeKind, (numbers: number[], example: string) => string> = {
     firstRowAsNames: (_, example) => `The first row, “${example}”, was read as column names, not as a game.`,
+    statusPicked: (numbers, example) =>
+        `A game has one status, so a second one isn’t kept, such as “${example}” (${rowNumbers(numbers)}).`,
+    shelfDropped: (numbers, example) =>
+        `Shelves and lists that aren’t a status aren’t kept, such as “${example}” (${rowNumbers(numbers)}).`,
+    playsJoined: (numbers) =>
+        `Some games were played more than once. They keep the first start, the last finish and all the hours, where those can be taken (${rowNumbers(numbers)}).`,
     scoresConverted: (numbers) => `Scores became one of four verdicts, on ${rows(numbers.length)}.`,
     scoreDropped: (numbers, example) =>
         `${values(numbers, "A score", "scores")} couldn’t be used, such as “${example}” (${rowNumbers(numbers)}). No verdict there.`,
@@ -104,6 +110,9 @@ const verdictNames = {
     not_for_me: verdicts.NotForMe,
 } as const;
 
+/** The trackers whose files the reader knows. */
+const sources: Record<Source, string> = { backloggd: "Backloggd", hltb: "HowLongToBeat", grouvee: "Grouvee" };
+
 /** A size as a player reads it, rounded up so that one over a limit never reads as the limit. */
 function size(bytes: number): string {
     if (bytes < 1024 * 1024) return `${count(Math.max(1, Math.ceil(bytes / 1024)))} KB`;
@@ -157,6 +166,10 @@ export const fileStrings = {
             title: "Too many columns",
             body: `“${name}” has ${columns(found)} and the most is ${count(most)}. Remove the ones you don’t need and choose it again.`,
         }),
+        zip: (name: string) => ({
+            title: "This is a ZIP file",
+            body: `Open “${name}” and choose the CSV file inside. From Grouvee that is “collection.csv”.`,
+        }),
         empty: (name: string) => ({ title: "No games in this file", body: `There are no games in “${name}”.` }),
         broken: (name: string, line: number | null) => ({
             title: "This file can’t be read",
@@ -196,6 +209,10 @@ export const fileStrings = {
     ],
     where: "Where do I get a file?",
     tracker: { title: "Another tracker", body: "Look for “Export” in its settings and choose CSV or JSON." },
+    backloggd: {
+        title: "Backloggd",
+        body: "It has no export. The browser extension Toolkittd makes a CSV file of your games. We didn’t make it.",
+    },
     spreadsheet: {
         title: "A spreadsheet",
         body: "One game per row, saved as CSV. Our sample shows the columns.",
@@ -203,6 +220,8 @@ export const fileStrings = {
     sample: (kind: string) => `Download the sample file as ${kind}`,
 
     meta: (found: number, named: number, bytes: number) => `${rows(found)}, ${columns(named)}, ${size(bytes)}`,
+    metaFrom: (source: Source, found: number, bytes: number) =>
+        `From ${sources[source]}, ${rows(found)}, ${size(bytes)}`,
     another: "Use another file",
     understood: "We understood your file",
     questions: (total: number) =>
@@ -239,6 +258,7 @@ export const fileStrings = {
             unfinished: "It doesn’t say if you finished them.",
             hours: "Your file shows playtime, not if you finished.",
             unknown: "We don’t know this word.",
+            noStatus: "Braindance has no status like this.",
             some: (titles: string[]) => (titles.length > 0 ? `Some of them: ${titles.join(", ")}.` : ""),
             /** Says which word, or which questions look alike in the list of what is missing. */
             miss: (word: string, total: number) => {
@@ -301,6 +321,11 @@ export const fileStrings = {
         close: "Close",
         changeWhat: (what: string) => `Change: ${what}`,
         closeWhat: (what: string) => `Close: ${what}`,
+        from: "Your file is from",
+        known: (source: Source) => `${sources[source]}. We know its columns.`,
+        otherApp: "Another app. We go by the names of its columns.",
+        anotherApp: "Another app",
+        startOver: "If you change this, your answers start over.",
         columns: "Columns",
         usedAll: (total: number) => (total === 1 ? "One column, and it is used." : `All ${count(total)} are used.`),
         used: (used: number, total: number, unused: string[]) =>
@@ -337,6 +362,7 @@ export const fileStrings = {
         rows,
         unknownStore: "We don’t know this store.",
     },
+    sources,
     uses,
     stores,
     verdictNames,

@@ -7,6 +7,7 @@ import { example } from "./cellText";
 import { blankChoices, fitUses, type Guessable, reconcile } from "./choices";
 import { guessUses, startsWithNames, type View, viewOf } from "./columns";
 import { decodeText } from "./decodeText";
+import { knownView } from "./knownFiles";
 import { leftOutText } from "./leftOutFile";
 import { meaningOf } from "./meaning";
 import type { Choices, Problem, ReaderAnswer, ReaderRequest, Summary, Unnumbered, Use } from "./messages";
@@ -32,13 +33,16 @@ interface Loaded {
     /** By the number of the request, from the one the page last built on. */
     states: Map<number, State>;
     latest: State;
+    /** The file's own columns, which a known file's download has. */
+    plain: View;
+    from: Summary["from"];
 }
 
 type Reply = Unnumbered<ReaderAnswer>;
 
 const problem = (found: Problem): Reply => ({ type: "problem", problem: found });
 
-function summaryOf({ table, repeatedLines, commaTitles }: Loaded, view: View): Summary {
+function summaryOf({ table, repeatedLines, commaTitles, from }: Loaded, view: View): Summary {
     return {
         format: table.format,
         rows: view.rows.length,
@@ -53,6 +57,7 @@ function summaryOf({ table, repeatedLines, commaTitles }: Loaded, view: View): S
         }),
         repeatedLines,
         commaTitles,
+        ...(from && { from }),
     };
 }
 
@@ -72,7 +77,8 @@ function apply(table: Table, base: State, wanted: Choices, previous: Choices | n
     let { firstRowIsNames, uses } = wanted;
     if (previous && firstRowIsNames !== previous.firstRowIsNames) {
         // Only CSV has the choice. One that would leave no rows, or more than a file may have, is not taken either.
-        const changed = table.format === "csv" ? viewOf(table, firstRowIsNames) : null;
+        // A known file is known by its first row, so that one stays.
+        const changed = table.format === "csv" && !view.source ? viewOf(table, firstRowIsNames) : null;
         if (changed && "view" in changed) {
             // The player has said what the first row is, so there is nothing left to point out about it.
             view = { ...changed.view, unknownNames: null };
@@ -94,12 +100,15 @@ function apply(table: Table, base: State, wanted: Choices, previous: Choices | n
 
 type Read = { table: Table; repeatedLines?: number; commaTitles?: number | null };
 
-function open(read: Read, n: number, today: Date) {
+/** [asKnown] reads the columns of a known file for what that tracker means by them. */
+function open(read: Read, n: number, today: Date, asKnown = true) {
     const names = startsWithNames(read.table);
     const viewed = viewOf(read.table, names);
     if ("problem" in viewed) return viewed;
-    const blank = blankChoices(viewed.view, names);
-    const start: State = { view: viewed.view, choices: blank, guessed: new Set(), askedTitle: false };
+    const known = knownView(viewed.view, today);
+    const view = (asKnown && known) || viewed.view;
+    const blank = blankChoices(view, names);
+    const start: State = { view, choices: blank, guessed: new Set(), askedTitle: false };
     const { state, meaning } = apply(read.table, start, blank, null, today);
     const loaded: Loaded = {
         table: read.table,
@@ -107,6 +116,8 @@ function open(read: Read, n: number, today: Date) {
         commaTitles: read.commaTitles ?? null,
         states: new Map([[n, state]]),
         latest: state,
+        plain: viewed.view,
+        from: known?.source && { source: known.source, used: asKnown },
     };
     const reply: Reply = {
         type: "opened",
@@ -152,9 +163,9 @@ export function createReader(post: (answer: ReaderAnswer) => void, today: () => 
         return opened(readTable(decoded.text, file.name), n);
     }
 
-    function opened(read: ReturnType<typeof readTable> | ReturnType<typeof readList>, n: number): Reply {
+    function opened(read: Read | { problem: Problem }, n: number, asKnown = true): Reply {
         if ("problem" in read) return problem(read.problem);
-        const result = open(read, n, today());
+        const result = open(read, n, today(), asKnown);
         if ("problem" in result) return problem(result.problem);
         // A file that took long to read never replaces what was opened after it.
         if (n === newestOpen) loaded = result.loaded;
@@ -163,17 +174,23 @@ export function createReader(post: (answer: ReaderAnswer) => void, today: () => 
 
     function answer(request: Exclude<ReaderRequest, { type: "openFile" | "openList" }>): Reply {
         if (!loaded) return problem({ code: "failed" });
-        const { table, states, latest } = loaded;
+        const { table, states, latest, plain, repeatedLines, commaTitles } = loaded;
+        if (request.type === "reread") return opened({ table, repeatedLines, commaTitles }, request.n, request.asKnown);
         if (request.type === "leftOutFile") {
-            return { type: "leftOutText", text: leftOutText(latest.view, latest.choices, request.rows) };
+            const { view, choices } = latest;
+            // A known file's choices are about the columns made from its own.
+            const own = view.source ? { ...choices, uses: guessUses(plain) } : choices;
+            return { type: "leftOutText", text: leftOutText(view.source ? plain : view, own, request.rows) };
         }
-        const base = (request.base === undefined ? undefined : states.get(request.base)) ?? latest;
-        const { state, meaning } = apply(table, base, request.choices, base.choices, today());
+        // Choices of an answer that is gone may name columns that are no longer there, so they are not applied.
+        const gone = request.base !== undefined && !states.has(request.base);
+        const base = (request.base !== undefined && states.get(request.base)) || latest;
+        const { state, meaning } = apply(table, base, gone ? latest.choices : request.choices, base.choices, today());
         // The page builds on a later answer each time, so nothing before this base is asked for again.
         for (const n of states.keys()) if (n < (request.base ?? 0)) states.delete(n);
         states.set(request.n, state);
         loaded.latest = state;
-        if (request.type === "rows" && !meaning.open) {
+        if (request.type === "rows" && !meaning.open && !gone) {
             const { rows, leftOut, changed } = meaning;
             return { type: "rowsRead", rows, leftOut, changed };
         }
@@ -186,7 +203,8 @@ export function createReader(post: (answer: ReaderAnswer) => void, today: () => 
         const { n } = request;
         try {
             let reply: Reply;
-            if (request.type === "openFile" || request.type === "openList") newestOpen = n;
+            // A reading again is an opening too, so its state is the one the next request finds.
+            if (["openFile", "openList", "reread"].includes(request.type)) newestOpen = n;
             if (request.type === "openFile") reply = await openFile(request.file, n);
             else if (request.type === "openList") reply = opened(readList(request.text, request.splitCommas), n);
             else reply = answer(request);

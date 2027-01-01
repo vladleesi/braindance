@@ -4,7 +4,7 @@
 // on it.
 
 import { isBlank } from "./cellText";
-import type { Summary } from "./messages";
+import type { ChangeKind, Summary, Use } from "./messages";
 
 export const MAX_ROWS = 5000;
 export const MAX_COLUMNS = 100;
@@ -18,6 +18,9 @@ export const MAX_NOTES = 2000;
 /** One cell over the limit is kept, which is where the reason column of a download of a full table stands. */
 export const KEPT_CELLS = MAX_COLUMNS + 1;
 
+/** What a known file says that no column holds, and the [uses] without which nobody has to hear it. */
+export type Found = [uses: Use[], kind: ChangeKind, value: string];
+
 export interface SourceRow {
     /** The number the player knows the row by. */
     number: number;
@@ -29,6 +32,10 @@ export interface SourceRow {
     width: number;
     /** The columns whose cell was longer than [MAX_CELL] and was cut. Null when none was. */
     cutCells: number[] | null;
+    /** Only a row of a known file has it. */
+    found?: Found[];
+    /** Only a row of a known file has it, and the rows of one game have the same. */
+    game?: object;
 }
 
 export interface Table {

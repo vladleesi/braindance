@@ -37,5 +37,37 @@ What a reader does with a value, in every case: it reads it right, asks about it
 - A JSON file that holds one name twice in an object is refused as `repeated`.
 - The numbers of a JSON file are kept as they are written when a number type would change them.
 
+A reader also knows the files of Backloggd (as the extension Toolkittd writes them), HowLongToBeat, and Grouvee (CSV
+and JSON), by all the column names it needs, each exactly once, in any order. Their cases start with `known-`. In such a
+file:
+
+- `summary.from` names the tracker, and `summary.columns` are the columns as read: `Status` and the other columns made
+  from the file's own first, then the rest under the file's names. The download keeps the file's own columns.
+- Every name and value a reader takes from these columns, notes aside, is cleaned as a cell is before anything compares
+  it, so that a control character never turns a shelf of the player's own into a status. Which shelves are Grouvee's own
+  is told by the name exactly as written: one that only looks like `Playing` once clean is the player's.
+- The status is the first of Playing, Completed, Paused, Dropped, Played, Backlog, and Wishlist that the game is on, and
+  the others are listed as `statusPicked`. Playing beside Completed, Retired, or Played is one word, such as
+  `Playing and Played`, which is asked and never shares its answer with other words. "Played and mastered" is completed
+  in these files only.
+- A list that is no status is asked where it is alone, and listed as `shelfDropped` beside a status. Such are a shelf or
+  a tab of the player's own and Backloggd's `Replay`, a column a file may be without.
+- A tab of HowLongToBeat, or a shelf of Grouvee other than its `Played`, `Playing`, `Backlog`, and `Wish List`, is never
+  read as a status. One named like a status goes by its name with ` (tab)` or ` (shelf)` behind it.
+- Two rows of one game get the word of the lists of both. A game is one by its number, where it is one the import takes,
+  and for HowLongToBeat, which has none, by its title. A row that is joined with no other keeps its own lists. A
+  question about statuses counts games, not rows, and names a title once for one game.
+- A game on no list is a played one when any of its rows has hours, and every row of it takes that answer. Those rows
+  are not among the ones without a status, which are counted and answered apart.
+- A score is out of the tracker's best: 10 for Backloggd, 100 for HowLongToBeat, 5 for Grouvee. 0 is none.
+- The hours of HowLongToBeat are the longest of its four times, of Backloggd its two total columns, and of Grouvee the
+  seconds of all plays. A `unit` of `none` saves no hours from any of them.
+- Grouvee's plays give the first start and the last finish, and several are listed as `playsJoined`. Each play and each
+  day of one is checked by itself, and what cannot be taken is listed. The platform is the names of all plays and of the
+  `platforms` cell together, each once: one name is read, several are listed.
+- A JSON file is Grouvee's when it has `export_format_version`, an `account` object, and a `collection` whose games all
+  have `shelves`. Only that list is read then, with an object inside a game as one cell. A game without `igdb_id` is a
+  row without a number. Any other file with a `collection` is read as every JSON file is.
+
 The names of columns, statuses, and stores that a reader knows are in `webApp/src/app/importFile/knownWords.ts`, and the
 platforms in `platforms.json` beside it.

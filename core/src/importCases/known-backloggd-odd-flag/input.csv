@@ -1,0 +1,5 @@
+ID,Game Name,Played,Currently Playing,In Backlog,In Wishlist,Liked,Rating,Mastered,Start Date,Finish Date,Total Hours,Total Minutes,Playthrough Hours,Playthrough Minutes,Playthrough Hours to Finish,Playthrough Minutes to Finish,Playthrough Hours to Master,Playthrough Minutes to Master,Replay,Review,Review Contains Spoilers,Backloggd URL
+101,Lantern Deep,maybe,false,false,false,false,,,,,0,0,,,,,,,,,,https://example.test/games/101
+102,Orchard Run,false,false,false,false,false,,true,,,0,0,,,,,,,,,,https://example.test/games/102
+103,Quarry Song,false,false,true,false,false,11,,,,12.5,0,,,,,,,,,,https://example.test/games/103
+104,Meadow Tale,true,false,false,false,false,great,,,,0,0,,,,,,,,,,https://example.test/games/104

@@ -1,0 +1,329 @@
+{
+    "opened": {
+        "choices": {
+            "firstRowIsNames": true,
+            "uses": [
+                "status",
+                "rating",
+                "startedOn",
+                "finishedOn",
+                "hours",
+                "platform",
+                "notes",
+                "unused",
+                "unused",
+                "title",
+                "unused",
+                "unused",
+                "unused",
+                "unused",
+                "unused",
+                "unused",
+                "unused",
+                "unused",
+                "unused",
+                "unused",
+                "unused",
+                "gameId"
+            ],
+            "statusOfAll": null,
+            "played": null,
+            "words": [],
+            "otherWords": null,
+            "stores": [],
+            "bestScore": null,
+            "dateOrder": null,
+            "unit": "hours",
+            "longNotes": null
+        },
+        "questions": [
+            {
+                "kind": "played",
+                "word": "Played",
+                "rows": 3,
+                "examples": [
+                    "Lantern Deep",
+                    "Orchard Run",
+                    "Quarry Song"
+                ],
+                "answered": false
+            }
+        ]
+    },
+    "summary": {
+        "format": "csv",
+        "rows": 3,
+        "columns": [
+            {
+                "name": "Status",
+                "examples": [
+                    "Played",
+                    "Played",
+                    "Played"
+                ]
+            },
+            {
+                "name": "Rating",
+                "examples": []
+            },
+            {
+                "name": "Started",
+                "examples": [
+                    "2024-05-05"
+                ]
+            },
+            {
+                "name": "Finished",
+                "examples": [
+                    "2026-02-03",
+                    "2025-01-01"
+                ]
+            },
+            {
+                "name": "Playtime",
+                "examples": [
+                    "1:30:30"
+                ]
+            },
+            {
+                "name": "Platform",
+                "examples": [
+                    "PC, PlayStation 4",
+                    "PC"
+                ]
+            },
+            {
+                "name": "Notes",
+                "examples": []
+            },
+            {
+                "name": "level_of_completion",
+                "examples": [
+                    "100%, Main Story"
+                ]
+            },
+            {
+                "name": "id",
+                "examples": [
+                    "1201",
+                    "1202",
+                    "1203"
+                ]
+            },
+            {
+                "name": "name",
+                "examples": [
+                    "Lantern Deep",
+                    "Orchard Run",
+                    "Quarry Song"
+                ]
+            },
+            {
+                "name": "review_platform",
+                "examples": []
+            },
+            {
+                "name": "statuses",
+                "examples": [
+                    "[]",
+                    "[]",
+                    "[]"
+                ]
+            },
+            {
+                "name": "genres",
+                "examples": [
+                    "{}",
+                    "{}",
+                    "{}"
+                ]
+            },
+            {
+                "name": "franchises",
+                "examples": [
+                    "{}",
+                    "{}",
+                    "{}"
+                ]
+            },
+            {
+                "name": "series",
+                "examples": [
+                    "{}",
+                    "{}",
+                    "{}"
+                ]
+            },
+            {
+                "name": "developers",
+                "examples": [
+                    "{}",
+                    "{}",
+                    "{}"
+                ]
+            },
+            {
+                "name": "publishers",
+                "examples": [
+                    "{}",
+                    "{}",
+                    "{}"
+                ]
+            },
+            {
+                "name": "release_date",
+                "examples": []
+            },
+            {
+                "name": "date_added_to_collection",
+                "examples": [
+                    "2026-01-02 10:00:00",
+                    "2026-01-02 10:00:00",
+                    "2026-01-02 10:00:00"
+                ]
+            },
+            {
+                "name": "url",
+                "examples": []
+            },
+            {
+                "name": "giantbomb_id",
+                "examples": []
+            },
+            {
+                "name": "igdb_id",
+                "examples": [
+                    "201",
+                    "202",
+                    "203"
+                ]
+            }
+        ],
+        "repeatedLines": 0,
+        "commaTitles": null,
+        "from": {
+            "source": "grouvee",
+            "used": true
+        }
+    },
+    "choices": {
+        "firstRowIsNames": true,
+        "uses": [
+            "status",
+            "rating",
+            "startedOn",
+            "finishedOn",
+            "hours",
+            "platform",
+            "notes",
+            "unused",
+            "unused",
+            "title",
+            "unused",
+            "unused",
+            "unused",
+            "unused",
+            "unused",
+            "unused",
+            "unused",
+            "unused",
+            "unused",
+            "unused",
+            "unused",
+            "gameId"
+        ],
+        "statusOfAll": null,
+        "played": "completed",
+        "words": [],
+        "otherWords": null,
+        "stores": [],
+        "bestScore": null,
+        "dateOrder": null,
+        "unit": "hours",
+        "longNotes": null
+    },
+    "rows": [
+        {
+            "row": 2,
+            "title": "Lantern Deep",
+            "gameId": 201,
+            "status": "completed",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": 1.5,
+            "platformId": null,
+            "startedOn": "2024-05-05",
+            "finishedOn": "2026-02-03",
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 3,
+            "title": "Orchard Run",
+            "gameId": 202,
+            "status": "completed",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": "2025-01-01",
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 4,
+            "title": "Quarry Song",
+            "gameId": 203,
+            "status": "completed",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": 6,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        }
+    ],
+    "leftOut": [],
+    "changed": [
+        {
+            "kind": "playsJoined",
+            "rows": [
+                2
+            ],
+            "example": "3"
+        },
+        {
+            "kind": "dateDropped",
+            "rows": [
+                3
+            ],
+            "example": "someday"
+        },
+        {
+            "kind": "hoursDropped",
+            "rows": [
+                3
+            ],
+            "example": "long"
+        },
+        {
+            "kind": "platformUnknown",
+            "rows": [
+                2
+            ],
+            "example": "PC, PlayStation 4"
+        }
+    ]
+}

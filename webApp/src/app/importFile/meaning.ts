@@ -4,7 +4,7 @@
 // every value that is not taken listed.
 
 import { cut, example, manyLines, oneLine } from "./cellText";
-import { parseDate, parseGameId, parsePlaytime, parseScore, saysAll, saysNotAll, saysPlayed } from "./cellValues";
+import { parseDate, parseGameId, parsePlaytime, parseScore, saysAll, saysNotAll, two } from "./cellValues";
 import { cellOf, textOf, type View } from "./columns";
 import { type Kind, kindOf } from "./copyKind";
 import { placeOfStore, statusOfWord } from "./knownWords";
@@ -21,7 +21,7 @@ import type {
     Use,
 } from "./messages";
 import { platformIds } from "./platforms";
-import { isUnknownWord, keyOf, type Settled, type Survey, storeNames } from "./survey";
+import { isUnknownWord, keyOf, type Settled, type Survey, storeNames, wasPlayed } from "./survey";
 import { MAX_NOTES, MAX_TITLE, type SourceRow } from "./table";
 
 const MAX_HOURS = 99_999.9;
@@ -30,6 +30,9 @@ const FIRST_DAY = "1970-01-01";
 const WORDS_ASKED_ALONE = 3;
 const CHANGE_ORDER: ChangeKind[] = [
     "firstRowAsNames",
+    "statusPicked",
+    "shelfDropped",
+    "playsJoined",
     "scoresConverted",
     "scoreDropped",
     "dateDropped",
@@ -57,7 +60,6 @@ export interface Meaning {
 
 function lastDay(today: Date): string {
     const next = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
-    const two = (value: number) => String(value).padStart(2, "0");
     return `${next.getFullYear()}-${two(next.getMonth() + 1)}-${two(next.getDate())}`;
 }
 
@@ -103,7 +105,7 @@ function hoursOf(text: string, unit: Choices["unit"], commaDecimals: boolean, no
     return null;
 }
 
-function dateOf(text: string, order: Choices["dateOrder"], today: Date, note: Note): string | null {
+export function dateOf(text: string, order: Choices["dateOrder"], today: Date, note: Note): string | null {
     if (!text) return null;
     const read = parseDate(text, today.getFullYear());
     let date: string | null = null;
@@ -178,7 +180,8 @@ function chosenStatuses({ choices }: Asking) {
 function statusQuestions(asking: Asking): Question[] {
     const { view, survey, choices } = asking;
     if (!survey.hasStatus) {
-        const rows = view.rows.length - view.wide.size;
+        // A row with too many cells is a game of its own, so taking those away leaves the games asked about.
+        const rows = new Set(view.rows.map((row) => row.game ?? row)).size - view.wide.size;
         return [{ kind: "statusOfAll", rows, answered: choices.statusOfAll !== null }];
     }
     const questions: Question[] = [];
@@ -188,22 +191,27 @@ function statusQuestions(asking: Asking): Question[] {
         questions.push({
             kind: "played",
             word: played?.shown ?? "",
-            rows: (played?.rows ?? 0) + byHours.rows,
+            rows: (played?.games.size ?? 0) + byHours.games.size,
             examples: [...(played?.titles ?? []), ...byHours.titles].slice(0, 3),
             answered: choices.played !== null,
         });
     }
     const chosen = chosenStatuses(asking);
-    const unknown = [...survey.words].filter(([key]) => isUnknownWord(key));
-    for (const [, tally] of unknown.slice(0, WORDS_ASKED_ALONE)) {
+    const unknown = [...survey.words].filter(([key]) => key && isUnknownWord(key, view.source));
+    // A known file's word that says two things, as "Playing and Played", never shares an answer with other words.
+    const alone = unknown.filter(
+        ([key], at) => at < WORDS_ASKED_ALONE || (view.source && key.startsWith("playing and ")),
+    );
+    for (const [, tally] of alone) {
         const answered = Boolean(chosen(tally.shown));
-        questions.push({ kind: "word", word: tally.shown, rows: tally.rows, examples: tally.titles, answered });
+        const rows = tally.games.size;
+        questions.push({ kind: "word", word: tally.shown, rows, examples: tally.titles, answered });
     }
-    const rest = unknown.slice(WORDS_ASKED_ALONE);
+    const rest = unknown.filter((word) => !alone.includes(word));
     if (rest.length > 0) {
         questions.push({
             kind: "otherWords",
-            rows: rest.reduce((sum, [, tally]) => sum + tally.rows, 0),
+            rows: rest.reduce((sum, [, tally]) => sum + tally.games.size, 0),
             words: rest.map(([, tally]) => tally.shown),
             answered: choices.otherWords !== null || rest.every(([, tally]) => chosen(tally.shown)),
         });
@@ -236,14 +244,16 @@ function questionsOf(asking: Asking): Question[] {
 function statusReader(asking: Asking) {
     const { survey, choices } = asking;
     const chosen = chosenStatuses(asking);
-    return (word: string, played: boolean): { status: StatusChoice | null; fromFile: boolean } => {
+    return (word: string, row: SourceRow): { status: StatusChoice | null; fromFile: boolean } => {
         if (!survey.hasStatus) return { status: choices.statusOfAll, fromFile: false };
         const key = keyOf(word);
         if (!key) {
-            return { status: played ? choices.played : (chosen("") ?? "backlog"), fromFile: false };
+            // Played, if any row of its game has hours, so that the answer reaches every row it was asked about.
+            return { status: wasPlayed(survey, row) ? choices.played : (chosen("") ?? "backlog"), fromFile: false };
         }
         if (key === "played") return { status: choices.played, fromFile: true };
-        const status = chosen(survey.words.get(key)?.shown ?? word) ?? statusOfWord(key) ?? choices.otherWords;
+        const status =
+            chosen(survey.words.get(key)?.shown ?? word) ?? statusOfWord(key, survey.source) ?? choices.otherWords;
         return { status, fromFile: true };
     };
 }
@@ -277,7 +287,9 @@ export function meaningOf(asking: Asking, today: Date): Meaning {
             continue;
         }
         // Collected for the row and kept only if the row is taken, since a row left out is listed as a whole.
-        const found: [ChangeKind, string][] = [];
+        const found = (row.found ?? []).flatMap(([about, kind, value]): [ChangeKind, string][] =>
+            about.some((use) => uses.includes(use)) ? [[kind, value]] : [],
+        );
         const note: Note = (kind, value) => found.push([kind, value]);
         const rating = ratingOf(textOf(row, uses, "rating"), choices.bestScore, note);
         if (rating) verdicts[rating]++;
@@ -290,8 +302,7 @@ export function meaningOf(asking: Asking, today: Date): Meaning {
             continue;
         }
         const playtime = textOf(row, uses, "hours");
-        const played = saysPlayed(playtime);
-        const { status, fromFile } = statusOf(textOf(row, uses, "status"), played);
+        const { status, fromFile } = statusOf(textOf(row, uses, "status"), row);
         if (status === "leaveOut") {
             leave("answer");
             continue;
@@ -321,7 +332,9 @@ export function meaningOf(asking: Asking, today: Date): Meaning {
         const copy: Copy = uses.includes("store")
             ? copyOf(textOf(row, uses, "store"), chosenStore, note)
             : { ownedKind: null, ownedPlaces: [] };
-        const hours = hoursOf(playtime, choices.unit, survey.commaDecimals, note);
+        // A known file's playtimes name their units, so "I'm not sure" has to be heard here.
+        const unsure = view.source && choices.unit === "none";
+        const hours = hoursOf(unsure ? "" : playtime, choices.unit, survey.commaDecimals, note);
         const achievements = textOf(row, uses, "achievements");
         const allAchievements = saysAll(achievements);
         if (achievements && !allAchievements && !saysNotAll(achievements)) note("achievementsDropped", achievements);
@@ -351,7 +364,6 @@ export function meaningOf(asking: Asking, today: Date): Meaning {
     }
 
     const words = [...survey.words.values()].map((tally) => ({ word: tally.shown, rows: tally.rows }));
-    if (survey.hasStatus && survey.unplayed > 0) words.push({ word: "", rows: survey.unplayed });
     const { longest } = survey;
     // Compared as hours. A bare number without a unit cannot be, and is the one to look at.
     const bareHours = inHours(longest.bareText, choices.unit, survey.commaDecimals);
@@ -360,7 +372,7 @@ export function meaningOf(asking: Asking, today: Date): Meaning {
     const hasScores = !questions.some((question) => question.kind === "bestScore" && !question.answered);
     const understanding: Understanding = {
         questions,
-        words: words.sort((one, other) => other.rows - one.rows),
+        words,
         stores: [...survey.stores.values()].map((tally) => ({ name: tally.shown, rows: tally.rows })),
         platforms: [...survey.platforms].map(([key, tally]) => ({
             name: tally.shown,

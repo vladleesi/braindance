@@ -44,7 +44,8 @@ export function fitUses(view: View, wanted: Use[]): Use[] {
     return view.names.map((_, column) => {
         const use = wanted[column];
         if (!use || use === "unused" || !USES.has(use) || taken.has(use) || view.nested.has(column)) return "unused";
-        if (use === "status" && isNoStatusColumn(view, column)) return "unused";
+        // A known file's status column is made of its lists, however many of the player's own there are.
+        if (use === "status" && view.uses?.[column] !== use && isNoStatusColumn(view, column)) return "unused";
         taken.add(use);
         return use;
     });
@@ -52,12 +53,7 @@ export function fitUses(view: View, wanted: Use[]): Use[] {
 
 /** The status words that can be given a status, the most frequent first. "Played" has its own choice. */
 function wordsToChoose(survey: Survey): [key: string, shown: string][] {
-    if (!survey.hasStatus) return [];
-    const words: [string, string, number][] = [...survey.words]
-        .filter(([key]) => key !== "played")
-        .map(([key, tally]) => [key, tally.shown, tally.rows]);
-    if (survey.unplayed > 0) words.push(["", "", survey.unplayed]);
-    return words.sort((one, other) => other[2] - one[2]).map(([key, shown]) => [key, shown]);
+    return [...survey.words].filter(([key]) => key !== "played").map(([key, tally]) => [key, tally.shown]);
 }
 
 /** The answers the reader can give itself. */
@@ -102,7 +98,7 @@ export function reconcile(
         ...next,
         words: wordsToChoose(survey).map(([key, shown]) => [
             shown,
-            words.get(keyOf(shown)) ?? (key === "" ? "backlog" : statusOfWord(key)),
+            words.get(keyOf(shown)) ?? (key === "" ? "backlog" : statusOfWord(key, survey.source)),
         ]),
         stores: [...survey.stores.values()].flatMap(({ shown, full }) => {
             const place = stores.get(keyOf(shown)) ?? placeOfStore(full);

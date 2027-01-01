@@ -136,7 +136,17 @@ function toCell(value: unknown): { text: string; nested: boolean } {
     return { text: String(value), nested: false };
 }
 
-function toTable(items: (JsonObject | null)[]): { table: Table } | { problem: Problem } {
+/** Grouvee's export, which holds other lists and the account beside the games. Only the games are read. */
+const isGrouvee = (value: unknown): value is JsonObject & { collection: unknown[] } =>
+    isObject(value) &&
+    "export_format_version" in value &&
+    isObject(value.account) &&
+    Array.isArray(value.collection) &&
+    // Another app may keep a "collection" too, which is read as any other list.
+    value.collection.every((game) => game === null || (isObject(game) && "shelves" in game));
+
+/** [whole] keeps an object inside a game as one cell of JSON, as Grouvee's CSV writes it. */
+function toTable(items: (JsonObject | null)[], whole: boolean): { table: Table } | { problem: Problem } {
     // A field inside another is found by its parent, then by itself, so a parent's name is held once however many
     // fields it has, and a key with a dot in it stays another column.
     const own = new Map<string, number>();
@@ -164,7 +174,7 @@ function toTable(items: (JsonObject | null)[]): { table: Table } | { problem: Pr
             record.put(column, cell.text);
         };
         for (const [key, value] of Object.entries(item)) {
-            if (isObject(value)) {
+            if (isObject(value) && !whole) {
                 const fields = inside.get(key) ?? new Map<string, number>();
                 inside.set(key, fields);
                 for (const [inner, innerValue] of Object.entries(value)) put(fields, inner, innerValue, key);
@@ -198,6 +208,9 @@ export function readJson(text: string): { table: Table } | { problem: Problem; s
     }
     if (repeated) return { problem: { code: "repeated" } };
     if (inexact.length > 0) value = JSON.parse(quoted(text, inexact));
-    const list = findList(value);
-    return Array.isArray(list) ? toTable(list) : { problem: list };
+    // A constant, so that the check below says what it holds.
+    const held = value;
+    const grouvee = isGrouvee(held);
+    const list = findList(grouvee ? held.collection : held);
+    return Array.isArray(list) ? toTable(list, grouvee) : { problem: list };
 }

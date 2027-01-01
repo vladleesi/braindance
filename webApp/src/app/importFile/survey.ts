@@ -23,16 +23,19 @@ export interface Tally {
     /** The same, short enough to show, and unlike what any other tally of its kind shows. */
     shown: string;
     rows: number;
-    /** Titles of the first rows, to show beside a question. */
+    /** The games of these rows: a row each, but in a known file one for the rows of one game. */
+    games: Set<object>;
+    /** Titles of the first games, to show beside a question. */
     titles: string[];
 }
 
 export interface Survey {
-    /** Status words by their key. */
+    /** The tracker, for a known file. */
+    source: View["source"];
+    /** Status words by their key. The empty one stands for the rows without a status. */
     words: Map<string, Tally>;
     hasStatus: boolean;
-    /** Rows with an empty status, without and with hours. */
-    unplayed: number;
+    /** Rows with an empty status and some hours. */
     playedByHours: Tally;
     stores: Map<string, Tally>;
     platforms: Map<string, Tally>;
@@ -52,18 +55,22 @@ const titleOf = (row: SourceRow, uses: Use[]) => example(textOf(row, uses, "titl
 /** What two spellings of one status word or store name share. A word of punctuation alone is itself, not nothing. */
 export const keyOf = (text: string) => wordKey(text) || text;
 
-function count(tally: Tally, title: string): void {
+const tallyOf = (full: string, shown: string): Tally => ({ full, shown, rows: 0, games: new Set(), titles: [] });
+
+function count(tally: Tally, title: string, row: SourceRow): void {
+    const game = row.game ?? row;
     tally.rows++;
-    if (title && tally.titles.length < 3) tally.titles.push(title);
+    if (title && tally.titles.length < 3 && !tally.games.has(game)) tally.titles.push(title);
+    tally.games.add(game);
 }
 
-function countIn(tallies: Map<string, Tally>, key: string, shown: string, title: string): void {
+function countIn(tallies: Map<string, Tally>, key: string, shown: string, title: string, row: SourceRow): void {
     let tally = tallies.get(key);
     if (!tally) {
-        tally = { full: shown, shown: example(shown), rows: 0, titles: [] };
+        tally = tallyOf(shown, example(shown));
         tallies.set(key, tally);
     }
-    count(tally, title);
+    count(tally, title, row);
 }
 
 /**
@@ -94,7 +101,10 @@ export function storeNames(cell: string): string[] {
     return names.length > MAX_STORES_IN_CELL ? [cell] : names;
 }
 
-export const isUnknownWord = (key: string) => key !== "played" && statusOfWord(key) === null;
+export const isUnknownWord = (key: string, known?: unknown) => key !== "played" && statusOfWord(key, known) === null;
+
+/** Whether the row, or another row of its game, has no status and says it was played. */
+export const wasPlayed = (survey: Survey, row: SourceRow) => survey.playedByHours.games.has(row.game ?? row);
 
 /** Whether the column holds more unknown words than a status would. */
 export function isNoStatusColumn(view: View, column: number): boolean {
@@ -109,10 +119,10 @@ export function isNoStatusColumn(view: View, column: number): boolean {
 
 export function surveyOf(view: View, uses: Use[], thisYear: number): Survey {
     const survey: Survey = {
+        source: view.source,
         words: new Map(),
         hasStatus: false,
-        unplayed: 0,
-        playedByHours: { full: "", shown: "", rows: 0, titles: [] },
+        playedByHours: tallyOf("", ""),
         stores: new Map(),
         platforms: new Map(),
         commaDecimals: view.rows.some((row) => !view.wide.has(row) && hasDecimalComma(textOf(row, uses, "hours"))),
@@ -121,6 +131,8 @@ export function surveyOf(view: View, uses: Use[], thisYear: number): Survey {
         longest: { bare: 0, bareText: "", hours: 0, hoursText: "" },
     };
     const { scores, dates, longest } = survey;
+    // Rows with neither a status nor hours.
+    const silent: SourceRow[] = [];
     for (const row of view.rows) {
         // The cells of a row that is too wide stand under the wrong names.
         if (view.wide.has(row)) continue;
@@ -146,22 +158,22 @@ export function surveyOf(view: View, uses: Use[], thisYear: number): Survey {
             const key = keyOf(word);
             if (key) {
                 survey.hasStatus = true;
-                countIn(survey.words, key, word, title);
+                countIn(survey.words, key, word, title, row);
             } else if (played) {
-                count(survey.playedByHours, title);
+                count(survey.playedByHours, title, row);
             } else {
-                survey.unplayed++;
+                silent.push(row);
             }
         }
 
         if (uses.includes("store")) {
             for (const name of storeNames(textOf(row, uses, "store"))) {
-                countIn(survey.stores, keyOf(name), name, title);
+                countIn(survey.stores, keyOf(name), name, title, row);
             }
         }
 
         const platform = textOf(row, uses, "platform");
-        if (platform) countIn(survey.platforms, platform.toLowerCase(), platform, title);
+        if (platform) countIn(survey.platforms, platform.toLowerCase(), platform, title, row);
 
         const score = parseScore(textOf(row, uses, "rating"));
         if (score?.outOf === null) {
@@ -185,6 +197,10 @@ export function surveyOf(view: View, uses: Use[], thisYear: number): Survey {
                 dates.monthOnly = true;
             }
         }
+    }
+    // A row of a game that was played takes that answer. The other rows without a status are counted with the words.
+    if (survey.hasStatus) {
+        for (const row of silent) if (!wasPlayed(survey, row)) countIn(survey.words, "", "", "", row);
     }
     tellApart(survey.words, keyOf);
     tellApart(survey.stores, keyOf);

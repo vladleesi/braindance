@@ -38,8 +38,11 @@ type Opened = AnswerOf<"opened" | "problem"> | null;
 export interface ReaderSession {
     openFile(file: File): Promise<Opened>;
     openList(text: string, splitCommas: boolean | null): Promise<Opened>;
-    understand(choices: Choices): Promise<AnswerOf<"understood" | "problem"> | null>;
-    rows(choices: Choices): Promise<AnswerOf<"rowsRead" | "understood" | "problem"> | null>;
+    /** Reads the file again as the tracker's, or by its columns' names alone, with fresh choices. */
+    reread(asKnown: boolean): Promise<Opened>;
+    /** [base] is the answer the choices were made from, the last with choices unless said. */
+    understand(choices: Choices, base?: number): Promise<AnswerOf<"understood" | "problem"> | null>;
+    rows(choices: Choices, base?: number): Promise<AnswerOf<"rowsRead" | "understood" | "problem"> | null>;
     leftOutFile(rows: { row: number; reason: string }[]): Promise<AnswerOf<"leftOutText" | "problem"> | null>;
     /** Ends the worker, and with it everything it holds of the file. */
     end(): void;
@@ -128,8 +131,9 @@ export function readerSession(start: () => ReaderWorker = startWorker): ReaderSe
     return {
         openFile: (file) => send({ type: "openFile", file }, BYTES_WAIT_MS),
         openList: (text, splitCommas) => send({ type: "openList", text, splitCommas }),
-        understand: (choices) => send({ type: "understand", choices, base: seen }),
-        rows: (choices) => send({ type: "rows", choices, base: seen }),
+        reread: (asKnown) => send({ type: "reread", asKnown }),
+        understand: (choices, base = seen) => send({ type: "understand", choices, base }),
+        rows: (choices, base = seen) => send({ type: "rows", choices, base }),
         leftOutFile: (rows) => send({ type: "leftOutFile", rows }),
         end() {
             stop("ended");

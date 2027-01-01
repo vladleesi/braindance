@@ -24,6 +24,8 @@ export function FileQuestions({ holder }: { holder: ImportHolder }) {
     // How often Continue was pressed with something missing: each time, focus goes to the message.
     const [pressed, setPressed] = useState(0);
     const [reading, setReading] = useState(false);
+    // The file is being read again, as another app's or as its tracker's.
+    const [rereading, setRereading] = useState(false);
     // What a change could not do.
     const [refused, setRefused] = useState<Refused | null>(null);
     const alive = useAlive();
@@ -48,13 +50,15 @@ export function FileQuestions({ holder }: { holder: ImportHolder }) {
         draft.choices = wanted;
         setRead({ opened, choices: wanted });
         setRefused(null);
-        const answer = await draft.reader().understand(wanted);
+        const answer = await draft.reader().understand(wanted, opened.n);
         if (!answer) return;
         if (answer.type === "problem") return giveUp(answer.problem);
         draft.opened = answer;
         draft.choices = answer.choices;
         if (!alive.current) return;
         setRead({ opened: answer, choices: answer.choices });
+        // A file read another way while the page was away has other columns, so nothing the player chose was refused.
+        if (answer.summary.from?.used !== opened.summary.from?.used) return;
         const column = wanted.uses.findIndex((use, at) => use !== "unused" && answer.choices.uses[at] !== use);
         const use = wanted.uses[column];
         if (wanted.firstRowIsNames !== answer.choices.firstRowIsNames) {
@@ -64,9 +68,26 @@ export function FileQuestions({ holder }: { holder: ImportHolder }) {
         }
     };
 
+    const readAs = async (asKnown: boolean) => {
+        setRereading(true);
+        setRefused(null);
+        // Rows of a press made before this are of the old reading. Continue takes none once the choices are others.
+        draft.choices = { ...choices };
+        const answer = await draft.reader().reread(asKnown);
+        // A new file ends the reader, and a page that was left takes nothing. What it sends next names the answer it
+        // still has, which the reader no longer knows, so it gets this one in its place.
+        if (!answer || !alive.current) return;
+        if (answer.type === "problem") return giveUp(answer.problem);
+        draft.opened = answer;
+        draft.choices = answer.choices;
+        setRead({ opened: answer, choices: answer.choices });
+        setPressed(0);
+        setRereading(false);
+    };
+
     const goOn = async () => {
         setReading(true);
-        const answer = await draft.reader().rows(choices);
+        const answer = await draft.reader().rows(choices, opened.n);
         // Taking thousands of rows is long work: the button shows first that it is at it.
         await afterPaint();
         if (!alive.current) return;
@@ -109,6 +130,7 @@ export function FileQuestions({ holder }: { holder: ImportHolder }) {
           : open.length === 0
             ? words.answeredLead
             : words.understoodRest;
+    const { from } = summary;
     const show = (index: number) =>
         document.querySelector<HTMLInputElement>(`input[name="bd-import-ask-${index}"]`)?.focus();
 
@@ -122,7 +144,11 @@ export function FileQuestions({ holder }: { holder: ImportHolder }) {
                 <Icon name="file" size={20} strokeWidth={1.8} />
                 <div>
                     <p className="bd-import-summary__title">{draft.file.name}</p>
-                    <p>{words.meta(summary.rows, summary.columns.length, draft.file.size)}</p>
+                    <p>
+                        {from?.used
+                            ? words.metaFrom(from.source, summary.rows, draft.file.size)
+                            : words.meta(summary.rows, summary.columns.length, draft.file.size)}
+                    </p>
                 </div>
                 <Button onClick={() => holder.back()}>{words.another}</Button>
             </section>
@@ -160,6 +186,7 @@ export function FileQuestions({ holder }: { holder: ImportHolder }) {
                         key={question.key}
                         className="bd-import-choices bd-import-choices--two"
                         aria-describedby={described || undefined}
+                        disabled={rereading}
                     >
                         <legend className={solo ? "bd-visually-hidden" : "bd-import-legend"}>
                             {!solo && (
@@ -192,10 +219,17 @@ export function FileQuestions({ holder }: { holder: ImportHolder }) {
             <p className="bd-visually-hidden" role="status">
                 {refused?.text}
             </p>
-            <FileRead opened={opened} choices={choices} onChange={change} refused={refused} />
+            <FileRead
+                opened={opened}
+                choices={choices}
+                onChange={change}
+                refused={refused}
+                onReadAs={readAs}
+                rereading={rereading}
+            />
             <ImportBar status={<p>{open.length === 0 ? importStrings.allAnswered : words.left(open.length)}</p>}>
                 <Button onClick={() => holder.back()}>{importStrings.back}</Button>
-                <Button variant="primary" busy={reading} onClick={goOn}>
+                <Button variant="primary" busy={reading || rereading} onClick={goOn}>
                     {importStrings.continue}
                 </Button>
             </ImportBar>

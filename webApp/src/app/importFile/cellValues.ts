@@ -17,6 +17,9 @@ const DECIMAL_COMMA = /\d,\d{1,2}(?!\d)/;
 /** A time of day, with or without seconds, the half of the day, and a zone. */
 const TIME = /^\d{1,2}:\d{2}(?::\d{2}(?:[.,]\d+)?)?(?: ?[ap]\.?m\.?)?(?: ?(?:z|utc|gmt|[+-]\d{1,2}(?::?\d{2})?))?$/i;
 
+/** A month or a day as a date writes it. */
+export const two = (value: number) => String(value).padStart(2, "0");
+
 const toNumber = (digits: string) => Number(digits.replace(",", "."));
 
 export interface Score {
@@ -65,7 +68,6 @@ export const saysPlayed = (text: string) => /[1-9]/.test(text);
 function day(year: number, month: number, dayOfMonth: number): string | null {
     if (month < 1 || month > 12 || dayOfMonth < 1) return null;
     if (dayOfMonth > new Date(Date.UTC(year, month, 0)).getUTCDate()) return null;
-    const two = (value: number) => String(value).padStart(2, "0");
     // Four digits, so that the days compare as text.
     return `${String(year).padStart(4, "0")}-${two(month)}-${two(dayOfMonth)}`;
 }

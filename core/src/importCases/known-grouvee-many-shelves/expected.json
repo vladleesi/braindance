@@ -1,0 +1,890 @@
+{
+    "opened": {
+        "choices": {
+            "firstRowIsNames": true,
+            "uses": [
+                "status",
+                "rating",
+                "startedOn",
+                "finishedOn",
+                "hours",
+                "platform",
+                "notes",
+                "unused",
+                "unused",
+                "title",
+                "unused",
+                "unused",
+                "unused",
+                "unused",
+                "unused",
+                "unused",
+                "unused",
+                "unused",
+                "unused",
+                "unused",
+                "unused",
+                "gameId"
+            ],
+            "statusOfAll": null,
+            "played": null,
+            "words": [
+                [
+                    "Shelf 1",
+                    null
+                ],
+                [
+                    "Shelf 2",
+                    null
+                ],
+                [
+                    "Shelf 3",
+                    null
+                ],
+                [
+                    "Shelf 4",
+                    null
+                ],
+                [
+                    "Shelf 5",
+                    null
+                ],
+                [
+                    "Shelf 6",
+                    null
+                ],
+                [
+                    "Shelf 7",
+                    null
+                ],
+                [
+                    "Shelf 8",
+                    null
+                ],
+                [
+                    "Shelf 9",
+                    null
+                ],
+                [
+                    "Shelf 10",
+                    null
+                ],
+                [
+                    "Shelf 11",
+                    null
+                ],
+                [
+                    "Shelf 12",
+                    null
+                ],
+                [
+                    "Shelf 13",
+                    null
+                ],
+                [
+                    "Shelf 14",
+                    null
+                ],
+                [
+                    "Shelf 15",
+                    null
+                ],
+                [
+                    "Shelf 16",
+                    null
+                ],
+                [
+                    "Shelf 17",
+                    null
+                ],
+                [
+                    "Shelf 18",
+                    null
+                ],
+                [
+                    "Shelf 19",
+                    null
+                ],
+                [
+                    "Shelf 20",
+                    null
+                ],
+                [
+                    "Shelf 21",
+                    null
+                ],
+                [
+                    "Shelf 22",
+                    null
+                ],
+                [
+                    "Backlog",
+                    "backlog"
+                ]
+            ],
+            "otherWords": null,
+            "stores": [],
+            "bestScore": null,
+            "dateOrder": null,
+            "unit": "hours",
+            "longNotes": null
+        },
+        "questions": [
+            {
+                "kind": "played",
+                "word": "Played",
+                "rows": 1,
+                "examples": [
+                    "Orchard Run"
+                ],
+                "answered": false
+            },
+            {
+                "kind": "word",
+                "word": "Shelf 1",
+                "rows": 1,
+                "examples": [
+                    "Game 1"
+                ],
+                "answered": false
+            },
+            {
+                "kind": "word",
+                "word": "Shelf 2",
+                "rows": 1,
+                "examples": [
+                    "Game 2"
+                ],
+                "answered": false
+            },
+            {
+                "kind": "word",
+                "word": "Shelf 3",
+                "rows": 1,
+                "examples": [
+                    "Game 3"
+                ],
+                "answered": false
+            },
+            {
+                "kind": "otherWords",
+                "rows": 19,
+                "words": [
+                    "Shelf 4",
+                    "Shelf 5",
+                    "Shelf 6",
+                    "Shelf 7",
+                    "Shelf 8",
+                    "Shelf 9",
+                    "Shelf 10",
+                    "Shelf 11",
+                    "Shelf 12",
+                    "Shelf 13",
+                    "Shelf 14",
+                    "Shelf 15",
+                    "Shelf 16",
+                    "Shelf 17",
+                    "Shelf 18",
+                    "Shelf 19",
+                    "Shelf 20",
+                    "Shelf 21",
+                    "Shelf 22"
+                ],
+                "answered": false
+            }
+        ]
+    },
+    "summary": {
+        "format": "csv",
+        "rows": 24,
+        "columns": [
+            {
+                "name": "Status",
+                "examples": [
+                    "Shelf 1",
+                    "Shelf 2",
+                    "Shelf 3"
+                ]
+            },
+            {
+                "name": "Rating",
+                "examples": []
+            },
+            {
+                "name": "Started",
+                "examples": []
+            },
+            {
+                "name": "Finished",
+                "examples": []
+            },
+            {
+                "name": "Playtime",
+                "examples": []
+            },
+            {
+                "name": "Platform",
+                "examples": []
+            },
+            {
+                "name": "Notes",
+                "examples": []
+            },
+            {
+                "name": "level_of_completion",
+                "examples": []
+            },
+            {
+                "name": "id",
+                "examples": [
+                    "1201",
+                    "1202",
+                    "1203"
+                ]
+            },
+            {
+                "name": "name",
+                "examples": [
+                    "Game 1",
+                    "Game 2",
+                    "Game 3"
+                ]
+            },
+            {
+                "name": "review_platform",
+                "examples": []
+            },
+            {
+                "name": "statuses",
+                "examples": [
+                    "[]",
+                    "[]",
+                    "[]"
+                ]
+            },
+            {
+                "name": "genres",
+                "examples": [
+                    "{}",
+                    "{}",
+                    "{}"
+                ]
+            },
+            {
+                "name": "franchises",
+                "examples": [
+                    "{}",
+                    "{}",
+                    "{}"
+                ]
+            },
+            {
+                "name": "series",
+                "examples": [
+                    "{}",
+                    "{}",
+                    "{}"
+                ]
+            },
+            {
+                "name": "developers",
+                "examples": [
+                    "{}",
+                    "{}",
+                    "{}"
+                ]
+            },
+            {
+                "name": "publishers",
+                "examples": [
+                    "{}",
+                    "{}",
+                    "{}"
+                ]
+            },
+            {
+                "name": "release_date",
+                "examples": []
+            },
+            {
+                "name": "date_added_to_collection",
+                "examples": [
+                    "2026-01-02 10:00:00",
+                    "2026-01-02 10:00:00",
+                    "2026-01-02 10:00:00"
+                ]
+            },
+            {
+                "name": "url",
+                "examples": []
+            },
+            {
+                "name": "giantbomb_id",
+                "examples": []
+            },
+            {
+                "name": "igdb_id",
+                "examples": [
+                    "201",
+                    "202",
+                    "203"
+                ]
+            }
+        ],
+        "repeatedLines": 0,
+        "commaTitles": null,
+        "from": {
+            "source": "grouvee",
+            "used": true
+        }
+    },
+    "choices": {
+        "firstRowIsNames": true,
+        "uses": [
+            "status",
+            "rating",
+            "startedOn",
+            "finishedOn",
+            "hours",
+            "platform",
+            "notes",
+            "unused",
+            "unused",
+            "title",
+            "unused",
+            "unused",
+            "unused",
+            "unused",
+            "unused",
+            "unused",
+            "unused",
+            "unused",
+            "unused",
+            "unused",
+            "unused",
+            "gameId"
+        ],
+        "statusOfAll": null,
+        "played": "completed",
+        "words": [
+            [
+                "Shelf 1",
+                "paused"
+            ],
+            [
+                "Shelf 2",
+                "paused"
+            ],
+            [
+                "Shelf 3",
+                "paused"
+            ],
+            [
+                "Shelf 4",
+                "paused"
+            ],
+            [
+                "Shelf 5",
+                "paused"
+            ],
+            [
+                "Shelf 6",
+                "paused"
+            ],
+            [
+                "Shelf 7",
+                "paused"
+            ],
+            [
+                "Shelf 8",
+                "paused"
+            ],
+            [
+                "Shelf 9",
+                "paused"
+            ],
+            [
+                "Shelf 10",
+                "paused"
+            ],
+            [
+                "Shelf 11",
+                "paused"
+            ],
+            [
+                "Shelf 12",
+                "paused"
+            ],
+            [
+                "Shelf 13",
+                "paused"
+            ],
+            [
+                "Shelf 14",
+                "paused"
+            ],
+            [
+                "Shelf 15",
+                "paused"
+            ],
+            [
+                "Shelf 16",
+                "paused"
+            ],
+            [
+                "Shelf 17",
+                "paused"
+            ],
+            [
+                "Shelf 18",
+                "paused"
+            ],
+            [
+                "Shelf 19",
+                "paused"
+            ],
+            [
+                "Shelf 20",
+                "paused"
+            ],
+            [
+                "Shelf 21",
+                "paused"
+            ],
+            [
+                "Shelf 22",
+                "paused"
+            ],
+            [
+                "Backlog",
+                "backlog"
+            ]
+        ],
+        "otherWords": "backlog",
+        "stores": [],
+        "bestScore": null,
+        "dateOrder": null,
+        "unit": "hours",
+        "longNotes": null
+    },
+    "rows": [
+        {
+            "row": 2,
+            "title": "Game 1",
+            "gameId": 201,
+            "status": "paused",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 3,
+            "title": "Game 2",
+            "gameId": 202,
+            "status": "paused",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 4,
+            "title": "Game 3",
+            "gameId": 203,
+            "status": "paused",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 5,
+            "title": "Game 4",
+            "gameId": 204,
+            "status": "paused",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 6,
+            "title": "Game 5",
+            "gameId": 205,
+            "status": "paused",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 7,
+            "title": "Game 6",
+            "gameId": 206,
+            "status": "paused",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 8,
+            "title": "Game 7",
+            "gameId": 207,
+            "status": "paused",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 9,
+            "title": "Game 8",
+            "gameId": 208,
+            "status": "paused",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 10,
+            "title": "Game 9",
+            "gameId": 209,
+            "status": "paused",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 11,
+            "title": "Game 10",
+            "gameId": 210,
+            "status": "paused",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 12,
+            "title": "Game 11",
+            "gameId": 211,
+            "status": "paused",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 13,
+            "title": "Game 12",
+            "gameId": 212,
+            "status": "paused",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 14,
+            "title": "Game 13",
+            "gameId": 213,
+            "status": "paused",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 15,
+            "title": "Game 14",
+            "gameId": 214,
+            "status": "paused",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 16,
+            "title": "Game 15",
+            "gameId": 215,
+            "status": "paused",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 17,
+            "title": "Game 16",
+            "gameId": 216,
+            "status": "paused",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 18,
+            "title": "Game 17",
+            "gameId": 217,
+            "status": "paused",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 19,
+            "title": "Game 18",
+            "gameId": 218,
+            "status": "paused",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 20,
+            "title": "Game 19",
+            "gameId": 219,
+            "status": "paused",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 21,
+            "title": "Game 20",
+            "gameId": 220,
+            "status": "paused",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 22,
+            "title": "Game 21",
+            "gameId": 221,
+            "status": "paused",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 23,
+            "title": "Game 22",
+            "gameId": 222,
+            "status": "paused",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 24,
+            "title": "Lantern Deep",
+            "gameId": 301,
+            "status": "backlog",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 25,
+            "title": "Orchard Run",
+            "gameId": 302,
+            "status": "completed",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        }
+    ],
+    "leftOut": [],
+    "changed": [
+        {
+            "kind": "shelfDropped",
+            "rows": [
+                25
+            ],
+            "example": "Shelf 1"
+        }
+    ]
+}

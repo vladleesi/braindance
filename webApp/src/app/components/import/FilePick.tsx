@@ -16,15 +16,19 @@ import { useAlive } from "./useAlive";
 const MEGABYTES = MAX_FILE_BYTES / 1024 / 1024;
 
 /** What the file picker offers. The reader decides by what a file holds, whatever it is called. */
+// A ZIP is not read, but is offered so that the page can say which file in it to choose.
 const ACCEPTED =
-    ".csv,.tsv,.txt,.json,text/csv,text/comma-separated-values,text/tab-separated-values,text/plain,application/json";
+    ".csv,.tsv,.txt,.json,.zip,text/csv,text/comma-separated-values,text/tab-separated-values,text/plain,application/json,application/zip";
 
 const SPREADSHEET = /\.(xlsx?|xlsm|ods|numbers)$/i;
+const ZIP = /\.zip$/i;
 
 function refusalWords(refusal: Refusal): { title: string; body: string } {
     if (refusal.code === "several") return words.problems.several(refusal.files);
     if (refusal.code === "folder") return words.problems.folder;
     const { problem, name, size } = refusal;
+    // A large ZIP is refused for its size before anyone sees what it is.
+    if ((problem.code === "type" || problem.code === "big") && ZIP.test(name)) return words.problems.zip(name);
     switch (problem.code) {
         case "type":
             return SPREADSHEET.test(name) ? words.problems.spreadsheet(name) : words.problems.type(name);
@@ -242,6 +246,10 @@ export function FileHelp() {
             <div>
                 <h3>{words.tracker.title}</h3>
                 <p>{words.tracker.body}</p>
+            </div>
+            <div>
+                <h3>{words.backloggd.title}</h3>
+                <p>{words.backloggd.body}</p>
             </div>
             <div>
                 <h3>{words.spreadsheet.title}</h3>

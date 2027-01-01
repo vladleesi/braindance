@@ -1,0 +1,367 @@
+{
+    "summary": {
+        "format": "csv",
+        "rows": 5,
+        "columns": [
+            {
+                "name": "Status",
+                "examples": [
+                    "Played",
+                    "Played",
+                    "Played"
+                ]
+            },
+            {
+                "name": "Rating",
+                "examples": []
+            },
+            {
+                "name": "Started",
+                "examples": [
+                    "2025-03-01",
+                    "2025-05-01",
+                    "2024-01-01"
+                ]
+            },
+            {
+                "name": "Finished",
+                "examples": [
+                    "2025-04-02",
+                    "2024-01-10"
+                ]
+            },
+            {
+                "name": "Playtime",
+                "examples": [
+                    "1:00:00",
+                    "2:00:00",
+                    "1:00:00"
+                ]
+            },
+            {
+                "name": "Platform",
+                "examples": [
+                    "PC, PlayStation 4",
+                    "PC",
+                    "PC"
+                ]
+            },
+            {
+                "name": "Notes",
+                "examples": []
+            },
+            {
+                "name": "level_of_completion",
+                "examples": []
+            },
+            {
+                "name": "id",
+                "examples": [
+                    "1301",
+                    "1302",
+                    "1303"
+                ]
+            },
+            {
+                "name": "name",
+                "examples": [
+                    "Lantern Deep",
+                    "Orchard Run",
+                    "Quarry Song"
+                ]
+            },
+            {
+                "name": "review_platform",
+                "examples": []
+            },
+            {
+                "name": "statuses",
+                "examples": [
+                    "[]",
+                    "[]",
+                    "[]"
+                ]
+            },
+            {
+                "name": "genres",
+                "examples": [
+                    "{}",
+                    "{}",
+                    "{}"
+                ]
+            },
+            {
+                "name": "franchises",
+                "examples": [
+                    "{}",
+                    "{}",
+                    "{}"
+                ]
+            },
+            {
+                "name": "series",
+                "examples": [
+                    "{}",
+                    "{}",
+                    "{}"
+                ]
+            },
+            {
+                "name": "developers",
+                "examples": [
+                    "{}",
+                    "{}",
+                    "{}"
+                ]
+            },
+            {
+                "name": "publishers",
+                "examples": [
+                    "{}",
+                    "{}",
+                    "{}"
+                ]
+            },
+            {
+                "name": "release_date",
+                "examples": []
+            },
+            {
+                "name": "date_added_to_collection",
+                "examples": [
+                    "2026-01-02 10:00:00",
+                    "2026-01-02 10:00:00",
+                    "2026-01-02 10:00:00"
+                ]
+            },
+            {
+                "name": "url",
+                "examples": []
+            },
+            {
+                "name": "giantbomb_id",
+                "examples": []
+            },
+            {
+                "name": "igdb_id",
+                "examples": [
+                    "201",
+                    "202",
+                    "203"
+                ]
+            }
+        ],
+        "repeatedLines": 0,
+        "commaTitles": null,
+        "from": {
+            "source": "grouvee",
+            "used": true
+        }
+    },
+    "opened": {
+        "choices": {
+            "firstRowIsNames": true,
+            "uses": [
+                "status",
+                "rating",
+                "startedOn",
+                "finishedOn",
+                "hours",
+                "platform",
+                "notes",
+                "unused",
+                "unused",
+                "title",
+                "unused",
+                "unused",
+                "unused",
+                "unused",
+                "unused",
+                "unused",
+                "unused",
+                "unused",
+                "unused",
+                "unused",
+                "unused",
+                "gameId"
+            ],
+            "statusOfAll": null,
+            "played": null,
+            "words": [],
+            "otherWords": null,
+            "stores": [],
+            "bestScore": null,
+            "dateOrder": null,
+            "unit": "hours",
+            "longNotes": null
+        },
+        "questions": [
+            {
+                "kind": "played",
+                "word": "Played",
+                "rows": 5,
+                "examples": [
+                    "Lantern Deep",
+                    "Orchard Run",
+                    "Quarry Song"
+                ],
+                "answered": false
+            }
+        ]
+    },
+    "choices": {
+        "firstRowIsNames": true,
+        "uses": [
+            "status",
+            "rating",
+            "startedOn",
+            "finishedOn",
+            "hours",
+            "platform",
+            "notes",
+            "unused",
+            "unused",
+            "title",
+            "unused",
+            "unused",
+            "unused",
+            "unused",
+            "unused",
+            "unused",
+            "unused",
+            "unused",
+            "unused",
+            "unused",
+            "unused",
+            "gameId"
+        ],
+        "statusOfAll": null,
+        "played": "completed",
+        "words": [],
+        "otherWords": null,
+        "stores": [],
+        "bestScore": null,
+        "dateOrder": null,
+        "unit": "hours",
+        "longNotes": null
+    },
+    "rows": [
+        {
+            "row": 2,
+            "title": "Lantern Deep",
+            "gameId": 201,
+            "status": "completed",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": 1,
+            "platformId": null,
+            "startedOn": "2025-03-01",
+            "finishedOn": "2025-04-02",
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 3,
+            "title": "Orchard Run",
+            "gameId": 202,
+            "status": "completed",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": 2,
+            "platformId": 6,
+            "startedOn": "2025-05-01",
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 4,
+            "title": "Quarry Song",
+            "gameId": 203,
+            "status": "completed",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": 1,
+            "platformId": 6,
+            "startedOn": "2024-01-01",
+            "finishedOn": "2024-01-10",
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 5,
+            "title": "Meadow Tale",
+            "gameId": null,
+            "status": "completed",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 6,
+            "title": "Harbor Lights",
+            "gameId": null,
+            "status": "completed",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        }
+    ],
+    "leftOut": [],
+    "changed": [
+        {
+            "kind": "playsJoined",
+            "rows": [
+                4
+            ],
+            "example": "2"
+        },
+        {
+            "kind": "dateDropped",
+            "rows": [
+                4
+            ],
+            "example": "[{\"date_started\": \"2024-01-01\", \"date_finished\": \"2024-01-10\", \"seconds_played\":"
+        },
+        {
+            "kind": "gameIdDropped",
+            "rows": [
+                5,
+                6
+            ],
+            "example": "None"
+        },
+        {
+            "kind": "platformUnknown",
+            "rows": [
+                2
+            ],
+            "example": "PC, PlayStation 4"
+        }
+    ]
+}

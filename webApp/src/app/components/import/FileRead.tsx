@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
-import { type ReactNode, useState } from "react";
+import { type ReactNode, type Ref, useEffect, useRef, useState } from "react";
 import type { AnswerOf, Choices, StatusChoice, StoreChoice, Use } from "../../importFile/messages";
 import { Button } from "../ui/Button";
 import { Icon } from "../ui/Icon";
@@ -18,15 +18,21 @@ function Select({
     value,
     options,
     onChange,
+    disabled,
+    ref,
 }: {
     label: string;
     value: string;
     options: [value: string, name: string][];
     onChange: (value: string) => void;
+    disabled: boolean;
+    ref?: Ref<HTMLSelectElement>;
 }) {
     return (
         <select
+            ref={ref}
             className="bd-field__input"
+            disabled={disabled}
             aria-label={label}
             value={value}
             onChange={(event) => onChange(event.target.value)}
@@ -76,12 +82,22 @@ const statusOptions = (selected: string | null): [string, string][] => [
 const statusName = (value: StatusChoice | null) =>
     value === "leaveOut" ? read.leftOut : importStatuses.find((status) => status.value === value)?.name;
 
+/** What the facts need to change how a file is read. */
+interface Changing {
+    onChange: (next: Choices) => void;
+    refused: Refused | null;
+    /** Reads the file as its tracker's, or by the names of its columns alone. */
+    onReadAs: (asKnown: boolean) => void;
+    /** While the file is read again, no answer can be changed. */
+    rereading: boolean;
+    sourceSelect: Ref<HTMLSelectElement>;
+}
+
 /** How the reader took the file's words, scores, hours, stores and columns, with a way to change each. */
 function facts(
     { summary, understanding }: Read,
     choices: Choices,
-    onChange: (next: Choices) => void,
-    refused: Refused | null,
+    { onChange, refused, onReadAs, rereading, sourceSelect }: Changing,
 ): Fact[] {
     // Said where the control is that was just used: the questions above it may fill more than the window.
     const why = (at: Refused["at"]) => refused?.at === at && <p className="bd-import-alert">{refused.text}</p>;
@@ -90,6 +106,36 @@ function facts(
     const has = (use: Use) => uses.includes(use);
     const open = (kind: string) =>
         understanding.questions.some((question) => question.kind === kind && !question.answered);
+
+    const { from } = summary;
+    if (from) {
+        found.push({
+            key: "source",
+            title: read.from,
+            text: from.used ? read.known(from.source) : read.otherApp,
+            panel: (
+                <>
+                    <div className="bd-field">
+                        <span className="bd-field__label" aria-hidden="true">
+                            {read.from}
+                        </span>
+                        <Select
+                            ref={sourceSelect}
+                            label={read.from}
+                            value={from.used ? "known" : "other"}
+                            options={[
+                                ["known", words.sources[from.source]],
+                                ["other", read.anotherApp],
+                            ]}
+                            onChange={(value) => onReadAs(value === "known")}
+                            disabled={rereading}
+                        />
+                    </div>
+                    <p>{read.startOver}</p>
+                </>
+            ),
+        });
+    }
 
     if (has("status") && understanding.words.length > 0) {
         const taken = understanding.words.map(({ word, rows }) => {
@@ -126,6 +172,7 @@ function facts(
                                 value={status ?? ""}
                                 options={statusOptions(status)}
                                 onChange={change}
+                                disabled={rereading}
                             />
                         </Line>
                     ))}
@@ -168,6 +215,7 @@ function facts(
                                     bestScore: value === "none" ? value : (Number(value) as Choices["bestScore"]),
                                 })
                             }
+                            disabled={rereading}
                         />
                     </div>
                     {verdicts && (
@@ -213,6 +261,7 @@ function facts(
                         value={unit}
                         options={[...Object.entries(read.units), ["none", words.ask.unsure]]}
                         onChange={(value) => onChange({ ...choices, unit: value as Choices["unit"] })}
+                        disabled={rereading}
                     />
                 </div>
             ),
@@ -257,6 +306,7 @@ function facts(
                                         stores: [...held.set(name, place)],
                                     });
                                 }}
+                                disabled={rereading}
                             />
                         </Line>
                     ))}
@@ -273,11 +323,13 @@ function facts(
         text: unused.length === 0 ? read.usedAll(total) : read.used(total - unused.length, total, unused),
         panel: (
             <>
-                {summary.format === "csv" && (
+                {/* A known file is known by its first row, so there is nothing to say about it. */}
+                {summary.format === "csv" && !from?.used && (
                     <label className="bd-import-check">
                         <input
                             type="checkbox"
                             checked={choices.firstRowIsNames}
+                            disabled={rereading}
                             onChange={(event) => onChange({ ...choices, firstRowIsNames: event.target.checked })}
                         />
                         {read.firstRow}
@@ -297,6 +349,7 @@ function facts(
                                 value={uses[at] ?? "unused"}
                                 options={Object.entries(words.uses)}
                                 onChange={(value) => onChange({ ...choices, uses: withUse(uses, at, value as Use) })}
+                                disabled={rereading}
                             />
                             {why(at)}
                         </Line>
@@ -314,13 +367,22 @@ export function FileRead({
     choices,
     onChange,
     refused,
+    onReadAs,
+    rereading,
 }: {
     opened: Read;
     choices: Choices;
-    onChange: (next: Choices) => void;
-    refused: Refused | null;
-}) {
+} & Omit<Changing, "sourceSelect">) {
     const [changing, setChanging] = useState<string | null>(null);
+    const sourceSelect = useRef<HTMLSelectElement>(null);
+    const wasRereading = useRef(false);
+
+    // A select that was turned off loses the focus, which goes back to it once the file is read.
+    useEffect(() => {
+        const lost = document.activeElement === document.body;
+        if (wasRereading.current && !rereading && lost) sourceSelect.current?.focus();
+        wasRereading.current = rereading;
+    }, [rereading]);
     return (
         <details className="bd-import-read">
             <summary>
@@ -328,27 +390,29 @@ export function FileRead({
                 <span className="bd-import-row__note">{read.lead}</span>
                 <Icon className="bd-import-read__turn" name="chevronDown" size={18} strokeWidth={2} />
             </summary>
-            {facts(opened, choices, onChange, refused).map(({ key, title, text, panel }) => {
-                const isOpen = changing === key;
-                return (
-                    <div key={key} className="bd-import-fact">
-                        <h3>{title}</h3>
-                        <div>
-                            <p>{text}</p>
+            {facts(opened, choices, { onChange, refused, onReadAs, rereading, sourceSelect }).map(
+                ({ key, title, text, panel }) => {
+                    const isOpen = changing === key;
+                    return (
+                        <div key={key} className="bd-import-fact">
+                            <h3>{title}</h3>
+                            <div>
+                                <p>{text}</p>
+                            </div>
+                            {panel && (
+                                <Button
+                                    aria-label={isOpen ? read.closeWhat(title) : read.changeWhat(title)}
+                                    aria-expanded={isOpen}
+                                    onClick={() => setChanging(isOpen ? null : key)}
+                                >
+                                    {isOpen ? read.close : read.change}
+                                </Button>
+                            )}
+                            {panel && isOpen && <div className="bd-import-panel">{panel}</div>}
                         </div>
-                        {panel && (
-                            <Button
-                                aria-label={isOpen ? read.closeWhat(title) : read.changeWhat(title)}
-                                aria-expanded={isOpen}
-                                onClick={() => setChanging(isOpen ? null : key)}
-                            >
-                                {isOpen ? read.close : read.change}
-                            </Button>
-                        )}
-                        {panel && isOpen && <div className="bd-import-panel">{panel}</div>}
-                    </div>
-                );
-            })}
+                    );
+                },
+            )}
         </details>
     );
 }

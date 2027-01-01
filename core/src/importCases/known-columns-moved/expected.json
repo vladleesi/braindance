@@ -1,0 +1,274 @@
+{
+    "opened": {
+        "choices": {
+            "firstRowIsNames": true,
+            "uses": [
+                "status",
+                "rating",
+                "hours",
+                "notes",
+                "platform",
+                "startedOn",
+                "finishedOn",
+                "unused",
+                "unused",
+                "unused",
+                "unused",
+                "unused",
+                "unused",
+                "unused",
+                "unused",
+                "unused",
+                "unused",
+                "store",
+                "unused",
+                "unused",
+                "title"
+            ],
+            "statusOfAll": null,
+            "played": null,
+            "words": [
+                [
+                    "Completed",
+                    "completed"
+                ],
+                [
+                    "Couch games",
+                    null
+                ]
+            ],
+            "otherWords": null,
+            "stores": [],
+            "bestScore": null,
+            "dateOrder": null,
+            "unit": "hours",
+            "longNotes": null
+        },
+        "questions": [
+            {
+                "kind": "word",
+                "word": "Couch games",
+                "rows": 1,
+                "examples": [
+                    "Orchard Run"
+                ],
+                "answered": false
+            }
+        ]
+    },
+    "summary": {
+        "format": "csv",
+        "rows": 2,
+        "columns": [
+            {
+                "name": "Status",
+                "examples": [
+                    "Completed",
+                    "Couch games"
+                ]
+            },
+            {
+                "name": "Rating",
+                "examples": [
+                    "0/100",
+                    "0/100"
+                ]
+            },
+            {
+                "name": "Playtime",
+                "examples": [
+                    "3:00:00"
+                ]
+            },
+            {
+                "name": "Notes",
+                "examples": []
+            },
+            {
+                "name": "Platform",
+                "examples": []
+            },
+            {
+                "name": "Start Date",
+                "examples": []
+            },
+            {
+                "name": "Completion Date",
+                "examples": []
+            },
+            {
+                "name": "Playthrough",
+                "examples": []
+            },
+            {
+                "name": "Main Story Notes",
+                "examples": []
+            },
+            {
+                "name": "Main + Sides Notes",
+                "examples": []
+            },
+            {
+                "name": "Completionist Notes",
+                "examples": []
+            },
+            {
+                "name": "Speed Any%",
+                "examples": [
+                    "--",
+                    "--"
+                ]
+            },
+            {
+                "name": "Speed Any% Notes",
+                "examples": []
+            },
+            {
+                "name": "Speed 100%",
+                "examples": [
+                    "--",
+                    "--"
+                ]
+            },
+            {
+                "name": "Speed 100% Notes",
+                "examples": []
+            },
+            {
+                "name": "Co-Op",
+                "examples": [
+                    "--",
+                    "--"
+                ]
+            },
+            {
+                "name": "Multi-Player",
+                "examples": [
+                    "--",
+                    "--"
+                ]
+            },
+            {
+                "name": "Storefront",
+                "examples": []
+            },
+            {
+                "name": "Added",
+                "examples": [
+                    "2026-01-02 10:00:00",
+                    "2026-01-02 10:00:00"
+                ]
+            },
+            {
+                "name": "Updated",
+                "examples": [
+                    "2026-01-02 10:00:00",
+                    "2026-01-02 10:00:00"
+                ]
+            },
+            {
+                "name": "Title",
+                "examples": [
+                    "Lantern Deep",
+                    "Orchard Run"
+                ]
+            }
+        ],
+        "repeatedLines": 0,
+        "commaTitles": null,
+        "from": {
+            "source": "hltb",
+            "used": true
+        }
+    },
+    "choices": {
+        "firstRowIsNames": true,
+        "uses": [
+            "status",
+            "rating",
+            "hours",
+            "notes",
+            "platform",
+            "startedOn",
+            "finishedOn",
+            "unused",
+            "unused",
+            "unused",
+            "unused",
+            "unused",
+            "unused",
+            "unused",
+            "unused",
+            "unused",
+            "unused",
+            "store",
+            "unused",
+            "unused",
+            "title"
+        ],
+        "statusOfAll": null,
+        "played": null,
+        "words": [
+            [
+                "Completed",
+                "completed"
+            ],
+            [
+                "Couch games",
+                "paused"
+            ]
+        ],
+        "otherWords": null,
+        "stores": [],
+        "bestScore": null,
+        "dateOrder": null,
+        "unit": "hours",
+        "longNotes": null
+    },
+    "rows": [
+        {
+            "row": 2,
+            "title": "Lantern Deep",
+            "gameId": null,
+            "status": "completed",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": 3,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 3,
+            "title": "Orchard Run",
+            "gameId": null,
+            "status": "paused",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        }
+    ],
+    "leftOut": [],
+    "changed": [
+        {
+            "kind": "shelfDropped",
+            "rows": [
+                2
+            ],
+            "example": "Couch games"
+        }
+    ]
+}
