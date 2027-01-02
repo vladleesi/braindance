@@ -278,16 +278,18 @@ function facts(
         const named = understanding.stores.filter((store) => store.name);
         const without = understanding.stores.find((store) => !store.name)?.rows ?? 0;
         const options = Object.entries(words.stores) as [string, string][];
+        // Several names of the file can be one store here, such as two launchers that are both "Another store".
+        const totals = new Map<string, number>();
+        for (const { name, rows } of named) {
+            const place = held.get(name);
+            const shown = place && place !== "none" ? words.stores[place] : name;
+            totals.set(shown, (totals.get(shown) ?? 0) + rows);
+        }
         found.push({
             key: "stores",
             title: read.stores,
             text: [
-                named
-                    .map(({ name, rows }) => {
-                        const place = held.get(name);
-                        return read.storeCount(place && place !== "none" ? words.stores[place] : name, rows);
-                    })
-                    .join(", "),
+                [...totals].map(([name, rows]) => read.storeCount(name, rows)).join(", "),
                 without > 0 ? read.noStore(without) : "",
             ]
                 .filter(Boolean)

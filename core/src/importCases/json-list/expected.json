@@ -160,7 +160,7 @@
             "example": "10"
         },
         {
-            "kind": "platformUnknown",
+            "kind": "platformList",
             "rows": [
                 4
             ],

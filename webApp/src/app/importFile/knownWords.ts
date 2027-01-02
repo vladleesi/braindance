@@ -149,12 +149,18 @@ const STATUSES = byKey<Status>(wordKey, [
     ["wishlist", ["wishlist", "wish list", "wishlisted", "want", "wanted"]],
 ]);
 
+/** Playnite's own statuses, beside "Not Played" and "Played". Any other in its file is the player's own. */
+const PLAYNITE = new Set(["plan to play", "playing", "beaten", "completed", "on hold", "abandoned"]);
+
 /**
- * The status a word stands for, or null for a word the reader asks about. [known] is set for a known file, where two of
- * its columns together make a word of their own.
+ * The status a word stands for, or null for a word the reader asks about. [known] is set for a known file, by its
+ * tracker: two columns together make a word of their own, and Playnite's statuses are the only words its file has.
  */
-export const statusOfWord = (word: string, known?: unknown): Status | null =>
-    STATUSES.get(wordKey(word)) ?? (known && wordKey(word) === "played and mastered" ? "completed" : null);
+export function statusOfWord(word: string, known?: unknown): Status | null {
+    const key = wordKey(word);
+    if (known === "playnite") return key === "not played" ? "backlog" : PLAYNITE.has(key) ? statusOfWord(word) : null;
+    return STATUSES.get(key) ?? (known && key === "played and mastered" ? "completed" : null);
+}
 
 /**
  * Whether a cell can only be the name of a column. "Finished" and "Beaten" are also what a game's status says. A unit
@@ -163,7 +169,11 @@ export const statusOfWord = (word: string, known?: unknown): Status | null =>
  */
 export const namesColumn = (name: string) => isColumnName(name.replace(PLURAL, " (s)")) && statusOfWord(name) === null;
 
+/** Launchers that sell games for PC only, and that the app has no store of their own for. */
+const PC_LAUNCHERS = ["ubisoft connect", "ea app", "battle.net"];
+
 const STORES = byKey<StoreChoice>(wordKey, [
+    ["other", PC_LAUNCHERS],
     ["steam", ["steam"]],
     ["gog", ["gog", "gog.com"]],
     ["epic", ["epic", "epic games", "epic games store"]],
@@ -180,3 +190,6 @@ const STORES = byKey<StoreChoice>(wordKey, [
 
 /** What a store name stands for, or null when the reader does not know it. */
 export const placeOfStore = (name: string): StoreChoice | null => STORES.get(wordKey(name)) ?? null;
+
+export const sellsForPcOnly = (store: string) =>
+    PC_LAUNCHERS.includes(wordKey(store)) || ["steam", "gog", "epic"].includes(placeOfStore(store) ?? "");

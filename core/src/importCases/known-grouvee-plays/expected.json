@@ -319,7 +319,7 @@
             "example": "long"
         },
         {
-            "kind": "platformUnknown",
+            "kind": "platformList",
             "rows": [
                 2
             ],

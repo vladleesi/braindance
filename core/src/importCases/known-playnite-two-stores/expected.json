@@ -1,0 +1,335 @@
+{
+    "opened": {
+        "choices": {
+            "firstRowIsNames": true,
+            "uses": [
+                "status",
+                "rating",
+                "hours",
+                "platform",
+                "title",
+                "unused",
+                "unused",
+                "unused",
+                "store"
+            ],
+            "statusOfAll": null,
+            "played": null,
+            "words": [
+                [
+                    "Playing and Beaten",
+                    null
+                ],
+                [
+                    "Completed",
+                    "completed"
+                ]
+            ],
+            "otherWords": null,
+            "stores": [
+                [
+                    "Steam",
+                    "steam"
+                ],
+                [
+                    "GOG",
+                    "gog"
+                ],
+                [
+                    "Epic",
+                    "epic"
+                ],
+                [
+                    "PlayStation",
+                    "playstation"
+                ]
+            ],
+            "bestScore": null,
+            "dateOrder": null,
+            "unit": "hours",
+            "longNotes": null
+        },
+        "questions": [
+            {
+                "kind": "played",
+                "word": "Played",
+                "rows": 1,
+                "examples": [
+                    "Lantern Deep"
+                ],
+                "answered": false
+            },
+            {
+                "kind": "word",
+                "word": "Playing and Beaten",
+                "rows": 1,
+                "examples": [
+                    "Orchard Run"
+                ],
+                "answered": false
+            }
+        ]
+    },
+    "summary": {
+        "format": "csv",
+        "rows": 6,
+        "columns": [
+            {
+                "name": "Status",
+                "examples": [
+                    "Played",
+                    "Played",
+                    "Playing and Beaten"
+                ]
+            },
+            {
+                "name": "Rating",
+                "examples": []
+            },
+            {
+                "name": "Playtime",
+                "examples": [
+                    "3:00:00",
+                    "1:00:00"
+                ]
+            },
+            {
+                "name": "Platform",
+                "examples": [
+                    "PC (Windows)",
+                    "PC (Windows)",
+                    "PC (Windows)"
+                ]
+            },
+            {
+                "name": "Name",
+                "examples": [
+                    "Lantern Deep",
+                    "Lantern Deep",
+                    "Orchard Run"
+                ]
+            },
+            {
+                "name": "Developers",
+                "examples": [
+                    "Made Up Studio",
+                    "Made Up Studio",
+                    "Made Up Studio"
+                ]
+            },
+            {
+                "name": "Publishers",
+                "examples": [
+                    "Made Up Press",
+                    "Made Up Press",
+                    "Made Up Press"
+                ]
+            },
+            {
+                "name": "Installed",
+                "examples": [
+                    "False",
+                    "False",
+                    "False"
+                ]
+            },
+            {
+                "name": "Sources",
+                "examples": [
+                    "Steam",
+                    "GOG",
+                    "Steam"
+                ]
+            }
+        ],
+        "repeatedLines": 0,
+        "commaTitles": null,
+        "from": {
+            "source": "playnite",
+            "used": true
+        }
+    },
+    "choices": {
+        "firstRowIsNames": true,
+        "uses": [
+            "status",
+            "rating",
+            "hours",
+            "platform",
+            "title",
+            "unused",
+            "unused",
+            "unused",
+            "store"
+        ],
+        "statusOfAll": null,
+        "played": "completed",
+        "words": [
+            [
+                "Playing and Beaten",
+                "playing"
+            ],
+            [
+                "Completed",
+                "completed"
+            ]
+        ],
+        "otherWords": null,
+        "stores": [
+            [
+                "Steam",
+                "steam"
+            ],
+            [
+                "GOG",
+                "gog"
+            ],
+            [
+                "Epic",
+                "epic"
+            ],
+            [
+                "PlayStation",
+                "playstation"
+            ]
+        ],
+        "bestScore": null,
+        "dateOrder": null,
+        "unit": "hours",
+        "longNotes": null
+    },
+    "rows": [
+        {
+            "row": 2,
+            "title": "Lantern Deep",
+            "gameId": null,
+            "status": "completed",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": 6,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": "digital",
+            "ownedPlaces": [
+                "steam"
+            ],
+            "allAchievements": false
+        },
+        {
+            "row": 3,
+            "title": "Lantern Deep",
+            "gameId": null,
+            "status": "completed",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": 3,
+            "platformId": 6,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": "digital",
+            "ownedPlaces": [
+                "gog"
+            ],
+            "allAchievements": false
+        },
+        {
+            "row": 4,
+            "title": "Orchard Run",
+            "gameId": null,
+            "status": "playing",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": 1,
+            "platformId": 6,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": "digital",
+            "ownedPlaces": [
+                "steam"
+            ],
+            "allAchievements": false
+        },
+        {
+            "row": 5,
+            "title": "ORCHARD RUN",
+            "gameId": null,
+            "status": "playing",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": 6,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": "digital",
+            "ownedPlaces": [
+                "epic"
+            ],
+            "allAchievements": false
+        },
+        {
+            "row": 6,
+            "title": "Quarry Song",
+            "gameId": null,
+            "status": "completed",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": 48,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": "digital",
+            "ownedPlaces": [
+                "playstation"
+            ],
+            "allAchievements": false
+        },
+        {
+            "row": 7,
+            "title": "Quarry Song",
+            "gameId": null,
+            "status": "completed",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": "digital",
+            "ownedPlaces": [
+                "steam"
+            ],
+            "allAchievements": false
+        }
+    ],
+    "leftOut": [],
+    "changed": [
+        {
+            "kind": "statusPicked",
+            "rows": [
+                2,
+                7
+            ],
+            "example": "Not Played"
+        },
+        {
+            "kind": "platformDropped",
+            "rows": [
+                7
+            ],
+            "example": "PC (Windows)"
+        }
+    ]
+}

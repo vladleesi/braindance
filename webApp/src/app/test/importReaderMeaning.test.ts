@@ -788,3 +788,14 @@ describe("a store name with a slash", () => {
         ]);
     });
 });
+
+describe("a platform cell that names several platforms", () => {
+    it("is listed as several, and a name that is unknown as unknown", async () => {
+        const file = await open(csv("title,platform", 'Doom,"PS4, PC"', "Quake,Big One", 'Ico,"Big One, Small One"'));
+        const { changed } = await file.rows();
+        expect(changed).toEqual([
+            { kind: "platformList", rows: [2, 4], example: "PS4, PC" },
+            { kind: "platformUnknown", rows: [3], example: "Big One" },
+        ]);
+    });
+});

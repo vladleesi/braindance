@@ -44,8 +44,8 @@ export type Problem =
     | { code: "columns"; columns: number }
     | { code: "broken"; line: number | null };
 
-/** A tracker the reader knows by the names of its columns. */
-export type Source = "backloggd" | "hltb" | "grouvee";
+/** A tracker or a launcher the reader knows by the names of its columns. */
+export type Source = "backloggd" | "hltb" | "grouvee" | "playnite";
 
 export interface Summary {
     format: "csv" | "json" | "list";
@@ -138,6 +138,9 @@ export type ChangeKind =
     | "statusPicked"
     | "shelfDropped"
     | "playsJoined"
+    | "hoursRepeated"
+    | "platformDropped"
+    | "platformList"
     | "scoresConverted"
     | "scoreDropped"
     | "dateDropped"

@@ -36,6 +36,8 @@ export interface SourceRow {
     found?: Found[];
     /** Only a row of a known file has it, and the rows of one game have the same. */
     game?: object;
+    /** Only a row of a known file has it: how much it says of where its game stands, the lower the more. */
+    rank?: number;
 }
 
 export interface Table {

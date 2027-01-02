@@ -1,0 +1,171 @@
+{
+    "opened": {
+        "choices": {
+            "firstRowIsNames": true,
+            "uses": [
+                "status",
+                "platform",
+                "title",
+                "unused",
+                "unused",
+                "unused",
+                "store"
+            ],
+            "statusOfAll": null,
+            "played": null,
+            "words": [],
+            "otherWords": null,
+            "stores": [
+                [
+                    "Steam",
+                    "steam"
+                ],
+                [
+                    "GOG",
+                    "gog"
+                ]
+            ],
+            "bestScore": null,
+            "dateOrder": null,
+            "unit": null,
+            "longNotes": null
+        },
+        "questions": [
+            {
+                "kind": "statusOfAll",
+                "rows": 2,
+                "answered": false
+            }
+        ]
+    },
+    "summary": {
+        "format": "csv",
+        "rows": 2,
+        "columns": [
+            {
+                "name": "Status",
+                "examples": []
+            },
+            {
+                "name": "Platform",
+                "examples": [
+                    "PC (Windows)",
+                    "PC (Windows)"
+                ]
+            },
+            {
+                "name": "Name",
+                "examples": [
+                    "Lantern Deep",
+                    "Orchard Run"
+                ]
+            },
+            {
+                "name": "Developers",
+                "examples": [
+                    "Made Up Studio",
+                    "Made Up Studio"
+                ]
+            },
+            {
+                "name": "Publishers",
+                "examples": [
+                    "Made Up Press",
+                    "Made Up Press"
+                ]
+            },
+            {
+                "name": "Installed",
+                "examples": [
+                    "True",
+                    "False"
+                ]
+            },
+            {
+                "name": "Sources",
+                "examples": [
+                    "Steam",
+                    "GOG"
+                ]
+            }
+        ],
+        "repeatedLines": 0,
+        "commaTitles": null,
+        "from": {
+            "source": "playnite",
+            "used": true
+        }
+    },
+    "choices": {
+        "firstRowIsNames": true,
+        "uses": [
+            "status",
+            "platform",
+            "title",
+            "unused",
+            "unused",
+            "unused",
+            "store"
+        ],
+        "statusOfAll": "backlog",
+        "played": null,
+        "words": [],
+        "otherWords": null,
+        "stores": [
+            [
+                "Steam",
+                "steam"
+            ],
+            [
+                "GOG",
+                "gog"
+            ]
+        ],
+        "bestScore": null,
+        "dateOrder": null,
+        "unit": null,
+        "longNotes": null
+    },
+    "rows": [
+        {
+            "row": 2,
+            "title": "Lantern Deep",
+            "gameId": null,
+            "status": "backlog",
+            "statusFromFile": false,
+            "rating": null,
+            "hours": null,
+            "platformId": 6,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": "digital",
+            "ownedPlaces": [
+                "steam"
+            ],
+            "allAchievements": false
+        },
+        {
+            "row": 3,
+            "title": "Orchard Run",
+            "gameId": null,
+            "status": "backlog",
+            "statusFromFile": false,
+            "rating": null,
+            "hours": null,
+            "platformId": 6,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": "digital",
+            "ownedPlaces": [
+                "gog"
+            ],
+            "allAchievements": false
+        }
+    ],
+    "leftOut": [],
+    "changed": []
+}

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
-// The platform names a tracker writes, as IGDB's IDs. The names are in platforms.json, so one more needs no code.
+// The platform names a tracker writes, as IGDB's IDs. The names are in platforms.json by ID, so one more needs no code.
 // The IDs are from IGDB's own platform list, read on 2026-12-30. Never add one from memory.
 
 import table from "./platforms.json";
@@ -8,8 +8,10 @@ import table from "./platforms.json";
 /** A name without case, spaces, `_`, `-`, or trade mark signs. */
 export const platformKey = (name: string) => name.toLowerCase().replace(/[\s_\-\u2122\u00ae]/g, "");
 
-const NAMES = new Map(Object.entries(table.names).map(([name, id]) => [platformKey(name), id]));
-/** A word that is both a brand and the name of its first console. */
+const NAMES = new Map(
+    Object.entries(table.names).flatMap(([id, names]) => names.map((name) => [platformKey(name), Number(id)] as const)),
+);
+/** A word that is both a brand and the name of its first console: that console's ID, then those of the later ones. */
 const BRANDS = new Map(Object.entries(table.brands).map(([name, brand]) => [platformKey(name), brand]));
 /** Makers that some trackers write in front of a console's name. */
 const MAKER = /^(?:sony|microsoft|nintendo|sega)/;
@@ -31,6 +33,7 @@ export function platformIds(names: string[]): (number | null)[] {
     return names.map((name) => {
         const brand = brandOf(name);
         if (!brand) return byName(name);
-        return brand.later.some((id) => named.has(id)) ? brand.first : null;
+        const [first = null, ...later] = brand;
+        return later.some((id) => named.has(id)) ? first : null;
     });
 }

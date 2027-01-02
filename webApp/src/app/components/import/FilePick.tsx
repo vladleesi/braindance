@@ -252,6 +252,10 @@ export function FileHelp() {
                 <p>{words.backloggd.body}</p>
             </div>
             <div>
+                <h3>{words.playnite.title}</h3>
+                <p>{words.playnite.body}</p>
+            </div>
+            <div>
                 <h3>{words.spreadsheet.title}</h3>
                 <p>{words.spreadsheet.body}</p>
                 <div className="bd-import-actions">

@@ -13,7 +13,17 @@ import type { ImportedRow } from "../importFile/messages";
 import type * as Session from "../importFile/readerSession";
 import { fakeApp, game } from "../testing/fakes";
 import { importView, listedRow } from "../testing/importFakes";
-import { csvFile, GROUVEE, grouveeJson, grouveeRow, hltb, hltbRow, shelves } from "../testing/knownFileFixtures";
+import {
+    csvFile,
+    GROUVEE,
+    grouveeJson,
+    grouveeRow,
+    hltb,
+    hltbRow,
+    playnite,
+    playniteRow,
+    shelves,
+} from "../testing/knownFileFixtures";
 import { renderApp } from "../testing/render";
 
 /** The answers of the reader that are held back, to press things before they come. */
@@ -333,5 +343,43 @@ describe("A ZIP file", () => {
         expect(main()).toContain(fileStrings.where);
         expect(main()).toContain(fileStrings.backloggd.body);
         expect(main()).toContain("We didn’t make it.");
+    });
+});
+
+describe("Playnite's file", () => {
+    const launchers = playnite(
+        playniteRow("Lantern", { Sources: "Ubisoft Connect", "Time Played": "7200" }),
+        playniteRow("Lantern", { Sources: "Ubisoft Connect", "Time Played": "3600" }),
+        playniteRow("Orchard", { Sources: "EA app", Platforms: "Macintosh, PC (Windows)" }),
+    );
+
+    it("is explained, with the two fields to turn on", async () => {
+        await open({ step: "File" });
+        expect(main()).toContain("Add “Library Exporter Advanced” to Playnite. We didn’t make it.");
+        expect(main()).toContain("turn on “Completion Status” and “Time Played”, which are off at first.");
+        expect(main()).toContain("Then choose “Export all games”.");
+        expect(main()).toContain(
+            "Find “Open export window” in Playnite’s main menu, under Extensions, Library Exporter Advanced.",
+        );
+    });
+
+    it("is named, and counts the names of one store of ours together", async () => {
+        await ask(launchers);
+        expect(main()).toContain("From Playnite, 3 rows, ");
+        expect(main()).toContain("Playnite. We know its columns.");
+        expect(main()).toContain("Another store 3");
+    });
+
+    it("says which playtime and platform are not kept", async () => {
+        const page = await ask(launchers);
+        await goOn();
+        expect(sentRows(page).map((row) => row.hours)).toEqual([2, null, null]);
+        show(page, { step: "Review" });
+        expect(main()).toContain(
+            "The same copy listed twice keeps its longer playtime. The other isn’t added, such as “1:00:00” (row 3).",
+        );
+        expect(main()).toContain(
+            "A game keeps one platform at most, so some aren’t kept, such as “Macintosh” (row 4).",
+        );
     });
 });

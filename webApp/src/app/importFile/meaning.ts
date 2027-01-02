@@ -38,7 +38,10 @@ const CHANGE_ORDER: ChangeKind[] = [
     "dateDropped",
     "datesDoNotFit",
     "hoursDropped",
+    "hoursRepeated",
     "gameIdDropped",
+    "platformDropped",
+    "platformList",
     "platformUnknown",
     "storeUnknown",
     "storeDropped",
@@ -310,7 +313,10 @@ export function meaningOf(asking: Asking, today: Date): Meaning {
 
         const platform = textOf(row, uses, "platform");
         const platformId = platform ? (platforms.get(platform.toLowerCase()) ?? null) : null;
-        if (platform && platformId === null) note("platformUnknown", platform);
+        // Several names are no one platform, which is another thing to say than that a name is unknown.
+        if (platform && platformId === null) {
+            note(platform.includes(", ") ? "platformList" : "platformUnknown", platform);
+        }
 
         let startedOn = dateOf(textOf(row, uses, "startedOn"), choices.dateOrder, today, note);
         let finishedOn = dateOf(textOf(row, uses, "finishedOn"), choices.dateOrder, today, note);

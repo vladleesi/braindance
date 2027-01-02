@@ -5,7 +5,7 @@
 
 import { kindOf } from "../../importFile/copyKind";
 import type { ImportedRow, StoreChoice } from "../../importFile/messages";
-import table from "../../importFile/platforms.json";
+import { platformIds } from "../../importFile/platforms";
 import { fileStrings } from "./fileStrings";
 
 /** What the player gave, with null for each of the two that was not. */
@@ -16,7 +16,7 @@ export interface GivenCopy {
 
 export const nothingGiven: GivenCopy = { platformId: null, store: null };
 
-/** Each platform of platforms.json once, by the name of it to show. */
+/** Each platform the reader knows once, by the name of it to show. */
 const SHOWN = [
     "PC (Microsoft Windows)",
     "Mac",
@@ -73,9 +73,10 @@ const SHOWN = [
     "Oculus Quest",
     "Oculus Quest 2",
     "Meta Quest 3",
-] as const satisfies readonly (keyof typeof table.names)[];
+] as const;
 
-export const platformChoices = SHOWN.map((name) => ({ id: table.names[name], name }));
+// A maker in front of a console's name needs no entry of its own in the table, so the ID is asked for as a file's is.
+export const platformChoices = SHOWN.map((name) => ({ id: platformIds([name])[0] as number, name }));
 
 /** Every store a copy can be from, in the order of the list. */
 export const storeChoices = Object.entries(fileStrings.stores).filter(([store]) => store !== "none") as [

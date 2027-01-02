@@ -86,7 +86,14 @@ export function ImportListFacts({
     const of = (...reasons: LostTitle["reason"][]) => lost.filter((title) => reasons.includes(title.reason)).length;
     const total = lost.length + leftOut;
     const changes = changeLines(view, draft);
-    const said = changes.map((change) => <p key={change}>{change}</p>);
+    // Each line wraps on a phone, so a little space tells them apart.
+    const said = (
+        <div className="bd-import-panel">
+            {changes.map((change) => (
+                <p key={change}>{change}</p>
+            ))}
+        </div>
+    );
     // Only a file is written over what is there, only a game it says something about, and only when the library could
     // be asked about every game.
     const writable = view.rows.filter(canBeWrittenOver).length;

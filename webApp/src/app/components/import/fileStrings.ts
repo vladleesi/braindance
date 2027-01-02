@@ -51,8 +51,14 @@ const changes: Record<ChangeKind, (numbers: number[], example: string) => string
         `On ${rowNumbers(numbers)} the game was finished before it was started (“${example}”), so it has no dates.`,
     hoursDropped: (numbers, example) =>
         `${values(numbers, "A playtime", "playtimes")} couldn’t be used, such as “${example}” (${rowNumbers(numbers)}).`,
+    hoursRepeated: (numbers, example) =>
+        `The same copy listed twice keeps its longer playtime. The other isn’t added, such as “${example}” (${rowNumbers(numbers)}).`,
     gameIdDropped: (numbers, example) =>
         `${values(numbers, "A game number", "game numbers")} couldn’t be used, such as “${example}” (${rowNumbers(numbers)}). The title is used there.`,
+    platformDropped: (numbers, example) =>
+        `A game keeps one platform at most, so some aren’t kept, such as “${example}” (${rowNumbers(numbers)}).`,
+    platformList: (numbers, example) =>
+        `Your file names several platforms, such as “${example}” (${rowNumbers(numbers)}). We can’t tell which one, so there is no platform there.`,
     platformUnknown: (numbers, example) =>
         `We don’t know the platform “${example}” or another one (${rowNumbers(numbers)}). No platform there.`,
     storeUnknown: (numbers, example) =>
@@ -110,8 +116,13 @@ const verdictNames = {
     not_for_me: verdicts.NotForMe,
 } as const;
 
-/** The trackers whose files the reader knows. */
-const sources: Record<Source, string> = { backloggd: "Backloggd", hltb: "HowLongToBeat", grouvee: "Grouvee" };
+/** The trackers and launchers whose files the reader knows. */
+const sources: Record<Source, string> = {
+    backloggd: "Backloggd",
+    hltb: "HowLongToBeat",
+    grouvee: "Grouvee",
+    playnite: "Playnite",
+};
 
 /** A size as a player reads it, rounded up so that one over a limit never reads as the limit. */
 function size(bytes: number): string {
@@ -212,6 +223,10 @@ export const fileStrings = {
     backloggd: {
         title: "Backloggd",
         body: "It has no export. The browser extension Toolkittd makes a CSV file of your games. We didn’t make it.",
+    },
+    playnite: {
+        title: "Playnite",
+        body: "Add “Library Exporter Advanced” to Playnite. We didn’t make it. Find “Open export window” in Playnite’s main menu, under Extensions, Library Exporter Advanced. There, turn on “Completion Status” and “Time Played”, which are off at first. Then choose “Export all games”.",
     },
     spreadsheet: {
         title: "A spreadsheet",

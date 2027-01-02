@@ -449,7 +449,7 @@
             "example": "5/5"
         },
         {
-            "kind": "platformUnknown",
+            "kind": "platformList",
             "rows": [
                 2
             ],

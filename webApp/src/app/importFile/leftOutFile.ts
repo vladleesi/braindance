@@ -10,26 +10,15 @@ import { REASON_COLUMN, type Unit } from "./knownWords";
 import type { Choices, Use } from "./messages";
 import { MAX_COLUMNS } from "./table";
 
-/** A name the reader knows again, for a column the file did not name. */
-const NAMES: Record<Exclude<Use, "hours" | "unused">, string> = {
-    title: "title",
-    gameId: "igdb id",
-    platform: "platform",
-    status: "status",
-    rating: "rating",
-    startedOn: "started",
-    finishedOn: "finished",
-    notes: "notes",
-    store: "store",
-    achievements: "achievements",
-};
+/** A name the reader knows again, for a column the file did not name, where it is not the use's own name. */
+const NAMES: Partial<Record<Use, string>> = { gameId: "igdb id", startedOn: "started", finishedOn: "finished" };
 
 function nameOf(use: Use | undefined, unit: Choices["unit"], column: number): string {
     if (use === "hours") {
         const named: Unit | null = unit === "none" ? null : unit;
         return named === "hours" ? "hours" : named ? `playtime ${named}` : "playtime";
     }
-    return use && use !== "unused" ? NAMES[use] : `column ${column + 1}`;
+    return use && use !== "unused" ? (NAMES[use] ?? use) : `column ${column + 1}`;
 }
 
 /** A separator a spreadsheet may split at, a quote, a line break, or a space or an apostrophe at an end. */

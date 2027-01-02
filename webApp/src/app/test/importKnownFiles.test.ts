@@ -627,7 +627,7 @@ describe("the platforms of Grouvee's plays and of its platforms cell", () => {
     ])("are listed when %s", async (_, dates, platforms, names) => {
         const { rows, changed } = await read(grouvee(grouveeRow(1, "Lantern", { dates, platforms })));
         expect(rows.map((row) => row.platformId)).toEqual([null]);
-        expect(noted(changed)).toContainEqual(["platformUnknown", [2], names]);
+        expect(noted(changed)).toContainEqual(["platformList", [2], names]);
     });
 });
 

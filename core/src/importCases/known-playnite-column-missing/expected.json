@@ -1,0 +1,176 @@
+{
+    "opened": {
+        "choices": {
+            "firstRowIsNames": true,
+            "uses": [
+                "title",
+                "unused",
+                "unused",
+                "unused",
+                "status",
+                "platform",
+                "hours"
+            ],
+            "statusOfAll": null,
+            "played": null,
+            "words": [
+                [
+                    "Not Played",
+                    null
+                ]
+            ],
+            "otherWords": null,
+            "stores": [],
+            "bestScore": null,
+            "dateOrder": null,
+            "unit": null,
+            "longNotes": null
+        },
+        "questions": [
+            {
+                "kind": "played",
+                "word": "Played",
+                "rows": 1,
+                "examples": [
+                    "Lantern Deep"
+                ],
+                "answered": false
+            },
+            {
+                "kind": "word",
+                "word": "Not Played",
+                "rows": 1,
+                "examples": [
+                    "Orchard Run"
+                ],
+                "answered": false
+            },
+            {
+                "kind": "unit",
+                "example": "7200",
+                "answered": false
+            }
+        ]
+    },
+    "summary": {
+        "format": "csv",
+        "rows": 2,
+        "columns": [
+            {
+                "name": "Name",
+                "examples": [
+                    "Lantern Deep",
+                    "Orchard Run"
+                ]
+            },
+            {
+                "name": "Developers",
+                "examples": [
+                    "Made Up Studio",
+                    "Made Up Studio"
+                ]
+            },
+            {
+                "name": "Publishers",
+                "examples": [
+                    "Made Up Press",
+                    "Made Up Press"
+                ]
+            },
+            {
+                "name": "Installed",
+                "examples": [
+                    "False",
+                    "False"
+                ]
+            },
+            {
+                "name": "Completion Status",
+                "examples": [
+                    "Played",
+                    "Not Played"
+                ]
+            },
+            {
+                "name": "Platforms",
+                "examples": [
+                    "PC (Windows)",
+                    "PC (Windows)"
+                ]
+            },
+            {
+                "name": "Time Played",
+                "examples": [
+                    "7200",
+                    "0"
+                ]
+            }
+        ],
+        "repeatedLines": 0,
+        "commaTitles": null
+    },
+    "choices": {
+        "firstRowIsNames": true,
+        "uses": [
+            "title",
+            "unused",
+            "unused",
+            "unused",
+            "status",
+            "platform",
+            "hours"
+        ],
+        "statusOfAll": null,
+        "played": "completed",
+        "words": [
+            [
+                "Not Played",
+                "paused"
+            ]
+        ],
+        "otherWords": null,
+        "stores": [],
+        "bestScore": null,
+        "dateOrder": null,
+        "unit": "seconds",
+        "longNotes": null
+    },
+    "rows": [
+        {
+            "row": 2,
+            "title": "Lantern Deep",
+            "gameId": null,
+            "status": "completed",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": 2,
+            "platformId": 6,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 3,
+            "title": "Orchard Run",
+            "gameId": null,
+            "status": "paused",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": 6,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        }
+    ],
+    "leftOut": [],
+    "changed": []
+}

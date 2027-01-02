@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
-// Made-up games in the columns that Backloggd's extension, HowLongToBeat and Grouvee write.
+// Made-up games in the columns that Backloggd's extension, HowLongToBeat, Grouvee and Playnite's exporter write.
 
 export const BACKLOGGD = (
     "ID,Game Name,Played,Currently Playing,In Backlog,In Wishlist,Liked,Rating,Mastered,Start Date,Finish Date," +
@@ -19,6 +19,11 @@ export const HLTB = (
 export const GROUVEE = (
     "id,name,shelves,platforms,rating,review_title,review,review_platform,dates,statuses,genres,franchises,series," +
     "developers,publishers,release_date,date_added_to_collection,url,giantbomb_id,igdb_id"
+).split(",");
+
+export const PLAYNITE = (
+    "Name,Developers,Publishers,Installed,Completion Status,Platforms,Time Played,Sources,User Score,Notes," +
+    "Last Played,Added"
 ).split(",");
 
 type Row = Record<string, string>;
@@ -101,3 +106,15 @@ export const grouveeJson = (rows: Row[]) =>
         statuses: [],
         comments: [{ text: "sentinel-comment" }],
     });
+
+/** A game as Library Exporter Advanced writes it, never started, in Steam. */
+export const playniteRow = (name: string, more: Row = {}): Row => ({
+    Name: name,
+    Installed: "False",
+    "Completion Status": "Not Played",
+    Platforms: "PC (Windows)",
+    "Time Played": "0",
+    Sources: "Steam",
+    ...more,
+});
+export const playnite = (...rows: Row[]) => csvFile(PLAYNITE, rows);

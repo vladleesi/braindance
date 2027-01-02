@@ -9,9 +9,8 @@ import { dayName } from "./askedOf";
 import { fileStrings as words } from "./fileStrings";
 import { importStatuses } from "./importStrings";
 
-const platforms = new Map<number, string>();
-// The first name of a number is the one to show.
-for (const [name, id] of Object.entries(table.names)) if (!platforms.has(id)) platforms.set(id, name);
+// The first name of a platform is the one to show.
+const platforms = new Map(Object.entries(table.names).map(([id, names]) => [Number(id), names[0]]));
 
 /** A store of a copy, or the kind of copy when no store says more. */
 function copyNames(kind: string, places: string[]): string[] {

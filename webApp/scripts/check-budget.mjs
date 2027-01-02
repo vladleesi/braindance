@@ -63,8 +63,9 @@ const LIMITS = {
     // for by name. Added on 2026-12-31 with the first page that starts it, when it measured 11.6 KB. Raised to 13 KB
     // on 2026-12-31: telling apart what it cannot read exactly took it to 12.4 KB. Raised to 15 KB on 2026-12-31, with
     // the owner's approval: reading the files of Backloggd, HowLongToBeat, and Grouvee by their columns took it over 13
-    // KB. It loads only when a list or a file is read.
-    worker: 15 * KB,
+    // KB. Raised to 16 KB on 2027-01-01, with the owner's approval: reading Playnite's file took it over 15 KB. It
+    // loads only when a list or a file is read.
+    worker: 16 * KB,
     // P4: the four self-hosted Poppins weights, about 7.8 KB each.
     fontCount: 4,
     fontFile: 12 * KB,

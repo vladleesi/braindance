@@ -29,7 +29,8 @@ The Braindance API is versioned and released separately.
   add one platform and store for all of them.
 - Bring your games from another app or a spreadsheet as a CSV or JSON file. It is read on your device, you are
   asked only what the file leaves unclear, and you can download the rows that did not come in.
-- Files from Backloggd, HowLongToBeat, and Grouvee are read by their own columns, so there is less to answer.
+- Files from Backloggd, HowLongToBeat, Grouvee, and Playnite are read by their own columns, so there is less to
+  answer.
 - Undo an import for up to 7 days. Games you changed since stay as you left them, and very large imports after it can
   end that sooner. With a file, you can now replace what you had with what the file says.
 - Keep a log for each game: what you thought of it, when and how long you played, which edition you have and where
