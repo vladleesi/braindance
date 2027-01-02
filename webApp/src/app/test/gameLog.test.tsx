@@ -17,6 +17,14 @@ afterEach(() => {
     vi.unstubAllGlobals();
 });
 
+/** Whether the editor's code was asked for. */
+const editorCode = vi.hoisted(() => ({ loads: 0 }));
+
+vi.mock("../components/library/GameLogEditor", (original) => {
+    editorCode.loads += 1;
+    return original();
+});
+
 type Log = ReturnType<typeof fakeGameLog>;
 
 /** The page of a game in the collection, with its log. */
@@ -35,6 +43,16 @@ async function editor(view = openLog()) {
 }
 
 describe("The log's line on a game's page", () => {
+    // First in the file, before anything else could have loaded the code.
+    it("loads the editor's code ahead when the pointer reaches the line", async () => {
+        const log = await page();
+        act(() => log.line.set({ verdict: null, hours: null, platform: null }));
+        expect(editorCode.loads).toBe(0);
+        await userEvent.hover(screen.getByRole("button", { name: words.add }));
+        await act(() => vi.dynamicImportSettled());
+        expect(editorCode.loads).toBe(1);
+    });
+
     it("asks for what is missing while nothing is filled in, and opens the editor", async () => {
         const log = await page();
         act(() => log.line.set({ verdict: null, hours: null, platform: null }));

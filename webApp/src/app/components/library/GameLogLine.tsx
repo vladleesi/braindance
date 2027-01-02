@@ -49,7 +49,6 @@ export function GameLogLine({
           ].filter((part): part is string => !!part)
         : [];
     const summary = parts.join(" \u00B7 ");
-    const Editor = logEditor.component;
     const prefetch = () => void logEditor.preload();
     // An editor whose code could not load closes, and the next press loads it again.
     const failed = () => {
@@ -88,7 +87,8 @@ export function GameLogLine({
             {view.kind !== "Closed" && (
                 <ErrorBoundary fallback={() => null} onError={failed}>
                     <Suspense fallback={null}>
-                        <Editor holder={holder} opener={button.current} fallbackFocus={fallbackFocus} />
+                        {/* Read only here: a component that was read counts as drawn, and no longer loads ahead. */}
+                        <logEditor.component holder={holder} opener={button.current} fallbackFocus={fallbackFocus} />
                     </Suspense>
                 </ErrorBoundary>
             )}
