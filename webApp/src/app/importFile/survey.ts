@@ -90,15 +90,15 @@ function tellApart(tallies: Map<string, Tally>, asRead: (shown: string) => strin
 const mostFrequentFirst = (tallies: Map<string, Tally>) =>
     new Map([...tallies].sort(([, one], [, other]) => other.rows - one.rows));
 
-/** Between two store names of one cell. The slash of "N/A" is no such place: it says nothing only as a whole part. */
-const BETWEEN_STORES = /[,;|]|(?<!\bn)\/|\/(?!a\b)/i;
+/**
+ * One store name of a cell: what stands between `,`, `;`, `|`, and `/`. The slash of "N/A" parts nothing, since that
+ * says nothing only as a whole part.
+ */
+const STORE_NAME = /(?:\bn\/a\b|[^,;|/])+/gi;
 
 /** The store names of one cell, each once, or [""] for an empty cell. */
 export function storeNames(cell: string): string[] {
-    const parts = cell
-        .split(BETWEEN_STORES)
-        .map(oneLine)
-        .filter((name) => name && !NOTHING.test(name));
+    const parts = (cell.match(STORE_NAME) ?? []).map(oneLine).filter((name) => name && !NOTHING.test(name));
     if (parts.length === 0) return [""];
     const names = [...new Map(parts.map((name) => [keyOf(name), name])).values()];
     return names.length > MAX_STORES_IN_CELL ? [cell] : names;
