@@ -384,6 +384,12 @@ div.bd-import-ways {
 }
 
 @media (width < 37.5em) {
+    /* The card's title is named with its card, since its own rule comes later. */
+    .bd-import-head__title,
+    .bd-import-card .bd-import-card__title {
+        font-size: 1.25rem;
+    }
+
     .bd-import-find > .bd-field,
     .bd-import-actions--end > a {
         flex: 1 1 100%;
