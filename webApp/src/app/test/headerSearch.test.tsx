@@ -4,6 +4,7 @@ import { act, fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { SearchPhase } from "braindance";
 import { describe, expect, it } from "vitest";
+import { preloadPage } from "../router/pages";
 import { strings } from "../strings";
 import { type FakeApp, fakeApp, searchView } from "../testing/fakes";
 import { media } from "../testing/media";
@@ -167,8 +168,9 @@ describe("The compact header's search, open (C1, C2)", () => {
         fake.searchCalls.submit.mockImplementation(() => {
             setTimeout(() => act(() => fake.search.set(searched("blade", SearchPhase.Loading))), 20);
         });
-        await openField("/", fake);
+        const { router } = await openField("/", fake);
         const typed = field();
+        await preloadPage(router.pageAt("/discover"));
         await userEvent.type(field() as HTMLElement, "blade{Enter}");
         await screen.findByRole("heading", { level: 1 });
         await act(() => new Promise((resolve) => setTimeout(resolve, 60)));
@@ -336,6 +338,7 @@ describe("A page change under the compact header", () => {
         const { router } = await renderCompact("/", fake);
         act(() => fake.search.set(searched("blade", SearchPhase.Results)));
         expect(field()).toBeNull();
+        await preloadPage(router.pageAt("/discover"));
         act(() => router.navigate("/discover"));
         await screen.findByRole("heading", { level: 1 });
         expect(field()?.value).toBe("blade");

@@ -7,10 +7,12 @@ import { FakeIntersectionObserver, intersection } from "./intersection";
 import { media } from "./media";
 
 // Each page is a chunk the app loads when it first opens. On a cold CI runner compiling one took longer than the one
-// second a test waits for its heading, so the pages compile here, before any test starts timing. importActual
-// bypasses mocks, so a test that mocks a page's loading still decides how its first load goes.
+// second a test waits for its heading, so the pages compile here, before any test starts timing. So does Sign-in and
+// security, which Settings loads as a chunk of its own. importActual bypasses mocks, so a test that mocks a page's
+// loading still decides how its first load goes.
 beforeAll(async () => {
-    await Promise.all(Object.keys(import.meta.glob("../pages/*.tsx")).map((path) => vi.importActual(path)));
+    const chunks = import.meta.glob(["../pages/*.tsx", "../components/settings/SecurityPage.tsx"]);
+    await Promise.all(Object.keys(chunks).map((path) => vi.importActual(path)));
 });
 
 beforeEach(() => {
